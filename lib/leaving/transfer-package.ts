@@ -3,7 +3,8 @@
  * (L8b of docs/leaving-plan.md, Part 7; docs/leaving.md, "The school
  * transfer package"): the office's line "Aarav's school transfer package: 4
  * of 5 ready" and its list of parts, read from transfer_package() (migration
- * 20261202120000); and the office's UDISE+ reminder in Waiting for you. The
+ * 20261202120000), and the family's, read from transfer_package_for_family()
+ * (#1166); and the office's UDISE+ reminder in Waiting for you. The
  * two pages Rahat prints itself (the progress record and the cover page) are
  * in transfer-pages.ts.
  *
@@ -13,7 +14,7 @@
 import { dayInWords } from "@/lib/school/dates";
 import type { WaitingItem } from "@/lib/waiting/items";
 
-/** One part of the package, as transfer_package() returns it. */
+/** One part of the package, as transfer_package() and transfer_package_for_family() return it. */
 export type PackageRow = {
   part: string;
   applies: boolean;
@@ -147,10 +148,8 @@ type FamilyDocument = { id: string; kind: string; number: string; title: string;
  * then the transfer certificate, a character certificate, each report card
  * and the progress record. These are the documents the cover page lists
  * (transfer_cover_parts()): for the TC, character certificate, progress record
- * and cover page, the one transfer_package() names for the family; for report
- * cards, each one not replaced by a correction the family has been shown. (The
- * cover can also list an older TC or character certificate of the same stay,
- * which the package does not name: #1163.) A
+ * and cover page, the one transfer_package_for_family() names; for report
+ * cards, each one not replaced by a correction the family has been shown. A
  * document's "Replaced by" names a printed correction even before it is shown
  * to the family, so it counts as replaced only once that correction is in
  * their list. Null when the child is not leaving.
@@ -160,21 +159,16 @@ export function familyPackage(firstName: string, rows: readonly PackageRow[], do
   const listed = new Set(documents.map((d) => d.id));
   const numbers = new Set(documents.map((d) => d.number));
   const standing = (d: FamilyDocument) => d.replacedBy === null || !numbers.has(d.replacedBy);
-  // A parent who also works in the office (pupils.admit) is given the office's view by transfer_package(), which
-  // names a correction printed but not yet shown to families. Then the part holds the copy the family was shown that
-  // this correction replaces, as the cover page lists it; never another document only because of its name.
+  // The rows are the family's own read (transfer_package_for_family(), #1166), so each part names the copy the
+  // family was shown, also for a parent who works in the office; a part goes in only when the family's list holds it.
   const ready = (part: string): string[] => {
     const r = rows.find((x) => x.part === part);
-    if (!r || !r.applies || !r.ready) return [];
-    if (r.issue_id && listed.has(r.issue_id)) return [r.issue_id];
-    const shown = r.number ? documents.find((d) => d.replacedBy === r.number && standing(d)) : undefined;
-    return shown ? [shown.id] : [];
+    return r && r.applies && r.ready && r.issue_id && listed.has(r.issue_id) ? [r.issue_id] : [];
   };
   const cards = rows.some((r) => r.part === "report_cards" && r.applies)
     ? documents.filter((d) => d.kind === "report_card" && standing(d)).map((d) => d.id).reverse()
     : [];
-  // Counted from what the family's own list holds, not from transfer_package()'s ready: a parent who also works
-  // in the office is given the office's view there, which counts documents not yet shown to families.
+  // Counted from what the family's own list holds, so the line and the download always agree.
   const applying = rows.filter((r) => r.applies);
   const readyCount = applying.filter((r) => (r.part === "report_cards" ? cards.length > 0 : ready(r.part).length > 0)).length;
   // One certificate can stand for two parts ("Transfer Certificate cum Character Certificate"): it goes in once.

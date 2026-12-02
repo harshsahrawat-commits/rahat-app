@@ -13,9 +13,10 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
  * GET /api/parent/children/[studentId]/transfer-package — a leaving child's
  * school transfer package for the family (L8c of docs/leaving-plan.md, Part
  * 7): each part, whether it applies and is ready, and the standing issue's
- * id and number, read from `transfer_package()` (migration 20261202120000),
- * which the family may read for their own child. Empty when the child is
- * not leaving. The child's page shows the line "Aarav's school transfer
+ * id and number, read from `transfer_package_for_family()` (migration
+ * 20261202180000, #1166), which only the child's own family reads, and
+ * always as the family sees it, also for a parent who works in the office.
+ * Empty when the child is not leaving. The child's page shows the line "Aarav's school transfer
  * package: 4 of 5 ready" and joins the ready documents the family can see
  * into one download (app/parent/DocumentsSection.tsx); each PDF still comes
  * from ../documents/[issueId]/pdf, so nothing here hands over a file.
@@ -42,7 +43,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
   const child = (own ?? []).find((row) => row.student_id === studentId);
   if (!child) return json({ ok: false, error: "That child isn't on your list." }, 404);
 
-  const { data: rows, error } = await session.supabase.rpc("transfer_package", { p_school: child.school_id, p_student: studentId });
+  const { data: rows, error } = await session.supabase.rpc("transfer_package_for_family", { p_school: child.school_id, p_student: studentId });
   if (error) {
     // A child on the caller's list whose package the database still refuses (a link not yet confirmed) is not theirs to read.
     if (error.hint === "transfer_not_allowed") return json({ ok: false, error: "That child isn't on your list." }, 404);

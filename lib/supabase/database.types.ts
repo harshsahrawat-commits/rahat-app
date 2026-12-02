@@ -14780,6 +14780,32 @@ export type Database = {
           recorded: boolean
         }[]
       }
+      transfer_package_for_family: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          applies: boolean
+          issue_id: string | null
+          issued_on: string | null
+          last_day: string
+          number: string | null
+          part: string
+          ready: boolean
+          recorded: boolean
+        }[]
+      }
+      transfer_package_rows: {
+        Args: { p_family: boolean; p_school: string; p_student: string }
+        Returns: {
+          applies: boolean
+          issue_id: string | null
+          issued_on: string | null
+          last_day: string
+          number: string | null
+          part: string
+          ready: boolean
+          recorded: boolean
+        }[]
+      }
       transfer_packages_due: {
         Args: { p_limit: number }
         Returns: {

@@ -5,7 +5,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * A leaving child's school transfer package for the family (L8c), with the
  * session mocked: a stranger's child and a malformed id get the same 404, a
  * failed read is a 502 and never an empty package, and only the package's
- * own fields go out. Who may read it is transfer_package()'s, proven in the
+ * own fields go out. Who may read it is transfer_package_for_family()'s, proven in the
  * tenant-isolation suite.
  */
 
@@ -40,12 +40,12 @@ describe("the family's school transfer package, as the parent app asks for it", 
   });
 
   it("gives Aarav's family his package, for his own school, with only the package's own fields", async () => {
-    const supabase = signedIn({ ...OWN, "rpc.transfer_package": { data: [{ ...PART, storage_path: "s1/issued/i1.pdf" }] } });
+    const supabase = signedIn({ ...OWN, "rpc.transfer_package_for_family": { data: [{ ...PART, storage_path: "s1/issued/i1.pdf" }] } });
     const res = await call();
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await res.json()).toEqual({ ok: true, parts: [PART] });
-    expect(supabase.callsFor("rpc.transfer_package")[0]!.args[0]).toEqual({ p_school: "s1", p_student: STUDENT });
+    expect(supabase.callsFor("rpc.transfer_package_for_family")[0]!.args[0]).toEqual({ p_school: "s1", p_student: STUDENT });
   });
 
   it("answers a child not on the family's list, and a malformed address, with the same not found, asking nothing of the package", async () => {
@@ -55,13 +55,13 @@ describe("the family's school transfer package, as the parent app asks for it", 
       expect(res.status).toBe(404);
       expect(await res.json()).toEqual({ ok: false, error: "That child isn't on your list." });
     }
-    expect(supabase.callsFor("rpc.transfer_package")).toEqual([]);
+    expect(supabase.callsFor("rpc.transfer_package_for_family")).toEqual([]);
   });
 
   it("a refused package is answered as not found, and a failed read as a failure, never as an empty package", async () => {
-    signedIn({ ...OWN, "rpc.transfer_package": { data: null, error: { code: "42501", hint: "transfer_not_allowed", message: "no" } } });
+    signedIn({ ...OWN, "rpc.transfer_package_for_family": { data: null, error: { code: "42501", hint: "transfer_not_allowed", message: "no" } } });
     expect((await call()).status).toBe(404);
-    signedIn({ ...OWN, "rpc.transfer_package": { data: null, error: { code: "08006", message: "connection failure" } } });
+    signedIn({ ...OWN, "rpc.transfer_package_for_family": { data: null, error: { code: "08006", message: "connection failure" } } });
     const res = await call();
     expect(res.status).toBe(502);
     expect((await res.json()).ok).toBe(false);
