@@ -313,6 +313,15 @@ Built in the database (L10b part 1 of [leaving-plan.md](leaving-plan.md), Part 9
 - **School set-up's box.** School set-up › Settings › Notice period has a third box, "Days a member of staff keeps after their last day" (0 to 14; empty for Rahat's 2).
 - **On Thursday 19 November** all of it ends: he signs in to nothing at the school and is told "Your time at Greenfield School ended on 16 Nov 2026." A November payslip saved after that reaches him by email (L13).
 
+## The relieving letter
+
+Built in the database (L11 of [leaving-plan.md](leaving-plan.md), Part 9, check 8; migration `20261203090000`); the screens come next. It is Rahat's first document about a member of staff. Mr Khan's last day is Monday 16 November 2026.
+
+- **Made by the admin.** Once his last day is saved, the admin makes it from his page in School set-up (`create_staff_letter()`): a Rahat document in the admin's own Workspace, remembered as about him (`workspace_documents.staff_id`). Only the admin makes one, and only for a member of the school's staff whose last day is saved. Plan's reading: Part 9's "the office" is the admin, since the leaver's page is in School set-up, which only the admin opens (`staff.manage`).
+- **Issued by the admin, signed by the principal.** Issue and Send for signing carry him over from the Workspace document (`start_issue()`, `issued_documents.staff_id`): only the admin issues it, always as a letter (numbered LT, such as NGPS/LT/2026-27/0001) about nobody else, and a correction replaces only a letter about him. The principal signs it as any document is signed (`docs/documents.md`, "Signing"), and the check page answers for it as for any issue, never naming him.
+- **Who reads it.** The admin, its issuer, and Mr Khan once it is printed: while he works at the school, and on Tuesday 17 and Wednesday 18 November, his last days (`issued_document_readable()`, the `issued_documents_read` rule and `file_readable()` for its PDF). No other member of staff reads it, unlike a letter about nobody, which every member of staff reads. From Thursday 19 November he reads it no more in Rahat; a letter issued after that reaches him by email (L13).
+- **Never anyone else's.** It is never attached to a notice (`notice_attachments_not_staff()`; "Write a notice" leaves it out, `lib/documents/signing/notice-forms.ts`) and never sent to be issued to whoever issues the school's documents (`document_issue_requests_not_staff()`).
+
 ## Emails that carry files
 
 Two parts of leaving reach someone who cannot open Rahat: the school
@@ -440,6 +449,7 @@ whose access has closed.
 | issue_requests | sent_by | staff | kept | A record of who did it, kept with their name. |  |
 | issue_requests | closed_by | staff | kept | A record of who did it, kept with their name. |  |
 | issued_documents | issued_by | staff | kept | A record of who did it, kept with their name. |  |
+| issued_documents | staff_id | staff | kept | Her relieving letter is write-once and kept; the admin reads it, and she reads it while at the school and in her last days after it (`issued_document_readable()`, 20261203090000). | `start_issue()` |
 | issued_documents | student_id | child | kept | Certificates and report cards issued for him are write-once and kept; his family downloads them from his page. |  |
 | leave_emergencies | staff_id | staff | kept | Her emergency leave reports are kept. |  |
 | leave_emergencies | decided_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -589,6 +599,7 @@ whose access has closed.
 | workspace_documents | owner_id | staff | moves | Her working documents pass, the day after her last day, on Rahat's clock (`documents_pass_on_leavers()`, run hourly from `app/api/clock/route.ts`), to the colleague the admin chose, else the next holder of her Class teacher post (Apply's colleague first while they still hold the post Apply gave them, then whoever holds it that day, such as one set in Roles, #1153, or handed on during her notice period, #1167), else the admin; `leaver_files` keeps what passed, so a last day moved later gives back what is still with its receiver, and she views what she owned on her last day for her last days (`document_access()`, 20261202230000). Her diary and her chats with Rahat never pass. | `documents_pass_on_leavers()`, `leaver_files_receiver()` |
 | workspace_documents | locked_by | staff | stops | Her edit lock runs out by itself. |  |
 | workspace_documents | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
+| workspace_documents | staff_id | staff | kept | The relieving letter the admin is writing about her stays in the admin's Workspace (`create_staff_letter()`, 20261203090000). |  |
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
 
 The open rows today, by the step that settles them: the lessons (L6b,

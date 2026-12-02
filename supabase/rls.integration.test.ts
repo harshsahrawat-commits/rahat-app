@@ -39847,6 +39847,276 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("the relieving letter, Rahat's first document about a member of staff (20261203090000)", () => {
+    // The leaving plan's L11 (docs/leaving-plan.md, Part 9 and check 8;
+    // Harsh's answer 9a of 29 November 2026): the admin makes a leaver's
+    // relieving letter from his page in School set-up and issues it with a
+    // number, Rahat's check line and the principal's signature; in his last
+    // days he reads it on "Your time at the school". Mr Khan's last day is
+    // Monday 16 November, and each case sets it so far before today that
+    // today is the day its name gives.
+    const KHAN = "00000000-9292-9292-9292-000000000001"; // Mr Khan, a teacher who leaves
+    const RAO = "00000000-9292-9292-9292-000000000002"; // Mrs Rao, another teacher who leaves
+    const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    const BODY = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Imran Khan is relieved of his duties." }] }] };
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    /** Inside inTx, on the owner connection: a teacher joins the school, his last day not yet saved. */
+    const joins = async (as: (uid: string | null) => Promise<void>, uid: string, name: string, login: string) => {
+      await as(null);
+      await addStaff(uid, S1, "teacher", login);
+      await client.query("update staff set full_name = $3, joined_on = '2020-06-01' where user_id = $1 and school_id = $2", [uid, S1, name]);
+      return staffOf(uid);
+    };
+    /** Inside inTx, on the owner connection: his last day is `daysAgo` days before today (negative: still to come). */
+    const lastDay = async (as: (uid: string | null) => Promise<void>, staffId: string, daysAgo: number) => {
+      await as(null);
+      await client.query(`update staff set left_on = ${TODAYD} - $2::int where id = $1`, [staffId, daysAgo]);
+    };
+    /** On the owner connection inside inTx: the school's number prefix, as the admin sets it. */
+    const prefix = () =>
+      client.query(
+        "insert into document_settings (school_id, number_prefix) values ($1, 'NGPS') on conflict (school_id) do update set number_prefix = 'NGPS'",
+        [S1],
+      );
+    /** Inside inTx: act as Rahat's server (the service role, nobody signed in). */
+    const asServer = async () => {
+      await client.query("reset role");
+      await client.query("select set_config('request.jwt.claims', '', true)");
+      await client.query("set local role service_role");
+    };
+    /** As Rahat's server inside inTx: a PDF it made and filed in a folder of its own. */
+    async function serverFile(folder = "issued"): Promise<string> {
+      const id = randomUUID();
+      await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'made.pdf', null)", [
+        S1,
+        id,
+        `${S1}/${folder}/${id}.pdf`,
+        sha(id),
+      ]);
+      return id;
+    }
+    const MAKE_LETTER = "select create_staff_letter($1, $2, 'Relieving letter', $3::jsonb) as id";
+    /** Inside inTx, signed in as the admin: the relieving letter made for a member of staff. */
+    const makeLetter = async (staffId: string) => one(await client.query<{ id: string }>(MAKE_LETTER, [S1, staffId, JSON.stringify(BODY)])).id;
+    const START = "select id, number from start_issue($1, $2, 'Relieving letter', $3, null, $4, $5, $6)";
+    /** Inside inTx, signed in: Issue, part one, from the letter in the Workspace. */
+    const startLetter = async (doc: string, code: string, o: { kind?: string; student?: string | null; replaces?: string | null } = {}) =>
+      one(await client.query<{ id: string; number: string }>(START, [S1, o.kind ?? "letter", o.student ?? null, doc, o.replaces ?? null, sha(code)]));
+    /** Inside inTx: the admin makes and issues a member of staff's relieving letter, printed and filed, with no signature. */
+    const issuedLetter = async (as: (uid: string | null) => Promise<void>, staffId: string) => {
+      await as(null);
+      await prefix();
+      await as(ADM);
+      const issue = await startLetter(await makeLetter(staffId), randomUUID());
+      await asServer();
+      const pdf = await serverFile();
+      await client.query("select finish_issue($1, $2)", [issue.id, pdf]);
+      return { ...issue, pdf };
+    };
+    /** Inside inTx, signed in: what the person may read of an issued document and its PDF. */
+    const reads = async (issue: { id: string; pdf: string }) =>
+      one(
+        await client.query<{ row: boolean; issue: boolean; file: boolean; file_row: boolean }>(
+          `select exists (select 1 from issued_documents where id = $1) as row, issued_document_readable($1) as issue,
+                  file_readable($2) as file, exists (select 1 from files where id = $2) as file_row`,
+          [issue.id, issue.pdf],
+        ),
+      );
+    const READS_ALL = { row: true, issue: true, file: true, file_row: true };
+    const READS_NONE = { row: false, issue: false, file: false, file_row: false };
+
+    it("check 1: once Mr Khan's last day is saved, the admin makes his relieving letter in her own Workspace, about him; nobody else can, and Mr Khan cannot open it while it is being written", async () => {
+      await inTx(async (as) => {
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        // Before his last day is saved there is nothing to relieve him from.
+        await as(ADM);
+        expect(await hintFrom(MAKE_LETTER, [S1, khan, JSON.stringify(BODY)])).toBe("documents_staff_letter");
+        await lastDay(as, khan, -10);
+        for (const uid of [P1, OFF, TPRI, KHAN]) {
+          await as(uid);
+          expect(await hintFrom(MAKE_LETTER, [S1, khan, JSON.stringify(BODY)]), uid).toBe("documents_not_issuer");
+        }
+        await as(ADM);
+        // Only a member of this school's staff, never someone else's.
+        expect(await hintFrom(MAKE_LETTER, [S1, randomUUID(), JSON.stringify(BODY)])).toBe("documents_staff_letter");
+        const letter = await makeLetter(khan);
+        await as(null);
+        expect(
+          one(
+            await client.query<{ owner_id: string; staff_id: string; student_id: string | null; kind: string; title: string; version_no: number }>(
+              "select owner_id, staff_id, student_id, kind, title, version_no from workspace_documents where id = $1",
+              [letter],
+            ),
+          ),
+        ).toEqual({ owner_id: ADM, staff_id: khan, student_id: null, kind: "document", title: "Relieving letter", version_no: 1 });
+        await as(KHAN);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [letter])).a).toBeNull();
+      });
+    });
+
+    it("check 2: the admin sends Mr Khan's relieving letter for the principal's signature; the check page says it is being signed until the principal signs and the admin completes it, and then valid, numbered NGPS/LT/…/0001", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        await as(ADM);
+        const letter = await makeLetter(khan);
+        // A letter about a member of staff is a letter, about nobody else.
+        expect(await hintFrom(START, [S1, "certificate", null, letter, null, sha(randomUUID())])).toBe("documents_kind");
+        expect(await hintFrom(START, [S1, "letter", s.stuPriA, letter, null, sha(randomUUID())])).toBe("documents_kind");
+        // Only the admin issues it, even when the principal may open the draft.
+        expect(await hintFrom("select share_document($1, $2, 'edit')", [letter, P1])).toBe("no error");
+        await as(P1);
+        expect(await hintFrom(START, [S1, "letter", null, letter, null, sha(randomUUID())])).toBe("documents_not_issuer");
+        await as(ADM);
+        const code = "RL-CHECK-0001";
+        const issue = await startLetter(letter, code);
+        expect(issue.number).toMatch(/^NGPS\/LT\/.+\/0001$/);
+        await as(null);
+        expect(one(await client.query<{ staff_id: string }>("select staff_id from issued_documents where id = $1", [issue.id])).staff_id).toBe(khan);
+
+        await as(ADM);
+        const signing = one(
+          await client.query<{ id: string }>("select send_for_signing($1, $2::jsonb, 'issuer_taps', false) as id", [
+            issue.id,
+            JSON.stringify([{ user_id: P1, role: "Principal" }]),
+          ]),
+        ).id;
+        await asServer();
+        const printed = await serverFile("signing");
+        await client.query("select signing_printed($1, $2, '[]'::jsonb)", [signing, printed]);
+        const status = async () => one(await client.query<{ status: string }>("select status from verify_document($1)", [code])).status;
+        expect(await status()).toBe("waiting");
+
+        // The principal signs with an emailed code; the admin's tap completes it.
+        await as(null);
+        const signer = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1", [signing])).id;
+        await asServer();
+        const k = randomUUID();
+        await client.query("select signing_code_make($1, $2, $3, null, $4)", [k, P1, signer, sha(`${k}:246810`)]);
+        expect(one(await client.query<{ outcome: string }>("select outcome from signing_code_check($1, $2, null, '246810')", [P1, signer])).outcome).toBe("ok");
+        const signed = await serverFile("signing");
+        expect(
+          one(
+            await client.query<{ all_in: boolean }>(
+              "select record_signature($1, 'Sunita Verma', 'I sign this relieving letter as Principal.', null, '10.0.0.7', 'Chrome on a laptop', null, $2) as all_in",
+              [k, signed],
+            ),
+          ).all_in,
+        ).toBe(true);
+        expect(await status()).toBe("waiting");
+        await as(ADM);
+        expect(await hintFrom("select tap_to_complete($1)", [signing])).toBe("no error");
+        await asServer();
+        await client.query("select complete_signing($1, $2)", [signing, await serverFile("signing")]);
+        expect(await status()).toBe("valid");
+        // The check page names the school, the kind and the number, never the person.
+        const shown = one(await client.query("select * from verify_document($1)", [code]));
+        expect(JSON.stringify(shown)).not.toContain("Khan");
+
+        // A correction stays about Mr Khan: it cannot replace it with another person's letter.
+        const rao = await joins(as, RAO, "Meera Rao", "rao");
+        await lastDay(as, rao, 0);
+        await as(ADM);
+        const raos = await makeLetter(rao);
+        expect(await hintFrom(START, [S1, "letter", null, raos, issue.id, sha(randomUUID())])).toBe("documents_issue");
+        expect(await hintFrom(START, [S1, "letter", null, letter, issue.id, sha(randomUUID())])).toBe("no error");
+      });
+    });
+
+    it("check 3: on Tuesday 17 and Wednesday 18 November Mr Khan reads his issued relieving letter and its PDF in his last days", async () => {
+      await inTx(async (as) => {
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        const issue = await issuedLetter(as, khan);
+        for (const daysAgo of [1, 2]) {
+          await lastDay(as, khan, daysAgo);
+          await as(KHAN);
+          expect(await reads(issue), `${daysAgo} days after`).toEqual(READS_ALL);
+        }
+      });
+    });
+
+    it("check 4: Mrs Sharma, a teacher, cannot read Mr Khan's relieving letter, and nobody can attach it to a notice or send it to be issued; the admin reads it, and a school letter naming nobody is still read by every teacher", async () => {
+      await inTx(async (as) => {
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 1);
+        const issue = await issuedLetter(as, khan);
+        for (const uid of [TPRI, TSEC, OFF, CNS, P1, P2]) {
+          await as(uid);
+          expect(await reads(issue), uid).toEqual(READS_NONE);
+        }
+        await as(ADM);
+        expect(await reads(issue)).toEqual(READS_ALL);
+        expect(
+          await hintFrom(
+            "select * from send_notice_carrying($1, $2, 'section', $3::uuid[], 'Relieving', 'Read it.', '2099-01-10'::date, null, false, false, $4, null::smallint, null, null)",
+            [S1, randomUUID(), [s.secPriA], issue.id],
+          ),
+        ).toBe("documents_staff_letter");
+        const draft = await makeLetter(khan);
+        expect(await hintFrom("select send_document_to_be_issued($1, 'letter', null, 'Relieving letter', null)", [draft])).toBe("documents_staff_letter");
+
+        // A letter from the school naming nobody is still everyone's.
+        const school = one(await client.query<{ id: string }>("select create_document($1, 'document', 'Holiday letter', $2::jsonb) as id", [S1, JSON.stringify(BODY)])).id;
+        const open = await startLetter(school, randomUUID());
+        await asServer();
+        const pdf = await serverFile();
+        await client.query("select finish_issue($1, $2)", [open.id, pdf]);
+        await as(TPRI);
+        expect(await reads({ id: open.id, pdf })).toEqual(READS_ALL);
+      });
+    });
+
+    it("check 5: on Thursday 19 November Mr Khan can no longer open his relieving letter in Rahat", async () => {
+      await inTx(async (as) => {
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        const issue = await issuedLetter(as, khan);
+        await lastDay(as, khan, 3);
+        await as(KHAN);
+        expect(await reads(issue)).toEqual(READS_NONE);
+      });
+    });
+
+    it("check 6: Mr Khan reads only his own relieving letter, never Mrs Rao's, though both are in their last days", async () => {
+      await inTx(async (as) => {
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        const rao = await joins(as, RAO, "Meera Rao", "rao");
+        await lastDay(as, khan, 0);
+        await lastDay(as, rao, 0);
+        const his = await issuedLetter(as, khan);
+        const hers = await issuedLetter(as, rao);
+        await lastDay(as, khan, 1);
+        await lastDay(as, rao, 1);
+        await as(KHAN);
+        expect(await reads(his)).toEqual(READS_ALL);
+        expect(await reads(hers)).toEqual(READS_NONE);
+        await as(RAO);
+        expect(await reads(hers)).toEqual(READS_ALL);
+        expect(await reads(his)).toEqual(READS_NONE);
+      });
+    });
+
+    it("while Mr Khan still works at the school he reads his own printed relieving letter, not one still being printed or signed", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        await as(ADM);
+        const unprinted = await startLetter(await makeLetter(khan), randomUUID());
+        const issue = await issuedLetter(as, khan);
+        await as(KHAN);
+        expect(await reads(issue)).toEqual(READS_ALL);
+        expect(one(await client.query<{ r: boolean }>("select issued_document_readable($1) as r", [unprinted.id])).r).toBe(false);
+        expect((await client.query("select 1 from issued_documents where id = $1", [unprinted.id])).rowCount).toBe(0);
+      });
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

@@ -5,8 +5,9 @@
  * attach, the check of what the sender chose, and, on the notice's page, how
  * the families' signatures stand.
  *
- * Offered: the school's own documents, those naming no child (a trip consent
- * for Class 4, a circular), printed and not replaced by a printed
+ * Offered: the school's own documents, those naming no child and no member
+ * of staff (a trip consent for Class 4, a circular; never a relieving
+ * letter, 20261203090000), printed and not replaced by a printed
  * correction, newest first. A document about one child is that child's
  * family's and stays on the child's page. send_notice_carrying() (migration
  * 20261111060000) checks the same again and refuses anything else, so the
@@ -41,6 +42,8 @@ export async function readAttachableForms(db: Db, schoolId: string): Promise<Att
         .select("id, number, title, issued_on")
         .eq("school_id", schoolId)
         .is("student_id", null)
+        // A letter about a member of staff (a relieving letter) is never a notice's (20261203090000).
+        .is("staff_id", null)
         .not("pdf_file_id", "is", null)
         .order("issued_at", { ascending: false })
         .order("number", { ascending: false })

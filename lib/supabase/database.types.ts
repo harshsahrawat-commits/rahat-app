@@ -5726,6 +5726,7 @@ export type Database = {
           seq: number
           session_id: string
           source_document_id: string | null
+          staff_id: string | null
           student_id: string | null
           term_id: string | null
           title: string
@@ -5747,6 +5748,7 @@ export type Database = {
           seq: number
           session_id: string
           source_document_id?: string | null
+          staff_id?: string | null
           student_id?: string | null
           term_id?: string | null
           title: string
@@ -5768,6 +5770,7 @@ export type Database = {
           seq?: number
           session_id?: string
           source_document_id?: string | null
+          staff_id?: string | null
           student_id?: string | null
           term_id?: string | null
           title?: string
@@ -5814,6 +5817,13 @@ export type Database = {
             columns: ["source_document_id", "school_id"]
             isOneToOne: false
             referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "issued_documents_staff_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
           },
           {
@@ -11757,6 +11767,7 @@ export type Database = {
           locked_until: string | null
           owner_id: string
           school_id: string
+          staff_id: string | null
           student_id: string | null
           title: string
           updated_at: string
@@ -11775,6 +11786,7 @@ export type Database = {
           locked_until?: string | null
           owner_id: string
           school_id: string
+          staff_id?: string | null
           student_id?: string | null
           title: string
           updated_at?: string
@@ -11793,6 +11805,7 @@ export type Database = {
           locked_until?: string | null
           owner_id?: string
           school_id?: string
+          staff_id?: string | null
           student_id?: string | null
           title?: string
           updated_at?: string
@@ -11819,6 +11832,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_documents_staff_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
           },
           {
             foreignKeyName: "workspace_documents_student_fkey"
@@ -12409,6 +12429,10 @@ export type Database = {
           p_student: string | null
           p_title: string
         }
+        Returns: string
+      }
+      create_staff_letter: {
+        Args: { p_body: Json; p_school_id: string; p_staff: string; p_title: string }
         Returns: string
       }
       decide_admission_application: {
