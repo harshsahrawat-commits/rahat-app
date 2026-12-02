@@ -23255,6 +23255,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Aarav's parents can still sign a form for him on 15 March, the 90th day after his last day, and not from 16 March", async () => {
+      for (const [daysAgo, signs] of [[90, true], [91, false]] as const) {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await as(P1);
+          const form = await startIssue({ kind: "form", student: null, title: "Trip consent form", code: `FORM-LEFT-${daysAgo}` });
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [form.id, await serverFile("issued")]);
+          await as(P1);
+          const notice = await carry({ issue: form.id, sign: 1 });
+          await as(GPAR);
+          const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [notice, s.stuPriA])).id;
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
+          await asServer();
+          const k = randomUUID();
+          const made = await hintFrom(MAKE, [k, GPAR, null, copy, codeHash(k, "975310")]);
+          expect(made, `${daysAgo} days after`).toBe(signs ? "no error" : "signing_not_family");
+        });
+      }
+    });
+
     it("each family signs the form a notice carries, once or twice, and only then is the notice done for them", async () => {
       await inTx(async (as) => {
         await as(null);
@@ -38843,7 +38866,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await aaravLeft(as, 91);
         await as(GPAR);
         expect(await whatHisParentsRead(s.stuSec)).toMatchObject({ listed: true, record: 1, childRecord: 1, mayRead: 1, links: 1 });
-        expect((await whatHisParentsRead()).listed).toBe(false);
+        // Diya keeps their own parent row readable, so Aarav's link row is
+        // closed by the window itself, not by that row disappearing.
+        expect(await whatHisParentsRead()).toEqual({
+          listed: false, record: 0, childRecord: 0, mayRead: 0, attendance: 0, documents: 0, notices: 0, links: 0,
+        });
         expect(await barOn()).toBe(true);
         const row = one(
           await client.query<{ last_day: string | null; at_school: boolean }>(
@@ -38908,6 +38935,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(GPAR);
         expect(await whatHisParentsRead()).toMatchObject({ listed: true, record: 1, mayRead: 1 });
         expect(await barOn()).toBe(true);
+      });
+    });
+
+    it("Riya's admission, entered in error by the office, is not her leaving: what her parents read of her stays as it was", async () => {
+      await inTx(async (as) => {
+        // Admitted to Class 3 from a day 100 days ago, and entered in error the same week.
+        await as(null);
+        const riya = await insId("insert into students (school_id, full_name) values ($1, 'Riya Sharma') returning id", [S1]);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, riya, s.gdnS1, GPAR],
+        );
+        await as(OFF);
+        await client.query("select public.admit_student($1, $2, $3::date)", [riya, s.lvl3, await dayIs(-100)]);
+        await client.query("select enter_admission_in_error($1, null)", [riya]);
+        // Entering in error archives her, so she leaves their list as before
+        // (20261120200000); her record and their link to her stay readable,
+        // as before, because no last day was recorded.
+        await as(GPAR);
+        expect(await whatHisParentsRead(riya)).toMatchObject({ listed: false, record: 1, mayRead: 1, links: 1 });
       });
     });
 
@@ -39015,6 +39063,41 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(GPAR);
         expect(await feedback("The new bus route is good.")).toBe("feedback_not_member");
       });
+    });
+
+    it("Aarav's parents can ask the office a new question about him on 15 March; on 16 March they are told only a child's parent asks", async () => {
+      const ask = () =>
+        hintFrom(
+          "select * from send_request($1, gen_random_uuid(), 'parent', 'office', null, 'question', 'His transfer certificate', 'When is it ready?', $2, null, null, null, null, false)",
+          [S1, s.stuPriA],
+        );
+      await inTx(async (as) => {
+        await aaravLeft(as, 90);
+        await as(GPAR);
+        expect(await ask()).toBe("no error");
+      });
+      await inTx(async (as) => {
+        await aaravLeft(as, 91);
+        await as(GPAR);
+        expect(await ask()).toBe("request_not_parent");
+      });
+    });
+
+    it("a notice sent to Aarav's parents before he left can be reminded on 15 March; on 16 March Rahat says no family left to do it is on Rahat", async () => {
+      for (const [daysAgo, hint] of [[90, "no error"], [91, "notice_none_on_rahat"]] as const) {
+        await inTx(async (as) => {
+          await as(P1);
+          const notice = one(
+            await client.query<{ notice_id: string }>(
+              "select * from send_notice($1, gen_random_uuid(), 'child', $2::uuid[], 'Return the library books', 'Please return his library books.', $3::date, null, false, false)",
+              [S1, [s.stuPriA], await dayIs(5)],
+            ),
+          ).notice_id;
+          await aaravLeft(as, daysAgo);
+          await as(P1);
+          expect(await hintFrom("select remind_notice($1)", [notice]), `${daysAgo} days after`).toBe(hint);
+        });
+      }
     });
   });
 

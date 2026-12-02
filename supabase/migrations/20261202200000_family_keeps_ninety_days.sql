@@ -494,12 +494,14 @@ begin
     ) = '"all_staff"'::jsonb;
     -- After the child's last day his family writes to the office and the
     -- principal only (the leaving plan, Part 8 and section 7.1, question 5).
+    -- His teachers drop out by themselves: request_child_staff() reads his
+    -- place and groups today, and both end on his last day
+    -- (20261124003000_withdrawn_child_leaves_groups).
     v_left := not public.child_still_at_school(s, p_student);
     return query
       with people as (
         select cs.staff_id, cs.via, cs.via_section_id, cs.via_teaching_group_id, cs.label, cs.sort_order
           from public.request_child_staff(s, p_student) cs
-         where not v_left
         union all
         select t.staff_id, 'person'::text, null::uuid, null::uuid, t.label,
                case when t.staff_role = 'principal' then 4 else 5 end
