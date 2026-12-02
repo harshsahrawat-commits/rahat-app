@@ -1,0 +1,144 @@
+/**
+ * "Before your last day" on a leaving member of staff's home page (L15 of
+ * docs/leaving-plan.md, Part 5; the owner's answer 5 (a) of 29 November
+ * 2026; check 5). From the day her last day is saved until the end of that
+ * day, her home page lists only what she alone can finish: marks to enter,
+ * remarks to write before a parent-teacher meeting that comes before she
+ * goes, her report cards that came back to her, documents to sign, and the
+ * notices she sent that are still collecting answers: not withdrawn, with a
+ * day to answer by that has not passed, as the admin's list before her last
+ * day counts them (staff_leaving_stands(), migration 20261202160000;
+ * compared on a real database in supabase/rls.integration.test.ts), and not
+ * yet answered by every family that can answer. What someone else can
+ * do once she has gone (an attendance register, report cards to issue,
+ * substitutions, leave to decide, notices sent to her) stays in "Waiting for
+ * you" only. The handover note for each part of her work comes with the
+ * staff handover package (L16).
+ *
+ * Most lines are her own "Waiting for you" items, picked by kind, so the two
+ * lists never disagree; the remarks and the notices are read for it
+ * (app/[school]/before-last-day-read.ts).
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import type { CalendarDay } from "@/lib/calendar/days";
+import { dayWithWeekday } from "@/lib/school/dates";
+import type { WaitingItem } from "@/lib/waiting/items";
+
+export const BEFORE_WORDS = {
+  heading: "Before your last day",
+  intro: (day: string) => `Your last day is ${day}. These are the things only you can finish before then; the rest passes to colleagues or the admin after your last day.`,
+  none: "Nothing only you can finish is waiting. Thank you.",
+  remarks: (group: string) => `Write your remarks for ${group}`,
+  remarksDetail: (without: number, children: number, ptm: string) =>
+    `${without} of ${children} ${children === 1 ? "child" : "children"} still without your remark · PTM on ${ptm}`,
+  writeRemarks: "Write remarks",
+  answers: (title: string) => `Answers still coming in: ${title}`,
+  answersDetail: (answered: number, recipients: number, dueOn: string) => `${answered} of ${recipients} answered · Due by ${dueOn}`,
+  openNotice: "Open the notice",
+} as const;
+
+const W = BEFORE_WORDS;
+
+/** A class she teaches and writes remarks for, with how many of its children have no open remark of hers. */
+export type RemarkGroup = { groupId: string; label: string; classLevelIds: readonly string[]; without: number; children: number };
+
+/** A notice she sent here, as sent_notices() returns it. */
+export type SentNotice = {
+  noticeId: string;
+  title: string;
+  audienceLabel: string;
+  sentAt: string;
+  dueOn: string | null;
+  asksReply: boolean;
+  withdrawn: boolean;
+  replyCount: number;
+  doneCount: number;
+  recipientCount: number;
+  /** Of them, the families with no parent on Rahat, who cannot answer. */
+  noSignInCount: number;
+};
+
+export type BeforeInput = {
+  slug: string;
+  /** Today in India. */
+  today: string;
+  /** Her last day, or null while none is saved. */
+  leftOn: string | null;
+  /** Her "Waiting for you" items. */
+  waiting: readonly WaitingItem[];
+  remarkGroups: readonly RemarkGroup[];
+  /** The school's calendar days, every session's. */
+  calendarDays: readonly CalendarDay[];
+  notices: readonly SentNotice[];
+};
+
+export type BeforeLine = { key: string; what: string; detail: string | null; href: string; action: string };
+
+export type BeforeView = { heading: string; intro: string; lines: BeforeLine[]; none: string };
+
+/** Her own work from "Waiting for you", in the order the section lists it. */
+const OWN_WORK: readonly RegExp[] = [/^marks:[^:]+$/, /^report-cards:[^:]+:[^:]+:sent-back$/, /^signing:[^:]+:sign$/];
+
+/** Whether the section shows: from the day her last day is saved, up to and including that day. */
+export function showsBeforeLastDay(leftOn: string | null, today: string): leftOn is string {
+  return leftOn !== null && today <= leftOn;
+}
+
+/** The parent-teacher meetings her remarks are asked for: after today, up to her last day, the soonest first. */
+export function remarkMeetings(days: readonly CalendarDay[], today: string, leftOn: string): CalendarDay[] {
+  return days.filter((d) => d.kind === "ptm" && d.startsOn > today && d.startsOn <= leftOn).sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+}
+
+export function beforeLastDay(input: BeforeInput): BeforeView | null {
+  const { slug, today, leftOn } = input;
+  if (!showsBeforeLastDay(leftOn, today)) return null;
+
+  const own = (pattern: RegExp): BeforeLine[] =>
+    input.waiting.filter((i) => pattern.test(i.key)).map((i) => ({ key: i.key, what: i.what, detail: i.detail, href: i.href, action: i.action }));
+
+  // Remarks are written before a parent-teacher meeting: hers are asked for a PTM of the class's Class still to come, up to her last day.
+  // On the meeting's day the Class teacher shares them, so the line goes.
+  const ptms = remarkMeetings(input.calendarDays, today, leftOn);
+  const remarks = input.remarkGroups.flatMap((g): BeforeLine[] => {
+    if (g.without <= 0) return [];
+    const ptm = ptms.find((d) => d.wholeSchool || d.classLevelIds.some((c) => g.classLevelIds.includes(c)));
+    if (!ptm) return [];
+    const on = ptm.startsOn;
+    return [
+      {
+        key: `remarks:${g.groupId}`,
+        what: W.remarks(g.label),
+        detail: W.remarksDetail(g.without, g.children, dayWithWeekday(on) ?? on),
+        href: `/${slug}/remarks/groups/${g.groupId}`,
+        action: W.writeRemarks,
+      },
+    ];
+  });
+
+  // Her notices still collecting answers (a reply, or Done), until their day to answer by, while someone has not answered.
+  const notices = input.notices.flatMap((n): BeforeLine[] => {
+    if (n.withdrawn || n.dueOn === null || n.dueOn < today) return [];
+    const answered = n.asksReply ? n.replyCount : n.doneCount;
+    // A family with no parent on Rahat cannot answer, so it never holds the line.
+    if (answered >= n.recipientCount - n.noSignInCount) return [];
+    return [
+      {
+        key: `notice-answers:${n.noticeId}`,
+        what: W.answers(n.title),
+        detail: W.answersDetail(answered, n.recipientCount, dayWithWeekday(n.dueOn) ?? n.dueOn),
+        href: `/${slug}/notices/${n.noticeId}`,
+        action: W.openNotice,
+      },
+    ];
+  });
+
+  const [marks, sentBack, signing] = OWN_WORK.map(own);
+  return {
+    heading: W.heading,
+    intro: W.intro(dayWithWeekday(leftOn) ?? leftOn),
+    lines: [...marks!, ...remarks, ...sentBack!, ...signing!, ...notices],
+    none: W.none,
+  };
+}

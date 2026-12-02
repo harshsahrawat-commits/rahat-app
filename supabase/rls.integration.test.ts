@@ -44,6 +44,7 @@ import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
+import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
@@ -14588,6 +14589,53 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, TPRI, audience, target, o.title ?? "Book money", o.sentOn ?? null, o.due ?? null],
         );
       const heldBy = async (notice: string) => one(await client.query<{ held: boolean }>("select notice_held_by_me($1) as held", [notice])).held;
+
+      it("Mrs Sharma's 'Before your last day' lists the same notices still collecting answers as the admin's list before her last day: not withdrawn, due today or later (L15, check 5)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const today = one(await client.query<{ d: string }>(`select (${TODAYD})::text as d`)).d;
+          const sentOn = addDays(today, -5);
+          const open = await herNotice("section", "section_id", s.secPriA, { sentOn, due: addDays(today, 3), title: "Permission slip" });
+          const dueToday = await herNotice("section", "section_id", s.secPriA, { sentOn, due: today, title: "Fee form" });
+          await herNotice("section", "section_id", s.secPriA, { sentOn, due: addDays(today, -1), title: "Old form" });
+          const withdrawn = await herNotice("section", "section_id", s.secPriA, { sentOn, due: addDays(today, 3), title: "Withdrawn form" });
+          await as(TPRI);
+          expect(await hintFrom("select withdraw_notice($1)", [withdrawn])).toBe("no error");
+          await as(null);
+          const sharma = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [TPRI, S1])).id;
+          // The admin's list for a last day of yesterday: what is still collecting answers from today on.
+          await as(ADM);
+          const stands = (await client.query<{ ref: string }>("select ref from staff_leaving_stands($1, $2, $3::date) where item = 'notice'", [S1, sharma, addDays(today, -1)])).rows.map((r) => r.ref);
+          // Her own home page, read as she reads it.
+          await as(TPRI);
+          type Sent = { notice_id: string; title: string; audience_label: string; sent_at: string; due_on: string | null; asks_reply: boolean; withdrawn_at: string | null; reply_count: number; done_count: number; recipient_count: number; no_sign_in_count: number };
+          const mine = (await client.query<Sent>("select notice_id, title, audience_label, sent_at::text, due_on::text, asks_reply, withdrawn_at::text, reply_count, done_count, recipient_count, no_sign_in_count from sent_notices($1)", [S1])).rows;
+          const view = beforeLastDay({
+            slug: "s1",
+            today,
+            leftOn: addDays(today, 10),
+            waiting: [],
+            remarkGroups: [],
+            calendarDays: [],
+            notices: mine.map((n) => ({
+              noticeId: n.notice_id,
+              title: n.title,
+              audienceLabel: n.audience_label,
+              sentAt: n.sent_at,
+              dueOn: n.due_on,
+              asksReply: n.asks_reply,
+              withdrawn: n.withdrawn_at !== null,
+              replyCount: n.reply_count,
+              doneCount: n.done_count,
+              recipientCount: n.recipient_count,
+              noSignInCount: n.no_sign_in_count,
+            })),
+          })!;
+          const listed = view.lines.map((l) => l.key.replace("notice-answers:", ""));
+          expect([...listed].sort()).toEqual([...stands].sort());
+          expect([...listed].sort()).toEqual([open, dueToday].sort());
+        });
+      });
 
       it("Mrs Sharma's notice to 3-A can be reminded by Mr Rao, 3-A's Class teacher from the day after her last day, and by nobody else but the admin", async () => {
         await inTx(async (as) => {

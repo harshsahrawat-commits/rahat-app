@@ -1,0 +1,158 @@
+import { describe, expect, it } from "vitest";
+import type { WaitingItem } from "@/lib/waiting/items";
+import type { CalendarDay } from "@/lib/calendar/days";
+import { BEFORE_WORDS as W, beforeLastDay, type BeforeInput } from "./before-last-day";
+
+/**
+ * "Before your last day" on a leaving teacher's home page (L15 of
+ * docs/leaving-plan.md, Part 5; the owner's answer 5 (a) of 29 November
+ * 2026; check 5): "From then on her home page shows 'Before your last day',
+ * with only the things she alone can finish." Mrs Gupta teaches Hindi to
+ * 6-A and 8-A and is Class teacher of 6-B; her last day is Thursday 31
+ * December 2026, and today is Monday 14 December.
+ */
+
+const item = (key: string, what: string, href = `/ngps/${key}`): WaitingItem => ({
+  key,
+  what,
+  detail: null,
+  dueOn: null,
+  arrivedOn: "2026-12-10",
+  arrived: null,
+  urgent: false,
+  href,
+  action: "Open",
+});
+
+const WAITING: WaitingItem[] = [
+  item("register:s6b", "Your class: 6-B"),
+  item("marks:t7", "Enter marks: Unit test 2, Hindi, 6-A"),
+  item("signing:sg1:sign", "Sign: Character certificate, Riya"),
+  item("signing:sg2:complete", "Complete: Bonafide certificate, Kabir"),
+  item("signing:sg3:passed", "A signer has left: Bonafide certificate, Meera"),
+  item("report-cards:s6b:term1:sent-back", "6-B: 2 report cards came back to you"),
+  item("report-cards:s6b:term1", "6-B: 35 report cards to issue"),
+  item("notice:n9", "Staff meeting on Friday"),
+  item("cover:2026-12-14", "Substitutions needed today"),
+  item("leave:l1", "Mr Verma's leave to decide"),
+];
+
+const ptm = (id: string, on: string, classLevelIds: string[]): CalendarDay => ({
+  id,
+  kind: "ptm",
+  name: "PTM",
+  startsOn: on,
+  endsOn: on,
+  wholeSchool: classLevelIds.length === 0,
+  classLevelIds,
+  marksDueOn: null,
+  createdAt: "2026-11-01T00:00:00Z",
+});
+
+const notice = (id: string, over: Partial<BeforeInput["notices"][number]> = {}): BeforeInput["notices"][number] => ({
+  noticeId: id,
+  title: `Notice ${id}`,
+  audienceLabel: "6-A's parents",
+  sentAt: "2026-12-10T05:00:00Z",
+  dueOn: "2026-12-17",
+  asksReply: true,
+  withdrawn: false,
+  replyCount: 4,
+  doneCount: 0,
+  recipientCount: 30,
+  noSignInCount: 0,
+  ...over,
+});
+
+const INPUT: BeforeInput = {
+  slug: "ngps",
+  today: "2026-12-14",
+  leftOn: "2026-12-31",
+  waiting: WAITING,
+  remarkGroups: [
+    { groupId: "g6a", label: "Hindi, 6-A", classLevelIds: ["c6"], without: 12, children: 35 },
+    { groupId: "g8a", label: "Hindi, 8-A", classLevelIds: ["c8"], without: 30, children: 30 },
+  ],
+  calendarDays: [ptm("p6", "2026-12-19", ["c6"]), ptm("p8", "2027-01-09", ["c8"])],
+  notices: [
+    notice("open"),
+    notice("closed", { dueOn: "2026-12-11" }),
+    notice("answered", { replyCount: 30 }),
+    notice("withdrawn", { withdrawn: true }),
+    notice("no-day", { dueOn: null }),
+    notice("done", { asksReply: false, replyCount: 0, doneCount: 10, dueOn: "2026-12-21" }),
+  ],
+};
+
+describe("Mrs Gupta's home page shows 'Before your last day' once her last day is saved, with only the things she alone can finish (check 5)", () => {
+  it("lists her marks to enter, her remarks before the PTM, her report cards that came back, the certificate she has to sign and her notices still collecting answers", () => {
+    const view = beforeLastDay(INPUT)!;
+    expect(view.heading).toBe(W.heading);
+    expect(view.intro).toBe(W.intro("Thursday, 31 December 2026"));
+    expect(view.lines.map((l) => l.key)).toEqual([
+      "marks:t7",
+      "remarks:g6a",
+      "report-cards:s6b:term1:sent-back",
+      "signing:sg1:sign",
+      "notice-answers:open",
+      "notice-answers:done",
+    ]);
+  });
+
+  it("leaves out what someone else can do once she has gone: her attendance register, report cards to issue, documents she only completes as issuer, notices sent to her, substitutions and leave to decide", () => {
+    const keys = beforeLastDay(INPUT)!.lines.map((l) => l.key);
+    for (const other of ["register:s6b", "report-cards:s6b:term1", "signing:sg2:complete", "signing:sg3:passed", "notice:n9", "cover:2026-12-14", "leave:l1"]) {
+      expect(keys).not.toContain(other);
+    }
+  });
+
+  it("asks for her remarks on 6-A, whose PTM on Saturday 19 December comes before her last day, and not on 8-A, whose PTM comes after it", () => {
+    const remarks = beforeLastDay(INPUT)!.lines.find((l) => l.key === "remarks:g6a")!;
+    expect(remarks.what).toBe(W.remarks("Hindi, 6-A"));
+    expect(remarks.detail).toBe(W.remarksDetail(12, 35, "Saturday, 19 December 2026"));
+    expect(remarks.href).toBe("/ngps/remarks/groups/g6a");
+    expect(beforeLastDay(INPUT)!.lines.some((l) => l.key === "remarks:g8a")).toBe(false);
+  });
+
+  it("on Saturday 19 December, the day of 6-A's PTM, when its Class teacher shares the remarks, no longer asks for them", () => {
+    expect(beforeLastDay({ ...INPUT, today: "2026-12-19" })!.lines.some((l) => l.key.startsWith("remarks:"))).toBe(false);
+  });
+
+  it("asks for no remarks on a class whose every child already has hers", () => {
+    const done = { ...INPUT, remarkGroups: [{ groupId: "g6a", label: "Hindi, 6-A", classLevelIds: ["c6"], without: 0, children: 35 }] };
+    expect(beforeLastDay(done)!.lines.some((l) => l.key.startsWith("remarks:"))).toBe(false);
+  });
+
+  it("a PTM for the whole school counts for every class she teaches", () => {
+    const whole = { ...INPUT, calendarDays: [ptm("all", "2026-12-24", [])] };
+    expect(beforeLastDay(whole)!.lines.filter((l) => l.key.startsWith("remarks:")).map((l) => l.key)).toEqual(["remarks:g6a", "remarks:g8a"]);
+  });
+
+  it("lists her notices still collecting answers until their day to answer by, and not one whose day has passed, that has no such day, that every family answered or that she withdrew", () => {
+    const lines = beforeLastDay(INPUT)!.lines.filter((l) => l.key.startsWith("notice-answers:"));
+    expect(lines.map((l) => [l.what, l.detail, l.href])).toEqual([
+      [W.answers("Notice open"), W.answersDetail(4, 30, "Thursday, 17 December 2026"), "/ngps/notices/open"],
+      [W.answers("Notice done"), W.answersDetail(10, 30, "Monday, 21 December 2026"), "/ngps/notices/done"],
+    ]);
+  });
+
+  it("drops a notice once every family that can answer has, even when 2 of its 30 families have no parent on Rahat", () => {
+    const view = beforeLastDay({ ...INPUT, notices: [notice("open", { replyCount: 28, noSignInCount: 2 })] })!;
+    expect(view.lines.some((l) => l.key.startsWith("notice-answers:"))).toBe(false);
+  });
+
+  it("says so when nothing only she can finish is left", () => {
+    const view = beforeLastDay({ ...INPUT, waiting: [], remarkGroups: [], notices: [] })!;
+    expect(view.lines).toEqual([]);
+    expect(view.none).toBe(W.none);
+  });
+
+  it("shows nothing for a member of staff with no last day saved", () => {
+    expect(beforeLastDay({ ...INPUT, leftOn: null })).toBeNull();
+  });
+
+  it("still shows on her last day itself, Thursday 31 December, and no longer on Friday 1 January", () => {
+    expect(beforeLastDay({ ...INPUT, today: "2026-12-31" })).not.toBeNull();
+    expect(beforeLastDay({ ...INPUT, today: "2027-01-01" })).toBeNull();
+  });
+});
