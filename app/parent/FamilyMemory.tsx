@@ -39,7 +39,9 @@ export default function FamilyMemory() {
   useEffect(() => {
     let live = true;
     void fetchChildren().then((read) => {
-      if (live) setGroups(read.ok ? { ok: true, value: groupChildren(read.value) } : read);
+      // Only a school where a child of theirs is still there: from the day
+      // after a child's last day his school turns this away (the leaving plan, Part 8).
+      if (live) setGroups(read.ok ? { ok: true, value: groupChildren(read.value.filter((c) => c.atSchool)) } : read);
     });
     return () => {
       live = false;

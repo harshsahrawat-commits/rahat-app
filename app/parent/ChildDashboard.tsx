@@ -55,8 +55,9 @@ import { useParentLists } from "./ParentLists";
  *
  * A CHILD WHO HAS LEFT (docs/leaving-plan.md, Part 8): from the day after
  * his last day the page says so under his name, with the last day his family
- * reads it (90 days on), and "Leave" goes, as there are no school days left
- * to tell the school about. Everything else stays to read, and "Ask" offers
+ * reads it (90 days on), and "Leave" and "Leaving the school" go: there are
+ * no school days left to tell the school about, and his leaving is already
+ * recorded. Everything else stays to read, and "Ask" offers
  * the office and the principal, as his address book does now.
  *
  * A brother or sister is one row away in the side menu (ParentSideMenu.tsx),
@@ -170,7 +171,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />
-                <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} />
+                {left ? null : <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} />}
               </div>
               <DetailsSection child={record.value} schoolName={listRow?.schoolName ?? null} />
             </div>

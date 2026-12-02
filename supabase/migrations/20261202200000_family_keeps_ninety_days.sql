@@ -14,7 +14,7 @@
 --     are off at the school (memory_side_open), and the people they can
 --     write to about him are the office and the principal (request_people).
 --   * A family with another child still at the school keeps everything for
---     that child, the Rahat bar included: his sister Diya stays in 1-B.
+--     that child, the Rahat bar included: his sister Diya stays at the school.
 --
 -- The last day is the one the office RECORDED: his newest admission's left_on
 -- while he holds no open admission, not counting one entered in error
@@ -29,9 +29,10 @@
 -- children_i_may_read(), so they change in one place each. The functions that
 -- wrote the confirmed-link test out in full get the same line added:
 -- parent_children_display(), parent_meetings(), parent_notices(),
--- parent_welcome_guides(), requests_i_see(), request_writer_name(),
--- request_family_on_rahat(), signing_guardian_of(), and the parent's own
--- link rows (student_guardians_select_parent). send_feedback() keeps a
+-- parent_welcome_guides(), parent_pending_confirmations(), requests_i_see(),
+-- request_writer_name(), request_family_on_rahat(), signing_guardian_of(),
+-- notice_people() (a family that no longer reads him is not on Rahat for a
+-- notice), and the parent's own link rows (student_guardians_select_parent). send_feedback() keeps a
 -- parent's feedback to a school where a child of theirs is still there, as
 -- its own comment always said.
 --
@@ -391,6 +392,60 @@ as $$
         limit 1
       )
   ) bl on true;
+$$;
+
+-- A parent who never said yes to a child is not asked to, once the child's
+-- family has stopped reading him: confirming would lead nowhere.
+create or replace function public.parent_pending_confirmations()
+returns table (school_id uuid, school_name text, student_id uuid, student_full_name text, class_label text)
+language sql stable security definer set search_path = '' as $$
+  select sg.school_id, sch.name, s.id, s.full_name, cur.label
+  from public.student_guardians sg
+  join public.guardians g
+    on g.id = sg.guardian_id and g.school_id = sg.school_id
+  join public.students s
+    on s.id = sg.student_id and s.school_id = sg.school_id
+  join public.schools sch on sch.id = s.school_id
+  -- A child with no place this session must still be answerable for.
+  left join lateral (
+    select public.section_label(cl.name, cl.short_name, sec.name) as label
+    from public.enrollments e
+    join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
+    join public.class_levels cl on cl.id = sec.class_level_id and cl.school_id = sec.school_id
+    where e.student_id = s.id and e.school_id = s.school_id
+      and e.session_id = sch.current_session_id and e.valid_to is null
+    limit 1
+  ) cur on true
+  where g.user_id = (select auth.uid())
+    and not (sg.confirmed_at is not null and sg.confirmed_by = g.user_id)
+    and not (sg.denied_at is not null and sg.denied_by = g.user_id)
+    and s.archived_at is null
+    and public.family_window_open(sg.school_id, sg.student_id);
+$$;
+
+-- A notice to a child whose family has stopped reading him counts them as
+-- not on Rahat, as remind_notice() (through request_family_on_rahat()) does,
+-- since they will never see it.
+create or replace function public.notice_people(s uuid, p_audience text, p_targets uuid[], p_sender uuid)
+returns table (student_id uuid, staff_id uuid, on_rahat boolean)
+language sql stable security definer set search_path = '' as $$
+  select c.id, null::uuid,
+         exists (
+           select 1 from public.student_guardians sg
+           join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+           where sg.school_id = s and sg.student_id = c.id
+             and g.user_id is not null
+             and sg.confirmed_at is not null and sg.confirmed_by = g.user_id
+             and not (sg.denied_at is not null and sg.denied_by = g.user_id)
+             and public.family_window_open(sg.school_id, sg.student_id)
+         )
+    from public.audience_children(s, p_audience, coalesce(p_targets, '{}')) as c(id)
+   where p_audience in ('school', 'classes', 'section', 'group', 'child')
+  union all
+  select null::uuid, p.id, true
+    from public.audience_staff(s, p_audience, coalesce(p_targets, '{}')) as p(id)
+   where p_audience in ('staff', 'staff_classes', 'staff_subject', 'staff_department')
+     and p.id is distinct from p_sender;
 $$;
 
 -- A parent reads their own link rows only while the child's window is open:

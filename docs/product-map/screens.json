@@ -17325,7 +17325,7 @@
      "label": "(page opens)",
      "does": "Loads the child's details, then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
      "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
-     "at": "app/parent/ChildDashboard.tsx:78"
+     "at": "app/parent/ChildDashboard.tsx:79"
     },
     {
      "label": "(page opens, the lists)",
@@ -17391,7 +17391,7 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:108"
+     "at": "app/parent/ChildDashboard.tsx:109"
     },
     {
      "label": "Sign out (side menu)",
@@ -17423,7 +17423,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:103"
+     "at": "app/parent/ChildDashboard.tsx:104"
     },
     {
      "label": "Ask Ritu Sharma / Ask the office",
@@ -17940,7 +17940,7 @@
      "label": "Send to the Rahat team",
      "does": "Sends the words to the Rahat team as one piece of feedback from the parent side, at that school (send_feedback()); a second press of the same Send writes nothing new, and twenty a day to one school is the most",
      "calls": "POST /api/parent/feedback",
-     "at": "app/parent/FamilyFeedback.tsx:101"
+     "at": "app/parent/FamilyFeedback.tsx:103"
     }
    ],
    "leadsTo": [
@@ -17948,7 +17948,7 @@
      "label": "Messages",
      "to": "/parent/messages",
      "when": "For something about a child, a class or someone at school",
-     "at": "app/parent/FamilyFeedback.tsx:49"
+     "at": "app/parent/FamilyFeedback.tsx:51"
     },
     {
      "label": "automatic redirect",

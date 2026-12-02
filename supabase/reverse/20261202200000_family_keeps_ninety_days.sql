@@ -291,6 +291,53 @@ as $$
   ) bl on true;
 $$;
 
+create or replace function public.parent_pending_confirmations()
+returns table (school_id uuid, school_name text, student_id uuid, student_full_name text, class_label text)
+language sql stable security definer set search_path = '' as $$
+  select sg.school_id, sch.name, s.id, s.full_name, cur.label
+  from public.student_guardians sg
+  join public.guardians g
+    on g.id = sg.guardian_id and g.school_id = sg.school_id
+  join public.students s
+    on s.id = sg.student_id and s.school_id = sg.school_id
+  join public.schools sch on sch.id = s.school_id
+  -- A child with no place this session must still be answerable for.
+  left join lateral (
+    select public.section_label(cl.name, cl.short_name, sec.name) as label
+    from public.enrollments e
+    join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
+    join public.class_levels cl on cl.id = sec.class_level_id and cl.school_id = sec.school_id
+    where e.student_id = s.id and e.school_id = s.school_id
+      and e.session_id = sch.current_session_id and e.valid_to is null
+    limit 1
+  ) cur on true
+  where g.user_id = (select auth.uid())
+    and not (sg.confirmed_at is not null and sg.confirmed_by = g.user_id)
+    and not (sg.denied_at is not null and sg.denied_by = g.user_id)
+    and s.archived_at is null;
+$$;
+
+create or replace function public.notice_people(s uuid, p_audience text, p_targets uuid[], p_sender uuid)
+returns table (student_id uuid, staff_id uuid, on_rahat boolean)
+language sql stable security definer set search_path = '' as $$
+  select c.id, null::uuid,
+         exists (
+           select 1 from public.student_guardians sg
+           join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+           where sg.school_id = s and sg.student_id = c.id
+             and g.user_id is not null
+             and sg.confirmed_at is not null and sg.confirmed_by = g.user_id
+             and not (sg.denied_at is not null and sg.denied_by = g.user_id)
+         )
+    from public.audience_children(s, p_audience, coalesce(p_targets, '{}')) as c(id)
+   where p_audience in ('school', 'classes', 'section', 'group', 'child')
+  union all
+  select null::uuid, p.id, true
+    from public.audience_staff(s, p_audience, coalesce(p_targets, '{}')) as p(id)
+   where p_audience in ('staff', 'staff_classes', 'staff_subject', 'staff_department')
+     and p.id is distinct from p_sender;
+$$;
+
 create or replace function public.memory_side_open(s uuid, p_side text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select case p_side

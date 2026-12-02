@@ -17787,6 +17787,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Aarav's bonafide certificate, shown to his family, is theirs to open on 15 March, the 90th day after his last day, and not from 16 March", async () => {
+      for (const [daysAgo, sees] of [[90, true], [91, false]] as const) {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await as(P1);
+          const cert = await start({ kind: "certificate", title: "Bonafide certificate" });
+          await as(null);
+          await print(cert.id);
+          await as(P1);
+          await client.query("select release_issued_document($1)", [cert.id]);
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
+          await as(GPAR);
+          const numbers = (await client.query<{ number: string }>("select number from parent_child_documents($1)", [s.stuPriA])).rows.map((r) => r.number);
+          expect(numbers, `${daysAgo} days after`).toEqual(sees ? [cert.number] : []);
+        });
+      }
+    });
+
     it("the issuer shows a printed document about a child to the family, once; never a report card, an unprinted one or one about no child (20261103120000)", async () => {
       await inTx(async (as) => {
         await as(null);
@@ -39063,6 +39083,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(GPAR);
         expect(await feedback("The new bus route is good.")).toBe("feedback_not_member");
       });
+    });
+
+    it("Aarav's second parent, who never said yes, is asked 'Is this your child?' until 15 March, and not from 16 March", async () => {
+      const asked = async () => (await client.query("select 1 from parent_pending_confirmations() where student_id = $1", [s.stuPriA])).rowCount;
+      /** Inside inTx: GPAR3 is linked to Aarav as his mother, waiting for their yes. */
+      const waitingForTheirYes = async (as: (uid: string | null) => Promise<void>) => {
+        await as(null);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation)
+           values ($1, $2, (select id from guardians where user_id = $3 and school_id = $1), 'mother')`,
+          [S1, s.stuPriA, GPAR3],
+        );
+      };
+      await inTx(async (as) => {
+        await waitingForTheirYes(as);
+        await aaravLeft(as, 90);
+        await as(GPAR3);
+        expect(await asked()).toBe(1);
+      });
+      await inTx(async (as) => {
+        await waitingForTheirYes(as);
+        await aaravLeft(as, 91);
+        await as(GPAR3);
+        expect(await asked()).toBe(0);
+      });
+    });
+
+    it("a notice the principal sends about Aarav on 16 March counts his family as not on Rahat, since they will never see it", async () => {
+      const send = async () =>
+        one(
+          await client.query<{ no_sign_in_count: number }>(
+            "select * from send_notice($1, gen_random_uuid(), 'child', $2::uuid[], 'His school records', 'His records are ready at the office.', null, null, false, false)",
+            [S1, [s.stuPriA]],
+          ),
+        ).no_sign_in_count;
+      for (const [daysAgo, noSignIn] of [[90, 0], [91, 1]] as const) {
+        await inTx(async (as) => {
+          await aaravLeft(as, daysAgo);
+          await as(P1);
+          expect(await send(), `${daysAgo} days after`).toBe(noSignIn);
+        });
+      }
     });
 
     it("Aarav's parents can ask the office a new question about him on 15 March; on 16 March they are told only a child's parent asks", async () => {
