@@ -3,14 +3,15 @@
  * docs/leaving-plan.md, Part 5; the owner's answer 5 (a) of 29 November
  * 2026; check 5). From the day her last day is saved until the end of that
  * day, her home page lists only what she alone can finish: marks to enter,
- * remarks to write before a parent-teacher meeting that comes before she
- * goes, her report cards that came back to her, documents to sign, and the
- * notices she sent that are still collecting answers: not withdrawn, with a
+ * remarks to write for a parent-teacher meeting that comes before she
+ * goes (for the classes she teaches, and as Class teacher her own remark on
+ * each child of her Section), documents to sign, and the notices she sent that are still collecting answers: not withdrawn, with a
  * day to answer by that has not passed, as the admin's list before her last
  * day counts them (staff_leaving_stands(), migration 20261202160000;
  * compared on a real database in supabase/rls.integration.test.ts), and not
  * yet answered by every family that can answer. What someone else can
- * do once she has gone (an attendance register, report cards to issue,
+ * do once she has gone (an attendance register, report cards to issue or
+ * that came back to her, which pass to her Section's next Class teacher,
  * substitutions, leave to decide, notices sent to her) stays in "Waiting for
  * you" only. The handover note for each part of her work comes with the
  * staff handover package (L16).
@@ -31,6 +32,7 @@ export const BEFORE_WORDS = {
   intro: (day: string) => `Your last day is ${day}. These are the things only you can finish before then; the rest passes to colleagues or the admin after your last day.`,
   none: "Nothing only you can finish is waiting. Thank you.",
   remarks: (group: string) => `Write your remarks for ${group}`,
+  yourClass: (section: string) => `${section}, your Class`,
   remarksDetail: (without: number, children: number, ptm: string) =>
     `${without} of ${children} ${children === 1 ? "child" : "children"} still without your remark · PTM on ${ptm}`,
   writeRemarks: "Write remarks",
@@ -41,8 +43,11 @@ export const BEFORE_WORDS = {
 
 const W = BEFORE_WORDS;
 
-/** A class she teaches and writes remarks for, with how many of its children have no open remark of hers. */
-export type RemarkGroup = { groupId: string; label: string; classLevelIds: readonly string[]; without: number; children: number };
+/**
+ * A class she writes remarks for, with how many of its children have no open remark of hers: a group she teaches
+ * (kind "group", the default), or a Section she is Class teacher of, where her remark is about the child as a whole.
+ */
+export type RemarkGroup = { groupId: string; kind?: "group" | "section"; label: string; classLevelIds: readonly string[]; without: number; children: number };
 
 /** A notice she sent here, as sent_notices() returns it. */
 export type SentNotice = {
@@ -79,16 +84,20 @@ export type BeforeLine = { key: string; what: string; detail: string | null; hre
 export type BeforeView = { heading: string; intro: string; lines: BeforeLine[]; none: string };
 
 /** Her own work from "Waiting for you", in the order the section lists it. */
-const OWN_WORK: readonly RegExp[] = [/^marks:[^:]+$/, /^report-cards:[^:]+:[^:]+:sent-back$/, /^signing:[^:]+:sign$/];
+const OWN_WORK: readonly RegExp[] = [/^marks:[^:]+$/, /^signing:[^:]+:sign$/];
 
 /** Whether the section shows: from the day her last day is saved, up to and including that day. */
 export function showsBeforeLastDay(leftOn: string | null, today: string): leftOn is string {
   return leftOn !== null && today <= leftOn;
 }
 
-/** The parent-teacher meetings her remarks are asked for: after today, up to her last day, the soonest first. */
+/**
+ * The parent-teacher meetings her remarks are asked for, the soonest first: one not yet over (a meeting under way
+ * today still counts, as nextMeeting() in app/[school]/classes/section-remarks.ts counts it, because the Class
+ * teacher shares the remarks after it), starting on or before her last day.
+ */
 export function remarkMeetings(days: readonly CalendarDay[], today: string, leftOn: string): CalendarDay[] {
-  return days.filter((d) => d.kind === "ptm" && d.startsOn > today && d.startsOn <= leftOn).sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  return days.filter((d) => d.kind === "ptm" && d.endsOn >= today && d.startsOn <= leftOn).sort((a, b) => a.startsOn.localeCompare(b.startsOn));
 }
 
 export function beforeLastDay(input: BeforeInput): BeforeView | null {
@@ -98,8 +107,7 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
   const own = (pattern: RegExp): BeforeLine[] =>
     input.waiting.filter((i) => pattern.test(i.key)).map((i) => ({ key: i.key, what: i.what, detail: i.detail, href: i.href, action: i.action }));
 
-  // Remarks are written before a parent-teacher meeting: hers are asked for a PTM of the class's Class still to come, up to her last day.
-  // On the meeting's day the Class teacher shares them, so the line goes.
+  // Remarks are written for a parent-teacher meeting: hers are asked for a PTM of the class's Class not yet over, up to her last day.
   const ptms = remarkMeetings(input.calendarDays, today, leftOn);
   const remarks = input.remarkGroups.flatMap((g): BeforeLine[] => {
     if (g.without <= 0) return [];
@@ -111,7 +119,7 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
         key: `remarks:${g.groupId}`,
         what: W.remarks(g.label),
         detail: W.remarksDetail(g.without, g.children, dayWithWeekday(on) ?? on),
-        href: `/${slug}/remarks/groups/${g.groupId}`,
+        href: `/${slug}/remarks/${g.kind === "section" ? "sections" : "groups"}/${g.groupId}`,
         action: W.writeRemarks,
       },
     ];
@@ -134,11 +142,11 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
     ];
   });
 
-  const [marks, sentBack, signing] = OWN_WORK.map(own);
+  const [marks, signing] = OWN_WORK.map(own);
   return {
     heading: W.heading,
     intro: W.intro(dayWithWeekday(leftOn) ?? leftOn),
-    lines: [...marks!, ...remarks, ...sentBack!, ...signing!, ...notices],
+    lines: [...marks!, ...remarks, ...signing!, ...notices],
     none: W.none,
   };
 }

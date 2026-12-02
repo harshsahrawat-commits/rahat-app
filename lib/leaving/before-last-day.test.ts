@@ -72,6 +72,7 @@ const INPUT: BeforeInput = {
   remarkGroups: [
     { groupId: "g6a", label: "Hindi, 6-A", classLevelIds: ["c6"], without: 12, children: 35 },
     { groupId: "g8a", label: "Hindi, 8-A", classLevelIds: ["c8"], without: 30, children: 30 },
+    { groupId: "s6b", kind: "section", label: "6-B, your Class", classLevelIds: ["c6"], without: 35, children: 35 },
   ],
   calendarDays: [ptm("p6", "2026-12-19", ["c6"]), ptm("p8", "2027-01-09", ["c8"])],
   notices: [
@@ -85,23 +86,23 @@ const INPUT: BeforeInput = {
 };
 
 describe("Mrs Gupta's home page shows 'Before your last day' once her last day is saved, with only the things she alone can finish (check 5)", () => {
-  it("lists her marks to enter, her remarks before the PTM, her report cards that came back, the certificate she has to sign and her notices still collecting answers", () => {
+  it("lists her marks to enter, her remarks before the PTM, the certificate she has to sign and her notices still collecting answers", () => {
     const view = beforeLastDay(INPUT)!;
     expect(view.heading).toBe(W.heading);
     expect(view.intro).toBe(W.intro("Thursday, 31 December 2026"));
     expect(view.lines.map((l) => l.key)).toEqual([
       "marks:t7",
       "remarks:g6a",
-      "report-cards:s6b:term1:sent-back",
+      "remarks:s6b",
       "signing:sg1:sign",
       "notice-answers:open",
       "notice-answers:done",
     ]);
   });
 
-  it("leaves out what someone else can do once she has gone: her attendance register, report cards to issue, documents she only completes as issuer, notices sent to her, substitutions and leave to decide", () => {
+  it("leaves out what someone else can do once she has gone: her attendance register, report cards to issue or that came back to her (both pass to 6-B's next Class teacher), documents she only completes as issuer, notices sent to her, substitutions and leave to decide", () => {
     const keys = beforeLastDay(INPUT)!.lines.map((l) => l.key);
-    for (const other of ["register:s6b", "report-cards:s6b:term1", "signing:sg2:complete", "signing:sg3:passed", "notice:n9", "cover:2026-12-14", "leave:l1"]) {
+    for (const other of ["register:s6b", "report-cards:s6b:term1", "report-cards:s6b:term1:sent-back", "signing:sg2:complete", "signing:sg3:passed", "notice:n9", "cover:2026-12-14", "leave:l1"]) {
       expect(keys).not.toContain(other);
     }
   });
@@ -114,18 +115,32 @@ describe("Mrs Gupta's home page shows 'Before your last day' once her last day i
     expect(beforeLastDay(INPUT)!.lines.some((l) => l.key === "remarks:g8a")).toBe(false);
   });
 
-  it("on Saturday 19 December, the day of 6-A's PTM, when its Class teacher shares the remarks, no longer asks for them", () => {
-    expect(beforeLastDay({ ...INPUT, today: "2026-12-19" })!.lines.some((l) => l.key.startsWith("remarks:"))).toBe(false);
+  it("as Class teacher of 6-B, whose PTM is on Saturday 19 December, asks for her own remarks on the 35 children of 6-B, none of whom has one yet", () => {
+    const remarks = beforeLastDay(INPUT)!.lines.find((l) => l.key === "remarks:s6b")!;
+    expect(remarks.what).toBe(W.remarks("6-B, your Class"));
+    expect(remarks.detail).toBe(W.remarksDetail(35, 35, "Saturday, 19 December 2026"));
+    expect(remarks.href).toBe("/ngps/remarks/sections/s6b");
+  });
+
+  it("on Saturday 19 December, the day of 6-A's PTM, still asks for her remarks on the 12 children of 6-A without one, as the meeting is still under way; on Sunday 20 December, after it, no longer", () => {
+    const onTheDay = beforeLastDay({ ...INPUT, today: "2026-12-19" })!.lines.find((l) => l.key === "remarks:g6a")!;
+    expect(onTheDay.detail).toBe(W.remarksDetail(12, 35, "Saturday, 19 December 2026"));
+    expect(beforeLastDay({ ...INPUT, today: "2026-12-20" })!.lines.some((l) => l.key === "remarks:g6a")).toBe(false);
+  });
+
+  it("a PTM held over two days, Saturday 19 and Monday 21 December, still asks for her remarks on its second day", () => {
+    const twoDays = { ...INPUT, today: "2026-12-21", calendarDays: [{ ...ptm("p6", "2026-12-19", ["c6"]), endsOn: "2026-12-21" }] };
+    expect(beforeLastDay(twoDays)!.lines.some((l) => l.key === "remarks:g6a")).toBe(true);
   });
 
   it("asks for no remarks on a class whose every child already has hers", () => {
-    const done = { ...INPUT, remarkGroups: [{ groupId: "g6a", label: "Hindi, 6-A", classLevelIds: ["c6"], without: 0, children: 35 }] };
+    const done = { ...INPUT, remarkGroups: [{ groupId: "g6a", label: "Hindi, 6-A", classLevelIds: ["c6"], without: 0, children: 35 }, { groupId: "s6b", kind: "section" as const, label: "6-B, your Class", classLevelIds: ["c6"], without: 0, children: 35 }] };
     expect(beforeLastDay(done)!.lines.some((l) => l.key.startsWith("remarks:"))).toBe(false);
   });
 
   it("a PTM for the whole school counts for every class she teaches", () => {
     const whole = { ...INPUT, calendarDays: [ptm("all", "2026-12-24", [])] };
-    expect(beforeLastDay(whole)!.lines.filter((l) => l.key.startsWith("remarks:")).map((l) => l.key)).toEqual(["remarks:g6a", "remarks:g8a"]);
+    expect(beforeLastDay(whole)!.lines.filter((l) => l.key.startsWith("remarks:")).map((l) => l.key)).toEqual(["remarks:g6a", "remarks:g8a", "remarks:s6b"]);
   });
 
   it("lists her notices still collecting answers until their day to answer by, and not one whose day has passed, that has no such day, that every family answered or that she withdrew", () => {
