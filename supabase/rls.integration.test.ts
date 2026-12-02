@@ -40177,6 +40177,87 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("when the admin hands over the documents of Mrs Iyer, an admin who has left, Mr Khan's relieving letter she was writing stays out of Mrs Sharma's hands, and Mrs Iyer's leaving list counts only her own working files", async () => {
+      await inTx(async (as) => {
+        const ADM2 = "00000000-9292-9292-9292-000000000003"; // Mrs Iyer, a second admin, who leaves
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, -5);
+        await as(null);
+        await addStaff(ADM2, S1, "admin", "iyer");
+        const iyer = await staffOf(ADM2);
+        await as(ADM2);
+        const letter = await makeLetter(khan);
+        const notes = one(await client.query<{ id: string }>("select create_document($1, 'document', 'Admissions notes', $2::jsonb) as id", [S1, JSON.stringify(BODY)])).id;
+        // Before her last day is saved, the list for the day being typed counts the one working file that passes on.
+        await as(ADM);
+        const filesCounted = async () =>
+          Number(
+            one(
+              await client.query<{ n: string }>(`select count(*) as n from staff_leaving_stands($1, $2, ${TODAYD} + 1) where item = 'files'`, [S1, iyer]),
+            ).n,
+          );
+        expect(await filesCounted()).toBe(1);
+        await lastDay(as, iyer, 1);
+        await as(ADM);
+        expect(one(await client.query<{ n: number }>("select hand_over_documents($1, $2, $3) as n", [S1, ADM2, TPRI])).n).toBe(1);
+        await as(null);
+        const owners = (await client.query<{ id: string; owner_id: string }>("select id, owner_id from workspace_documents where id = any($1::uuid[])", [[letter, notes]])).rows;
+        expect(Object.fromEntries(owners.map((o) => [o.id, o.owner_id]))).toEqual({ [letter]: ADM2, [notes]: TPRI });
+        await as(TPRI);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [letter])).a).toBeNull();
+      });
+    });
+
+    it("the principal reads Mr Khan's relieving letter through its signing only while she is asked to sign it; once the admin has issued it, she no longer reaches it", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        await as(ADM);
+        const issue = await startLetter(await makeLetter(khan), randomUUID());
+        const signing = one(
+          await client.query<{ id: string }>("select send_for_signing($1, $2::jsonb, 'issuer_taps', false) as id", [
+            issue.id,
+            JSON.stringify([{ user_id: P1, role: "Principal" }]),
+          ]),
+        ).id;
+        await asServer();
+        await client.query("select signing_printed($1, $2, '[]'::jsonb)", [signing, await serverFile("signing")]);
+        const reaches = async () => {
+          await as(P1);
+          return one(
+            await client.query<{ reaches: boolean; row: boolean }>(
+              "select signing_reaches_me($1) as reaches, exists (select 1 from document_signings where id = $1) as row",
+              [signing],
+            ),
+          );
+        };
+        expect(await reaches()).toEqual({ reaches: true, row: true });
+        await as(null);
+        const signer = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1", [signing])).id;
+        await asServer();
+        const k = randomUUID();
+        await client.query("select signing_code_make($1, $2, $3, null, $4)", [k, P1, signer, sha(`${k}:246810`)]);
+        expect(one(await client.query<{ outcome: string }>("select outcome from signing_code_check($1, $2, null, '246810')", [P1, signer])).outcome).toBe("ok");
+        await client.query(
+          "select record_signature($1, 'Sunita Verma', 'I sign this relieving letter as Principal.', null, '10.0.0.7', 'Chrome on a laptop', null, $2)",
+          [k, await serverFile("signing")],
+        );
+        // Signed, and still open until the admin's tap completes it.
+        expect(await reaches()).toEqual({ reaches: true, row: true });
+        await as(ADM);
+        expect(await hintFrom("select tap_to_complete($1)", [signing])).toBe("no error");
+        await asServer();
+        await client.query("select complete_signing($1, $2)", [signing, await serverFile("signing")]);
+        expect(await reaches()).toEqual({ reaches: false, row: false });
+        expect(one(await client.query<{ r: boolean }>("select issued_document_readable($1) as r", [issue.id])).r).toBe(false);
+        // The admin, and Mr Khan, still read it.
+        await as(ADM);
+        expect(one(await client.query<{ r: boolean }>("select signing_reaches_me($1) as r", [signing])).r).toBe(true);
+      });
+    });
+
     it("while Mr Khan still works at the school he reads his own printed relieving letter, not one still being printed or signed", async () => {
       await inTx(async (as) => {
         await as(null);
