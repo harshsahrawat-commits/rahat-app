@@ -77,6 +77,15 @@ describe("the family's notices", () => {
     expect(n!.body).toBeNull();
     expect(familyNotices([row({ level: "shouting" })], NAMES)[0]!.level).toBe("information");
   });
+
+  it("Mr Rao withdrew Mrs Sharma's notice after she left: Aarav's family reads that Arjun Rao withdrew it; one withdrawn before Rahat kept who did names no one but its sender (#1149)", () => {
+    const [byRao] = familyNotices([row({ withdrawn_at: "2026-12-02T05:00:00Z", withdrawn_by_name: "Arjun Rao" })], NAMES);
+    expect(byRao!.withdrawnByName).toBe("Arjun Rao");
+    const [older] = familyNotices([row({ withdrawn_at: "2026-11-28T05:00:00Z", withdrawn_by_name: null })], NAMES);
+    expect(older!.withdrawnByName).toBeNull();
+    const [standing] = familyNotices([row({ withdrawn_by_name: "Arjun Rao" })], NAMES);
+    expect(standing!.withdrawnByName).toBeNull();
+  });
 });
 
 describe("in Waiting for you", () => {

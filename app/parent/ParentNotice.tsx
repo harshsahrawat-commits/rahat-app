@@ -131,7 +131,7 @@ function Notice({
 
       {n.withdrawnAt ? (
         <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
-          {COPY.withdrawn(n.senderName, dayOf(n.withdrawnAt))}
+          {COPY.withdrawn(n.withdrawnByName ?? n.senderName, dayOf(n.withdrawnAt))}
         </p>
       ) : null}
 

@@ -51,6 +51,8 @@ export type ParentNoticeRow = {
   replied_at: string | null;
   /** When its sender reminded the families not done, once (migration 20261111010000). */
   reminded_at: string | null;
+  /** Who withdrew it (migration 20261202170000, #1149); null when its sender did before Rahat kept it. */
+  withdrawn_by_name?: string | null;
 };
 
 /** Which children and school an item is about: the first child, and every one it reached. */
@@ -70,6 +72,8 @@ export type FamilyNotice = {
   leadDays: number | null;
   level: "urgent" | "waiting" | "information";
   withdrawnAt: string | null;
+  /** Who withdrew it, when Rahat kept that (#1149); else null, and its sender did. */
+  withdrawnByName: string | null;
   /** The children it reached, by name, in the family's order. */
   children: { id: string; name: string }[];
   /** When a parent pressed Done or "I know", once every child's row is marked; else null. */
@@ -169,6 +173,7 @@ export function familyNotices(rows: readonly ParentNoticeRow[], names: ReadonlyM
         leadDays: first.lead_days,
         level: (LEVELS.has(first.level) ? first.level : "information") as FamilyNotice["level"],
         withdrawnAt: first.withdrawn_at,
+        withdrawnByName: first.withdrawn_at ? (first.withdrawn_by_name ?? null) : null,
         children,
         doneAt: done,
         asksReply: first.asks_reply,

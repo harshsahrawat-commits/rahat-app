@@ -47,6 +47,7 @@ const notice = (over: Partial<FamilyNotice> = {}): FamilyNotice => ({
   leadDays: 1,
   level: "waiting",
   withdrawnAt: null,
+  withdrawnByName: null,
   children: [{ id: AARAV.id, name: AARAV.name }],
   doneAt: null,
   asksReply: false,
@@ -408,6 +409,10 @@ describe("family_notices", () => {
     expect(noticeState(notice({ asksReply: true, reply: { text: "Yes, he will come", at: "2026-11-03T19:00:00Z" } }), "2026-11-04").state).toBe("Your family replied on Wednesday, 4 November 2026");
     expect(noticeState(notice({ level: "information" }), "2026-11-04")).toEqual({ state: "For information", waitsFor: null });
     expect(noticeState(notice({ withdrawnAt: "2026-11-03T08:00:00Z", body: null }), "2026-11-04").waitsFor).toBeNull();
+    // Withdrawn by the colleague who took it over after Mrs Sharma left, not by her (#1149).
+    expect(noticeState(notice({ withdrawnAt: "2026-11-03T08:00:00Z", withdrawnByName: "Arjun Rao", body: null }), "2026-11-04").state).toBe(
+      "Withdrawn by Arjun Rao on Tuesday, 3 November 2026; its text is no longer shown",
+    );
     // A state waiting on the family says it in plain words; only theirPress names the button (#730).
     for (const n of [notice(), notice({ dueOn: null }), notice({ asksReply: true, repliesCloseOn: "2026-11-07" })]) {
       expect(noticeState(n, "2026-11-04").state).not.toMatch(/\b(Done|I know)\b/);

@@ -7024,6 +7024,8 @@ export type Database = {
           teaching_group_id: string | null
           title: string
           withdrawn_at: string | null
+          withdrawn_by_name: string | null
+          withdrawn_by_user_id: string | null
         }
         Insert: {
           asks_reply?: boolean
@@ -7058,6 +7060,8 @@ export type Database = {
           teaching_group_id?: string | null
           title: string
           withdrawn_at?: string | null
+          withdrawn_by_name?: string | null
+          withdrawn_by_user_id?: string | null
         }
         Update: {
           asks_reply?: boolean
@@ -7092,6 +7096,8 @@ export type Database = {
           teaching_group_id?: string | null
           title?: string
           withdrawn_at?: string | null
+          withdrawn_by_name?: string | null
+          withdrawn_by_user_id?: string | null
         }
         Relationships: [
           {
@@ -13590,6 +13596,7 @@ export type Database = {
           student_id: string
           title: string
           withdrawn_at: string | null
+          withdrawn_by_name: string | null
         }[]
       }
       // Kept by hand, for the same reason as parent_children_display.
@@ -14566,6 +14573,7 @@ export type Database = {
           sent_by_me: boolean
           title: string
           withdrawn_at: string | null
+          withdrawn_by_name: string | null
         }[]
       }
       staff_on_leave: {

@@ -271,7 +271,7 @@ export function subjectFits(subject: string, asked: string): boolean {
 export function noticeState(n: FamilyNotice, today: string): { state: string; waitsFor: "Done" | "I know" | "Reply" | null } {
   const copy = PARENT_NOTICE_COPY.page;
   const withdrawnOn = n.withdrawnAt ? momentDay(n.withdrawnAt) : null;
-  if (withdrawnOn) return { state: `Withdrawn by ${n.senderName} on ${withdrawnOn}; its text is no longer shown`, waitsFor: null };
+  if (withdrawnOn) return { state: `Withdrawn by ${n.withdrawnByName ?? n.senderName} on ${withdrawnOn}; its text is no longer shown`, waitsFor: null };
   if (n.asksReply) {
     if (n.reply) return { state: `Your family replied on ${momentDay(n.reply.at)}`, waitsFor: null };
     if (repliesOpen(n, today)) return { state: `Waiting for your family's reply; replies close on ${dayInWords(n.repliesCloseOn!)}`, waitsFor: "Reply" };
