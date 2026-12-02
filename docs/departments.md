@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-25 at fa11f05
+verified: 2026-12-02 at 95097cc
 ---
 # Departments
 
@@ -693,6 +693,24 @@ Principal kind; the tile is the principal's, as the database counts them
 (`schools_i_principal()`), like the other tiles. A failed read says so on
 the tile. The code is `lib/school/departments-tile.ts`, with its tests beside
 it, and `app/[school]/page.tsx`.
+
+**"The office today".** Someone in the Office department today, while it is
+on, sees one box at the top of their home page (the office and Accounts plan,
+A1, 2 December 2026): "4 families' messages not taken", the families' open
+messages to the Office that nobody is handling yet, opening Messages' "Nobody
+handling yet" narrowed to exactly those (`?view=waiting&from=families&to=`
+the Office's id, with "Show every message nobody is handling" back to the
+whole view); "2 applications to decide" for whoever admits children, as
+"Waiting for you" counts them; and "Riya Sharma joins 5-A on Monday 7
+December" for each child whose first place at the school begins in the next
+seven days ("tomorrow" for the next day), opening the record. Only what
+reached the office is counted: a parent's simple question is answered by
+Rahat from what the parent can already see and never becomes a message (the
+owner, 2 December 2026). Everything is read under the person's own sign-in.
+With nothing waiting it says "Nothing is waiting for the office right now.",
+and a failed read says so in the box. The code is `lib/school/office-today.ts`
+(the counting and the words, with its tests beside it) and
+`app/[school]/office-today-read.ts`.
 
 ## What is built: departments in the Rahat bar (D8)
 

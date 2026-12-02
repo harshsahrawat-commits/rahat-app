@@ -46,6 +46,10 @@
  *     which the admin has too, and at a CBSE school "CBSE circulars", the
  *     new ones this week and how many ask the school to act and by when,
  *     opening the Board circulars page (lib/board-circulars/tile.ts).
+ * For whoever is in the Office department, "The office today" under that:
+ *   families' messages nobody has taken, applications to decide and the
+ *   children joining in the next week, each opening its list
+ *   (lib/school/office-today.ts; the office and Accounts plan, A1).
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
  * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
@@ -120,6 +124,8 @@ import { departmentsTileWords, readDepartmentsTile, type DepartmentsTile } from 
 import { COVER_MONTH_WORDS, coverTileWords } from "./cover/month-copy";
 import { readCircularsTile } from "./circulars-tile-read";
 import { CIRCULARS_TILE_WORDS, circularsTileWords, type CircularsTile } from "@/lib/board-circulars/tile";
+import { OFFICE_TODAY_WORDS, officeTodayLines } from "@/lib/school/office-today";
+import { readOfficeToday, type OfficeTodayTile } from "./office-today-read";
 
 type ClassNames = { name: string; short_name: string } | null;
 
@@ -155,7 +161,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, officeToday] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -219,6 +225,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // The principal's "CBSE circulars" at a CBSE school: new this week and what asks the school
     // to act (lib/board-circulars/tile.ts); null for everyone else.
     readCircularsTile(actor, school, today),
+    // "The office today" for whoever is in the Office department (lib/school/office-today.ts); null for everyone else.
+    readOfficeToday(actor, today),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -340,6 +348,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           </ul>
         </section>
       ) : null}
+
+      {officeToday ? <OfficeTodayBox tile={officeToday} school={school} today={today} /> : null}
 
       {/* Two columns once the page itself is wide enough, not the screen
           (the section is the container): with Rahat's panel open on a
@@ -802,5 +812,40 @@ function NewsCard({ item, isNew, read }: { item: NewsItem; isNew: boolean; read:
         </Link>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * "The office today" (lib/school/office-today.ts): for someone in the Office
+ * department, one box of lines, each opening its list; a quiet line when
+ * nothing waits, and a failed read said, never shown as nothing waiting.
+ */
+function OfficeTodayBox({ tile, school, today }: { tile: OfficeTodayTile; school: string; today: string }) {
+  const w = OFFICE_TODAY_WORDS;
+  const lines = "failed" in tile ? [] : officeTodayLines(tile, school, today);
+  return (
+    <section aria-labelledby="office-today" className="mt-10">
+      <h2 id="office-today" className="font-heading font-semibold text-text text-[26px]">
+        {w.heading}
+      </h2>
+      {"failed" in tile ? (
+        <p className="mt-3 text-text text-[18px] leading-[1.55]">{w.failed}</p>
+      ) : lines.length === 0 ? (
+        <p className="mt-3 text-muted text-[18px] leading-[1.55]">{w.none}</p>
+      ) : (
+        <ul className="mt-5 grid grid-cols-1 gap-x-8 rounded-md border border-border bg-surface px-5 py-2 @min-[52rem]:grid-cols-2">
+          {lines.map((l) => (
+            <li key={l.href + l.text} className="py-2">
+              <a
+                href={l.href}
+                className="inline-flex min-h-[44px] items-center text-[18px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              >
+                {l.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
