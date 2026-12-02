@@ -29,6 +29,8 @@ export type SetupField =
   | "staff"
   // The notice period's family box (docs/leaving-plan.md, Part 1)
   | "family"
+  // The notice period's box for the days after a member of staff's last day (Part 9)
+  | "leaver"
   | "responsibility"
   | "section"
   | "sections"

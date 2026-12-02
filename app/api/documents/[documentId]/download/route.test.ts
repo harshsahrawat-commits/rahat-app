@@ -21,6 +21,8 @@ vi.mock("@/lib/documents/reads", () => ({ readDocument: mockReadDocument }));
 vi.mock("@/lib/documents/look-read", () => ({ readDocumentLook: mockReadLook }));
 vi.mock("@/lib/documents/print/pdf", () => ({ printPdf: mockPrintPdf }));
 vi.mock("@/lib/slides/pictures-read", () => ({ readDeckPictures: mockReadPictures }));
+// The server's key, used only to read the school's look for a leaver's own file in their last days.
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ tag: "server" }) }));
 
 import { GET } from "./route";
 import { ptmDeck } from "@/lib/slides/fixtures";
@@ -257,5 +259,28 @@ describe("GET /api/documents/[documentId]/download", () => {
     const tooMany = await call(`school=${SCHOOL}&as=txt`);
     expect(tooMany.status).toBe(429);
     expect(tooMany.headers.get("Retry-After")).toMatch(/^\d+$/);
+  });
+
+  it("prints Mr Khan's lesson plans on Greenfield School's letterhead on 17 November, the day after his last day, though the school's look is closed to him then", async () => {
+    const leaving = { data: [{ school_id: SCHOOL, staff_id: "s1", last_day: "2026-11-16", until_on: "2026-11-18" }], error: null };
+    mockResolveApiSession.mockResolvedValue({ supabase: { tag: "rls", rpc: async () => leaving }, user: { id: `t-${Math.random()}` }, via: "cookie" });
+    mockReadDocument.mockResolvedValue(view({ access: "view", title: "7-A lesson plans", body: WITH_LETTERHEAD }));
+    const GREENFIELD = { preset: "centred", name: "Greenfield School", lines: [], logo: null, boardLogo: null };
+    mockReadLook
+      .mockResolvedValueOnce({ font: "tinos", letterhead: { ...GREENFIELD, name: "Your school" }, schoolName: "" })
+      .mockResolvedValueOnce({ font: "tinos", letterhead: GREENFIELD, schoolName: "Greenfield School" });
+    const res = await call(`school=${SCHOOL}&as=pdf`);
+    expect(res.status).toBe(200);
+    expect(mockReadLook).toHaveBeenLastCalledWith({ tag: "server" }, SCHOOL);
+    expect(mockPrintPdf.mock.calls[0]![0] as string).toContain("Greenfield School");
+  });
+
+  it("never reads the school's look with the server's key for a colleague a file is shared with", async () => {
+    mockResolveApiSession.mockResolvedValue({ supabase: { tag: "rls", rpc: async () => ({ data: [], error: null }) }, user: { id: `t-${Math.random()}` }, via: "cookie" });
+    mockReadDocument.mockResolvedValue(view({ access: "view" }));
+    mockReadLook.mockResolvedValueOnce({ font: "tinos", letterhead: LETTERHEAD, schoolName: "" });
+    const res = await call(`school=${SCHOOL}&as=pdf`);
+    expect(res.status).toBe(200);
+    expect(mockReadLook).toHaveBeenCalledTimes(1);
   });
 });

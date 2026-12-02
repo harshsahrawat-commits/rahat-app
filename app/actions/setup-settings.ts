@@ -301,7 +301,7 @@ export async function saveSectionWord(slug: string, word: string): Promise<Setup
  */
 async function clearSetting(
   actor: AdminActor,
-  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days" | "staff_notice_days" | "family_notice_days",
+  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days" | "staff_notice_days" | "family_notice_days" | "leaver_access_days",
 ): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -421,19 +421,24 @@ export async function saveLateWorkStepDays(slug: string, raw: string): Promise<S
 }
 
 /**
- * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Part 1;
- * the owner, 29 November 2026): how many days' notice a member of staff
- * gives and how many a family gives, saved together. Both boxes are checked
+ * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Parts 1
+ * and 9; the owner, 29 November 2026): how many days' notice a member of
+ * staff gives, how many a family gives, and how many days after their last
+ * day a member of staff keeps Your time at the school, saved together. Every box is checked
  * before anything is written; an empty box removes the row, so the school is
  * back on Rahat's 30 days. Neither refuses a last day: the screens only say
  * when one comes with less notice.
  */
-export async function saveNoticePeriod(slug: string, input: { staff: string; family: string }): Promise<SetupResult> {
+export async function saveNoticePeriod(slug: string, input: { staff: string; family: string; leaver?: string }): Promise<SetupResult> {
   const words = copy.noticePeriod.errors;
   const staff = parseSettingInput("staff_notice_days", String(input?.staff ?? ""));
   if (!staff.ok) return { ok: false, error: staff.reason === "out_of_range" ? words.staffOutOfRange : words.notWholeNumber, field: "staff" };
   const family = parseSettingInput("family_notice_days", String(input?.family ?? ""));
   if (!family.ok) return { ok: false, error: family.reason === "out_of_range" ? words.familyOutOfRange : words.notWholeNumber, field: "family" };
+  // A page open from before the third box existed sends no leaver days: those are left as they are.
+  const leaverSent = typeof input?.leaver === "string";
+  const leaver = parseSettingInput("leaver_access_days", leaverSent ? input.leaver! : "");
+  if (!leaver.ok) return { ok: false, error: leaver.reason === "out_of_range" ? words.leaverOutOfRange : words.notWholeNumber, field: "leaver" };
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
@@ -441,6 +446,7 @@ export async function saveNoticePeriod(slug: string, input: { staff: string; fam
   for (const [key, parsed] of [
     ["staff_notice_days", staff],
     ["family_notice_days", family],
+    ...(leaverSent ? ([["leaver_access_days", leaver]] as const) : []),
   ] as const) {
     if (parsed.value === null) {
       const cleared = await clearSetting(actor, key);

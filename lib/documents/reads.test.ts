@@ -190,6 +190,23 @@ describe("readDocument", () => {
     expect(supabase.callsFor("document_versions")).toContainEqual(expect.objectContaining({ method: "eq", args: ["version_no", 3] }));
   });
 
+  it("opens Mr Khan's own last version of the plans in his last days, when the newer version Mrs Sharma saved after they passed to her is closed to him", async () => {
+    const his = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Week 3: fractions" }] }] };
+    const supabase = db({
+      "workspace_documents.select": { data: { ...row, locked_by: null, locked_until: null } },
+      "rpc.document_access": { data: "view" },
+      // The database lets him read only the versions saved by the end of his last day (20261202230000).
+      "document_versions.select": (chain) =>
+        chain.some((c) => c.method === "eq" && c.args[0] === "version_no")
+          ? { data: null }
+          : { data: { body: his, saved_at: "2026-11-16T09:00:00Z", saved_by: ME } },
+      "document_shares.select": { data: [] },
+      "document_comments.select": { data: [] },
+    });
+    const view = await readDocument(supabase as never, { schoolId: SCHOOL, documentId: id(101), userId: ME, now: NOW });
+    expect(view).toMatchObject({ access: "view", body: his, savedAt: "2026-11-16T09:00:00Z", savedByName: "You" });
+  });
+
   it("does not list the owner among those their document is shared with, as when a leaver's files passed to Mr Rao, who had it shared with him before", async () => {
     const supabase = db({
       "workspace_documents.select": { data: { ...row, owner_id: ME, locked_by: null, locked_until: null } },

@@ -279,7 +279,21 @@ export async function readDocument(
   ]);
   const a = readData(access);
   if (a !== "own" && a !== "edit" && a !== "view") return null;
-  const v = readData(version) as { body: Json; saved_at: string; saved_by: string | null } | null;
+  let v = readData(version) as { body: Json; saved_at: string; saved_by: string | null } | null;
+  // A leaver in their last days may view a file that passed to a colleague, but
+  // reads only the versions saved by the end of their last day (20261202230000):
+  // when the newest is closed to them, they see the newest of their own.
+  if (!v && doc.version_no > 0 && a === "view") {
+    v = readData(
+      await db
+        .from("document_versions")
+        .select("body, saved_at, saved_by")
+        .eq("document_id", doc.id)
+        .order("version_no", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ) as typeof v;
+  }
   // A share row of the owner's own (a leaver's file that passed to someone it was shared with, L7a) is not a share.
   const shareRows = (readData(shares) ?? []).filter((s) => s.user_id !== doc.owner_id);
   const commentRows = readData(comments) ?? [];
