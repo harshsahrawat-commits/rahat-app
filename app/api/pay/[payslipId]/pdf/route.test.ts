@@ -9,11 +9,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * lib/documents/print/pdf.test.ts.
  */
 
-const { mockResolveApiSession, mockPrintPdf } = vi.hoisted(() => ({
+const { mockResolveApiSession, mockPrintPdf, mockAdminSchool } = vi.hoisted(() => ({
   mockResolveApiSession: vi.fn(),
   mockPrintPdf: vi.fn(),
+  mockAdminSchool: vi.fn(),
 }));
 vi.mock("@/lib/supabase/api-session", () => ({ resolveApiSession: mockResolveApiSession }));
+// The server's key reads only a school's name, and only for a leaver in their last days there.
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: (table: string) => {
+      const chain = { select: () => chain, eq: (column: string, value: unknown) => (mockAdminSchool(table, column, value), chain), maybeSingle: async () => ({ data: { name: "Greenfield School" }, error: null }) };
+      return chain;
+    },
+  }),
+}));
 vi.mock("@/lib/documents/print/pdf", () => ({ printPdf: mockPrintPdf }));
 
 import { GET } from "./route";
@@ -47,10 +57,11 @@ type Answer = { data: unknown; error: unknown };
  * asked for. The read of payslips asked for a later version (by "gt") answers
  * as "later": no correction unless a test gives one.
  */
-function client(answers: { payslips?: Answer; later?: Answer; staff?: Answer; schools?: Answer }) {
+function client(answers: { payslips?: Answer; later?: Answer; staff?: Answer; schools?: Answer; leaving?: Answer }) {
   const asked: { table: string; filters: [string, unknown][] }[] = [];
   return {
     asked,
+    rpc: async (fn: string) => (fn === "my_leaving_days" ? (answers.leaving ?? { data: [], error: null }) : { data: null, error: null }),
     from(table: "payslips" | "staff" | "schools") {
       const entry = { table, filters: [] as [string, unknown][] };
       asked.push(entry);
@@ -98,6 +109,7 @@ function signedIn(answers: Parameters<typeof client>[0]) {
 const get = (id: string) => GET(new Request(`http://localhost/api/pay/${id}/pdf`), { params: Promise.resolve({ payslipId: id }) });
 
 beforeEach(() => {
+  mockAdminSchool.mockReset();
   mockResolveApiSession.mockReset();
   mockPrintPdf.mockReset();
   mockPrintPdf.mockResolvedValue(new Uint8Array([37, 80, 68, 70]));
@@ -194,5 +206,20 @@ describe("GET /api/pay/<id>/pdf", () => {
     const res = await get(SLIP);
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
+  it("names Greenfield School on Mr Khan's October payslip on 17 November, the day after his last day, though the school's row is closed to him then", async () => {
+    signedIn({ ...OK, schools: { data: null, error: null }, leaving: { data: [{ school_id: SCHOOL, staff_id: STAFF, last_day: "2026-11-16", until_on: "2026-11-18" }], error: null } });
+    const res = await get(SLIP);
+    expect(res.status).toBe(200);
+    expect(mockPrintPdf.mock.calls[0]![0]).toContain("Greenfield School");
+    expect(mockAdminSchool).toHaveBeenCalledWith("schools", "id", SCHOOL);
+  });
+
+  it("reads no school with the server's key for someone who is not in their last days there", async () => {
+    signedIn({ ...OK, schools: { data: null, error: null } });
+    const res = await get(SLIP);
+    expect(res.status).toBe(200);
+    expect(mockAdminSchool).not.toHaveBeenCalled();
   });
 });

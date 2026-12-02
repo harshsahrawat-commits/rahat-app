@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { inLastDaysAt } from "@/lib/leaving/leaver-school";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { readDocument } from "@/lib/documents/reads";
@@ -69,6 +71,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
       readDocument(session.supabase, { schoolId: school, documentId, userId: session.user.id }),
       readDocumentLook(session.supabase, school),
     ]);
+    // In a leaver's last days the school's look is closed to them; their own file still prints on its letterhead.
+    if (view?.access === "view" && !look.schoolName && (await inLastDaysAt(session.supabase, school))) {
+      look = await readDocumentLook(createAdminClient(), school);
+    }
   } catch (error) {
     limiter.forget(session.user.id);
     console.error("[documents/download] read failed:", error);

@@ -7,6 +7,7 @@ import { PAY_WORDS as words } from "@/lib/pay/words";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/school/sessions";
 import { resolveApiSession } from "@/lib/supabase/api-session";
+import { leaverSchoolName } from "@/lib/leaving/leaver-school";
 
 export const runtime = "nodejs";
 // A cold function unpacks Chromium (about three seconds) before the first print.
@@ -73,8 +74,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ payslipI
     if (person.error) throw person.error;
     if (school.error) throw school.error;
     if (later.error) throw later.error;
+    // In a leaver's last days the school's row is closed to them; their payslip still names the school.
+    const schoolName = school.data?.name ?? (await leaverSchoolName(session.supabase, row.school_id));
     printed = {
-      school: school.data?.name ?? "",
+      school: schoolName ?? "",
       person: person.data?.full_name ?? "",
       view: payslipView(row),
       replacedOn: later.data ? indianDay(later.data.created_at) : null,

@@ -182,6 +182,8 @@ describe("the pages Quick links can name", () => {
     // keep; the Leave page lists them. The letter to a child's family about an attendance rule names the child and
     // the rule (?rule=), and is reached from the Class teacher's item and Your Class. A Board rule's shortage list is
     // made once a year for one rule, and is reached from "For your information" and from Attendance rules, which pins.
+    // Your time at the school and its pages are for a member of staff in the days after their last day, who has
+    // no side menu and no Quick links (the leaving plan, Part 9).
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -201,6 +203,9 @@ describe("the pages Quick links can name", () => {
       "/signing/[signingId]",
       "/students/[studentId]/attendance-letter",
       "/workspace/[documentId]",
+      "/your-time",
+      "/your-time/messages/[requestId]",
+      "/your-time/pay/[month]",
     ]);
   });
 

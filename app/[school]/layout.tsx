@@ -10,14 +10,17 @@ import MeetingSoonBar from "@/components/app/MeetingSoonBar";
 import ReminderBar from "@/components/app/ReminderBar";
 import SideMenu from "@/components/app/SideMenu";
 import VisitRecorder from "@/components/app/VisitRecorder";
+import YourTimeOnly from "@/components/app/YourTimeOnly";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
 import { todayInIndia } from "@/lib/attendance/register";
 import { formatIndianMobile } from "@/lib/contact";
 import { dayInWords } from "@/lib/school/dates";
 import { refusalWords } from "@/lib/school/refusal";
+import { leaverForPage } from "@/lib/school/leaver-actor";
 import { signedInAs } from "@/lib/school/signed-in-as";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/app/actions/auth";
 import { mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
 import { isAdminRole } from "@/lib/roles";
 import { BELL_COPY, bellCount } from "@/lib/waiting/items";
@@ -126,6 +129,30 @@ export default async function SchoolLayout({
     // owner, 3 October 2026). Since #307 the database shows them nothing of the
     // school, so this is asked before whether the address is a school at all.
     const left = await schoolLeft(school);
+    // In the days after their last day (the school's leaver_access_days, two
+    // unless School set-up says otherwise; the leaving plan, Part 9), they
+    // see Your time at the school instead, and only it: their payslips,
+    // their own files and messages to the office, with no side menu, no
+    // Rahat bar and nothing of any child or colleague (./your-time).
+    if (left && (await leaverForPage(school))) {
+      return (
+        <>
+          <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
+            <div className="px-5 sm:px-8 lg:px-12 2xl:px-16 h-16 flex items-center justify-between">
+              <span className="font-wordmark font-semibold text-[24px] text-text leading-none tracking-tight">Rahat</span>
+              <form action={signOut}>
+                <button type="submit" className="min-h-[44px] px-3 text-[15px] font-medium text-muted hover:text-text cursor-pointer">
+                  Sign out
+                </button>
+              </form>
+            </div>
+          </header>
+          <main id="main">
+            <YourTimeOnly school={school}>{children}</YourTimeOnly>
+          </main>
+        </>
+      );
+    }
     if (left) {
       const lastDay = left.leftOn ?? "";
       const words = refusalWords(

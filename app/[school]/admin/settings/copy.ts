@@ -162,19 +162,23 @@ export function settingsCopy(t: Terms) {
     },
     noticePeriod: {
       heading: "Notice period",
-      current: (staff: number, family: number) => `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}.`,
+      current: (staff: number, family: number, leaver: number) =>
+        `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}.`,
       staffLabel: "Days' notice from a member of staff",
       staffHint: "A whole number from 0 to 180. Leave it empty for Rahat's 30 days.",
       familyLabel: "Days' notice from a family",
       familyHint: "A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
+      leaverLabel: "Days a member of staff keeps after their last day",
+      leaverHint: "A whole number from 0 to 14. Leave it empty for Rahat's 2 days.",
       /** Beside each box; hidden from screen readers, as the hint says it. */
       suffix: "days",
       note:
-        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it.",
+        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it. For the days after their last day, a member of staff signs in to Your time at the school only: their own payslips, their own files to read and download, and messages to the office.",
       errors: {
         notWholeNumber: "Write the days as a whole number, such as 30.",
         staffOutOfRange: "A member of staff's notice must be from 0 to 180 days.",
         familyOutOfRange: "A family's notice must be from 0 to 60 days: the office records a leaving at most 60 days ahead.",
+        leaverOutOfRange: "The days after a last day must be from 0 to 14.",
       },
     },
     errors: {
@@ -183,6 +187,12 @@ export function settingsCopy(t: Terms) {
       outOfRange: "The pass mark must be from 1 to 100.",
     },
   };
+}
+
+/** "2 days of their own payslips, files and messages to the office", "no days: their time ends with their last day". */
+function leaverDays(n: number): string {
+  if (n === 0) return "nothing: their time at the school ends with their last day";
+  return `${n === 1 ? "1 day" : `${n} days`} of their own payslips, files and messages to the office`;
 }
 
 /** "30 days'", "1 day's". */

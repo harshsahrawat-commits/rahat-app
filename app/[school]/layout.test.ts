@@ -57,6 +57,17 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     expect(layout).toMatch(/why: "left_school", school: left\.name/);
   });
 
+  it("shows Mr Khan, in the days after his last day, Your time at the school only: before the refusal, with no side menu and no Rahat bar (the leaving plan, check 8)", () => {
+    const branch = layout.indexOf("if (!found)");
+    const days = layout.indexOf("await leaverForPage(school)", branch);
+    const refusal = layout.indexOf('why: "left_school"', branch);
+    expect(days).toBeGreaterThan(branch);
+    expect(days).toBeLessThan(refusal);
+    const block = layout.slice(days, refusal);
+    expect(block).toMatch(/<YourTimeOnly school=\{school\}>\{children\}<\/YourTimeOnly>/);
+    expect(block).not.toMatch(/<SideMenu|<AskRahat|<VisitRecorder|<DueRunner/);
+  });
+
   it("asks for the admin role in the school from the address, not any school", () => {
     expect(layout).toMatch(/staffRoleIn\(found\.id\)/);
   });
