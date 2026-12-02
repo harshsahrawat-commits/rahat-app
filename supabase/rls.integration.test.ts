@@ -23981,6 +23981,309 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      /**
+       * Inside inTx, as the database: Mrs Sharma (last day `w`'s) was 3-A's Class teacher until `handedAgo` days ago, when the
+       * admin gave 3-A to Mr Rao in Roles from the next day; her last day was first saved `savedAgo` days ago (staff.left_on_saved_on), or never when null.
+       */
+      const handedOnInNotice = async (w: { sharma: string; rao: string }, handedAgo: number, savedAgo: number | null) => {
+        await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to) values ($1, $2, 'class_teacher', $3, '2026-04-01', ${TODAYD} - $4::int)`,
+          [S1, w.sharma, s.secPriA, handedAgo],
+        );
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, ${TODAYD} - $4::int + 1)`,
+          [S1, w.rao, s.secPriA, handedAgo],
+        );
+        if (savedAgo !== null) await savedDaysAgo(w.sharma, savedAgo);
+      };
+
+      /** Inside inTx, as the database: her last day was first saved `ago` days ago, as the trigger keeps it on her row (set past the trigger, which would write today). */
+      const savedDaysAgo = async (staffId: string, ago: number) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query(`update staff set left_on_saved_on = ${TODAYD} - $2::int where id = $1`, [staffId, ago]);
+        await client.query("set local session_replication_role = origin");
+      };
+
+      it("Mrs Sharma's last day was saved 20 days ago, and 5 days before it the admin gave 3-A to Mr Rao in Roles: with nobody chosen, her files go to Mr Rao (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 6, 20);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Mrs Sharma gave notice in Rahat 45 days ago and the admin gave 3-A to Mr Rao in Roles 35 days ago, during it: her page says her files go to Mr Rao, and they do (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 35, null);
+          await client.query(
+            `insert into staff_leaving_notices (school_id, staff_id, last_day, given_at, request_key) select $1, id, left_on, now() - interval '45 days', gen_random_uuid() from staff where id = $2`,
+            [S1, w.sharma],
+          );
+          await as(ADM);
+          expect((await stands(w.sharma, null)).filter((r) => r.item === "files")).toEqual([expect.objectContaining({ takers: [w.rao] })]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("when the admin chose the office's colleague, Mrs Sharma's files go there even though Mr Rao took 3-A in Roles during her notice period (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 6, 20);
+          const office = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          await as(ADM);
+          await client.query("select choose_files_receiver($1, $2, $3)", [S1, w.sharma, office]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(OFF);
+        });
+      });
+
+      it("Mrs Sharma gave 3-A to Mr Rao 40 days ago, before her last day was saved 20 days ago: that was not during her notice period, so her files go to the admin (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 40, 20);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("with no record of when her last day was saved, her notice period is the school's 30 days: 3-A given to Mr Rao 10 days before her last day sends him her files, 40 days before does not (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 11, null);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 41, null);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("the admin gave 3-A to Mr Rao in Roles 6 days ago and only now types Mrs Sharma's last day as yesterday, never saved before: the school's 30 days before her last day still count as her notice period, so her page says her files go to Mr Rao, as they would once saved (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 6, null);
+          const typed = await dayAgo(1);
+          await client.query("update staff set left_on = null where id = $1", [w.sharma]);
+          await as(ADM);
+          expect((await stands(w.sharma, typed)).filter((r) => r.item === "files").map((r) => r.takers)).toEqual([[w.rao]]);
+        });
+      });
+
+      it("the admin types Mrs Sharma's last day as 60 days from today, never saved before, after giving 3-A to Mr Rao in Roles from 10 days from today: saved today, her notice would begin today, so her page says her files go to Mr Rao (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, -9, null);
+          const typed = await dayAgo(-60);
+          await client.query("update staff set left_on = null where id = $1", [w.sharma]);
+          await as(ADM);
+          expect((await stands(w.sharma, typed)).filter((r) => r.item === "files").map((r) => r.takers)).toEqual([[w.rao]]);
+        });
+      });
+
+      it("the database keeps the day Mrs Sharma's last day was first saved: the admin's save writes today, an edit of her name or a moved last day keeps it, emptying it clears it, and nobody can write it themselves, not even when adding a member of staff (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          const saved = async () => one(await client.query<{ d: string | null }>("select left_on_saved_on::text as d from staff where id = $1", [w.sharma])).d;
+          const today = await dayAgo(0);
+          await client.query("update staff set left_on = null where id = $1", [w.sharma]);
+          expect(await saved()).toBeNull();
+          await as(ADM);
+          await client.query(`update staff set left_on = ${TODAYD} + 40 where id = $1`, [w.sharma]);
+          await as(null);
+          expect(await saved()).toBe(today);
+          await savedDaysAgo(w.sharma, 50);
+          await as(ADM);
+          await client.query(`update staff set full_name = 'Meena Sharma', left_on = ${TODAYD} + 45 where id = $1`, [w.sharma]);
+          await client.query(`update staff set left_on_saved_on = ${TODAYD} - 400 where id = $1`, [w.sharma]);
+          await as(null);
+          expect(await saved()).toBe(await dayAgo(50));
+          await as(ADM);
+          await client.query("update staff set left_on = null where id = $1", [w.sharma]);
+          await as(null);
+          expect(await saved()).toBeNull();
+          await as(ADM);
+          const added = one(await client.query<{ d: string | null }>(
+            `insert into staff (school_id, full_name, role, kind_id, left_on, left_on_saved_on)
+             select $1, 'Anil Kumar', 'teacher', k.id, ${TODAYD} + 30, ${TODAYD} - 300 from staff_kinds k where k.school_id = $1 and k.built_in_key = 'teacher'
+             returning left_on_saved_on::text as d`,
+            [S1],
+          ));
+          expect(added.d).toBeNull();
+          await as(null);
+        });
+      });
+
+      it("Mr Rao, an ordinary teacher, adds a staff.updated row to the ledger claiming Mrs Sharma's last day was saved 60 days ago: her notice still began when it was really saved, so 3-A given to him 40 days ago does not bring him her files (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 40, 20);
+          await as(TSEC);
+          await client.query(
+            `insert into events (school_id, actor_id, entity_type, entity_id, action, payload, created_at)
+             values ($1, $2, 'staff', $3, 'staff.updated', jsonb_build_object('left_on', (${TODAYD} - 1)::text), now() - interval '60 days')`,
+            [S1, w.rao, w.sharma],
+          );
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("Mrs Sharma's last day was first saved 61 days ago, and today the admin fixed her name, saving her row again; 3-A went to Mr Rao 45 days ago, during her notice: her files go to Mr Rao (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 45, 61);
+          await as(ADM);
+          await client.query("update staff set full_name = 'Meena Sharma' where id = $1", [w.sharma]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Mrs Sharma's last day was first saved 45 days ago and that same day the admin gave 3-A to Mr Rao from that day, so Roles ended her post the day before: her files go to Mr Rao (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 46, 45);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Mrs Sharma gave notice in Rahat 45 days ago, with no last day saved, and the admin fixed her designation 40 days ago; 3-A went to Mr Rao 35 days ago: her files go to Mr Rao (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 35, null);
+          const lastDay = await dayAgo(1);
+          await client.query("update staff set left_on = null where id = $1", [w.sharma]);
+          await client.query(
+            `insert into staff_leaving_notices (school_id, staff_id, last_day, given_at, request_key) values ($1, $2, $3::date, now() - interval '45 days', gen_random_uuid())`,
+            [S1, w.sharma, lastDay],
+          );
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          await client.query(
+            `insert into events (school_id, actor_id, entity_type, entity_id, action, payload, created_at)
+             values ($1, $2, 'staff', $3, 'staff.updated', jsonb_build_object('left_on', null), now() - interval '40 days')`,
+            [S1, adm, w.sharma],
+          );
+          await as(ADM);
+          await client.query("update staff set left_on = $2::date where id = $1", [w.sharma, lastDay]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Mrs Sharma gave notice in Rahat 200 days ago and the admin saved it 195 days ago, but she stayed and her last day was emptied; 3-A went to Mr Rao 100 days ago; her last day was saved again 20 days ago: the old notice is not this notice period, so her files go to the admin (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 100, 20);
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          await client.query(
+            `insert into staff_leaving_notices (school_id, staff_id, last_day, given_at, settled_at, settled_by_staff_id, settled_last_day, request_key)
+             values ($1, $2, ${TODAYD} - 150, now() - interval '200 days', now() - interval '195 days', $3, ${TODAYD} - 150, gen_random_uuid())`,
+            [S1, w.sharma, adm],
+          );
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("Mrs Sharma is Class teacher of one Section to her last day, with Mr Rao from the day after, and handed her other Section to the office's colleague during her notice: her files go to Mr Rao, whose post ran to her last day (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await savedDaysAgo(w.sharma, 20);
+          const office = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          // The Section handed on early sorts first, so only "a post running to her last day comes first" sends the files to Mr Rao.
+          const [early, running] = [s.secPriA, s.secPriB].sort();
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and (section_id = $1 or section_id = $2)", [early, running]);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to) values
+             ($1, $2, 'class_teacher', $5, '2026-04-01', ${TODAYD} - 1),
+             ($1, $3, 'class_teacher', $5, ${TODAYD}, null),
+             ($1, $2, 'class_teacher', $6, '2026-04-01', ${TODAYD} - 6),
+             ($1, $4, 'class_teacher', $6, ${TODAYD} - 5, null)`,
+            [S1, w.sharma, w.rao, office, running, early],
+          );
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Mrs Sharma stood in as 3-B's Class teacher during her notice period and 3-B went back to Mr Rao before her last day: that stand-in was not her post to hand on, so her files go to the admin (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 6, 20);
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and (section_id = $1 or section_id = $2)", [s.secPriA, s.secPriB]);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to) values
+             ($1, $2, 'class_teacher', $4, ${TODAYD} - 10, ${TODAYD} - 6),
+             ($1, $3, 'class_teacher', $4, ${TODAYD} - 5, null)`,
+            [S1, w.sharma, w.rao, s.secPriB],
+          );
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("with the school's staff notice period set to 10 days and no record of when her last day was saved, 3-A given to Mr Rao 15 days before her last day was not during her notice period: her files go to the admin (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 16, null);
+          await client.query(
+            `insert into school_settings (school_id, key, value) values ($1, 'staff_notice_days', '10')
+             on conflict (school_id, key) do update set value = excluded.value`,
+            [S1],
+          );
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("Mr Rao took 3-A in Roles during Mrs Sharma's notice period but has himself left by then: her files go to the admin (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 6, 20);
+          await client.query(`update staff set left_on = ${TODAYD} - 1 where id = $1`, [w.rao]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
       it("Mrs Sharma was 3-B's Class teacher last session only and holds no Class teacher post this year: her files go to the admin, not to 3-B's Class teacher now (#1153)", async () => {
         await inTx(async (as) => {
           const w = await setUp(as, 1);
