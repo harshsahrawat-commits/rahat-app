@@ -23796,6 +23796,176 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      const stands = async (staff: string, day: string | null) =>
+        (await client.query<{ item: string; ref: string | null; takers: string[] }>("select item, ref, takers from staff_leaving_stands($1, $2, $3::date)", [S1, staff, day])).rows;
+      const dayAgo = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAYD} - $1::int)::text as d`, [n])).d;
+
+      /** Inside inTx, as the database: Mrs Sharma is 3-A's Class teacher up to her last day, and Mr Rao is set as it in Roles from `raoFrom` days after today, without the plan. */
+      const raoInRoles = async (w: { sharma: string; rao: string }, raoFrom: number) => {
+        await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
+           select $1, $2, 'class_teacher', $3, '2026-04-01', st.left_on from staff st where st.id = $2`,
+          [S1, w.sharma, s.secPriA],
+        );
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, ${TODAYD} + $4::int)`,
+          [S1, w.rao, s.secPriA, raoFrom],
+        );
+      };
+
+      it("Mrs Sharma, 3-A's Class teacher, left yesterday and the admin set Mr Rao as 3-A's Class teacher from today in Roles, without the plan: her files go to Mr Rao (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await raoInRoles(w, 0);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Apply gave 3-A to the office's colleague, then the admin gave it to Mr Rao in Roles: her page names Mr Rao, and her files go to Mr Rao, not to the colleague whose post has ended (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await raoInRoles(w, 0);
+          const office = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          const ended = one(await client.query<{ id: string }>(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
+             values ($1, $2, 'class_teacher', $3, '2026-04-01', ${TODAYD} - 1) returning id`,
+            [S1, office, s.secPriB],
+          )).id;
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, section_id, staff_id, from_on, post_id, applied_by) values ($1, $2, 'class_teacher', $3, $4, ${TODAYD} - 1, $5, $6)`,
+            [S1, w.sharma, s.secPriA, office, ended, one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id],
+          );
+          // Her page, with her saved last day typed again: the 3-A post and her files both name Mr Rao.
+          await as(ADM);
+          const page = await stands(w.sharma, await dayAgo(1));
+          expect(page.filter((r) => r.item === "class_teacher" && r.ref === s.secPriA).map((r) => r.takers)).toEqual([[w.rao]]);
+          expect(page.filter((r) => r.item === "files").map((r) => r.takers)).toEqual([[w.rao]]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("while Mr Rao's post in Roles starts only next week, nobody holds 3-A today, so her files go to the admin (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await raoInRoles(w, 7);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("while nobody holds 3-A today, her files go to the admin and never to the office's colleague, who is 3-B's Class teacher (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await raoInRoles(w, 7);
+          const office = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriB]);
+          await client.query("insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')", [
+            S1,
+            office,
+            s.secPriB,
+          ]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("when Mr Rao, set as 3-A's Class teacher in Roles, has himself left by then, her files go to the admin instead (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await raoInRoles(w, 0);
+          await client.query(`update staff set left_on = ${TODAYD} - 1 where id = $1`, [w.rao]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("the admin gave 3-A to Mr Rao in Roles four days ago and now types Mrs Sharma's last day as ten days ago: her page says her files go to Mr Rao, and after Save they do (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 0);
+          await client.query("update staff set left_on = null where id = $1", [w.sharma]);
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to) values ($1, $2, 'class_teacher', $3, '2026-04-01', ${TODAYD} - 5)`,
+            [S1, w.sharma, s.secPriA],
+          );
+          await client.query(`insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, ${TODAYD} - 4)`, [
+            S1,
+            w.rao,
+            s.secPriA,
+          ]);
+          const typed = await dayAgo(10);
+          await as(ADM);
+          const page = await stands(w.sharma, typed);
+          expect(page.filter((r) => r.item === "class_teacher" && r.ref === s.secPriA).map((r) => r.takers)).toEqual([[w.rao]]);
+          expect(page.filter((r) => r.item === "files").map((r) => r.takers)).toEqual([[w.rao]]);
+          await as(null);
+          await client.query("update staff set left_on = $2::date where id = $1", [w.sharma, typed]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Mrs Sharma's last day is saved for later this month, and the admin corrects it to ten days ago, after 3-A passed to Mr Rao in Roles: her page says her files go to Mr Rao, as they will after Save (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, -18);
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to) values ($1, $2, 'class_teacher', $3, '2026-04-01', ${TODAYD} - 5)`,
+            [S1, w.sharma, s.secPriA],
+          );
+          await client.query(`insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, ${TODAYD} - 4)`, [
+            S1,
+            w.rao,
+            s.secPriA,
+          ]);
+          const typed = await dayAgo(10);
+          await as(ADM);
+          expect((await stands(w.sharma, typed)).filter((r) => r.item === "files").map((r) => r.takers)).toEqual([[w.rao]]);
+          await as(null);
+          await client.query("update staff set left_on = $2::date where id = $1", [w.sharma, typed]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Mrs Sharma was 3-B's Class teacher last session only and holds no Class teacher post this year: her files go to the admin, not to 3-B's Class teacher now (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          const office = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and (staff_id = $1 or section_id = $2)", [w.sharma, s.secPriB]);
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to) values ($1, $2, 'class_teacher', $3, '2025-04-01', '2026-03-31')",
+            [S1, w.sharma, s.secPriB],
+          );
+          await client.query("insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')", [
+            S1,
+            office,
+            s.secPriB,
+          ]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
       it("only the school's admin reads whom her files go to: not Mrs Sharma, Mr Rao, the principal or another school's principal, and nobody writes it directly", async () => {
         await inTx(async (as) => {
           const w = await setUp(as, 0);
@@ -24536,6 +24706,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const w = await setUp(as);
           await as(ADM);
           expect(ofKind(await stands(w.sharma, w.typed), "files").map((r) => [r.ref, r.title, r.takers])).toEqual([[null, null, [w.rao]]]);
+        });
+      });
+
+      it("with nobody chosen, her page says her working files pass to Mr Rao, set as 3-A's Class teacher for the day after in Roles (#1153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          await client.query("delete from leaver_files where staff_id = $1", [w.sharma]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, w.typed), "files").map((r) => r.takers)).toEqual([[w.rao]]);
         });
       });
 
