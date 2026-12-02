@@ -17,6 +17,8 @@ import {
   parentPlace,
   pendingCard,
   schoolForBar,
+  rahatOn,
+  leftSchool,
   uploadedOn,
   type ChildRow,
   type GuideSchool,
@@ -62,6 +64,9 @@ function childRow(over: Partial<ChildRow> = {}): ChildRow {
     classLabel: "Class 5 · A",
     identityConfirmed: true,
     identityConfirmedAt: "2026-08-01T00:00:00Z",
+    lastDay: null,
+    readsUntil: null,
+    atSchool: true,
     ...over,
   };
 }
@@ -648,6 +653,9 @@ describe("the school a parent's question to Rahat is asked at", () => {
     classLabel: null,
     identityConfirmed: true,
     identityConfirmedAt: null,
+    lastDay: null,
+    readsUntil: null,
+    atSchool: true,
   });
   const family = [kid("k-1", "school-b", "Bright School", "Kabir Mehta"), kid("k-2", "school-a", "Bright School", "Aarav Mehta"), kid("k-3", "school-c", "Other School", "Riya Mehta")];
 
@@ -662,5 +670,41 @@ describe("the school a parent's question to Rahat is asked at", () => {
 
   it("is none for a person with no confirmed child", () => {
     expect(schoolForBar([], "/parent")).toBeNull();
+  });
+
+  // docs/leaving-plan.md, Part 8: the Rahat bar is off from the day after a child's last day.
+  const leftOn15Dec = { lastDay: "2026-12-15", readsUntil: "2027-03-15", atSchool: false };
+
+  it("is none once Aarav has left on 15 December and he was the family's only child", () => {
+    const aarav = { ...kid("k-2", "school-a", "Bright School", "Aarav Mehta"), ...leftOn15Dec };
+    expect(schoolForBar([aarav], "/parent/children/k-2")).toBeNull();
+    expect(rahatOn([aarav])).toBe(false);
+  });
+
+  it("is Diya's school on Aarav's page when his sister Diya is still at that school", () => {
+    const aarav = { ...kid("k-2", "school-a", "Bright School", "Aarav Mehta"), ...leftOn15Dec };
+    const diya = kid("k-4", "school-a", "Bright School", "Diya Mehta");
+    expect(schoolForBar([aarav, diya], "/parent/children/k-2")).toBe("school-a");
+    expect(rahatOn([aarav, diya])).toBe(true);
+  });
+
+  it("is the school of a child still there when the open page is of a child who left another school", () => {
+    const aarav = { ...kid("k-2", "school-a", "Bright School", "Aarav Mehta"), ...leftOn15Dec };
+    const riya = kid("k-3", "school-c", "Other School", "Riya Mehta");
+    expect(schoolForBar([aarav, riya], "/parent/children/k-2")).toBe("school-c");
+  });
+});
+
+describe("what a child's page says once he has left the school", () => {
+  it("says nothing while Aarav is at the school, his last day included", () => {
+    expect(leftSchool(childRow())).toBeNull();
+    expect(leftSchool(childRow({ lastDay: "2026-12-15", readsUntil: "2027-03-15", atSchool: true }))).toBeNull();
+  });
+
+  it("gives Aarav's last day, 15 December 2026, and the last day his family reads the page, 15 March 2027", () => {
+    expect(leftSchool(childRow({ lastDay: "2026-12-15", readsUntil: "2027-03-15", atSchool: false }))).toEqual({
+      lastDay: "15 Dec 2026",
+      readsUntil: "15 Mar 2027",
+    });
   });
 });

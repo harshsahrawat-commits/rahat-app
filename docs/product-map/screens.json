@@ -587,31 +587,31 @@
      "label": "Your chats",
      "to": "/parent/chats",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:130"
+     "at": "app/parent/ParentSideMenu.tsx:131"
     },
     {
      "label": "My memory",
      "to": "/parent/memory",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:136"
+     "at": "app/parent/ParentSideMenu.tsx:137"
     },
     {
      "label": "Feedback and ideas",
      "to": "/parent/feedback",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:142"
+     "at": "app/parent/ParentSideMenu.tsx:143"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:146"
+     "at": "app/parent/ParentSideMenu.tsx:147"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:150"
+     "at": "app/parent/ParentSideMenu.tsx:151"
     }
    ]
   },
@@ -17346,7 +17346,7 @@
      "label": "(page opens)",
      "does": "Loads the child's details, then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
      "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
-     "at": "app/parent/ChildDashboard.tsx:72"
+     "at": "app/parent/ChildDashboard.tsx:79"
     },
     {
      "label": "(page opens, the lists)",
@@ -17412,7 +17412,7 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:101"
+     "at": "app/parent/ChildDashboard.tsx:109"
     },
     {
      "label": "Sign out (side menu)",
@@ -17444,7 +17444,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:97"
+     "at": "app/parent/ChildDashboard.tsx:104"
     },
     {
      "label": "Ask Ritu Sharma / Ask the office",
@@ -17576,7 +17576,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Couldn't load' and 'That child isn't on your list.'",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -17685,7 +17685,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the guide of each school where they have one.",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -17785,7 +17785,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only the notices that reached their own confirmed children.",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -17905,7 +17905,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own notes.",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -17961,7 +17961,7 @@
      "label": "Send to the Rahat team",
      "does": "Sends the words to the Rahat team as one piece of feedback from the parent side, at that school (send_feedback()); a second press of the same Send writes nothing new, and twenty a day to one school is the most",
      "calls": "POST /api/parent/feedback",
-     "at": "app/parent/FamilyFeedback.tsx:101"
+     "at": "app/parent/FamilyFeedback.tsx:103"
     }
    ],
    "leadsTo": [
@@ -17969,7 +17969,7 @@
      "label": "Messages",
      "to": "/parent/messages",
      "when": "For something about a child, a class or someone at school",
-     "at": "app/parent/FamilyFeedback.tsx:49"
+     "at": "app/parent/FamilyFeedback.tsx:51"
     },
     {
      "label": "automatic redirect",
@@ -18006,7 +18006,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only what they themselves sent from the parent side.",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -18163,7 +18163,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Couldn't load' and 'That notice wasn't sent to your family.'",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -18275,7 +18275,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, with the family's conversations at every school of their children.",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -18409,7 +18409,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a conversation that isn't their family's, or none, the page still opens but shows 'Couldn't load' and 'That conversation isn't yours.'",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -18523,7 +18523,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. Only the family's own children can be chosen, and only the people the child's address book offers (request_people()); sending checks both again.",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20937,7 +20937,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the days of their children's Classes only.",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -21383,7 +21383,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own chats with Rahat.",
-     "at": "app/parent/parent-view.ts:246",
+     "at": "app/parent/parent-view.ts:252",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {

@@ -37,7 +37,7 @@ import { MENU_COPY } from "@/components/app/side-menu";
 import { SIGN_OUT_COPY } from "@/components/app/sign-out-copy";
 import { PARENT_COPY } from "./copy";
 import { FAMILY_READ, fetchChildren, type FamilyRead } from "./parent-api";
-import { CALENDAR_PATH, CHATS_PATH, childPath, FEEDBACK_PATH, GUIDE_PATH, MEMORY_PATH, menuChildren, MESSAGES_PATH, NOTICES_PATH, parentPlace, type ChildRow } from "./parent-view";
+import { CALENDAR_PATH, CHATS_PATH, childPath, FEEDBACK_PATH, GUIDE_PATH, MEMORY_PATH, menuChildren, MESSAGES_PATH, NOTICES_PATH, parentPlace, rahatOn, type ChildRow } from "./parent-view";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import ListClearButton from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
@@ -124,20 +124,21 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
       }
       foot={
         <>
-          {/* Rahat answers a parent at a school of their children (memory_side_open), as their diary is kept there. */}
-          {family.children.length > 0 ? (
+          {/* Rahat answers a parent at a school of their children (memory_side_open), as their diary is kept there:
+              while a child of theirs is still at a school (docs/leaving-plan.md, Part 8). */}
+          {rahatOn(family.children) ? (
             <li>
               <MenuLink href={CHATS_PATH} icon={MessagesSquare} move="talk" label={MENU_COPY.chats} current={place?.kind === "chats"} />
             </li>
           ) : null}
-          {/* A diary is kept where the parent has a child (memory_side_open). */}
-          {family.children.length > 0 ? (
+          {/* A diary is kept where the parent has a child still at the school (memory_side_open). */}
+          {rahatOn(family.children) ? (
             <li>
               <MenuLink href={MEMORY_PATH} icon={BookMarked} move="lift" label={PARENT_COPY.memory.menu} current={place?.kind === "memory"} />
             </li>
           ) : null}
-          {/* A parent sends feedback where they have a child (send_feedback), read by the Rahat team alone (docs/adapting-plan.md, section 5.8). */}
-          {family.children.length > 0 ? (
+          {/* A parent sends feedback where they have a child still at the school (send_feedback), read by the Rahat team alone (docs/adapting-plan.md, section 5.8). */}
+          {rahatOn(family.children) ? (
             <li>
               <MenuLink href={FEEDBACK_PATH} icon={MessageSquareHeart} move="beat" label={MENU_COPY.feedback} current={place?.kind === "feedback"} />
             </li>

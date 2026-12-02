@@ -36,6 +36,12 @@ export type ChildRow = {
   classLabel: string | null;
   identityConfirmed: boolean;
   identityConfirmedAt: string | null;
+  /** The last day the office recorded for the child (YYYY-MM-DD); null while he has not left. */
+  lastDay: string | null;
+  /** The last day his family reads his pages: 90 days after his last day (the leaving plan, Part 8). */
+  readsUntil: string | null;
+  /** Still at the school today: up to and including his last day. The Rahat bar follows it. */
+  atSchool: boolean;
 };
 
 export type ChildRecord = {
@@ -308,9 +314,34 @@ export function menuChildren(rows: ChildRow[]): ChildRow[] {
  * family list's order; null with no child.
  */
 export function schoolForBar(children: ChildRow[], pathname: string): string | null {
+  // Rahat answers a family at a school only while a child of theirs is still
+  // there (memory_side_open): from the day after the last day of a child who
+  // has left, the bar is off unless a brother or sister is still at that school.
+  const atSchool = menuChildren(children).filter((c) => c.atSchool);
   const place = parentPlace(pathname);
   const open = place?.kind === "child" ? children.find((c) => c.id === place.id) : undefined;
-  return open?.schoolId ?? menuChildren(children)[0]?.schoolId ?? null;
+  const there = open && atSchool.some((c) => c.schoolId === open.schoolId) ? open.schoolId : null;
+  return there ?? atSchool[0]?.schoolId ?? null;
+}
+
+/**
+ * Whether the family has Rahat at all (the bar, their chats, their diary, and
+ * feedback to the Rahat team): a child of theirs still at a school. A family
+ * whose only children have left reads their pages for 90 days without it
+ * (docs/leaving-plan.md, Part 8).
+ */
+export function rahatOn(children: ChildRow[]): boolean {
+  return children.some((c) => c.atSchool);
+}
+
+/**
+ * What a child's page says once he has left the school, or null while he is
+ * there: his last day and the last day his family reads these pages, as
+ * parent_children_display() gives them (docs/leaving-plan.md, Part 8).
+ */
+export function leftSchool(child: ChildRow | undefined): { lastDay: string; readsUntil: string } | null {
+  if (!child || child.atSchool || !child.lastDay || !child.readsUntil) return null;
+  return { lastDay: formatDate(child.lastDay), readsUntil: formatDate(child.readsUntil) };
 }
 
 // ── The end of a denial ──────────────────────────────────────────────────────

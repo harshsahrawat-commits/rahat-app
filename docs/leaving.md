@@ -260,6 +260,17 @@ Built: the database underneath (L8a of [leaving-plan.md](leaving-plan.md), Part 
 - **UDISE+.** From his recorded last day, for up to 60 days, the office's reminder lists him with the number and date of his standing TC from this stay (`transfer_udise_waiting()`), until someone presses "Marked in UDISE+" (`mark_udise_released()`), kept once for his admission in `transfer_udise_releases`, with who and when. The admin and whoever records a child leaving read and mark it.
 - **Send to the new school** (L9, the owner's answer B (a); check 6). Under the package on the child's page, once a part is ready, the office (or the admin) types the new school's email address the family gave and confirms (the confirm names what goes, and before the cover page is printed on the evening of the last day it says the email goes without one); Rahat emails every ready document there, each attached as the PDF filed on Issue with its check line, and the email says how to check each at the check page (`sendTransferPackage()` in `app/actions/transfer-package.ts`, words and choices in `lib/leaving/send-package.ts`). What goes is the cover page `transfer_package()` names and exactly the documents it lists now (`transfer_cover_data()`, so each as shown to his family: a report card held back for the parent-teacher meeting or a correction not yet released stays behind), the cover page first, then in the family's download's order (`packageToSend()`, compared with `transfer_cover_parts()` on a real database in `supabase/rls.integration.test.ts`). The package and the documents are read as the person pressing it; only the cover page's list and the files' bytes are read with the secret key. Nothing goes unless every file is in hand and the person can open the cover page and every document it lists (never a TC alone in place of the package), nor while a document the cover page lists reached the family after the cover page was printed (`packageProblem()`, compared with `transfer_cover_wanted()` on a real database, and `reprintsCover()` with `transfer_packages_due()`): the clock reprints that cover page within the hour, and more than 60 days after the last day, when it no longer does, the office is told to send the documents another way. A file's name is made safe for email, and replies reach the person who sent it. Each send is kept in `transfer_package_sends` (the address, the issued documents and who sent it) only after the email went, written by Rahat's server through `record_transfer_package_send()`, and listed under it for his newest stay (if the record does not keep, the page says the package went and not to send it again): "Sent to office@punepublic.edu.in on Wednesday, 16 December 2026 at 11:00 AM, 5 documents, by Meena Clerk".
 
+## What a family keeps
+
+Built (L10 of [leaving-plan.md](leaving-plan.md), Part 8, check 7; migration `20261202200000`). Aarav's last day is Tuesday 15 December 2026.
+
+- **His last day** is the one the office recorded: the `left_on` of his newest admission while he holds no open admission, never one entered in error (`child_recorded_last_day()`). A family's own notice of leaving does not count until the office records it, and a child admitted again is at the school.
+- **For 90 days after it**, until Monday 15 March 2027, his parents read his pages and documents: every parent read asks `family_window_open()`, through `is_guardian_of()`, `guardian_has_confirmed_link()` and `children_i_may_read()`, and in the functions that write the confirmed-link test out in full (`parent_children_display()`, `parent_meetings()`, `parent_notices()`, `parent_welcome_guides()`, `parent_pending_confirmations()`, `requests_i_see()`, `request_writer_name()`, `request_family_on_rahat()`, `signing_guardian_of()` and the family's own link rows). From Tuesday 16 March he is gone from their side of Rahat: a parent who never said yes to him is no longer asked to, and a notice sent about him counts his family as not on Rahat (`notice_people()`), as Remind does. The school keeps every record; no staff rule changed.
+- **From the day after his last day**, Wednesday 16 December, the family's Rahat bar, chats and diary at the school are off (`memory_side_open()` asks for a child still at the school, `child_still_at_school()`), and they write about him only to the office and the principal (`request_people()`). Anything already open, a notice, a meeting or a signature, can still be answered for the 90 days.
+- **A family with another child still at the school** keeps everything for that child, the Rahat bar included: Diya stays at the school.
+- **On the family's pages**, `parent_children_display()` gives each child's last day, the last day his family reads him (`reads_until`) and whether he is still at the school (`at_school`). His page says "Last day at the school: 15 Dec 2026" and until when the family reads it, leaves out the form to tell the school he is leaving, and keeps in "Leave" only the leaves still waiting for their reason, with "Give the reason" and nothing else, so "Tell the school why Aarav is away" can still be cleared (`ChildDashboard.tsx`, `leavesAfterLastDay()` in `lib/children-leave/leave.ts`); the Rahat bar, Your chats with Rahat, My memory and Feedback and ideas show only while a child of theirs is still at a school (`rahatOn()`, `schoolForBar()`, `app/parent/parent-view.ts`), and My memory and Feedback and ideas list only such a school (`FamilyMemory.tsx`, `FamilyFeedback.tsx`).
+- **Still to come:** erasing the family's diary, chats and Rahat's other records of them seven days after the 90 days (#453).
+
 ## Emails that carry files
 
 Two parts of leaving reach someone who cannot open Rahat: the school
@@ -376,7 +387,7 @@ whose access has closed.
 | feedback_to_rahat | written_by | account | kept | Who sent a piece of feedback, kept with it; they read back only their own. |  |
 | files | uploaded_by | account | kept | A record of who did it, kept with their name. |  |
 | guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |
-| guardians | user_id | family | open | A family's sign-in stays open with no end, so a family that has left still uses Rahat; the plan gives it 90 days. | L10, #453 |
+| guardians | user_id | family | open | A family's sign-in reads each child for 90 days after his last day, and has the Rahat bar only while a child of theirs is still at the school (`family_window_open()`, `memory_side_open()`, 20261202200000); erasing their diary seven days after the 90 days comes next. | L10, #453 |
 | habit_arrangement | user_id | staff | kept | Her arrangement history; read only by her while she is current staff, so nobody reads it after her last day. |  |
 | habit_summaries | user_id | staff | kept | Her nightly habit summaries; read only by her while she is current staff. |  |
 | habit_visits | user_id | staff | kept | The screens she opened, deleted after 90 days as everyone's are; read only by her while she is current staff. |  |
@@ -430,21 +441,21 @@ whose access has closed.
 | pay_batches | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
 | payslips | staff_id | staff | kept | Her payslips are kept, and her last month's is still made. | `docs/pay.md` |
 | person_state | user_id | account | kept | When she was last seen in Rahat at the school. |  |
-| personal_memory | owner_user_id | account | open | A member of staff's diary is erased seven days after her last day; a family's diary is never erased. | L10, #453 |
+| personal_memory | owner_user_id | account | open | A member of staff's diary is erased seven days after her last day. A family's diary is hidden from the day after their last child's last day there (`memory_side_open()`, 20261202200000) and not yet erased. | L10, #453 |
 | personal_memory | student_id | child | kept | A note about him in someone's diary stays theirs. |  |
 | personal_memory | staff_id | staff | kept | A note about her in a colleague's diary stays the colleague's. |  |
 | rahat_away_switches | user_id | staff | stops | Nothing runs for her after her last day: her scheduled tasks stop. | `rahat_records_upkeep()` |
-| rahat_cards | user_id | account | open | A member of staff's waiting cards are cancelled the day after her last day and erased seven days later; a family's go on as before. | L10 |
-| rahat_chats | user_id | account | open | A member of staff's chats are erased seven days after her last day; a family's go on as before. | L10 |
+| rahat_cards | user_id | account | open | A member of staff's waiting cards are cancelled the day after her last day and erased seven days later; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and not yet erased. | L10 |
+| rahat_chats | user_id | account | open | A member of staff's chats are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and not yet erased. | L10 |
 | rahat_promise_reads | owner_user_id | staff | kept | Which of her notes Rahat read a promise from; no words. |  |
 | rahat_remembered_sign_ins | user_id | account | kept | Devices she asked Rahat to remember; nothing runs for her after her last day. |  |
 | rahat_reminders | user_id | staff | kept | Her reminders show only to her, so they stop showing; they are not erased. |  |
 | rahat_reminders | student_id | child | open | A teacher's reminder about him stays open after he leaves; it is hers alone, so the list before Save leaves it out. | L14 |
 | rahat_runs | user_id | account | kept | Numbers only (model, tokens, cost), kept when the chat goes. |  |
-| rahat_scheduled_tasks | user_id | account | open | A member of staff's scheduled tasks stop the day after her last day and are erased seven days later; a family's keep running. | L10 |
+| rahat_scheduled_tasks | user_id | account | open | A member of staff's scheduled tasks stop the day after her last day and are erased seven days later; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and not yet stopped. | L10 |
 | rahat_skill_offers | user_id | staff | kept | Routines Rahat might offer her as a skill, kept. |  |
 | rahat_skill_versions | written_by | account | kept | A record of who did it, kept with their name. |  |
-| rahat_skills | owner_user_id | account | open | A member of staff's own skills are erased seven days after her last day; a family's go on as before. School skills stay the school's. | L10 |
+| rahat_skills | owner_user_id | account | open | A member of staff's own skills are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and not yet erased. School skills stay the school's. | L10 |
 | rahat_skills | proposed_by | staff | kept | A school skill she proposed stays the school's. |  |
 | rahat_skills | decided_by | staff | kept | A record of who did it, kept with their name. |  |
 | rahat_team_members | user_id | team | kept | A Rahat team account, never a school's staff or family. |  |
@@ -466,12 +477,12 @@ whose access has closed.
 | request_messages | author_user_id | account | kept | A record of who did it, kept with their name. |  |
 | request_messages | author_staff_id | staff | kept | A record of who did it, kept with their name. |  |
 | request_recipients | staff_id | staff | moves | A request to her moves to the new Class teacher or teacher, or else to the office, and the asker is told. | `requests_upkeep()` |
-| request_recipients | student_id | child | open | A request to his family stays open after he leaves; the list before Save shows it. | L7b, L10 |
+| request_recipients | student_id | child | closes | A request to his family stays open after he leaves, and the list before Save shows it; his family reads it for 90 days after his last day (`requests_i_see()`), and then no longer. | 20261202200000 |
 | request_recipients | claimed_by | staff | moves | A department's request she took is waiting for everyone in the department again. | `requests_upkeep()` |
 | request_recipients | accepted_by | account | kept | A record of who did it, kept with their name. |  |
 | request_standing_answers | author_staff_id | staff | open | Whether a typed answer she kept for parents is still given after her last day is not settled yet. | L14 |
 | requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody. | L14 |
-| requests | asker_student_id | child | open | A message from his family stays open after he leaves; the list before Save shows it. | L7b, L10 |
+| requests | asker_student_id | child | closes | A message from his family stays open after he leaves, and the list before Save shows it. For 90 days after his last day his family reads it and writes to the office and the principal only (`requests_i_see()`, `request_people()`); then their way in closes. | 20261202200000 |
 | requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
 | requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, L14 |
 | requests | closed_by | account | kept | A record of who did it, kept with their name. |  |
@@ -509,8 +520,8 @@ whose access has closed.
 | student_claims | student_id | child | kept | Where each fact about him came from; kept. |  |
 | student_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | student_claims | verified_by_guardian | family | kept | A record of who did it, kept with their name. |  |
-| student_guardians | student_id | child | open | His family's link to him stays confirmed with no end, so the family keeps his pages for good. | L10, #453 |
-| student_guardians | guardian_id | family | open | The family's link to the child stays confirmed with no end; a family with another child at the school keeps everything for that child. | L10, #453 |
+| student_guardians | student_id | child | closes | His family reads his pages and documents for 90 days after his last day, then no longer (`family_window_open()`, in `is_guardian_of()` and every parent read); the link and every record stay the school's. | 20261202200000 |
+| student_guardians | guardian_id | family | closes | The family's link to a child who left closes 90 days after his last day, and their Rahat bar the day after it; a family with another child still at the school keeps everything for that child, the Rahat bar included. | 20261202200000 |
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
 | student_guardians | denied_by | account | kept | A record of who did it, kept with their name. |  |
 | student_health | student_id | child | kept | His health notes are kept. |  |
@@ -539,5 +550,5 @@ whose access has closed.
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
 
 The open rows today, by the step that settles them: the lessons (L6b,
-#1106); what a family keeps and loses (L10, #453); and the rest,
+#1106); erasing a family's diary and Rahat's records of them (L10, #453); and the rest,
 listed before a last day is saved (L7) and caught by the day-after card (L14).

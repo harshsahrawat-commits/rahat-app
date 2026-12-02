@@ -364,7 +364,10 @@ sent in time order.
   finds a note by meaning (#490).
 - **The credit warning**: Supermemory reports no balance, so the clock cannot
   warn before the credits run out (#452).
-- **A parent's diary after their children leave** (#453).
+- **A parent's diary after their children leave** (#453): since migration
+  `20261202200000` it is hidden from the day after their last child's last day
+  at the school (`memory_side_open()`); erasing it seven days after the
+  family's 90 days end is still to build (`docs/leaving.md`, "What a family keeps").
 - **The clock's heartbeat for the admin**: `clock_last_run()` is there for the
   admin's set-up page, which is still to build.
 - **Rahat choosing who should know about a note, and telling the parent** (the

@@ -13537,12 +13537,16 @@ export type Database = {
         }[]
       }
       // Kept by hand: class_label is empty for a child with no open place in
-      // the school's current session (a LEFT join); Postgres records no
+      // the school's current session (a LEFT join), and last_day and
+      // reads_until for a child who has not left; Postgres records no
       // nullability for a RETURNS TABLE column.
       parent_children_display: {
         Args: Record<PropertyKey, never>
         Returns: {
+          at_school: boolean
           class_label: string | null
+          last_day: string | null
+          reads_until: string | null
           school_id: string
           school_name: string
           student_id: string
