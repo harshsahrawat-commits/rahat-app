@@ -1,8 +1,9 @@
 -- Reverse of 20261203090000_relieving_letter.sql: issued documents are again
 -- about a child or about nobody. start_issue(), issued_document_readable(), the
--- issued_documents_read policy and file_readable() go back to the versions
--- before it; create_staff_letter() and the two triggers are dropped, and so are
--- the two staff_id columns. A relieving letter issued in between would then read
+-- issued_documents_read policy, file_readable(), document_access() and
+-- documents_pass_on_leavers() go back to the versions before it;
+-- create_staff_letter() and the two triggers are dropped, and so are the two
+-- staff_id columns. A relieving letter issued in between would then read
 -- as a letter about nobody, open to every member of staff, so on a database that
 -- holds one, find them first (select id, number from issued_documents where
 -- staff_id is not null) and decide with the owner before running this.
@@ -161,6 +162,83 @@ language sql stable security definer set search_path = '' as $$
 $$;
 comment on function public.file_readable(uuid) is
   'Whether the signed-in person may read a file. A member of staff: their own upload, an upload or original in a document they may open, an example card (the admin), the school''s logo, the PDF of an issued document they may read, a picture of a presentation they may open, or a picture of the school''s slide template. In their last days after leaving: the upload of a document of theirs they may view, or a picture added to it by the end of their last day, nothing else. Parents read their child''s PDFs through parent_child_documents().';
+
+create or replace function public.document_access(p_document uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when public.is_school_staff(d.school_id) then coalesce(
+      case
+        when d.owner_id = (select auth.uid()) then 'own'
+        else (select sh.access from public.document_shares sh
+               where sh.document_id = d.id and sh.user_id = (select auth.uid()))
+      end,
+      (select 'view' from public.document_issue_requests r
+        where r.document_id = d.id and public.documents_may_issue(r.school_id, r.student_id)
+        limit 1)
+    )
+    when d.deleted_at is null and d.student_id is null and exists (
+      select 1 from public.my_leaving_days() l
+       where l.school_id = d.school_id
+         and (d.owner_id = (select auth.uid())
+              or exists (select 1 from public.leaver_files lf
+                          where lf.school_id = l.school_id and lf.staff_id = l.staff_id
+                            and d.id = any (lf.passed_documents)))
+    ) then 'view'
+  end
+  from public.workspace_documents d
+  where d.id = p_document;
+$$;
+comment on function public.document_access(uuid) is
+  'What the signed-in person may do with a working document: own, edit, view, or empty for nothing. While they are current staff of its school: by owning it or its being shared with them; whoever may issue a document sent to be issued may view it. In their last days after leaving (my_leaving_days()): view, for what they owned on their last day, passed on since or not, unless it is in the Deleted list or was made for a child.';
+
+create or replace function public.documents_pass_on_leavers(p_limit integer) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v record;
+  v_to uuid;
+  v_docs uuid[];
+  v_done integer := 0;
+begin
+  for v in
+    select st.id, st.school_id, st.user_id
+      from public.staff st
+     where st.left_on < v_today and st.user_id is not null
+       -- Someone whose files have nobody to go to waits, without holding up the rest.
+       and public.leaver_files_receiver(st.school_id, st.id) is distinct from st.user_id
+       and public.leaver_files_receiver(st.school_id, st.id) is not null
+       and exists (select 1 from public.workspace_documents d where d.school_id = st.school_id and d.owner_id = st.user_id)
+       and not exists (select 1 from public.leaver_files lf where lf.school_id = st.school_id and lf.staff_id = st.id and lf.passed_at is not null)
+     order by st.left_on, st.id
+     limit greatest(coalesce(p_limit, 0), 0)
+     -- Her Save of a later last day at this moment is waited for.
+     for no key update of st
+  loop
+    v_to := public.leaver_files_receiver(v.school_id, v.id);
+    if v_to is null or v_to = v.user_id then
+      continue;
+    end if;
+    with moved as (
+      update public.workspace_documents d set owner_id = v_to, locked_by = null, locked_until = null
+       where d.school_id = v.school_id and d.owner_id = v.user_id
+      returning d.id
+    )
+    select coalesce(array_agg(moved.id order by moved.id), '{}') into v_docs from moved;
+    -- The receiver's own shares on them stay, so a later last day that gives
+    -- the files back leaves the receiver what they could open before.
+    insert into public.leaver_files (school_id, staff_id, passed_to, passed_at, passed_documents)
+    values (v.school_id, v.id, v_to, now(), v_docs)
+    on conflict (school_id, staff_id) do update
+      set passed_to = excluded.passed_to, passed_at = excluded.passed_at, passed_documents = excluded.passed_documents;
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (v.school_id, null, 'staff', v.id, 'staff.files_passed', jsonb_build_object('documents', cardinality(v_docs)));
+    v_done := v_done + 1;
+  end loop;
+  return v_done;
+end;
+$$;
+comment on function public.documents_pass_on_leavers(integer) is
+  'For Rahat''s clock: the working files of each member of staff whose last day has passed (at most p_limit people a call) move to leaver_files_receiver(), once, kept in leaver_files. Returns how many people''s files moved. The service role only. L7a, #1108.';
 
 alter table public.issued_documents drop column staff_id;
 alter table public.workspace_documents drop column staff_id;

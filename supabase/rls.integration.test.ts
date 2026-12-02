@@ -39,6 +39,7 @@ import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
+import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -40058,6 +40059,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ).toBe("documents_staff_letter");
         const draft = await makeLetter(khan);
         expect(await hintFrom("select send_document_to_be_issued($1, 'letter', null, 'Relieving letter', null)", [draft])).toBe("documents_staff_letter");
+        // Nor is the draft copied to every colleague as a notice's template.
+        expect(
+          await hintFrom(
+            "select * from send_notice_carrying($1, $2, 'staff', '{}'::uuid[], 'Letter format', 'Use this.', '2099-01-10'::date, null, false, false, null, null::smallint, $3, null)",
+            [S1, randomUUID(), draft],
+          ),
+        ).toBe("documents_staff_letter");
 
         // A letter from the school naming nobody is still everyone's.
         const school = one(await client.query<{ id: string }>("select create_document($1, 'document', 'Holiday letter', $2::jsonb) as id", [S1, JSON.stringify(BODY)])).id;
@@ -40097,6 +40105,75 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(RAO);
         expect(await reads(hers)).toEqual(READS_ALL);
         expect(await reads(his)).toEqual(READS_NONE);
+      });
+    });
+
+    it("the forms 'Write a notice' offers are exactly the printed documents send_notice_carrying() accepts: the school's own letter, never Mr Khan's relieving letter or a child's certificate", async () => {
+      await inTx(async (as) => {
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        const relieving = await issuedLetter(as, khan);
+        await as(ADM);
+        const own = await startLetter(
+          one(await client.query<{ id: string }>("select create_document($1, 'document', 'Trip consent', $2::jsonb) as id", [S1, JSON.stringify(BODY)])).id,
+          randomUUID(),
+        );
+        const child = one(
+          await client.query<{ id: string }>("select id from start_issue($1, 'certificate', 'Bonafide certificate', $2, null, null, null, $3)", [S1, s.stuPriA, sha(randomUUID())]),
+        ).id;
+        await asServer();
+        for (const id of [own.id, child]) await client.query("select finish_issue($1, $2)", [id, await serverFile()]);
+        // What the screen offers (lib/documents/signing/notice-forms.ts), read as the admin, who reads all three.
+        await as(ADM);
+        const offered = (
+          await client.query<{ id: string }>(
+            `select id from issued_documents where school_id = $1 and pdf_file_id is not null and ${ABOUT_NOBODY.map((c) => `${c} is null`).join(" and ")}`,
+            [S1],
+          )
+        ).rows.map((r) => r.id);
+        expect(offered).toEqual([own.id]);
+        // What the database accepts on a notice to families of 3-A.
+        for (const [id, accepted] of [
+          [own.id, true],
+          [relieving.id, false],
+          [child, false],
+        ] as const) {
+          const said = await hintFrom(
+            "select * from send_notice_carrying($1, $2, 'section', $3::uuid[], 'Trip', 'Read it.', '2099-01-10'::date, null, false, false, $4, null::smallint, null, null)",
+            [S1, randomUUID(), [s.secPriA], id],
+          );
+          expect(said === "no error", `${id}: ${said}`).toBe(accepted);
+          expect(offered.includes(id)).toBe(accepted);
+        }
+      });
+    });
+
+    it("when the admin who was writing Mr Khan's relieving letter leaves, she no longer opens it in her own last days, and it does not pass to Mrs Sharma, who receives her files", async () => {
+      await inTx(async (as) => {
+        const ADM2 = "00000000-9292-9292-9292-000000000003"; // Mrs Iyer, a second admin, who leaves
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, -5);
+        await as(null);
+        await addStaff(ADM2, S1, "admin", "iyer");
+        const iyer = await staffOf(ADM2);
+        await as(ADM2);
+        const letter = await makeLetter(khan);
+        const notes = one(await client.query<{ id: string }>("select create_document($1, 'document', 'Admissions notes', $2::jsonb) as id", [S1, JSON.stringify(BODY)])).id;
+        await lastDay(as, iyer, 1);
+        await client.query("insert into leaver_files (school_id, staff_id, chosen_id, chosen_at) values ($1, $2, $3, now())", [S1, iyer, await staffOf(TPRI)]);
+        await as(ADM2);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [letter])).a).toBeNull();
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [notes])).a).toBe("view");
+        await as(null);
+        await client.query("set local role service_role");
+        await client.query("select documents_pass_on_leavers(50)");
+        await as(null);
+        const owners = (await client.query<{ id: string; owner_id: string }>("select id, owner_id from workspace_documents where id = any($1::uuid[])", [[letter, notes]])).rows;
+        expect(Object.fromEntries(owners.map((o) => [o.id, o.owner_id]))).toEqual({ [letter]: ADM2, [notes]: TPRI });
+        await as(TPRI);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [letter])).a).toBeNull();
+        await as(ADM2);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [letter])).a).toBeNull();
       });
     });
 

@@ -16,8 +16,10 @@
 --     (my_leaving_days(), 20261202230000), Tuesday 17 and Wednesday 18
 --     November. No other member of staff reads it, and from Thursday 19
 --     November neither does he (it reaches him by email instead: L13).
---   * It is never attached to a notice, and never "sent to be issued" to
---     whoever issues the school's documents.
+--   * It is never carried by a notice (issued, or as a template), and never
+--     "sent to be issued" to whoever issues the school's documents.
+--   * If the admin who was writing it leaves, she no longer views it in her
+--     own last days, and it does not pass to whoever receives her files.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT: the two columns are new and empty, so
 -- every existing issued document keeps exactly the readers it had; the
@@ -208,12 +210,16 @@ revoke execute on function public.document_issue_requests_not_staff() from publi
 create trigger document_issue_requests_not_staff before insert on public.document_issue_requests
   for each row execute function public.document_issue_requests_not_staff();
 
--- A letter about a member of staff is never carried by a notice.
+-- A letter about a member of staff is never carried by a notice: neither
+-- issued, for families, nor as a template copied into each colleague's
+-- Workspace.
 create or replace function public.notice_attachments_not_staff() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if new.issue_id is not null
-     and exists (select 1 from public.issued_documents i where i.id = new.issue_id and i.staff_id is not null) then
+  if (new.issue_id is not null
+      and exists (select 1 from public.issued_documents i where i.id = new.issue_id and i.staff_id is not null))
+     or (new.template_document_id is not null
+         and exists (select 1 from public.workspace_documents d where d.id = new.template_document_id and d.staff_id is not null)) then
     raise exception 'a letter about a member of staff is never attached to a notice'
       using errcode = 'check_violation', hint = 'documents_staff_letter';
   end if;
@@ -221,7 +227,7 @@ begin
 end;
 $$;
 revoke execute on function public.notice_attachments_not_staff() from public, anon, authenticated, service_role;
-create trigger notice_attachments_not_staff before insert or update of issue_id on public.notice_attachments
+create trigger notice_attachments_not_staff before insert or update of issue_id, template_document_id on public.notice_attachments
   for each row execute function public.notice_attachments_not_staff();
 
 -- ─── §4 who reads it ────────────────────────────────────────────────────────
@@ -301,5 +307,95 @@ language sql stable security definer set search_path = '' as $$
 $$;
 comment on function public.file_readable(uuid) is
   'Whether the signed-in person may read a file. A member of staff: their own upload, an upload or original in a document they may open, an example card (the admin), the school''s logo, the PDF of an issued document they may read, a picture of a presentation they may open, or a picture of the school''s slide template. In their last days after leaving: the upload of a document of theirs they may view, a picture added to it by the end of their last day, and the PDF of a printed letter about them (their relieving letter), nothing else. Parents read their child''s PDFs through parent_child_documents().';
+
+-- ─── §5 a letter about a colleague, when its writer leaves ─────────────────
+
+-- 20261202230000's, and in her own last days a leaver no longer views a letter
+-- she was writing about a colleague, as she no longer views one made for a
+-- child.
+create or replace function public.document_access(p_document uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when public.is_school_staff(d.school_id) then coalesce(
+      case
+        when d.owner_id = (select auth.uid()) then 'own'
+        else (select sh.access from public.document_shares sh
+               where sh.document_id = d.id and sh.user_id = (select auth.uid()))
+      end,
+      (select 'view' from public.document_issue_requests r
+        where r.document_id = d.id and public.documents_may_issue(r.school_id, r.student_id)
+        limit 1)
+    )
+    when d.deleted_at is null and d.student_id is null and d.staff_id is null and exists (
+      select 1 from public.my_leaving_days() l
+       where l.school_id = d.school_id
+         and (d.owner_id = (select auth.uid())
+              or exists (select 1 from public.leaver_files lf
+                          where lf.school_id = l.school_id and lf.staff_id = l.staff_id
+                            and d.id = any (lf.passed_documents)))
+    ) then 'view'
+  end
+  from public.workspace_documents d
+  where d.id = p_document;
+$$;
+comment on function public.document_access(uuid) is
+  'What the signed-in person may do with a working document: own, edit, view, or empty for nothing. While they are current staff of its school: by owning it or its being shared with them; whoever may issue a document sent to be issued may view it. In their last days after leaving (my_leaving_days()): view, for what they owned on their last day, passed on since or not, unless it is in the Deleted list, was made for a child or is about a member of staff.';
+
+-- 20261201140000's, and a letter about a colleague (a relieving letter the
+-- admin was writing when she left) does not pass to whoever receives her
+-- files: it stays with her account, which opens nothing after her last day,
+-- and the admin after her makes a new one.
+create or replace function public.documents_pass_on_leavers(p_limit integer) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v record;
+  v_to uuid;
+  v_docs uuid[];
+  v_done integer := 0;
+begin
+  for v in
+    select st.id, st.school_id, st.user_id
+      from public.staff st
+     where st.left_on < v_today and st.user_id is not null
+       -- Someone whose files have nobody to go to waits, without holding up the rest.
+       and public.leaver_files_receiver(st.school_id, st.id) is distinct from st.user_id
+       and public.leaver_files_receiver(st.school_id, st.id) is not null
+       and exists (select 1 from public.workspace_documents d
+                    where d.school_id = st.school_id and d.owner_id = st.user_id and d.staff_id is null)
+       and not exists (select 1 from public.leaver_files lf where lf.school_id = st.school_id and lf.staff_id = st.id and lf.passed_at is not null)
+     order by st.left_on, st.id
+     limit greatest(coalesce(p_limit, 0), 0)
+     -- Her Save of a later last day at this moment is waited for.
+     for no key update of st
+  loop
+    v_to := public.leaver_files_receiver(v.school_id, v.id);
+    if v_to is null or v_to = v.user_id then
+      continue;
+    end if;
+    with moved as (
+      update public.workspace_documents d set owner_id = v_to, locked_by = null, locked_until = null
+       where d.school_id = v.school_id and d.owner_id = v.user_id
+         -- A letter she was writing about a colleague stays with her account,
+         -- which opens nothing once her last day has passed (20261203090000).
+         and d.staff_id is null
+      returning d.id
+    )
+    select coalesce(array_agg(moved.id order by moved.id), '{}') into v_docs from moved;
+    -- The receiver's own shares on them stay, so a later last day that gives
+    -- the files back leaves the receiver what they could open before.
+    insert into public.leaver_files (school_id, staff_id, passed_to, passed_at, passed_documents)
+    values (v.school_id, v.id, v_to, now(), v_docs)
+    on conflict (school_id, staff_id) do update
+      set passed_to = excluded.passed_to, passed_at = excluded.passed_at, passed_documents = excluded.passed_documents;
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (v.school_id, null, 'staff', v.id, 'staff.files_passed', jsonb_build_object('documents', cardinality(v_docs)));
+    v_done := v_done + 1;
+  end loop;
+  return v_done;
+end;
+$$;
+comment on function public.documents_pass_on_leavers(integer) is
+  'For Rahat''s clock: the working files of each member of staff whose last day has passed (at most p_limit people a call) move to leaver_files_receiver(), once, kept in leaver_files; a letter about a colleague stays behind. Returns how many people''s files moved. The service role only. L7a, #1108; 20261203090000.';
 
 reset lock_timeout;
