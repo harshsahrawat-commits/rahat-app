@@ -16223,6 +16223,92 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Aarav's last day is 15 December and he has no brother or sister at the school: his parents' diary there is kept on Sunday 21 March and goes on Monday 22 March, seven days after their 90 days", async () => {
+      await deniedFor(ADM, "select * from memory_family_leavers_due()");
+      await deniedFor(GPAR, "select memory_remove_family_leaver($1, $2)", [S1, GPAR]);
+      const due = () =>
+        asClock(async () =>
+          (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_family_leavers_due()")).rows,
+        );
+      for (const [daysAgo, goes] of [[96, false], [97, true]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
+          await as(null);
+          const left = async () =>
+            one(await client.query<{ n: number }>("select count(*)::int as n from personal_memory where owner_user_id = $1 and school_id = $2 and side = 'parent'", [GPAR, S1])).n;
+          if (!goes) {
+            expect(await due(), `${daysAgo} days after`).toEqual([]);
+            expect(await asClock(() => hintFrom("select memory_remove_family_leaver($1, $2)", [S1, GPAR]))).toBe("memory_not_due");
+            expect(await left()).toBe(1);
+          } else {
+            // A staff-side diary of the same person at the school is theirs as staff, and stays.
+            await client.query(
+              "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'Staff notes', current_date, gen_random_uuid())",
+              [S1, GPAR],
+            );
+            expect(await due(), `${daysAgo} days after`).toEqual([{ school_id: S1, owner_user_id: GPAR, entries: 1 }]);
+            expect(one(await asClock(() => client.query<{ n: number }>("select memory_remove_family_leaver($1, $2) as n", [S1, GPAR]))).n).toBe(1);
+            expect(await left()).toBe(0);
+            expect(one(await client.query<{ n: number }>("select count(*)::int as n from personal_memory where owner_user_id = $1 and school_id = $2 and side = 'staff'", [GPAR, S1])).n).toBe(1);
+            expect(await due()).toEqual([]);
+          }
+        });
+      }
+    });
+
+    it("a link to Diya that Aarav's parent never said yes to does not keep their diary: it goes on 22 March all the same", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query(
+          "insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'father')",
+          [S1, s.stuSec, s.gdnS1],
+        );
+        await as(GPAR);
+        await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+        await as(OFF);
+        await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - 97, 'Moving to Pune')", [s.stuPriA]);
+        await as(null);
+        expect(await asClock(async () => (await client.query("select * from memory_family_leavers_due()")).rowCount)).toBe(1);
+      });
+    });
+
+    it("Ishaan's mother has him at this school, who left 97 days ago, and his brother at a second school, still there: her diary at this school goes on the 97th day, and the second school's link does not keep it", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        // Both of GPAR2's links said yes to: stuPriB here (school 1), stuS2 at school 2.
+        await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $1 where id in ($2, $3)", [GPAR2, s.sgPriB, s.sgS2]);
+        await as(GPAR2);
+        await client.query("select remember($1, $2, 'parent', 'note', 'Ishaan''s bus leaves at 7.', null) as id", [S1, randomUUID()]);
+        await as(OFF);
+        await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - 97, 'Moving to Pune')", [s.stuPriB]);
+        await as(null);
+        const due = await asClock(async () => (await client.query<{ school_id: string; owner_user_id: string }>("select school_id, owner_user_id from memory_family_leavers_due()")).rows);
+        expect(due).toContainEqual({ school_id: S1, owner_user_id: GPAR2 });
+        expect(one(await client.query<{ d: string | null }>("select public.family_last_day($1, $2)::text as d", [S2, GPAR2])).d).toBeNull();
+      });
+    });
+
+    it("with his sister Diya still at the school, Aarav's parents keep their diary however long ago he left", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, s.stuSec, s.gdnS1, GPAR],
+        );
+        await as(GPAR);
+        await client.query("select remember($1, $2, 'parent', 'note', 'Diya''s sports day is in March.', null) as id", [S1, randomUUID()]);
+        await as(OFF);
+        await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - 200, 'Moving to Pune')", [s.stuPriA]);
+        await as(null);
+        expect(await asClock(async () => (await client.query("select * from memory_family_leavers_due()")).rowCount)).toBe(0);
+        expect(await asClock(() => hintFrom("select memory_remove_family_leaver($1, $2)", [S1, GPAR]))).toBe("memory_not_due");
+      });
+    });
+
     it("clock_call is nobody's to call but the schedule's owner", async () => {
       const can = async (role: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.clock_call()', 'execute') as ok", [role])).ok;
@@ -19316,6 +19402,89 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await exists("rahat_chats", parent.chat)).toBe(true);
         // A second tick finds nothing more to do.
         expect(Object.values(await upkeep()).every((n) => n === 0)).toBe(true);
+      });
+    });
+
+    it("Aarav's last day is 15 December: on it his parents' Rahat work carries on; from 16 December their waiting card is cancelled and their scheduled task stops; on 22 March, seven days after their 90 days, their chats, steps, cards, tasks and own skills at the school go, and runs keep their numbers", async () => {
+      const upkeep = () => asRahat(async () => one(await client.query<{ r: Record<string, number> }>("select rahat_records_upkeep() as r")).r);
+      const exists = async (table: string, id: string) => (await client.query(`select 1 from ${table} where id = $1`, [id])).rowCount === 1;
+      for (const daysAgo of [0, 1, 96, 97]) {
+        await inTx(async (as) => {
+          const chat = await chatFor(GPAR, { side: "parent" });
+          const card = await cardFor(GPAR, chat, { side: "parent" });
+          const step = await stepFor(chat.run, 1, { card });
+          const task = await taskFor(GPAR, { side: "parent" });
+          const skill = await skillFor({ owner: GPAR, side: "parent", name: "Homework each evening" });
+          // The same person's work on the staff side of the school is theirs as staff: none of it is the family's to stop or remove.
+          const staffChat = await chatFor(GPAR, { side: "staff" });
+          const staffCard = await cardFor(GPAR, staffChat, { side: "staff" });
+          const staffStep = await stepFor(staffChat.run, 1, { card: staffCard });
+          const staffTask = await taskFor(GPAR, { side: "staff" });
+          const staffSkill = await skillFor({ owner: GPAR, side: "staff", name: "Timetable notes" });
+          const staffSideUntouched = async (when: string) => {
+            expect(one(await client.query("select status from rahat_cards where id = $1", [staffCard])), when).toEqual({ status: "waiting" });
+            expect(one(await client.query("select stopped_at is null as running from rahat_scheduled_tasks where id = $1", [staffTask])), when).toEqual({ running: true });
+            for (const [table, id] of [["rahat_chats", staffChat.chat], ["rahat_steps", staffStep], ["rahat_skills", staffSkill]] as const) {
+              expect(await exists(table, id), `staff-side ${table} ${when}`).toBe(true);
+            }
+          };
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
+          await as(null);
+          const counts = await upkeep();
+          await staffSideUntouched(`${daysAgo} days after`);
+          if (daysAgo === 0) {
+            // His last day: nothing of theirs stops yet.
+            expect(counts).toMatchObject({ family_cards_cancelled: 0, family_tasks_stopped: 0 });
+            expect(one(await client.query("select status from rahat_cards where id = $1", [card]))).toEqual({ status: "waiting" });
+          } else if (daysAgo < 97) {
+            expect(counts, `${daysAgo} days after`).toMatchObject({ family_cards_cancelled: 1, family_tasks_stopped: 1, family_chats_removed: 0 });
+            expect(one(await client.query("select status from rahat_cards where id = $1", [card]))).toEqual({ status: "cancelled" });
+            expect(one(await client.query("select stopped_at is not null as stopped from rahat_scheduled_tasks where id = $1", [task]))).toEqual({ stopped: true });
+            for (const [table, id] of [["rahat_chats", chat.chat], ["rahat_steps", step], ["rahat_skills", skill]] as const) {
+              expect(await exists(table, id), `${table} ${daysAgo} days after`).toBe(true);
+            }
+          } else {
+            expect(counts).toMatchObject({
+              family_chats_removed: 1,
+              family_steps_removed: 1,
+              family_cards_removed: 1,
+              family_tasks_removed: 1,
+              family_skills_removed: 1,
+            });
+            for (const [table, id] of [
+              ["rahat_chats", chat.chat],
+              ["rahat_cards", card],
+              ["rahat_steps", step],
+              ["rahat_scheduled_tasks", task],
+              ["rahat_skills", skill],
+            ] as const) {
+              expect(await exists(table, id), table).toBe(false);
+            }
+            expect(one(await client.query("select user_id, chat_id from rahat_runs where id = $1", [chat.run]))).toEqual({ user_id: GPAR, chat_id: null });
+            expect(Object.values(await upkeep()).every((n) => n === 0)).toBe(true);
+          }
+        });
+      }
+    });
+
+    it("with his sister Diya still at the school, Aarav's parents keep their Rahat work however long ago he left", async () => {
+      await inTx(async (as) => {
+        const chat = await chatFor(GPAR, { side: "parent" });
+        const card = await cardFor(GPAR, chat, { side: "parent" });
+        await as(null);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, s.stuSec, s.gdnS1, GPAR],
+        );
+        await as(OFF);
+        await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - 200, 'Moving to Pune')", [s.stuPriA]);
+        await as(null);
+        const counts = await asRahat(async () => one(await client.query<{ r: Record<string, number> }>("select rahat_records_upkeep() as r")).r);
+        expect(counts).toMatchObject({ family_cards_cancelled: 0, family_chats_removed: 0 });
+        expect(one(await client.query("select status from rahat_cards where id = $1", [card]))).toEqual({ status: "waiting" });
+        expect((await client.query("select 1 from rahat_chats where id = $1", [chat.chat])).rowCount).toBe(1);
       });
     });
 
