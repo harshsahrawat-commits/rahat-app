@@ -5197,6 +5197,8 @@ export type Database = {
           output_tokens?: number | null
           reason?: string | null
           returned_at?: string | null
+          // Kept by hand: the generator writes NonNullable<Json> here; Json lets
+          // lib/feedback/clock.ts insert the review it has already checked.
           review: Json
           review_on: string
           sends?: number

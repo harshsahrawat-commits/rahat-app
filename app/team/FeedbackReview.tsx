@@ -93,8 +93,7 @@ export async function FeedbackReview({ id }: { id: string }) {
       <h1 className="mt-4 font-heading text-[32px] font-semibold leading-[1.2] tracking-tight text-text">{w.page.heading(review.day)}</h1>
       <p className={`${PROSE} mt-3 text-[18px] leading-[1.55] text-muted`}>{w.page.lead}</p>
       <p className="mt-4 text-[18px] leading-[1.55] text-text">
-        {review.stateWords}
-        {review.nextWords ? ` ${review.nextWords}` : ""}
+        {review.statusLine}
       </p>
       {review.againWords ? <p className="mt-1 text-[15px] text-muted">{review.againWords}</p> : null}
       {review.cost ? <p className="mt-1 text-[15px] text-muted">{review.cost}</p> : null}
