@@ -215,6 +215,11 @@ describe("what follows a review Rahat could not read", () => {
     expect(reviewView(data())!.nextWords).toBeNull();
   });
 
+  it("puts a full stop between why Rahat could not read a review and what happens next", () => {
+    expect(failed("all").statusLine).toBe(`Rahat could not read it: ${w.reasons.refused}. ${w.next.all}`);
+    expect(reviewView(data())!.statusLine).toBe(w.state.saved);
+  });
+
   it("offers a set-aside piece every open group to be placed in, and no groups otherwise", () => {
     const groups = [{ id: G_BUILD, title: "See homework on the phone" }, { id: "nope", title: "Not a group" }, { id: G_CLOSED }];
     const aside = failed("set_aside", { open_groups: groups });
