@@ -110,13 +110,35 @@ export default function TransferPackage({
       ) : udise ? (
         <p className="mt-4 text-[15px] text-muted">{words.doneOn(udise.on)}</p>
       ) : null}
-      <SendToNewSchool school={school} studentId={studentId} first={first} anyReady={parts.some((p) => p.ready)} sends={sends} />
+      <SendToNewSchool
+        school={school}
+        studentId={studentId}
+        first={first}
+        recorded={rows[0]?.recorded ?? false}
+        anyReady={parts.some((p) => p.ready)}
+        sends={sends}
+      />
     </section>
   );
 }
 
 /** "Send to the new school": the address the family gave, a confirm, and each send so far. */
-function SendToNewSchool({ school, studentId, first, anyReady, sends }: { school: string; studentId: string; first: string; anyReady: boolean; sends: PackageSend[] }) {
+function SendToNewSchool({
+  school,
+  studentId,
+  first,
+  recorded,
+  anyReady,
+  sends,
+}: {
+  school: string;
+  studentId: string;
+  first: string;
+  /** Whether the office has recorded his leaving: the package can be sent only then. */
+  recorded: boolean;
+  anyReady: boolean;
+  sends: PackageSend[];
+}) {
   const W = SEND_WORDS;
   const [email, setEmail] = useState("");
   const [asking, setAsking] = useState(false);
@@ -144,9 +166,14 @@ function SendToNewSchool({ school, studentId, first, anyReady, sends }: { school
     setBusy(false);
     setAsking(false);
     if (result?.ok) {
-      setDone(W.sent(email, result.sent));
-      setEmail("");
+      if (!result.recorded) {
+        // It went, but is not listed below: say so where it stays, so nobody sends it twice.
+        setDone(W.sentNotKept(email, result.sent));
+        setEmail("");
+        return;
+      }
       // A plain move, not a refresh: Next.js 15.5 can keep a page's old content after a server action's refresh (#252).
+      // The send then shows in the list below.
       window.location.reload();
       return;
     }
@@ -156,7 +183,9 @@ function SendToNewSchool({ school, studentId, first, anyReady, sends }: { school
   return (
     <div className="mt-8 flex max-w-[60rem] flex-col gap-3">
       <h3 className={H3}>{W.heading}</h3>
-      {anyReady ? (
+      {!recorded ? (
+        <p className="text-[15px] text-muted">{SEND_WORDS.errors.notRecorded}</p>
+      ) : anyReady ? (
         <>
           <p className="max-w-[70ch] text-[15px] leading-[1.55] text-muted">{W.explain(first)}</p>
           <div className="flex flex-wrap items-end gap-3">

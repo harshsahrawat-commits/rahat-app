@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PackageRow } from "./transfer-package";
-import { checkNewSchoolEmail, packageEmail, packageToSend, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
+import { checkNewSchoolEmail, packageEmail, packageFileName, packageToSend, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
 
 /**
  * "Send to the new school" (L9 of docs/leaving-plan.md, Part 7, the owner's
@@ -20,47 +20,40 @@ const row = (part: string, issue_id: string | null, applies = true): PackageRow 
   recorded: true,
 });
 
-const issue = (id: string, kind: string, issuedAt: string, replacesId: string | null = null): SendIssue => ({
-  id,
-  kind,
-  number: `NGPS/${id}`,
-  title: kind === "report_card" ? `Report card ${id}` : id,
-  issued_at: issuedAt,
-  replaces_id: replacesId,
-});
+const issue = (id: string, kind: string, issuedAt: string, title = id): SendIssue => ({ id, kind, number: `NGPS/${id}`, title, issued_at: issuedAt });
 
 const ROWS = [row("transfer_certificate", "tc"), row("report_cards", null), row("progress_record", "pr"), row("character_certificate", "cc"), row("cover_page", "tp")];
 const ISSUES = [
-  issue("tc", "certificate", "2026-12-14T10:00:00Z"),
-  issue("cc", "certificate", "2026-12-14T11:00:00Z"),
-  issue("rc1", "report_card", "2026-10-01T10:00:00Z"),
+  issue("cc", "certificate", "2026-12-14T11:00:00Z", "Character Certificate"),
+  issue("tc", "certificate", "2026-12-14T10:00:00Z", "Transfer Certificate"),
   issue("rc2", "report_card", "2026-11-01T10:00:00Z"),
+  issue("rc1", "report_card", "2026-10-01T10:00:00Z"),
   issue("pr", "progress_record", "2026-12-15T13:00:00Z"),
   issue("tp", "transfer_cover", "2026-12-15T14:00:00Z"),
 ];
+const ALL_LISTED = ["NGPS/tc", "NGPS/cc", "NGPS/rc1", "NGPS/rc2", "NGPS/pr"];
 
 describe("the documents the office sends to Aarav's new school", () => {
-  it("sends every ready document of Aarav's package: the cover page first, then the TC, the character certificate, each report card and the progress record", () => {
-    expect(packageToSend(ROWS, ISSUES)).toEqual(["tp", "tc", "cc", "rc1", "rc2", "pr"]);
+  it("sends the cover page first, then exactly what it lists: the TC, the character certificate, each report card and the progress record", () => {
+    expect(packageToSend(ROWS, ISSUES, ALL_LISTED)).toEqual(["tp", "tc", "cc", "rc1", "rc2", "pr"]);
   });
 
-  it("sends a corrected report card and not the copy it replaced", () => {
-    const issues = [...ISSUES, issue("rc2b", "report_card", "2026-11-05T10:00:00Z", "rc2")];
-    expect(packageToSend(ROWS, issues)).toEqual(["tp", "tc", "cc", "rc1", "rc2b", "pr"]);
+  it("sends only what the cover page lists, so a corrected report card or TC the family has not been shown yet stays behind", () => {
+    const issues = [...ISSUES, issue("rc2b", "report_card", "2026-11-05T10:00:00Z"), issue("tc2", "certificate", "2026-12-15T09:00:00Z", "Transfer Certificate")];
+    expect(packageToSend(ROWS, issues, ALL_LISTED)).toEqual(["tp", "tc", "cc", "rc1", "rc2", "pr"]);
   });
 
-  it("leaves out a part that is not ready yet, and sends what is", () => {
-    const rows = [row("transfer_certificate", "tc"), row("report_cards", null, false), row("progress_record", null), row("character_certificate", null, false), row("cover_page", null)];
-    expect(packageToSend(rows, ISSUES)).toEqual(["tc"]);
+  it("before the cover page is made, sends what it would list", () => {
+    const rows = ROWS.map((r) => (r.part === "cover_page" ? row("cover_page", null) : r));
+    expect(packageToSend(rows, ISSUES, ["NGPS/tc"])).toEqual(["tc"]);
   });
 
   it("sends a Transfer Certificate cum Character Certificate once", () => {
-    const rows = ROWS.map((r) => (r.part === "character_certificate" ? row("character_certificate", "tc") : r));
-    expect(packageToSend(rows, ISSUES)).toEqual(["tp", "tc", "rc1", "rc2", "pr"]);
+    expect(packageToSend(ROWS, ISSUES, ["NGPS/tc", "NGPS/tc"])).toEqual(["tp", "tc"]);
   });
 
-  it("sends nothing for a child who is not leaving", () => {
-    expect(packageToSend([], ISSUES)).toEqual([]);
+  it("sends nothing for a child with nothing ready", () => {
+    expect(packageToSend([], ISSUES, [])).toEqual([]);
   });
 });
 
@@ -70,7 +63,7 @@ describe("the new school's email address the office types", () => {
   });
 
   it("refuses what is not an email address", () => {
-    for (const bad of ["", "   ", "punepublic.edu.in", "office@", "@punepublic.edu.in", "office @pune.in", "a@b", `${"x".repeat(250)}@pune.in`, "a@b.in\nbcc: x@y.in"]) {
+    for (const bad of ["", "   ", "punepublic.edu.in", "office@", "@punepublic.edu.in", "office @pune.in", "a@b", "office@punepublic..edu.in", `${"x".repeat(250)}@pune.in`, "a@b.in\nbcc: x@y.in"]) {
       expect(checkNewSchoolEmail(bad)).toEqual({ ok: false, error: SEND_WORDS.errors.email });
     }
   });
@@ -104,6 +97,13 @@ describe("the email Aarav's new school receives", () => {
       checkPage: "app.userahat.com/check",
     });
     expect(mail.fileNames).toEqual(["NGPS-CT-2026-27-0004 Transfer Certificate.pdf"]);
+  });
+
+  it("names a file safely when its title has a slash or is very long, so the email is never refused for its name", () => {
+    expect(packageFileName({ number: "NGPS/RC/2026-27/0101", title: "Report card 2026/27, Term I" })).toBe("NGPS-RC-2026-27-0101 Report card 2026-27, Term I.pdf");
+    const long = packageFileName({ number: "NGPS/RC/2026-27/0101", title: "A".repeat(400) });
+    expect(long.length).toBe(200);
+    expect(long.endsWith("A.pdf")).toBe(true);
   });
 });
 

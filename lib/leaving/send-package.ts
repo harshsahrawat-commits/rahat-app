@@ -6,20 +6,26 @@
  * line, and sees when it went and to which address. The family keeps the
  * package in Documents on his page as well.
  *
- * What goes is what is ready of the package as the office reads it
- * (transfer_package(), migration 20261202180000): the cover page, the
- * transfer certificate, a character certificate and the progress record by
- * the issue each part names, and his report cards that no printed correction
- * has replaced, the same "standing" the database counts them by
- * (transfer_package_rows()), compared on a real database in
+ * What goes is the cover page and exactly the documents it lists: the
+ * newest cover page transfer_package() names (migration 20261202180000), and
+ * the documents transfer_cover_data() lists for it now (the TC and character
+ * certificate of this stay, his report cards and this leaving's progress
+ * record, each as shown to his family: transfer_cover_parts()), found among
+ * his printed issues by their numbers. So the email never carries a document
+ * the family has not been shown (a report card held back for the
+ * parent-teacher meeting, a correction not yet released), and agrees with
+ * the cover page it carries; compared with the database on a real one in
  * supabase/rls.integration.test.ts. The order is the family's download's
- * (familyPackage() in ./transfer-package.ts): the cover page first.
+ * (familyPackage() in ./transfer-package.ts): the cover page first, then the
+ * transfer certificate, the other certificates, the report cards and the
+ * progress record.
  *
  * Pure: no Supabase, no React. The action is app/actions/transfer-package.ts;
  * the office's part of the child's page is
  * app/[school]/students/[studentId]/TransferPackage.tsx.
  */
 
+import { looksLikeTransferCertificate } from "@/lib/admissions/leaving";
 import { dayWithWeekday } from "@/lib/school/dates";
 import type { PackageRow } from "./transfer-package";
 
@@ -35,6 +41,8 @@ export const SEND_WORDS = {
   no: "Not yet",
   nothingReady: "Nothing in the package is ready to send yet.",
   sent: (email: string, n: number) => `Sent ${n === 1 ? "1 document" : `${n} documents`} to ${email}.`,
+  sentNotKept: (email: string, n: number) =>
+    `Sent ${n === 1 ? "1 document" : `${n} documents`} to ${email}, but Rahat could not keep a note of it, so it is not listed below. Please don't send it again.`,
   errors: {
     email: "Type the new school's email address, such as office@newschool.in.",
     notAllowed: "Only the office and the admin can send a child's transfer package.",
@@ -49,43 +57,49 @@ export const SEND_WORDS = {
 } as const;
 
 /** One of the child's printed issues, as the action reads them (issued_documents). */
-export type SendIssue = { id: string; kind: string; number: string; title: string; issued_at: string; replaces_id: string | null };
+export type SendIssue = { id: string; kind: string; number: string; title: string; issued_at: string };
+
+/** Where a listed document goes in the email: the TC, other certificates, report cards, the progress record. */
+function rank(i: SendIssue): number {
+  if (i.kind === "certificate") return looksLikeTransferCertificate(i.title) ? 0 : 1;
+  return i.kind === "report_card" ? 2 : i.kind === "progress_record" ? 3 : 4;
+}
 
 /**
  * The issues to send, in the order the new school reads them: the cover
- * page, the transfer certificate, a character certificate, each standing
- * report card (oldest first) and the progress record. Only parts that apply
- * and are ready; one certificate standing for two parts goes once.
+ * page when it is ready, then each document the cover page lists
+ * (`listed`, their numbers, from transfer_cover_data()), each once.
  */
-export function packageToSend(rows: readonly PackageRow[], issues: readonly SendIssue[]): string[] {
-  const ready = (part: string): string[] => {
-    const r = rows.find((x) => x.part === part);
-    return r && r.applies && r.ready && r.issue_id ? [r.issue_id] : [];
-  };
-  const cardsApply = rows.some((r) => r.part === "report_cards" && r.applies);
-  // A copy stands while no printed correction names it (the issues read are only the printed ones).
-  const replaced = new Set(issues.flatMap((i) => (i.replaces_id ? [i.replaces_id] : [])));
-  const cards = cardsApply
-    ? issues
-        .filter((i) => i.kind === "report_card" && !replaced.has(i.id))
-        .sort((a, b) => a.issued_at.localeCompare(b.issued_at) || a.number.localeCompare(b.number))
-        .map((i) => i.id)
-    : [];
-  const ids = [...ready("cover_page"), ...ready("transfer_certificate"), ...ready("character_certificate"), ...cards, ...ready("progress_record")];
-  return [...new Set(ids)];
+export function packageToSend(rows: readonly PackageRow[], issues: readonly SendIssue[], listed: readonly string[]): string[] {
+  const cover = rows.find((r) => r.part === "cover_page" && r.applies && r.ready && r.issue_id)?.issue_id ?? null;
+  const numbers = new Set(listed);
+  const inside = issues
+    .filter((i) => numbers.has(i.number) && i.id !== cover)
+    .sort((a, b) => rank(a) - rank(b) || a.issued_at.localeCompare(b.issued_at) || a.number.localeCompare(b.number))
+    .map((i) => i.id);
+  return [...new Set([...(cover ? [cover] : []), ...inside])];
 }
 
 /** The address the office typed, trimmed, or why it is not one. */
 export function checkNewSchoolEmail(raw: string): { ok: true; email: string } | { ok: false; error: string } {
   const email = raw.trim();
   // One address, nothing that breaks a line or adds another: what transfer_package_sends keeps (3 to 254 characters).
-  const ok = email.length <= 254 && /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>".]{2,}$/.test(email);
+  const ok = email.length <= 254 && /^[^\s@,;<>"]+@(?:[^\s@,;<>".]+\.)+[^\s@,;<>".]{2,}$/.test(email);
   return ok ? { ok: true, email } : { ok: false, error: SEND_WORDS.errors.email };
 }
 
-/** A document's file name, as the family's own download names it. */
+/**
+ * A document's file name, as the family's own download names it ("NGPS-CT-2026-27-0004 Transfer Certificate.pdf"),
+ * made safe for an email: no slash, backslash or control character, and at most 200 characters in all, as the
+ * email's own check asks (lib/email/resend.ts).
+ */
 export function packageFileName(d: { number: string; title: string }): string {
-  return `${d.number.replaceAll("/", "-")} ${d.title}.pdf`;
+  const clean = (t: string) => t.replace(/[\u0000-\u001f\u007f/\\]+/g, "-").replace(/\s+/g, " ").trim();
+  const number = clean(d.number);
+  const title = Array.from(clean(d.title));
+  const name = () => (title.length > 0 ? `${number} ${title.join("").trim()}.pdf` : `${number}.pdf`);
+  while (name().length > 200 && title.length > 0) title.pop();
+  return name();
 }
 
 /** The email Aarav's new school reads, with the names of the files it carries. */

@@ -24770,7 +24770,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Send to the new school emails the cover page and exactly the documents it lists: his TC, his report cards with a corrected one sent in place of the copy it replaced, and his progress record (L9, check 6)", async () => {
+      it("Send to the new school emails the cover page and exactly the documents it lists: his TC, his report cards with a corrected one sent in place of the copy it replaced, and his progress record, and never a correction his family has not been shown (L9, check 6)", async () => {
         await inTx(async (as) => {
           await as(null);
           await prefix();
@@ -24799,17 +24799,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, s.stuPriA],
           )).rows;
           const issues = (await client.query<SendIssue>(
-            "select id, kind, number, title, issued_at::text, replaces_id from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+            "select id, kind, number, title, issued_at::text from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
             [S1, s.stuPriA],
           )).rows;
-          const sent = packageToSend(rows, issues);
+          // What the cover page lists, as the action reads it with the secret key.
+          await asServer();
+          const data = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+          const sent = packageToSend(rows, issues, data.documents.map((d) => d.number));
           await as(null);
           const listed = (await client.query<{ id: string }>("select id from transfer_cover_parts($1, $2)", [S1, s.stuPriA])).rows.map((r) => r.id);
           expect(sent[0]).toBe(cover.id);
           expect([...sent].sort()).toEqual([cover.id, ...listed].sort());
           expect(sent).toContain(tc.id);
+          expect(sent).toContain(term1.id);
           expect(sent).toContain(term2Fix.id);
           expect(sent).not.toContain(term2.id);
+          // A correction of his TC printed but not yet shown to his family stays behind: the email agrees with the cover page.
+          await as(P1);
+          const tcFix = one(await client.query<{ id: string }>(
+            "select id from start_issue($1, 'certificate', 'Transfer certificate', $2, null, null, $3, $4)",
+            [S1, s.stuPriA, tc.id, sha(randomUUID())],
+          ));
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [tcFix.id, await serverFile("issued")]);
+          const again = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+          await as(OFF);
+          const issuesNow = (await client.query<SendIssue>(
+            "select id, kind, number, title, issued_at::text from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+            [S1, s.stuPriA],
+          )).rows;
+          const sentNow = packageToSend(rows, issuesNow, again.documents.map((d) => d.number));
+          expect(sentNow).toContain(tc.id);
+          expect(sentNow).not.toContain(tcFix.id);
         });
       });
 

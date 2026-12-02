@@ -353,7 +353,21 @@ export default async function StudentRecordPage({
       if (marked) udise = { on: istDayOf(marked.marked_at) };
     }
   }
-  // Each time the package was emailed to the new school (L9), newest first, with who sent it.
+  // Each time the package was emailed to the new school (L9) during his newest stay, newest first, with who sent
+  // it: a child admitted again does not show the sends of an earlier leaving under this one.
+  const stayFrom = packageDay?.recorded
+    ? readData(
+        await supabase
+          .from("student_admissions")
+          .select("admitted_on")
+          .eq("school_id", schoolId)
+          .eq("student_id", studentId)
+          .is("entered_in_error_at", null)
+          .order("admitted_on", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      )?.admitted_on
+    : null;
   const sendRows = packageDay?.recorded
     ? (readData(
         await supabase
@@ -361,6 +375,7 @@ export default async function StudentRecordPage({
           .select("id, to_email, issue_ids, sent_by_staff_id, sent_at")
           .eq("school_id", schoolId)
           .eq("student_id", studentId)
+          .gte("sent_at", stayFrom ? `${stayFrom}T00:00:00+05:30` : "1970-01-01T00:00:00Z")
           .order("sent_at", { ascending: false })
           .limit(20),
       ) ?? [])

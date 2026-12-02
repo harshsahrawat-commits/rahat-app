@@ -13,14 +13,16 @@
  * "Send to the new school" (L9, the owner's answer B (a); check 6): when the
  * family gives the new school's email address and asks for it, the office
  * emails the package there, each ready document attached as the PDF filed
- * on Issue, with its check line (lib/leaving/send-package.ts says which and
- * in what order). The package and the documents are read as the person, so
- * the database decides who may; only the files' bytes are fetched from the
- * private bucket with the secret key, as the documents' own download does
- * (app/api/issued/[issueId]/pdf). Nothing goes unless every document's file
- * is in hand, and the send is recorded (record_transfer_package_send(),
- * service role only) only after the email went, so the office never sees a
- * send that did not happen.
+ * on Issue, with its check line: the cover page and exactly what it lists
+ * (lib/leaving/send-package.ts says which and in what order). The package
+ * and the documents are read as the person, so the database decides who
+ * may; with the secret key, once the person's own read of the package has
+ * succeeded, only what the cover page lists (transfer_cover_data(), service
+ * role only) and the files' bytes from the private bucket, as the documents'
+ * own download does (app/api/issued/[issueId]/pdf). Nothing goes unless every
+ * document's file is in hand, and the send is recorded
+ * (record_transfer_package_send(), service role only) only after the email
+ * went, so the office never sees a send that did not happen.
  */
 
 import { revalidatePath } from "next/cache";
@@ -61,7 +63,7 @@ export async function sendTransferPackage(
   slug: string,
   studentId: string,
   rawEmail: string,
-): Promise<{ ok: true; sent: number } | { ok: false; error: string }> {
+): Promise<{ ok: true; sent: number; recorded: boolean } | { ok: false; error: string }> {
   const address = checkNewSchoolEmail(typeof rawEmail === "string" ? rawEmail : "");
   if (!address.ok) return { ok: false, error: address.error };
   if (!isUuid(studentId)) return { ok: false, error: SEND_ERRORS.notRecorded };
@@ -83,15 +85,22 @@ export async function sendTransferPackage(
     const rows = (pkg.data ?? []) as PackageRow[];
     if (rows.length === 0 || !rows[0]!.recorded) return { ok: false, error: SEND_ERRORS.notRecorded };
 
-    const issued = await supabase
-      .from("issued_documents")
-      .select("id, kind, number, title, issued_at, replaces_id, pdf_file_id")
-      .eq("school_id", schoolId)
-      .eq("student_id", id)
-      .not("pdf_file_id", "is", null);
+    const [issued, coverData] = await Promise.all([
+      supabase
+        .from("issued_documents")
+        .select("id, kind, number, title, issued_at, pdf_file_id")
+        .eq("school_id", schoolId)
+        .eq("student_id", id)
+        .not("pdf_file_id", "is", null),
+      createAdminClient().rpc("transfer_cover_data", { p_school: schoolId, p_student: id }),
+    ]);
     if (issued.error) throw issued.error;
+    if (coverData.error) throw coverData.error;
     const issues = (issued.data ?? []) as (SendIssue & { pdf_file_id: string })[];
-    ids = packageToSend(rows, issues);
+    const listed = (((coverData.data as { documents?: { number?: unknown }[] } | null)?.documents ?? []) as { number?: unknown }[]).flatMap((d) =>
+      typeof d.number === "string" ? [d.number] : [],
+    );
+    ids = packageToSend(rows, issues, listed);
     if (ids.length === 0) return { ok: false, error: SEND_ERRORS.nothingReady };
     const byId = new Map(issues.map((i) => [i.id, i] as const));
     const chosen = ids.map((x) => byId.get(x)).filter((x): x is SendIssue & { pdf_file_id: string } => x !== undefined);
@@ -155,8 +164,8 @@ export async function sendTransferPackage(
     p_issue_ids: ids,
     p_sent_by: staffId,
   });
-  // The email went: say so, and log that its record did not keep.
+  // The email went: say so, and say if its record did not keep, so the office does not send it twice.
   if (recorded.error) console.error("[transfer] recording a sent package failed:", recorded.error.code, recorded.error.message);
   revalidatePath(`/${slug}/students/${id}`);
-  return { ok: true, sent: ids.length };
+  return { ok: true, sent: ids.length, recorded: !recorded.error };
 }

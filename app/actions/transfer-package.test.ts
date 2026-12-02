@@ -100,13 +100,16 @@ const part = (p: string, issue: string | null, applies = true) => ({
   recorded: true,
 });
 const AARAV_PACKAGE = [part("transfer_certificate", TC), part("report_cards", null), part("progress_record", PR), part("character_certificate", null, false), part("cover_page", TP)];
-const issueRow = (i: string, kind: string, number: string, title: string, at: string) => ({ id: i, kind, number, title, issued_at: at, replaces_id: null, pdf_file_id: `f-${i}` });
+const issueRow = (i: string, kind: string, number: string, title: string, at: string) => ({ id: i, kind, number, title, issued_at: at, pdf_file_id: `f-${i}` });
 const AARAV_ISSUES = [
   issueRow(TC, "certificate", "NGPS/CT/2026-27/0004", "Transfer Certificate", "2026-12-14T10:00:00Z"),
   issueRow(RC, "report_card", "NGPS/RC/2026-27/0101", "Report card, Term I", "2026-10-01T10:00:00Z"),
   issueRow(PR, "progress_record", "NGPS/PR/2026-27/0001", "Progress record", "2026-12-15T13:00:00Z"),
   issueRow(TP, "transfer_cover", "NGPS/TP/2026-27/0001", "School transfer package", "2026-12-15T14:00:00Z"),
+  // A correction of the report card, printed but not yet shown to the family: the cover page does not list it.
+  issueRow(id(24), "report_card", "NGPS/RC/2026-27/0102", "Report card, Term I", "2026-12-10T10:00:00Z"),
 ];
+const COVER_LISTS = { documents: ["NGPS/CT/2026-27/0004", "NGPS/RC/2026-27/0101", "NGPS/PR/2026-27/0001"].map((number) => ({ number, title: "x", issued_on: "2026-12-15" })) };
 const SENT = SEND_WORDS.errors;
 
 function sendSetup(responses: MockResponses = {}, codes: string[] = ["pupils.admit"]) {
@@ -136,12 +139,12 @@ describe("Aarav's parents give the new school's email address and ask, and the o
   beforeEach(() => {
     mockDownload.mockImplementation(async (path: string) => ({ data: new Blob([`%PDF ${path}`]), error: null }));
     mockSendTrackedEmail.mockResolvedValue({ ok: true, id: "re_1" });
-    mockAdminRpc.mockResolvedValue({ data: id(30), error: null });
+    mockAdminRpc.mockImplementation(async (fn: string) => (fn === "transfer_cover_data" ? { data: COVER_LISTS, error: null } : { data: id(30), error: null }));
   });
 
-  it("the new school receives every ready document of Aarav's package by email, each its own PDF, the cover page first", async () => {
+  it("the new school receives every ready document of Aarav's package by email, each its own PDF: the cover page first, then exactly what it lists", async () => {
     sendSetup();
-    expect(await sendTransferPackage("ngps", CHILD, " office@punepublic.edu.in ")).toEqual({ ok: true, sent: 4 });
+    expect(await sendTransferPackage("ngps", CHILD, " office@punepublic.edu.in ")).toEqual({ ok: true, sent: 4, recorded: true });
     expect(mockSendTrackedEmail).toHaveBeenCalledTimes(1);
     const mail = mockSendTrackedEmail.mock.calls[0]![0];
     expect(mail.to).toBe("office@punepublic.edu.in");
@@ -160,6 +163,7 @@ describe("Aarav's parents give the new school's email address and ask, and the o
   it("the office then sees when the package went, to which address and which documents, recorded after the email went", async () => {
     sendSetup();
     await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in");
+    expect(mockAdminRpc).toHaveBeenCalledWith("transfer_cover_data", { p_school: SCHOOL, p_student: CHILD });
     expect(mockAdminRpc).toHaveBeenCalledWith("record_transfer_package_send", {
       p_school: SCHOOL,
       p_student: CHILD,
@@ -183,6 +187,14 @@ describe("Aarav's parents give the new school's email address and ask, and the o
     expect(mockAdminRpc).not.toHaveBeenCalled();
   });
 
+  it("when the email went but its record did not keep, says the package went and that it was not noted", async () => {
+    sendSetup();
+    mockAdminRpc.mockImplementation(async (fn: string) =>
+      fn === "transfer_cover_data" ? { data: COVER_LISTS, error: null } : { data: null, error: { code: "23503", message: "x" } },
+    );
+    expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: true, sent: 4, recorded: false });
+  });
+
   it("refuses an address that is not an email address, and sends nothing", async () => {
     const db = sendSetup();
     expect(await sendTransferPackage("ngps", CHILD, "punepublic.edu.in")).toEqual({ ok: false, error: SENT.email });
@@ -203,6 +215,7 @@ describe("Aarav's parents give the new school's email address and ask, and the o
         error: null,
       },
     });
+    mockAdminRpc.mockImplementation(async (fn: string) => (fn === "transfer_cover_data" ? { data: { documents: [] }, error: null } : { data: id(30), error: null }));
     expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.nothingReady });
     expect(mockSendTrackedEmail).not.toHaveBeenCalled();
   });
@@ -212,21 +225,21 @@ describe("Aarav's parents give the new school's email address and ask, and the o
     mockDownload.mockImplementation(async (path: string) => (path.includes(RC) ? { data: null, error: { message: "gone" } } : { data: new Blob(["%PDF"]), error: null }));
     expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.tryAgain });
     expect(mockSendTrackedEmail).not.toHaveBeenCalled();
-    expect(mockAdminRpc).not.toHaveBeenCalled();
+    expect(mockAdminRpc).not.toHaveBeenCalledWith("record_transfer_package_send", expect.anything());
   });
 
   it("when the email does not go, records nothing and says nothing was sent", async () => {
     sendSetup();
     mockSendTrackedEmail.mockResolvedValue({ ok: false, skipped: false, error: "resend_500" });
     expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.failed });
-    expect(mockAdminRpc).not.toHaveBeenCalled();
+    expect(mockAdminRpc).not.toHaveBeenCalledWith("record_transfer_package_send", expect.anything());
   });
 
   it("when Rahat has no way to send email, says so and records nothing", async () => {
     sendSetup();
     mockSendTrackedEmail.mockResolvedValue({ ok: false, skipped: true });
     expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.noEmail });
-    expect(mockAdminRpc).not.toHaveBeenCalled();
+    expect(mockAdminRpc).not.toHaveBeenCalledWith("record_transfer_package_send", expect.anything());
   });
 
   it("when the documents are too large for one email, says so", async () => {
