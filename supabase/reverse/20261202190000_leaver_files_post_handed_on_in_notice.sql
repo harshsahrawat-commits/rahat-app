@@ -1,6 +1,7 @@
 -- Reverse of migration 20261202190000_leaver_files_post_handed_on_in_notice.sql:
 -- leaver_files_receiver_on() counts again only a Class teacher post of hers
--- running on her last day, as 20261202160000 left it.
+-- running on her last day, as 20261202160000 left it, and the day her last
+-- day was first saved is no longer kept on her staff row.
 
 set lock_timeout = '10s';
 
@@ -51,3 +52,6 @@ comment on function public.leaver_files_receiver_on(uuid, uuid, date, date) is
   'Who would receive a member of staff''s working files on a day, her last day given (null: the saved one): the colleague the admin chose (leaver_files), else the colleague Apply gave her Class teacher post to while they still hold it (notice_plan_changes), else whoever holds one of her Class teacher posts that day however it was given (#1153), else the admin; each only while their own last day has not passed by then (L7a; L7b). Called only by the three-argument form and staff_leaving_stands().';
 
 drop function public.staff_notice_began(uuid, uuid, date, boolean);
+drop trigger staff_left_on_saved_on_keep on public.staff;
+drop function public.staff_left_on_saved_on_keep();
+alter table public.staff drop column left_on_saved_on;

@@ -11,37 +11,83 @@
 -- running on her last day, so on 1 January her files went to the admin.
 --
 -- Now the third step also counts a Class teacher post of hers that ended
--- during her notice period, before her last day, if she held it before that
--- period began (a stand-in post taken up during her notice does not count).
--- Her notice period began on the day staff_notice_began() gives: the earliest
--- of the first day her last day was saved (the ledger's staff.updated rows,
--- since a saved last day was last taken away), the day she gave notice in
--- Rahat, today while a last day is being typed (saving it now would make it
--- today), and her last day less the school's staff notice days (30 when unset,
--- the notice period setting of 20261130120000), so the school's notice period
--- always counts. staff_leaving_stands() reaches this through
+-- during her notice period (or the day before it began, as Roles ends a post
+-- the day before its new holder starts), before her last day, if she held it
+-- before that period began: a stand-in post taken up during her notice does
+-- not count. Her notice period began on the day staff_notice_began() gives:
+-- the earliest of the day her last day was first saved, the day she gave
+-- notice in Rahat (still open), today while a last day is being typed (saving
+-- it now would make it today), and her last day less the school's staff notice
+-- days (30 when unset, the notice period setting of 20261130120000), so the
+-- school's notice period always counts.
+--
+-- The day her last day was first saved is kept on her staff row
+-- (staff.left_on_saved_on), written only by the trigger below in the same
+-- statement as the save, never read from the events ledger: any member of
+-- staff can add a row to the ledger (events_member_insert), and the app writes
+-- its staff.updated rows best-effort. Rows already saved are filled from the
+-- ledger once, here. staff_leaving_stands() reaches all this through
 -- leaver_files_receiver_on() and needs no change.
 
 set lock_timeout = '10s';
 
+alter table public.staff add column left_on_saved_on date;
+comment on column public.staff.left_on_saved_on is
+  'The day (Asia/Kolkata) her last day was first saved, since it was last empty (#1167). Written only by staff_left_on_saved_on_keep(); null with no last day, or for one loaded with her row.';
+
+create or replace function public.staff_left_on_saved_on_keep() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    -- A last day that arrives with her row was not saved by anyone here.
+    new.left_on_saved_on := null;
+  elsif new.left_on is null then
+    new.left_on_saved_on := null;
+  elsif old.left_on is null then
+    new.left_on_saved_on := (now() at time zone 'Asia/Kolkata')::date;
+  else
+    -- An edit of her name, or a last day moved, keeps the day it was first saved.
+    new.left_on_saved_on := old.left_on_saved_on;
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.staff_left_on_saved_on_keep() from public, anon, authenticated, service_role;
+create trigger staff_left_on_saved_on_keep before insert or update on public.staff
+  for each row execute function public.staff_left_on_saved_on_keep();
+
+-- Fill the day for last days already saved, from the ledger as it stands: the
+-- first staff.updated row carrying a last day since one that took a saved last
+-- day away. The trigger keeps it from now on.
+alter table public.staff disable trigger staff_left_on_saved_on_keep;
+with history as (
+  select e.school_id, e.entity_id, e.created_at, e.payload -> 'left_on' as left_on,
+         lag(e.payload -> 'left_on') over (partition by e.school_id, e.entity_id order by e.created_at, e.id) as before
+    from public.events e
+   where e.entity_type = 'staff' and e.action = 'staff.updated' and e.payload ? 'left_on'
+),
+cleared as (
+  select h.school_id, h.entity_id, max(h.created_at) as at from history h
+   where h.left_on = 'null'::jsonb and jsonb_typeof(h.before) = 'string'
+   group by h.school_id, h.entity_id
+),
+first_saved as (
+  select h.school_id, h.entity_id, min((h.created_at at time zone 'Asia/Kolkata')::date) as d
+    from history h left join cleared c on c.school_id = h.school_id and c.entity_id = h.entity_id
+   where jsonb_typeof(h.left_on) = 'string' and (c.at is null or h.created_at > c.at)
+   group by h.school_id, h.entity_id
+)
+update public.staff st set left_on_saved_on = f.d
+  from first_saved f
+ where st.school_id = f.school_id and st.id = f.entity_id and st.left_on is not null;
+alter table public.staff enable trigger staff_left_on_saved_on_keep;
+
 create or replace function public.staff_notice_began(p_school uuid, p_staff uuid, p_last date, p_typing boolean) returns date
 language sql stable security definer set search_path = '' as $$
-  with cleared as (
-    -- When her last day was last taken away, if ever: a notice before then is
-    -- over. (Every Save writes her last day, so a row with none after one that
-    -- had one is a clearing; one with none before any is harmless here.)
-    select max(e.created_at) as at from public.events e
-     where e.school_id = p_school and e.entity_type = 'staff' and e.entity_id = p_staff
-       and e.action = 'staff.updated' and e.payload ? 'left_on' and e.payload -> 'left_on' = 'null'::jsonb
-  )
   select least(
-    (select min((e.created_at at time zone 'Asia/Kolkata')::date) from public.events e, cleared c
-      where e.school_id = p_school and e.entity_type = 'staff' and e.entity_id = p_staff
-        and e.action = 'staff.updated' and jsonb_typeof(e.payload -> 'left_on') = 'string'
-        and (c.at is null or e.created_at > c.at)),
-    (select min((n.given_at at time zone 'Asia/Kolkata')::date) from public.staff_leaving_notices n, cleared c
-      where n.school_id = p_school and n.staff_id = p_staff and n.taken_back_at is null
-        and (c.at is null or n.given_at > c.at)),
+    (select st.left_on_saved_on from public.staff st where st.school_id = p_school and st.id = p_staff),
+    (select min((n.given_at at time zone 'Asia/Kolkata')::date) from public.staff_leaving_notices n
+      where n.school_id = p_school and n.staff_id = p_staff and n.taken_back_at is null),
     -- A last day being typed now would be saved today.
     case when p_typing then (now() at time zone 'Asia/Kolkata')::date end,
     -- The school's notice period before her last day always counts.
@@ -52,7 +98,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.staff_notice_began(uuid, uuid, date, boolean) from public, anon, authenticated, service_role;
 comment on function public.staff_notice_began(uuid, uuid, date, boolean) is
-  'The day a member of staff''s notice period began (#1167): the earliest of the first day her last day was saved since a saved last day was last taken away (the ledger''s staff.updated rows), the day she gave notice in Rahat, today while a last day is being typed (p_typing), and her last day (p_last) less the school''s staff notice days (30 when unset). Called only by leaver_files_receiver_on().';
+  'The day a member of staff''s notice period began (#1167): the earliest of the day her last day was first saved (staff.left_on_saved_on), the day she gave notice in Rahat (not taken back), today while a last day is being typed (p_typing), and her last day (p_last) less the school''s staff notice days (30 when unset). Called only by leaver_files_receiver_on().';
 
 create or replace function public.leaver_files_receiver_on(p_school uuid, p_staff uuid, p_on date, p_left date) returns uuid
 language sql stable security definer set search_path = '' as $$
@@ -77,9 +123,9 @@ language sql stable security definer set search_path = '' as $$
     -- Then whoever holds one of her Class teacher posts that day, however it
     -- was given, such as in Roles (#1153). Her posts are those running on her
     -- last day (the one given, else the saved one, else the day before), and
-    -- those that ended during her notice period, before her last day, because
-    -- the admin handed them on early (#1167); a post running to her last day
-    -- comes first.
+    -- those she held before her notice period began that ended during it, or
+    -- the day before it began, before her last day, because the admin handed
+    -- them on early (#1167); a post running to her last day comes first.
     (select st.user_id
        from public.staff lv
        cross join lateral (select least(coalesce(p_left, lv.left_on, p_on - 1), p_on - 1) as d) ld
@@ -91,7 +137,7 @@ language sql stable security definer set search_path = '' as $$
        join public.staff st on st.id = nx.staff_id and st.school_id = nx.school_id
       where lv.school_id = p_school and lv.id = p_staff
         and ra.valid_from <= ld.d
-        and (ra.valid_to is null or ra.valid_to >= ld.d or (ra.valid_to >= nb.d and ra.valid_from < nb.d))
+        and (ra.valid_to is null or ra.valid_to >= ld.d or (ra.valid_to >= nb.d - 1 and ra.valid_from < nb.d))
         and nx.staff_id <> p_staff and nx.valid_from <= p_on and (nx.valid_to is null or nx.valid_to >= p_on)
         and st.user_id is not null and (st.left_on is null or st.left_on >= p_on)
       order by (ra.valid_to is null or ra.valid_to >= ld.d) desc, ra.section_id, nx.valid_from desc, nx.id limit 1),

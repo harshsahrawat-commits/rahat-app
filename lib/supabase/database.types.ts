@@ -9935,6 +9935,7 @@ export type Database = {
           joined_on: string | null
           kind_id: string | null
           left_on: string | null
+          left_on_saved_on: string | null
           onboarded_at: string | null
           phone: string | null
           role: string
@@ -9951,6 +9952,7 @@ export type Database = {
           joined_on?: string | null
           kind_id?: string | null
           left_on?: string | null
+          left_on_saved_on?: string | null
           onboarded_at?: string | null
           phone?: string | null
           role: string
@@ -9967,6 +9969,7 @@ export type Database = {
           joined_on?: string | null
           kind_id?: string | null
           left_on?: string | null
+          left_on_saved_on?: string | null
           onboarded_at?: string | null
           phone?: string | null
           role?: string
