@@ -91,7 +91,7 @@ const PAGE = 1000;
  * the week before a session the promotions start then too, so the list can be
  * long: it is paged, and the admissions are read 100 at a time.
  */
-async function readJoining({ supabase, schoolId }: StaffActor, today: string): Promise<OfficeToday["joining"]> {
+export async function readJoining({ supabase, schoolId }: StaffActor, today: string): Promise<OfficeToday["joining"]> {
   const places: { student_id: string; admission_id: string; section_id: string; valid_from: string }[] = [];
   for (let from = 0; ; from += PAGE) {
     const page =
@@ -110,16 +110,29 @@ async function readJoining({ supabase, schoolId }: StaffActor, today: string): P
     if (page.length < PAGE) break;
   }
   if (places.length === 0) return [];
-  const admissionPlaces = await inSlices([...new Set(places.map((p) => p.admission_id))], async (slice) =>
-    readData(
-      await supabase
-        .from("enrollments")
-        .select("admission_id, section_id, valid_from, status")
-        .eq("school_id", schoolId)
-        .neq("status", "entered_in_error")
-        .in("admission_id", slice),
-    ) ?? [],
-  );
+  // Every place of those admissions, also read page by page: in the week before a
+  // session, 100 admissions of children who have been here since Nursery hold more
+  // than PostgREST's 1,000 rows, and a cut-off list would make an old child's
+  // promotion look like their first place, or lose a new child's only place.
+  const admissionPlaces = await inSlices([...new Set(places.map((p) => p.admission_id))], async (slice) => {
+    const rows: { admission_id: string; section_id: string; valid_from: string; status: string }[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const page =
+        readData(
+          await supabase
+            .from("enrollments")
+            .select("admission_id, section_id, valid_from, status")
+            .eq("school_id", schoolId)
+            .neq("status", "entered_in_error")
+            .in("admission_id", slice)
+            .order("id")
+            .range(from, from + PAGE - 1),
+        ) ?? [];
+      rows.push(...page);
+      if (page.length < PAGE) break;
+    }
+    return rows;
+  });
   const joining = joiningPlaces(places, admissionPlaces, today);
   if (joining.length === 0) return [];
   const [students, sections] = await Promise.all([
