@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-25 at 76263b0
+verified: 2026-12-02 at 39f1164
 ---
 # Memory: what Rahat remembers for each person
 
@@ -156,7 +156,10 @@ in Supermemory"):
 **The clock's part** (`lib/memory/clock.ts`; `docs/operations.md`, "Rahat's
 clock"): each hour it sends the copies still waiting, and on the seventh day
 after a member of staff's last day it removes their diary and its Supermemory
-space. Supermemory reports no credit balance, so the clock notices a refusal for
+space. A family's parent-side diary and space go seven days after the 90 days
+that follow their last child's last day at the school (`family_leaver_due()`,
+migration `20261202210000`; `docs/leaving.md`, "What a family keeps").
+Supermemory reports no credit balance, so the clock notices a refusal for
 want of credit but cannot warn before it (#452).
 
 ## 3. The screens
@@ -364,10 +367,6 @@ sent in time order.
   finds a note by meaning (#490).
 - **The credit warning**: Supermemory reports no balance, so the clock cannot
   warn before the credits run out (#452).
-- **A parent's diary after their children leave** (#453): since migration
-  `20261202200000` it is hidden from the day after their last child's last day
-  at the school (`memory_side_open()`); erasing it seven days after the
-  family's 90 days end is still to build (`docs/leaving.md`, "What a family keeps").
 - **The clock's heartbeat for the admin**: `clock_last_run()` is there for the
   admin's set-up page, which is still to build.
 - **Rahat choosing who should know about a note, and telling the parent** (the
