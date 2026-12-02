@@ -29,8 +29,7 @@ import { revalidatePath } from "next/cache";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { checkPageInWords } from "@/lib/documents/issue-print";
 import { sendEmail, sendTrackedEmail, type EmailAttachment } from "@/lib/email/resend";
-import { checkNewSchoolEmail, packageEmail, packageProblem, packageToSend, SEND_WORDS, type SendIssue } from "@/lib/leaving/send-package";
-import { addDays } from "@/lib/calendar/days";
+import { checkNewSchoolEmail, packageEmail, packageProblem, packageToSend, reprintsCover, SEND_WORDS, type SendIssue } from "@/lib/leaving/send-package";
 import { todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
@@ -107,7 +106,7 @@ export async function sendTransferPackage(
     const problem = packageProblem(rows, issues, listed);
     if (problem === "unreadable") return { ok: false, error: SEND_ERRORS.unreadable };
     if (problem === "cover_behind") {
-      return { ok: false, error: todayInIndia() > addDays(rows[0]!.last_day, 60) ? SEND_ERRORS.coverOutOfDate : SEND_ERRORS.coverBehind };
+      return { ok: false, error: reprintsCover(rows[0]!.last_day, todayInIndia()) ? SEND_ERRORS.coverBehind : SEND_ERRORS.coverOutOfDate };
     }
     ids = packageToSend(rows, issues, listed);
     if (ids.length === 0) return { ok: false, error: SEND_ERRORS.nothingReady };

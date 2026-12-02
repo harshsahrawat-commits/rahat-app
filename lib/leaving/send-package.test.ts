@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PackageRow } from "./transfer-package";
-import { checkNewSchoolEmail, packageEmail, packageFileName, packageProblem, packageToSend, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
+import { checkNewSchoolEmail, hasCover, packageEmail, packageFileName, packageProblem, packageToSend, reprintsCover, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
 
 /**
  * "Send to the new school" (L9 of docs/leaving-plan.md, Part 7, the owner's
@@ -88,6 +88,24 @@ describe("what the office reads before it sends", () => {
     expect(SEND_WORDS.confirm("office@punepublic.edu.in")).toBe(
       "Email the cover page and every document it lists to office@punepublic.edu.in? A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.",
     );
+  });
+});
+
+describe("before the cover page is printed, on Aarav's last day before 6 PM", () => {
+  it("the office is told the email goes without the cover page, never promised one", () => {
+    const rows = ROWS.map((r) => (r.part === "cover_page" ? row("cover_page", null) : r));
+    expect(hasCover(rows)).toBe(false);
+    expect(hasCover(ROWS)).toBe(true);
+    expect(SEND_WORDS.confirmNoCover("office@punepublic.edu.in")).toBe(
+      "Email every document ready so far to office@punepublic.edu.in? Rahat makes the cover page on the evening of the last day, so this email goes without it. A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.",
+    );
+  });
+});
+
+describe("how long Rahat reprints a cover page that is behind, for Aarav whose last day was Tuesday 15 December 2026", () => {
+  it("on the 60th day after, Saturday 13 February 2027, it still does; on the 61st, Sunday 14 February, it no longer does", () => {
+    expect(reprintsCover("2026-12-15", "2027-02-13")).toBe(true);
+    expect(reprintsCover("2026-12-15", "2027-02-14")).toBe(false);
   });
 });
 

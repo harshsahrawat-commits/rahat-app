@@ -38,7 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
-import { packageProblem, packageToSend, type SendIssue } from "../lib/leaving/send-package";
+import { packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -24858,6 +24858,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await backdate(tcFix.id, "family_visible_from = now()");
           expect(await officeSees()).toEqual(["cover_behind", true]);
         });
+      });
+
+      it("the office is told Rahat will reprint a cover page that is behind exactly while Rahat's clock still makes cover pages for Aarav: his last day 60 days ago yes, 61 days ago no (L9, check 6)", async () => {
+        for (const back of [60, 61]) {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            const lastDay = await dayIs(-back);
+            await recordLeaving(as, lastDay);
+            await rahatIssues("progress_record");
+            await asServer();
+            const clockMakesCover = (await client.query("select 1 from transfer_packages_due(500) where student_id = $1 and kind = 'transfer_cover'", [s.stuPriA])).rowCount === 1;
+            expect(reprintsCover(lastDay, await dayIs(0)), `${back} days`).toBe(clockMakesCover);
+            expect(clockMakesCover, `${back} days`).toBe(back === 60);
+          });
+        }
       });
 
       it("with a character certificate from August for a scholarship and another for leaving, Aarav's cover page lists only the newer, as his family's download carries it (#1163)", async () => {

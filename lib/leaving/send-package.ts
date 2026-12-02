@@ -27,6 +27,7 @@
 
 import { looksLikeTransferCertificate } from "@/lib/admissions/leaving";
 import { dayWithWeekday } from "@/lib/school/dates";
+import { addDays } from "@/lib/calendar/days";
 import type { PackageRow } from "./transfer-package";
 
 export const SEND_WORDS = {
@@ -38,6 +39,8 @@ export const SEND_WORDS = {
   sending: "Sending…",
   confirm: (email: string) =>
     `Email the cover page and every document it lists to ${email}? A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.`,
+  confirmNoCover: (email: string) =>
+    `Email every document ready so far to ${email}? Rahat makes the cover page on the evening of the last day, so this email goes without it. A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.`,
   yes: "Yes, send it",
   no: "Not yet",
   nothingReady: "Nothing in the package is ready to send yet.",
@@ -106,6 +109,21 @@ export function packageProblem(rows: readonly PackageRow[], issues: readonly Sen
   const made = cover ? Date.parse(cover.issued_at) : NaN;
   if (cover && listed.some((n) => Date.parse(byNumber.get(n)!.family_visible_from ?? "") > made)) return "cover_behind";
   return null;
+}
+
+/**
+ * Whether Rahat's clock still reprints a cover page that is behind on a
+ * day: within 60 days of the last day, as transfer_packages_due() looks
+ * (migration 20261202120000; compared on a real database in
+ * supabase/rls.integration.test.ts).
+ */
+export function reprintsCover(lastDay: string, today: string): boolean {
+  return today <= addDays(lastDay, 60);
+}
+
+/** Whether the package's cover page is printed, so the email carries it. */
+export function hasCover(rows: readonly PackageRow[]): boolean {
+  return rows.some((r) => r.part === "cover_page" && r.applies && r.ready && r.issue_id !== null);
 }
 
 /** The address the office typed, trimmed, or why it is not one. */

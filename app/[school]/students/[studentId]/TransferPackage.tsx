@@ -24,7 +24,7 @@ import { useState } from "react";
 import { markUdiseReleased, sendTransferPackage } from "@/app/actions/transfer-package";
 import { TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import Button from "@/components/ui/Button";
-import { checkNewSchoolEmail, SEND_WORDS, sentLine } from "@/lib/leaving/send-package";
+import { checkNewSchoolEmail, hasCover, SEND_WORDS, sentLine } from "@/lib/leaving/send-package";
 import { COULDNT_REACH } from "@/lib/documents/words";
 import { missingIdsLine, packageLine, packageParts, TRANSFER_WORDS, type PackageRow, type TransferClockState } from "@/lib/leaving/transfer-package";
 
@@ -116,6 +116,7 @@ export default function TransferPackage({
         first={first}
         recorded={rows[0]?.recorded ?? false}
         anyReady={parts.some((p) => p.ready)}
+        withCover={hasCover(rows)}
         sends={sends}
       />
     </section>
@@ -129,6 +130,7 @@ function SendToNewSchool({
   first,
   recorded,
   anyReady,
+  withCover,
   sends,
 }: {
   school: string;
@@ -137,6 +139,8 @@ function SendToNewSchool({
   /** Whether the office has recorded his leaving: the package can be sent only then. */
   recorded: boolean;
   anyReady: boolean;
+  /** Whether the cover page is printed, so the confirm says what goes. */
+  withCover: boolean;
   sends: PackageSend[];
 }) {
   const W = SEND_WORDS;
@@ -213,7 +217,7 @@ function SendToNewSchool({
           </div>
           {asking ? (
             <div className="flex flex-col gap-3 rounded-md border border-edge bg-bg px-4 py-3">
-              <p className="text-[15px] leading-[1.55] text-text">{W.confirm(email)}</p>
+              <p className="text-[15px] leading-[1.55] text-text">{withCover ? W.confirm(email) : W.confirmNoCover(email)}</p>
               <div className="flex flex-wrap gap-3">
                 <Button type="button" onClick={() => void send()} disabled={busy}>
                   {busy ? W.sending : W.yes}
