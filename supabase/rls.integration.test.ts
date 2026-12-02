@@ -16227,6 +16227,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Ishaan's mother has him at this school, who left 97 days ago, and his brother at a second school, still there: her diary at this school goes on the 97th day, and the second school's link does not keep it", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        // Both of GPAR2's links said yes to: stuPriB here (school 1), stuS2 at school 2.
+        await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $1 where id in ($2, $3)", [GPAR2, s.sgPriB, s.sgS2]);
+        await as(GPAR2);
+        await client.query("select remember($1, $2, 'parent', 'note', 'Ishaan''s bus leaves at 7.', null) as id", [S1, randomUUID()]);
+        await as(OFF);
+        await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - 97, 'Moving to Pune')", [s.stuPriB]);
+        await as(null);
+        const due = await asClock(async () => (await client.query<{ school_id: string; owner_user_id: string }>("select school_id, owner_user_id from memory_family_leavers_due()")).rows);
+        expect(due).toContainEqual({ school_id: S1, owner_user_id: GPAR2 });
+        expect(one(await client.query<{ d: string | null }>("select public.family_last_day($1, $2)::text as d", [S2, GPAR2])).d).toBeNull();
+      });
+    });
+
     it("with his sister Diya still at the school, Aarav's parents keep their diary however long ago he left", async () => {
       await inTx(async (as) => {
         await as(null);
@@ -19351,10 +19367,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const step = await stepFor(chat.run, 1, { card });
           const task = await taskFor(GPAR, { side: "parent" });
           const skill = await skillFor({ owner: GPAR, side: "parent", name: "Homework each evening" });
+          // The same person's work on the staff side of the school is theirs as staff: none of it is the family's to stop or remove.
+          const staffChat = await chatFor(GPAR, { side: "staff" });
+          const staffCard = await cardFor(GPAR, staffChat, { side: "staff" });
+          const staffStep = await stepFor(staffChat.run, 1, { card: staffCard });
+          const staffTask = await taskFor(GPAR, { side: "staff" });
+          const staffSkill = await skillFor({ owner: GPAR, side: "staff", name: "Timetable notes" });
+          const staffSideUntouched = async (when: string) => {
+            expect(one(await client.query("select status from rahat_cards where id = $1", [staffCard])), when).toEqual({ status: "waiting" });
+            expect(one(await client.query("select stopped_at is null as running from rahat_scheduled_tasks where id = $1", [staffTask])), when).toEqual({ running: true });
+            for (const [table, id] of [["rahat_chats", staffChat.chat], ["rahat_steps", staffStep], ["rahat_skills", staffSkill]] as const) {
+              expect(await exists(table, id), `staff-side ${table} ${when}`).toBe(true);
+            }
+          };
           await as(OFF);
           await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
           await as(null);
           const counts = await upkeep();
+          await staffSideUntouched(`${daysAgo} days after`);
           if (daysAgo === 0) {
             // His last day: nothing of theirs stops yet.
             expect(counts).toMatchObject({ family_cards_cancelled: 0, family_tasks_stopped: 0 });

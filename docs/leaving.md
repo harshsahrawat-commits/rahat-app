@@ -387,7 +387,7 @@ whose access has closed.
 | feedback_to_rahat | written_by | account | kept | Who sent a piece of feedback, kept with it; they read back only their own. |  |
 | files | uploaded_by | account | kept | A record of who did it, kept with their name. |  |
 | guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |
-| guardians | user_id | family | open | A family's sign-in reads each child for 90 days after his last day, and has the Rahat bar only while a child of theirs is still at the school (`family_window_open()`, `memory_side_open()`, 20261202200000); erasing their diary seven days after the 90 days comes next. | L10, #453 |
+| guardians | user_id | family | closes | A family's sign-in reads each child for 90 days after his last day, and has the Rahat bar only while a child of theirs is still at the school (`family_window_open()`, `memory_side_open()`, 20261202200000). Seven days after the 90 days their diary, chats, cards, scheduled tasks and own skills at the school are erased (`family_leaver_due()`, 20261202210000); the guardian row stays. A parent with no confirmed link left keeps their diary for now (#1182). | `family_window_open()`, `family_leaver_due()` |
 | habit_arrangement | user_id | staff | kept | Her arrangement history; read only by her while she is current staff, so nobody reads it after her last day. |  |
 | habit_summaries | user_id | staff | kept | Her nightly habit summaries; read only by her while she is current staff. |  |
 | habit_visits | user_id | staff | kept | The screens she opened, deleted after 90 days as everyone's are; read only by her while she is current staff. |  |
