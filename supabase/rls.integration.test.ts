@@ -38,6 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
+import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -24832,6 +24833,127 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("update issued_documents set family_visible_from = now() where id = $1", [fix.id]);
           expect(await downloadAndCover(as)).toEqual([[fix.id], [fix.id]]);
         });
+      });
+
+      it("Send to the new school emails the cover page and exactly the documents it lists: his TC, his report cards with a corrected one sent in place of the copy it replaced, and his progress record, and never a correction his family has not been shown (L9, check 6)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          const tc = await certificate(as, "Transfer certificate", true);
+          await as(P1);
+          const term1 = await startIssue({ kind: "report_card", title: "Term 1 report card" });
+          const term2 = await startIssue({ kind: "report_card", title: "Term 2 report card" });
+          await asServer();
+          for (const card of [term1, term2]) await client.query("select finish_issue($1, $2)", [card.id, await serverFile("issued")]);
+          await as(P1);
+          const term2Fix = one(await client.query<{ id: string }>(
+            "select id from start_issue($1, 'report_card', 'Term 2 report card', $2, null, null, $3, $4)",
+            [S1, s.stuPriA, term2.id, sha(randomUUID())],
+          ));
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [term2Fix.id, await serverFile("issued")]);
+          await as(null);
+          await client.query("update issued_documents set family_visible_from = now() - interval '1 minute' where id = any($1::uuid[])", [[term1.id, term2.id, term2Fix.id]]);
+          await rahatIssues("progress_record");
+          const cover = await rahatIssues("transfer_cover");
+          // Read as the office reads them for the send (app/actions/transfer-package.ts).
+          await as(OFF);
+          const rows = (await client.query<PackageRow>(
+            "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package($1, $2)",
+            [S1, s.stuPriA],
+          )).rows;
+          const issues = (await client.query<SendIssue>(
+            "select id, kind, number, title, issued_at::text from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+            [S1, s.stuPriA],
+          )).rows;
+          // What the cover page lists, as the action reads it with the secret key.
+          await asServer();
+          const data = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+          const sent = packageToSend(rows, issues, data.documents.map((d) => d.number));
+          await as(null);
+          const listed = (await client.query<{ id: string }>("select id from transfer_cover_parts($1, $2)", [S1, s.stuPriA])).rows.map((r) => r.id);
+          expect(sent[0]).toBe(cover.id);
+          expect([...sent].sort()).toEqual([cover.id, ...listed].sort());
+          expect(sent).toContain(tc.id);
+          expect(sent).toContain(term1.id);
+          expect(sent).toContain(term2Fix.id);
+          expect(sent).not.toContain(term2.id);
+          // A correction of his TC printed but not yet shown to his family stays behind: the email agrees with the cover page.
+          await as(P1);
+          const tcFix = one(await client.query<{ id: string }>(
+            "select id from start_issue($1, 'certificate', 'Transfer certificate', $2, null, null, $3, $4)",
+            [S1, s.stuPriA, tc.id, sha(randomUUID())],
+          ));
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [tcFix.id, await serverFile("issued")]);
+          const again = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+          await as(OFF);
+          const issuesNow = (await client.query<SendIssue>(
+            "select id, kind, number, title, issued_at::text from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+            [S1, s.stuPriA],
+          )).rows;
+          const sentNow = packageToSend(rows, issuesNow, again.documents.map((d) => d.number));
+          expect(sentNow).toContain(tc.id);
+          expect(sentNow).not.toContain(tcFix.id);
+          // The office's check that the cover page lists what the family was shown agrees with the clock's
+          // (transfer_cover_wanted()): fine now, and behind once the corrected TC reaches his family an hour
+          // after the cover page was printed, until the clock reprints it.
+          const officeSees = async () => {
+            await as(OFF);
+            const read = (await client.query<SendIssue>(
+              "select id, kind, number, title, to_json(issued_at) #>> '{}' as issued_at, to_json(family_visible_from) #>> '{}' as family_visible_from from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+              [S1, s.stuPriA],
+            )).rows;
+            await asServer();
+            const d = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+            await as(null);
+            const wanted = one(await client.query<{ wanted: boolean }>("select wanted from transfer_cover_wanted($1, $2)", [S1, s.stuPriA])).wanted;
+            return [packageProblem(rows, read, d.documents.map((x) => x.number)), wanted];
+          };
+          expect(await officeSees()).toEqual([null, false]);
+          await backdate(cover.id, "issued_at = issued_at - interval '1 hour'");
+          await as(null);
+          const shownEarlier = (await client.query<{ id: string }>(
+            "select id from issued_documents where school_id = $1 and student_id = $2 and family_visible_from is not null and id <> all($3::uuid[])",
+            [S1, s.stuPriA, [cover.id, tcFix.id]],
+          )).rows;
+          for (const d of shownEarlier) await backdate(d.id, "family_visible_from = now() - interval '2 hours'");
+          expect(await officeSees()).toEqual([null, false]);
+          await backdate(tcFix.id, "family_visible_from = now()");
+          expect(await officeSees()).toEqual(["cover_behind", true]);
+        });
+      });
+
+      it("the office is told Rahat will reprint a cover page that is behind exactly while Rahat's clock still makes cover pages for Aarav: his last day 60 days ago yes, 61 days ago no (L9, check 6)", async () => {
+        for (const back of [60, 61]) {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            const lastDay = await dayIs(-back);
+            await recordLeaving(as, lastDay);
+            await rahatIssues("progress_record");
+            await asServer();
+            const clockMakesCover = (await client.query("select 1 from transfer_packages_due(500) where student_id = $1 and kind = 'transfer_cover'", [s.stuPriA])).rowCount === 1;
+            expect(reprintsCover(lastDay, await dayIs(0)), `${back} days`).toBe(clockMakesCover);
+            expect(clockMakesCover, `${back} days`).toBe(back === 60);
+          });
+        }
+      });
+
+      it("before Aarav's cover page is printed, the office is told it is still being made exactly once Rahat's clock has taken him up, and that it comes that evening before then (L9, check 6)", async () => {
+        for (const [days, words] of [[-1, "soon"], [1, "evening"]] as const) {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            const lastDay = await dayIs(days);
+            await recordLeaving(as, lastDay);
+            await asServer();
+            const taken = ((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount ?? 0) > 0;
+            expect(coverComing("on", lastDay, new Date()), `last day ${days}`).toBe(words);
+            expect(taken, `last day ${days}`).toBe(words === "soon");
+          });
+        }
       });
 
       it("with a character certificate from August for a scholarship and another for leaving, Aarav's cover page lists only the newer, as his family's download carries it (#1163)", async () => {
