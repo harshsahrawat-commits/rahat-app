@@ -89,6 +89,7 @@ describe("GET /api/parent/notices/[noticeId]", () => {
         leadDays: 2,
         level: "waiting",
         withdrawnAt: null,
+        withdrawnByName: null,
         children: [
           { id: ARJUN, name: "Arjun Sharma" },
           { id: RIYA, name: "Riya Sharma" },

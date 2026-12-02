@@ -13596,6 +13596,7 @@ export type Database = {
           student_id: string
           title: string
           withdrawn_at: string | null
+          withdrawn_by_name: string | null
         }[]
       }
       // Kept by hand, for the same reason as parent_children_display.
@@ -14572,6 +14573,7 @@ export type Database = {
           sent_by_me: boolean
           title: string
           withdrawn_at: string | null
+          withdrawn_by_name: string | null
         }[]
       }
       staff_on_leave: {

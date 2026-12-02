@@ -14611,6 +14611,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("when Mr Rao withdraws Mrs Sharma's notice, Aarav's family and a member of staff it reached both read that Mr Rao withdrew it (#1149)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          const cns = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [CNS, S1])).id;
+          await client.query("insert into notice_recipients (notice_id, school_id, staff_id, on_rahat) values ($1, $2, $3, true)", [w.notice, S1, cns]);
+          await as(TSEC);
+          await client.query("select withdraw_notice($1)", [w.notice]);
+          await as(null);
+          const raoName = one(await client.query<{ n: string }>("select full_name as n from staff where id = $1", [w.rao])).n;
+          await as(GPAR);
+          expect((await client.query<{ withdrawn_by_name: string }>("select withdrawn_by_name from parent_notices() where notice_id = $1", [w.notice])).rows).toEqual([
+            { withdrawn_by_name: raoName },
+          ]);
+          await as(CNS);
+          expect((await client.query<{ withdrawn_by_name: string }>("select withdrawn_by_name from staff_notices($1) where notice_id = $2", [S1, w.notice])).rows).toEqual([
+            { withdrawn_by_name: raoName },
+          ]);
+        });
+      });
+
       it("Mr Rao reads which of 3-A's families it reached, as its sender did", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);

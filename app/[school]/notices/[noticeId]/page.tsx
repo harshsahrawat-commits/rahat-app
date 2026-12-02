@@ -385,7 +385,7 @@ function ReceivedNotice({
 
       {row.withdrawn_at ? (
         <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
-          {copy.received.withdrawn(row.sender_name, dayOf(row.withdrawn_at))} {copy.received.withdrawnText}
+          {copy.received.withdrawn(row.withdrawn_by_name ?? row.sender_name, dayOf(row.withdrawn_at))} {copy.received.withdrawnText}
         </p>
       ) : null}
 

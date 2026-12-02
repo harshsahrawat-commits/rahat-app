@@ -52,6 +52,8 @@ export type StaffNoticeRow = {
   sender_staff_id: string | null;
   /** When its sender reminded those not done, once (migration 20261110190000). */
   reminded_at: string | null;
+  /** Who withdrew it (migration 20261202170000, #1149); null when its sender did before Rahat kept it. */
+  withdrawn_by_name: string | null;
 };
 
 /** A member of staff whose first or last day is near, from School set-up. */

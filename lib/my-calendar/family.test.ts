@@ -65,6 +65,7 @@ const notice: FamilyNotice = {
   leadDays: null,
   level: "waiting",
   withdrawnAt: null,
+  withdrawnByName: null,
   children: [{ id: AARAV, name: "Aarav Sharma" }],
   doneAt: null,
   asksReply: false,

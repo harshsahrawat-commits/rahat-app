@@ -40,6 +40,7 @@ function row(patch: Partial<StaffNoticeRow>): StaffNoticeRow {
     done_at: null,
     sender_staff_id: "00000000-0000-4000-8000-0000000000bb",
     reminded_at: null,
+    withdrawn_by_name: null,
     ...patch,
   };
 }

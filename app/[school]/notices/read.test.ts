@@ -111,7 +111,7 @@ describe("one notice a colleague who left passed on", () => {
     expect(supabase.callsFor("events")).toEqual([]);
   });
 
-  it("Mr Rao withdrew Mrs Sharma's Trip money notice after she left: the admin's page names Arjun Rao, not Meena Sharma, and Mr Rao's own page says by you (#1149)", async () => {
+  it("Mr Rao withdrew Mrs Sharma's Trip money notice after she left: the admin's page names Arjun Rao, not Meena Sharma (#1149)", async () => {
     const withdrawn = tripRow({ withdrawn_at: "2026-12-02T05:00:00+00:00", withdrawn_by_user_id: "rao", withdrawn_by_name: "Arjun Rao" });
     const supabase = createMockSupabase({
       user: { id: "adm" },
@@ -119,8 +119,16 @@ describe("one notice a colleague who left passed on", () => {
     });
     const admin = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-adm", userId: "adm", role: "admin", fullName: "Office Admin", codes: [] } as unknown as StaffActor;
     expect(await readNotice(admin, "n1", "adm")).toEqual(expect.objectContaining({ withdrawnByName: "Arjun Rao", withdrawnByMe: false }));
-    const { me } = actor({ "notices.select": { data: withdrawn }, "rpc.notice_done_count": { data: 30 }, "rpc.notice_held_by_me": { data: true } });
-    expect(await readNotice(me, "n1", "rao")).toEqual(expect.objectContaining({ withdrawnByName: "Arjun Rao", withdrawnByMe: true, takenOver: true }));
+  });
+
+  it("the admin withdrew Mrs Sharma's Trip money notice after she left: the admin's own page says by you (#1149)", async () => {
+    const withdrawn = tripRow({ withdrawn_at: "2026-12-02T05:00:00+00:00", withdrawn_by_user_id: "adm", withdrawn_by_name: "Office Admin" });
+    const supabase = createMockSupabase({
+      user: { id: "adm" },
+      responses: { "notices.select": { data: withdrawn }, "rpc.notice_done_count": { data: 30 }, "rpc.notice_held_by_me": { data: false } },
+    });
+    const admin = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-adm", userId: "adm", role: "admin", fullName: "Office Admin", codes: [] } as unknown as StaffActor;
+    expect(await readNotice(admin, "n1", "adm")).toEqual(expect.objectContaining({ withdrawnByName: "Office Admin", withdrawnByMe: true }));
   });
 
   it("a notice withdrawn before Rahat kept who withdrew it still names its sender, and says by you to her", async () => {
