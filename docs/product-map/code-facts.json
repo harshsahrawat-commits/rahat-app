@@ -80177,7 +80177,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:127",
+     "at": "app/parent/ChildDashboard.tsx:129",
      "from": "screen",
      "targets": [
       "/parent"

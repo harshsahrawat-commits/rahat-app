@@ -30,10 +30,13 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * THE DISPLAY FIELDS come from the same function. `schools`, `sections` and
  * `enrollments` admit only staff, which a parent never is, so the school name
  * and the Section's label are not reachable through the parent's own reads.
- * `parent_children_display()` (migration 20260805130000) is SECURITY DEFINER,
- * takes no arguments, and returns exactly four columns for the caller's own
- * children. Both display fields are nullable: a child with no place in a
- * Section in the school's current session has no label.
+ * `parent_children_display()` (migration 20260805130000, last changed by
+ * 20261202200000) is SECURITY DEFINER, takes no arguments, and returns seven
+ * columns for the caller's own children: the child, the school and its name,
+ * the Section's label, whether he is still at the school, and, for a child
+ * who has left, his last day and the last day his family reads him (90 days on).
+ * Both display fields are nullable: a child with no place in a Section in the
+ * school's current session has no label.
  *
  * STAFF. `staff` says whether the caller holds a staff row (row-level rules let
  * a member of staff read their own). The parent pages send a member of staff

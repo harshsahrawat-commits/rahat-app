@@ -9,6 +9,7 @@ import {
   leaveLines,
   leaveRefusal,
   leaveStanding,
+  leavesAfterLastDay,
   leavesInOrder,
   reasonGivenBy,
   reasonWords,
@@ -18,6 +19,7 @@ import {
   waitsForReason,
   type ChildLeave,
 } from "./leave";
+import { leaveReasonWaiting } from "@/lib/waiting/leave-reason-items";
 
 /**
  * The shared words and rules of a child's leave (docs/children-leave.md):
@@ -228,5 +230,22 @@ describe("the order of a list", () => {
     const { standing, earlier } = leavesInOrder([waiting, leave({ id: "b" })], TODAY);
     expect(standing.map((l) => l.id)).toEqual(["waiting", "b"]);
     expect(earlier).toEqual([]);
+  });
+});
+
+describe("a leave still waiting for its reason after the child's last day", () => {
+  it("Aarav is away on Monday 14 December, told the same day without a reason, and his last day is Tuesday 15 December: from Wednesday 16 December his page still offers Give the reason for that leave, and only for it, so the family can clear Tell the school why Aarav is away", () => {
+    const waiting = leave({ id: "away-14", startsOn: "2026-12-14", endsOn: "2026-12-14", reason: null, note: null, toldAt: "2026-12-14T03:30:00Z" });
+    const given = leave({ id: "wedding", startsOn: "2026-12-07", endsOn: "2026-12-08", reason: "family" });
+    const takenBack = leave({ id: "taken-back", startsOn: "2026-12-11", endsOn: "2026-12-11", reason: null, note: null, withdrawnAt: "2026-12-10T10:00:00Z" });
+    const leaves = [given, waiting, takenBack];
+    expect(leavesAfterLastDay(leaves).map((l) => l.id)).toEqual(["away-14"]);
+    const items = leaveReasonWaiting({ id: "aarav", fullName: "Aarav Sharma" }, leaves);
+    expect(items.map((i) => i.key)).toEqual(["child-leave-reason:away-14"]);
+    expect(items[0].href).toBe("/parent/children/aarav#leave");
+    // Once the reason is given, nothing waits: the item and the leave's place on the page go together.
+    const answered = { ...waiting, reason: "unwell" as const };
+    expect(leavesAfterLastDay([given, answered, takenBack])).toEqual([]);
+    expect(leaveReasonWaiting({ id: "aarav", fullName: "Aarav Sharma" }, [given, answered, takenBack])).toEqual([]);
   });
 });

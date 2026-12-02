@@ -55,10 +55,12 @@ import { useParentLists } from "./ParentLists";
  *
  * A CHILD WHO HAS LEFT (docs/leaving-plan.md, Part 8): from the day after
  * his last day the page says so under his name, with the last day his family
- * reads it (90 days on), and "Leave" and "Leaving the school" go: there are
- * no school days left to tell the school about, and his leaving is already
- * recorded. Everything else stays to read, and "Ask" offers
- * the office and the principal, as his address book does now.
+ * reads it (90 days on), and "Leaving the school" goes, since his leaving is
+ * already recorded. "Leave" keeps only the leaves still waiting for their
+ * reason, with "Give the reason", so the family can still do what "Waiting
+ * for you" asks of them; with none waiting it goes too, since there are no
+ * school days left to tell the school about. Everything else stays to read,
+ * and "Ask" offers the office and the principal, as his address book does now.
  *
  * A brother or sister is one row away in the side menu (ParentSideMenu.tsx),
  * which lists each child by name, so the page carries no row of its own.
@@ -164,9 +166,13 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
             <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-24">
               <div className="min-w-0 space-y-14">
                 <FamilyLists studentId={studentId} />
-                {left ? null : (
-                  <LeaveSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} onToldChanged={rereadRules} />
-                )}
+                <LeaveSection
+                  studentId={studentId}
+                  childName={firstName(record.value.fullName)}
+                  rules={rules}
+                  onToldChanged={rereadRules}
+                  left={left !== null}
+                />
                 <AttendanceSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} />
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
