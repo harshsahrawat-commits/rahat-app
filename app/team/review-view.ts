@@ -113,6 +113,8 @@ export type ReviewView = {
   ungrouped: PieceView[];
   /** For a failed review: what follows it, in words (the same pieces, the older half, or its one piece set aside, placed or sent back). */
   nextWords: string | null;
+  // The line under the heading: the state, and for a failed review what happens next, as two sentences.
+  statusLine: string;
   /** True while the one piece it read is set aside: the page offers placing it, or sending it back. */
   setAside: boolean;
   /** The open groups, from every review, that a set-aside piece may be placed in. */
@@ -219,6 +221,7 @@ export function reviewView(data: unknown): ReviewView | null {
     groups,
     ungrouped: pieces(data.ungrouped),
     nextWords: state === "failed" ? w.next[next] : null,
+    statusLine: state === "failed" ? `${stateWords(state, reason)}. ${w.next[next]}` : stateWords(state, reason),
     setAside: state === "failed" && next === "set_aside",
     placeGroups:
       state === "failed" && next === "set_aside" && Array.isArray(data.open_groups)
