@@ -24423,18 +24423,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      /** Inside inTx: Aarav's one-file download as his family's page works it out, and what his cover page lists, each sorted. */
-      const downloadAndCover = async (as: (uid: string | null) => Promise<void>, parent = GPAR) => {
+      /** Inside inTx: Aarav's package line and one-file download as his family's page works them out, read as the page reads them (#1166). */
+      const familyView = async (as: (uid: string | null) => Promise<void>, parent = GPAR) => {
         await as(parent);
         const rows = (await client.query<PackageRow>(
-          "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package($1, $2)",
+          "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package_for_family($1, $2)",
           [S1, s.stuPriA],
         )).rows;
         const docs = (await client.query<{ id: string; kind: string; number: string; title: string; replaced_by: string | null }>(
           "select id, kind, number, title, replaced_by from parent_child_documents($1)",
           [s.stuPriA],
         )).rows.map((d) => ({ id: d.id, kind: d.kind, number: d.number, title: d.title, replacedBy: d.replaced_by }));
-        const download = familyPackage("Aarav", rows, docs)?.ids ?? [];
+        await as(null);
+        return familyPackage("Aarav", rows, docs);
+      };
+
+      /** Inside inTx: Aarav's one-file download as his family's page works it out, and what his cover page lists, each sorted. */
+      const downloadAndCover = async (as: (uid: string | null) => Promise<void>, parent = GPAR) => {
+        const download = (await familyView(as, parent))?.ids ?? [];
         await as(null);
         const listed = (await client.query<{ id: string }>("select id from transfer_cover_parts($1, $2)", [S1, s.stuPriA])).rows.map((r) => r.id);
         return [[...download].sort(), [...listed].sort()];
@@ -24460,6 +24466,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("with a character certificate from August for a scholarship and another for leaving, Aarav's cover page lists only the newer, as his family's download carries it (#1163)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer certificate", true);
+          const august = await certificate(as, "Character certificate", true);
+          await backdate(august.id, "issued_at = issued_at - interval '1 hour'");
+          const newer = await certificate(as, "Character certificate", true);
+          expect(await downloadAndCover(as)).toEqual([[tc.id, newer.id].sort(), [tc.id, newer.id].sort()]);
+        });
+      });
+
       it("Aarav's mother, who works in the office, gets in her family's download the TC her family was shown while its correction is printed but hidden, as his cover page lists it", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -24477,6 +24496,83 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("update guardians set user_id = $1 where id = $2", [OFF, s.gdnS1]);
           await client.query("update student_guardians set confirmed_by = $1 where id = $2", [OFF, s.sgPriA]);
           expect(await downloadAndCover(as, OFF)).toEqual([[tc.id], [tc.id]]);
+        });
+      });
+
+      /** Inside inTx: the principal prints a correction of one of Aarav's certificates and does not show it to his family yet. */
+      const hiddenCorrection = async (as: (uid: string | null) => Promise<void>, of: string, title = "Transfer certificate") => {
+        await as(P1);
+        const fix = one(await client.query<{ id: string }>(
+          "select id from start_issue($1, 'certificate', $2, $3, null, null, $4, $5)",
+          [S1, title, s.stuPriA, of, sha(randomUUID())],
+        ));
+        await asServer();
+        await client.query("select finish_issue($1, $2)", [fix.id, await serverFile("issued")]);
+        await as(null);
+        return fix;
+      };
+      /** On the owner connection inside inTx: Aarav's mother, a confirmed guardian, is the school's office (OFF). */
+      const motherWorksInOffice = async () => {
+        await client.query("update guardians set user_id = $1 where id = $2", [OFF, s.gdnS1]);
+        await client.query("update student_guardians set confirmed_by = $1 where id = $2", [OFF, s.sgPriA]);
+      };
+
+      it("Aarav's mother, who works in the office, still gets the TC her family was shown when the office printed two corrections in a row and showed neither, as his cover page lists it (#1166)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer certificate", true);
+          const first = await hiddenCorrection(as, tc.id);
+          await hiddenCorrection(as, first.id);
+          await motherWorksInOffice();
+          expect(await downloadAndCover(as, OFF)).toEqual([[tc.id], [tc.id]]);
+        });
+      });
+
+      it("Aarav's mother, who works in the office, reads his combined TC cum character certificate as ready for both parts while a separate character certificate is printed but not shown, as an ordinary parent does (#1166)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const both = await certificate(as, "Transfer Certificate cum Character Certificate", true);
+          // Given an hour earlier, so the separate character certificate is the newer (one transaction has one now()).
+          await backdate(both.id, "issued_at = issued_at - interval '1 hour'");
+          await certificate(as, "Character certificate");
+          const ordinary = await familyView(as);
+          expect(ordinary).toEqual({ line: "Aarav's school transfer package: 2 of 4 ready", ids: [both.id] });
+          await motherWorksInOffice();
+          expect(await familyView(as, OFF)).toEqual(ordinary);
+          expect(await downloadAndCover(as, OFF)).toEqual([[both.id], [both.id]]);
+        });
+      });
+
+      it("Aarav, admitted again: while a correction of the TC from his earlier stay is printed but hidden, his mother who works in the office gets no TC in her family's download, as his cover page lists none (#1166)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const old = await certificate(as, "Transfer certificate", true);
+          await backdate(old.id, `issued_on = (select admitted_on - 1 from student_admissions where student_id = '${s.stuPriA}' and entered_in_error_at is null order by admitted_on desc limit 1)`);
+          await hiddenCorrection(as, old.id);
+          expect(await downloadAndCover(as)).toEqual([[], []]);
+          await motherWorksInOffice();
+          expect(await downloadAndCover(as, OFF)).toEqual([[], []]);
+        });
+      });
+
+      it("only Aarav's own family reads the package as his family sees it: not the office, the admin or another child's parent (#1166)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          for (const uid of [OFF, ADM, P1]) {
+            await as(uid);
+            expect(await hintFrom("select * from transfer_package_for_family($1, $2)", [S1, s.stuPriA]), uid).toBe("transfer_not_allowed");
+          }
+          await as(GPAR);
+          expect(await hintFrom("select * from transfer_package_for_family($1, $2)", [S1, s.stuPriB])).toBe("transfer_not_allowed");
+          expect((await attempt("select 1 from transfer_package_rows($1, $2, false)", [S1, s.stuPriA]))?.code).toBe("42501");
         });
       });
 
