@@ -13886,7 +13886,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:176",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:175",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"

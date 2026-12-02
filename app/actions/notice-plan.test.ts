@@ -116,7 +116,7 @@ describe("Give her the rest: when the new Hindi teacher joins, the admin gives h
   // After Apply: 6-C and the Class teacher post of 6-B are left (the plan read leaves out what was handed over).
   function restSetup(role = "admin", rpc: { data: unknown; error: unknown } = { data: 2, error: null }) {
     const db = setup(role, rpc);
-    const left = { ...PLAN, groups: PLAN.groups.filter((g) => g.groupId === G6C) };
+    const left = { ...PLAN, groups: PLAN.groups.filter((g) => g.groupId === G6C), nextClassTeacher: [{ sectionId: S6B, label: "6-B", standIn: null }] };
     mockReadNoticePlan.mockResolvedValue({ kind: "plan", leftOn: "2026-12-31", session: { name: "2026-27", endsOn: "2027-03-31" }, plan: left, rules: {}, handedOver: [], periodNames: {} });
     return { db };
   }
@@ -124,33 +124,43 @@ describe("Give her the rest: when the new Hindi teacher joins, the admin gives h
 
   it("gives the new teacher each class and Class teacher post left, with no swap, and refreshes the pages", async () => {
     const { db } = restSetup();
-    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, rest: REST })).toEqual({ ok: true, applied: 2 });
+    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: REST })).toEqual({ ok: true, applied: 2 });
     expect(rpcs(db)).toEqual([
       ["rpc.apply_notice_plan", { p_staff: GUPTA, p_groups: [{ group: G6C, staff: ARORA, moves: [] }], p_class_teachers: [{ section: S6B, staff: ARORA }] }],
     ]);
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
+  it("gives nothing to a new teacher who joins after this session's timetable ends, and says why", async () => {
+    const { db } = restSetup();
+    const late = createMockSupabase({ user: { id: id(9) }, responses: { "staff.select": { data: { full_name: "Ms Arora", joined_on: "2027-04-01" }, error: null } } });
+    mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase: late, schoolId: SCHOOL, slug: "sunrise", staffId: id(8), role: "admin", fullName: "Asha Admin", codes: [] } });
+    void db;
+    const result = await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: REST });
+    expect(result).toEqual({ ok: false, error: "Ms Arora joins after this session's timetable ends, so nothing would be left to give by then." });
+    expect(late.calls.filter((c) => c.method === "rpc")).toEqual([]);
+  });
+
   it("gives nothing when what is left has changed since the admin opened the page", async () => {
     const { db } = restSetup();
-    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, rest: { groups: [G6A, G6C], sections: [S6B] } })).toEqual({ ok: false, error: W.changed });
+    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: { groups: [G6A, G6C], sections: [S6B] } })).toEqual({ ok: false, error: W.changed });
     expect(rpcs(db)).toEqual([]);
   });
 
   it("is for the school's admin only", async () => {
     const { db } = restSetup("teacher");
-    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, rest: REST })).toEqual({ ok: false, error: W.notAdmin });
+    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: REST })).toEqual({ ok: false, error: W.notAdmin });
     expect(rpcs(db)).toEqual([]);
   });
 
   it("never gives her classes back to the leaving teacher herself", async () => {
     const { db } = restSetup();
-    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: GUPTA, rest: REST })).toEqual({ ok: false, error: W.colleague });
+    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: GUPTA, swaps: [], rest: REST })).toEqual({ ok: false, error: W.colleague });
     expect(rpcs(db)).toEqual([]);
   });
 
   it("puts the database's refusal into words, such as the new teacher already teaching in one of those periods", async () => {
     restSetup("admin", { data: null, error: { code: "23514", hint: "lesson_teacher_busy", message: "x" } });
-    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, rest: REST })).toEqual({ ok: false, error: W.busy });
+    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: REST })).toEqual({ ok: false, error: W.busy });
   });
 });

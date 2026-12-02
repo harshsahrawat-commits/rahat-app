@@ -24,8 +24,8 @@ const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 
 export const NOTICE_VIEW_WORDS = {
   heading: (name: string) => `After ${name} leaves`,
-  intro: (name: string, day: string) =>
-    `Rahat's plan for ${name}'s classes from ${day}, the day after the last day. Rahat only proposes: nothing changes until you press Apply.`,
+  intro: (name: string, day: string, dayAfter: boolean) =>
+    `Rahat's plan for ${name}'s classes from ${day}${dayAfter ? ", the day after the last day" : ""}. Rahat only proposes: nothing changes until you press Apply.`,
   share: "Share among colleagues",
   shareHint: "Each class goes to a colleague who teaches the subject and is free in all its periods.",
   takes: (name: string) => `${name} can take it in free periods`,
@@ -61,6 +61,7 @@ export const NOTICE_VIEW_WORDS = {
   restWho: "The new teacher",
   restChoose: "Choose a person",
   restNobody: "Nobody on the staff can take it yet. Add the new teacher on the Staff page first.",
+  restTooLate: (name: string) => `${name} joins after this session's timetable ends, so nothing would be left to give by then.`,
   restAsk: (name: string, classes: number, posts: number, day: string) =>
     `Give ${name} ${[classes > 0 ? (classes === 1 ? "1 class" : `${classes} classes`) : "", posts > 0 ? (posts === 1 ? "1 Class teacher post" : `${posts} Class teacher posts`) : ""].filter(Boolean).join(" and ")} from ${day}, or from the day ${name} joins if later?`,
   restYes: "Yes, give them",
@@ -130,12 +131,15 @@ export function noticePlanView(plan: NoticePlan, approved: ReadonlySet<string>, 
   };
 }
 
-/** "Give her the rest": every class and Class teacher post of hers that nobody has taken yet, in a steady order. */
-export function theRest(plan: Pick<NoticePlan, "groups" | "nextClassTeacher">): { groups: string[]; sections: string[] } {
-  return {
-    groups: plan.groups.map((g) => g.groupId).sort(),
-    sections: plan.nextClassTeacher.map((c) => c.sectionId).sort(),
-  };
+/**
+ * "Give her the rest": what is left for a new teacher (check 11), the same
+ * as the Hire line counts it: each class nobody can take in free periods and
+ * whose swap the admin has not approved, and each Class teacher post with no
+ * next holder. Once Apply has handed the rest over, the plan holds only these.
+ */
+export function theRest(plan: Pick<NoticePlan, "groups" | "nextClassTeacher">, approved: ReadonlySet<string> = new Set()): { groups: string[]; sections: string[] } {
+  const left = whatIsLeft(plan, approved);
+  return { groups: [...left.groupIds].sort(), sections: [...left.sectionIds].sort() };
 }
 
 /** Whether what the admin saw is still the rest, in any order. */

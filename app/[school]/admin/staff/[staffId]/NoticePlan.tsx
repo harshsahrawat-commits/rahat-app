@@ -25,6 +25,7 @@ import { applyNoticePlan, giveTheRest } from "@/app/actions/notice-plan";
 import type { NoticePlan } from "@/lib/leaving/notice-plan";
 import { NOTICE_VIEW_WORDS as W, noticePlanView, theRest } from "@/lib/leaving/notice-plan-view";
 import { NOTICE_PLAN_WORDS } from "@/lib/leaving/notice-plan-refusals";
+import { addDays } from "@/lib/calendar/days";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { PrimaryButton, SecondaryButton } from "../../ui/buttons";
 import { FormMessage, SelectField, WIDTH } from "../../ui/fields";
@@ -34,13 +35,14 @@ const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] track
 const H3 = "font-heading font-semibold text-text text-[20px] leading-[1.3]";
 const CARD = "rounded-md border border-border bg-bg";
 
-/** Someone the admin can give the rest to: on the staff, not the admin, not leaving. */
+/** Someone the admin can give the rest to: anyone on the staff but her; the database refuses the admin or a leaver in words. */
 export type RestCandidate = { id: string; name: string; joinedOn: string | null };
 
 export default function NoticePlanSection({
   school,
   staffId,
   name,
+  leftOn,
   plan,
   periodNames,
   handedOver,
@@ -50,6 +52,8 @@ export default function NoticePlanSection({
   staffId: string;
   /** "Mrs Gupta". */
   name: string;
+  /** Her last day. */
+  leftOn: string;
   plan: NoticePlan;
   periodNames: Record<string, string>;
   handedOver: NoticeHandedOver[];
@@ -59,7 +63,7 @@ export default function NoticePlanSection({
   const [approved, setApproved] = useState<Set<string>>(new Set());
   const view = useMemo(() => noticePlanView(plan, approved, { periods: periodNames }), [plan, approved, periodNames]);
   const day = dayWithWeekday(plan.handoverOn) ?? plan.handoverOn;
-  const rest = theRest(plan);
+  const rest = theRest(plan, approved);
   const nothingPlanned = plan.groups.length === 0 && plan.nextClassTeacher.length === 0;
 
   const [asking, setAsking] = useState<"apply" | "rest" | null>(null);
@@ -78,6 +82,8 @@ export default function NoticePlanSection({
       return next;
     });
     setAsking(null);
+    // The hire line changes with the swaps: what was copied is no longer it.
+    setCopied(false);
   }
 
   async function apply() {
@@ -100,7 +106,7 @@ export default function NoticePlanSection({
     setBusy(true);
     setError(null);
     setDone(null);
-    const result = await giveTheRest(school, { staffId, to, rest }).catch(() => null);
+    const result = await giveTheRest(school, { staffId, to, swaps: [...approved], rest }).catch(() => null);
     setBusy(false);
     setAsking(null);
     if (!result) return setError(NOTICE_PLAN_WORDS.tryAgain);
@@ -129,7 +135,7 @@ export default function NoticePlanSection({
       <h2 id="person-notice-plan" className={H2}>
         {W.heading(name)}
       </h2>
-      <p className="mt-2 max-w-[80ch] text-[15px] leading-[1.55] text-muted">{W.intro(name, day)}</p>
+      <p className="mt-2 max-w-[80ch] text-[15px] leading-[1.55] text-muted">{W.intro(name, day, plan.handoverOn === addDays(leftOn, 1))}</p>
 
       {nothingPlanned ? null : (
         <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

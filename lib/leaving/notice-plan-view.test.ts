@@ -92,13 +92,17 @@ describe("the admin reads Rahat's plan for Mrs Gupta's classes from the day afte
   });
 });
 
-describe("Give her the rest: when the new Hindi teacher joins, she gets what nobody has taken yet", () => {
-  it("is every class and Class teacher post of Mrs Gupta's not handed over yet", () => {
-    expect(theRest(PLAN)).toEqual({ groups: ["g6a", "g6b", "g6c", "g7a", "g7b"], sections: ["s6b"] });
+describe("Give her the rest: when the new Hindi teacher joins, she gets what nobody has taken (check 11)", () => {
+  it("Mr Verma takes 6-A and, with his swap approved, 6-C, and Mrs Iyer 7-A: the new teacher gets 6-B and 7-B and the Class teacher post of 6-B", () => {
+    expect(theRest(PLAN, new Set(["g6c"]))).toEqual({ groups: ["g6b", "g7b"], sections: ["s6b"] });
   });
 
-  it("after the admin applied the plan, is only what was left: 6-B and 7-B and the Class teacher post of 6-B", () => {
-    const after = { ...PLAN, groups: PLAN.groups.filter((g) => ["g6b", "g7b"].includes(g.groupId)) };
-    expect(theRest(after)).toEqual({ groups: ["g6b", "g7b"], sections: ["s6b"] });
+  it("without the swap approved, 6-C is the new teacher's too, as the Hire line says", () => {
+    expect(theRest(PLAN)).toEqual({ groups: ["g6b", "g6c", "g7b"], sections: ["s6b"] });
+  });
+
+  it("never gives the new teacher a class Rahat found a colleague for, nor a Class teacher post with a next holder", () => {
+    const withVerma = { ...PLAN, nextClassTeacher: [{ sectionId: "s6b", label: "6-B", standIn: { staffId: "verma", name: "Mr Verma", periodsAWeek: 6 } }] };
+    expect(theRest(withVerma)).toEqual({ groups: ["g6b", "g6c", "g7b"], sections: [] });
   });
 });

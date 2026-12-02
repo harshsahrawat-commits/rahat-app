@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-02 at 95097cc
+verified: 2026-12-02 at 94116fc
 ---
 # When someone leaves the school
 
@@ -186,15 +186,17 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   post from Friday, 1 January 2027?") and sends exactly what the page
   shows. Below, what Apply has handed over, with any the last day's move
   could not follow marked to change in the timetable.
-- **"Give her the rest"** (`giveTheRest()` in `app/actions/notice-plan.ts`).
-  When a new teacher joins, the admin chooses them (anyone on the staff who
-  is not the admin and not leaving, the newest first) and gives them every
-  class and Class teacher post of hers that nobody has taken yet, through
-  the same `apply_notice_plan()` with no swap, from the day after her last
-  day or the new teacher's first day if later. What is left is read again
-  and must be what the admin saw; the database makes every timetable check
-  again, so a new teacher already busy in one of those periods is refused
-  in words.
+- **"Give her the rest"** (`giveTheRest()` in `app/actions/notice-plan.ts`;
+  check 11). When a new teacher joins, the admin chooses them from the
+  staff, newest first, and gives them what is left for a new teacher, as
+  the Hire line counts it: each class nobody can take and whose swap is not
+  ticked, and each Class teacher post with no next holder (`theRest()`).
+  It goes through the same `apply_notice_plan()` with no swap, from the day
+  after her last day or the new teacher's first day if later. What is left
+  is read again and must be what the admin saw; a new teacher who joins
+  after the session's timetable ends is told so; the database makes every
+  check again (not the admin, nobody leaving, nobody already busy in those
+  periods) and its refusal is put in words.
 
 - **The plan** (`lib/leaving/notice-plan.ts`, pure). Each of her classes goes
   to a colleague who already teaches its subject and is free in all its

@@ -94,14 +94,13 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     person.left_on && person.user_id ? readFilesReceiver(supabase, found.id, staffId) : null,
     // "After Mrs Gupta leaves": Rahat's plan for their classes, once a last day is saved (L12).
     person.left_on ? readNoticePlan(supabase, found.id, staffId, today, await schoolCalendars(found.id)) : null,
-    // Whom "Give her the rest" can choose: on the staff, not the admin, not leaving; the newest first.
+    // Whom "Give her the rest" can choose: anyone on the staff but her, the newest first. Who may take her
+    // classes is apply_notice_plan()'s to decide (not the admin, nobody leaving), and its refusal is put in words.
     person.left_on
       ? supabase
           .from("staff")
           .select("id, full_name, email, joined_on")
           .eq("school_id", found.id)
-          .is("left_on", null)
-          .neq("role", "admin")
           .neq("id", staffId)
           .order("joined_on", { ascending: false, nullsFirst: false })
           .order("full_name")
@@ -207,6 +206,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
           school={found.slug}
           staffId={staffId}
           name={view.name}
+          leftOn={noticePlan.leftOn}
           plan={noticePlan.plan}
           periodNames={noticePlan.periodNames}
           handedOver={noticePlan.handedOver}
