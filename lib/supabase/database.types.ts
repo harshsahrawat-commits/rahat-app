@@ -13089,6 +13089,15 @@ export type Database = {
       }
       // Kept by hand, for the same reason as my_abilities: a responsibility
       // names a Section, Classes or a subject only when it applies to one.
+      my_leaving_days: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          last_day: string
+          school_id: string
+          staff_id: string
+          until_on: string
+        }[]
+      }
       my_memory_list: {
         Args: { p_all?: boolean; p_side: string; s: string }
         Returns: {
@@ -14258,6 +14267,20 @@ export type Database = {
           no_sign_in_count: number
           notice_id: string
           recipient_count: number
+        }[]
+      }
+      send_question_after_leaving: {
+        Args: {
+          p_body: string
+          p_drafted?: boolean
+          p_request_key: string
+          p_school_id: string
+          p_title: string
+        }
+        Returns: {
+          recipient_label: string | null
+          recipient_name: string
+          request_id: string
         }[]
       }
       send_report_cards: {

@@ -27638,8 +27638,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { staff_id: gone, paid_on: payday, net: 30000, lines: [] },
         ]);
         await as(null);
-        // Her last day was yesterday, inside or after the month: she no longer reads her payslip.
-        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [gone]);
+        // Her last day was three days ago, so the school's two days after it are over too: she no
+        // longer reads her payslip. (In those two days she reads her own: 20261202230000, the
+        // leaving plan's check 8.)
+        await client.query(`update staff set left_on = ${TODAY} - 3 where id = $1`, [gone]);
         await as(GONE);
         expect(await slips()).toEqual([]);
 
@@ -39499,6 +39501,327 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select remind_notice($1)", [notice]), `${daysAgo} days after`).toBe(hint);
         });
       }
+    });
+  });
+
+  describe("a member of staff's last days at the school (20261202230000)", () => {
+    // The leaving plan's check 8 (docs/leaving-plan.md, Part 9; Harsh's
+    // answers of 29 November 2026): Mr Khan's last day is Monday 16 November.
+    // With the school's two days (leaver_access_days, the default) he signs in
+    // on Tuesday 17 and Wednesday 18 November to "Your time at the school"
+    // only, and on Thursday 19 November to nothing. Each case sets his last
+    // day so far before today that today is the day its name gives.
+    const KHAN = "00000000-9191-9191-9191-000000000001"; // Mr Khan, a teacher who leaves
+    const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+    const dayIs = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAYD} + $1::integer)::text as d`, [n])).d;
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    /** Inside inTx, on the owner connection: Mr Khan joins the school (he is TPRI's colleague). */
+    const khanJoins = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await addStaff(KHAN, S1, "teacher", "khan");
+      await client.query("update staff set full_name = 'Imran Khan' where user_id = $1 and school_id = $2", [KHAN, S1]);
+      return staffOf(KHAN);
+    };
+    /** Inside inTx: Mr Khan's last day is `daysAgo` days before today. */
+    const khanLeft = async (as: (uid: string | null) => Promise<void>, khan: string, daysAgo: number) => {
+      await as(null);
+      await client.query(`update staff set left_on = ${TODAYD} - $2::int where id = $1`, [khan, daysAgo]);
+    };
+    /** Inside inTx: the school's number of days after a last day (School set-up's box). */
+    const schoolKeeps = async (as: (uid: string | null) => Promise<void>, days: number) => {
+      await as(null);
+      await client.query(
+        `insert into school_settings (school_id, key, value) values ($1, 'leaver_access_days', $2::jsonb)
+         on conflict (school_id, key) do update set value = excluded.value`,
+        [S1, JSON.stringify(days)],
+      );
+    };
+    /** Inside inTx, signed in: Mr Khan's last days as the database gives them. */
+    const hisDays = async () =>
+      (await client.query<{ school_id: string; last_day: string; until_on: string }>(
+        "select school_id, last_day::text, until_on::text from my_leaving_days()",
+      )).rows;
+    /** Inside inTx, on the owner connection: October's payslips for Mr Khan and Mrs Sharma (TPRI). */
+    const octoberPay = async (khan: string) => {
+      const tpri = await staffOf(TPRI);
+      const batch = await insId(
+        `insert into pay_batches (school_id, month, source, recorded_by, saved, unchanged)
+         values ($1, '2026-10-01', 'ticks', $2, 2, 0) returning id`,
+        [S1, await staffOf(OFF)],
+      );
+      await client.query(
+        `insert into payslips (school_id, batch_id, staff_id, month, version, paid_on, net)
+         values ($1, $2, $3, '2026-10-01', 1, '2026-10-31', 41000), ($1, $2, $4, '2026-10-01', 1, '2026-10-31', 38000)`,
+        [S1, batch, khan, tpri],
+      );
+    };
+    const hisPayslips = async () =>
+      (await client.query<{ staff_id: string; net: string }>("select staff_id, net::text from payslips order by net")).rows;
+
+    it("Mr Khan's last day is Monday 16 November: on Tuesday 17 and Wednesday 18 November he is in his last days at the school, yet no longer one of its staff, so he sees no child, no colleague and no Rahat bar", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        for (const daysAgo of [1, 2]) {
+          await khanLeft(as, khan, daysAgo);
+          await as(KHAN);
+          expect(await hisDays(), `${daysAgo} days after`).toEqual([{ school_id: S1, last_day: await dayIs(-daysAgo), until_on: await dayIs(2 - daysAgo) }]);
+          const now = one(
+            await client.query<{ staff: boolean; me: string | null; bar: boolean }>(
+              "select is_school_staff($1) as staff, my_staff_id($1) as me, memory_side_open($1, 'staff') as bar",
+              [S1],
+            ),
+          );
+          expect(now).toEqual({ staff: false, me: null, bar: false });
+          expect((await client.query("select 1 from students")).rowCount).toBe(0);
+          expect((await client.query("select 1 from staff where user_id <> $1", [KHAN])).rowCount).toBe(0);
+        }
+      });
+    });
+
+    it("on Thursday 19 November Mr Khan's last days are over: nothing is left for him, his payslip and his files included", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        await octoberPay(khan);
+        const doc = await insId("insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', '7-A lesson plans') returning id", [S1, KHAN]);
+        await khanLeft(as, khan, 3);
+        await as(KHAN);
+        expect(await hisDays()).toEqual([]);
+        expect(await hisPayslips()).toEqual([]);
+        expect((await client.query("select 1 from workspace_documents")).rowCount).toBe(0);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [doc])).a).toBeNull();
+        expect(await hintFrom("select * from send_question_after_leaving($1, gen_random_uuid(), 'My relieving letter', 'When is it ready?')", [S1])).toBe("request_not_leaver");
+      });
+    });
+
+    it("with the school's days set to 0 Mr Khan has nothing from Tuesday 17 November; set to 5, he keeps his last days until Saturday 21 November and not on Sunday 22", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        await schoolKeeps(as, 0);
+        await khanLeft(as, khan, 1);
+        await as(KHAN);
+        expect(await hisDays()).toEqual([]);
+        await schoolKeeps(as, 5);
+        await khanLeft(as, khan, 5);
+        await as(KHAN);
+        expect(await hisDays()).toEqual([{ school_id: S1, last_day: await dayIs(-5), until_on: await dayIs(0) }]);
+        await khanLeft(as, khan, 6);
+        await as(KHAN);
+        expect(await hisDays()).toEqual([]);
+      });
+    });
+
+    it("on his last day itself Mr Khan is still one of the school's staff, not in his last days", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        await khanLeft(as, khan, 0);
+        await as(KHAN);
+        expect(await hisDays()).toEqual([]);
+        expect(one(await client.query<{ staff: boolean }>("select is_school_staff($1) as staff", [S1])).staff).toBe(true);
+      });
+    });
+
+    it("on Tuesday 17 November Mr Khan reads his own October payslip, and not Mrs Sharma's", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        await octoberPay(khan);
+        await khanLeft(as, khan, 1);
+        const tpri = await staffOf(TPRI);
+        await as(KHAN);
+        expect(await hisPayslips()).toEqual([{ staff_id: khan, net: "41000.00" }]);
+        // Mrs Sharma still reads her own, and only hers.
+        await as(TPRI);
+        expect(await hisPayslips()).toEqual([{ staff_id: tpri, net: "38000.00" }]);
+      });
+    });
+
+    it("on Tuesday 17 November Mr Khan writes to the office and reads the office's reply; the office is the only one he can write to, and when he marks a question done or withdraws one the school's record names him", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        const tpri = await staffOf(TPRI);
+        // Before he left: a question to Mrs Sharma, which stays behind.
+        await as(KHAN);
+        const toSharma = one(
+          await client.query<{ request_id: string }>(
+            "select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'Substitution for 7-A', 'Can you take my 7-A lesson on Friday?', null, null, null, null, null, false)",
+            [S1, tpri],
+          ),
+        ).request_id;
+        // And two to the office: one about 7-A's Section, which stays behind too, and one about his own pay, which he keeps.
+        const aboutASection = one(
+          await client.query<{ request_id: string }>(
+            "select * from send_request($1, gen_random_uuid(), 'staff', 'office', null, 'question', '7-A fee list', 'Who has not paid in 7-A?', null, $2, null, null, null, false)",
+            [S1, s.secSec],
+          ),
+        ).request_id;
+        const aboutHisPay = one(
+          await client.query<{ request_id: string }>(
+            "select * from send_request($1, gen_random_uuid(), 'staff', 'office', null, 'question', 'My last salary', 'Will November be paid in full?', null, null, null, null, null, false)",
+            [S1],
+          ),
+        ).request_id;
+        await khanLeft(as, khan, 1);
+        await as(KHAN);
+        expect((await client.query<{ id: string }>("select id from requests")).rows.map((r) => r.id)).toEqual([aboutHisPay]);
+        const sent = one(
+          await client.query<{ request_id: string; recipient_name: string }>(
+            "select request_id, recipient_name from send_question_after_leaving($1, gen_random_uuid(), 'My relieving letter', 'When will my relieving letter be ready?')",
+            [S1],
+          ),
+        );
+        expect(sent.recipient_name).toBe("The office");
+        expect((await client.query<{ id: string }>("select id from requests")).rows.map((r) => r.id).sort()).toEqual([aboutHisPay, sent.request_id].sort());
+        expect(one(await client.query<{ asker_name: string; asker_staff_id: string; kind: string }>(
+          "select asker_name, asker_staff_id, kind from requests where id = $1", [sent.request_id],
+        ))).toEqual({ asker_name: "Imran Khan", asker_staff_id: khan, kind: "question" });
+
+        // The office reads it and answers; he reads the answer and writes back.
+        await as(OFF);
+        expect((await client.query("select 1 from requests where id = $1", [sent.request_id])).rowCount).toBe(1);
+        expect(await hintFrom("select reply_to_request($1, gen_random_uuid(), 'It will be ready on Friday.', null, false)", [sent.request_id])).toBe("no error");
+        await as(KHAN);
+        expect((await client.query<{ body: string }>("select body from request_messages where request_id = $1 order by sent_at", [sent.request_id])).rows.map((r) => r.body))
+          .toEqual(["When will my relieving letter be ready?", "It will be ready on Friday."]);
+        expect(await hintFrom("select reply_to_request($1, gen_random_uuid(), 'Thank you.', null, false)", [sent.request_id])).toBe("no error");
+        expect(one(await client.query<{ author_name: string; author_staff_id: string }>(
+          "select author_name, author_staff_id from request_messages where request_id = $1 and body = 'Thank you.'", [sent.request_id],
+        ))).toEqual({ author_name: "Imran Khan", author_staff_id: khan });
+
+        // Nobody else: not a colleague, not the address book, not his old question to Mrs Sharma.
+        expect(await hintFrom(
+          "select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'Hello', 'Hello again', null, null, null, null, null, false)",
+          [S1, tpri],
+        )).toBe("request_not_staff");
+        expect(await hintFrom(
+          "select * from send_request($1, gen_random_uuid(), 'staff', 'office', null, 'question', 'Hello', 'Hello again', null, null, null, null, null, false)",
+          [S1],
+        )).toBe("request_not_staff");
+        expect((await client.query("select 1 from request_people($1, 'staff', null)", [S1])).rowCount).toBe(0);
+        expect((await client.query("select 1 from requests where id = $1", [toSharma])).rowCount).toBe(0);
+        expect(await hintFrom("select reply_to_request($1, gen_random_uuid(), 'Any news?', null, false)", [aboutASection])).toBe("request_not_yours");
+        expect(await hintFrom("select reply_to_request($1, gen_random_uuid(), 'Still free?', null, false)", [toSharma])).toBe("request_not_yours");
+        // Another school's office is not his to write to.
+        expect(await hintFrom("select * from send_question_after_leaving($1, gen_random_uuid(), 'Hello', 'Hello')", [S2])).toBe("request_not_leaver");
+
+        // He marks his question about the relieving letter done, and withdraws a second one; the school's record names him for both.
+        const second = one(
+          await client.query<{ request_id: string }>(
+            "select request_id from send_question_after_leaving($1, gen_random_uuid(), 'My PF papers', 'Where do I collect my PF papers?')",
+            [S1],
+          ),
+        ).request_id;
+        expect(await hintFrom("select mark_request_done($1)", [sent.request_id])).toBe("no error");
+        expect(await hintFrom("select withdraw_request($1)", [second])).toBe("no error");
+        await as(null);
+        expect((await client.query<{ action: string; actor_id: string | null }>(
+          "select action, actor_id from events where entity_id = any($1::uuid[]) and action in ('request.done', 'request.withdrawn') order by action",
+          [[sent.request_id, second]],
+        )).rows).toEqual([{ action: "request.done", actor_id: khan }, { action: "request.withdrawn", actor_id: khan }]);
+      });
+    });
+
+    it("on Thursday 19 November Mr Khan no longer reads his question to the office or writes on it", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        await khanLeft(as, khan, 1);
+        await as(KHAN);
+        const id = one(await client.query<{ request_id: string }>(
+          "select request_id from send_question_after_leaving($1, gen_random_uuid(), 'My relieving letter', 'When will it be ready?')", [S1],
+        )).request_id;
+        await khanLeft(as, khan, 3);
+        await as(KHAN);
+        expect((await client.query("select 1 from requests where id = $1", [id])).rowCount).toBe(0);
+        expect(await hintFrom("select reply_to_request($1, gen_random_uuid(), 'Any news?', null, false)", [id])).toBe("request_not_yours");
+      });
+    });
+
+    it("on Tuesday 17 November Mr Khan opens his own files read-only, including one Rahat passed to Mrs Sharma the day after his last day; he cannot change, share or delete them, and a colleague's file shared with him, a file made for a child, and what Mrs Sharma adds after (a new version, a comment, a share) stay closed", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        const tpri = await staffOf(TPRI);
+        const plans = await insId("insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', '7-A lesson plans') returning id", [S1, KHAN]);
+        const file = randomUUID();
+        await client.query(
+          `insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by)
+           values ($1, $2, $3, 'application/pdf', 1000, $4, 'syllabus.pdf', $5)`,
+          [file, S1, `${S1}/uploads/${KHAN}/${file}.pdf`, sha("syllabus"), KHAN],
+        );
+        const upload = await insId("insert into workspace_documents (school_id, owner_id, kind, title, file_id) values ($1, $2, 'upload', 'Syllabus', $3) returning id", [S1, KHAN, file]);
+        const theirs = await insId("insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', 'Sports day rota') returning id", [S1, TPRI]);
+        // What stays closed: a document he had put in the Deleted list, and a file he uploaded that is in no document of his.
+        const binned = await insId("insert into workspace_documents (school_id, owner_id, kind, title, deleted_at, deleted_by) values ($1, $2, 'document', 'Old timetable', now(), $2) returning id", [S1, KHAN]);
+        const stray = randomUUID();
+        await client.query(
+          `insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by)
+           values ($1, $2, $3, 'image/jpeg', 1000, $4, 'photo.jpg', $5)`,
+          [stray, S1, `${S1}/uploads/${KHAN}/${stray}.jpg`, sha("photo"), KHAN],
+        );
+        await client.query("insert into document_shares (document_id, school_id, user_id, access) values ($1, $2, $3, 'view')", [theirs, S1, KHAN]);
+        // A transfer certificate draft he started for Aarav from the school's format: it is about a child, so it closes.
+        const forAarav = await insId(
+          "insert into workspace_documents (school_id, owner_id, kind, title, student_id) values ($1, $2, 'document', 'Transfer certificate for Aarav', $3) returning id",
+          [S1, KHAN, s.stuPriA],
+        );
+        // His own version of the plans, saved three days ago, before his last day.
+        await client.query(
+          `insert into document_versions (document_id, school_id, version_no, body, fingerprint, saved_by, saved_at)
+           values ($1, $2, 1, '{"type":"doc","content":[]}'::jsonb, $3, $4, now() - interval '3 days')`,
+          [plans, S1, sha("his plans"), KHAN],
+        );
+        await client.query("update workspace_documents set version_no = 1 where id = $1", [plans]);
+        await khanLeft(as, khan, 1);
+        await as(ADM);
+        await client.query("select choose_files_receiver($1, $2, $3)", [S1, khan, tpri]);
+        await as(null);
+        await client.query("set local role service_role");
+        await client.query("select documents_pass_on_leavers(50)");
+        await as(null);
+        expect(one(await client.query<{ owner_id: string }>("select owner_id from workspace_documents where id = $1", [plans])).owner_id).toBe(TPRI);
+        // Mrs Sharma, who has the plans now, saves a new version with a note about Aarav, comments on it and shares it with Mr Rao.
+        await client.query(
+          `insert into document_versions (document_id, school_id, version_no, body, fingerprint, saved_by)
+           values ($1, $2, 2, '{"type":"doc","content":[]}'::jsonb, $3, $4)`,
+          [plans, S1, sha("her plans"), TPRI],
+        );
+        await client.query("update workspace_documents set version_no = 2 where id = $1", [plans]);
+        await client.query("insert into document_comments (document_id, school_id, author_id, body) values ($1, $2, $3, 'Aarav needs week 3 again')", [plans, S1, TPRI]);
+        await client.query("insert into document_shares (document_id, school_id, user_id, access) values ($1, $2, $3, 'view')", [plans, S1, TSEC]);
+
+        await as(KHAN);
+        expect((await client.query<{ id: string }>("select id from workspace_documents order by title")).rows.map((r) => r.id).sort()).toEqual([plans, upload].sort());
+        for (const doc of [plans, upload]) {
+          expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [doc])).a).toBe("view");
+        }
+        for (const doc of [theirs, binned, forAarav]) {
+          expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [doc])).a).toBeNull();
+        }
+        // Of the plans he reads his own version from before he left, and not what Mrs Sharma added since.
+        expect((await client.query<{ version_no: number }>("select version_no from document_versions where document_id = $1 order by version_no", [plans])).rows.map((r) => r.version_no)).toEqual([1]);
+        expect((await client.query("select 1 from document_comments where document_id = $1", [plans])).rowCount).toBe(0);
+        expect((await client.query("select 1 from document_shares where document_id = $1", [plans])).rowCount).toBe(0);
+        expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [stray])).ok).toBe(false);
+        expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [file])).ok).toBe(true);
+        expect((await client.query("select 1 from files where id = $1", [file])).rowCount).toBe(1);
+
+        for (const [sql, params] of [
+          ["select save_document($1, 1, '{\"type\":\"doc\",\"content\":[]}'::jsonb)", [plans]],
+          ["select rename_document($1, 'Mine now')", [plans]],
+          ["select share_document($1, $2, 'view')", [plans, TSEC]],
+          ["select delete_document($1)", [plans]],
+          ["select lock_document($1)", [plans]],
+          ["select comment_on_document($1, 'Week 3 is wrong')", [plans]],
+          ["select delete_document($1)", [upload]],
+        ] as const) {
+          expect(await hintFrom(sql, [...params]), sql).toBe("documents_no_access");
+        }
+        // Mrs Sharma, who has them now, still works on them as before.
+        await as(TPRI);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [plans])).a).toBe("own");
+        expect((await client.query<{ version_no: number }>("select version_no from document_versions where document_id = $1 order by version_no", [plans])).rows.map((r) => r.version_no)).toEqual([1, 2]);
+        expect((await client.query("select 1 from document_comments where document_id = $1", [plans])).rowCount).toBe(1);
+        expect((await client.query("select 1 from document_shares where document_id = $1 and user_id = $2", [plans, TSEC])).rowCount).toBe(1);
+        expect(await hintFrom("select rename_document($1, '7-A lesson plans (from Mr Khan)')", [plans])).toBe("no error");
+      });
     });
   });
 
