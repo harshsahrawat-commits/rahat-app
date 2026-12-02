@@ -38,6 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
+import { packageToSend, type SendIssue } from "../lib/leaving/send-package";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -24766,6 +24767,49 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           await client.query("update issued_documents set family_visible_from = now() where id = $1", [fix.id]);
           expect(await downloadAndCover(as)).toEqual([[fix.id], [fix.id]]);
+        });
+      });
+
+      it("Send to the new school emails the cover page and exactly the documents it lists: his TC, his report cards with a corrected one sent in place of the copy it replaced, and his progress record (L9, check 6)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          const tc = await certificate(as, "Transfer certificate", true);
+          await as(P1);
+          const term1 = await startIssue({ kind: "report_card", title: "Term 1 report card" });
+          const term2 = await startIssue({ kind: "report_card", title: "Term 2 report card" });
+          await asServer();
+          for (const card of [term1, term2]) await client.query("select finish_issue($1, $2)", [card.id, await serverFile("issued")]);
+          await as(P1);
+          const term2Fix = one(await client.query<{ id: string }>(
+            "select id from start_issue($1, 'report_card', 'Term 2 report card', $2, null, null, $3, $4)",
+            [S1, s.stuPriA, term2.id, sha(randomUUID())],
+          ));
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [term2Fix.id, await serverFile("issued")]);
+          await as(null);
+          await client.query("update issued_documents set family_visible_from = now() - interval '1 minute' where id = any($1::uuid[])", [[term1.id, term2.id, term2Fix.id]]);
+          await rahatIssues("progress_record");
+          const cover = await rahatIssues("transfer_cover");
+          // Read as the office reads them for the send (app/actions/transfer-package.ts).
+          await as(OFF);
+          const rows = (await client.query<PackageRow>(
+            "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package($1, $2)",
+            [S1, s.stuPriA],
+          )).rows;
+          const issues = (await client.query<SendIssue>(
+            "select id, kind, number, title, issued_at::text, replaces_id from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+            [S1, s.stuPriA],
+          )).rows;
+          const sent = packageToSend(rows, issues);
+          await as(null);
+          const listed = (await client.query<{ id: string }>("select id from transfer_cover_parts($1, $2)", [S1, s.stuPriA])).rows.map((r) => r.id);
+          expect(sent[0]).toBe(cover.id);
+          expect([...sent].sort()).toEqual([cover.id, ...listed].sort());
+          expect(sent).toContain(tc.id);
+          expect(sent).toContain(term2Fix.id);
+          expect(sent).not.toContain(term2.id);
         });
       });
 
