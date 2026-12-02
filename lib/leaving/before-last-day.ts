@@ -102,6 +102,11 @@ export function remarkMeetings(days: readonly CalendarDay[], today: string): Cal
   return days.filter((d) => d.kind === "ptm" && d.endsOn >= today).sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.endsOn.localeCompare(b.endsOn));
 }
 
+/** The meeting a class's remarks are for: the soonest of these meetings for its Class, or for the whole school. */
+export function meetingFor(ptms: readonly CalendarDay[], classLevelIds: readonly string[]): CalendarDay | undefined {
+  return ptms.find((d) => d.wholeSchool || d.classLevelIds.some((c) => classLevelIds.includes(c)));
+}
+
 export function beforeLastDay(input: BeforeInput): BeforeView | null {
   const { slug, today, leftOn } = input;
   if (!showsBeforeLastDay(leftOn, today)) return null;
@@ -113,7 +118,7 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
   const ptms = remarkMeetings(input.calendarDays, today);
   const remarks = input.remarkGroups.flatMap((g): BeforeLine[] => {
     if (g.without <= 0) return [];
-    const ptm = ptms.find((d) => d.wholeSchool || d.classLevelIds.some((c) => g.classLevelIds.includes(c)));
+    const ptm = meetingFor(ptms, g.classLevelIds);
     if (!ptm) return [];
     const on = ptm.startsOn;
     return [

@@ -17,7 +17,7 @@
  * Server-only.
  */
 
-import { BEFORE_WORDS, beforeLastDay, remarkMeetings, showsBeforeLastDay, type BeforeView, type RemarkGroup } from "@/lib/leaving/before-last-day";
+import { BEFORE_WORDS, beforeLastDay, meetingFor, remarkMeetings, showsBeforeLastDay, type BeforeView, type RemarkGroup } from "@/lib/leaving/before-last-day";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import type { WaitingItem } from "@/lib/waiting/items";
@@ -35,7 +35,24 @@ export async function readBeforeLastDay(actor: StaffActor, slug: string, today: 
   const calendarDays = calendars.flatMap((c) => c.calendar.days);
   // Remarks are read only when a PTM is still to come, and only for the classes it is for.
   const ptms = remarkMeetings(calendarDays, today);
-  const meets = (classLevelIds: readonly string[]) => ptms.some((d) => d.wholeSchool || d.classLevelIds.some((c) => classLevelIds.includes(c)));
+  const meets = (classLevelIds: readonly string[]) => meetingFor(ptms, classLevelIds) !== undefined;
+  // While a class's meeting is under way, a remark of hers shared since its first day was written for it: sharing
+  // closes the round ("the next round starts empty"), and the rosters count only remarks not yet shared.
+  const sharedForMeeting = async (classLevelIds: readonly string[], studentIds: readonly string[], subjectId: string | null): Promise<Set<string>> => {
+    const meeting = meetingFor(ptms, classLevelIds);
+    if (!meeting || meeting.startsOn > today || studentIds.length === 0) return new Set();
+    let q = supabase
+      .from("remarks")
+      .select("student_id")
+      .eq("school_id", schoolId)
+      .eq("writer_staff_id", staffId)
+      .gte("shared_at", `${meeting.startsOn}T00:00:00+05:30`)
+      .in("student_id", [...studentIds]);
+    q = subjectId === null ? q.is("subject_id", null) : q.eq("subject_id", subjectId);
+    return new Set((readData(await q) ?? []).map((r) => r.student_id));
+  };
+  const without = (rows: readonly { studentId: string; remarkId: string | null }[], shared: Set<string>) =>
+    rows.filter((r) => !r.remarkId && !shared.has(r.studentId)).length;
   let remarkGroups: RemarkGroup[] = [];
   if (ptms.length > 0 && writesRemarks(actor)) {
     const [allGroups, mySections] = await Promise.all([readRemarkGroups(actor), readMyClassSections(actor)]);
@@ -53,12 +70,14 @@ export async function readBeforeLastDay(actor: StaffActor, slug: string, today: 
     remarkGroups = await Promise.all([
       ...groups.map(async (g): Promise<RemarkGroup> => {
         const roster = await readGroupRoster(actor, g);
-        return { groupId: g.id, label: g.label, classLevelIds: g.classLevelIds, without: roster.filter((r) => !r.remarkId).length, children: roster.length };
+        const shared = await sharedForMeeting(g.classLevelIds, roster.map((r) => r.studentId), g.subjectId);
+        return { groupId: g.id, label: g.label, classLevelIds: g.classLevelIds, without: without(roster, shared), children: roster.length };
       }),
       // As Class teacher, her own remark on each child of her Section, as the remarks page counts it.
       ...sections.map(async (s): Promise<RemarkGroup> => {
         const { rows } = await readSectionRoster(actor, s.id);
-        return { groupId: s.id, kind: "section", label: BEFORE_WORDS.yourClass(s.label), classLevelIds: [s.level], without: rows.filter((r) => !r.remarkId).length, children: rows.length };
+        const shared = await sharedForMeeting([s.level], rows.map((r) => r.studentId), null);
+        return { groupId: s.id, kind: "section", label: BEFORE_WORDS.yourClass(s.label), classLevelIds: [s.level], without: without(rows, shared), children: rows.length };
       }),
     ]);
   }

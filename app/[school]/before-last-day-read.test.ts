@@ -87,6 +87,25 @@ describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
     expect(mockSectionRoster).toHaveBeenCalledTimes(2);
   });
 
+  it("on Saturday 19 December, once 6-A's meeting remarks have been shared, no longer asks for 6-A's remarks, and counts only the child whose remark of hers was not shared that day", async () => {
+    mockGroups.mockResolvedValue([G6A]);
+    mockRoster.mockResolvedValue([
+      { studentId: "aarav", remarkId: null },
+      { studentId: "riya", remarkId: null },
+      { studentId: "kabir", remarkId: null },
+    ]);
+    const shared = (ids: string[]) =>
+      actor({
+        "staff.select": { data: { left_on: "2026-12-31" }, error: null },
+        "remarks.select": { data: ids.map((id) => ({ student_id: id })), error: null },
+        "rpc.sent_notices": { data: [], error: null },
+      });
+    const allShared = await readBeforeLastDay(shared(["aarav", "riya", "kabir"]), "ngps", "2026-12-19", []);
+    expect(allShared!.lines.some((l) => l.key === "remarks:g6a")).toBe(false);
+    const twoShared = await readBeforeLastDay(shared(["aarav", "riya"]), "ngps", "2026-12-19", []);
+    expect(twoShared!.lines.find((l) => l.key === "remarks:g6a")!.detail).toBe("1 of 3 children still without your remark · PTM on Saturday, 19 December 2026");
+  });
+
   it("a failed read of her notices throws, rather than telling her nothing more is hers to finish", async () => {
     const a = actor({
       "staff.select": { data: { left_on: "2026-12-31" }, error: null },
