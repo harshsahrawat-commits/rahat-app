@@ -79,7 +79,13 @@ export async function GET(req: Request) {
   const labels = new Map(
     (display ?? []).map((row) => [
       row.student_id,
-      { schoolName: row.school_name, classLabel: row.class_label },
+      {
+        schoolName: row.school_name,
+        classLabel: row.class_label,
+        lastDay: row.last_day,
+        readsUntil: row.reads_until,
+        atSchool: row.at_school,
+      },
     ]),
   );
   const staff = (staffRows ?? []).length > 0;
@@ -107,6 +113,12 @@ export async function GET(req: Request) {
       // signed this identity off. Nothing displays as confirmed without one.
       identityConfirmed: row.verified_at !== null,
       identityConfirmedAt: row.verified_at,
+      // A child who has left: his last day, and the last day his family reads
+      // him (90 days on); the list leaves him out after that (the leaving
+      // plan, Part 8). The Rahat bar follows atSchool.
+      lastDay: labels.get(row.id)?.lastDay ?? null,
+      readsUntil: labels.get(row.id)?.readsUntil ?? null,
+      atSchool: labels.get(row.id)?.atSchool ?? true,
     })),
   });
 }

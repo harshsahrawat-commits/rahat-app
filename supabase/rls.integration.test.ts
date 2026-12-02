@@ -4792,6 +4792,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         school_id: string;
         school_name: string;
         class_label: string | null;
+        last_day: string | null;
+        reads_until: string | null;
+        at_school: boolean;
       };
 
       const displayFor = async (userId: string): Promise<DisplayRow[]> => {
@@ -4812,6 +4815,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             school_id: S1,
             school_name: "School One",
             class_label: "3-A",
+            // None of the three has left (the leaving plan, check 7).
+            last_day: null,
+            reads_until: null,
+            at_school: true,
           },
         ]);
       });
@@ -4827,12 +4834,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               school_id: S1,
               school_name: "School One",
               class_label: "3-B",
+              last_day: null,
+              reads_until: null,
+              at_school: true,
             },
             {
               student_id: s.stuS2,
               school_id: S2,
               school_name: "School Two",
               class_label: "3-A",
+              last_day: null,
+              reads_until: null,
+              at_school: true,
             },
           ].sort((a, b) => a.student_id.localeCompare(b.student_id)),
         );
@@ -7478,7 +7491,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
         await inTx(async (as) => {
           await asPlacer(as);
-          await client.query("select public.withdraw_student($1, '2026-06-30', 'Moved to Pune')", [s.stuPriA]);
+          // Within the 90 days his family reads him after his last day (the
+          // leaving plan, check 7): ten days ago.
+          await client.query(
+            "select public.withdraw_student($1, ((now() at time zone 'Asia/Kolkata')::date - 10), 'Moved to Pune')",
+            [s.stuPriA],
+          );
           await as(GPAR);
           expect(await shownTo("parent_children_display")).toEqual(unlabelled);
         });
@@ -11346,9 +11364,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select public.admit_student($1, $2, '2026-07-01')", [s.stuPriA, s.lvl3])).toBe(
             "already_admitted",
           );
-          // A parent still sees a withdrawn child (#78).
+          // A parent still sees a withdrawn child (#78) for 90 days after his
+          // last day, and not after: 30 June is more than 90 days before any
+          // day this suite runs on (the leaving plan, check 7; the 90 days
+          // themselves are tested in "what a family keeps after a child leaves
+          // the school").
           await as(GPAR2);
-          expect(await idsNow("students")).toEqual(expect.arrayContaining([s.stuPriB]));
+          expect(await idsNow("students")).not.toContain(s.stuPriB);
         });
       });
 
@@ -38708,6 +38730,291 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const fn of ["feedback_sender(uuid)", "feedback_team_only()", "feedback_piece_view(uuid)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+  });
+
+  describe("what a family keeps after a child leaves the school (20261202200000)", () => {
+    // The leaving plan's check 7 (docs/leaving-plan.md, Part 8 and section
+    // 7.1, question 5): Aarav (stuPriA, GPAR's child in 3-A) leaves, and the
+    // office records his last day. The real dates are Tuesday 15 December
+    // 2026, Monday 15 March 2027 (the 90th day after it) and Tuesday 16 March;
+    // each case sets his last day so far before today that today is the day
+    // the case's name gives.
+    const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+    const dayIs = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAYD} + $1::integer)::text as d`, [n])).d;
+    /** Inside inTx: the office records Aarav's last day, `daysAgo` days before today. */
+    const aaravLeft = async (as: (uid: string | null) => Promise<void>, daysAgo: number) => {
+      await as(OFF);
+      await client.query("select withdraw_student($1, $2::date, 'Moving to Pune')", [s.stuPriA, await dayIs(-daysAgo)]);
+    };
+    /** Inside inTx: Diya (stuSec, in 7-A here) is Aarav's sister: the same parent said yes to her too. */
+    const diyaIsHisSister = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await client.query(
+        `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+         values ($1, $2, $3, 'father', now(), $4)`,
+        [S1, s.stuSec, s.gdnS1, GPAR],
+      );
+    };
+    /** Inside inTx, signed in as Aarav's parent: everything of his the family's pages read. */
+    const whatHisParentsRead = async (child = s.stuPriA) => ({
+      listed: (await client.query<{ student_id: string }>("select student_id from parent_children_display()")).rows.some(
+        (r) => r.student_id === child,
+      ),
+      record: (await client.query("select id from students where id = $1", [child])).rowCount,
+      childRecord: (await client.query("select 1 from child_record($1)", [child])).rowCount,
+      mayRead: (await client.query("select 1 from children_i_may_read() c where c = $1", [child])).rowCount,
+      attendance: (await client.query("select 1 from parent_child_attendance($1)", [child])).rowCount,
+      documents: (await client.query("select 1 from parent_child_documents($1)", [child])).rowCount,
+      notices: (await client.query("select 1 from parent_notices() where student_id = $1", [child])).rowCount,
+      links: (await client.query("select 1 from student_guardians where student_id = $1", [child])).rowCount,
+    });
+    /** Inside inTx: a notice to Aarav's parents and a day of his attendance, sent and marked before he left. */
+    const somethingToRead = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await client.query(
+        "insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, '2026-05-04', 'present')",
+        [S1, s.secPriA, s.stuPriA],
+      );
+      await as(P1);
+      await client.query(
+        "select * from send_notice($1, gen_random_uuid(), 'child', $2::uuid[], 'Sports day', 'Sports day is on Friday.', null, null, false, false)",
+        [S1, [s.stuPriA]],
+      );
+    };
+    /** Inside inTx, signed in: who the family's address book offers about a child, as "kind:staff-id". */
+    const offered = async (child = s.stuPriA) =>
+      (await client.query<{ kind: string; staff_id: string | null }>("select kind, staff_id from request_people($1, 'parent', $2)", [S1, child])).rows
+        .map((r) => `${r.kind}:${r.staff_id ?? "-"}`)
+        .sort();
+    const staffId = async (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const barOn = async () => one(await client.query<{ open: boolean }>("select memory_side_open($1, 'parent') as open", [S1])).open;
+
+    it("Aarav's last day is Tuesday 15 December: on Monday 15 March, the 90th day after it, his parents still find him in their list and read his record, attendance and notices", async () => {
+      await inTx(async (as) => {
+        await somethingToRead(as);
+        await aaravLeft(as, 90);
+        await as(GPAR);
+        const read = await whatHisParentsRead();
+        expect(read).toMatchObject({ listed: true, record: 1, childRecord: 1, mayRead: 1, notices: 1, links: 1 });
+        expect(read.attendance).toBeGreaterThan(0);
+        const row = one(
+          await client.query<{ last_day: string; reads_until: string; at_school: boolean }>(
+            "select last_day::text, reads_until::text, at_school from parent_children_display() where student_id = $1",
+            [s.stuPriA],
+          ),
+        );
+        expect(row).toEqual({ last_day: await dayIs(-90), reads_until: await dayIs(0), at_school: false });
+      });
+    });
+
+    it("from Tuesday 16 March Aarav's parents no longer see him: not in their list, not his record, attendance, notices or their link to him", async () => {
+      await inTx(async (as) => {
+        await somethingToRead(as);
+        await aaravLeft(as, 91);
+        await as(GPAR);
+        expect(await whatHisParentsRead()).toEqual({
+          listed: false, record: 0, childRecord: 0, mayRead: 0, attendance: 0, documents: 0, notices: 0, links: 0,
+        });
+        expect(await offered()).toEqual([]);
+      });
+    });
+
+    it("on Tuesday 16 March the school still has all of Aarav's records: the admin and the office read him, his attendance and his notice", async () => {
+      await inTx(async (as) => {
+        await somethingToRead(as);
+        await aaravLeft(as, 91);
+        await as(null);
+        const links = (await client.query("select 1 from student_guardians where student_id = $1", [s.stuPriA])).rowCount;
+        for (const uid of [ADM, OFF]) {
+          await as(uid);
+          expect((await client.query("select id from students where id = $1", [s.stuPriA])).rowCount, uid).toBe(1);
+          expect((await client.query("select 1 from student_guardians where student_id = $1", [s.stuPriA])).rowCount, uid).toBe(links);
+        }
+        await as(null);
+        expect((await client.query("select 1 from attendance where student_id = $1 and day = '2026-05-04'", [s.stuPriA])).rowCount).toBe(1);
+        expect((await client.query("select 1 from notice_recipients where student_id = $1", [s.stuPriA])).rowCount).toBe(1);
+      });
+    });
+
+    it("his sister Diya stays at the school, so on 16 March their parents keep everything for her, the Rahat bar included", async () => {
+      await inTx(async (as) => {
+        await diyaIsHisSister(as);
+        await aaravLeft(as, 91);
+        await as(GPAR);
+        expect(await whatHisParentsRead(s.stuSec)).toMatchObject({ listed: true, record: 1, childRecord: 1, mayRead: 1, links: 1 });
+        expect((await whatHisParentsRead()).listed).toBe(false);
+        expect(await barOn()).toBe(true);
+        const row = one(
+          await client.query<{ last_day: string | null; at_school: boolean }>(
+            "select last_day::text, at_school from parent_children_display() where student_id = $1",
+            [s.stuSec],
+          ),
+        );
+        expect(row).toEqual({ last_day: null, at_school: true });
+      });
+    });
+
+    it("on 15 December, his last day, Aarav's parents have the Rahat bar; from Wednesday 16 December it is off, with their chats and diary", async () => {
+      await inTx(async (as) => {
+        await aaravLeft(as, 0);
+        await as(GPAR);
+        expect(await barOn()).toBe(true);
+        expect(one(await client.query<{ at_school: boolean }>("select at_school from parent_children_display() where student_id = $1", [s.stuPriA])).at_school).toBe(true);
+      });
+      await inTx(async (as) => {
+        await aaravLeft(as, 1);
+        await as(GPAR);
+        expect(await barOn()).toBe(false);
+        expect(
+          await hintFrom("select remember($1, gen_random_uuid(), 'parent', 'note', 'Pack his sports shoes', null, null, null, null, null, null, null)", [S1]),
+        ).not.toBe("no error");
+      });
+    });
+
+    it("on 15 December Aarav's parents can write to his teacher; from 16 December, only to the office and the principal", async () => {
+      const office = "office:-";
+      const teacher = `staff:${await staffId(TPRI)}`;
+      const principal = `staff:${await staffId(P1)}`;
+      await inTx(async (as) => {
+        await aaravLeft(as, 0);
+        await as(GPAR);
+        expect(await offered()).toEqual(expect.arrayContaining([teacher, principal, office]));
+      });
+      await inTx(async (as) => {
+        await aaravLeft(as, 1);
+        await as(GPAR);
+        const people = await offered();
+        expect(people).toEqual(expect.arrayContaining([principal, office]));
+        expect(people).not.toContain(teacher);
+        // Everyone else offered is of the Principal kind too (request_staff_today's staff_role).
+        await as(null);
+        const kinds = await client.query<{ staff_role: string }>(
+          "select t.staff_role from request_staff_today($1) t where 'staff:' || t.staff_id = any($2::text[])",
+          [S1, people],
+        );
+        expect(new Set(kinds.rows.map((r) => r.staff_role))).toEqual(new Set(["principal"]));
+      });
+    });
+
+    it("a family's own notice that Aarav leaves does not start the 90 days: only the last day the office records does", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query(
+          `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_guardian_id, told_by_name, told_at, request_key)
+           values ($1, $2, $3::date, 'Moving to Pune', $4, 'Parent', $5::date, gen_random_uuid())`,
+          [S1, s.stuPriA, await dayIs(-120), s.gdnS1, await dayIs(-130)],
+        );
+        await as(GPAR);
+        expect(await whatHisParentsRead()).toMatchObject({ listed: true, record: 1, mayRead: 1 });
+        expect(await barOn()).toBe(true);
+      });
+    });
+
+    it("Aarav, admitted again after he left, is at the school: his parents read him and have the Rahat bar as before", async () => {
+      await inTx(async (as) => {
+        await aaravLeft(as, 200);
+        await asPlacer(as);
+        await client.query("select public.admit_student($1, $2, $3::date)", [s.stuPriA, s.lvl3, await dayIs(-10)]);
+        await as(GPAR);
+        expect(await whatHisParentsRead()).toMatchObject({ listed: true, record: 1, mayRead: 1 });
+        expect(await barOn()).toBe(true);
+      });
+    });
+
+    it("a question Aarav's parents sent the office before he left stays in their requests until 15 March, and is gone from them on 16 March", async () => {
+      const theirQuestion = async (as: (uid: string | null) => Promise<void>) => {
+        await as(GPAR);
+        return one(
+          await client.query<{ request_id: string }>(
+            "select * from send_request($1, gen_random_uuid(), 'parent', 'office', null, 'question', 'His transfer certificate', 'When is it ready?', $2, null, null, null, null, false)",
+            [S1, s.stuPriA],
+          ),
+        ).request_id;
+      };
+      const theySee = async (id: string) => (await client.query("select 1 from requests_i_see() r where r = $1", [id])).rowCount;
+      await inTx(async (as) => {
+        const id = await theirQuestion(as);
+        await aaravLeft(as, 90);
+        await as(GPAR);
+        expect(await theySee(id)).toBe(1);
+      });
+      await inTx(async (as) => {
+        const id = await theirQuestion(as);
+        await aaravLeft(as, 91);
+        await as(GPAR);
+        expect(await theySee(id)).toBe(0);
+        await as(OFF);
+        expect(await theySee(id)).toBe(1);
+      });
+    });
+
+    it("Aarav's parent reads their own name and phone on 15 March; on 16 March, with no child left to read, not any more", async () => {
+      const ownRow = async () => (await client.query("select id from guardians where id = $1", [s.gdnS1])).rowCount;
+      await inTx(async (as) => {
+        await aaravLeft(as, 90);
+        await as(GPAR);
+        expect(await ownRow()).toBe(1);
+      });
+      await inTx(async (as) => {
+        await aaravLeft(as, 91);
+        await as(GPAR);
+        expect(await ownRow()).toBe(0);
+      });
+    });
+
+    it("the school's welcome guide for Aarav is there for his parents on 15 March and gone on 16 March", async () => {
+      const guide = async () => (await client.query("select 1 from parent_welcome_guides() where student_id = $1", [s.stuPriA])).rowCount;
+      await inTx(async (as) => {
+        await aaravLeft(as, 90);
+        await as(GPAR);
+        expect(await guide()).toBe(1);
+      });
+      await inTx(async (as) => {
+        await aaravLeft(as, 91);
+        await as(GPAR);
+        expect(await guide()).toBe(0);
+      });
+    });
+
+    it("a meeting Aarav's parents were invited to is in their meetings on 15 March and gone on 16 March", async () => {
+      const invited = async (as: (uid: string | null) => Promise<void>) => {
+        await as(null);
+        const id = await insId(
+          `insert into meetings (school_id, organiser_staff_id, request_key, title, starts_on, starts_at, minutes)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), gen_random_uuid(), 'Talk about Aarav''s move', ${TODAYD} - 100, '10:00', 30) returning id`,
+          [S1, TPRI],
+        );
+        await client.query("insert into meeting_invites (meeting_id, school_id, audience, targets, label) values ($1, $2, 'child', $3, 'Aarav')", [id, S1, [s.stuPriA]]);
+        return id;
+      };
+      const theirMeetings = async () => (await client.query<{ m: string }>("select meeting_id as m from parent_meetings() where student_id = $1", [s.stuPriA])).rows.map((r) => r.m);
+      await inTx(async (as) => {
+        const id = await invited(as);
+        await aaravLeft(as, 90);
+        await as(GPAR);
+        expect(await theirMeetings()).toEqual([id]);
+      });
+      await inTx(async (as) => {
+        await invited(as);
+        await aaravLeft(as, 91);
+        await as(GPAR);
+        expect(await theirMeetings()).toEqual([]);
+      });
+    });
+
+    it("Aarav's parents can send feedback to Rahat on 15 December, his last day; from 16 December they are told they have no child at the school", async () => {
+      const feedback = (words: string) => hintFrom("select send_feedback($1, 'parent', $2, gen_random_uuid())", [S1, words]);
+      await inTx(async (as) => {
+        await aaravLeft(as, 0);
+        await as(GPAR);
+        expect(await feedback("The new bus route is good.")).toBe("no error");
+      });
+      await inTx(async (as) => {
+        await aaravLeft(as, 1);
+        await as(GPAR);
+        expect(await feedback("The new bus route is good.")).toBe("feedback_not_member");
+      });
     });
   });
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchAttendanceRules, fetchChild } from "./parent-api";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
-import type { ChildRecord, Loaded } from "./parent-view";
+import { leftSchool, type ChildRecord, type Loaded } from "./parent-view";
 import { useFamily } from "./FamilyGate";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -53,6 +53,12 @@ import { useParentLists } from "./ParentLists";
  * Last, "Leaving the school", where the parent tells the school the child is
  * leaving (LeavingSection.tsx; docs/leaving-plan.md, Part 1).
  *
+ * A CHILD WHO HAS LEFT (docs/leaving-plan.md, Part 8): from the day after
+ * his last day the page says so under his name, with the last day his family
+ * reads it (90 days on), and "Leave" goes, as there are no school days left
+ * to tell the school about. Everything else stays to read, and "Ask" offers
+ * the office and the principal, as his address book does now.
+ *
  * A brother or sister is one row away in the side menu (ParentSideMenu.tsx),
  * which lists each child by name, so the page carries no row of its own.
  *
@@ -98,6 +104,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
   }, [readRules]);
 
   const listRow = family.children.find((child) => child.id === studentId);
+  const left = leftSchool(listRow);
   const { lists } = useParentLists();
   const today = lists?.ok ? (lists.value.children.find((c) => c.studentId === studentId)?.today ?? null) : null;
 
@@ -137,13 +144,28 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 ) : null}
               </p>
             ) : null}
+            {left ? (
+              <div className="mt-5 max-w-[720px] border-l-2 border-edge pl-4 text-[18px] leading-[1.5]">
+                <p className="text-text">
+                  {PARENT_COPY.left.lastDayWas}
+                  {left.lastDay}.
+                </p>
+                <p className="mt-1 text-muted">
+                  {PARENT_COPY.left.readUntil}
+                  {left.readsUntil}
+                  {PARENT_COPY.left.readUntilEnd}
+                </p>
+              </div>
+            ) : null}
             {today ? <p className="mt-4 text-muted text-[18px] leading-[1.5]">{todayWords(today)}</p> : null}
             <AskTheSchool studentId={studentId} childName={firstName(record.value.fullName)} />
 
             <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-24">
               <div className="min-w-0 space-y-14">
                 <FamilyLists studentId={studentId} />
-                <LeaveSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} onToldChanged={rereadRules} />
+                {left ? null : (
+                  <LeaveSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} onToldChanged={rereadRules} />
+                )}
                 <AttendanceSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} />
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />

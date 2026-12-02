@@ -32,6 +32,9 @@ function label(over: Record<string, unknown> = {}) {
     school_id: SCHOOL,
     school_name: "Sunrise Public School",
     class_label: "Class 4",
+    last_day: null,
+    reads_until: null,
+    at_school: true,
     ...over,
   };
 }
@@ -73,8 +76,10 @@ describe("GET /api/parent/children", () => {
       "rpc.parent_children_display": {
         data: [
           label(),
-          // A child between enrolments: no current class, still listed.
-          label({ student_id: "stu-2", class_label: null }),
+          // A child between enrolments: no current class, still listed. He
+          // left on 15 December, and his family reads him until 15 March
+          // (the leaving plan, Part 8).
+          label({ student_id: "stu-2", class_label: null, last_day: "2026-12-15", reads_until: "2027-03-15", at_school: false }),
         ],
       },
     });
@@ -94,6 +99,9 @@ describe("GET /api/parent/children", () => {
           classLabel: "Class 4",
           identityConfirmed: false,
           identityConfirmedAt: null,
+          lastDay: null,
+          readsUntil: null,
+          atSchool: true,
         },
         {
           id: "stu-2",
@@ -103,6 +111,9 @@ describe("GET /api/parent/children", () => {
           classLabel: null,
           identityConfirmed: true,
           identityConfirmedAt: "2026-07-01T00:00:00Z",
+          lastDay: "2026-12-15",
+          readsUntil: "2027-03-15",
+          atSchool: false,
         },
       ],
     });
