@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-28 at 3b85e5f
+verified: 2026-12-02 at b12b32a
 ---
 # Requests: people reach each other through Rahat
 
@@ -128,8 +128,9 @@ and Rahat's own lines), with `request_standing_answers` for section 4's kept
 answers. Every screen goes through its functions: `request_people()` (the
 address book), `send_request()`, `reply_to_request()`, `accept_request()`,
 `decline_request()`, `mark_request_done()`, `withdraw_request()`,
-`claim_request()` and the clock's `requests_upkeep()`; `requests_i_see()`
-decides who reads a request, and neither the principal nor the admin is in it
+`claim_request()` and the clock's `requests_upkeep()`, and for a member of
+staff in their last days after leaving `send_question_after_leaving()`, to the
+office only (`docs/leaving.md`); `requests_i_see()` decides who reads a request, and neither the principal nor the admin is in it
 for a conversation they are not part of (decision 9). Nothing is deleted, by
 either side (decision 14). What the build settled:
 

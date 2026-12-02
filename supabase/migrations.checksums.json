@@ -182,6 +182,7 @@
     "20261202180000_transfer_package_cover_and_family_read.sql": "sha256:72c0efb138d3ae982211eac9959d4bc866c62cda27e5fa99efe055a2606429b6",
     "20261202190000_leaver_files_post_handed_on_in_notice.sql": "sha256:4b279320d6b341bcbd865fcfcfb4b2afc2ca1553a776a1933ff8ca7ab8e5f38f",
     "20261202200000_family_keeps_ninety_days.sql": "sha256:4d2686c608ea4265a5023506256938021ade1f00501d4540779f129d6a4d03c8",
-    "20261202210000_family_diary_goes.sql": "sha256:0a41403cfc2ac67561d74946f3c8e9689ec1c5e39fc15beed0db8bfe3e1af799"
+    "20261202210000_family_diary_goes.sql": "sha256:0a41403cfc2ac67561d74946f3c8e9689ec1c5e39fc15beed0db8bfe3e1af799",
+    "20261202230000_staff_last_days.sql": "sha256:0656587e64ddfc74817b8c8f2d92b1a1ba6c04e05519b4d1a3c2b4caecdd6182"
   }
 }

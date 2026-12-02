@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-02 at 39f1164
+verified: 2026-12-02 at b12b32a
 ---
 # When someone leaves the school
 
@@ -86,8 +86,8 @@ migration `20261130120000_notice_period.sql`:
   many a family gives (0 to 60, 30 when unset, since the office records a
   leaving at most 60 days ahead); and `leaver_access_days`, how many days
   after their last day a member of staff still signs in to their own things
-  (0 to 14, 2 when unset; it does something from L10, and School set-up shows
-  it then). None of them refuses a last day: a last day with less notice than
+  (0 to 14, 2 when unset; "A member of staff's last days" below, migration
+  `20261202230000`; School set-up shows it from L10b's screens). None of them refuses a last day: a last day with less notice than
   the school asks for is still saved, and the screens say so (the owner's
   question 4).
 - **Mrs Gupta's notice** (`staff_leaving_notices`). She gives notice of a
@@ -165,7 +165,7 @@ The screens (L5's second pull request; the words and sums in
   item, since there is nothing to record.
 - **School set-up, Settings** has "Notice period", the two boxes for staff
   and families; an empty box is Rahat's 30 days. `leaver_access_days` gets
-  its box with L10, when it starts to do something.
+  its box with L10b's screens.
 
 ## The plan for the notice period
 
@@ -299,6 +299,17 @@ Built (L10 of [leaving-plan.md](leaving-plan.md), Part 8, check 7; migration `20
 - **A family with another child still at the school** keeps everything for that child, the Rahat bar included: Diya stays at the school.
 - **On the family's pages**, `parent_children_display()` gives each child's last day, the last day his family reads him (`reads_until`) and whether he is still at the school (`at_school`). His page says "Last day at the school: 15 Dec 2026" and until when the family reads it, leaves out the form to tell the school he is leaving, and keeps in "Leave" only the leaves still waiting for their reason, with "Give the reason" and nothing else, so "Tell the school why Aarav is away" can still be cleared (`ChildDashboard.tsx`, `leavesAfterLastDay()` in `lib/children-leave/leave.ts`); the Rahat bar, Your chats with Rahat, My memory and Feedback and ideas show only while a child of theirs is still at a school (`rahatOn()`, `schoolForBar()`, `app/parent/parent-view.ts`), and My memory and Feedback and ideas list only such a school (`FamilyMemory.tsx`, `FamilyFeedback.tsx`).
 - **Seven days after the 90 days**, on Monday 22 March 2027, the family's diary at the school goes, with its Supermemory copy, and so do their chats, steps, cards, scheduled tasks and own skills there; the runs keep their numbers (`family_leaver_due()`: their last child's last day plus 97; `memory_family_leavers_due()`, `memory_remove_family_leaver()`, `rahat_records_upkeep()`, `lib/memory/clock.ts`; migration `20261202210000`, #453). From the day after the last day their waiting cards there are cancelled and their scheduled tasks stop. A family with a child still at the school, or one whose last day the office has not recorded, keeps everything; a link the parent never said yes to does not count.
+
+## A member of staff's last days
+
+Built in the database (L10b part 1 of [leaving-plan.md](leaving-plan.md), Part 9, check 8; migration `20261202230000`); the "Your time at the school" page and School set-up's box come next. Mr Khan's last day is Monday 16 November 2026, and the school keeps the default two days.
+
+- **His last days** are Tuesday 17 and Wednesday 18 November: `my_leaving_days()` gives each of the signed-in person's staff rows whose last day has passed and whose days after it (`leaver_access_days`) have not, unless they are on the school's staff again. With the days set to 0 there are none; set to 5 they run to Saturday 21 November. On his last day itself he is still staff.
+- **He is not staff in them.** `is_school_staff()`, `my_staff_id()` and `my_staffing()` are unchanged, so he reads no child and no colleague, and his Rahat bar stays off (`memory_side_open()`).
+- **His payslips.** The payslip rule (`payslips_own_or_accounts_read`) lets him read his own, and nobody else's.
+- **The office.** `send_question_after_leaving()` sends the office a question from him, about no child or Section; he can write to nobody else (`send_request()` and `request_people()` still refuse him). He reads, writes on, marks done and withdraws his own questions to the office, and the school's record names him (`mark_request_done()`, `withdraw_request()`), those sent in his last days and those he sent while he worked, about no child or Section (`leaver_office_requests()`, through `requests_i_see()`, `request_side_of_me()`, `request_writer_name()` and `reply_to_request()`). Questions he asked a colleague, a department or a family, and any about a child or a Section, stay behind.
+- **His own files, read-only.** `document_access()` gives him "view" on the working documents and uploads he owned on his last day: those still his, and those Rahat passed to a colleague the day after (`leaver_files.passed_documents`), not those in the Deleted list, none made for a child (`student_id`, such as a transfer certificate draft for Aarav) and none merely shared with him. Of those he reads only the versions saved by the end of his last day, not what Mrs Sharma saves after the plans passed to her, and no comment or share (the read rules of `document_versions`, `document_comments` and `document_shares`). `file_readable()` lets him read the upload of such a document or a picture added to it by the end of his last day, and no other file, not even another upload of his. `documents_for_change()`, the gate of every change to a working document, now lets only the school's staff through, so he cannot change, share, comment on, lock or delete them.
+- **On Thursday 19 November** all of it ends: he signs in to nothing at the school. A November payslip saved after that reaches him by email (L13).
 
 ## Emails that carry files
 
@@ -468,7 +479,7 @@ whose access has closed.
 | notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open; the list before Save shows it. | L7b, L14 |
 | onboarding_cases | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | pay_batches | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
-| payslips | staff_id | staff | kept | Her payslips are kept, and her last month's is still made. | `docs/pay.md` |
+| payslips | staff_id | staff | kept | Her payslips are kept, and her last month's is still made. She reads her own in her last days (`my_leaving_days()`, 20261202230000). | `docs/pay.md` |
 | person_state | user_id | account | kept | When she was last seen in Rahat at the school. |  |
 | personal_memory | owner_user_id | account | erased | A member of staff's diary is erased seven days after her last day. A family's diary is hidden from the day after their last child's last day there (`memory_side_open()`, 20261202200000) and erased seven days after their 90 days (`family_leaver_due()`, `memory_remove_family_leaver()`), with its Supermemory copy. | 20261202210000 |
 | personal_memory | student_id | child | kept | A note about him in someone's diary stays theirs. |  |
@@ -510,7 +521,7 @@ whose access has closed.
 | request_recipients | claimed_by | staff | moves | A department's request she took is waiting for everyone in the department again. | `requests_upkeep()` |
 | request_recipients | accepted_by | account | kept | A record of who did it, kept with their name. |  |
 | request_standing_answers | author_staff_id | staff | open | Whether a typed answer she kept for parents is still given after her last day is not settled yet. | L14 |
-| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody. | L14 |
+| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody, except her own questions to the office, which she reads and answers in her last days (`leaver_office_requests()`, 20261202230000). | L14 |
 | requests | asker_student_id | child | closes | A message from his family stays open after he leaves, and the list before Save shows it. For 90 days after his last day his family reads it and writes to the office and the principal only (`requests_i_see()`, `request_people()`); then their way in closes. | 20261202200000 |
 | requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
 | requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, L14 |
@@ -573,7 +584,7 @@ whose access has closed.
 | verification_tasks | student_id | child | kept | A doubt about his record stays with the office, as his record stays. |  |
 | verification_tasks | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | verification_tasks | resolved_by | staff | kept | A record of who did it, kept with their name. |  |
-| workspace_documents | owner_id | staff | moves | Her working documents pass, the day after her last day, on Rahat's clock (`documents_pass_on_leavers()`, run hourly from `app/api/clock/route.ts`), to the colleague the admin chose, else the next holder of her Class teacher post (Apply's colleague first while they still hold the post Apply gave them, then whoever holds it that day, such as one set in Roles, #1153, or handed on during her notice period, #1167), else the admin; `leaver_files` keeps what passed, so a last day moved later gives back what is still with its receiver. Her diary and her chats with Rahat never pass. | `documents_pass_on_leavers()`, `leaver_files_receiver()` |
+| workspace_documents | owner_id | staff | moves | Her working documents pass, the day after her last day, on Rahat's clock (`documents_pass_on_leavers()`, run hourly from `app/api/clock/route.ts`), to the colleague the admin chose, else the next holder of her Class teacher post (Apply's colleague first while they still hold the post Apply gave them, then whoever holds it that day, such as one set in Roles, #1153, or handed on during her notice period, #1167), else the admin; `leaver_files` keeps what passed, so a last day moved later gives back what is still with its receiver, and she views what she owned on her last day for her last days (`document_access()`, 20261202230000). Her diary and her chats with Rahat never pass. | `documents_pass_on_leavers()`, `leaver_files_receiver()` |
 | workspace_documents | locked_by | staff | stops | Her edit lock runs out by itself. |  |
 | workspace_documents | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
