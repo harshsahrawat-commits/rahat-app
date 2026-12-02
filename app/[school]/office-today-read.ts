@@ -10,7 +10,8 @@
  *     applications, as "Waiting for you" counts them (./waiting.ts);
  *   - the places that begin in the next seven days, school-wide, of which a
  *     child's first place at the school is a child joining.
- * A failed read is said in the box, never shown as nothing waiting.
+ * A failed read, the person's place in the office included, is said in the
+ * box, never shown as nothing waiting or left out.
  */
 
 import { addDays } from "@/lib/attendance/register";
@@ -20,6 +21,7 @@ import { sectionLabel } from "@/lib/school/labels";
 import { familiesWaitingForOffice, JOINING_DAYS, joiningPlaces, type OfficeToday } from "@/lib/school/office-today";
 import { ownCodes, type StaffActor } from "@/lib/school/staff-actor";
 import { OFFICE_KEY } from "@/lib/school/departments";
+import { inSlices } from "@/lib/school/new-in-my-classes";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 
 export type OfficeTodayTile = OfficeToday | { failed: true };
@@ -49,15 +51,16 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
     );
     officeId = place?.department_id ?? null;
   } catch (error) {
+    // Said in the box, never left out as if the person were not in the office.
     console.error("[office today] couldn't read the person's place in the office:", error);
-    return null;
+    return { failed: true };
   }
   if (!officeId) return null;
 
   try {
     const admits = can({ codes: await ownCodes(actor) }, "pupils.admit");
     const [requests, applications, joining] = await Promise.all([
-      readRequests(supabase, [schoolId], { staffId: actor.staffId, childIds: new Set() }),
+      readRequests(supabase, [schoolId], { staffId: actor.staffId, childIds: new Set() }, { openOnly: true }),
       admits
         ? supabase
             .from("admission_applications")
@@ -77,49 +80,65 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
   }
 }
 
-/** The children whose first place at the school begins in the next seven days, school-wide. */
+/** How many places one read takes: PostgREST's own cap, so a longer list is read page by page. */
+const PAGE = 1000;
+
+/**
+ * The children whose first place at the school begins in the next seven days,
+ * school-wide. Every place starting then is read, page by page, whether or not
+ * a later move or promotion already ends it, so a child whose later place is
+ * recorded already is still found; a place entered in error is left out. In
+ * the week before a session the promotions start then too, so the list can be
+ * long: it is paged, and the admissions are read 100 at a time.
+ */
 async function readJoining({ supabase, schoolId }: StaffActor, today: string): Promise<OfficeToday["joining"]> {
-  const places =
-    readData(
-      await supabase
-        .from("enrollments")
-        .select("student_id, admission_id, section_id, valid_from")
-        .eq("school_id", schoolId)
-        .gt("valid_from", today)
-        .lte("valid_from", addDays(today, JOINING_DAYS))
-        .is("valid_to", null),
-    ) ?? [];
+  const places: { student_id: string; admission_id: string; section_id: string; valid_from: string }[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const page =
+      readData(
+        await supabase
+          .from("enrollments")
+          .select("id, student_id, admission_id, section_id, valid_from")
+          .eq("school_id", schoolId)
+          .gt("valid_from", today)
+          .lte("valid_from", addDays(today, JOINING_DAYS))
+          .neq("status", "entered_in_error")
+          .order("id")
+          .range(from, from + PAGE - 1),
+      ) ?? [];
+    places.push(...page);
+    if (page.length < PAGE) break;
+  }
   if (places.length === 0) return [];
-  const admissionPlaces =
+  const admissionPlaces = await inSlices([...new Set(places.map((p) => p.admission_id))], async (slice) =>
     readData(
       await supabase
         .from("enrollments")
         .select("admission_id, section_id, valid_from, status")
         .eq("school_id", schoolId)
-        .in("admission_id", [...new Set(places.map((p) => p.admission_id))]),
-    ) ?? [];
+        .neq("status", "entered_in_error")
+        .in("admission_id", slice),
+    ) ?? [],
+  );
   const joining = joiningPlaces(places, admissionPlaces, today);
   if (joining.length === 0) return [];
   const [students, sections] = await Promise.all([
-    supabase
-      .from("students")
-      .select("id, full_name")
-      .eq("school_id", schoolId)
-      .in("id", [...new Set(joining.map((p) => p.student_id))])
-      .is("archived_at", null),
-    supabase
-      .from("sections")
-      .select("id, name, class_levels(name, short_name)")
-      .eq("school_id", schoolId)
-      .in("id", [...new Set(joining.map((p) => p.section_id))]),
+    inSlices([...new Set(joining.map((p) => p.student_id))], async (slice) =>
+      readData(await supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", slice).is("archived_at", null)) ?? [],
+    ),
+    inSlices([...new Set(joining.map((p) => p.section_id))], async (slice) =>
+      readData(await supabase.from("sections").select("id, name, class_levels(name, short_name)").eq("school_id", schoolId).in("id", slice)) ?? [],
+    ),
   ]);
-  const names = new Map((readData(students) ?? []).map((s) => [s.id, s.full_name]));
+  const names = new Map(students.map((s) => [s.id, s.full_name]));
   const labels = new Map(
-    (readData(sections) ?? []).map((s) => [s.id, s.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : ""]),
+    sections.flatMap((s) => (s.class_levels ? [[s.id, sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name)] as const] : [])),
   );
   return joining.flatMap((p) => {
     const name = names.get(p.student_id);
-    // A record taken back as an error is archived: that child is not joining.
-    return name ? [{ studentId: p.student_id, name, sectionLabel: labels.get(p.section_id) ?? "", firstDay: p.valid_from }] : [];
+    const label = labels.get(p.section_id);
+    // A record taken back as an error is archived: that child is not joining. A Section
+    // that cannot be named is not guessed at: the child is left out rather than "joins  on".
+    return name && label ? [{ studentId: p.student_id, name, sectionLabel: label, firstDay: p.valid_from }] : [];
   });
 }

@@ -695,7 +695,8 @@ the tile. The code is `lib/school/departments-tile.ts`, with its tests beside
 it, and `app/[school]/page.tsx`.
 
 **"The office today".** Someone in the Office department today, while it is
-on, sees one box at the top of their home page (the office and Accounts plan,
+on, sees one box on their home page, above "Waiting for you" and under "Your school at a glance"
+when the person has it (the office and Accounts plan,
 A1, 2 December 2026): "4 families' messages not taken", the families' open
 messages to the Office that nobody is handling yet, opening Messages' "Nobody
 handling yet" narrowed to exactly those (`?view=waiting&from=families&to=`
@@ -703,7 +704,9 @@ the Office's id, with "Show every message nobody is handling" back to the
 whole view); "2 applications to decide" for whoever admits children, as
 "Waiting for you" counts them; and "Riya Sharma joins 5-A on Monday 7
 December" for each child whose first place at the school begins in the next
-seven days ("tomorrow" for the next day), opening the record. Only what
+seven days ("tomorrow" for the next day), opening the record, read page by
+page so the week before a session, when every promotion starts too, is read
+whole. Only what
 reached the office is counted: a parent's simple question is answered by
 Rahat from what the parent can already see and never becomes a message (the
 owner, 2 December 2026). Everything is read under the person's own sign-in.
