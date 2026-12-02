@@ -24099,7 +24099,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("the database keeps the day Mrs Sharma's last day was first saved: the admin's save writes today, an edit of her name or a moved last day keeps it, emptying it clears it, and nobody can write it themselves (#1167)", async () => {
+      it("the database keeps the day Mrs Sharma's last day was first saved: the admin's save writes today, an edit of her name or a moved last day keeps it, emptying it clears it, and nobody can write it themselves, not even when adding a member of staff (#1167)", async () => {
         await inTx(async (as) => {
           const w = await setUp(as, 1);
           const saved = async () => one(await client.query<{ d: string | null }>("select left_on_saved_on::text as d from staff where id = $1", [w.sharma])).d;
@@ -24120,6 +24120,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("update staff set left_on = null where id = $1", [w.sharma]);
           await as(null);
           expect(await saved()).toBeNull();
+          await as(ADM);
+          const added = one(await client.query<{ d: string | null }>(
+            `insert into staff (school_id, full_name, role, kind_id, left_on, left_on_saved_on)
+             select $1, 'Anil Kumar', 'teacher', k.id, ${TODAYD} + 30, ${TODAYD} - 300 from staff_kinds k where k.school_id = $1 and k.built_in_key = 'teacher'
+             returning left_on_saved_on::text as d`,
+            [S1],
+          ));
+          expect(added.d).toBeNull();
+          await as(null);
         });
       });
 
@@ -24140,7 +24149,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Mrs Sharma's last day was first saved 61 days ago and saved again 20 days ago when the admin fixed her name; 3-A went to Mr Rao 45 days ago, during her notice: her files go to Mr Rao (#1167)", async () => {
+      it("Mrs Sharma's last day was first saved 61 days ago, and today the admin fixed her name, saving her row again; 3-A went to Mr Rao 45 days ago, during her notice: her files go to Mr Rao (#1167)", async () => {
         await inTx(async (as) => {
           const w = await setUp(as, 1);
           await handedOnInNotice(w, 45, 61);
@@ -24186,6 +24195,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query(PASS);
           await as(null);
           expect(await owner(w.doc)).toBe(TSEC);
+        });
+      });
+
+      it("Mrs Sharma gave notice in Rahat 200 days ago and the admin saved it 195 days ago, but she stayed and her last day was emptied; 3-A went to Mr Rao 100 days ago; her last day was saved again 20 days ago: the old notice is not this notice period, so her files go to the admin (#1167)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await handedOnInNotice(w, 100, 20);
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          await client.query(
+            `insert into staff_leaving_notices (school_id, staff_id, last_day, given_at, settled_at, settled_by_staff_id, settled_last_day, request_key)
+             values ($1, $2, ${TODAYD} - 150, now() - interval '200 days', now() - interval '195 days', $3, ${TODAYD} - 150, gen_random_uuid())`,
+            [S1, w.sharma, adm],
+          );
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
         });
       });
 

@@ -16,7 +16,8 @@
 -- before that period began: a stand-in post taken up during her notice does
 -- not count. Her notice period began on the day staff_notice_began() gives:
 -- the earliest of the day her last day was first saved, the day she gave
--- notice in Rahat (still open), today while a last day is being typed (saving
+-- notice in Rahat (open, or settled by that save, not by a leaving called
+-- off before), today while a last day is being typed (saving
 -- it now would make it today), and her last day less the school's staff notice
 -- days (30 when unset, the notice period setting of 20261130120000), so the
 -- school's notice period always counts.
@@ -86,8 +87,13 @@ create or replace function public.staff_notice_began(p_school uuid, p_staff uuid
 language sql stable security definer set search_path = '' as $$
   select least(
     (select st.left_on_saved_on from public.staff st where st.school_id = p_school and st.id = p_staff),
+    -- Her Rahat notice, while open or settled by the save that began this
+    -- stretch of a saved last day: one settled by a leaving later called off
+    -- (her last day emptied since) belongs to that old leaving.
     (select min((n.given_at at time zone 'Asia/Kolkata')::date) from public.staff_leaving_notices n
-      where n.school_id = p_school and n.staff_id = p_staff and n.taken_back_at is null),
+       join public.staff st on st.id = n.staff_id and st.school_id = n.school_id
+      where n.school_id = p_school and n.staff_id = p_staff and n.taken_back_at is null
+        and (n.settled_at is null or (n.settled_at at time zone 'Asia/Kolkata')::date >= st.left_on_saved_on)),
     -- A last day being typed now would be saved today.
     case when p_typing then (now() at time zone 'Asia/Kolkata')::date end,
     -- The school's notice period before her last day always counts.
@@ -98,7 +104,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.staff_notice_began(uuid, uuid, date, boolean) from public, anon, authenticated, service_role;
 comment on function public.staff_notice_began(uuid, uuid, date, boolean) is
-  'The day a member of staff''s notice period began (#1167): the earliest of the day her last day was first saved (staff.left_on_saved_on), the day she gave notice in Rahat (not taken back), today while a last day is being typed (p_typing), and her last day (p_last) less the school''s staff notice days (30 when unset). Called only by leaver_files_receiver_on().';
+  'The day a member of staff''s notice period began (#1167): the earliest of the day her last day was first saved (staff.left_on_saved_on), the day she gave notice in Rahat (open, or settled by the save that began her current last day), today while a last day is being typed (p_typing), and her last day (p_last) less the school''s staff notice days (30 when unset). Called only by leaver_files_receiver_on().';
 
 create or replace function public.leaver_files_receiver_on(p_school uuid, p_staff uuid, p_on date, p_left date) returns uuid
 language sql stable security definer set search_path = '' as $$
