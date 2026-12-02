@@ -25,6 +25,7 @@ vi.mock("./your-class/read", () => ({ readMyClassSections: mockSections }));
 import { readBeforeLastDay } from "./before-last-day-read";
 
 const PTM: CalendarDay = { id: "p6", kind: "ptm", name: "PTM", startsOn: "2026-12-19", endsOn: "2026-12-19", wholeSchool: false, classLevelIds: ["c6"], marksDueOn: null, createdAt: "2026-11-01T00:00:00Z" };
+const PTM8: CalendarDay = { ...PTM, id: "p8", startsOn: "2027-01-09", endsOn: "2027-01-09", classLevelIds: ["c8"] };
 const G6A = { id: "g6a", sessionId: "x", subjectId: "hindi", subject: "Hindi", label: "Hindi, 6-A", classLevelIds: ["c6"], sections: [], place: 1 };
 const G8A = { ...G6A, id: "g8a", label: "Hindi, 8-A", classLevelIds: ["c8"] };
 
@@ -36,7 +37,7 @@ function actor(responses: MockResponses, codes = ["remarks.write"]) {
 describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockCalendars.mockResolvedValue([{ startsOn: "2026-04-01", endsOn: "2027-03-31", calendar: { saturdays: null, classSaturdays: new Map(), days: [PTM] } }]);
+    mockCalendars.mockResolvedValue([{ startsOn: "2026-04-01", endsOn: "2027-03-31", calendar: { saturdays: null, classSaturdays: new Map(), days: [PTM, PTM8] } }]);
     mockGroups.mockResolvedValue([G6A, G8A]);
     mockRoster.mockResolvedValue([{ remarkId: "r1" }, { remarkId: null }, { remarkId: null }]);
     mockSections.mockResolvedValue([]);
@@ -48,7 +49,7 @@ describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
     expect(mockCalendars).not.toHaveBeenCalled();
   });
 
-  it("counts her remarks only for 6-A, whose PTM comes before her last day, and lists her notice still collecting answers", async () => {
+  it("counts her remarks for 6-A and for 8-A, whose PTM comes after her last day, and lists her notice still collecting answers", async () => {
     const a = actor({
       "staff.select": { data: { left_on: "2026-12-31" }, error: null },
       "rpc.sent_notices": {
@@ -59,12 +60,13 @@ describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
     const view = await readBeforeLastDay(a, "ngps", "2026-12-14", []);
     expect(view!.lines.map((l) => [l.key, l.detail])).toEqual([
       ["remarks:g6a", "2 of 3 children still without your remark · PTM on Saturday, 19 December 2026"],
+      ["remarks:g8a", "2 of 3 children still without your remark · PTM on Saturday, 9 January 2027"],
       ["notice-answers:n1", "4 of 30 answered · Due by Thursday, 17 December 2026"],
     ]);
-    expect(mockRoster).toHaveBeenCalledTimes(1);
+    expect(mockRoster).toHaveBeenCalledTimes(2);
   });
 
-  it("as Class teacher of 6-B, whose Class 6 has its PTM before her last day, counts the 6-B children without her own remark, and not 8-C's, whose PTM comes after it", async () => {
+  it("as Class teacher of 6-B, whose Class 6 has its PTM before her last day, counts the 6-B children without her own remark, and 8-C's too, whose PTM comes after her last day", async () => {
     mockSections.mockResolvedValue([
       { id: "s6b", label: "6-B" },
       { id: "s8c", label: "8-C" },
@@ -78,9 +80,11 @@ describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
     const view = await readBeforeLastDay(a, "ngps", "2026-12-14", []);
     expect(view!.lines.map((l) => [l.key, l.what, l.detail, l.href])).toEqual([
       ["remarks:g6a", "Write your remarks for Hindi, 6-A", "2 of 3 children still without your remark · PTM on Saturday, 19 December 2026", "/ngps/remarks/groups/g6a"],
+      ["remarks:g8a", "Write your remarks for Hindi, 8-A", "2 of 3 children still without your remark · PTM on Saturday, 9 January 2027", "/ngps/remarks/groups/g8a"],
       ["remarks:s6b", "Write your remarks for 6-B, your Class", "3 of 4 children still without your remark · PTM on Saturday, 19 December 2026", "/ngps/remarks/sections/s6b"],
+      ["remarks:s8c", "Write your remarks for 8-C, your Class", "3 of 4 children still without your remark · PTM on Saturday, 9 January 2027", "/ngps/remarks/sections/s8c"],
     ]);
-    expect(mockSectionRoster).toHaveBeenCalledTimes(1);
+    expect(mockSectionRoster).toHaveBeenCalledTimes(2);
   });
 
   it("a failed read of her notices throws, rather than telling her nothing more is hers to finish", async () => {

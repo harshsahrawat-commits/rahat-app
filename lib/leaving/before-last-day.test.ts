@@ -93,6 +93,7 @@ describe("Mrs Gupta's home page shows 'Before your last day' once her last day i
     expect(view.lines.map((l) => l.key)).toEqual([
       "marks:t7",
       "remarks:g6a",
+      "remarks:g8a",
       "remarks:s6b",
       "signing:sg1:sign",
       "notice-answers:open",
@@ -107,12 +108,13 @@ describe("Mrs Gupta's home page shows 'Before your last day' once her last day i
     }
   });
 
-  it("asks for her remarks on 6-A, whose PTM on Saturday 19 December comes before her last day, and not on 8-A, whose PTM comes after it", () => {
+  it("asks for her remarks on 6-A, whose PTM is on Saturday 19 December, and on 8-A too, whose PTM on Saturday 9 January comes after her last day (Harsh, 2 December 2026: she works up to her last day)", () => {
     const remarks = beforeLastDay(INPUT)!.lines.find((l) => l.key === "remarks:g6a")!;
     expect(remarks.what).toBe(W.remarks("Hindi, 6-A"));
     expect(remarks.detail).toBe(W.remarksDetail(12, 35, "Saturday, 19 December 2026"));
     expect(remarks.href).toBe("/ngps/remarks/groups/g6a");
-    expect(beforeLastDay(INPUT)!.lines.some((l) => l.key === "remarks:g8a")).toBe(false);
+    const later = beforeLastDay(INPUT)!.lines.find((l) => l.key === "remarks:g8a")!;
+    expect(later.detail).toBe(W.remarksDetail(30, 30, "Saturday, 9 January 2027"));
   });
 
   it("as Class teacher of 6-B, whose PTM is on Saturday 19 December, asks for her own remarks on the 35 children of 6-B, none of whom has one yet", () => {

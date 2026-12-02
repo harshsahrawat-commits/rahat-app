@@ -3,8 +3,9 @@
  * docs/leaving-plan.md, Part 5; the owner's answer 5 (a) of 29 November
  * 2026; check 5). From the day her last day is saved until the end of that
  * day, her home page lists only what she alone can finish: marks to enter,
- * remarks to write for a parent-teacher meeting that comes before she
- * goes (for the classes she teaches, and as Class teacher her own remark on
+ * remarks to write for each class's next parent-teacher meeting, even one
+ * after her last day, as she works up to it (Harsh, 2 December 2026)
+ * (for the classes she teaches, and as Class teacher her own remark on
  * each child of her Section), documents to sign, and the notices she sent that are still collecting answers: not withdrawn, with a
  * day to answer by that has not passed, as the admin's list before her last
  * day counts them (staff_leaving_stands(), migration 20261202160000;
@@ -92,12 +93,13 @@ export function showsBeforeLastDay(leftOn: string | null, today: string): leftOn
 }
 
 /**
- * The parent-teacher meetings her remarks are asked for, the soonest first: one not yet over (a meeting under way
- * today still counts, as nextMeeting() in app/[school]/classes/section-remarks.ts counts it, because the Class
- * teacher shares the remarks after it), starting on or before her last day.
+ * The parent-teacher meetings her remarks are asked for, the soonest first: every one not yet over (a meeting under
+ * way today still counts, as nextMeeting() in app/[school]/classes/section-remarks.ts counts it, because the Class
+ * teacher shares the remarks after it). One after her last day counts too: she works up to her last day, and the
+ * remarks she writes stay open for that meeting (Harsh, 2 December 2026).
  */
-export function remarkMeetings(days: readonly CalendarDay[], today: string, leftOn: string): CalendarDay[] {
-  return days.filter((d) => d.kind === "ptm" && d.endsOn >= today && d.startsOn <= leftOn).sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+export function remarkMeetings(days: readonly CalendarDay[], today: string): CalendarDay[] {
+  return days.filter((d) => d.kind === "ptm" && d.endsOn >= today).sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.endsOn.localeCompare(b.endsOn));
 }
 
 export function beforeLastDay(input: BeforeInput): BeforeView | null {
@@ -107,8 +109,8 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
   const own = (pattern: RegExp): BeforeLine[] =>
     input.waiting.filter((i) => pattern.test(i.key)).map((i) => ({ key: i.key, what: i.what, detail: i.detail, href: i.href, action: i.action }));
 
-  // Remarks are written for a parent-teacher meeting: hers are asked for a PTM of the class's Class not yet over, up to her last day.
-  const ptms = remarkMeetings(input.calendarDays, today, leftOn);
+  // Remarks are written for a parent-teacher meeting: hers are asked for the next PTM of the class's Class not yet over.
+  const ptms = remarkMeetings(input.calendarDays, today);
   const remarks = input.remarkGroups.flatMap((g): BeforeLine[] => {
     if (g.without <= 0) return [];
     const ptm = ptms.find((d) => d.wholeSchool || d.classLevelIds.some((c) => g.classLevelIds.includes(c)));

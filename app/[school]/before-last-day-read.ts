@@ -33,8 +33,8 @@ export async function readBeforeLastDay(actor: StaffActor, slug: string, today: 
 
   const [calendars, sent] = await Promise.all([schoolCalendars(schoolId), supabase.rpc("sent_notices", { s: schoolId })]);
   const calendarDays = calendars.flatMap((c) => c.calendar.days);
-  // Remarks are read only when a PTM falls before she goes, and only for the classes it is for.
-  const ptms = remarkMeetings(calendarDays, today, leftOn);
+  // Remarks are read only when a PTM is still to come, and only for the classes it is for.
+  const ptms = remarkMeetings(calendarDays, today);
   const meets = (classLevelIds: readonly string[]) => ptms.some((d) => d.wholeSchool || d.classLevelIds.some((c) => classLevelIds.includes(c)));
   let remarkGroups: RemarkGroup[] = [];
   if (ptms.length > 0 && writesRemarks(actor)) {
