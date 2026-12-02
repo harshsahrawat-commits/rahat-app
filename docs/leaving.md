@@ -171,7 +171,32 @@ The screens (L5's second pull request; the words and sums in
 
 Once Mrs Gupta's last day is saved, the admin sees how her classes carry on
 from the day after it (the plan's Part 3, built in L6; the admin's screen,
-"After Mrs Gupta leaves", is L12). Rahat proposes and the admin applies.
+"After Mrs Gupta leaves", in L12). Rahat proposes and the admin applies.
+
+- **The screen** (`app/[school]/admin/staff/[staffId]/NoticePlan.tsx`, words
+  in `lib/leaving/notice-plan-view.ts`), on her page in School set-up once
+  her last day is saved. Share among colleagues: each class with who can
+  take it in free periods, or who could if the admin ticks "Approve this
+  swap", each move in words ("Move Mr Verma's Hindi, 8-A on Tuesday from
+  Period 3 to Period 6, so Mr Verma can take Hindi, 6-C"), or that nobody
+  is free; the next Class teacher of each Section she leads; each
+  colleague's week now and with the plan (a swap's periods only once
+  ticked). Hire: the line to copy into an advertisement, shrinking as swaps
+  are ticked. Apply asks once ("Hand over 3 classes and 1 Class teacher
+  post from Friday, 1 January 2027?") and sends exactly what the page
+  shows. Below, what Apply has handed over, with any the last day's move
+  could not follow marked to change in the timetable.
+- **"Give her the rest"** (`giveTheRest()` in `app/actions/notice-plan.ts`;
+  check 11). When a new teacher joins, the admin chooses them from the
+  staff, newest first, and gives them what is left for a new teacher, as
+  the Hire line counts it: each class nobody can take and whose swap is not
+  ticked, and each Class teacher post with no next holder (`theRest()`).
+  It goes through the same `apply_notice_plan()` with no swap, from the day
+  after her last day or the new teacher's first day if later. What is left
+  is read again and must be what the admin saw; a new teacher who joins
+  after the session's timetable ends is told so; the database makes every
+  check again (not the admin, nobody leaving, nobody already busy in those
+  periods) and its refusal is put in words.
 
 - **The plan** (`lib/leaving/notice-plan.ts`, pure). Each of her classes goes
   to a colleague who already teaches its subject and is free in all its

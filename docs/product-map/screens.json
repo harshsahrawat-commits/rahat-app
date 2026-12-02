@@ -7121,7 +7121,7 @@
      "label": "← Staff",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:151"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:176"
     },
     {
      "label": "After Remove",
@@ -7152,7 +7152,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the person is on the school's staff.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:47",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:50",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -7161,7 +7161,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:49",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:52",
      "text": "if (!isUuid(staffId)) notFound();"
     },
     {
@@ -7170,7 +7170,7 @@
      ],
      "result": "not-found",
      "note": "Someone who is not on this school's staff: the same set-up not-found message.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:78",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:81",
      "text": "if (!person) notFound();"
     },
     {
