@@ -24479,6 +24479,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("with two character certificates for Aarav printed at the same moment, his cover page lists the same one his family's download carries (#1163)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer certificate", true);
+          const one1 = await certificate(as, "Character certificate", true);
+          const one2 = await certificate(as, "Character certificate", true);
+          await as(null);
+          const at = (await client.query<{ n: string }>("select count(distinct issued_at)::text as n from issued_documents where id = any($1)", [[one1.id, one2.id]])).rows[0]!.n;
+          expect(at).toBe("1");
+          const [download, listed] = await downloadAndCover(as);
+          expect(listed).toHaveLength(2);
+          expect(listed).toContain(tc.id);
+          expect(download).toEqual(listed);
+        });
+      });
+
       it("Aarav's mother, who works in the office, gets in her family's download the TC her family was shown while its correction is printed but hidden, as his cover page lists it", async () => {
         await inTx(async (as) => {
           await as(null);
