@@ -47,7 +47,7 @@ import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-erro
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
-import TransferPackage from "./TransferPackage";
+import TransferPackage, { type PackageSend } from "./TransferPackage";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -353,6 +353,44 @@ export default async function StudentRecordPage({
       if (marked) udise = { on: istDayOf(marked.marked_at) };
     }
   }
+  // Each time the package was emailed to the new school (L9) during his newest stay, newest first, with who sent
+  // it: a child admitted again does not show the sends of an earlier leaving under this one.
+  const stayFrom = packageDay?.recorded
+    ? readData(
+        await supabase
+          .from("student_admissions")
+          .select("admitted_on")
+          .eq("school_id", schoolId)
+          .eq("student_id", studentId)
+          .is("entered_in_error_at", null)
+          .order("admitted_on", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      )?.admitted_on
+    : null;
+  const sendRows = packageDay?.recorded
+    ? (readData(
+        await supabase
+          .from("transfer_package_sends")
+          .select("id, to_email, issue_ids, sent_by_staff_id, sent_at")
+          .eq("school_id", schoolId)
+          .eq("student_id", studentId)
+          .gte("sent_at", stayFrom ? `${stayFrom}T00:00:00+05:30` : "1970-01-01T00:00:00Z")
+          .order("sent_at", { ascending: false })
+          .limit(20),
+      ) ?? [])
+    : [];
+  const senderIds = [...new Set(sendRows.flatMap((r) => (r.sent_by_staff_id ? [r.sent_by_staff_id] : [])))];
+  const senders =
+    senderIds.length > 0 ? (readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", senderIds)) ?? []) : [];
+  const senderName = new Map(senders.map((p) => [p.id, p.full_name] as const));
+  const packageSends: PackageSend[] = sendRows.map((r) => ({
+    id: r.id,
+    toEmail: r.to_email,
+    sentAt: r.sent_at,
+    documents: r.issue_ids.length,
+    byName: r.sent_by_staff_id ? (senderName.get(r.sent_by_staff_id) ?? null) : null,
+  }));
   // Leave: recording is for a child on the roll; the part shows to whoever records or has a leave to read.
   const leaves = childLeaves ?? [];
   const recordsLeave = mayRecordLeave === true && !student.archived_at;
@@ -576,7 +614,7 @@ export default async function StudentRecordPage({
           />
         ) : null}
 
-        {packageRows.length > 0 ? <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udise} idsMissing={idsMissing} /> : null}
+        {packageRows.length > 0 ? <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udise} idsMissing={idsMissing} sends={packageSends} /> : null}
 
         {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section ?? comingSection} /> : null}
 

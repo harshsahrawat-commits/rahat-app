@@ -12,16 +12,28 @@
  * reminder in Waiting for you (app/actions/transfer-package.ts); once
  * marked, the part says when. Waiting for you's reminder opens this part
  * (#transfer-package).
+ *
+ * "Send to the new school" (L9, the owner's answer B (a); check 6): once a
+ * document is ready, the office types the address the family gave and
+ * confirms, and Rahat emails every ready document there
+ * (sendTransferPackage()). Each send is listed below it: to which address,
+ * when, how many documents and by whom.
  */
 
 import { useState } from "react";
-import { markUdiseReleased } from "@/app/actions/transfer-package";
+import { markUdiseReleased, sendTransferPackage } from "@/app/actions/transfer-package";
+import { TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import Button from "@/components/ui/Button";
+import { checkNewSchoolEmail, coverComing, hasCover, SEND_WORDS, sentLine } from "@/lib/leaving/send-package";
 import { COULDNT_REACH } from "@/lib/documents/words";
 import { missingIdsLine, packageLine, packageParts, TRANSFER_WORDS, type PackageRow, type TransferClockState } from "@/lib/leaving/transfer-package";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const ALERT = "rounded-md bg-error px-4 py-3 text-[15px] text-on-error";
+const H3 = "font-heading font-semibold text-text text-[20px] leading-[1.3]";
+
+/** One time the package was emailed to the new school (transfer_package_sends). */
+export type PackageSend = { id: string; toEmail: string; sentAt: string; documents: number; byName: string | null };
 
 export default function TransferPackage({
   school,
@@ -31,6 +43,7 @@ export default function TransferPackage({
   clock,
   udise,
   idsMissing,
+  sends,
 }: {
   school: string;
   studentId: string;
@@ -42,6 +55,8 @@ export default function TransferPackage({
   udise: "waiting" | { on: string } | null;
   /** Which of "apaar" and "pen" the school has none of, while the cover page is still to come. */
   idsMissing: string[];
+  /** Each time it was emailed to the new school, newest first. */
+  sends: PackageSend[];
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +110,154 @@ export default function TransferPackage({
       ) : udise ? (
         <p className="mt-4 text-[15px] text-muted">{words.doneOn(udise.on)}</p>
       ) : null}
+      <SendToNewSchool
+        school={school}
+        studentId={studentId}
+        first={first}
+        recorded={rows[0]?.recorded ?? false}
+        anyReady={parts.some((p) => p.ready)}
+        withCover={hasCover(rows)}
+        clock={clock}
+        lastDay={rows[0]?.last_day ?? ""}
+        sends={sends}
+      />
     </section>
+  );
+}
+
+/** "Send to the new school": the address the family gave, a confirm, and each send so far. */
+function SendToNewSchool({
+  school,
+  studentId,
+  first,
+  recorded,
+  anyReady,
+  withCover,
+  clock,
+  lastDay,
+  sends,
+}: {
+  school: string;
+  studentId: string;
+  first: string;
+  /** Whether the office has recorded his leaving: the package can be sent only then. */
+  recorded: boolean;
+  anyReady: boolean;
+  /** Whether the cover page is printed, so the confirm says what goes. */
+  withCover: boolean;
+  /** Whether Rahat's clock still makes the cover page, and his last day: what the confirm says of a cover page to come. */
+  clock: TransferClockState;
+  lastDay: string;
+  sends: PackageSend[];
+}) {
+  const W = SEND_WORDS;
+  const [email, setEmail] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  function ask() {
+    const checked = checkNewSchoolEmail(email);
+    if (!checked.ok) {
+      setError(checked.error);
+      return;
+    }
+    setEmail(checked.email);
+    setError(null);
+    setDone(null);
+    setAsking(true);
+  }
+
+  async function send() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await sendTransferPackage(school, studentId, email).catch(() => null);
+    setBusy(false);
+    setAsking(false);
+    if (result?.ok) {
+      if (!result.recorded) {
+        // It went, but is not listed below: say so where it stays, so nobody sends it twice.
+        setDone(W.sentNotKept(email, result.sent));
+        setEmail("");
+        return;
+      }
+      // A plain move, not a refresh: Next.js 15.5 can keep a page's old content after a server action's refresh (#252).
+      // The send then shows in the list below.
+      window.location.reload();
+      return;
+    }
+    setError(result ? result.error : COULDNT_REACH);
+  }
+
+  return (
+    <div className="mt-8 flex max-w-[60rem] flex-col gap-3">
+      <h3 className={H3}>{W.heading}</h3>
+      {!recorded ? (
+        <p className="text-[15px] text-muted">{SEND_WORDS.errors.notRecorded}</p>
+      ) : anyReady ? (
+        <>
+          <p className="max-w-[70ch] text-[15px] leading-[1.55] text-muted">{W.explain(first)}</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <TextField
+              id="transfer-new-school-email"
+              label={W.email}
+              type="email"
+              value={email}
+              maxLength={254}
+              readOnly={busy || asking}
+              width={WIDTH.wide}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError(null);
+                setDone(null);
+              }}
+            />
+            {asking ? null : (
+              <div>
+                <Button type="button" onClick={ask} disabled={busy || email.trim() === ""}>
+                  {W.send}
+                </Button>
+              </div>
+            )}
+          </div>
+          {asking ? (
+            <div className="flex flex-col gap-3 rounded-md border border-edge bg-bg px-4 py-3">
+              <p className="text-[15px] leading-[1.55] text-text">{withCover ? W.confirm(email) : W.confirmNoCover(email, coverComing(clock, lastDay, new Date()))}</p>
+              <div className="flex flex-wrap gap-3">
+                <Button type="button" onClick={() => void send()} disabled={busy}>
+                  {busy ? W.sending : W.yes}
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setAsking(false)} disabled={busy}>
+                  {W.no}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <p className="text-[15px] text-muted">{W.nothingReady}</p>
+      )}
+      {done ? (
+        <p role="status" className="text-[15px] text-text">
+          {done}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className={ALERT}>
+          {error}
+        </p>
+      ) : null}
+      {sends.length > 0 ? (
+        <ul className="flex flex-col gap-1">
+          {sends.map((s) => (
+            <li key={s.id} className="text-[15px] text-muted">
+              {sentLine(s)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
