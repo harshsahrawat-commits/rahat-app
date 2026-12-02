@@ -28,7 +28,16 @@
 import { looksLikeTransferCertificate } from "@/lib/admissions/leaving";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { addDays } from "@/lib/calendar/days";
-import type { PackageRow } from "./transfer-package";
+import type { PackageRow, TransferClockState } from "./transfer-package";
+
+/** When the cover page comes, for an email sent before it is printed (coverComing()). */
+export type CoverComing = "evening" | "soon" | "never";
+
+const NO_COVER: Record<CoverComing, string> = {
+  evening: "Rahat makes the cover page on the evening of the last day, so this email goes without it.",
+  soon: "Rahat is still making the cover page, usually within the hour, so this email goes without it.",
+  never: "Rahat will not make a cover page for this package, so this email goes without one.",
+};
 
 export const SEND_WORDS = {
   heading: "Send to the new school",
@@ -39,8 +48,8 @@ export const SEND_WORDS = {
   sending: "Sending…",
   confirm: (email: string) =>
     `Email the cover page and every document it lists to ${email}? A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.`,
-  confirmNoCover: (email: string) =>
-    `Email every document ready so far to ${email}? Rahat makes the cover page on the evening of the last day, so this email goes without it. A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.`,
+  confirmNoCover: (email: string, cover: CoverComing) =>
+    `Email every document ready so far to ${email}? ${NO_COVER[cover]} A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.`,
   yes: "Yes, send it",
   no: "Not yet",
   nothingReady: "Nothing in the package is ready to send yet.",
@@ -119,6 +128,18 @@ export function packageProblem(rows: readonly PackageRow[], issues: readonly Sen
  */
 export function reprintsCover(lastDay: string, today: string): boolean {
   return today <= addDays(lastDay, 60);
+}
+
+/**
+ * When the cover page comes while it is not printed: never, when Rahat's
+ * clock no longer makes it (more than 60 days after the last day, or no
+ * number prefix: transferClockState()); soon, once the last day's 6 PM in
+ * India has passed, when transfer_packages_due() takes the child; else that
+ * evening.
+ */
+export function coverComing(clock: TransferClockState, lastDay: string, now: Date): CoverComing {
+  if (clock !== "on") return "never";
+  return now.getTime() >= Date.parse(`${lastDay}T18:00:00+05:30`) ? "soon" : "evening";
 }
 
 /** Whether the package's cover page is printed, so the email carries it. */

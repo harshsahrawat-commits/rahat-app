@@ -24,7 +24,7 @@ import { useState } from "react";
 import { markUdiseReleased, sendTransferPackage } from "@/app/actions/transfer-package";
 import { TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import Button from "@/components/ui/Button";
-import { checkNewSchoolEmail, hasCover, SEND_WORDS, sentLine } from "@/lib/leaving/send-package";
+import { checkNewSchoolEmail, coverComing, hasCover, SEND_WORDS, sentLine } from "@/lib/leaving/send-package";
 import { COULDNT_REACH } from "@/lib/documents/words";
 import { missingIdsLine, packageLine, packageParts, TRANSFER_WORDS, type PackageRow, type TransferClockState } from "@/lib/leaving/transfer-package";
 
@@ -117,6 +117,8 @@ export default function TransferPackage({
         recorded={rows[0]?.recorded ?? false}
         anyReady={parts.some((p) => p.ready)}
         withCover={hasCover(rows)}
+        clock={clock}
+        lastDay={rows[0]?.last_day ?? ""}
         sends={sends}
       />
     </section>
@@ -131,6 +133,8 @@ function SendToNewSchool({
   recorded,
   anyReady,
   withCover,
+  clock,
+  lastDay,
   sends,
 }: {
   school: string;
@@ -141,6 +145,9 @@ function SendToNewSchool({
   anyReady: boolean;
   /** Whether the cover page is printed, so the confirm says what goes. */
   withCover: boolean;
+  /** Whether Rahat's clock still makes the cover page, and his last day: what the confirm says of a cover page to come. */
+  clock: TransferClockState;
+  lastDay: string;
   sends: PackageSend[];
 }) {
   const W = SEND_WORDS;
@@ -217,7 +224,7 @@ function SendToNewSchool({
           </div>
           {asking ? (
             <div className="flex flex-col gap-3 rounded-md border border-edge bg-bg px-4 py-3">
-              <p className="text-[15px] leading-[1.55] text-text">{withCover ? W.confirm(email) : W.confirmNoCover(email)}</p>
+              <p className="text-[15px] leading-[1.55] text-text">{withCover ? W.confirm(email) : W.confirmNoCover(email, coverComing(clock, lastDay, new Date()))}</p>
               <div className="flex flex-wrap gap-3">
                 <Button type="button" onClick={() => void send()} disabled={busy}>
                   {busy ? W.sending : W.yes}

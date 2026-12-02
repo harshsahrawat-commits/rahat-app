@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PackageRow } from "./transfer-package";
-import { checkNewSchoolEmail, hasCover, packageEmail, packageFileName, packageProblem, packageToSend, reprintsCover, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
+import { checkNewSchoolEmail, coverComing, hasCover, packageEmail, packageFileName, packageProblem, packageToSend, reprintsCover, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
 
 /**
  * "Send to the new school" (L9 of docs/leaving-plan.md, Part 7, the owner's
@@ -96,9 +96,21 @@ describe("before the cover page is printed, on Aarav's last day before 6 PM", ()
     const rows = ROWS.map((r) => (r.part === "cover_page" ? row("cover_page", null) : r));
     expect(hasCover(rows)).toBe(false);
     expect(hasCover(ROWS)).toBe(true);
-    expect(SEND_WORDS.confirmNoCover("office@punepublic.edu.in")).toBe(
+    expect(SEND_WORDS.confirmNoCover("office@punepublic.edu.in", "evening")).toBe(
       "Email every document ready so far to office@punepublic.edu.in? Rahat makes the cover page on the evening of the last day, so this email goes without it. A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.",
     );
+  });
+
+  it("on Tuesday 15 December 2026, his last day, at 5:59 PM the cover page comes that evening; at 6 PM Rahat is still making it", () => {
+    expect(coverComing("on", "2026-12-15", new Date("2026-12-15T12:29:00Z"))).toBe("evening");
+    expect(coverComing("on", "2026-12-15", new Date("2026-12-15T12:30:00Z"))).toBe("soon");
+    expect(SEND_WORDS.confirmNoCover("office@punepublic.edu.in", "soon")).toContain("Rahat is still making the cover page, usually within the hour, so this email goes without it.");
+  });
+
+  it("when Rahat no longer makes his cover page (more than 60 days after his last day, or a school with no number prefix), the office is told none will come", () => {
+    expect(coverComing("late", "2026-12-15", new Date("2027-02-20T05:00:00Z"))).toBe("never");
+    expect(coverComing("no_prefix", "2026-12-15", new Date("2026-12-15T05:00:00Z"))).toBe("never");
+    expect(SEND_WORDS.confirmNoCover("office@punepublic.edu.in", "never")).toContain("Rahat will not make a cover page for this package, so this email goes without one.");
   });
 });
 

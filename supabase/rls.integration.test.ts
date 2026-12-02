@@ -38,7 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
-import { packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
+import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -24872,6 +24872,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const clockMakesCover = (await client.query("select 1 from transfer_packages_due(500) where student_id = $1 and kind = 'transfer_cover'", [s.stuPriA])).rowCount === 1;
             expect(reprintsCover(lastDay, await dayIs(0)), `${back} days`).toBe(clockMakesCover);
             expect(clockMakesCover, `${back} days`).toBe(back === 60);
+          });
+        }
+      });
+
+      it("before Aarav's cover page is printed, the office is told it is still being made exactly once Rahat's clock has taken him up, and that it comes that evening before then (L9, check 6)", async () => {
+        for (const [days, words] of [[-1, "soon"], [1, "evening"]] as const) {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            const lastDay = await dayIs(days);
+            await recordLeaving(as, lastDay);
+            await asServer();
+            const taken = ((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount ?? 0) > 0;
+            expect(coverComing("on", lastDay, new Date()), `last day ${days}`).toBe(words);
+            expect(taken, `last day ${days}`).toBe(words === "soon");
           });
         }
       });
