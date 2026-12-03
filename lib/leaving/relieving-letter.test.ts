@@ -114,3 +114,9 @@ describe("the relieving letters Mr Khan sees on Your time at the school", () => 
     expect(standingLetters([first, corrected]).map((x) => x.number)).toEqual(["NGPS/LT/2026-27/0002"]);
   });
 });
+
+describe("who may read Mr Khan's relieving letter, as his page in School set-up says it", () => {
+  it("names the school's admin rather than you, since every admin of a school with two can read it", () => {
+    expect(RELIEVING_WORDS.page.onlyAdminAndThem("Imran Khan")).toBe("Once issued, only the school's admin and Imran Khan can read it.");
+  });
+});

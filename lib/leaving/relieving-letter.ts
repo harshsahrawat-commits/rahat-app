@@ -50,7 +50,7 @@ export const RELIEVING_WORDS = {
     replacedBy: (number: string) => `Replaced by ${number}`,
     issuedOn: (number: string, day: string) => `${number}, issued on ${day}`,
     download: "Download",
-    onlyYouAndThem: (name: string) => `Once issued, only you and ${name} can read it.`,
+    onlyAdminAndThem: (name: string) => `Once issued, only the school's admin and ${name} can read it.`,
   },
   /** "Your time at the school". */
   yours: {

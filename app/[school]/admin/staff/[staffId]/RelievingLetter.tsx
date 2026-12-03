@@ -60,7 +60,7 @@ export default function RelievingLetter({
         {words.heading}
       </h2>
       <p className="mt-2 max-w-[60rem] text-[15px] text-muted">{w.intro(name)}</p>
-      <p className="mt-1 max-w-[60rem] text-[15px] text-muted">{w.onlyYouAndThem(name)}</p>
+      <p className="mt-1 max-w-[60rem] text-[15px] text-muted">{w.onlyAdminAndThem(name)}</p>
 
       {view.writing.length > 0 ? (
         <ul className="mt-4 max-w-[60rem] divide-y divide-border rounded-xl border border-border bg-surface">
