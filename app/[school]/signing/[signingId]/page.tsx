@@ -25,8 +25,8 @@ export const metadata: Metadata = { title: "Signing — Rahat" };
 
 // Signing runs as a request to this page and prints the stamp (and, when it
 // completes, the certificate) with headless Chromium, once more if the first
-// try fails, so it gets more than the default time on Vercel, as Issue does.
-export const maxDuration = 120;
+// try fails, so it keeps Vercel's default of five minutes, as the Calendar page states it.
+export const maxDuration = 300;
 
 export default async function SigningPage({ params }: { params: Promise<{ school: string; signingId: string }> }) {
   const { school, signingId } = await params;

@@ -50,9 +50,9 @@ import DocumentPage from "./DocumentPage";
 export const metadata: Metadata = { title: "Workspace — Rahat" };
 
 // Issue runs as a request to this page and prints the PDF with headless
-// Chromium, once more if the first try fails, so it gets more than the
-// default time on Vercel (maxDuration), as the download route does.
-export const maxDuration = 120;
+// Chromium, once more if the first try fails, so it keeps Vercel's default of
+// five minutes (maxDuration), as the Calendar page states it.
+export const maxDuration = 300;
 
 export default async function WorkspaceDocumentPage({
   params,

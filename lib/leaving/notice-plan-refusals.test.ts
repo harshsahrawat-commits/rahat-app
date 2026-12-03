@@ -18,6 +18,24 @@ describe("the admin's Apply on the plan for a leaver's classes: why it was refus
     for (const hint of [...NOTICE_PLAN_HINTS, ...guards]) expect(noticePlanRefusal({ hint }), hint).not.toBe(NOTICE_PLAN_WORDS.tryAgain);
   });
 
+  it("when Mrs Gupta's classes are given to Mr Arora in one go (Give her the rest) and he already teaches in one of those periods, the admin is told to choose someone else and no swap is mentioned", () => {
+    const words = noticePlanRefusal({ hint: "lesson_teacher_busy" }, "rest");
+    expect(words).toBe(NOTICE_PLAN_WORDS.restBusy);
+    expect(words).toContain("Choose someone else");
+    expect(words).not.toMatch(/swap/i);
+  });
+
+  it("when Apply meets the same clash, the admin is still told to approve the swap Rahat suggests, or choose someone else", () => {
+    expect(noticePlanRefusal({ hint: "lesson_teacher_busy" })).toContain("Approve the swap Rahat suggests, or choose someone else.");
+    expect(noticePlanRefusal({ hint: "lesson_teacher_busy" }, "apply")).toBe(NOTICE_PLAN_WORDS.busy);
+  });
+
+  it("Give her the rest puts every other refusal into the same words as Apply does", () => {
+    for (const hint of ["notice_plan_items", "lesson_room_busy", "lesson_has_cover", "class_teacher_taken", "lesson_teacher_left"]) {
+      expect(noticePlanRefusal({ hint }, "rest"), hint).toBe(noticePlanRefusal({ hint }));
+    }
+  });
+
   it("tells a clash for a colleague apart from a page that is out of date, and anything else asks to try again", () => {
     expect(noticePlanRefusal({ hint: "lesson_teacher_busy" })).toBe(NOTICE_PLAN_WORDS.busy);
     expect(noticePlanRefusal({ hint: "notice_plan_items" })).toBe(NOTICE_PLAN_WORDS.changed);
