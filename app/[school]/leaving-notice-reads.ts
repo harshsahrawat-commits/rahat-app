@@ -6,11 +6,13 @@
  * principal read every staff notice of the school, and whoever records a
  * child leaving reads every family's (migration 20261130120000); the callers
  * ask only for those people. A family's notice is listed only while the child
- * is admitted.
+ * is admitted. And the day-after cards about a member of staff whose last day
+ * has passed (readLeaverCards()).
  *
  * Server-only. A failed read throws (readData).
  */
 
+import type { LeaverCardRow } from "@/lib/leaving/day-after-card";
 import { onTheRollFor, type OpenFamilyNotice, type RollAdmission } from "@/lib/leaving/family-notice";
 import type { OpenStaffNotice, SettledStaffNotice } from "@/lib/leaving/notice";
 import type { UdiseWaiting } from "@/lib/leaving/transfer-package";
@@ -134,4 +136,14 @@ export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyN
 export async function readUdiseWaiting(reader: Reader): Promise<UdiseWaiting[]> {
   const rows = readData(await reader.supabase.rpc("transfer_udise_waiting", { p_school: reader.schoolId })) ?? [];
   return rows.map((r) => ({ studentId: r.student_id, name: r.full_name, lastDay: r.last_day, tcNumber: r.tc_number, tcIssuedOn: r.tc_issued_on }));
+}
+
+/**
+ * The signed-in person's day-after cards (L14; leaver_cards(), migration
+ * 20261203120000): the admin's from the day after a last day, the principal's
+ * once the card has climbed; nobody else has any. Each counts what still
+ * points at one leaver, never what it is.
+ */
+export async function readLeaverCards(reader: Reader): Promise<LeaverCardRow[]> {
+  return readData(await reader.supabase.rpc("leaver_cards", { p_school: reader.schoolId })) ?? [];
 }

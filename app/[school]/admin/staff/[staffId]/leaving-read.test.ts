@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
-import { readFilesReceiver, readLeavingStands } from "./leaving-read";
+import { readFilesReceiver, readLeavingStands, readStillPointing } from "./leaving-read";
 
 /**
  * Who receives a leaver's working files, as her page in School set-up shows
@@ -68,5 +68,71 @@ describe("what stands on a leaver, on her page once her last day is saved", () =
   it("still lists Hindi 6-A, handed to Mr Verma from a day to come, and lists it while a day is being typed", async () => {
     expect((await stands(null, "2099-01-01")).map((i) => i.kind)).toEqual(["lesson"]);
     expect((await stands("2025-12-31", "2026-01-01")).map((i) => i.kind)).toEqual(["lesson"]);
+  });
+});
+
+describe("what still points at a leaver the day after their last day, on their page", () => {
+  const row = (item: string, over: Record<string, string | null> = {}) => ({
+    item,
+    ref: null,
+    on_day: null,
+    title: null,
+    group_id: null,
+    period_id: null,
+    dept_id: null,
+    ...over,
+  });
+  const read = (rows: ReturnType<typeof row>[]) =>
+    readStillPointing(
+      createMockSupabase({
+        responses: {
+          "rpc.leaver_loose_ends": { data: rows, error: null },
+          "teaching_groups.select": { data: [{ id: "g7b", kind: "whole_section", name: null, subject_id: "hindi", closed_on: null }], error: null },
+          "teaching_group_sections.select": { data: [{ teaching_group_id: "g7b", section_id: "s7b" }], error: null },
+          "sections.select": {
+            data: [
+              { id: "s7b", name: "B", class_level_id: "c7" },
+              { id: "s6b", name: "B", class_level_id: "c6" },
+            ],
+            error: null,
+          },
+          "class_levels.select": {
+            data: [
+              { id: "c7", name: "Class 7", short_name: "7" },
+              { id: "c6", name: "Class 6", short_name: "6" },
+            ],
+            error: null,
+          },
+          "subjects.select": { data: [{ id: "hindi", name: "Hindi" }], error: null },
+          "departments.select": {
+            data: [
+              { id: "fin", name: "Finance", built_in_key: null },
+              { id: "off", name: "Office", built_in_key: "office" },
+            ],
+            error: null,
+          },
+        },
+      }) as never,
+      SCHOOL,
+      "gupta",
+    );
+
+  it("check 1: names Mrs Gupta's Hindi in 7-B and 6-B's Class teacher post, in that order", async () => {
+    expect(await read([row("class_teacher", { ref: "s6b" }), row("lesson", { ref: "g7b", group_id: "g7b" })])).toEqual([
+      { kind: "lesson", lesson: "Hindi, 7-B" },
+      { kind: "classTeacher", section: "6-B" },
+    ]);
+  });
+
+  it("check 8: names Mr Verma's headship of Finance and its Payslips job", async () => {
+    expect(await read([row("job", { ref: "j1", title: "Payslips", dept_id: "fin" }), row("head", { ref: "m1", dept_id: "fin" })])).toEqual([
+      { kind: "head", dept: "Finance" },
+      { kind: "job", title: "Payslips", dept: "Finance" },
+    ]);
+  });
+
+  it("names the Office as the Office, and lists nothing when nothing points at them (the day itself is check 3, on a real database)", async () => {
+    expect(await read([row("head", { ref: "m2", dept_id: "off" })])).toEqual([{ kind: "head", dept: "the Office" }]);
+    expect(await read([])).toEqual([]);
   });
 });

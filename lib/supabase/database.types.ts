@@ -12905,6 +12905,55 @@ export type Database = {
       }
       leave_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
       leave_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
+      leaver_cards: {
+        Args: { p_school: string }
+        Returns: {
+          left_on: string
+          name: string | null
+          reached_as: string
+          reached_on: string
+          staff_id: string
+          things: number
+        }[]
+      }
+      // Called only inside leaver_cards() (no grant to anyone).
+      leaver_cards_on: {
+        Args: { p_school: string; p_today: string; p_user: string }
+        Returns: {
+          left_on: string
+          name: string | null
+          reached_as: string
+          reached_on: string
+          staff_id: string
+          things: number
+        }[]
+      }
+      // Kept by hand as nullable: each kind of row fills only its own columns.
+      leaver_loose_ends: {
+        Args: { p_school: string; p_staff: string }
+        Returns: {
+          dept_id: string | null
+          group_id: string | null
+          item: string
+          on_day: string | null
+          period_id: string | null
+          ref: string | null
+          title: string | null
+        }[]
+      }
+      // Called only inside leaver_cards_on() and leaver_loose_ends() (no grant to anyone).
+      leaver_loose_ends_on: {
+        Args: { p_school: string; p_staff: string; p_today: string }
+        Returns: {
+          dept_id: string | null
+          group_id: string | null
+          item: string
+          on_day: string | null
+          period_id: string | null
+          ref: string | null
+          title: string | null
+        }[]
+      }
       // Called only inside the last-day triggers (no grant to anyone).
       leaving_ended: {
         Args: {

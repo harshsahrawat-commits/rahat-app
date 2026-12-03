@@ -25938,6 +25938,106 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("the day-after card counts a signature, a substitution and working files only while nobody takes them on (20261203120000)", () => {
+      // Found by the review of #1199 at 66b9eae: the day-after cases elsewhere make none of these three.
+      // Here they sit beside the signing helpers, so Aarav's TC is a real signing.
+      const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+      const staffId = async (uid: string) => one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+      /**
+       * Mrs Sharma (TPRI) was 3-A's Class teacher and her last day was the day before yesterday. Aarav's TC (3-A) waits
+       * for her signature as Class teacher, "3-A reading list" is in her Workspace, and she was to take a substitution in
+       * Mr Rao's 3-A English next Monday. Nobody took any of it on with Apply.
+       */
+      const setUp = async (as: (uid: string | null) => Promise<void>) => {
+        await as(null);
+        await prefix();
+        const [sharma, rao] = [await staffId(TPRI), await staffId(TSEC)];
+        await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')",
+          [S1, sharma, s.secPriA],
+        );
+        await as(P1);
+        const issue = await startIssue();
+        const signing = one(
+          await client.query<{ id: string }>(SEND_SIGN, [
+            issue.id,
+            JSON.stringify([
+              { user_id: TPRI, role: "Class teacher" },
+              { user_id: OFF, role: "Checked by" },
+            ]),
+            "issuer_taps",
+            true,
+          ]),
+        ).id;
+        await asServer();
+        await client.query("select signing_printed($1, $2, '[]'::jsonb)", [signing, await serverFile("issued")]);
+        await as(null);
+        await client.query("insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', '3-A reading list')", [S1, TPRI]);
+        const period = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+          [S1, s.sess1],
+        );
+        const english = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 1, $4, $5, '2026-04-01') returning id`,
+          [S1, s.sess1, period, s.grpPriA, rao],
+        );
+        const monday = one(await client.query<{ d: string }>(`select (${TODAYD} + (8 - extract(isodow from ${TODAYD})::int))::text as d`)).d;
+        const substitution = await insId(
+          "insert into substitutions (school_id, lesson_id, on_date, kind, staff_id, confirmed_by) values ($1, $2, $3::date, 'substitute', $4, $5) returning id",
+          [S1, english, monday, sharma, await staffId(P1)],
+        );
+        const leftOn = one(await client.query<{ d: string }>(`select (${TODAYD} - 2)::text as d`)).d;
+        await client.query("update responsibility_assignments set valid_to = $2::date where staff_id = $1 and code = 'class_teacher'", [sharma, leftOn]);
+        await client.query("update staff set left_on = $2::date where id = $1", [sharma, leftOn]);
+        const today = one(await client.query<{ d: string }>(`select ${TODAYD}::text as d`)).d;
+        return { sharma, rao, signing, substitution, leftOn, today };
+      };
+      /** What of one kind still points at a member of staff on a day. */
+      const looseOf = async (staff: string, day: string, item: string) =>
+        (await client.query<{ item: string; ref: string | null }>("select item, ref from leaver_loose_ends_on($1, $2, $3::date) where item = $4", [S1, staff, day, item])).rows;
+      /** On the owner connection: the school's admin's own last day was Mrs Sharma's too. */
+      const adminLeftToo = async (leftOn: string) => client.query("update staff set left_on = $2::date where user_id = $1 and school_id = $3", [ADM, leftOn, S1]);
+
+      it("Aarav's TC waiting for Mrs Sharma's signature as 3-A's Class teacher is on her card only while nobody can sign in her place: not while the admin can, nor, once the admin has left too, while Mr Rao is 3-A's Class teacher from the day after, but once neither can", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          // 3-A has no Class teacher after her: the admin signs in her place.
+          expect(await looseOf(w.sharma, w.today, "signature")).toEqual([]);
+          // The admin has left too; Mr Rao, 3-A's Class teacher from the day after, signs in her place.
+          await adminLeftToo(w.leftOn);
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4::date + 1)",
+            [S1, w.rao, s.secPriA, w.leftOn],
+          );
+          expect(await looseOf(w.sharma, w.today, "signature")).toEqual([]);
+          // Nor Mr Rao: nobody can.
+          await client.query("delete from responsibility_assignments where staff_id = $1 and code = 'class_teacher' and section_id = $2", [w.rao, s.secPriA]);
+          expect(await looseOf(w.sharma, w.today, "signature")).toEqual([{ item: "signature", ref: w.signing }]);
+        });
+      });
+
+      it("a substitution Mrs Sharma was to take after her last day is on her card only while nobody can arrange another: not while the principal arranges substitutions, but once the principal has left too", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query("delete from responsibility_assignments where code = 'arrangement_in_charge' and school_id = $1", [S1]);
+          expect(await looseOf(w.sharma, w.today, "substitution")).toEqual([]);
+          await client.query("update staff set left_on = $2::date where user_id = $1 and school_id = $3", [P1, w.leftOn, S1]);
+          expect(await looseOf(w.sharma, w.today, "substitution")).toEqual([{ item: "substitution", ref: w.substitution }]);
+        });
+      });
+
+      it("Mrs Sharma's working files are on her card only while nobody would receive them: not while the admin would, but once the admin has left too", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          expect(await looseOf(w.sharma, w.today, "files")).toEqual([]);
+          await adminLeftToo(w.leftOn);
+          expect(await looseOf(w.sharma, w.today, "files")).toEqual([{ item: "files", ref: null }]);
+        });
+      });
+    });
+
     describe("before the office saves a child's last day, his page lists what already depends on him (20261201150000)", () => {
       const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
       const CHILD_STANDS = "select item, ref, on_day::text, title from child_leaving_stands($1, $2, $3::date)";
@@ -40359,6 +40459,484 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(one(await client.query<{ r: boolean }>("select issued_document_readable($1) as r", [unprinted.id])).r).toBe(false);
         expect((await client.query("select 1 from issued_documents where id = $1", [unprinted.id])).rowCount).toBe(0);
       });
+    });
+  });
+
+  describe("the day-after card: what still points at a member of staff after their last day reaches the admin, then the principal (20261203120000)", () => {
+    // The leaving plan's L14 answer key (/mnt/project-files/planning/leaving/L14-plan-3-dec.md,
+    // approved by Harsh on 3 December 2026). Mrs Gupta's last day is Thursday 31 December 2026:
+    // she teaches Hindi in 7-B and is Class teacher of 6-B. Mr Verma, an accountant, heads Finance
+    // and holds its Payslips job; Ms Kapoor is in Finance too. The school is closed on Saturdays
+    // and Sundays, so Monday 4 January 2027 is the school day after Friday 1 January. The cases
+    // ask leaver_cards_on() and leaver_loose_ends_on() for each day by name, on the owner
+    // connection; the last cases ask what the screens call, for today.
+    const GUPTA = "00000000-1414-1414-1414-000000000001"; // Mrs Gupta, a teacher who leaves
+    const KHAN = "00000000-1414-1414-1414-000000000002"; // Mr Khan, whom nothing points at
+    const VERMA = "00000000-1414-1414-1414-000000000003"; // Mr Verma, an accountant who heads Finance
+    const KAPOOR = "00000000-1414-1414-1414-000000000004"; // Ms Kapoor, in Finance
+    const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    type Card = { staff_id: string; name: string; left_on: string; things: number; reached_as: string; reached_on: string };
+    /** The day-after cards a person has on a day, for the people of these cases only. */
+    const cardsOn = async (day: string, uid: string, who: readonly string[]) =>
+      (
+        await client.query<Card>(
+          `select staff_id, name, left_on::text, things, reached_as, reached_on::text
+             from leaver_cards_on($1, $2::date, $3) where staff_id = any($4::uuid[]) order by left_on, staff_id`,
+          [S1, day, uid, [...who]],
+        )
+      ).rows;
+    /** What still points at a member of staff on a day, by kind and what it is. */
+    const looseOn = async (staff: string, day: string) =>
+      (
+        await client.query<{ item: string; ref: string | null; dept_id: string | null }>(
+          "select item, ref, dept_id from leaver_loose_ends_on($1, $2, $3::date) order by item, ref",
+          [S1, staff, day],
+        )
+      ).rows;
+    type Gupta = { gupta: string; tsec: string; sec6b: string; hindi7b: string; period: string };
+    /**
+     * On the owner connection inside inTx: Saturdays off for the whole school, Mrs Gupta teaching
+     * Hindi in 7-B (Mondays, period 1) and Class teacher of 6-B from 1 April 2026, her last day
+     * Thursday 31 December 2026 saved.
+     */
+    async function gupta(as: (uid: string | null) => Promise<void>): Promise<Gupta> {
+      await as(null);
+      await addStaff(GUPTA, S1, "teacher", "gupta");
+      await client.query("update staff set full_name = 'Sunita Gupta' where user_id = $1 and school_id = $2", [GUPTA, S1]);
+      const [g, tsec] = [await staffOf(GUPTA), await staffOf(TSEC)];
+      await client.query("insert into calendar_weeks (school_id, session_id, class_level_id, saturdays) values ($1, $2, null, 'none')", [S1, s.sess1]);
+      const lvl6 = await insClassLevel(S1, "Class VI", "6", 6);
+      const sec6b = await insSection(S1, s.sess1, lvl6, "B");
+      const sec7b = await insSection(S1, s.sess1, s.lvl7, "B");
+      const hindi = await insId("insert into subjects (school_id, name) values ($1, 'Hindi') returning id", [S1]);
+      await client.query(
+        "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+        [S1, s.sess1, s.lvl7, hindi],
+      );
+      const hindi7b = await groupOf(sec7b, hindi);
+      await client.query(
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
+        [S1, g, hindi7b],
+      );
+      const period = await insId(
+        "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+        [S1, s.sess1],
+      );
+      await client.query(
+        `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+         values ($1, $2, $3, 1, $4, $5, '2026-04-01')`,
+        [S1, s.sess1, period, hindi7b, g],
+      );
+      await client.query(
+        "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')",
+        [S1, g, sec6b],
+      );
+      await client.query("update staff set left_on = '2026-12-31' where id = $1", [g]);
+      return { gupta: g, tsec, sec6b, hindi7b, period };
+    }
+    /** On the owner connection: from `day`, Mr Rao (TSEC) teaches 7-B's Hindi in her place and is 6-B's Class teacher. */
+    const takenOn = async (w: Gupta, day: string) => {
+      await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1 and teaching_group_id = $3", [w.gupta, day, w.hindi7b]);
+      await client.query(
+        `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+         values ($1, $2, $3, 1, $4, $5, $6::date)`,
+        [S1, s.sess1, w.period, w.hindi7b, w.tsec, day],
+      );
+      await client.query(
+        "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4::date)",
+        [S1, w.tsec, w.sec6b, day],
+      );
+    };
+    const GUPTA_CARD = { name: "Sunita Gupta", left_on: "2026-12-31", things: 2 };
+
+    it("check 1: on Friday 1 January nobody has taken on Mrs Gupta's Hindi in 7-B and 6-B has no Class teacher, so the admin has one card, naming her, her last day and the two things still pointing at her, and her page lists those two", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        expect(await cardsOn("2027-01-01", ADM, [w.gupta])).toEqual([{ staff_id: w.gupta, ...GUPTA_CARD, reached_as: "admin", reached_on: "2027-01-01" }]);
+        expect(await looseOn(w.gupta, "2027-01-01")).toEqual([
+          { item: "class_teacher", ref: w.sec6b, dept_id: null },
+          { item: "lesson", ref: w.hindi7b, dept_id: null },
+        ]);
+      });
+    });
+
+    it("check 2: when everything Mrs Gupta held was taken on by her last day, there is no card on Friday 1 January or on any day after", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        await takenOn(w, "2027-01-01");
+        for (const day of ["2027-01-01", "2027-01-04", "2027-01-05", "2027-02-15"]) {
+          expect(await cardsOn(day, ADM, [w.gupta]), day).toEqual([]);
+          expect(await cardsOn(day, P1, [w.gupta]), day).toEqual([]);
+          expect(await looseOn(w.gupta, day), day).toEqual([]);
+        }
+      });
+    });
+
+    it("check 3: on Thursday 31 December, her last day, there is no card, for she still works at the school", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        expect(await cardsOn("2026-12-31", ADM, [w.gupta])).toEqual([]);
+        expect(await cardsOn("2026-12-31", P1, [w.gupta])).toEqual([]);
+        expect(await looseOn(w.gupta, "2026-12-31")).toEqual([]);
+      });
+    });
+
+    it("check 4: once the admin gives 7-B's Hindi a teacher and 6-B a Class teacher, the card goes, for the admin and for the principal it had reached", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        expect((await cardsOn("2027-01-04", ADM, [w.gupta])).map((c) => c.things)).toEqual([2]);
+        expect((await cardsOn("2027-01-04", P1, [w.gupta])).map((c) => c.things)).toEqual([2]);
+        // One of the two given on Monday: the card stays, with one thing.
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2027-01-04')",
+          [S1, w.tsec, w.sec6b],
+        );
+        expect((await cardsOn("2027-01-04", ADM, [w.gupta])).map((c) => c.things)).toEqual([1]);
+        // Then 7-B's Hindi from Monday too: no card for anyone.
+        await client.query("update lessons set valid_to = '2027-01-03' where staff_id = $1 and teaching_group_id = $2", [w.gupta, w.hindi7b]);
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 1, $4, $5, '2027-01-04')`,
+          [S1, s.sess1, w.period, w.hindi7b, w.tsec],
+        );
+        expect(await cardsOn("2027-01-04", ADM, [w.gupta])).toEqual([]);
+        expect(await cardsOn("2027-01-04", P1, [w.gupta])).toEqual([]);
+      });
+    });
+
+    it("check 5: if something still points at her on Monday 4 January, the next school day, the principal has the same one card, with a count and no list; before that, on Friday 1 January, she has none, and a teacher never has it", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        expect(await cardsOn("2027-01-01", P1, [w.gupta])).toEqual([]);
+        expect(await cardsOn("2027-01-02", P1, [w.gupta])).toEqual([]);
+        expect(await cardsOn("2027-01-03", P1, [w.gupta])).toEqual([]);
+        expect(await cardsOn("2027-01-04", P1, [w.gupta])).toEqual([{ staff_id: w.gupta, ...GUPTA_CARD, reached_as: "principal", reached_on: "2027-01-04" }]);
+        // The admin's stays the admin's, from the day after her last day.
+        expect(await cardsOn("2027-01-04", ADM, [w.gupta])).toEqual([{ staff_id: w.gupta, ...GUPTA_CARD, reached_as: "admin", reached_on: "2027-01-01" }]);
+        for (const uid of [TPRI, TSEC, OFF]) expect(await cardsOn("2027-01-04", uid, [w.gupta]), uid).toEqual([]);
+        // The list itself is the admin's: the principal is refused it.
+        await as(P1);
+        expect((await attempt("select * from leaver_loose_ends($1, $2)", [S1, w.gupta]))?.hint).toBe("leaving_not_admin");
+      });
+    });
+
+    it("check 6: at a school that set late work to move up every 2 school days, the principal has it on Tuesday 5 January instead", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        await client.query(
+          `insert into school_settings (school_id, key, value) values ($1, 'late_work_step_days', '2'::jsonb)
+           on conflict (school_id, key) do update set value = excluded.value`,
+          [S1],
+        );
+        expect(await cardsOn("2027-01-04", P1, [w.gupta])).toEqual([]);
+        expect(await cardsOn("2027-01-05", P1, [w.gupta])).toEqual([{ staff_id: w.gupta, ...GUPTA_CARD, reached_as: "principal", reached_on: "2027-01-05" }]);
+        expect((await cardsOn("2027-01-01", ADM, [w.gupta])).map((c) => c.reached_on)).toEqual(["2027-01-01"]);
+      });
+    });
+
+    it("check 7: Mr Khan, whose last day was Monday 16 November and whom nothing points at, gives nobody a card", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await addStaff(KHAN, S1, "teacher", "khan14");
+        const khan = await staffOf(KHAN);
+        await client.query("update staff set left_on = '2026-11-16' where id = $1", [khan]);
+        for (const day of ["2026-11-17", "2026-11-23", "2027-01-04"]) {
+          for (const uid of [ADM, P1]) expect(await cardsOn(day, uid, [khan]), `${day} ${uid}`).toEqual([]);
+          expect(await looseOn(khan, day), day).toEqual([]);
+        }
+      });
+    });
+
+    type Verma = { verma: string; kapoor: string; finance: string; place: string; payslips: string };
+    /**
+     * On the owner connection inside inTx: Saturdays off, Finance switched on, Mr Verma its head
+     * and holder of its Payslips job from 1 April 2026, Ms Kapoor in Finance too, his last day
+     * Thursday 31 December 2026 saved.
+     */
+    async function vermaWorld(as: (uid: string | null) => Promise<void>): Promise<Verma> {
+      await as(null);
+      await addStaff(VERMA, S1, "office", "verma");
+      await addStaff(KAPOOR, S1, "office", "kapoor");
+      await client.query("update staff set full_name = 'Rohit Verma' where user_id = $1 and school_id = $2", [VERMA, S1]);
+      await client.query("insert into calendar_weeks (school_id, session_id, class_level_id, saturdays) values ($1, $2, null, 'none')", [S1, s.sess1]);
+      const [verma, kapoor] = [await staffOf(VERMA), await staffOf(KAPOOR)];
+      const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
+      const place = await insId(
+        `insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from)
+         values ($1, $2, $3, '2026-04-01', true, '2026-04-01') returning id`,
+        [S1, finance, verma],
+      );
+      await client.query("insert into department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, '2026-04-01')", [S1, finance, kapoor]);
+      const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [finance]);
+      await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S1, place, payslips]);
+      await client.query("update departments set is_on = true where id = $1", [finance]);
+      await client.query("update staff set left_on = '2026-12-31' where id = $1", [verma]);
+      return { verma, kapoor, finance, place, payslips };
+    }
+    /** On the owner connection: from `day`, Ms Kapoor heads Finance and holds its Payslips job. */
+    const kapoorTakesOn = async (v: Verma, day: string) => {
+      await client.query("update department_members set is_head = true, head_from = $3::date where department_id = $1 and staff_id = $2", [v.finance, v.kapoor, day]);
+      await client.query(
+        "insert into department_member_jobs (school_id, member_id, job_id) select $1, m.id, $2 from department_members m where m.department_id = $3 and m.staff_id = $4",
+        [S1, v.payslips, v.finance, v.kapoor],
+      );
+    };
+
+    it("check 8: the same holds for an accountant: Mr Verma, head of Finance and holder of its Payslips job, leaves on 31 December, and on Friday 1 January the admin has one card with those two things, which reaches the principal on Monday 4 January", async () => {
+      await inTx(async (as) => {
+        const v = await vermaWorld(as);
+        const { verma, finance, place, payslips } = v;
+        const card = { staff_id: verma, name: "Rohit Verma", left_on: "2026-12-31", things: 2 };
+        expect(await cardsOn("2026-12-31", ADM, [verma])).toEqual([]);
+        expect(await cardsOn("2027-01-01", ADM, [verma])).toEqual([{ ...card, reached_as: "admin", reached_on: "2027-01-01" }]);
+        expect(await looseOn(verma, "2027-01-01")).toEqual(
+          [
+            { item: "head", ref: place, dept_id: finance },
+            { item: "job", ref: payslips, dept_id: finance },
+          ].sort((a, b) => a.item.localeCompare(b.item)),
+        );
+        expect(await cardsOn("2027-01-01", P1, [verma])).toEqual([]);
+        expect(await cardsOn("2027-01-04", P1, [verma])).toEqual([{ ...card, reached_as: "principal", reached_on: "2027-01-04" }]);
+        // Ms Kapoor is made head and given Payslips from Monday: the card goes.
+        await kapoorTakesOn(v, "2027-01-04");
+        expect(await cardsOn("2027-01-04", ADM, [verma])).toEqual([]);
+        expect(await cardsOn("2027-01-04", P1, [verma])).toEqual([]);
+      });
+    });
+
+    it("an empty headship and job point only at whoever held them last: Ms Kapoor, head of Finance with Payslips after Mr Verma, leaves on 31 March, and on 1 April both are on her card, not back on his", async () => {
+      await inTx(async (as) => {
+        const v = await vermaWorld(as);
+        await kapoorTakesOn(v, "2027-01-04");
+        await client.query("update staff set left_on = '2027-03-31' where id = $1", [v.kapoor]);
+        const kapoorPlace = await insId("select id from department_members where department_id = $1 and staff_id = $2", [v.finance, v.kapoor]);
+        expect(await looseOn(v.verma, "2027-04-01")).toEqual([]);
+        expect(await looseOn(v.kapoor, "2027-04-01")).toEqual([
+          { item: "head", ref: kapoorPlace, dept_id: v.finance },
+          { item: "job", ref: v.payslips, dept_id: v.finance },
+        ]);
+        expect((await cardsOn("2027-04-01", ADM, [v.verma, v.kapoor])).map((c) => [c.staff_id, c.things])).toEqual([[v.kapoor, 2]]);
+      });
+    });
+
+    it("an empty Class teacher post points only at whoever held it last: Mr Rao, 6-B's Class teacher after Mrs Gupta, leaves on 26 February, and on 1 March the post is on his card, not back on hers", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        await takenOn(w, "2027-01-04");
+        await client.query("update staff set left_on = '2027-02-26' where id = $1", [w.tsec]);
+        expect(await looseOn(w.gupta, "2027-03-01")).toEqual([]);
+        expect(await cardsOn("2027-03-01", ADM, [w.gupta])).toEqual([]);
+        expect((await looseOn(w.tsec, "2027-03-01")).filter((r) => r.ref === w.sec6b)).toEqual([{ item: "class_teacher", ref: w.sec6b, dept_id: null }]);
+      });
+    });
+
+    // The two cases below use the real Apply, which hands a class over from the day after her last day or from tomorrow,
+    // whichever is later, by today's clock; so their days are counted from today rather than fixed.
+    const HAND_OVER = "select apply_notice_plan($1, $2::jsonb, '[]'::jsonb) as n";
+    /** A day counted from today, in the school's time zone. */
+    const fromToday = async (days: number) => one(await client.query<{ d: string }>(`select (${TODAYD} + $1::int)::text as d`, [days])).d;
+    /** On the owner connection: as the admin, apply the plan that gives Mr Rao Mrs Gupta's 7-B Hindi. */
+    const raoTakesHindi = async (w: Gupta, as: (uid: string | null) => Promise<void>) => {
+      await as(ADM);
+      expect(one(await client.query<{ n: number }>(HAND_OVER, [w.gupta, JSON.stringify([{ group: w.hindi7b, staff: w.tsec }])])).n).toBe(1);
+      await as(null);
+    };
+    const hindiOn = async (w: Gupta, staff: string, day: string) => (await looseOn(staff, day)).filter((r) => r.ref === w.hindi7b);
+
+    it("a class handed with Apply stays with the colleague who took it, even once they leave: Mrs Gupta's last day is in two days, the admin gives Mr Rao 7-B's Hindi from the day after, Mr Rao's own last day comes a week later, and the day after his last day 7-B's Hindi is on his card, not back on hers", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        const [herLast, herNext, raoLast, raoNext] = [await fromToday(2), await fromToday(3), await fromToday(9), await fromToday(10)];
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gupta, herLast]);
+        await raoTakesHindi(w, as);
+        expect(await hindiOn(w, w.gupta, herNext)).toEqual([]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.tsec, raoLast]);
+        expect(await hindiOn(w, w.gupta, raoNext)).toEqual([]);
+        expect(await hindiOn(w, w.tsec, raoNext)).toEqual([{ item: "lesson", ref: w.hindi7b, dept_id: null }]);
+      });
+    });
+
+    it("a class handed with Apply after her last day is on Mrs Gupta's card today, while her own lesson still runs, once the colleague's last day comes before he takes it: her last day was three days ago, the admin gives Mr Rao 7-B's Hindi from tomorrow, and his own last day is then set to today", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        const [herLast, today, tomorrow] = [await fromToday(-3), await fromToday(0), await fromToday(1)];
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gupta, herLast]);
+        await raoTakesHindi(w, as);
+        // While Mr Rao stays, the class is handed over: not on her card, though her lesson still runs today.
+        expect(await hindiOn(w, w.gupta, today)).toEqual([]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.tsec, today]);
+        expect(await hindiOn(w, w.gupta, today)).toEqual([{ item: "lesson", ref: w.hindi7b, dept_id: null }]);
+        // From tomorrow her lessons have ended and the class is Mr Rao's: on his card, not hers.
+        expect(await hindiOn(w, w.gupta, tomorrow)).toEqual([]);
+        expect(await hindiOn(w, w.tsec, tomorrow)).toEqual([{ item: "lesson", ref: w.hindi7b, dept_id: null }]);
+      });
+    });
+
+    it("a job given to a colleague whose joining day is still to come stays on Mr Verma's card until she joins: Ms Kapoor, joining on 15 January, is given Payslips from Monday 4 January", async () => {
+      await inTx(async (as) => {
+        const v = await vermaWorld(as);
+        await client.query("update staff set joined_on = '2027-01-15' where id = $1", [v.kapoor]);
+        await client.query(
+          "insert into department_member_jobs (school_id, member_id, job_id) select $1, m.id, $2 from department_members m where m.department_id = $3 and m.staff_id = $4",
+          [S1, v.payslips, v.finance, v.kapoor],
+        );
+        const jobs = async (day: string) => (await looseOn(v.verma, day)).filter((r) => r.item === "job");
+        expect(await jobs("2027-01-04")).toEqual([{ item: "job", ref: v.payslips, dept_id: v.finance }]);
+        expect(await jobs("2027-01-15")).toEqual([]);
+      });
+    });
+
+    it("an admin whose joining day is still to come has no card until that day", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        await client.query("update staff set joined_on = '2027-01-15' where user_id = $1 and school_id = $2", [ADM, S1]);
+        expect(await cardsOn("2027-01-04", ADM, [w.gupta])).toEqual([]);
+        expect((await cardsOn("2027-01-15", ADM, [w.gupta])).map((c) => [c.reached_as, c.things])).toEqual([["admin", 2]]);
+      });
+    });
+
+    it("the card climbs only to the principal: an in-charge of only some Classes never has it, while an in-charge of the whole school does, as late work climbs", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        const WING = "00000000-1414-1414-1414-000000000005"; // in charge of Class VI only
+        const VICE = "00000000-1414-1414-1414-000000000006"; // in charge of the whole school
+        await addStaff(WING, S1, "principal", "wing14");
+        await addStaff(VICE, S1, "principal", "vice14");
+        const lvl6 = one(await client.query<{ id: string }>("select class_level_id as id from sections where id = $1", [w.sec6b])).id;
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) values ($1, $2, 'in_charge', $3, '2026-04-01'), ($1, $4, 'in_charge', null, '2026-04-01')",
+          [S1, await staffOf(WING), [lvl6], await staffOf(VICE)],
+        );
+        expect(await cardsOn("2027-01-04", WING, [w.gupta])).toEqual([]);
+        expect((await cardsOn("2027-01-04", VICE, [w.gupta])).map((c) => c.reached_as)).toEqual(["principal"]);
+      });
+    });
+
+    it("a headship and a job in a department the school has switched off point at nobody, for no work reaches it", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await addStaff(VERMA, S1, "office", "verma");
+        await addStaff(KAPOOR, S1, "office", "kapoor");
+        const [verma, kapoor] = [await staffOf(VERMA), await staffOf(KAPOOR)];
+        const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const place = await insId(
+          `insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from)
+           values ($1, $2, $3, '2026-04-01', true, '2026-04-01') returning id`,
+          [S1, finance, verma],
+        );
+        await client.query("insert into department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, '2026-04-01')", [S1, finance, kapoor]);
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [finance]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S1, place, payslips]);
+        await client.query("update staff set left_on = '2026-12-31' where id = $1", [verma]);
+        // Finance is off, its work going to the office.
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [finance, office]);
+        expect(await looseOn(verma, "2027-01-01")).toEqual([]);
+        expect(await cardsOn("2027-01-01", ADM, [verma])).toEqual([]);
+      });
+    });
+
+    it("on her last day, the things her leaving list says nobody takes on after her are exactly what still points at her the day after", async () => {
+      await inTx(async (as) => {
+        // Her last day is today, so her leaving list (the admin's, for today) and the day after can be compared.
+        await as(null);
+        await addStaff(GUPTA, S1, "teacher", "gupta");
+        const g = await staffOf(GUPTA);
+        const tsec = await staffOf(TSEC);
+        const lvl6 = await insClassLevel(S1, "Class VI", "6", 6);
+        const sec6a = await insSection(S1, s.sess1, lvl6, "A");
+        const sec6b = await insSection(S1, s.sess1, lvl6, "B");
+        const period = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+          [S1, s.sess1],
+        );
+        // English 3-B she teaches, not handed over; 6-A's post, which Mr Rao takes from tomorrow; 6-B's, which nobody does.
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 1, $4, $5, '2026-04-01')`,
+          [S1, s.sess1, period, s.grpPriB, g],
+        );
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01'), ($1, $2, 'class_teacher', $4, '2026-04-01')",
+          [S1, g, sec6a, sec6b],
+        );
+        await client.query(`update staff set left_on = ${TODAYD} where id = $1`, [g]);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, ${TODAYD} + 1)`,
+          [S1, tsec, sec6a],
+        );
+        await as(ADM);
+        const stands = (
+          await client.query<{ item: string; ref: string; person_id: string | null; takers: string[] }>(
+            "select item, ref, person_id, takers from staff_leaving_stands($1, $2, null) where item in ('lesson', 'class_teacher')",
+            [S1, g],
+          )
+        ).rows;
+        const nobodyAfter = stands
+          .filter((r) => (r.item === "lesson" ? r.person_id === null : r.takers.length === 0))
+          .map((r) => ({ item: r.item, ref: r.ref }))
+          .sort((a, b) => `${a.item}${a.ref}`.localeCompare(`${b.item}${b.ref}`));
+        expect(nobodyAfter).toEqual([
+          { item: "class_teacher", ref: sec6b },
+          { item: "lesson", ref: s.grpPriB },
+        ]);
+        await as(null);
+        const tomorrow = one(await client.query<{ d: string }>(`select (${TODAYD} + 1)::text as d`)).d;
+        expect((await looseOn(g, tomorrow)).map((r) => ({ item: r.item, ref: r.ref }))).toEqual(nobodyAfter);
+      });
+    });
+
+    it("what the screens call: the admin's Waiting for you has Mrs Gupta's card the day after her last day and her page lists the two things, a teacher has no card, and only the admin reads the list", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await addStaff(GUPTA, S1, "teacher", "gupta");
+        await client.query("update staff set full_name = 'Sunita Gupta' where user_id = $1 and school_id = $2", [GUPTA, S1]);
+        const g = await staffOf(GUPTA);
+        const lvl6 = await insClassLevel(S1, "Class VI", "6", 6);
+        const sec6b = await insSection(S1, s.sess1, lvl6, "B");
+        const period = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+          [S1, s.sess1],
+        );
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 1, $4, $5, '2026-04-01')`,
+          [S1, s.sess1, period, s.grpPriB, g],
+        );
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')",
+          [S1, g, sec6b],
+        );
+        await client.query(`update staff set left_on = ${TODAYD} - 1 where id = $1`, [g]);
+        const yesterday = one(await client.query<{ d: string }>(`select (${TODAYD} - 1)::text as d`)).d;
+        await as(ADM);
+        expect(
+          (await client.query("select staff_id, name, left_on::text, things, reached_as from leaver_cards($1) where staff_id = $2", [S1, g])).rows,
+        ).toEqual([{ staff_id: g, name: "Sunita Gupta", left_on: yesterday, things: 2, reached_as: "admin" }]);
+        expect((await client.query("select item, ref from leaver_loose_ends($1, $2) order by item", [S1, g])).rows).toEqual([
+          { item: "class_teacher", ref: sec6b },
+          { item: "lesson", ref: s.grpPriB },
+        ]);
+        await as(TPRI);
+        expect((await client.query("select 1 from leaver_cards($1)", [S1])).rowCount).toBe(0);
+        expect((await attempt("select * from leaver_loose_ends($1, $2)", [S1, g]))?.hint).toBe("leaving_not_admin");
+        // Another school's admin reaches nothing of this one.
+        await as(P2);
+        expect((await client.query("select 1 from leaver_cards($1)", [S1])).rowCount).toBe(0);
+      });
+    });
+
+    it("only what the screens call is open to signed-in staff: the day-by-day functions are Rahat's own", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+      for (const fn of ["leaver_cards(uuid)", "leaver_loose_ends(uuid, uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["leaver_cards_on(uuid, date, uuid)", "leaver_loose_ends_on(uuid, uuid, date)"]) {
+        for (const role of ["anon", "authenticated", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
     });
   });
 
