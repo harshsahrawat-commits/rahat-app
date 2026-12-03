@@ -93,7 +93,7 @@ export default function SigningScreen({
       async () => {
         const done = await signWithCode(school, { signingId: view.id, code, typedName, useImage: hasImage && useImage });
         if (done.ok) {
-          setNews(done.completed ? w.completedNow : w.signed);
+          setNews([done.completed ? w.completedNow : w.signed, done.emailNote].filter(Boolean).join(" "));
           // A signature kept, but the end failed: the issuer's tap tries it again.
           if (done.warning) setError(done.warning);
         }
@@ -108,8 +108,13 @@ export default function SigningScreen({
   const complete = () =>
     run(
       "complete",
-      () => completeSigningByTap(school, { signingId: view.id }),
-      () => setNews(w.completed),
+      async () => {
+        const done = await completeSigningByTap(school, { signingId: view.id });
+        // Issued now; a relieving letter may also have gone to its person by email (L13).
+        if (done.ok) setNews([w.completed, done.emailNote].filter(Boolean).join(" "));
+        return done;
+      },
+      () => {},
     );
 
   const withdraw = () =>

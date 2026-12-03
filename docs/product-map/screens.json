@@ -2757,7 +2757,7 @@
     },
     {
      "label": "Save the sheet",
-     "does": "Shown only once no row is left to fix. Reads the same file again and saves every row in one go, each person's changed month as a new version and an unchanged one left alone, then '12 payslips saved. 3 were already so.' An empty Paid on keeps the person's paid or not paid as it is, 'Paid on (optional)' gives its day to every row with amounts, and a row with only a day keeps their amounts. The database decides again (record_pay_sheet()): only whoever looks after salaries, a month that has come, each row someone on the staff that month named once, a day not after today and near the month, amounts in rupees; all or nothing, and the same Save pressed twice saves once. The file itself is not kept",
+     "does": "Shown only once no row is left to fix. Reads the same file again and saves every row in one go, each person's changed month as a new version and an unchanged one left alone, then '12 payslips saved. 3 were already so.' An empty Paid on keeps the person's paid or not paid as it is, 'Paid on (optional)' gives its day to every row with amounts, and a row with only a day keeps their amounts. The database decides again (record_pay_sheet()): only whoever looks after salaries, a month that has come, each row someone on the staff that month named once, a day not after today and near the month, amounts in rupees; all or nothing, and the same Save pressed twice saves once. The file itself is not kept. A new payslip of someone who no longer signs in to Rahat, their days after their last day over, is emailed to them with the payslip attached, and the screen says who it reached or could not (L13)",
      "calls": "app/actions/pay-sheet.savePaySheet",
      "at": "app/[school]/salaries/[month]/UploadSheet.tsx:230"
     },
@@ -2769,7 +2769,7 @@
     },
     {
      "label": "Tick paid",
-     "does": "Records everyone chosen as paid on the chosen day, each as a new version of their month (a tick for someone with nothing recorded starts their month with no lines); then '2 changes saved. 1 was already so.' The database decides: only whoever looks after salaries at this school, a month that has come, a day not after today and not too far from the month, and only people on the staff that month (mark_pay()), each refusal in words",
+     "does": "Records everyone chosen as paid on the chosen day, each as a new version of their month (a tick for someone with nothing recorded starts their month with no lines); then '2 changes saved. 1 was already so.' The database decides: only whoever looks after salaries at this school, a month that has come, a day not after today and not too far from the month, and only people on the staff that month (mark_pay()), each refusal in words. Someone ticked paid who no longer signs in to Rahat, their days after their last day over, gets the payslip by email, and the screen says who it reached or could not (L13)",
      "calls": "app/actions/pay.tickPay",
      "at": "app/[school]/salaries/[month]/TickPaid.tsx:191"
     },
@@ -2785,7 +2785,7 @@
      "label": "← Salaries",
      "to": "/[school]/salaries",
      "when": null,
-     "at": "app/[school]/salaries/[month]/page.tsx:65"
+     "at": "app/[school]/salaries/[month]/page.tsx:71"
     },
     {
      "label": "See the payslip (on a person's row)",
@@ -2811,7 +2811,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/[month]/page.tsx:41",
+     "at": "app/[school]/salaries/[month]/page.tsx:47",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -2824,7 +2824,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/[month]/page.tsx:42",
+     "at": "app/[school]/salaries/[month]/page.tsx:48",
      "text": "if (!actor) notFound();"
     },
     {
@@ -2833,7 +2833,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a month, or a month after this one: 'This page doesn't exist.', before anything is asked.",
-     "at": "app/[school]/salaries/[month]/page.tsx:40",
+     "at": "app/[school]/salaries/[month]/page.tsx:46",
      "text": "if (!first || first > monthOf(today)) notFound();"
     },
     {
@@ -13913,25 +13913,25 @@
      "label": "← Report cards",
      "to": "/[school]/report-cards",
      "when": "Anyone who issues but the principal and the admin",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:107"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:112"
     },
     {
      "label": "← 4-A",
      "to": "/[school]/classes/sections/[sectionId]",
      "when": "The principal and the admin",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:107"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:112"
     },
     {
      "label": "A term's button",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Two or more terms in the current session",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:178"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:183"
     },
     {
      "label": "A child's name",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Opens that child's card on the right",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:226"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:231"
     },
     {
      "label": "Back to your home page",
@@ -13981,7 +13981,7 @@
      ],
      "result": "opens",
      "note": "The admin (any Section of the session) and whoever holds reports.issue (the Sections in their reach); every card is read through their own sign-in, so the table rules decide what fills it",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:137",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:142",
      "text": "const [states, standing] = await Promise.all(["
     },
     {
@@ -13991,7 +13991,7 @@
      ],
      "result": "not-found",
      "note": "A Section not in their reach this session, or not this school's: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:93",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:98",
      "text": "if (!chosen) notFound();"
     },
     {
@@ -14003,7 +14003,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff, unless a responsibility gives them reports.issue, is told report cards are issued by the principal and the admin, beside the side menu",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:73",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:78",
      "text": "if (!issuesCards(actor)) {"
     }
    ],
@@ -20562,9 +20562,9 @@
     },
     {
      "label": "Issue, then Yes, issue it",
-     "does": "Saves what the issuer typed if they are editing, then issues the newest saved version: the school's next number and today's date filled in, the school's letterhead at the top when the document has none, printed once as a PDF with a strip along the bottom of every page (QR, number, who issued it on which date, the check code, page n of N), kept and filed on the child's record or the school's, and shown to the family when the box was left ticked; with 'This replaces …' ticked, the new copy replaces that issued copy, which then reads 'Replaced by' the new number everywhere, and the family gets the correction when they had the copy",
+     "does": "Saves what the issuer typed if they are editing, then issues the newest saved version: the school's next number and today's date filled in, the school's letterhead at the top when the document has none, printed once as a PDF with a strip along the bottom of every page (QR, number, who issued it on which date, the check code, page n of N), kept and filed on the child's record or the school's, and shown to the family when the box was left ticked; with 'This replaces …' ticked, the new copy replaces that issued copy, which then reads 'Replaced by' the new number everywhere, and the family gets the correction when they had the copy; a relieving letter whose person no longer signs in to Rahat, their days after their last day over, is emailed to them with the letter attached, and the page says so (L13)",
      "calls": "app/actions/issue.issueWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:209"
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:215"
     },
     {
      "label": "Show it to the family, then Yes, show it",
@@ -20588,7 +20588,7 @@
      "label": "Send to be issued, then Send it",
      "does": "Saves what the person typed and ends their editing, then sends the document to the principal and the school's admin with its kind, child, title and note; it waits as sent, and nobody edits it until it is taken back, sent back or issued. Refused while a colleague is editing it",
      "calls": "app/actions/issue-requests.sendDocumentToBeIssued",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:269"
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:275"
     },
     {
      "label": "Take it back, then Yes, take it back",
@@ -20606,7 +20606,7 @@
      "label": "Send for signing, then Yes, send it",
      "does": "Saves what the issuer typed and ends editing, then numbers, dates and heads the newest saved version and prints it once as Issue does, but files it to be signed: the signers in order with their roles, completed by the issuer's own signature last or by their tap; it is issued only when the signing completes, and the signing page opens",
      "calls": "app/actions/signing.sendDocumentForSigning",
-     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:238"
+     "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:244"
     }
    ],
    "leadsTo": [
@@ -20770,15 +20770,15 @@
     },
     {
      "label": "Complete",
-     "does": "The sender's tap once everyone has signed: appends the certificate of completion and issues it, filed on the child's record or the school's and shown to the family when they asked; again after a completion that failed, it tries once more",
+     "does": "The sender's tap once everyone has signed: appends the certificate of completion and issues it, filed on the child's record or the school's and shown to the family when they asked; a relieving letter whose person no longer signs in to Rahat is emailed to them, and the sender is told; again after a completion that failed, it tries once more",
      "calls": "app/actions/signing.completeSigningByTap",
-     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:111"
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:112"
     },
     {
      "label": "Withdraw, then Yes, withdraw it",
      "does": "The sender withdraws a signing that has not completed: it is never issued, and the signatures given stay on record",
      "calls": "app/actions/signing.withdrawDocumentSigning",
-     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:118"
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:123"
     },
     {
      "label": "Sign out on this device",
@@ -20804,13 +20804,13 @@
      "label": "Home (back)",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:136"
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:141"
     },
     {
      "label": "Download the PDF",
      "to": null,
      "when": "Once it is printed",
-     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:176",
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:181",
      "toNote": "the PDF as it stands, saved under its number and title, through /api/signing/<id>/pdf?download=1, which reads the signing as the person"
     },
     {

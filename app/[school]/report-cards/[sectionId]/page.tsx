@@ -50,6 +50,11 @@ import PrintAll from "./PrintAll";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
+// Issue and Issue all run as requests to this page, and each prints a card's
+// PDF with headless Chromium, a whole Section's cards for Issue all, so it
+// keeps Vercel's default of five minutes, as the Calendar page states it.
+export const maxDuration = 300;
+
 const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight";
 const H2 = "font-heading font-semibold text-text text-[22px] leading-[1.3] tracking-tight";
 const LINK = "text-primary underline-offset-4 hover:underline";

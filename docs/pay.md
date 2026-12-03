@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-02 at b12b32a
+verified: 2026-12-03 at 8173779
 ---
 # Salaries
 
@@ -316,6 +316,13 @@ matches as it is; the school's own sheet works as well.
   SHA-256 and the columns as each heading's words with what they held, so
   next month's sheet is read the same way (the accounts office's choice
   first, then the last sheet's, then Rahat's guess).
+
+- **Someone who has left gets it by email.** A new payslip, from the
+  sheet or a tick paid, of someone whose days in Rahat after their last
+  day are over is emailed to them with the PDF attached, and the screen
+  says whom it reached or could not; ticking back to not paid yet sends
+  nothing (`docs/leaving.md`, "Later payslips and the relieving letter by
+  email").
 
 My pay and Salaries joined the side menu with migration
 `20261116190000_pay_in_the_menu.sql`, which adds them to the list of the

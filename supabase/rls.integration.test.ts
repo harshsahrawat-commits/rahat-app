@@ -38,6 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
+import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
@@ -39586,6 +39587,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     };
     const hisPayslips = async () =>
       (await client.query<{ staff_id: string; net: string }>("select staff_id, net::text from payslips order by net")).rows;
+
+    it("Rahat emails Mr Khan's later payslips and his relieving letter from exactly the day his days in Rahat are over, as the database counts them, with the default two days, none or five", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        const today = await dayIs(0);
+        for (const days of [null, 0, 5]) {
+          if (days !== null) await schoolKeeps(as, days);
+          for (const daysAgo of [-1, 0, 1, 2, 3, 5, 6, 9]) {
+            await khanLeft(as, khan, daysAgo);
+            await as(KHAN);
+            const inHisDays = (await hisDays()).length > 0;
+            const leftOn = await dayIs(-daysAgo);
+            // Emailed once he has left and the database no longer gives him his days; never before.
+            expect(daysOver(leftOn, days ?? 2, today), `${days ?? "default"} days, last day ${daysAgo} days ago`).toBe(leftOn < today && !inHisDays);
+          }
+        }
+      });
+    });
 
     it("Mr Khan's last day is Monday 16 November: on Tuesday 17 and Wednesday 18 November he is in his last days at the school, yet no longer one of its staff, so he sees no child, no colleague and no Rahat bar", async () => {
       await inTx(async (as) => {

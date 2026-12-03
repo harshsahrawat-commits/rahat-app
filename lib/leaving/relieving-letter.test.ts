@@ -85,6 +85,7 @@ describe("whom the Issue panel asks to sign Mr Khan's relieving letter", () => {
       rows: [{ userId: RAO, role: "Principal" }],
       completes: "issuer_taps",
       myRole: "",
+      hint: RELIEVING_WORDS.signersHint,
     });
   });
 
@@ -93,7 +94,16 @@ describe("whom the Issue panel asks to sign Mr Khan's relieving letter", () => {
       rows: [{ userId: "", role: "" }],
       completes: "issuer_taps",
       myRole: "",
+      hint: RELIEVING_WORDS.signersHint,
     });
+  });
+
+  it("the line under It needs signatures speaks of Mr Khan's relieving letter and the principal, never of a transfer certificate's Class teacher (found by the Mac browser check of 3 December 2026)", () => {
+    for (const principal of [RAO, null]) {
+      const hint = relievingLetterSigners({ me: ADMIN, principal, leaver: KHAN_USER, staff }).hint ?? "";
+      expect(hint).toBe("A relieving letter: the principal signs it in Rahat. Check who signs below; it is issued when the last signature, or your tap, completes it.");
+      expect(hint).not.toMatch(/transfer certificate|Class teacher/i);
+    }
   });
 
   it("with no principal on the school's current staff, leaves the signer for the admin to choose", () => {

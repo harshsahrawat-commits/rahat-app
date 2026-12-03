@@ -14,12 +14,16 @@ import { SHEET_WORDS as W } from "@/lib/pay/sheet-words";
  * refusals in words.
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockEmailPayslips, mockKeyUsed } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
+  mockEmailPayslips: vi.fn(),
+  mockKeyUsed: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+// Who gets a payslip by email is lib/leaving/after-days.test.ts's (L13).
+vi.mock("@/lib/leaving/after-days", () => ({ emailPayslipsNote: mockEmailPayslips, payKeyUsed: mockKeyUsed }));
 
 import { checkPaySheet, paySheetTemplate, savePaySheet } from "./pay-sheet";
 
@@ -88,6 +92,8 @@ function sheet(lines: string[], name = "october.csv", extra: Record<string, stri
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  mockEmailPayslips.mockResolvedValue(null);
+  mockKeyUsed.mockResolvedValue(false);
 });
 
 describe("checkPaySheet", () => {
@@ -237,6 +243,26 @@ describe("checkPaySheet", () => {
       ok: false,
       error: S.couldntSave,
     });
+  });
+});
+
+describe("a month's sheet saved after Mr Khan's days in Rahat (L13)", () => {
+  const NOTE = "Emailed to Imran Khan, who no longer signs in to Rahat, with the payslip attached.";
+  const form = () => sheet(["Name,Emp code,Basic,Net pay", "Asha Verma,,30000,30000"], "november.csv", { paidOn: "2026-11-01" });
+
+  it("check 5: after saving the sheet, the accounts office is told Mr Khan's payslip was emailed to him", async () => {
+    const supabase = setup({ "rpc.record_pay_sheet": { data: [{ batch_id: id(50), saved: 1, unchanged: 0 }] } });
+    mockEmailPayslips.mockResolvedValue(NOTE);
+    expect(await savePaySheet("sunrise", "2026-10", KEY, form())).toEqual({ ok: true, changed: 1, already: 0, emailNote: NOTE });
+    expect(mockKeyUsed).toHaveBeenCalledWith(supabase, { schoolId: SCHOOL, key: KEY });
+    expect(mockEmailPayslips).toHaveBeenCalledWith(supabase, { schoolId: SCHOOL, batchId: id(50), today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), keyUsed: false });
+  });
+
+  it("a second press of the same Save, which the database answers with the first save's counts again, is told the key was used, so emails nothing again", async () => {
+    setup({ "rpc.record_pay_sheet": { data: [{ batch_id: KEY, saved: 1, unchanged: 0 }] } });
+    mockKeyUsed.mockResolvedValue(true);
+    expect(await savePaySheet("sunrise", "2026-10", KEY, form())).toEqual({ ok: true, changed: 1, already: 0 });
+    expect(mockEmailPayslips.mock.calls[0]![1]).toMatchObject({ keyUsed: true });
   });
 });
 

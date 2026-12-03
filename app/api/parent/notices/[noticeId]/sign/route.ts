@@ -4,6 +4,11 @@ import { signFamilyCopy } from "@/lib/documents/signing/family";
 import { FAMILY_COULDNT, familyOutcome, familyRequest } from "@/lib/documents/signing/family-routes";
 
 export const runtime = "nodejs";
+// Each signature prints its stamp (and, the first time, the family's
+// signatures page) with headless Chromium, and the last one also prints the
+// certificate of completion, each print tried twice on a cold start, so the
+// route keeps Vercel's default of five minutes, as the Calendar page states it.
+export const maxDuration = 300;
 
 // A signature is a handful of presses; a wrong code is limited by the code's
 // own five tries.

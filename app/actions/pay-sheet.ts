@@ -32,6 +32,7 @@ import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
 import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/sheet";
+import { emailPayslipsNote, payKeyUsed } from "@/lib/leaving/after-days";
 import { codeKey, matchRows } from "@/lib/pay/match";
 import { monthFromSlug, monthWords, payLines, rupees, type PayLine } from "@/lib/pay/payslip";
 import { monthOf, onStaffIn, payDayProblem } from "@/lib/pay/salaries";
@@ -84,7 +85,15 @@ export type SheetCheck =
     }
   | Refusal;
 
-export type SheetSaved = { ok: true; changed: number; already: number } | Refusal;
+export type SheetSaved =
+  | {
+      ok: true;
+      changed: number;
+      already: number;
+      /** Who a new payslip was emailed to, or could not be, among those who no longer sign in to Rahat (L13). */
+      emailNote?: string;
+    }
+  | Refusal;
 
 export type SheetTemplate = { ok: true; name: string; base64: string } | Refusal;
 
@@ -503,6 +512,8 @@ export async function savePaySheet(slug: string, monthSlugWord: string, key: str
   if (read.rows.length === 0) return { ok: false, error: words.errors.nothing };
   if (read.rows.length === read.already) return { ok: false, error: words.errors.nothingNew };
 
+  // Asked before the save: a second press of the same Save must not email again (L13).
+  const keyUsed = await payKeyUsed(actor.supabase, { schoolId: actor.schoolId, key });
   const { data, error } = await actor.supabase.rpc("record_pay_sheet", {
     p_school: actor.schoolId,
     p_month: month,
@@ -516,7 +527,12 @@ export async function savePaySheet(slug: string, monthSlugWord: string, key: str
   const row = Array.isArray(data) ? data[0] : null;
   // Every page of the school reads pay: My pay, Salaries, and the counts.
   revalidatePath("/[school]", "layout");
-  return { ok: true, changed: row?.saved ?? 0, already: row?.unchanged ?? 0 };
+  // Someone whose days in Rahat after their last day are over gets their new payslip by email (L13).
+  const emailNote =
+    row?.batch_id && (row.saved ?? 0) > 0
+      ? await emailPayslipsNote(actor.supabase, { schoolId: actor.schoolId, batchId: row.batch_id, today: todayInIndia(), keyUsed })
+      : null;
+  return { ok: true, changed: row?.saved ?? 0, already: row?.unchanged ?? 0, ...(emailNote ? { emailNote } : {}) };
 }
 
 /**

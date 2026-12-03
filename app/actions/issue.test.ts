@@ -11,11 +11,14 @@ import { DOCUMENTS_WORDS, ISSUE_WORDS } from "@/lib/documents/words";
  * in the tenant-isolation suite.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockIssueDocument } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockIssueDocument, mockEmailLetter } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockIssueDocument: vi.fn(),
+  mockEmailLetter: vi.fn(),
 }));
+// Whether a letter goes by email is lib/leaving/after-days.test.ts's (L13).
+vi.mock("@/lib/leaving/after-days", () => ({ emailLetterNote: mockEmailLetter }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/documents/issuing", () => ({ issueDocument: mockIssueDocument }));
@@ -42,6 +45,32 @@ function setup(responses: MockResponses = {}, user: { id: string } | null = { id
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  mockEmailLetter.mockResolvedValue(null);
+});
+
+describe("Mr Khan's relieving letter issued after his days in Rahat (L13)", () => {
+  const NOTE = "Emailed to Imran Khan, who no longer signs in to Rahat, with the letter attached.";
+
+  it("check 5: after issuing it, the admin is told the letter was emailed to Mr Khan", async () => {
+    const supabase = setup();
+    mockIssueDocument.mockResolvedValue({ ok: true, issueId: ISSUE, number: "NGPS/LT/2026-27/0001", issuedOn: "2026-11-19", studentId: null, warning: null, signingId: null });
+    mockEmailLetter.mockResolvedValue(NOTE);
+    expect(await issueWorkspaceDocument("sunrise", { documentId: DOC, kind: "letter", title: "Relieving letter: Imran Khan", showFamily: false })).toEqual({
+      ok: true,
+      number: "NGPS/LT/2026-27/0001",
+      issuedOn: "2026-11-19",
+      warning: null,
+      emailNote: NOTE,
+    });
+    expect(mockEmailLetter).toHaveBeenCalledWith(supabase, { schoolId: SCHOOL, issueId: ISSUE, today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+  });
+
+  it("a certificate about a child is never looked at for this email", async () => {
+    setup();
+    mockIssueDocument.mockResolvedValue({ ok: true, issueId: ISSUE, number: "GVPS/CT/2026-27/0007", issuedOn: "2026-11-03", studentId: CHILD, warning: null, signingId: null });
+    await issueWorkspaceDocument("sunrise", { documentId: DOC, kind: "certificate", studentId: CHILD, title: "Bonafide certificate", showFamily: true });
+    expect(mockEmailLetter).not.toHaveBeenCalled();
+  });
 });
 
 describe("issueWorkspaceDocument", () => {

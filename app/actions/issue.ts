@@ -16,8 +16,10 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { todayInIndia } from "@/lib/attendance/register";
 import { issueDocument } from "@/lib/documents/issuing";
 import { DOCUMENTS_WORDS, ISSUE_WORDS } from "@/lib/documents/words";
+import { emailLetterNote } from "@/lib/leaving/after-days";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 
@@ -42,7 +44,7 @@ function refreshDocument(slug: string, documentId: string) {
 export async function issueWorkspaceDocument(
   slug: string,
   input: { documentId: string; kind: string; studentId?: string | null; title: string; showFamily: boolean; replaces?: string | null },
-): Promise<{ ok: true; number: string; issuedOn: string; warning: string | null } | Failure> {
+): Promise<{ ok: true; number: string; issuedOn: string; warning: string | null; emailNote?: string } | Failure> {
   if (!isUuid(input?.documentId)) return { ok: false, error: ISSUE_WORDS.errors.gone };
   const studentId = input.studentId ? String(input.studentId).toLowerCase() : null;
   if (studentId !== null && !isUuid(studentId)) return { ok: false, error: ISSUE_WORDS.errors.child };
@@ -74,7 +76,10 @@ export async function issueWorkspaceDocument(
   refreshDocument(slug, documentId);
   // The child's page lists it, and the copy it replaces there now reads "Replaced by".
   if (done.studentId) revalidatePath(`/${slug}/students/${done.studentId}`);
-  return { ok: true, number: done.number, issuedOn: done.issuedOn, warning: done.warning };
+  // A relieving letter issued after its person's days in Rahat are over goes to them by email (L13).
+  const emailNote =
+    input.kind === "letter" && !done.studentId ? await emailLetterNote(g.actor.supabase, { schoolId: g.actor.schoolId, issueId: done.issueId, today: todayInIndia() }) : null;
+  return { ok: true, number: done.number, issuedOn: done.issuedOn, warning: done.warning, ...(emailNote ? { emailNote } : {}) };
 }
 
 /**

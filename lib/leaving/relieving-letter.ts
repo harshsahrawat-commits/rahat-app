@@ -34,6 +34,8 @@ export const RELIEVING_WORDS = {
   date: "Date:",
   thanks: "We thank them for their service to the school and wish them every success.",
   principalRole: "Principal",
+  /** The line under "It needs signatures before it is issued" on the Issue panel. */
+  signersHint: "A relieving letter: the principal signs it in Rahat. Check who signs below; it is issued when the last signature, or your tap, completes it.",
   /** The school's name, when the school has none on record. */
   theSchool: "the school",
   /** The leaver's page in School set-up. */
@@ -150,6 +152,7 @@ export function relievingLetterSigners(s: {
     rows: [ok ? { userId: s.principal as string, role: RELIEVING_WORDS.principalRole } : { userId: "", role: "" }],
     completes: "issuer_taps",
     myRole: "",
+    hint: RELIEVING_WORDS.signersHint,
   };
 }
 
