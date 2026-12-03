@@ -131,7 +131,7 @@ describe("what still points at a leaver the day after their last day, on their p
     ]);
   });
 
-  it("names the Office as the Office, and lists nothing before the day after the last day", async () => {
+  it("names the Office as the Office, and lists nothing when nothing points at them (the day itself is check 3, on a real database)", async () => {
     expect(await read([row("head", { ref: "m2", dept_id: "off" })])).toEqual([{ kind: "head", dept: "the Office" }]);
     expect(await read([])).toEqual([]);
   });
