@@ -5569,6 +5569,36 @@ export type Database = {
           },
         ]
       }
+      handover_notes: {
+        Row: {
+          body: string
+          id: string
+          leaver_id: string
+          part: string
+          ref: string
+          school_id: string
+          written_at: string
+        }
+        Insert: {
+          body: string
+          id?: string
+          leaver_id: string
+          part: string
+          ref: string
+          school_id: string
+          written_at?: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          leaver_id?: string
+          part?: string
+          ref?: string
+          school_id?: string
+          written_at?: string
+        }
+        Relationships: []
+      }
       identity_claims: {
         Row: {
           claim_type: string
@@ -12802,6 +12832,38 @@ export type Database = {
         Returns: number
       }
       hand_request: { Args: { p_request_id: string; p_to_staff_id: string }; Returns: undefined }
+      handover_files: {
+        Args: { p_leaver: string; p_school: string }
+        Returns: { document_id: string; passed_at: string; passed_to: string | null }[]
+      }
+      // Kept by hand as nullable: a part nobody has taken has no holder, day or note.
+      handover_package: {
+        Args: { p_leaver: string; p_school: string }
+        Returns: {
+          dept_id: string | null
+          holder_id: string | null
+          holder_name: string | null
+          note: string | null
+          noted_at: string | null
+          opens_on: string | null
+          part: string
+          ref: string
+        }[]
+      }
+      // Called only inside handover_package(), my_handovers_on() and write_handover_note_on() (no grant to anyone).
+      handover_parts_on: {
+        Args: { p_leaver: string; p_school: string; p_today: string; p_user: string }
+        Returns: {
+          dept_id: string | null
+          holder_id: string | null
+          holder_name: string | null
+          note: string | null
+          noted_at: string | null
+          opens_on: string | null
+          part: string
+          ref: string
+        }[]
+      }
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       heads_department_today: { Args: { p_department: string; p_staff: string; s: string }; Returns: boolean }
@@ -13159,6 +13221,15 @@ export type Database = {
           department_id: string
           school_id: string
         }[]
+      }
+      my_handovers: {
+        Args: { p_school: string }
+        Returns: { leaver_id: string; leaver_name: string | null; left_on: string; opens_on: string; parts: number }[]
+      }
+      // Called only inside my_handovers() (no grant to anyone).
+      my_handovers_on: {
+        Args: { p_school: string; p_today: string; p_user: string }
+        Returns: { leaver_id: string; leaver_name: string | null; left_on: string; opens_on: string; parts: number }[]
       }
       // Kept by hand, for the same reason as my_abilities: a responsibility
       // names a Section, Classes or a subject only when it applies to one.
@@ -14965,6 +15036,15 @@ export type Database = {
       }
       withdraw_student: {
         Args: { p_on: string; p_reason: string; p_student_id: string }
+        Returns: undefined
+      }
+      write_handover_note: {
+        Args: { p_body: string; p_part: string; p_ref: string; p_school: string }
+        Returns: undefined
+      }
+      // Called only inside write_handover_note() (no grant to anyone).
+      write_handover_note_on: {
+        Args: { p_body: string; p_part: string; p_ref: string; p_school: string; p_today: string; p_user: string }
         Returns: undefined
       }
       write_remark: {

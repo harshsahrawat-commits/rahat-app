@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-03 at 878753d
+verified: 2026-12-03 at 66b9eae
 ---
 # When someone leaves the school
 
@@ -348,6 +348,17 @@ Built with no database change (L13 of [leaving-plan.md](leaving-plan.md), Part 9
 - **When his days are over** is worked out on the server (`daysOver()`, `lib/leaving/leaver-days.ts`: his last day plus the school's `leaver_access_days`, before today), since the person saving cannot ask `my_leaving_days()` about someone else; a test on a real database compares the two for two days, none and five.
 - **What is read, as whom.** The payslips, the person, the school and the letter's file record are read as the person saving or issuing, so the database decides what they may read; only the letter's bytes come from the private bucket with the server's key, as its own download does.
 
+## The staff handover package
+
+Built in the database (L16a of [leaving-plan.md](leaving-plan.md), Part 10, check 11; the answer key of ten checks Harsh approved on 3 December 2026; migration `20261203150000`). Mrs Gupta teaches Hindi to 6-A, 6-B, 6-C, 7-A and 7-B and is Class teacher of 6-B; her last day is Thursday 31 December 2026. The same holds for anyone on the staff: an accountant who heads Finance has a part for the headship and one for each job (Harsh, 3 December 2026).
+
+- **Her parts** are what she held on her last day: each class she taught (her lessons running that day, and any class Apply handed over for her), each Class teacher post, and each headship and job of a switched-on department (`handover_parts_on()`). Nothing else: her diary, her chats with Rahat, her skills and habits, her leave and her pay are never part of it (`docs/memory.md`, decision 3).
+- **Who takes each part.** A class: whoever Apply or "Give her the rest" gave it to (`notice_plan_changes`), else, for a class Apply gave nobody, a colleague whose own lessons of it begin after her last day; a class closed by the day after her last day is no part. A Class teacher post, a headship or a job: whoever holds it after her last day. Each part opens to its holder on the day they took it, never before the day after her last day, so a moved last day moves it. A taker counts only while on the staff, so a part nobody has taken, or whose only taker has left, has no holder and waits with the admin.
+- **Who sees what.** The admin sees every part. She sees every part up to the end of her last day, while she writes her notes. Anyone else sees only the parts they took, from the day each opens, while they are on the staff: Mr Verma, who took 6-A and 6-C on Friday 1 January, sees those two, and Mr Rao, who took nothing, sees none (`handover_package()`).
+- **Her notes** (`handover_notes`). From the day her last day is saved to the end of that day she writes or changes a few lines for each part (`write_handover_note()`): each save is a new row and the newest is the note, an empty one clearing it; nothing is changed or deleted, and no role reads or writes the table except through these functions.
+- **Her working files** pass whole to one person on the day after her last day (the admin's pick, else her Class teacher post's next holder, else the admin; `leaver_files`), so they are listed for that person and the admin only (`handover_files()`).
+- **The line on the new holder's home page** (Harsh's option (a), 3 December 2026): `my_handovers()` gives each leaver whose parts a person holds, for the first 14 days from the day the first opened.
+
 ## Emails that carry files
 
 Two parts of leaving reach someone who cannot open Rahat: the school
@@ -465,6 +476,7 @@ whose access has closed.
 | files | uploaded_by | account | kept | A record of who did it, kept with their name. |  |
 | guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | guardians | user_id | family | closes | A family's sign-in reads each child for 90 days after his last day, and has the Rahat bar only while a child of theirs is still at the school (`family_window_open()`, `memory_side_open()`, 20261202200000). Seven days after the 90 days their diary, chats, cards, scheduled tasks and own skills at the school are erased (`family_leaver_due()`, 20261202210000); the guardian row stays. A parent with no confirmed link left keeps their diary for now (#1182). | `family_window_open()`, `family_leaver_due()` |
+| handover_notes | leaver_id | staff | kept | Her handover note for each part of her work, written up to the end of her last day and kept: whoever takes each part reads its note from the day they take it, and the admin reads every one (`handover_parts_on()`, 20261203150000). | `write_handover_note_on()` |
 | habit_arrangement | user_id | staff | kept | Her arrangement history; read only by her while she is current staff, so nobody reads it after her last day. |  |
 | habit_summaries | user_id | staff | kept | Her nightly habit summaries; read only by her while she is current staff. |  |
 | habit_visits | user_id | staff | kept | The screens she opened, deleted after 90 days as everyone's are; read only by her while she is current staff. |  |
