@@ -266,7 +266,8 @@ export default function DocumentPage({
   // Once it is replaced, or no longer the person's to correct, the line about it goes.
   const correctingNow = mayIssue ? (replaceable.find((x) => x.id === correctingId) ?? null) : null;
   // Everyone else who may edit a document sends it to be issued, unless it waits already.
-  const maySend = canEdit && !mayIssue && !view.isTemplate;
+  // A letter about a member of staff (a relieving letter) is the admin's to issue, never sent to be issued (L11).
+  const maySend = canEdit && !mayIssue && !view.isTemplate && !view.staffId;
   // Whoever may issue it, and did not send it, answers it.
   const answering = waiting !== null && mayIssue && !waiting.sentByMe;
   // A note sent back says where the document stands until it is sent again, or issued after all.

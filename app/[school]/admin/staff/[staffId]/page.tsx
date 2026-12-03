@@ -17,10 +17,12 @@ import { readRolesContext } from "../roles-read";
 import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
 import { schoolCalendars } from "@/app/[school]/calendar-reads";
+import { readRelievingLetters } from "@/lib/leaving/relieving-letter-read";
 import { readFilesReceiver, readLeavingStands } from "./leaving-read";
 import NoticePlanSection, { type RestCandidate } from "./NoticePlan";
 import { readNoticePlan } from "./notice-plan-read";
 import PersonManager, { type AbilityView } from "./PersonManager";
+import RelievingLetter from "./RelievingLetter";
 
 // One member of staff (#225, docs/staff-kinds.md section 8): their details,
 // what they teach, the Section they are Class teacher of, their other
@@ -84,7 +86,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const currentSession = sessions.sessions.find((s) => s.id === sessions.currentId) ?? null;
   const labels = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
   const today = todayInIndia();
-  const [roles, work, stands, notices, files, noticePlan, restRows] = await Promise.all([
+  const [roles, work, stands, notices, files, noticePlan, restRows, letters] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, labels, staffId),
     // What stands on them after their last day, once one is saved (C3, L7b).
@@ -106,6 +108,8 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
           .order("full_name")
           .then((r) => readData(r) ?? [])
       : [],
+    // Their relieving letter, once a last day is saved (L11b): being written, being signed or issued.
+    person.left_on ? readRelievingLetters(supabase, found.id, staffId) : null,
   ]);
   const restCandidates: RestCandidate[] = restRows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", joinedOn: p.joined_on }));
   const mine = work.get(staffId) ?? { teaching: [], duties: [] };
@@ -213,6 +217,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
           candidates={restCandidates}
         />
       ) : null}
+      {letters ? <RelievingLetter school={found.slug} schoolId={found.id} staffId={staffId} name={view.name} view={letters} /> : null}
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { questionStatus, YOUR_TIME_DOWNLOADS, YOUR_TIME_WORDS as words } from "@/lib/leaving/your-time-words";
 import { formatRupees, monthSlug, monthWords, paidWords, rupees } from "@/lib/pay/payslip";
 import { readMyMonths } from "@/lib/pay/reads";
+import { RELIEVING_WORDS } from "@/lib/leaving/relieving-letter";
+import { readMyRelievingLetters } from "@/lib/leaving/relieving-letter-read";
 import { PAY_WORDS } from "@/lib/pay/words";
 import { readRequests } from "@/lib/requests/read";
 import { dayInWords } from "@/lib/school/dates";
@@ -18,15 +20,19 @@ import { AskOfficeForm, FileDownload, RahatFileDownload } from "./YourTimeForms"
 // other address of the school here in those days, and shows no side menu,
 // no Rahat bar and nothing of any child or colleague.
 //
-// Three parts, each read through the person's own client, so row-level
-// security keeps each to their own (migration 20261202230000):
+// Four parts, each read through the person's own client, so row-level
+// security keeps each to their own (migrations 20261202230000 and
+// 20261203090000):
 //   * their payslips, each to see and download, as My pay shows them;
+//   * their relieving letter, once the school has issued it, to download
+//     (L11b): a letter still with the principal for signing is not theirs
+//     to read yet;
 //   * the files they owned on their last day, to download, read-only: a
 //     Rahat document, sheet or presentation as a file, an upload as it was;
 //   * writing to the office, the only one they can write to now, and their
 //     questions to it since their last day, each to open and write on.
-// The relieving letter joins it with L11, and later payslips by email with
-// L13.
+// Later payslips and the relieving letter reach them by email after these
+// days (L13).
 
 export const metadata: Metadata = { title: "Your time at the school — Rahat" };
 
@@ -63,8 +69,9 @@ export default async function YourTimePage({ params }: { params: Promise<{ schoo
   if (!actor) notFound();
 
   const me = { staffId: actor.staffId, childIds: new Set<string>() };
-  const [months, files, questions] = await Promise.all([
+  const [months, letters, files, questions] = await Promise.all([
     readMyMonths(actor),
+    readMyRelievingLetters(actor.supabase, actor.schoolId, actor.staffId),
     readMyFiles(actor),
     readRequests(actor.supabase, [actor.schoolId], me),
   ]);
@@ -103,6 +110,27 @@ export default async function YourTimePage({ params }: { params: Promise<{ schoo
                 </li>
               );
             })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="your-relieving-letter" className="mt-12">
+        <h2 id="your-relieving-letter" className="text-[24px] font-semibold leading-[1.25] text-text">
+          {RELIEVING_WORDS.yours.heading}
+        </h2>
+        {letters.length === 0 ? (
+          <p className={`mt-4 text-[18px] leading-[1.5] text-muted ${PROSE}`}>{RELIEVING_WORDS.yours.none}</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
+            {letters.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <span className="min-w-0">
+                  <span className="block truncate text-[17px] font-medium text-text">{l.title}</span>
+                  <span className="text-[14px] text-muted">{RELIEVING_WORDS.yours.issuedOn(l.number, day(l.issuedOn))}</span>
+                </span>
+                <RahatFileDownload href={`/api/issued/${l.id}/pdf?school=${actor.schoolId}`} label={RELIEVING_WORDS.yours.download} />
+              </li>
+            ))}
           </ul>
         )}
       </section>
