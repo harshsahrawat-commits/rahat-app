@@ -286,7 +286,7 @@ export async function restoreDocument(db: Db, documentId: string): Promise<Docum
   return { ok: true, value: null };
 }
 
-/** The admin hands every document of someone who has left to a member of current staff. Answers how many moved. */
+/** The admin hands the documents of someone who has left to a member of current staff, every one except a letter about a member of staff (a relieving letter, which stays the admin's: 20261203090000). Answers how many moved. */
 export async function handOverDocuments(
   db: Db,
   h: { schoolId: string; fromUserId: string; toUserId: string },

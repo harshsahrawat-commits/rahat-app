@@ -803,7 +803,7 @@ export async function restoreWorkspaceDocument(slug: string, input: { documentId
   return { ok: true };
 }
 
-/** The admin hands every document of someone who has left to a member of current staff (decision 19). Answers how many moved. */
+/** The admin hands the documents of someone who has left to a member of current staff (decision 19), every one except a letter about a member of staff, which stays where it is (20261203090000). Answers how many moved. */
 export async function handOverWorkspaceDocuments(
   slug: string,
   input: { fromUserId: string; toUserId: string },

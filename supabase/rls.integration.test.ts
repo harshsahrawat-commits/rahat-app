@@ -23374,6 +23374,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the teacher of 7-A who signs Aarav's transfer certificate, though she does not teach him, still opens its signing page once it is issued", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const issue = await startIssue();
+        const signing = one(
+          await client.query<{ id: string }>(SEND_SIGN, [issue.id, JSON.stringify([{ user_id: TSEC, role: "Checked by" }]), "issuer_taps", false]),
+        ).id;
+        const signer = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1", [signing])).id;
+        await asServer();
+        await client.query("select signing_printed($1, $2)", [signing, await serverFile("issued")]);
+        const k = await codeFor(TSEC, signer, null);
+        expect(one(await client.query<{ all_in: boolean }>(RECORD, [k, "N. Bose", "I have checked it.", null, null, await serverFile()])).all_in).toBe(true);
+        await as(P1);
+        expect(await hintFrom("select tap_to_complete($1)", [signing])).toBe("no error");
+        await asServer();
+        await client.query("select complete_signing($1, $2)", [signing, await serverFile()]);
+        await as(TSEC);
+        // She cannot read the certificate itself: she reaches the signing only as its signer.
+        expect(one(await client.query<{ r: boolean }>("select issued_document_readable($1) as r", [issue.id])).r).toBe(false);
+        expect(one(await client.query<{ r: boolean }>("select signing_reaches_me($1) as r", [signing])).r).toBe(true);
+        expect((await client.query("select 1 from document_signings where id = $1", [signing])).rowCount).toBe(1);
+        expect((await client.query("select 1 from signing_page($1)", [signing])).rowCount).toBe(1);
+      });
+    });
+
     it("a signing is read by its sender, its signers and whoever may read the issue; codes by nobody; nobody writes directly", async () => {
       await inTx(async (as) => {
         await as(null);
@@ -40208,7 +40235,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the principal reads Mr Khan's relieving letter through its signing only while she is asked to sign it; once the admin has issued it, she no longer reaches it", async () => {
+    it("the principal reads Mr Khan's relieving letter through its signing only while she is asked to sign it; once the admin has issued it, or withdrawn its signing, she no longer reaches it", async () => {
       await inTx(async (as) => {
         await as(null);
         await prefix();
@@ -40234,6 +40261,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
         };
         expect(await reaches()).toEqual({ reaches: true, row: true });
+        // A first letter whose signing the admin withdrew is out of her reach too.
+        await as(ADM);
+        const first = await startLetter(await makeLetter(khan), randomUUID());
+        const withdrawn = one(
+          await client.query<{ id: string }>("select send_for_signing($1, $2::jsonb, 'issuer_taps', false) as id", [
+            first.id,
+            JSON.stringify([{ user_id: P1, role: "Principal" }]),
+          ]),
+        ).id;
+        await as(P1);
+        expect(one(await client.query<{ r: boolean }>("select signing_reaches_me($1) as r", [withdrawn])).r).toBe(true);
+        await as(ADM);
+        expect(await hintFrom("select withdraw_signing($1)", [withdrawn])).toBe("no error");
+        await as(P1);
+        expect(one(await client.query<{ r: boolean }>("select signing_reaches_me($1) as r", [withdrawn])).r).toBe(false);
+        expect((await client.query("select 1 from document_signings where id = $1", [withdrawn])).rowCount).toBe(0);
         await as(null);
         const signer = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1", [signing])).id;
         await asServer();
