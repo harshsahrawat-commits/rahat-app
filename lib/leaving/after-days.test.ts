@@ -12,8 +12,13 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * supabase/rls.integration.test.ts.
  */
 
-const { mockSendEmail, mockPrintPdf, mockDownload } = vi.hoisted(() => ({ mockSendEmail: vi.fn(), mockPrintPdf: vi.fn(), mockDownload: vi.fn() }));
-vi.mock("@/lib/email/resend", () => ({ sendEmail: mockSendEmail }));
+const { mockSendEmail, mockSendTracked, mockPrintPdf, mockDownload } = vi.hoisted(() => ({
+  mockSendEmail: vi.fn(),
+  mockSendTracked: vi.fn(),
+  mockPrintPdf: vi.fn(),
+  mockDownload: vi.fn(),
+}));
+vi.mock("@/lib/email/resend", () => ({ sendEmail: mockSendEmail, sendTrackedEmail: mockSendTracked }));
 vi.mock("@/lib/documents/print/pdf", () => ({ printPdf: mockPrintPdf }));
 vi.mock("@/lib/pay/print", () => ({
   printablePayslip: vi.fn(async () => "<html></html>"),
@@ -47,9 +52,9 @@ const slip = (staffId: string, o: Record<string, unknown> = {}) => ({
 });
 const staffRow = (id: string, name: string, email: string, leftOn: string | null) => ({ id, full_name: name, email, left_on: leftOn });
 
-function accounts(responses: MockResponses) {
+function accounts(responses: MockResponses, user: { id: string } = { id: "accounts-user" }) {
   return createMockSupabase({
-    user: { id: "accounts-user" },
+    user,
     responses: {
       "schools.select": { data: { name: "NextGen Public School" }, error: null },
       "school_settings.select": { data: [], error: null },
@@ -62,6 +67,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockSendEmail.mockResolvedValue({ ok: true });
+  mockSendTracked.mockResolvedValue({ ok: true, id: "email-1" });
   mockPrintPdf.mockResolvedValue(new Uint8Array([37, 80, 68, 70]));
   mockDownload.mockResolvedValue({ data: new Blob([new Uint8Array([37, 80, 68, 70])]), error: null });
 });
@@ -98,6 +104,22 @@ describe("Mr Khan's payslips after his last day", () => {
     expect(email.attachments[0]!.contentType).toBe("application/pdf");
     expect(email.attachments[0]!.filename).toMatch(/\.pdf$/);
     expect(db.callsFor("payslips").map((c) => [c.method, ...c.args])).toContainEqual(["eq", "batch_id", "batch-1"]);
+  });
+
+  it("when Mr Khan replies to his payslip email, the reply reaches the accounts office person at the school who saved it, not Rahat", async () => {
+    const saver = { id: "accounts-user", email: "accounts@school.test" };
+    const db = accounts(
+      {
+        "payslips.select": { data: [slip(KHAN)], error: null },
+        "staff.select": { data: [staffRow(KHAN, "Imran Khan", "khan@school.test", "2026-11-16")], error: null },
+      },
+      saver,
+    );
+    const sent = await emailPayslipsAfterDays(db as never, { schoolId: SCHOOL, batchId: "batch-1", today: "2026-12-01" });
+    expect(sent).toEqual({ emailed: [{ name: "Imran Khan", to: "khan@school.test" }], failed: [] });
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect(mockSendTracked).toHaveBeenCalledTimes(1);
+    expect(mockSendTracked.mock.calls[0]![0]).toMatchObject({ to: "khan@school.test", replyTo: "accounts@school.test" });
   });
 
   it("check 2: a payslip of his saved on Tuesday 17 November, inside his days, is not emailed", async () => {
@@ -143,9 +165,9 @@ describe("Mr Khan's payslips after his last day", () => {
 
 describe("Mr Khan's relieving letter after his last day", () => {
   const issue = { id: "issue-1", school_id: SCHOOL, staff_id: KHAN, number: "NGPS/LT/2026-27/0001", title: "Relieving letter: Imran Khan", pdf_file_id: "file-1" };
-  function admin(responses: MockResponses) {
+  function admin(responses: MockResponses, user: { id: string } = { id: "admin-user" }) {
     return createMockSupabase({
-      user: { id: "admin-user" },
+      user,
       responses: {
         "issued_documents.select": { data: issue, error: null },
         "staff.select": { data: staffRow(KHAN, "Imran Khan", "khan@school.test", "2026-11-16"), error: null },
@@ -169,6 +191,18 @@ describe("Mr Khan's relieving letter after his last day", () => {
     expect(email.attachments[0]!.contentType).toBe("application/pdf");
     // Named as its download is, less what Windows or macOS refuse in a file name (the colon).
     expect(email.attachments[0]!.filename).toBe("NGPS-LT-2026-27-0001 Relieving letter Imran Khan.pdf");
+  });
+
+  it("when Mr Khan replies to his relieving letter email, the reply reaches the admin at the school who issued it, not Rahat", async () => {
+    const issuer = { id: "admin-user", email: "admin@school.test" };
+    const db = admin({}, issuer);
+    expect(await emailLetterAfterDays(db as never, { schoolId: SCHOOL, issueId: "issue-1", today: "2026-11-19" })).toEqual({
+      emailed: [{ name: "Imran Khan", to: "khan@school.test" }],
+      failed: [],
+    });
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect(mockSendTracked).toHaveBeenCalledTimes(1);
+    expect(mockSendTracked.mock.calls[0]![0]).toMatchObject({ to: "khan@school.test", replyTo: "admin@school.test" });
   });
 
   it("check 4: issued on Tuesday 17 November, inside his days, it is not emailed: he downloads it on Your time at the school", async () => {

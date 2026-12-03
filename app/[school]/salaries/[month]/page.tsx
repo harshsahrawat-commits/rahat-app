@@ -25,6 +25,12 @@ import UploadSheet from "./UploadSheet";
 // any other address, is not found. The [school] layout above has already
 // turned away anyone not of the school.
 
+// Saving the sheet and Tick paid run as requests to this page, and each
+// prints the payslip of a leaver whose days in Rahat are over with headless
+// Chromium to email it (lib/leaving/after-days.ts), so it gets more than the
+// default time on Vercel, as a document's page does.
+export const maxDuration = 120;
+
 export async function generateMetadata({ params }: { params: Promise<{ school: string; month: string }> }): Promise<Metadata> {
   const { school, month } = await params;
   const first = monthFromSlug(month);

@@ -51,7 +51,11 @@ const nextConfig: NextConfig = {
   // file tracing would leave them behind. So is a Workspace document's page,
   // whose Issue (a server action, which runs as a request to the page that
   // calls it) prints the issued PDF once (pull request 10), and so is a
-  // payslip's PDF route (docs/pay.md, pull request 2). The key is a
+  // payslip's PDF route (docs/pay.md, pull request 2). So is every other page
+  // whose server actions print: a month's Salaries page, where saving pay
+  // prints a leaver's payslip to email it (docs/leaving.md, L13); the
+  // signing page, where a completed signing prints the signed PDF; and a
+  // notice's page, where a copy given in answer is printed. The key is a
   // picomatch pattern of the route's path, so its brackets are escaped
   // (Next.js, "output").
   // An uploaded Word file is read by mammoth into HTML and that HTML by
@@ -64,6 +68,9 @@ const nextConfig: NextConfig = {
     "/\\[school\\]/workspace/\\[documentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/pay/\\[payslipId\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/team/plans/\\[planId\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/\\[school\\]/salaries/\\[month\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/\\[school\\]/signing/\\[signingId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/\\[school\\]/notices/\\[noticeId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
   },
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as

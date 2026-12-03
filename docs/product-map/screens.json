@@ -2785,7 +2785,7 @@
      "label": "← Salaries",
      "to": "/[school]/salaries",
      "when": null,
-     "at": "app/[school]/salaries/[month]/page.tsx:65"
+     "at": "app/[school]/salaries/[month]/page.tsx:71"
     },
     {
      "label": "See the payslip (on a person's row)",
@@ -2811,7 +2811,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/[month]/page.tsx:41",
+     "at": "app/[school]/salaries/[month]/page.tsx:47",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -2824,7 +2824,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/[month]/page.tsx:42",
+     "at": "app/[school]/salaries/[month]/page.tsx:48",
      "text": "if (!actor) notFound();"
     },
     {
@@ -2833,7 +2833,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a month, or a month after this one: 'This page doesn't exist.', before anything is asked.",
-     "at": "app/[school]/salaries/[month]/page.tsx:40",
+     "at": "app/[school]/salaries/[month]/page.tsx:46",
      "text": "if (!first || first > monthOf(today)) notFound();"
     },
     {

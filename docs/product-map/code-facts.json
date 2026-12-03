@@ -70524,7 +70524,7 @@
      "kind": "link",
      "written": "/${school}/salaries",
      "pattern": "/*/salaries",
-     "at": "app/[school]/salaries/[month]/page.tsx:67",
+     "at": "app/[school]/salaries/[month]/page.tsx:73",
      "from": "screen",
      "targets": [
       "/[school]/salaries"
@@ -70955,12 +70955,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/[month]/page.tsx:40",
+     "at": "app/[school]/salaries/[month]/page.tsx:46",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/[month]/page.tsx:42",
+     "at": "app/[school]/salaries/[month]/page.tsx:48",
      "from": "screen"
     },
     {

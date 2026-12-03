@@ -16,7 +16,9 @@
  * bucket with the secret key, once their own read of its file has succeeded,
  * as the letter's own download does (app/api/issued/[issueId]/pdf). Nothing
  * is recorded: the person who saved is told at once who it reached and who
- * it could not, so they can send it themselves.
+ * it could not, so they can send it themselves. A reply to either email
+ * reaches that person at the school, not Rahat, as a transfer package's
+ * does (app/actions/transfer-package.ts).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -24,7 +26,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { downloadName } from "@/lib/documents/print/downloads";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { printPdf } from "@/lib/documents/print/pdf";
-import { sendEmail } from "@/lib/email/resend";
+import { sendEmail, sendTrackedEmail, type SendEmailInput } from "@/lib/email/resend";
 import { dayWords, monthWords, payslipView } from "@/lib/pay/payslip";
 import { payslipTitle, printablePayslip } from "@/lib/pay/print";
 import { readSchoolSettings } from "@/lib/settings/read";
@@ -40,6 +42,17 @@ type Db = SupabaseClient<Database>;
 export type AfterDaysEmails = { emailed: { name: string; to: string }[]; failed: string[] };
 
 const NONE: AfterDaysEmails = { emailed: [], failed: [] };
+
+/** The address of the person saving or issuing, whom a leaver's reply should reach; null when it cannot be read. */
+async function replyAddress(db: Db): Promise<string | null> {
+  const { data } = await db.auth.getUser();
+  return (data.user as { email?: string | null } | null)?.email?.trim() || null;
+}
+
+/** Sends it with replies going to that person at the school, or with Rahat's usual reply address when there is none. */
+async function sendFromSchool(email: SendEmailInput, replyTo: string | null) {
+  return replyTo ? sendTrackedEmail({ ...email, replyTo }) : sendEmail(email);
+}
 
 /** "Imran Khan", "Imran Khan and Ritu Das", "Imran Khan, Ritu Das and Asha Rao". */
 function names(list: readonly string[]): string {
@@ -149,6 +162,7 @@ export async function emailPayslipsAfterDays(
   const leftBy = new Map((people as Person[]).filter((p) => p.left_on !== null && p.left_on < r.today).map((p) => [p.id, p] as const));
   if (![...wanted].some((s) => leftBy.has(s.staff_id))) return NONE;
   const school = await schoolFacts(db, r.schoolId);
+  const replyTo = await replyAddress(db);
 
   const out: AfterDaysEmails = { emailed: [], failed: [] };
   for (const slip of wanted) {
@@ -164,12 +178,15 @@ export async function emailPayslipsAfterDays(
       const printed = { school: school.name, person: person.full_name ?? "", view: payslipView(slip), replacedOn: null };
       const bytes = await printPdf(await printablePayslip(printed));
       const month = monthWords(slip.month);
-      const sent = await sendEmail({
-        to,
-        subject: w.payslip.subject(month, school.name),
-        text: w.payslip.text({ name, month, school: school.name, paidOn: slip.paid_on }),
-        attachments: [{ filename: downloadName(payslipTitle(printed), "pdf"), content: bytes, contentType: "application/pdf" }],
-      });
+      const sent = await sendFromSchool(
+        {
+          to,
+          subject: w.payslip.subject(month, school.name),
+          text: w.payslip.text({ name, month, school: school.name, paidOn: slip.paid_on }),
+          attachments: [{ filename: downloadName(payslipTitle(printed), "pdf"), content: bytes, contentType: "application/pdf" }],
+        },
+        replyTo,
+      );
       if (sent.ok) out.emailed.push({ name, to });
       else {
         console.error("[leaving/after-days] a payslip's email did not go:", sent.skipped ? "skipped" : sent.error);
@@ -215,13 +232,16 @@ export async function emailLetterAfterDays(db: Db, r: { schoolId: string; issueI
     if (got.error || !got.data) throw got.error ?? new Error("the letter's file did not download");
     const bytes = new Uint8Array(await got.data.arrayBuffer());
     if (bytes.byteLength === 0) throw new Error("the letter's file is empty");
-    const sent = await sendEmail({
-      to,
-      subject: w.letter.subject(school.name),
-      text: w.letter.text({ name, number: issue.number, school: school.name }),
-      // Its download's name, with what Windows or macOS would refuse in a file name taken out.
-      attachments: [{ filename: downloadName(`${issue.number.replaceAll("/", "-")} ${issue.title}`, "pdf"), content: bytes, contentType: "application/pdf" }],
-    });
+    const sent = await sendFromSchool(
+      {
+        to,
+        subject: w.letter.subject(school.name),
+        text: w.letter.text({ name, number: issue.number, school: school.name }),
+        // Its download's name, with what Windows or macOS would refuse in a file name taken out.
+        attachments: [{ filename: downloadName(`${issue.number.replaceAll("/", "-")} ${issue.title}`, "pdf"), content: bytes, contentType: "application/pdf" }],
+      },
+      await replyAddress(db),
+    );
     if (sent.ok) return { emailed: [{ name, to }], failed: [] };
     console.error("[leaving/after-days] the letter's email did not go:", sent.skipped ? "skipped" : sent.error);
   } catch (error) {
