@@ -13913,25 +13913,25 @@
      "label": "← Report cards",
      "to": "/[school]/report-cards",
      "when": "Anyone who issues but the principal and the admin",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:107"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:112"
     },
     {
      "label": "← 4-A",
      "to": "/[school]/classes/sections/[sectionId]",
      "when": "The principal and the admin",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:107"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:112"
     },
     {
      "label": "A term's button",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Two or more terms in the current session",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:178"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:183"
     },
     {
      "label": "A child's name",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Opens that child's card on the right",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:226"
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:231"
     },
     {
      "label": "Back to your home page",
@@ -13981,7 +13981,7 @@
      ],
      "result": "opens",
      "note": "The admin (any Section of the session) and whoever holds reports.issue (the Sections in their reach); every card is read through their own sign-in, so the table rules decide what fills it",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:137",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:142",
      "text": "const [states, standing] = await Promise.all(["
     },
     {
@@ -13991,7 +13991,7 @@
      ],
      "result": "not-found",
      "note": "A Section not in their reach this session, or not this school's: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:93",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:98",
      "text": "if (!chosen) notFound();"
     },
     {
@@ -14003,7 +14003,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff, unless a responsibility gives them reports.issue, is told report cards are issued by the principal and the admin, beside the side menu",
-     "at": "app/[school]/report-cards/[sectionId]/page.tsx:73",
+     "at": "app/[school]/report-cards/[sectionId]/page.tsx:78",
      "text": "if (!issuesCards(actor)) {"
     }
    ],

@@ -427,7 +427,7 @@ export default function IssuePanel({
           />
           <span className="min-w-0">
             {sw.needsSignatures}
-            <span className="mt-0.5 block text-[14px] text-muted">{suggested ? sw.suggestedHint : sw.needsSignaturesHint}</span>
+            <span className="mt-0.5 block text-[14px] text-muted">{suggested ? (suggested.hint ?? sw.suggestedHint) : sw.needsSignaturesHint}</span>
           </span>
         </label>
       ) : null}

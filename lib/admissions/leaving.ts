@@ -162,6 +162,8 @@ export type SigningSuggestion = {
   completes: "issuer_signs" | "issuer_taps";
   /** The issuer's own role when they sign last. */
   myRole: string;
+  /** The line under "It needs signatures" on the Issue panel; a transfer certificate's when there is none. */
+  hint?: string;
 };
 
 /**
