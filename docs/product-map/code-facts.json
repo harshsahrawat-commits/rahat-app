@@ -70965,7 +70965,7 @@
     },
     {
      "gate": "notFound",
-     "at": "app/actions/pay-sheet.ts:385",
+     "at": "app/actions/pay-sheet.ts:394",
      "from": "screen"
     },
     {
@@ -72920,7 +72920,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:136",
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -72941,7 +72941,7 @@
      "kind": "link",
      "written": "/api/signing/${view.id}/pdf?download=1",
      "pattern": "/api/signing/*/pdf",
-     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:176",
+     "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:181",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"

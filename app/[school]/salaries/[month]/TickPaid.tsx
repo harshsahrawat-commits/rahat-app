@@ -84,7 +84,7 @@ export default function TickPaid({
       if (attempt.current?.what !== what) attempt.current = { key: crypto.randomUUID(), what };
       const result = await tickPay(slug, { month, key: attempt.current.key, staffIds, paidOn: day });
       if (result.ok) {
-        setSaid({ ok: true, text: words.saved(result.changed, result.already) });
+        setSaid({ ok: true, text: [words.saved(result.changed, result.already), result.emailNote].filter(Boolean).join(" ") });
         setChosen(new Set());
         attempt.current = null;
       } else {

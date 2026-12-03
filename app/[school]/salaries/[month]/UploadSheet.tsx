@@ -140,7 +140,7 @@ export default function UploadSheet({ slug, month, days }: { slug: string; month
       const result = await savePaySheet(slug, month, key.current, data);
       if (result.ok) {
         forget();
-        setSaid({ ok: true, text: words.saved(result.changed, result.already) });
+        setSaid({ ok: true, text: [words.saved(result.changed, result.already), result.emailNote].filter(Boolean).join(" ") });
       } else {
         setSaid({ ok: false, text: result.error });
       }

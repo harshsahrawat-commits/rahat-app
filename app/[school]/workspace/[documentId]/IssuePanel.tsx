@@ -77,7 +77,13 @@ import { TextButton } from "../../admin/ui/buttons";
 import { SelectField, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
 import ChildSearch from "../ChildSearch";
 
-export type Issued = { number: string; issuedOn: string; warning: string | null };
+export type Issued = {
+  number: string;
+  issuedOn: string;
+  warning: string | null;
+  /** Whether a relieving letter reached its person by email, who no longer signs in to Rahat (L13). */
+  emailNote?: string;
+};
 
 /** One signer as the issuer chooses them: a person and the role they sign in. */
 type SignerRow = { key: number; userId: string; role: string };
@@ -217,7 +223,7 @@ export default function IssuePanel({
     setBusy(false);
     setAsking(false);
     if (done?.ok) {
-      onIssued?.({ number: done.number, issuedOn: done.issuedOn, warning: done.warning });
+      onIssued?.({ number: done.number, issuedOn: done.issuedOn, warning: done.warning, emailNote: done.emailNote });
       return;
     }
     setError(done ? done.error : COULDNT_REACH);

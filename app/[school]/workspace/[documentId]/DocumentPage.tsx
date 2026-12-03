@@ -1167,6 +1167,7 @@ export default function DocumentPage({
               closeIssue();
               // The issued line above the page says the rest; it arrives with the refreshed page.
               if (done.warning) setProblem(done.warning);
+              if (done.emailNote) setNews(done.emailNote);
             }}
           />
         ) : sending && maySend && issueStart ? (

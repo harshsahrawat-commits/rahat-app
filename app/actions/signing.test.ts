@@ -12,12 +12,17 @@ import { SIGNATURE_PHOTO_WORDS } from "@/lib/documents/words";
  * tenant-isolation suite. Signing itself is lib/documents/signing's.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockUploadUrl, mockDownload } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockUploadUrl, mockDownload, mockTap, mockEmailLetter } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockUploadUrl: vi.fn(),
   mockDownload: vi.fn(),
+  mockTap: vi.fn(),
+  mockEmailLetter: vi.fn(),
 }));
+vi.mock("@/lib/documents/signing/signing", async (original) => ({ ...(await original<object>()), tapToComplete: mockTap }));
+// Whether a letter goes by email is lib/leaving/after-days.test.ts's (L13).
+vi.mock("@/lib/leaving/after-days", () => ({ emailLetterNote: mockEmailLetter }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -25,7 +30,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload }) } }),
 }));
 
-import { saveSignaturePhoto, signaturePhotoLink } from "./signing";
+import { completeSigningByTap, saveSignaturePhoto, signaturePhotoLink } from "./signing";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -48,6 +53,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockUploadUrl.mockResolvedValue({ data: { token: "t0k" }, error: null });
   mockDownload.mockResolvedValue({ data: new Blob([PNG]), error: null });
+  mockEmailLetter.mockResolvedValue(null);
 });
 
 describe("signaturePhotoLink", () => {
@@ -98,5 +104,27 @@ describe("saveSignaturePhoto", () => {
     expect(await saveSignaturePhoto("sunrise", { fileId: FILE, type: "image/png" })).toEqual({ ok: false, error: w.errors.failed });
     expect(await saveSignaturePhoto("sunrise", { fileId: "../x", type: "image/png" })).toEqual({ ok: false, error: w.errors.failed });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("Mr Khan's relieving letter, signed by the principal, completed by the admin's tap after his days in Rahat (L13)", () => {
+  const SIGNING = id(60);
+  const NOTE = "Emailed to Imran Khan, who no longer signs in to Rahat, with the letter attached.";
+
+  it("check 5: after the tap issues it, the admin is told the letter was emailed to Mr Khan", async () => {
+    const supabase = createMockSupabase({ user: { id: USER } });
+    mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "nextgen", staffId: id(9), role: "admin", fullName: "R. Mehta", codes: [] } });
+    mockTap.mockResolvedValue({ ok: true });
+    mockEmailLetter.mockResolvedValue(NOTE);
+    expect(await completeSigningByTap("nextgen", { signingId: SIGNING.toUpperCase() })).toEqual({ ok: true, emailNote: NOTE });
+    expect(mockEmailLetter).toHaveBeenCalledWith(supabase, { schoolId: SCHOOL, signingId: SIGNING, today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+  });
+
+  it("a tap that does not complete it emails nothing", async () => {
+    const supabase = createMockSupabase({ user: { id: USER } });
+    mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "nextgen", staffId: id(9), role: "admin", fullName: "R. Mehta", codes: [] } });
+    mockTap.mockResolvedValue({ ok: false, error: "Not everyone has signed yet." });
+    expect(await completeSigningByTap("nextgen", { signingId: SIGNING })).toEqual({ ok: false, error: "Not everyone has signed yet." });
+    expect(mockEmailLetter).not.toHaveBeenCalled();
   });
 });

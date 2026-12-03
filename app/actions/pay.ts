@@ -21,6 +21,8 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { todayInIndia } from "@/lib/attendance/register";
+import { emailPayslipsNote, payKeyUsed } from "@/lib/leaving/after-days";
 import { monthFromSlug } from "@/lib/pay/payslip";
 import { SALARIES_WORDS as words } from "@/lib/pay/salaries-words";
 import { isUuid } from "@/lib/school/sessions";
@@ -29,7 +31,15 @@ import { staffForAction } from "@/lib/school/staff-actor";
 /** At most this many people in one tick, as mark_pay() takes. */
 const MOST = 2000;
 
-export type TickResult = { ok: true; changed: number; already: number } | { ok: false; error: string };
+export type TickResult =
+  | {
+      ok: true;
+      changed: number;
+      already: number;
+      /** Who the payslip was emailed to, or could not be, among those who no longer sign in to Rahat (L13). */
+      emailNote?: string;
+    }
+  | { ok: false; error: string };
 
 export type TickInput = {
   /** The month's address word, "2026-10". */
@@ -77,6 +87,8 @@ export async function tickPay(slug: string, input: TickInput): Promise<TickResul
   if (!people.every(isUuid)) return { ok: false, error: words.staffUnknown };
   if (input.paidOn !== null && !/^\d{4}-\d{2}-\d{2}$/.test(input.paidOn)) return { ok: false, error: words.paidFar };
 
+  // Asked before the save: a second press of the same tick must not email again (L13).
+  const keyUsed = input.paidOn !== null ? await payKeyUsed(supabase, { schoolId, key: input.key }) : true;
   const { data, error } = await supabase.rpc("mark_pay", {
     p_school: schoolId,
     p_month: month,
@@ -87,5 +99,11 @@ export async function tickPay(slug: string, input: TickInput): Promise<TickResul
   const row = Array.isArray(data) ? data[0] : null;
   // Every page of the school reads pay: My pay, Salaries, and the counts.
   revalidatePath("/[school]", "layout");
-  return { ok: true, changed: row?.saved ?? 0, already: row?.unchanged ?? 0 };
+  // Someone whose days in Rahat after their last day are over gets the payslip ticked paid by email (L13);
+  // one ticked back to not paid yet, a mistake put right, sends nothing.
+  const emailNote =
+    row?.batch_id && (row.saved ?? 0) > 0 && input.paidOn !== null
+      ? await emailPayslipsNote(supabase, { schoolId, batchId: row.batch_id, today: todayInIndia(), onlyPaid: true, keyUsed })
+      : null;
+  return { ok: true, changed: row?.saved ?? 0, already: row?.unchanged ?? 0, ...(emailNote ? { emailNote } : {}) };
 }

@@ -23,6 +23,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { todayInIndia } from "@/lib/attendance/register";
 import { getClientIp } from "@/lib/client-ip";
 import { issueDocument, type SigningCompletes } from "@/lib/documents/issuing";
 import { recordUpload } from "@/lib/documents/operations";
@@ -37,6 +38,7 @@ import {
   SIGNERS_MAX,
   SIGNING_WORDS,
 } from "@/lib/documents/words";
+import { emailLetterNote } from "@/lib/leaving/after-days";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
@@ -151,7 +153,7 @@ export async function requestCodeToSign(slug: string, input: { signingId: string
 export async function signWithCode(
   slug: string,
   input: { signingId: string; code: string; typedName: string; useImage: boolean },
-): Promise<{ ok: true; completed: boolean; warning: string | null } | Failure> {
+): Promise<{ ok: true; completed: boolean; warning: string | null; emailNote?: string } | Failure> {
   if (!isUuid(input?.signingId)) return { ok: false, error: SIGNING_WORDS.errors.notOpen };
   const g = await signedIn(slug);
   if (!g.ok) return g;
@@ -171,19 +173,25 @@ export async function signWithCode(
     },
     words.refusals.try_again,
   );
-  if (done.ok) refresh(slug, { signingId });
-  return done;
+  if (!done.ok) return done;
+  refresh(slug, { signingId });
+  // The issuer's own last signature completed it: a relieving letter whose person's days are over goes by email (L13).
+  const emailNote = done.completed ? await emailLetterNote(g.actor.supabase, { schoolId: g.actor.schoolId, signingId, today: todayInIndia() }) : null;
+  return emailNote ? { ...done, emailNote } : done;
 }
 
 /** The issuer's tap once everyone has signed; again after a failed end, it tries the end again. */
-export async function completeSigningByTap(slug: string, input: { signingId: string }): Promise<{ ok: true } | Failure> {
+export async function completeSigningByTap(slug: string, input: { signingId: string }): Promise<{ ok: true; emailNote?: string } | Failure> {
   if (!isUuid(input?.signingId)) return { ok: false, error: SIGNING_WORDS.errors.notOpen };
   const g = await signedIn(slug);
   if (!g.ok) return g;
   const signingId = input.signingId.toLowerCase();
   const done = await tapToComplete(g.actor.supabase, { signingId, userId: g.user.id }, words.refusals.try_again);
-  if (done.ok) refresh(slug, { signingId });
-  return done;
+  if (!done.ok) return done;
+  refresh(slug, { signingId });
+  // Issued now: a relieving letter whose person's days in Rahat are over goes to them by email (L13).
+  const emailNote = await emailLetterNote(g.actor.supabase, { schoolId: g.actor.schoolId, signingId, today: todayInIndia() });
+  return emailNote ? { ok: true, emailNote } : { ok: true };
 }
 
 /** The issuer withdraws a signing that has not completed. */

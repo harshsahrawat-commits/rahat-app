@@ -10,12 +10,16 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * person can't be read.
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockEmailPayslips, mockKeyUsed } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
+  mockEmailPayslips: vi.fn(),
+  mockKeyUsed: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+// Who gets a payslip by email is lib/leaving/after-days.test.ts's (L13).
+vi.mock("@/lib/leaving/after-days", () => ({ emailPayslipsNote: mockEmailPayslips, payKeyUsed: mockKeyUsed }));
 
 import { tickPay } from "./pay";
 
@@ -24,6 +28,7 @@ const SCHOOL = id(1);
 const KEY = id(2);
 const ASHA = id(3);
 const RAVI = id(4);
+const NOTE = "Emailed to Imran Khan, who no longer signs in to Rahat, with the payslip attached.";
 
 function setup(responses: MockResponses = {}) {
   const supabase = createMockSupabase({ user: { id: "user-1" }, responses });
@@ -39,6 +44,37 @@ const input = { month: "2026-10", key: KEY, staffIds: [ASHA, RAVI, ASHA], paidOn
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  mockEmailPayslips.mockResolvedValue(null);
+  mockKeyUsed.mockResolvedValue(false);
+});
+
+describe("Mr Khan's payslip ticked paid after his days in Rahat (L13)", () => {
+  it("check 5: after ticking Mr Khan paid, the accounts office is told the payslip was emailed to him", async () => {
+    const supabase = setup({ "rpc.mark_pay": { data: [{ batch_id: id(50), saved: 1, unchanged: 0 }] } });
+    mockEmailPayslips.mockResolvedValue(NOTE);
+    expect(await tickPay("sunrise", input)).toEqual({ ok: true, changed: 1, already: 0, emailNote: NOTE });
+    expect(mockKeyUsed).toHaveBeenCalledWith(supabase, { schoolId: SCHOOL, key: KEY });
+    expect(mockEmailPayslips).toHaveBeenCalledWith(supabase, {
+      schoolId: SCHOOL,
+      batchId: id(50),
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      onlyPaid: true,
+      keyUsed: false,
+    });
+  });
+
+  it("ticking him back to not paid yet, a mistake put right, emails nothing", async () => {
+    setup({ "rpc.mark_pay": { data: [{ batch_id: id(50), saved: 1, unchanged: 0 }] } });
+    expect(await tickPay("sunrise", { ...input, paidOn: null })).toEqual({ ok: true, changed: 1, already: 0 });
+    expect(mockEmailPayslips).not.toHaveBeenCalled();
+  });
+
+  it("a second press of the same tick, which the database answers with the first tick's counts again, is told the key was used, so emails nothing again", async () => {
+    setup({ "rpc.mark_pay": { data: [{ batch_id: KEY, saved: 1, unchanged: 0 }] } });
+    mockKeyUsed.mockResolvedValue(true);
+    expect(await tickPay("sunrise", input)).toEqual({ ok: true, changed: 1, already: 0 });
+    expect(mockEmailPayslips.mock.calls[0]![1]).toMatchObject({ keyUsed: true });
+  });
 });
 
 describe("tickPay", () => {
