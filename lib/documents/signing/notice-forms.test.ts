@@ -17,7 +17,7 @@ const ISSUE = id(3);
 const db = (responses: MockResponses) => createMockSupabase({ user: { id: id(9) }, responses });
 
 describe("readAttachableForms", () => {
-  it("offers the school's own printed documents, newest first, leaving out one a printed correction replaced", async () => {
+  it("offers the school's own printed documents, newest first, leaving out one a printed correction replaced and a letter about a member of staff", async () => {
     const supabase = db({
       "issued_documents.select": (chain) =>
         chain.some((c) => c.method === "in")
@@ -34,6 +34,7 @@ describe("readAttachableForms", () => {
     ]);
     const asked = supabase.callsFor("issued_documents");
     expect(asked).toContainEqual(expect.objectContaining({ method: "is", args: ["student_id", null] }));
+    expect(asked).toContainEqual(expect.objectContaining({ method: "is", args: ["staff_id", null] }));
     expect(asked).toContainEqual(expect.objectContaining({ method: "not", args: ["pdf_file_id", "is", null] }));
     expect(asked).toContainEqual(expect.objectContaining({ method: "in", args: ["replaces_id", [id(102), id(101)]] }));
   });

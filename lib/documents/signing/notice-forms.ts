@@ -5,8 +5,9 @@
  * attach, the check of what the sender chose, and, on the notice's page, how
  * the families' signatures stand.
  *
- * Offered: the school's own documents, those naming no child (a trip consent
- * for Class 4, a circular), printed and not replaced by a printed
+ * Offered: the school's own documents, those naming no child and no member
+ * of staff (a trip consent for Class 4, a circular; never a relieving
+ * letter, 20261203090000), printed and not replaced by a printed
  * correction, newest first. A document about one child is that child's
  * family's and stays on the child's page. send_notice_carrying() (migration
  * 20261111060000) checks the same again and refuses anything else, so the
@@ -32,6 +33,15 @@ export type AttachableForm = { id: string; number: string; title: string; issued
 /** How many the list offers: the newest, which is what a sender attaches. */
 export const ATTACHABLE_LIMIT = 60;
 
+/**
+ * The columns an issued document a notice may carry leaves empty: it is about
+ * no child and no member of staff (never a relieving letter, which
+ * notice_attachments_not_staff() refuses, migration 20261203090000). The
+ * tenant-isolation suite compares this list with what send_notice_carrying()
+ * accepts on a real database.
+ */
+export const ABOUT_NOBODY = ["student_id", "staff_id"] as const;
+
 /** The school's own printed documents that no printed correction replaced, newest first. */
 export async function readAttachableForms(db: Db, schoolId: string): Promise<AttachableForm[]> {
   const rows =
@@ -40,7 +50,9 @@ export async function readAttachableForms(db: Db, schoolId: string): Promise<Att
         .from("issued_documents")
         .select("id, number, title, issued_on")
         .eq("school_id", schoolId)
-        .is("student_id", null)
+        // About nobody: neither a child nor a member of staff (ABOUT_NOBODY).
+        .is(ABOUT_NOBODY[0], null)
+        .is(ABOUT_NOBODY[1], null)
         .not("pdf_file_id", "is", null)
         .order("issued_at", { ascending: false })
         .order("number", { ascending: false })
