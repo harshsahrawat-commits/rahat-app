@@ -41,6 +41,23 @@ export type QuestionEmail =
 
 const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
 
+// Words a title is often cut short to, whose full stop is part of them ("Sr. Sec."). The list is short on purpose:
+// a short surname is not one, so a stray full stop after "Mrs Rao." is still dropped.
+const ABBREVIATIONS = new Set(["sr", "jr", "sec", "dr", "mr", "mrs", "ms", "prof", "asst", "dept", "prin", "hon", "smt"]);
+
+/**
+ * Who asked, without the stray commas, semicolons, colons and full stops the team may have typed at the end. The full
+ * stop that ends an abbreviation stays ("Mr Rao, H.M." is not "Mr Rao, H.M"): an initialism or degree with a full stop inside (H.M., M.Ed.),
+ * a single initial (A. K.), or one of the short title words above (#1095).
+ */
+function withoutStrayEnd(text: string): string {
+  const trimmed = text.replace(/[\s,;:]+$/, "");
+  if (!trimmed.endsWith(".")) return trimmed;
+  const word = (trimmed.split(" ").pop() ?? "").replace(/\.+$/, "");
+  const abbreviation = /^[A-Za-z]$/.test(word) || /^[A-Za-z]+(?:\.[A-Za-z]+)+$/.test(word) || ABBREVIATIONS.has(word.toLowerCase());
+  return abbreviation ? trimmed.replace(/\.+$/, ".") : trimmed.replace(/[\s,.;:]+$/, "");
+}
+
 /** The subject and plain text of the email, or why it cannot be written. */
 export function buildQuestionEmail(input: QuestionEmailInput): QuestionEmail {
   const questions = input.questions.map(tidy).filter((q) => q !== "");
@@ -49,7 +66,7 @@ export function buildQuestionEmail(input: QuestionEmailInput): QuestionEmail {
   const school = tidy(input.schoolName);
   // "Mrs Kapoor, the principal" is written as the team types it; set before "asked me", an aside
   // like that is closed with a comma of its own ("Mrs Kapoor, the principal, asked me").
-  const named = tidy(input.askedBy).replace(/[\s,.;:]+$/, "");
+  const named = withoutStrayEnd(tidy(input.askedBy));
   const askedBy = named.includes(",") ? `${named},` : named;
   const owner = tidy(input.ownerName);
   if (!school || !owner || (input.first && !askedBy)) return { ok: false, reason: "missing_name" };
