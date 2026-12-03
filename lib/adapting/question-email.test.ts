@@ -93,6 +93,9 @@ describe("the email of a morning's questions", () => {
       ["Mr Rao, H.M.,", "Mr Rao, H.M., asked me to learn"],
       ["Mrs Kapoor, Sr. Sec.", "Mrs Kapoor, Sr. Sec., asked me to learn"],
       ["Mrs Kapoor, Sr. Sec. ,", "Mrs Kapoor, Sr. Sec., asked me to learn"],
+      ["Mrs Rao, M.Ed.", "Mrs Rao, M.Ed., asked me to learn"],
+      ["Mrs Sharma, A. K.", "Mrs Sharma, A. K., asked me to learn"],
+      ["Mr Rao, Vice Prin.", "Mr Rao, Vice Prin., asked me to learn"],
     ] as const) {
       const email = buildQuestionEmail(input({ askedBy }));
       expect(email.ok && email.text, askedBy).toContain(written);

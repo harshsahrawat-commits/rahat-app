@@ -37,12 +37,11 @@ describe("the admin's Apply on the plan for a leaver's classes: why it was refus
   });
 
   // #1185: the admin chosen to take Mrs Gupta's classes read only "not leaving too", which never says why the admin is refused.
-  it("when Mrs Gupta's classes are given to the school's admin, the refusal says the admin can't take classes and neither can someone who is leaving", () => {
+  it("when Mrs Gupta's classes are given to the school's admin, the refusal says the admin and anyone who is leaving can't take classes", () => {
     for (const action of ["apply", "rest"] as const) {
       const words = noticePlanRefusal({ hint: "notice_plan_colleague" }, action);
       expect(words, action).toBe(NOTICE_PLAN_WORDS.colleague);
-      expect(words, action).toContain("The admin can't take classes");
-      expect(words, action).toContain("someone who is leaving");
+      expect(words, action).toContain("the admin and anyone who is leaving can't take classes");
     }
   });
 

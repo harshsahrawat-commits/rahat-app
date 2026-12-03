@@ -28,8 +28,8 @@ export const NOTICE_PLAN_WORDS = {
   noLastDay: "Save her last day first: the classes are handed over from the day after it.",
   changed: "The timetable has changed since this page opened. Reload the page to see the plan as it stands.",
   applied: "Some of this was handed over already. Reload the page to see what is left.",
-  // The database refuses the admin, someone leaving and someone not on the staff with one hint, so the words name the first two (#1185).
-  colleague: "The admin can't take classes, and nor can someone who is leaving. Choose another colleague on the school's staff.",
+  // One database hint covers the admin, the leaver herself and someone not on the staff, so the words name the admin and a leaver (#1185).
+  colleague: "Choose another colleague on the school's staff: the admin and anyone who is leaving can't take classes.",
   swap: "That swap no longer fits the timetable. Reload the page to see the plan as it stands.",
   busy: "The colleague already teaches another class in one of those periods. Approve the swap Rahat suggests, or choose someone else.",
   // "Give her the rest" moves no lesson in return, so there is no swap to approve (#1181).
