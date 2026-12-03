@@ -141,7 +141,7 @@ describe("next.config file tracing — the PDF printer", () => {
   // Vercel's default limit is five minutes (the Calendar page, maxDuration),
   // so a time set on a place that prints can only shorten it. Found by the
   // review of #1194 at ead722b; the six places #1194 left are #1198's.
-  it("leaves every place that prints a PDF (a parent's signing of a notice's form and its Finish, a month's Salaries page, a Section's report cards page, the signing page, a Workspace document's page, a notice's page, the download route, a payslip's PDF route and the PDF of a school's week-two plan) Vercel's full five minutes to print, never less", () => {
+  it("leaves each of the ten places that print on a request (a parent's signing of a notice's form and its Finish, a month's Salaries page, a Section's report cards page, the signing page, a Workspace document's page, a notice's page, the download route, a payslip's PDF route and the PDF of a school's week-two plan) Vercel's full five minutes to print, never less; Rahat's clock keeps 180 seconds on purpose, as a background run", () => {
     for (const file of [
       "api/parent/notices/[noticeId]/sign/route.ts",
       "api/parent/notices/[noticeId]/sign/finish/route.ts",
