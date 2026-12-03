@@ -53,6 +53,7 @@ import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
+import { writesNotes } from "../lib/leaving/handover-package";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
@@ -42586,6 +42587,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await partsOn(w.gupta, addDays(L2, 1), VERMA)).map((r) => r.opens_on)).toEqual([addDays(L2, 1), addDays(L2, 1)]);
         await write(GUPTA, L2, "group", w.g6a, "Moved, still half-done");
         expect(await hintFrom("select write_handover_note_on($1, $2, $3::date, 'group', $4, 'Too late')", [S1, GUPTA, addDays(L2, 1), w.g6a])).toBe("handover_not_leaving");
+        // The package page shows her note boxes by the same last day the database keeps (writesNotes).
+        expect(writesNotes(true, L2, L2)).toBe(true);
+        expect(writesNotes(true, L2, addDays(L2, 1))).toBe(false);
       });
     });
 

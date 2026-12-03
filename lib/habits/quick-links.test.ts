@@ -219,7 +219,8 @@ describe("the pages Quick links can name", () => {
     // the rule (?rule=), and is reached from the Class teacher's item and Your Class. A Board rule's shortage list is
     // made once a year for one rule, and is reached from "For your information" and from Attendance rules, which pins.
     // Your time at the school and its pages are for a member of staff in the days after their last day, who has
-    // no side menu and no Quick links (the leaving plan, Part 9).
+    // no side menu and no Quick links (the leaving plan, Part 9). A leaver's handover package is reached for a few
+    // weeks from the line on its new holder's home page and from the leaver's page in School set-up (L16b).
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -231,6 +232,7 @@ describe("the pages Quick links can name", () => {
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/cover/month",
+      "/handover/[staffId]",
       "/leave/plan",
       "/messages/[requestId]",
       "/pay/[month]",

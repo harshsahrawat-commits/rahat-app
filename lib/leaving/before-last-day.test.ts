@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WaitingItem } from "@/lib/waiting/items";
 import type { CalendarDay } from "@/lib/calendar/days";
 import { BEFORE_WORDS as W, beforeLastDay, type BeforeInput } from "./before-last-day";
+import { notesLine } from "./handover-package";
 
 /**
  * "Before your last day" on a leaving teacher's home page (L15 of
@@ -171,5 +172,13 @@ describe("Mrs Gupta's home page shows 'Before your last day' once her last day i
   it("still shows on her last day itself, Thursday 31 December, and no longer on Friday 1 January", () => {
     expect(beforeLastDay({ ...INPUT, today: "2026-12-31" })).not.toBeNull();
     expect(beforeLastDay({ ...INPUT, today: "2027-01-01" })).toBeNull();
+  });
+  it("check 1 (L16): the last line asks her for her handover notes, opening her handover page", () => {
+    const handover = notesLine("ngps", "gupta", [
+      { part: "group", ref: "g6a", note: null },
+      { part: "class_teacher", ref: "s6b", note: "Unit Test 2 answer sheets are in the staff room cupboard" },
+    ]);
+    const view = beforeLastDay({ ...INPUT, handover })!;
+    expect(view.lines.at(-1)).toEqual({ key: "handover-notes", what: "Write your handover notes", detail: "1 of 2 parts have a note", href: "/ngps/handover/gupta", action: "Write notes" });
   });
 });

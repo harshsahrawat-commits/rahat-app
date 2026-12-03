@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-11 at 3af613b
+verified: 2026-12-12 at a759fdc
 ---
 # When someone leaves the school
 
@@ -364,6 +364,11 @@ Built in the database (L16a of [leaving-plan.md](leaving-plan.md), Part 10, chec
 - **Her notes** (`handover_notes`). From the day her last day is saved to the end of that day she writes or changes a few lines for each part (`write_handover_note()`): each save is a new row and the newest is the note, an empty one clearing it; nothing is changed or deleted, and no role reads or writes the table except through these functions.
 - **Her working files** pass whole to one person on the day after her last day (the admin's pick, else her Class teacher post's next holder, else the admin; `leaver_files`), so they are listed for that person and the admin only (`handover_files()`).
 - **The line on the new holder's home page** (Harsh's option (a), 3 December 2026): `my_handovers()` gives each leaver whose parts a person holds, for the first 14 days from the day the first opened.
+- **The screens** (L16b; `lib/leaving/handover-package.ts`, `app/[school]/handover/[staffId]/`):
+  - In "Before your last day", once her last day is saved and she has any part, the line "Write your handover notes" ("2 of 6 parts have a note") with "Write notes".
+  - The package page, "Sunita Gupta's handover": a card for each part the database shows the viewer, Class teacher posts first, then classes, headships and jobs. Each card says who took it and from which day, or that it waits with the admin, then her note. Up to the end of her last day she has a note box and "Save" on each card. Below the cards come her working files: the ones passed to the viewer, or for the admin a count and who received them. Anyone the database shows no part to reads "There is nothing here for you."
+  - On the new holder's home page, for their first 14 days, "Handed over to you" above "Waiting for you": "Sunita Gupta's handover for you", "2 parts · from Friday, 1 January 2027" and "Open".
+  - On the leaver's page in School set-up, once her last day is saved, the admin's "Open handover".
 
 ## Emails that carry files
 
