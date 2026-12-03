@@ -40301,6 +40301,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the Issue panel offers Issue for Mr Khan's relieving letter to exactly those start_issue() lets issue it: the admin, never the principal or a teacher it was shared with", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        await as(ADM);
+        const letter = await makeLetter(khan);
+        for (const uid of [P1, TPRI]) expect(await hintFrom("select share_document($1, $2, 'edit')", [letter, uid])).toBe("no error");
+        const asked: Record<string, { offered: boolean; accepted: boolean }> = {};
+        for (const [who, uid] of [["principal", P1], ["teacher", TPRI], ["admin", ADM]] as const) {
+          await as(uid);
+          // What readIssueStart() asks for a letter about a member of staff (lib/documents/issued.ts).
+          const offered = one(await client.query<{ a: boolean }>("select is_admin($1) as a", [S1])).a;
+          const accepted = (await hintFrom(START, [S1, "letter", null, letter, null, sha(randomUUID())])) === "no error";
+          asked[who] = { offered, accepted };
+        }
+        expect(asked).toEqual({
+          principal: { offered: false, accepted: false },
+          teacher: { offered: false, accepted: false },
+          admin: { offered: true, accepted: true },
+        });
+      });
+    });
+
     it("while Mr Khan still works at the school he reads his own printed relieving letter, not one still being printed or signed", async () => {
       await inTx(async (as) => {
         await as(null);

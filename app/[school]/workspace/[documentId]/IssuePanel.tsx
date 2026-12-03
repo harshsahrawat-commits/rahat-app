@@ -39,6 +39,11 @@
  * collects signatures; it is numbered and printed at once, and the signing
  * page opens. The database checks the signers again.
  *
+ * A leaver's relieving letter (L11b) is a letter about them, and nothing
+ * else: the panel names them in place of a child, and opens with "It needs
+ * signatures" ticked and the principal as the one signer, the admin's tap
+ * issuing it once she signs (lib/leaving/relieving-letter.ts).
+ *
  * A leaver's transfer certificate (S3) opens with "It needs signatures"
  * ticked and its three signers filled in, the Class teacher, the person who
  * prepared it as "Checked by" and the principal last (suggested, from
@@ -56,6 +61,7 @@ import type { Replaceable } from "@/lib/documents/corrections";
 import type { IssueStart } from "@/lib/documents/issued";
 import type { Colleague } from "@/lib/documents/reads";
 import type { SigningSuggestion } from "@/lib/admissions/leaving";
+import { RELIEVING_WORDS } from "@/lib/leaving/relieving-letter";
 import { dayInWords } from "@/lib/school/dates";
 import { TITLE_MAX } from "@/lib/documents/rules";
 import {
@@ -148,7 +154,8 @@ export default function IssuePanel({
 
   const rule = kind ? childRule(kind) : null;
   // The child the document was made for stays; otherwise the one chosen here, unless the kind names none.
-  const child = start.child ? { id: start.child.id, name: start.child.name } : rule === "none" ? null : picked ? { id: picked.id, name: picked.name } : null;
+  // A letter about a member of staff is about no child.
+  const child = start.staff ? null : start.child ? { id: start.child.id, name: start.child.name } : rule === "none" ? null : picked ? { id: picked.id, name: picked.name } : null;
   const titleOk = title.trim().length > 0 && title.trim().length <= TITLE_MAX;
   const noteOk = note.trim().length <= REQUEST_NOTE_MAX;
   const ready = kind !== "" && titleOk && noteOk && !(rule === "required" && !child) && !(rule === "none" && start.child);
@@ -292,14 +299,21 @@ export default function IssuePanel({
         disabled={busy}
       >
         {kind === "" ? <option value="">{w.chooseKind}</option> : null}
-        {ISSUE_KINDS.map((k) => (
+        {/* A letter about a member of staff is issued as a letter, and nothing else (start_issue()). */}
+        {(start.staff ? (["letter"] as const) : ISSUE_KINDS).map((k) => (
           <option key={k} value={k}>
             {w.kinds[k]}
           </option>
         ))}
       </SelectField>
 
-      {start.child ? (
+      {start.staff ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-[15px] font-medium text-text">{w.about}</span>
+          <p className="text-[18px] text-text">{start.staff.name}</p>
+          <p className="text-[14px] text-muted">{RELIEVING_WORDS.issue.hint(start.staff.name)}</p>
+        </div>
+      ) : start.child ? (
         <div className="flex flex-col gap-1">
           <span className="text-[15px] font-medium text-text">{w.about}</span>
           <p className="text-[18px] text-text">{start.child.name}</p>

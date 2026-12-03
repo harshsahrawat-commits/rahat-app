@@ -151,6 +151,12 @@ export type IssueStart = {
   layoutName: string | null;
   /** The child it was made for. */
   child: { id: string; name: string } | null;
+  /**
+   * The member of staff a letter is about, such as a leaver's relieving letter
+   * (L11, migration 20261203090000): issued as a letter about them, by the
+   * admin alone.
+   */
+  staff: { id: string; name: string } | null;
 };
 
 /**
@@ -161,8 +167,9 @@ export type IssueStart = {
  */
 export async function readIssueStart(
   db: Db,
-  r: { schoolId: string; layoutId: string | null; studentId: string | null },
+  r: { schoolId: string; layoutId: string | null; studentId: string | null; staffId?: string | null },
 ): Promise<IssueStart> {
+  if (r.staffId) return readStaffLetterStart(db, { schoolId: r.schoolId, staffId: r.staffId });
   const [may, layout, child] = await Promise.all([
     db.rpc("documents_may_issue", { s: r.schoolId, p_student: r.studentId }),
     r.layoutId
@@ -180,5 +187,27 @@ export async function readIssueStart(
     kind: inUse ? (l.kind as IssueKind) : null,
     layoutName: inUse ? l.name : null,
     child: c ? { id: c.id, name: c.full_name } : null,
+    staff: null,
+  };
+}
+
+/**
+ * A letter about a member of staff (a relieving letter): issued as a letter
+ * about them, and only by the admin (start_issue() refuses anyone else, the
+ * principal included), so the panel asks is_admin() rather than who may
+ * issue for children.
+ */
+async function readStaffLetterStart(db: Db, r: { schoolId: string; staffId: string }): Promise<IssueStart> {
+  const [admin, person] = await Promise.all([
+    db.rpc("is_admin", { s: r.schoolId }),
+    db.from("staff").select("id, full_name, email").eq("id", r.staffId).eq("school_id", r.schoolId).maybeSingle(),
+  ]);
+  const p = readData(person) as { id: string; full_name: string | null; email: string | null } | null;
+  return {
+    mayIssue: readData(admin) === true,
+    kind: "letter",
+    layoutName: null,
+    child: null,
+    staff: p ? { id: p.id, name: p.full_name?.trim() || p.email || "" } : null,
   };
 }

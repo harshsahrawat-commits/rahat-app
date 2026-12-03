@@ -220,6 +220,8 @@ export type DocumentView = {
   /** The school's document (a layout version) it was started from, and the child it was made for (Issue offers both). */
   layoutId: string | null;
   studentId: string | null;
+  /** The member of staff a letter is about, such as a leaver's relieving letter (L11); issued by the admin alone. */
+  staffId: string | null;
   shares: DocumentShare[];
   comments: DocumentComment[];
 };
@@ -256,7 +258,7 @@ export async function readDocument(
   const doc = readData(
     await db
       .from("workspace_documents")
-      .select("id, school_id, title, kind, is_template, owner_id, version_no, locked_by, locked_until, deleted_at, file_id, layout_id, student_id")
+      .select("id, school_id, title, kind, is_template, owner_id, version_no, locked_by, locked_until, deleted_at, file_id, layout_id, student_id, staff_id")
       .eq("id", r.documentId)
       .eq("school_id", r.schoolId)
       .maybeSingle(),
@@ -326,6 +328,7 @@ export async function readDocument(
     file: f ? { id: f.id, name: f.original_name, contentType: f.content_type, sizeBytes: f.size_bytes } : null,
     layoutId: doc.layout_id ?? null,
     studentId: doc.student_id ?? null,
+    staffId: doc.staff_id ?? null,
     shares: shareRows.map((s) => ({ userId: s.user_id, name: who(s.user_id), access: s.access as ShareAccess, sharedAt: s.shared_at })),
     comments: commentRows.map((c) => ({
       id: c.id,

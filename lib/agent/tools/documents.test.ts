@@ -90,6 +90,7 @@ function view(id: string, o: Partial<DocumentView> = {}): DocumentView {
     file: null,
     layoutId: null,
     studentId: null,
+    staffId: null,
     shares: [],
     comments: [],
     ...o,

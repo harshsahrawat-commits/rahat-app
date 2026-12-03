@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { replaceableOf } from "./corrections";
-import { readCorrecting, readIssuesOf } from "./issued";
+import { readCorrecting, readIssuesOf, readIssueStart } from "./issued";
 
 /**
  * What a Workspace document's page reads of its issued copies, with Supabase
@@ -113,5 +113,42 @@ describe("readCorrecting", () => {
       }),
     ).toBeNull();
     expect(await ask({ "issued_documents.select": { data: null } })).toBeNull();
+  });
+});
+
+describe("what the Issue panel starts from for Mr Khan's relieving letter (L11b)", () => {
+  const KHAN = id(50);
+  const relieving = (isAdmin: boolean) =>
+    createMockSupabase({
+      user: { id: ME },
+      responses: {
+        "rpc.is_admin": { data: isAdmin, error: null },
+        "rpc.documents_may_issue": { data: true, error: null },
+        "staff.select": { data: { id: KHAN, full_name: "Imran Khan", email: null }, error: null },
+      },
+    });
+
+  it("check 2: a letter about Mr Khan, which the admin may issue", async () => {
+    const db = relieving(true);
+    expect(await readIssueStart(db as never, { schoolId: SCHOOL, layoutId: null, studentId: null, staffId: KHAN })).toEqual({
+      mayIssue: true,
+      kind: "letter",
+      layoutName: null,
+      child: null,
+      staff: { id: KHAN, name: "Imran Khan" },
+    });
+    // Who may issue a letter about a member of staff is the admin alone (start_issue()), so the panel asks is_admin(), not who may issue for children.
+    expect(db.calls.some((c) => c.table === "rpc.documents_may_issue")).toBe(false);
+  });
+
+  it("the principal, who may issue the school's other documents, is not offered Issue for Mr Khan's relieving letter", async () => {
+    const db = relieving(false);
+    expect((await readIssueStart(db as never, { schoolId: SCHOOL, layoutId: null, studentId: null, staffId: KHAN })).mayIssue).toBe(false);
+  });
+
+  it("a document about nobody starts as before, about no member of staff", async () => {
+    const db = relieving(false);
+    const start = await readIssueStart(db as never, { schoolId: SCHOOL, layoutId: null, studentId: null, staffId: null });
+    expect(start).toEqual({ mayIssue: true, kind: null, layoutName: null, child: null, staff: null });
   });
 });

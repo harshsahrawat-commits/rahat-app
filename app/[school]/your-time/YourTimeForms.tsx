@@ -156,7 +156,8 @@ export function FileDownload({ school, fileId, label }: { school: string; fileId
 
 /**
  * A Rahat document, sheet or presentation of the leaver's, downloaded from
- * app/api/documents/[documentId]/download as My pay's Download as PDF does:
+ * app/api/documents/[documentId]/download, or their issued relieving letter
+ * from app/api/issued/[issueId]/pdf, as My pay's Download as PDF does:
  * fetched and saved under the route's name, so a refusal (too many downloads,
  * a presentation with every slide hidden) is shown beside the button in the
  * route's words, instead of a page of raw text with no way back.

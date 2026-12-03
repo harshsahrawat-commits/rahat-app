@@ -39,6 +39,8 @@ import { readDocumentLook } from "@/lib/documents/look-read";
 import { currentStaff, listVersions, readDocument, readOriginalUpload, readSlidesTemplateId } from "@/lib/documents/reads";
 import { isAdminRole } from "@/lib/roles";
 import { readLeaverSigners, transferCertificateSigners } from "@/lib/admissions/leaving";
+import { relievingLetterSigners } from "@/lib/leaving/relieving-letter";
+import { readRelievingSigners } from "@/lib/leaving/relieving-letter-read";
 import { NO_REQUEST, readRequestState } from "@/lib/documents/requests";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -96,6 +98,7 @@ export default async function WorkspaceDocumentPage({
           schoolId: actor.schoolId,
           layoutId: view.layoutId,
           studentId: view.studentId ?? request.open?.child?.id ?? correcting?.studentId ?? null,
+          staffId: view.staffId,
         })
       : Promise.resolve(null),
     isDocument ? readIssuesOf(actor.supabase, where) : Promise.resolve([]),
@@ -125,7 +128,11 @@ export default async function WorkspaceDocumentPage({
     issueStart?.mayIssue && issueStart.kind === "certificate" && issueStart.child
       ? await readLeaverSigners(actor.supabase, { schoolId: actor.schoolId, studentId: issueStart.child.id })
       : null;
-  const signingSuggestion = leaver
+  // A relieving letter (L11b) starts with the principal as its signer, the admin's tap issuing it.
+  const relieving = issueStart?.mayIssue && issueStart.staff ? await readRelievingSigners(actor.supabase, { schoolId: actor.schoolId, staffId: issueStart.staff.id }) : null;
+  const signingSuggestion = relieving
+    ? relievingLetterSigners({ me: user.id, principal: relieving.principal, leaver: relieving.leaver, staff })
+    : leaver
     ? transferCertificateSigners({
         me: user.id,
         iAmPrincipal: actor.role === "principal",
