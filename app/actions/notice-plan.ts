@@ -164,7 +164,7 @@ export async function giveTheRest(slug: string, input: GiveTheRestInput): Promis
       p_class_teachers: now.sections.map((section) => ({ section, staff: to })),
     });
     if (error) {
-      const words = noticePlanRefusal(error);
+      const words = noticePlanRefusal(error, "rest");
       if (words === W.tryAgain) console.error("[notice-plan] giving the rest failed:", error);
       return { ok: false, error: words };
     }

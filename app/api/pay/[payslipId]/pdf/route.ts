@@ -10,8 +10,10 @@ import { resolveApiSession } from "@/lib/supabase/api-session";
 import { leaverSchoolName } from "@/lib/leaving/leaver-school";
 
 export const runtime = "nodejs";
-// A cold function unpacks Chromium (about three seconds) before the first print.
-export const maxDuration = 60;
+// A cold function unpacks Chromium (about three seconds) before the first print,
+// and a print is tried twice, so the route keeps Vercel's default of five minutes,
+// as the Calendar page states it.
+export const maxDuration = 300;
 
 // Printing starts a browser tab, so one person's downloads are kept to a
 // steady pace, as the Workspace's downloads are.

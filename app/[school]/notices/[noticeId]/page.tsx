@@ -32,9 +32,9 @@ import WithdrawNotice from "./WithdrawNotice";
 
 export const metadata = { title: "Notice — Rahat" };
 // "Submit your copy" prints a PDF in this page's server action; a cold
-// function unpacks Chromium first, so the page keeps the download route's
-// time on Vercel (maxDuration), as a document's page does.
-export const maxDuration = 120;
+// function unpacks Chromium first, so the page keeps Vercel's default of five
+// minutes (maxDuration), as the Calendar page states it.
+export const maxDuration = 300;
 
 /**
  * One notice, for the person who sent it (and the principal and the school's

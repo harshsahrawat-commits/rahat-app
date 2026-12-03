@@ -161,6 +161,7 @@ describe("Give her the rest: when the new Hindi teacher joins, the admin gives h
 
   it("puts the database's refusal into words, such as the new teacher already teaching in one of those periods", async () => {
     restSetup("admin", { data: null, error: { code: "23514", hint: "lesson_teacher_busy", message: "x" } });
-    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: REST })).toEqual({ ok: false, error: W.busy });
+    // #1181: Give her the rest has no swap to approve, so the refusal says only to choose someone else.
+    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: REST })).toEqual({ ok: false, error: W.restBusy });
   });
 });

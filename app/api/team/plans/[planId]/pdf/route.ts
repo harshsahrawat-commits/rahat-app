@@ -24,8 +24,10 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 
 export const runtime = "nodejs";
-// A cold function unpacks Chromium (about three seconds) before the first print.
-export const maxDuration = 60;
+// A cold function unpacks Chromium (about three seconds) before the first print,
+// and a print is tried twice, so the route keeps Vercel's default of five minutes,
+// as the Calendar page states it.
+export const maxDuration = 300;
 
 // Printing starts a browser tab, so one member's downloads are kept to a steady pace.
 const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });

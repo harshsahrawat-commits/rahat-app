@@ -31,6 +31,8 @@ export const NOTICE_PLAN_WORDS = {
   colleague: "Choose a colleague on the school's staff who is not leaving too.",
   swap: "That swap no longer fits the timetable. Reload the page to see the plan as it stands.",
   busy: "The colleague already teaches another class in one of those periods. Approve the swap Rahat suggests, or choose someone else.",
+  // "Give her the rest" moves no lesson in return, so there is no swap to approve (#1181).
+  restBusy: "The colleague already teaches another class in one of those periods. Choose someone else.",
   room: "The room or the Section is already taken in one of those periods.",
   cover: "A substitution is arranged for one of these lessons. Call it off on the Substitution page first.",
   classTeacher: "The Section already has a Class teacher from that day.",
@@ -41,8 +43,8 @@ export const NOTICE_PLAN_WORDS = {
 
 type DbError = { code?: string; hint?: string; message?: string } | null;
 
-/** The refusal in words, or "try again" for one nothing here expects. */
-export function noticePlanRefusal(error: DbError): string {
+/** The refusal in words, or "try again" for one nothing here expects. "rest" is Give her the rest, which offers no swap to approve. */
+export function noticePlanRefusal(error: DbError, action: "apply" | "rest" = "apply"): string {
   const W = NOTICE_PLAN_WORDS;
   switch (error?.hint) {
     case "notice_plan_not_admin":
@@ -67,7 +69,7 @@ export function noticePlanRefusal(error: DbError): string {
     case "notice_plan_move_not_begun":
       return W.swap;
     case "lesson_teacher_busy":
-      return W.busy;
+      return action === "rest" ? W.restBusy : W.busy;
     case "lesson_room_busy":
     case "lesson_section_busy":
       return W.room;

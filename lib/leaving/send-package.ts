@@ -35,7 +35,9 @@ export type CoverComing = "evening" | "soon" | "never";
 
 const NO_COVER: Record<CoverComing, string> = {
   evening: "Rahat makes the cover page on the evening of the last day, so this email goes without it.",
-  soon: "Rahat is still making the cover page, usually within the hour, so this email goes without it.",
+  // No time is promised: the cover page waits for the progress record, which the clock makes in an earlier hourly run
+  // (docs/leaving.md, "Rahat's clock"), so on the last evening it can come one to two hours after 6 PM (#1179).
+  soon: "Rahat is still making the cover page, so this email goes without it.",
   never: "Rahat will not make a cover page for this package, so this email goes without one.",
 };
 
