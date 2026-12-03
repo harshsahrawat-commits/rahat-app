@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import nextConfig from "./next.config";
@@ -136,5 +136,20 @@ describe("next.config file tracing — the PDF printer", () => {
     expect(existsSync(path.join(ROOT, "node_modules/@sparticuz/chromium/bin/chromium.br"))).toBe(true);
     expect(existsSync(path.join(ROOT, "fonts/documents/tinos-400.woff2"))).toBe(true);
     expect(nextConfig.serverExternalPackages).toEqual(expect.arrayContaining(["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom"]));
+  });
+
+  // Vercel's default limit is five minutes (the Calendar page, maxDuration),
+  // so a time set on a place that prints can only shorten it. Found by the
+  // review of #1194 at ead722b.
+  it("leaves a parent's signing of a notice's form and its Finish, a month's Salaries page and a Section's report cards page Vercel's full five minutes to print, never less", () => {
+    for (const file of [
+      "api/parent/notices/[noticeId]/sign/route.ts",
+      "api/parent/notices/[noticeId]/sign/finish/route.ts",
+      "[school]/salaries/[month]/page.tsx",
+      "[school]/report-cards/[sectionId]/page.tsx",
+    ]) {
+      const set = /export const maxDuration = (\d+);/.exec(readFileSync(path.join(ROOT, "app", file), "utf8"));
+      expect(set === null || Number(set[1]) >= 300, file).toBe(true);
+    }
   });
 });

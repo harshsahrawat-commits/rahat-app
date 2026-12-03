@@ -4,9 +4,9 @@ import { FAMILY_COULDNT, familyOutcome, familyRequest } from "@/lib/documents/si
 
 export const runtime = "nodejs";
 // Finishing prints the copy's certificate of completion with headless
-// Chromium, so the route gets more than the default time on Vercel, as the
-// payslip's PDF route does.
-export const maxDuration = 60;
+// Chromium, tried twice on a cold start, so the route keeps Vercel's default
+// of five minutes, as the Calendar page states it.
+export const maxDuration = 300;
 
 const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 
