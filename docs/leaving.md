@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-03 at 8173779
+verified: 2026-12-03 at 878753d
 ---
 # When someone leaves the school
 
@@ -272,6 +272,17 @@ Before the office records a child leaving, "Record leaving" lists what already d
 
 `lib/leaving/list-before-save.ts` says, for each row of the registry below that is not simply kept, which line of either list shows it or why none does; its test fails when a row has neither.
 
+## The day-after card
+
+The day after a member of staff's last day, anything still pointing at them that nobody has taken on becomes one card in the admin's "Waiting for you": "Sunita Gupta left on 31 December 2026: 2 things still point at them", which opens their page in School set-up at "2 things still point at Sunita Gupta", one line for each with what the admin can do (L14 of [leaving-plan.md](leaving-plan.md), Part 6; migration `20261203120000`; `lib/leaving/day-after-card.ts`; `StillPointing.tsx` on the person's page). It is the same for anyone on the staff, a Finance accountant who heads Finance and holds its Payslips job as much as a teacher (Harsh, 3 December 2026).
+
+- **What counts** (`leaver_loose_ends_on()`): a class of theirs still running that no colleague was handed with Apply, which runs only with a substitute each time; a Class teacher post in a session still running, or a headship or a named job in a switched-on department, that nobody else has held since the day after the last day (once a colleague has, an empty post is on the card of whoever held it last, never back on an earlier leaver's); a substitution still to come that names them, when nobody is set to arrange another for that class; a document waiting for their signature that nobody signs in their place; and their working files when nobody is there to receive them. What passes on by itself does not count (notices, requests, leave to decide, signatures and files with someone to take them), and a meeting they organised is simply not held after the day. It is worked out from the records each time, so the card goes the moment the last thing is taken on; nothing is stored.
+- **Who has it and when** (`leaver_cards_on()`): the school's admin (once their own joining day has come) from the day after the last day, even when the school is closed that day. If it is still there after the school's late-work step (`late_work_step_days`, one school day unless the school changes it), counted from the first school day after the last day, the principal has it too (so a thing that first points at the leaver weeks later, such as a substitution whose arranger has since left, reaches the admin and the principal on the same day), as late work moves up the line (docs/communication.md, section 3); an in-charge of only some Classes never does, and the climb stops at the principal. Mrs Gupta's last day is Thursday 31 December: the admin's card arrives on Friday 1 January, and the principal's on Monday 4 January.
+- **The principal's card** is the same one card, with a count and never a list of what, and "Ask the admin" in place of the leaver's page: New message to the school's admin, a question titled "After Sunita Gupta left", saying who left, when and how many things still point at them (`/messages/new?leaver=`, offered only while the card is the principal's).
+- **The leaver's page** lists the things only for the admin (`leaver_loose_ends()` refuses anyone else), from the day after the last day; before it, "The list before Save" shows what would stand on them.
+
+Rahat records no gender for staff, so the card and the page say "them", as the list before Save does.
+
 ## The school transfer package
 
 Built: the database underneath (L8a of [leaving-plan.md](leaving-plan.md), Part 7; migration `20261202120000`), Rahat's clock with the office's side (L8b), the family's side with the affiliation number box (L8c), and "Send to the new school" (L9).
@@ -496,14 +507,14 @@ whose access has closed.
 | notice_plan_changes | leaver_id | staff | kept | What the plan for her notice period handed over from the day after her last day, kept as applied; a moved last day moves it, a cleared one gives back what has not begun. | `notice_plan_follows_last_day()` |
 | notice_plan_changes | staff_id | staff | kept | What a leaving colleague's plan gave her, kept as applied; the teaching and post it gave her end with the rest on her own last day. | `staff_left_ends_assignments()` |
 | notice_plan_changes | applied_by | staff | kept | A record of who did it, kept with their name. |  |
-| notice_recipients | student_id | child | open | A notice still waiting for his family's reply stays open, and the sender's count shows them as not done; the list before Save shows it. | L7b, L14 |
-| notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, L14 |
+| notice_recipients | student_id | child | open | A notice still waiting for his family's reply stays open, and the sender's count shows them as not done; the list before Save shows it. | L7b, #1192 |
+| notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, #1192 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
 | notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
 | notices | withdrawn_by_user_id | staff | kept | Who withdrew a notice, with their name that day (`withdrawn_by_name`): the sender, or the colleague holding it after the sender left, whom its page, the notice as it reached staff and families, and the Rahat bar name (#1149). Kept as it was written. |  |
-| notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open; the list before Save shows it. | L7b, L14 |
+| notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open; the list before Save shows it. | L7b, #1192 |
 | onboarding_cases | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | pay_batches | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
 | payslips | staff_id | staff | kept | Her payslips are kept, and her last month's is still made. She reads her own in her last days (`my_leaving_days()`, 20261202230000). | `docs/pay.md` |
@@ -517,7 +528,7 @@ whose access has closed.
 | rahat_promise_reads | owner_user_id | staff | kept | Which of her notes Rahat read a promise from; no words. |  |
 | rahat_remembered_sign_ins | user_id | account | kept | Devices she asked Rahat to remember; nothing runs for her after her last day. |  |
 | rahat_reminders | user_id | staff | kept | Her reminders show only to her, so they stop showing; they are not erased. |  |
-| rahat_reminders | student_id | child | open | A teacher's reminder about him stays open after he leaves; it is hers alone, so the list before Save leaves it out. | L14 |
+| rahat_reminders | student_id | child | open | A teacher's reminder about him stays open after he leaves; it is hers alone, so the list before Save leaves it out. | #1192 |
 | rahat_runs | user_id | account | kept | Numbers only (model, tokens, cost), kept when the chat goes. |  |
 | rahat_scheduled_tasks | user_id | account | erased | A member of staff's scheduled tasks stop the day after her last day and are erased seven days later; a family's stop the day after their last child's last day there and are erased seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |
 | rahat_skill_offers | user_id | staff | kept | Routines Rahat might offer her as a skill, kept. |  |
@@ -547,11 +558,11 @@ whose access has closed.
 | request_recipients | student_id | child | closes | A request to his family stays open after he leaves, and the list before Save shows it; his family reads it for 90 days after his last day (`requests_i_see()`), and then no longer. | 20261202200000 |
 | request_recipients | claimed_by | staff | moves | A department's request she took is waiting for everyone in the department again. | `requests_upkeep()` |
 | request_recipients | accepted_by | account | kept | A record of who did it, kept with their name. |  |
-| request_standing_answers | author_staff_id | staff | open | Whether a typed answer she kept for parents is still given after her last day is not settled yet. | L14 |
-| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody, except her own questions to the office, which she reads and answers in her last days (`leaver_office_requests()`, 20261202230000). | L14 |
+| request_standing_answers | author_staff_id | staff | open | Whether a typed answer she kept for parents is still given after her last day is not settled yet. | #1192 |
+| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody, except her own questions to the office, which she reads and answers in her last days (`leaver_office_requests()`, 20261202230000). | #1192 |
 | requests | asker_student_id | child | closes | A message from his family stays open after he leaves, and the list before Save shows it. For 90 days after his last day his family reads it and writes to the office and the principal only (`requests_i_see()`, `request_people()`); then their way in closes. | 20261202200000 |
 | requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
-| requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, L14 |
+| requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, #1192 |
 | requests | closed_by | account | kept | A record of who did it, kept with their name. |  |
 | responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
 | school_modules | switched_on_by | team | kept | A Rahat team member who switched a module on for the school, never a school's staff or family; kept with their name. |  |
@@ -592,7 +603,7 @@ whose access has closed.
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
 | student_guardians | denied_by | account | kept | A record of who did it, kept with their name. |  |
 | student_health | student_id | child | kept | His health notes are kept. |  |
-| student_leaves | student_id | child | open | Leave told ahead for days after his last day stays. | L14 |
+| student_leaves | student_id | child | open | Leave told ahead for days after his last day stays. | #1192 |
 | student_leaves | told_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | student_leaves | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
 | student_leaves | told_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
@@ -619,4 +630,5 @@ whose access has closed.
 
 The open rows today, by the step that settles them: the lessons (L6b,
 #1106); and the rest,
-listed before a last day is saved (L7) and caught by the day-after card (L14).
+listed before a last day is saved (L7), with those the day-after card (L14)
+does not count named under #1192.

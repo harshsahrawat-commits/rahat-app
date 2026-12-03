@@ -1079,6 +1079,7 @@
     "Then, at a CBSE school, 'CBSE circulars' for the principal who receives the board's circulars, tagged 'From Rahat': the circulars new in the last seven days large ('2'), 'new circulars this week' (or 'No new circulars this week'), how many still ask the school to act after the person's Done, those with no last date included ('1 needs action by 15 Dec 2026', '2 need action, the first by 10 Dec 2026', '1 needs action, no last date given', or 'Nothing to act on'), 'Rahat couldn't check CBSE's site today.' when this morning's check failed, 'Rahat reads CBSE's site each morning and says which circulars ask your school to act.', and 'See every circular'. A read that failed: 'Couldn't read the CBSE circulars. Reload the page to try again.'",
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') A meeting or class today, the person's own or one that invites them, until it ends, unless they said they can't come: its name, 'Today, 4 pm to 5 pm' (', in Room 12'), 'Due today' and 'See it on your calendar'. An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
+    "The day after a member of staff's last day, for the school's admin, one card for each leaver anything still points at that nobody has taken on (L14; the same for a Finance accountant as for a teacher): 'Sunita Gupta left on 31 December 2026: 2 things still point at them', 'Nobody has taken them on yet. Give each to someone on their page.', 'Reached you', with 'Open their page', which opens the leaver's page in School set-up at what still points at them. Still there after the school's late-work step (one school day unless the school changes it), the principal has the same one card, 'Nobody has taken them on yet, and the admin has had it since the day after their last day.', with 'Ask the admin' in place of the page; an in-charge of only some Classes never has it. A count, never a list of what. It goes the moment the last thing is taken on",
     "Documents sent to be issued (the documents' core, pull request 10, part b), in 'Waiting for you' and the bell for whoever may issue them (the principal, or anyone given 'Prepare and issue report cards and certificates', for the child or the school, and the school's admin): 'Issue: Bonafide certificate, Aarav Test', 'Sent by Priya Sharma · “For the bank by Friday”', 'Sent 2 days ago', with 'Open and issue', which opens the document with Issue already open; it leaves once issued, sent back or taken back. Its sender gets 'Sent back: Bonafide certificate, Aarav Test' with 'Anita Rao: “Add the date of birth”' and 'Open', until they send it again, delete it, or 30 days pass; and once it is issued, in 'For your information', 'Issued: Bonafide certificate, Aarav Test', 'As NGPS/CT/2026-27/0001, by Anita Rao', with 'Open the document', for 30 days or until cleared",
     "Report cards (the documents' core, pull request 11, part b), in 'Waiting for you' and the bell: for whoever issues them, one card per class and term, 'Report cards for 4-A: 3 to issue', 'Term II · Sent by Meena Iyer · “All checked”', 'Sent today', with 'Open and issue', which opens the class's cards; it leaves once none is waiting. For the Class teacher, when cards came back, 'Sent back: 1 report card for 4-A', 'Term II · Anita Rao: “Add the child's words”', with 'Open', which opens the first of them in Your Class › Report cards; it leaves once she sends them again",
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
@@ -1656,6 +1657,20 @@
      "to": "/[school]/notices/[noticeId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
      "at": "app/[school]/page.tsx:381"
+    },
+    {
+     "label": "Open their page (the admin's day-after card in Waiting for you)",
+     "to": "/[school]/admin/staff/[staffId]",
+     "when": "The admin, from the day after a member of staff's last day while anything still points at them",
+     "at": "components/app/WaitingCard.tsx:111",
+     "toNote": "/[school]/admin/staff/<the leaver>#still-pointing"
+    },
+    {
+     "label": "Ask the admin (the principal's day-after card in Waiting for you)",
+     "to": "/[school]/messages/new",
+     "when": "The principal, once the day-after card about a leaver has climbed to them",
+     "at": "components/app/WaitingCard.tsx:111",
+     "toNote": "/[school]/messages/new?leaver=<the leaver>"
     }
    ],
    "access": [
@@ -1713,7 +1728,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance. Someone in the Office department also sees 'The office today' above it",
-     "at": "app/[school]/waiting.ts:202",
+     "at": "app/[school]/waiting.ts:206",
      "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
@@ -7089,6 +7104,7 @@
    "purpose": "One member of staff: their details, what they teach, the Section they are Class teacher of, their other responsibilities, and abilities given to them or taken away beyond their kind of account.",
    "shows": [
     "'← Staff', then the person's name as the heading",
+    "From the day after the person's last day, while anything still points at them that nobody has taken on, a box under the heading (L14; where the admin's card in 'Waiting for you' lands, #still-pointing): '2 things still point at Sunita Gupta', 'Their last day has passed and nobody has taken these on. Until someone does, they stay here and on the admin's Waiting for you, and the principal is told too after a while, as with late work.', then one line for each with what to do, such as 'Hindi, 7-B, which they taught' with 'Nobody teaches it after them, so it runs only with a substitute each time: give it a teacher on the timetable.', 'Class teacher of 6-B' with '6-B has no Class teacher after them: choose one.', 'Head of Finance' and 'Payslips in Finance' with the Departments page to name someone; it only tells, and offers nothing to press",
     "The same row as on the Staff list: 'post title · kind · Sign-in ready', a line of what they do today, Joined/Left dates, with Edit, Sign out of all their devices (for someone who signs in) and Remove",
     "'Teaches': each current group ('Mathematics, 4-A · from 1 April 2026') with 'Ends on'; 'Earlier (N)'; or 'Teaches nothing at the moment.'; and 'Add teaching' (Class, its whole-Section subjects, Section boxes, From), or, with no current session, a line saying teaching can be recorded once one is set up",
     "'Class teacher': 'Class teacher of 4-A · from …' with 'Ends on', or 'Not Class teacher of a Section at the moment.' with 'Make Class teacher of a Section' (each Section; one with a Class teacher shows their name and cannot be chosen; From)",
@@ -7164,7 +7180,7 @@
      "label": "← Staff",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:180"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:184"
     },
     {
      "label": "Open (a relieving letter being written)",
@@ -7214,7 +7230,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the person is on the school's staff.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:52",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:54",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -7223,7 +7239,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:54",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:56",
      "text": "if (!isUuid(staffId)) notFound();"
     },
     {
@@ -7232,7 +7248,7 @@
      ],
      "result": "not-found",
      "note": "Someone who is not on this school's staff: the same set-up not-found message.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:83",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:85",
      "text": "if (!person) notFound();"
     },
     {
@@ -21796,7 +21812,8 @@
     "From a register's 'Ask a colleague to take it' (?register=&day=, today or within two weeks, a Section of the school): 'Attendance, 4-A' back, the heading 'Ask a colleague to take 4-A's attendance', 'They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once 4-A's register for today is taken.', 'Who takes it?' with 'Any teacher can take a register unless the admin has changed who does.' and colleagues only, then the title 'Take 4-A's attendance today' and the message 'Could you take 4-A's attendance today?', both changeable; no child, kind or needed-by fields",
     "Asking the admin, from 'Your responsibilities' (?setup=1; requests, R9): '← Home', 'Ask the admin about your responsibilities', 'Say what is missing or wrong, for example \"I don't teach 7-C Maths any more\" or \"I'm Class teacher of 8-B from 1 November\". The admin changes it in School set-up, and your home page shows it from then on.', then the form with only the school's admins under 'Which admin?' ('Whoever keeps your school's set-up in Rahat.'; a school's only admin chosen to begin with, with no name finder above them, #721), nothing about a child, 'Something to do' chosen and the title 'My responsibilities'. A school with no admin on Rahat: 'Your school has no admin on Rahat yet, so ask the principal or the office instead.' with 'New message'",
     "Replying to a notice, from its 'Reply to Ritu Sharma' (?notice=; requests, R10): '← Back to the notice', 'Reply to Ritu Sharma', 'About the notice \"PT-2 marks in by Friday\". Only Ritu Sharma reads your reply, and it stays in your Messages, where you'll see their answer.', then 'To' with 'The person who sent the notice.' and only that sender, chosen, with no name finder above them (#721); no child, no kind and no needed-by day; the title begins 'Re: PT-2 marks in by Friday'. A sender no longer on Rahat: 'Ritu Sharma isn't on Rahat any more, so a reply can't reach them.' with 'Write a new message instead'. A notice that didn't reach the person opens the ordinary form",
-    "From a notice's 'Ask in Messages' (?child=&from=notice; requests, R10's second part): the ordinary form about that child with the child's parents chosen, and, when words were typed on the notice in the last ten minutes, 'The words you wrote on the notice are below. Change them as you like before you send.' above the title, message and needed-by day they fill (the notice's deadline as the needed-by day)"
+    "From a notice's 'Ask in Messages' (?child=&from=notice; requests, R10's second part): the ordinary form about that child with the child's parents chosen, and, when words were typed on the notice in the last ten minutes, 'The words you wrote on the notice are below. Change them as you like before you send.' above the title, message and needed-by day they fill (the notice's deadline as the needed-by day)",
+    "Asking the admin about a leaver, from the principal's day-after card in Waiting for you (?leaver=; L14), only while that card is the principal's: 'Back to Waiting for you', 'Ask the admin about Sunita Gupta', 'Sunita Gupta left on 31 December 2026, and 2 things still point at them that nobody has taken on. The admin gives each to someone in School set-up.', then 'Which admin?' ('Whoever keeps your school's set-up in Rahat.') with only the school's admins (a school's only admin chosen to begin with), no child, kind or needed-by day, and the title 'After Sunita Gupta left'. A school with no admin on Rahat: 'Your school has no admin on Rahat yet, and only an admin can give these to someone in School set-up.' with 'Write a new message instead'. Otherwise the ordinary form"
    ],
    "actions": [
     {
@@ -21817,7 +21834,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:269"
+     "at": "app/[school]/messages/new/page.tsx:322"
     },
     {
      "label": "Cancel",
@@ -21855,43 +21872,55 @@
      "label": "Attendance, 4-A (back), and Cancel, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:101"
+     "at": "app/[school]/messages/new/page.tsx:111"
     },
     {
      "label": "Home (back), and Cancel, when asking the admin",
      "to": "/[school]",
      "when": "Arriving from 'Your responsibilities' 'Ask the admin' (?setup=1)",
-     "at": "app/[school]/messages/new/page.tsx:139"
+     "at": "app/[school]/messages/new/page.tsx:154"
     },
     {
      "label": "New message, when the school has no admin on Rahat",
      "to": "/[school]/messages/new",
      "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:151"
+     "at": "app/[school]/messages/new/page.tsx:166"
     },
     {
      "label": "Back to the notice, and Cancel, when replying to a notice",
      "to": "/[school]/notices/[noticeId]",
      "when": "Arriving from a notice's 'Reply to Ritu Sharma' (?notice=; requests, R10)",
-     "at": "app/[school]/messages/new/page.tsx:171"
+     "at": "app/[school]/messages/new/page.tsx:224"
     },
     {
      "label": "Write a new message instead, when the notice's sender isn't on Rahat any more",
      "to": "/[school]/messages/new",
      "when": "Replying to a notice whose sender has left the staff or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:192"
+     "at": "app/[school]/messages/new/page.tsx:245"
     },
     {
      "label": "Back to Waiting for you, and Cancel, when asking about late work",
      "to": "/[school]",
      "when": "Arriving from a late item's 'Ask Mr Arun' in Waiting for you (?late=; late work moving up the line)",
-     "at": "app/[school]/messages/new/page.tsx:219"
+     "at": "app/[school]/messages/new/page.tsx:272"
     },
     {
      "label": "Write a new message instead, when whoever has the late work can't be written to",
      "to": "/[school]/messages/new",
      "when": "Asking about late work whose holder has left or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:240"
+     "at": "app/[school]/messages/new/page.tsx:293"
+    },
+    {
+     "label": "Back to Waiting for you, and Cancel, when asking the admin about a leaver",
+     "to": "/[school]",
+     "when": "Arriving from the principal's day-after card 'Ask the admin' (?leaver=; L14)",
+     "at": "app/[school]/messages/new/page.tsx:185"
+    },
+    {
+     "label": "Write a new message instead, when the school has no admin on Rahat (asking about a leaver)",
+     "to": "/[school]/messages/new",
+     "when": "Asking the admin about a leaver (?leaver=) in a school with no admin on Rahat",
+     "at": "app/[school]/messages/new/page.tsx:204"
     }
    ],
    "access": [
@@ -21933,7 +21962,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:262",
+     "at": "app/[school]/messages/new/page.tsx:315",
      "text": "readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null),"
     }
    ],

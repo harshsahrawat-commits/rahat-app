@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isId } from "@/lib/requests/compose";
+import { DAY_AFTER_WORDS, SOMEONE_INSIDE } from "@/lib/leaving/day-after-card";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS, coverDayOk, registerHref } from "@/lib/requests/cover";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
@@ -11,6 +12,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { readSectionLabel } from "../names";
 import { staffNotices } from "../../notices/received";
+import { readLeaverCards } from "../../leaving-notice-reads";
 import { staffLateWork } from "../../requests-reads";
 import { LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, lateAskee } from "@/lib/requests/late";
 import NewMessageForm from "./NewMessageForm";
@@ -61,6 +63,13 @@ const words = MESSAGES_WORDS.compose;
  * child, with the family chosen and the words typed on the notice carried
  * over by the browser (lib/requests/notice-ask.ts), never through the address.
  *
+ * ASK THE ADMIN ABOUT A LEAVER (the leaving plan, L14): from the principal's
+ * day-after card in Waiting for you (?leaver=<staff id>;
+ * lib/leaving/day-after-card.ts), the same form writes to the school's admin
+ * only, a question titled "After <name> left", saying who left, when and how
+ * many things still point at them, never what they are. It opens only while
+ * that card is the principal's (leaver_cards()); otherwise the ordinary form.
+ *
  * ASK ABOUT LATE WORK: from "Ask <name>" on a late item in Waiting for you
  * (?late=<request>; lib/requests/late.ts), for the one above or the principal
  * who may not open the late conversation: the same form writes to whoever has
@@ -81,10 +90,11 @@ export default async function NewMessagePage({
     notice?: string | string[];
     from?: string | string[];
     late?: string | string[];
+    leaver?: string | string[];
   }>;
 }) {
   const { school } = await params;
-  const { child, register, day, setup, notice, from, late } = await searchParams;
+  const { child, register, day, setup, notice, from, late, leaver } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const today = todayInIndia();
@@ -115,10 +125,8 @@ export default async function NewMessagePage({
     );
   }
 
-  // "Ask the admin" from Your responsibilities: the school's admins only, as something to do.
-  if (setup === "1") {
-    const ask = ASK_ADMIN_WORDS.compose;
-    const back = `/${school}`;
+  // The school's admins on Rahat, as the address book offers them.
+  const adminPeople = async () => {
     const admins = new Set(
       (
         readData(
@@ -131,9 +139,16 @@ export default async function NewMessagePage({
         ) ?? []
       ).map((a) => a.id),
     );
-    const people = (await readRequestPeople(actor.supabase, actor.schoolId, "staff", null)).filter(
+    return (await readRequestPeople(actor.supabase, actor.schoolId, "staff", null)).filter(
       (p) => p.kind === "staff" && p.staffId !== null && admins.has(p.staffId),
     );
+  };
+
+  // "Ask the admin" from Your responsibilities: the school's admins only, as something to do.
+  if (setup === "1") {
+    const ask = ASK_ADMIN_WORDS.compose;
+    const back = `/${school}`;
+    const people = await adminPeople();
     return (
       <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
         <a href={back} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
@@ -150,6 +165,44 @@ export default async function NewMessagePage({
             {ask.none}{" "}
             <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
               {words.title}
+            </a>
+          </p>
+        )}
+      </section>
+    );
+  }
+
+  // "Ask the admin" from the principal's day-after card: the school's admins only, while that card is theirs.
+  const leaverId = typeof leaver === "string" && isId(leaver) ? leaver.toLowerCase() : null;
+  const card = leaverId ? (await readLeaverCards(actor)).find((c) => c.staff_id === leaverId && c.reached_as === "principal") : undefined;
+  if (card) {
+    const ask = DAY_AFTER_WORDS.compose;
+    const back = `/${school}`;
+    const name = card.name?.trim() || SOMEONE_INSIDE;
+    const people = await adminPeople();
+    return (
+      <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+        <a href={back} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+          {ask.back}
+        </a>
+        <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{ask.heading(name)}</h1>
+        {people.length > 0 ? (
+          <>
+            <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{ask.intro(name, card.left_on, card.things)}</p>
+            <NewMessageForm
+              school={school}
+              schoolId={actor.schoolId}
+              people={people}
+              about={null}
+              today={today}
+              reply={{ back, title: ask.title(name), legend: ask.toLegend, hint: ask.toHint }}
+            />
+          </>
+        ) : (
+          <p className={`mt-3 text-text text-[18px] leading-[1.55] ${PROSE}`}>
+            {ask.none}{" "}
+            <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+              {ask.other}
             </a>
           </p>
         )}

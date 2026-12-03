@@ -12,6 +12,7 @@
 
 import { dayInIndia } from "@/lib/attendance-rules/section";
 import { todayInIndia } from "@/lib/attendance/register";
+import { LOOSE_ORDER, type LooseEnd } from "@/lib/leaving/day-after-card";
 import type { BackItem, StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
 import { sectionLabel } from "@/lib/school/labels";
@@ -30,11 +31,11 @@ async function namesOf(supabase: ServerSupabase, schoolId: string, ids: readonly
   return new Map(rows.map((r) => [r.id, r.full_name?.trim() || r.email || SOMEONE] as const));
 }
 
-/** Department names by id, the Office as "the office", as requests say it. */
-async function departmentNames(supabase: ServerSupabase, schoolId: string, ids: readonly string[]): Promise<Map<string, string>> {
+/** Department names by id, the Office as "the office", as requests say it (or as `office` names it). */
+async function departmentNames(supabase: ServerSupabase, schoolId: string, ids: readonly string[], office = "the office"): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const rows = readData(await supabase.from("departments").select("id, name, built_in_key").eq("school_id", schoolId).in("id", [...ids])) ?? [];
-  return new Map(rows.map((r) => [r.id, r.built_in_key === "office" ? "the office" : r.name] as const));
+  return new Map(rows.map((r) => [r.id, r.built_in_key === "office" ? office : r.name] as const));
 }
 
 /** Section names ("3-A") by id. */
@@ -131,6 +132,55 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
   }
   if (files.length > 0) items.push({ kind: "files", count: files.length, takers: who(files[0].takers) });
   return items;
+}
+
+/**
+ * What still points at a leaver the day after their last day, with names, in
+ * the page's order (leaver_loose_ends(), migration 20261203120000, the
+ * admin's alone; L14): what nobody has taken on, which also makes the
+ * admin's card in "Waiting for you". None before the day after the last day.
+ */
+export async function readStillPointing(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<LooseEnd[]> {
+  const rows = readData(await supabase.rpc("leaver_loose_ends", { p_school: schoolId, p_staff: staffId })) ?? [];
+  if (rows.length === 0) return [];
+  const groupIds = [...new Set(rows.flatMap((r) => (r.group_id ? [r.group_id] : [])))];
+  const periodIds = [...new Set(rows.flatMap((r) => (r.period_id ? [r.period_id] : [])))];
+  const deptIds = [...new Set(rows.flatMap((r) => (r.dept_id ? [r.dept_id] : [])))];
+  const sectionIds = [...new Set(rows.flatMap((r) => (r.item === "class_teacher" && r.ref ? [r.ref] : [])))];
+  const [groups, periods, depts, sections] = await Promise.all([
+    groupIds.length > 0 ? readGroupLabels(supabase, schoolId, groupIds) : null,
+    periodIds.length > 0 ? (readData(await supabase.from("timetable_periods").select("id, name").eq("school_id", schoolId).in("id", periodIds)) ?? []) : [],
+    departmentNames(supabase, schoolId, deptIds, "the Office"),
+    sectionNames(supabase, schoolId, sectionIds),
+  ]);
+  const periodName = new Map(periods.map((p) => [p.id, p.name] as const));
+  const lesson = (id: string | null, fallback: string) => (id && groups?.labels.get(id)) || fallback;
+  const dept = (id: string | null) => (id ? (depts.get(id) ?? "a department") : "a department");
+  const items = rows.flatMap((r): LooseEnd[] => {
+    switch (r.item) {
+      case "lesson":
+        return [{ kind: "lesson", lesson: lesson(r.group_id, "A class") }];
+      case "class_teacher":
+        return [{ kind: "classTeacher", section: (r.ref && sections.get(r.ref)) || "a Section" }];
+      case "head":
+        return [{ kind: "head", dept: dept(r.dept_id) }];
+      case "job":
+        return [{ kind: "job", title: r.title ?? "A named job", dept: dept(r.dept_id) }];
+      case "substitution": {
+        if (!r.on_day) return [];
+        const period = r.period_id ? periodName.get(r.period_id) : undefined;
+        const what = lesson(r.group_id, "a lesson");
+        return [{ kind: "substitution", lesson: period ? `${what}, ${period}` : what, on: r.on_day }];
+      }
+      case "signature":
+        return [{ kind: "signature", title: r.title ?? "A document" }];
+      case "files":
+        return [{ kind: "files" }];
+      default:
+        return [];
+    }
+  });
+  return items.sort((a, b) => LOOSE_ORDER.indexOf(a.kind) - LOOSE_ORDER.indexOf(b.kind));
 }
 
 const CHANGES = new Set<BackItem["change"]>(["back", "partly_back", "taken", "changed_since", "ended"]);

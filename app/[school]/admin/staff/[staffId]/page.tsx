@@ -18,15 +18,17 @@ import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
 import { schoolCalendars } from "@/app/[school]/calendar-reads";
 import { readRelievingLetters } from "@/lib/leaving/relieving-letter-read";
-import { readFilesReceiver, readLeavingStands } from "./leaving-read";
+import { readFilesReceiver, readLeavingStands, readStillPointing } from "./leaving-read";
 import NoticePlanSection, { type RestCandidate } from "./NoticePlan";
 import { readNoticePlan } from "./notice-plan-read";
 import PersonManager, { type AbilityView } from "./PersonManager";
 import RelievingLetter from "./RelievingLetter";
+import StillPointing from "./StillPointing";
 
 // One member of staff (#225, docs/staff-kinds.md section 8): their details,
 // what they teach, the Section they are Class teacher of, their other
-// responsibilities, and abilities given to them or taken away. Everything
+// responsibilities, and abilities given to them or taken away; from the day
+// after a last day, what still points at them first (L14). Everything
 // here is also on the Staff list, Class teachers and Who teaches what, read
 // from the same rows, so a change on one shows on the others. A person who is
 // not on this school's staff, or an address that is not a person's, is "not
@@ -86,7 +88,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const currentSession = sessions.sessions.find((s) => s.id === sessions.currentId) ?? null;
   const labels = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
   const today = todayInIndia();
-  const [roles, work, stands, notices, files, noticePlan, restRows, letters] = await Promise.all([
+  const [roles, work, stands, notices, files, noticePlan, restRows, letters, stillPointing] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, labels, staffId),
     // What stands on them after their last day, once one is saved (C3, L7b).
@@ -110,6 +112,8 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
       : [],
     // Their relieving letter, once a last day is saved (L11b): being written, being signed or issued.
     person.left_on ? readRelievingLetters(supabase, found.id, staffId) : null,
+    // From the day after their last day, what still points at them that nobody has taken on (L14).
+    person.left_on && person.left_on < today ? readStillPointing(supabase, found.id, staffId) : [],
   ]);
   const restCandidates: RestCandidate[] = restRows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", joinedOn: p.joined_on }));
   const mine = work.get(staffId) ?? { teaching: [], duties: [] };
@@ -185,6 +189,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {view.name}
       </h1>
+      <StillPointing name={view.name} items={stillPointing} />
       <PersonManager
         school={found.slug}
         terms={terms}
