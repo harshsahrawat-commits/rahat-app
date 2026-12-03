@@ -109,7 +109,7 @@ describe("next.config server actions — room for a whole document", () => {
 // so a key with unescaped brackets matches nothing and the function ships
 // without Chromium.
 describe("next.config file tracing — the PDF printer", () => {
-  it("gives the download route, a Workspace document's page (Issue prints there), a payslip's PDF route, the PDF of a school's week-two plan, a month's Salaries page (a leaver's payslip email prints there), the signing page (a completed signing prints there), a notice's page (a copy given in answer prints there), a Section's report cards page (Issue and Issue all print there) and Rahat's clock (a leaving child's progress record and cover page print there) the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
+  it("gives the download route, a Workspace document's page (Issue prints there), a payslip's PDF route, the PDF of a school's week-two plan, a month's Salaries page (a leaver's payslip email prints there), the signing page (a completed signing prints there), a notice's page (a copy given in answer prints there), a Section's report cards page (Issue and Issue all print there), Rahat's clock (a leaving child's progress record and cover page print there) and a parent's signing of a notice's form (its stamp and its certificate print there) the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
     const { default: picomatch } = (await import("next/dist/compiled/picomatch" as string)) as { default: (glob: string, o: object) => (s: string) => boolean };
     for (const [route, file] of [
       ["/api/documents/[documentId]/download", "route.ts"],
@@ -121,6 +121,8 @@ describe("next.config file tracing — the PDF printer", () => {
       ["/[school]/notices/[noticeId]", "page.tsx"],
       ["/[school]/report-cards/[sectionId]", "page.tsx"],
       ["/api/clock", "route.ts"],
+      ["/api/parent/notices/[noticeId]/sign", "route.ts"],
+      ["/api/parent/notices/[noticeId]/sign/finish", "route.ts"],
     ] as const) {
       expect(existsSync(path.join(ROOT, "app", route, file)), route).toBe(true);
       const includes = Object.entries(nextConfig.outputFileTracingIncludes ?? {})

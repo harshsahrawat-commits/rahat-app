@@ -3,6 +3,10 @@ import { finishFamilyCopy } from "@/lib/documents/signing/family";
 import { FAMILY_COULDNT, familyOutcome, familyRequest } from "@/lib/documents/signing/family-routes";
 
 export const runtime = "nodejs";
+// Finishing prints the copy's certificate of completion with headless
+// Chromium, so the route gets more than the default time on Vercel, as the
+// payslip's PDF route does.
+export const maxDuration = 60;
 
 const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 

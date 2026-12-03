@@ -57,7 +57,10 @@ const nextConfig: NextConfig = {
   // signing page, where a completed signing prints the signed PDF; a
   // notice's page, where a copy given in answer is printed; and a Section's
   // report cards page, where Issue prints each card. So is Rahat's clock,
-  // which prints a leaving child's progress record and cover page. The key is a
+  // which prints a leaving child's progress record and cover page, and so is a
+  // parent's signing of the form a notice carries, which prints each stamp
+  // and the certificate of completion onto the family's copy (its key also
+  // matches the route's /finish, which prints the certificate). The key is a
   // picomatch pattern of the route's path, so its brackets are escaped
   // (Next.js, "output").
   // An uploaded Word file is read by mammoth into HTML and that HTML by
@@ -75,6 +78,7 @@ const nextConfig: NextConfig = {
     "/\\[school\\]/notices/\\[noticeId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/\\[school\\]/report-cards/\\[sectionId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/clock": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/api/parent/notices/\\[noticeId\\]/sign": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
   },
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as
