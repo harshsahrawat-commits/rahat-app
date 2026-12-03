@@ -26000,17 +26000,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       /** On the owner connection: the school's admin's own last day was Mrs Sharma's too. */
       const adminLeftToo = async (leftOn: string) => client.query("update staff set left_on = $2::date where user_id = $1 and school_id = $3", [ADM, leftOn, S1]);
 
-      it("Aarav's TC waiting for Mrs Sharma's signature as 3-A's Class teacher is on her card only while nobody signs in her place: not with Mr Rao 3-A's Class teacher from the day after, nor with only the admin to sign, but once the admin has left too", async () => {
+      it("Aarav's TC waiting for Mrs Sharma's signature as 3-A's Class teacher is on her card only while nobody can sign in her place: not while the admin can, nor, once the admin has left too, while Mr Rao is 3-A's Class teacher from the day after, but once neither can", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);
+          // 3-A has no Class teacher after her: the admin signs in her place.
+          expect(await looseOf(w.sharma, w.today, "signature")).toEqual([]);
+          // The admin has left too; Mr Rao, 3-A's Class teacher from the day after, signs in her place.
+          await adminLeftToo(w.leftOn);
           await client.query(
             "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4::date + 1)",
             [S1, w.rao, s.secPriA, w.leftOn],
           );
           expect(await looseOf(w.sharma, w.today, "signature")).toEqual([]);
+          // Nor Mr Rao: nobody can.
           await client.query("delete from responsibility_assignments where staff_id = $1 and code = 'class_teacher' and section_id = $2", [w.rao, s.secPriA]);
-          expect(await looseOf(w.sharma, w.today, "signature")).toEqual([]);
-          await adminLeftToo(w.leftOn);
           expect(await looseOf(w.sharma, w.today, "signature")).toEqual([{ item: "signature", ref: w.signing }]);
         });
       });
@@ -40728,19 +40731,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a class handed with Apply points at her again once that colleague has left: Mr Rao, given 7-B's Hindi from 1 January, leaves on 26 February, and on 1 March it is back on Mrs Gupta's card", async () => {
+    // The two cases below use the real Apply, which hands a class over from the day after her last day or from tomorrow,
+    // whichever is later, by today's clock; so their days are counted from today rather than fixed.
+    const HAND_OVER = "select apply_notice_plan($1, $2::jsonb, '[]'::jsonb) as n";
+    /** A day counted from today, in the school's time zone. */
+    const fromToday = async (days: number) => one(await client.query<{ d: string }>(`select (${TODAYD} + $1::int)::text as d`, [days])).d;
+    /** On the owner connection: as the admin, apply the plan that gives Mr Rao Mrs Gupta's 7-B Hindi. */
+    const raoTakesHindi = async (w: Gupta, as: (uid: string | null) => Promise<void>) => {
+      await as(ADM);
+      expect(one(await client.query<{ n: number }>(HAND_OVER, [w.gupta, JSON.stringify([{ group: w.hindi7b, staff: w.tsec }])])).n).toBe(1);
+      await as(null);
+    };
+    const hindiOn = async (w: Gupta, staff: string, day: string) => (await looseOn(staff, day)).filter((r) => r.ref === w.hindi7b);
+
+    it("a class handed with Apply stays with the colleague who took it, even once they leave: Mrs Gupta's last day is in two days, the admin gives Mr Rao 7-B's Hindi from the day after, Mr Rao's own last day comes a week later, and the day after his last day 7-B's Hindi is on his card, not back on hers", async () => {
       await inTx(async (as) => {
         const w = await gupta(as);
-        await client.query(
-          `insert into notice_plan_changes (school_id, leaver_id, kind, teaching_group_id, staff_id, from_on, applied_by)
-           values ($1, $2, 'group', $3, $4, '2027-01-01', $5)`,
-          [S1, w.gupta, w.hindi7b, w.tsec, await staffOf(ADM)],
-        );
-        const lessons = async (day: string) => (await looseOn(w.gupta, day)).filter((r) => r.item === "lesson");
-        expect(await lessons("2027-01-04")).toEqual([]);
-        await client.query("update staff set left_on = '2027-02-26' where id = $1", [w.tsec]);
-        expect(await lessons("2027-02-26")).toEqual([]);
-        expect(await lessons("2027-03-01")).toEqual([{ item: "lesson", ref: w.hindi7b, dept_id: null }]);
+        const [herLast, herNext, raoLast, raoNext] = [await fromToday(2), await fromToday(3), await fromToday(9), await fromToday(10)];
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gupta, herLast]);
+        await raoTakesHindi(w, as);
+        expect(await hindiOn(w, w.gupta, herNext)).toEqual([]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.tsec, raoLast]);
+        expect(await hindiOn(w, w.gupta, raoNext)).toEqual([]);
+        expect(await hindiOn(w, w.tsec, raoNext)).toEqual([{ item: "lesson", ref: w.hindi7b, dept_id: null }]);
+      });
+    });
+
+    it("a class handed with Apply after her last day is on Mrs Gupta's card today, while her own lesson still runs, once the colleague's last day comes before he takes it: her last day was three days ago, the admin gives Mr Rao 7-B's Hindi from tomorrow, and his own last day is then set to today", async () => {
+      await inTx(async (as) => {
+        const w = await gupta(as);
+        const [herLast, today, tomorrow] = [await fromToday(-3), await fromToday(0), await fromToday(1)];
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gupta, herLast]);
+        await raoTakesHindi(w, as);
+        // While Mr Rao stays, the class is handed over: not on her card, though her lesson still runs today.
+        expect(await hindiOn(w, w.gupta, today)).toEqual([]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.tsec, today]);
+        expect(await hindiOn(w, w.gupta, today)).toEqual([{ item: "lesson", ref: w.hindi7b, dept_id: null }]);
+        // From tomorrow her lessons have ended and the class is Mr Rao's: on his card, not hers.
+        expect(await hindiOn(w, w.gupta, tomorrow)).toEqual([]);
+        expect(await hindiOn(w, w.tsec, tomorrow)).toEqual([{ item: "lesson", ref: w.hindi7b, dept_id: null }]);
       });
     });
 
