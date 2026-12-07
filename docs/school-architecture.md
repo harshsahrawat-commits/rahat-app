@@ -1738,8 +1738,10 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
 - **Someone in charge of part of the school** (a Vice Principal or In-charge
   of, say, Classes I to V) sees what the principal sees, but only for those
   Classes ([staff-kinds.md](staff-kinds.md#8-presets-and-adding-a-person-decided-3-october-2026)).
-  Which Classes she is in charge of is asked of the school during its onboarding week,
-  and the Rahat team sets them (the owner, 5 December 2026, audit F-036).
+  Today the admin sets them on the Staff page, as the responsibility "In charge of a
+  part of the school". Decided by Harsh on 5 Dec 2026 (audit F-036): which Classes
+  she is in charge of is asked of the school during its onboarding week, and the
+  Rahat team sets them when the school joins.
 - **Exactly one Class teacher per Section at a time**, by default
   ([above](#class-teachers); audit F-127). A handover is recorded
   from a date and the old one ends the day before (School set-up since #233;
