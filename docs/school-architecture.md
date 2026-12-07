@@ -126,6 +126,13 @@ from school discretion. Requirements have an authority, scope and effective
 period; they are not timeless constants. The **admin**, a separate kind of staff
 account and the school's highest authority in Rahat, configures its permitted
 choices. An admin cannot override a mandatory requirement by preference.
+Decided by Harsh on 5 Dec 2026 (audit F-158): a school's board is recorded so
+that Rahat knows and keeps up with the rules, regulations and legal
+requirements that board expects; Rahat never enforces a board's rule, and only
+keeps the school aware of where it follows them and where it may be deviating.
+Not built yet: Rahat still refuses some choices that go against a requirement,
+such as an attendance line lower than the board's
+([attendance rules](attendance-rules.md)).
 
 ### Eleven principles
 
@@ -134,7 +141,9 @@ explained in [part 3](#3-the-words-we-use).
 
 1. **Rahat adapts to the school within applicable requirements.** The admin
    chooses its arrangements; verified CBSE, government and school-system
-   requirements constrain those choices where they apply.
+   requirements constrain those choices where they apply. A board's rules
+   inform and never enforce ([part 2](#2-the-one-idea); the owner, 5 December
+   2026, audit F-158; not built yet).
 2. **A network over time, not one tree.** Sections, subjects, teaching groups,
    staff duties and the calendar overlap. None of them is simply "inside" another.
 3. **Five facts about a student:** the person, their admission to the school,
@@ -1155,6 +1164,9 @@ admin.
 These must not become permanent application-wide constants. A school controls
 its permitted choices; verified CBSE and other applicable requirements constrain
 them through dated versions. Current storage and planned enforcement differ.
+Since 5 December 2026 a board's rules inform and never enforce: Rahat tells the
+school where it may be deviating ([part 2](#2-the-one-idea); audit F-158; not
+built yet).
 
 | Never assumed | Why it is not true everywhere | Where it lives instead |
 |---|---|---|
