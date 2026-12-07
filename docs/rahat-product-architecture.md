@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-11-30 at b5433d7
+verified: 2026-12-07 at 2c93c5b
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -30,6 +30,13 @@ terms, a multi-tenant B2B SaaS product. The onboarding is a service the Rahat te
 and what it produces is the school's **loadout**: its configuration, its records, its
 written procedures and memory, and the modules switched on for it. Never a copy of Rahat of
 its own.
+
+**How Rahat charges schools** (decided by Harsh on 5 Dec 2026, audit F-248): per
+student per year. A school of 2,000 children at, say, ₹500 a child pays 2,000 times
+₹500 a year. The per-student model is settled; the amount is not, and is chosen
+after the demo and the launch, once Rahat's infrastructure and AI costs are known
+and the NextGen simulation shows how a real school runs. Not built yet: Rahat
+records no price and sends no bill.
 
 **One Rahat, many loadouts** (the founder, 28 November 2026). The founder's picture is a
 game's loadouts: every loadout starts from the same base gun, and optics, a barrel or a
@@ -77,11 +84,11 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 
 | Varies per school | Where it is defined | Today |
 | --- | --- | --- |
-| Its name, board and UDISE code | [architecture §10](school-architecture.md#10-what-the-admin-controls) | Built; the board is typed text that controls nothing ([details](../app/[school]/admin/settings/details.ts#L8)) |
+| Its name, board and UDISE code | [architecture §10](school-architecture.md#10-what-the-admin-controls) | Built; the board is typed text ([details](../app/[school]/admin/settings/details.ts#L8)) that suggests Attendance rules and decides who receives CBSE's circulars. Decided by Harsh on 5 Dec 2026 (audit F-158): the board never makes Rahat enforce a rule; it only lets Rahat keep the school aware of that board's rules, regulations and legalities, saying where the school follows them and where it may be deviating. Not built yet: that awareness beyond CBSE's circulars, and Attendance rules still refuses a board's line below 75% for Class 10 and Class 12, a school's own line at or below the board's, and a board's line at or above the school's own (`board_floor`, `not_stricter` and `school_lower` in `lib/attendance-rules/setup.ts`) |
 | Its words for Class and Section, and a pass mark | [settings registry](../lib/settings/registry.ts#L30) | Built; School set-up, Admissions, the calendar and Classes say the school's words, and a Section's "How it is doing" pages and a Class's comparison of its Sections in Classes draw its pass mark, none while it is unset ([section analytics](../lib/marks/section-analytics.ts#L1), [class analytics](../lib/marks/class-analytics.ts#L1)). The year is the school's own: each session runs between the dates the admin gives it |
 | Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); the marks pages, remarks and Classes read them ([marks](../app/[school]/marks/read.ts)) |
 | Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |
-| Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Calendars and report layouts are built: the school calendar, which the admin keeps in School set-up and can have Rahat read from the year planner ([migration](../supabase/migrations/20261030140000_school_calendar.sql)), and the report card's and the school's documents' layouts ([documents](documents.md), section 3). Assessment schemes, houses, fees and transport are planned |
+| Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Calendars and report layouts are built: the school calendar, which the admin keeps in School set-up and can have Rahat read from the year planner ([migration](../supabase/migrations/20261030140000_school_calendar.sql)), and the report card's and the school's documents' layouts ([documents](documents.md), section 3). Assessment schemes, houses, fees and transport are planned; fees are to be built in the office and Accounts round (decided by Harsh on 5 Dec 2026, audit F-174; not built yet) |
 | The modules switched on for it | section 1, "One Rahat, many loadouts" | Partly built: the library of modules and each school's switches, with their history ([migration](../supabase/migrations/20261128200000_school_modules.sql); A16 of [the capability 6 plan](adapting-plan.md), section 8). The library is empty: no module is built yet, and nothing switches one on until the first module comes with its own migration. Only the Rahat team adds or switches a module |
 | Procedures, reasons and reference material | section 3, "School knowledge" | Partly built: the school's skills ([the Rahat bar](rahat-bar.md), section 7), notes for the record on a child or an application ([memory](memory.md)) and the school's documents; the reasons and the informal who-does-what are not |
 | Each person's memory and approved skills | section 3, "Personal" | Built: the diary ([memory](memory.md)) and personal skills ([the Rahat bar](rahat-bar.md), section 7) |
@@ -91,7 +98,7 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 | The code, the screens and the checked operations | One product; see the boundary rule. A module is code in that one product, the same for every school that switches it on |
 | The permission catalogue every kind of account is built from, with Admin the one kind every school has; the responsibility Rahat understands (Class teacher; the co-class teacher was retired, #198) | [Staff kinds](staff-kinds.md#3-the-permission-catalogue); [architecture §10, "the same in every school"](school-architecture.md#10-what-the-admin-controls) |
 | The four attendance marks and what happened to a child's place | Same; the owner's decision on #88 |
-| A board's mandatory requirement | A school choice cannot weaken it ([configuration model §3](school-configuration-model.md#3-requirements-choices-and-records)) |
+| A board's mandatory requirement | A school choice cannot weaken it ([configuration model §3](school-configuration-model.md#3-requirements-choices-and-records)). Decided by Harsh on 5 Dec 2026 (audit F-158): the requirement is the board's, the same for every school that follows that board; Rahat keeps the school aware of it and tells the school where a choice may fall short, never enforcing it. Not built yet: Attendance rules still refuses a board's line below 75% for Class 10 and Class 12, a school's own line at or below the board's, and a board's line at or above the school's own (`board_floor`, `not_stricter` and `school_lower` in `lib/attendance-rules/setup.ts`) |
 
 The [never hard-coded table](school-architecture.md#11-never-hard-coded) lists the things
 that must not become application-wide constants, and where each lives instead.
@@ -159,7 +166,7 @@ called Coordinator or a test called PT-3 are configuration
 | Who | Today | Planned |
 | --- | --- | --- |
 | The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `CLAUDE.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
-| The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins; keeps the school calendar and the documents' layouts and letterhead; approves or declines a skill proposed for the school, and alone changes or stops the school's skills ([the Rahat bar](rahat-bar.md), section 7) | After go-live, approves Rahat's small set-up changes in one tap; during onboarding the school's heads give one go-ahead on the whole plan, with no approvals piece by piece ([the capability 6 plan](adapting-plan.md)); manages every configuration row in the catalogue |
+| The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins; keeps the school calendar and the documents' layouts and letterhead; approves or declines a skill proposed for the school, and alone changes or stops the school's skills ([the Rahat bar](rahat-bar.md), section 7). Decided by Harsh on 5 Dec 2026 (audit F-039): the admin is an account of its own with its own sign-in, not a person; when the person using it leaves, the account stays and is handed to the next person the school names, and nothing stops that person leaving. Not built yet: the hand-over of the admin account | After go-live, approves Rahat's small set-up changes in one tap; during onboarding the school's heads give one go-ahead on the whole plan, with no approvals piece by piece ([the capability 6 plan](adapting-plan.md)); manages every configuration row in the catalogue |
 | Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)); each approves their own personal skills | None now: asking a colleague through Rahat is built ([requests](communication.md)) |
 | Parents | Read what the school has shared about their child (details, attendance, results, remarks and documents), the notices sent to them and the school's and their family's calendars; keep their own diary; confirm pending details; ask Rahat about their own children ([the Rahat bar](rahat-bar.md)) | Correct their child's details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)) |
 | A person's agent | The Rahat bar: reads what the person can read and proposes every change to a record on a card the person taps; what changes no record (a one-off reminder, a document in the person's own Workspace, a layout's draft) it does at once, with Undo for 30 minutes. All of it through the checked operations, as that person, with that person's current access ([the Rahat bar](rahat-bar.md)). Never raw database authority | Voice ([the Rahat bar](rahat-bar.md), section 10); carrying a request to a colleague is built ([requests](communication.md)) |
@@ -170,15 +177,19 @@ architecture document.
 ## 6. The four flows
 
 **Onboarding.** The school supplies its documents and explains itself in ordinary English
-(Rahat is English only, the founder's decision of 12 October 2026). The founder asks in
-person, and Rahat asks by email, in its own name, the people the founder chose after his
-meeting at the school; there is still no live voice or chat interviewer (the founder,
+(Rahat is English only, the founder's decision of 12 October 2026). The founder (or someone
+he later hires for the Rahat team) asks in person, and Rahat asks by email, in its own name,
+with every question approved by the Rahat team first (Harsh, 5 December 2026, audit F-146);
+the people asked are chosen by the Rahat team and the school's decision makers together, the
+team naming roles it must hear from and the school naming the rest (Harsh, 5 December 2026,
+audit F-247); there is still no live voice or chat interviewer (the founder,
 20 November 2026, in place of "People ask the questions" of 29 September;
 [the capability 6 plan](adapting-plan.md), section 3). Direct model calls read
 documents and organise bounded answers into proposals with their source
 ([plan item 8](school-onboarding-plan.md#8-add-natural-language-and-interview-intake)). A
 Rahat team member checks what was read; the school's heads see one final plan at the start
-of the second week, which the founder checks first, and Rahat is customised only after
+of the second week, which the founder or someone on the Rahat team checks first, for every
+school (Harsh, 5 December 2026, audit F-147), and Rahat is customised only after
 their go-ahead (20 November 2026, in place of the admin activating each proposal);
 records are committed through the same operations the screens use. A managed agent runs
 the onboarding case only if the case shows the need for multi-step follow-up, waiting and
@@ -264,7 +275,8 @@ the direct model call Rahat already makes. Candidates worth measuring, in this o
    paperwork pipeline returns; it was parked on 2 October 2026, #210).
 
 Not candidates: writing or checking remarks (a remark stays in the teacher's own words, the
-owner, 30 October 2026), reading forms (images need the existing extraction first),
+owner, 30 October 2026; Harsh, 5 December 2026, audit F-074: no AI writes a remark, and Rahat
+may only tidy its grammar and language, keeping her meaning), reading forms (images need the existing extraction first),
 anything with an exact rule such as an attendance percentage, and anything already
 deterministic. Each trial runs beside the baseline on Rahat's own examples, in English,
 with confidence thresholds set from the consequences of a wrong
@@ -273,10 +285,16 @@ already requires. Adopt only where the measurement shows a gain.
 
 **One decision taken without a trial first** (the owner, 25 October 2026, in the
 [build plan](build-plan.md), decision 6a): how urgent a notice or a waiting item is
-(Urgent, Due soon, or For information) is JEV's choice from the start, from the
-notice's summary, its sender, its date and deadline and the sender's own "Urgent"
-tick; a low-confidence answer falls back to For information, and each notice is
-scored once, when it is sent, never once per parent. The owner chose it over
+(Urgent, Due soon, or For information) is decided with JEV from the start. As built
+and kept by Harsh on 5 December 2026 (audit F-136), JEV answers four yes-or-no
+questions about the notice's words and plain code turns the answers, the deadline
+and the sender's own "Urgent" tick into the level (below); the first design had JEV
+pick the level itself from the notice's summary, its sender, its date and deadline
+and the tick. An answer JEV leaves unsettled counts as no, so the notice lands
+quieter, as far as For information, unless the sender's tick settles it, and a
+deadline or a reply asked for always keeps it in "Waiting for you" ([build
+plan](build-plan.md), decision 6a); each notice is scored once, when it is sent,
+never once per parent. The owner chose it over
 plain rules because rules could not weigh what a notice says. JEV's documentation
 read that day: version 1.14 from 14 October 2026, 64k tokens a request, "English
 is the primary training language and where accuracy is currently best", Hindi
@@ -348,7 +366,7 @@ fourth, a person's working files, in the last row.
 | Output layouts: report cards, certificates, letterheads, the logo and name shown to parents | School configuration | Built as `document_layouts` (each version a draft, in use or retired, put in use by the admin) and `document_settings` (the letterhead, logos, font and number prefix), set in School set-up › Documents ([documents](documents.md), section 3); the catalogue's "School identity" row carries branding and layouts |
 | Issued outputs: a report card that was given out, a transfer certificate | School record | Write-once documents; a correction is a new issued version, never a silent rewrite ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) |
 | The school's own input formats: its almanac, admission form, fee circular | Evidence in the documents store | They yield only supported configuration and records; everything else stays available for review and reference ([plan item 7](school-onboarding-plan.md#7-generalise-source-intake-and-document-reading)) |
-| A person's working files: drafts, working templates, files shared with them by name | The person's Workspace | Nobody's record until issued: issuing turns one into the second row's record, and a received file filed on a child becomes the third row's evidence. Files belong to the school, not the person, and the admin hands a leaver's to current staff ([documents](documents.md), section 2) |
+| A person's working files: drafts, working templates, files shared with them by name | The person's Workspace | Nobody's record until issued: issuing turns one into the second row's record, and a received file filed on a child becomes the third row's evidence. Files belong to the school, not the person. A leaver's working files pass, the day after her last day, to the colleague the admin chose, else the next holder of her Class teacher post, else the admin ([leaving](leaving.md)); the admin can also hand them to current staff ([documents](documents.md), section 2). Decided by Harsh on 5 Dec 2026 (audit F-068): they go to whoever takes on her responsibilities; while those are shared out, each colleague receives the files of the responsibility they take, and once a final replacement joins, the whole set passes to them. Not built yet: passing files by responsibility, and the whole set to the replacement |
 
 A shared Templates section the founder envisions (staff upload formats, the agent uses them)
 is the first row for the school's official layouts, which the admin activates: uploaded formats
@@ -373,7 +391,7 @@ one for each school's shared notes, both named on the server from the row
   preference into a shared rule ([rules](ai-execution-rules.md#memory-and-improvement)).
 - A remembered statement never replaces a record and never decides access.
 - The product's memory is separate from the developer memory the coding agents use
-  (`CLAUDE.md`, "Supermemory is the shared memory").
+  (`CLAUDE.md`, "Production tools and memory").
 - The scopes are derived on the server from the signed-in person, never sent by the browser
   ([plan item 10](school-onboarding-plan.md#10-connect-persistent-knowledge-and-selective-ai-assistance)).
 
@@ -404,7 +422,7 @@ absorbs the difference. NextGen is one reference configuration, not the product.
 | --- | --- | --- |
 | A small CBSE school with one unnamed Section per Class, no houses, no transport, and a lower-Class rubric of Beginning / Developing / Secure ([model §8](school-configuration-model.md#8-worked-configurations)) | Fewer things, and descriptive assessment | Unnamed Sections: configuration, built ([architecture](school-architecture.md#sections)). Houses and transport: configuration marked unused, no dummy rows. The rubric: a planned descriptive-assessment capability, then this school's own scheme. No code |
 | A Kendriya Vidyalaya, such as the two KV examples in the model | KVS instructions on top of CBSE; PRT, TGT and PGT posts; its own four houses; Shift I; holistic progress cards for the youngest Classes | KVS is a separate authority in the applicable-requirement layer, never applied to an independent school. Designations and the house list: configuration ([architecture §11](school-architecture.md#11-never-hard-coded)). The shift: a label until shifts are designed, or a separate school if it is run as one. Progress cards: the descriptive capability plus a scheme configured only once the KVS rubric is obtained |
-| DAV Public School, Ara, which names a Class teacher and a co-class teacher for every Section ([staff note](nextgen-staff-and-authority.md#what-established-schools-publish)) | Two people responsible for one Section; one person main for one Section and supporting for another | The Class teacher is a built-in responsibility, one per Section at a time; Rahat has no co-class teacher (the owner, 1 and 3 October 2026; #198), so the supporting role has no built-in place ([architecture §7](school-architecture.md#7-four-facts-about-a-teacher)); the dated assignments are configuration; how the two share the work is school knowledge; what each may see is the access rule (#64) |
+| DAV Public School, Ara, which names a Class teacher and a co-class teacher for every Section ([staff note](nextgen-staff-and-authority.md#what-established-schools-publish)) | Two people responsible for one Section; one person main for one Section and supporting for another | The Class teacher is a built-in responsibility, one per Section at a time; Rahat has no co-class teacher (the owner, 1 and 3 October 2026; #198), so the supporting role has no built-in place. A school that really runs two equal Class teachers asks the Rahat team, which builds it as a module switched on for that school (Harsh, 5 December 2026, audit F-127) ([architecture §7](school-architecture.md#7-four-facts-about-a-teacher)); the dated assignments are configuration; how the two share the work is school knowledge; what each may see is the access rule (#64) |
 | A school that takes attendance every period | One mark per period per teaching group instead of one per day | Unsupported today: attendance is one mark per child per day; since step 5a each mark has a `slot` column that is `'day'` for now ([architecture](school-architecture.md#9-records-attendance-tests-and-marks)). A founder decision, then the school's period pattern is configuration and the marks are records. Its own marks such as "late" are planned per-school rows; the four basic marks stay the same everywhere |
 | Fabtech Public School, Sangola, run by a society, with Green, Red, Blue and Yellow houses, beside NextGen, private, in Delhi, with Udaigiri, Nilgiri, Himgiri and Vikrant ([model §8](school-configuration-model.md#8-worked-configurations)) | "Public" in the name; different house lists | The managing body is recorded configuration and decides which requirements apply; nothing is inferred from the name. Both house lists use one houses capability |
 
@@ -456,8 +474,9 @@ clock, a background job that runs every hour for memory's copies, habits' nightl
 the Workspace's 30 days and Rahat's own records, and every five minutes for the scheduled
 tasks of a person who has let Rahat work while they are away
 ([operations](operations.md#rahats-clock)); and people reaching each other through Rahat, as
-[requests](communication.md) (planned 19 October 2026, built 9 to 11 November 2026). Not
-built: voice input ([the Rahat bar](rahat-bar.md), section 10). Every "planned" item in this document is design,
+[requests](communication.md) (planned 19 October 2026, built 9 to 11 November 2026); and
+speaking into the Rahat bar, shown only where Rahat's speech key is set, so not yet on
+production ([voice](voice.md); Harsh, 5 December 2026, audit F-293). Every "planned" item in this document is design,
 not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 
@@ -478,8 +497,10 @@ is built yet, and nothing above depends on them.
 - **On the web**, each school gets its own address, a subdomain with its name
   (for example `nextgen.userahat.com`), served by the same deployment from the same
   codebase and database. Today a school's pages sit under its slug at `app.userahat.com/<school>`.
-- **On phones**, one Rahat app in each store, never one app per school. It opens on a common
-  sign-in page, where the person chooses their school and then signs in to it.
+- **On phones**, one Rahat app in each store, never one app per school. The person signs in
+  once and Rahat sends them to their own school; only someone who belongs to two schools
+  picks one (decided by Harsh on 5 Dec 2026, audit F-101, in place of a common sign-in page
+  where everyone chooses their school). Not built yet.
 
 ## 14. Decisions recorded (29 September 2026, and decision 6 on 28 November 2026)
 

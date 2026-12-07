@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-11-30 at 36e1e9a
+verified: 2026-12-07 at 2c93c5b
 ---
 # The board's circulars
 
@@ -183,7 +183,9 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
 When the circulars cannot be read, the two lists leave them out and "Waiting for you" says
 "Couldn't read the CBSE circulars just now" in their place, once a day and marked Urgent so it rings
 the bell (a circular due tomorrow can't hide behind "All clear"; the coordinator's call of 30
-November 2026, which the owner may change), wherever the list is drawn: the home page and School set-up. The Board
+November 2026, which the owner may change), wherever the list is drawn: the home page and School set-up. Decided by
+Harsh on 5 Dec 2026 (audit F-263): a failed check or read shows only as a line on the Board circulars page, with
+no Urgent card in "Waiting for you" and no bell. Not built yet: the Urgent card above still appears. The Board
 circulars page says "Couldn't read the circulars just now" in place of its list. So the pages still
 open and a failed read is never shown as no circulars (`staffBoardCircularsForLists()` in
 `app/[school]/circulars-read.ts`; #1133).

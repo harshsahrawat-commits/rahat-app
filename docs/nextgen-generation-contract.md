@@ -3,7 +3,7 @@ purpose: What the offline NextGen package must contain and how it is checked
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-15 at 985bba4
+verified: 2026-12-07 at 2c93c5b
 ---
 # NextGen complete offline package contract
 
@@ -19,6 +19,12 @@ and no Devanagari font; Hindi and Sanskrit appear only as subjects. The package'
 own validation report is `validation/report.md` in its version folder
 (`artifacts/nextgen/v1/` or `v2/`); the
 [planning report](nextgen-planning-validation.md) is not it.
+
+**Decided by Harsh on 5 Dec 2026 (audits F-241 and F-243):** NextGen keeps only
+the five finished sessions, 2021–22 to 2025–26, as version 1 does, and some
+children leave or change Section during the year, so the leaving screens can be
+tested. Not built yet: neither package has that movement, and version 2 below
+still holds the sixth session.
 
 **Version 2: revised and approved by the founder on 15 October 2026.** It adds
 the sixth session, 2026–27 (1 April 2026 to 31 March 2027), and stops every
