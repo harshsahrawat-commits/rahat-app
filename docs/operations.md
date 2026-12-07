@@ -581,7 +581,7 @@ npm run school:signin -- scripts/nextgen/people.json
 npm run build && npx next start -p 3100
 ```
 
-`nextgen:stack -- env` copies the stack's address and its two local keys into the app's `.env.local` and prints only their names. The keys are the CLI's fixed local demo credentials, as in `README.md`, but are handled like any other key. The address `DATABASE_URL` names carries the local stack's fixed password, never a real one.
+`nextgen:stack -- env` copies the stack's address and its two local keys into the app's `.env.local` and prints only their names. The keys are the CLI's fixed local demo credentials, as in `README.md`, but are handled like any other key. The address `DATABASE_URL` names carries the local stack's fixed password, never a real one. A Claude Code session on the Mac is refused the `cp` line above, because `.claude/settings.json` denies reading and changing `.env.local` (the Mac test of #1226, 7 December 2026): the owner runs that one line in Terminal, and the session carries on from the next line.
 
 Sign in at `localhost:3100/sign-in` as any address in `scripts/nextgen/people.json` (the Principal, Class teachers, the twins' mother and the rest; each line says who they are) or as `admin@nextgen.test`, the school's admin, Rahul Tyagi. The code arrives in NextGen's own Mailpit, `http://127.0.0.1:54424`.
 
