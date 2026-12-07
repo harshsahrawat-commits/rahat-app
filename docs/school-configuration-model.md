@@ -48,12 +48,14 @@ The founder's decisions for this design are:
   enough to determine which requirements apply.
 - Support numeric marks, grades without marks and descriptive assessments where
   applicable. A descriptive observation does not imply a hidden numeric score.
-- Never block a configuration because of a board's rule. A school's board is
-  there so that Rahat keeps the school aware of that board's rules,
-  regulations and legalities: when a configuration seems to contradict a
-  verified, applicable requirement, keep it and tell the school where it may be
-  deviating (Harsh, 5 December 2026, audit F-158, in place of preventing
-  activation, 28 September 2026).
+- Prevent activation of a configuration that clearly contradicts a verified,
+  applicable mandatory requirement. Retain the draft and explain the conflict.
+  Decided by Harsh on 5 Dec 2026 (audit F-158): never block a configuration
+  because of a board's rule. A school's board is there so that Rahat keeps the
+  school aware of that board's rules, regulations and legalities: when a
+  configuration seems to contradict a verified, applicable requirement, Rahat
+  keeps it and tells the school where it may be deviating. Not built yet:
+  Attendance rules still refuses a board's line below 75% for Class 10 and Class 12 (`board_floor` in `lib/attendance-rules/setup.ts`).
 - Review uncertain applicability, conflicting sources and documented exceptions.
   An admin's preference is not an exemption issued by the relevant authority.
 - Preserve historical records, including evidence of a discrepancy. Blocking a
@@ -62,9 +64,10 @@ The founder's decisions for this design are:
 This item defines the model and tests its explanations. It does not settle
 NextGen's remaining choices, generate its data, build onboarding, add an agent,
 or build a general compliance service. Payroll, inventory and library
-transactions were left outside onboarding in the founder's scope draft of
-9 October 2026, which is a reference for discussion, not a decision: a feature
-from it starts only after Harsh says so (Harsh, 5 December 2026, audit F-240).
+transactions remain outside the agreed onboarding scope. The founder's scope
+draft of 9 October 2026 is a reference for discussion, not a decision: a
+feature from it starts only after Harsh says so (Harsh, 5 December 2026, audit
+F-240).
 
 ## 2. What exists today
 
@@ -116,8 +119,10 @@ Before activation, the school context and relevant versions must be identified.
 ### Which rule wins
 
 Apply all compatible requirements whose scope and effective period match.
-Rahat does not stop a school choice that falls short of a mandatory
-requirement; it tells the school (Harsh, 5 December 2026, audit F-158). Use a replacement only
+A school choice cannot weaken a mandatory requirement. Decided by Harsh on
+5 Dec 2026 (audit F-158): Rahat does not stop a school choice that falls short
+of a mandatory requirement; it tells the school. Not built yet (section 1).
+Use a replacement only
 when its authority and supersession are established; do not assume the latest
 download, the narrowest scope or the strictest number automatically wins.
 
@@ -172,12 +177,12 @@ management type alone does not remove an applicable academic requirement.
 
 ### School choices and Rahat's response
 
-**Prevent** first meant refuse activation of the conflicting proposal, preserve
-its draft and explain the cited requirement. Since Harsh's decision of 5 December
-2026 (audit F-158) Rahat never refuses a proposal because of a board's rule:
-wherever this document says **Prevent**, Rahat keeps the proposal, flags it
-clearly, tells the school which cited requirement it may be deviating from, and
-the school decides. **Review** means retain the evidence and
+**Prevent** means refuse activation of the conflicting proposal, preserve its
+draft and explain the cited requirement. Decided by Harsh on 5 Dec 2026 (audit
+F-158): Rahat never refuses a proposal because of a board's rule; wherever this
+document says **Prevent**, Rahat is to keep the proposal, flag it clearly, tell
+the school which cited requirement it may be deviating from, and let the school
+decide. Not built yet (section 1). **Review** means retain the evidence and
 identify the missing interpretation or authority; it does not mean delete records
 or reject a pupil. **Warn** concerns a real-world record that needs attention.
 Passing one check is never a claim of complete CBSE compliance.
@@ -364,8 +369,10 @@ concrete. They test representation, not regulatory approval:
   prompts / further support needed. Record the grade without percentage bands.
 
 Each has a distinct scheme identity, explicit scope and version. None replaces
-a required board scheme; Rahat checks each against the applicable requirements
-and tells the school what it finds, never blocking it (audit F-158).
+a required board scheme; activation requires the applicable requirements review.
+Decided by Harsh on 5 Dec 2026 (audit F-158): Rahat is to check each against the
+applicable requirements and tell the school what it finds, never blocking it.
+Not built yet.
 
 ### Scenario review and expected outcomes
 
@@ -375,7 +382,7 @@ and tells the school what it finds, never blocking it (audit F-158).
 | Replace the Class teacher on 1 November | Prior assignment ends 31 October; new dated assignment begins; account permissions do not follow a renamed duty automatically. |
 | Change next session's assessment contribution | New scheme version and explicit scope; previous results keep their original calculation context. |
 | Two schemes cover the same Class, subject, purpose and dates | Keep the overlapping proposal in review; no implicit "most specific wins" or last-save precedence. |
-| A proposal omits a component verified as mandatory for its course/session | Keep the proposal, identify the requirement and affected scope, and tell the school; never block it (Harsh, 5 December 2026, audit F-158). |
+| A proposal omits a component verified as mandatory for its course/session | Prevent activation, identify the requirement and affected scope, retain the proposal. Decided by Harsh on 5 Dec 2026 (audit F-158): keep the proposal and tell the school, never block it. Not built yet. |
 | Apply the ambiguous S2 pass wording as a formula | Keep that interpretation unresolved; do not infer either component-wise or combined pass/fail. |
 | A school requests an attendance exemption | Retain attendance and request; record approval separately only when issued by the competent authority. |
 | Import a historical result inconsistent with today's rule | Preserve source and date; check the historical version, stage unresolved conflicts, never rewrite the evidence. |
