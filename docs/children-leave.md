@@ -2,7 +2,7 @@
 purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, the register and the Rahat bar
 read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, what the register offers on a leave day, or a Rahat bar tool that reads a child's leave
 kind: living
-verified: 2026-12-02 at baeb0eb
+verified: 2026-12-07 at 2c93c5b
 ---
 # Children's leave
 
@@ -35,7 +35,11 @@ His answers of 22 November 2026, when the readings below were shown to him:
   give the reason later." But "if they are informing before hand, they need
   to give a reason." So a leave whose first day is today may be told first
   and its reason given later; a leave told ahead carries its reason.
-- Rahat sets no limit of its own on how far ahead or how long a leave is. A
+- Rahat sets no limit of its own on how far ahead or how long a leave is.
+  Decided by Harsh on 5 Dec 2026 (audit F-053): whether a school limits how far
+  ahead or how long a child's leave may be is its own setting, settled in its
+  onboarding week, since a school may have requirements of its own beyond
+  the Board's. Not built yet: no school can set such a limit. A
   school is strict about a child's attendance only through an attendance rule
   for a Class, set by the school or its board: Classes 10 and 12 need 75% to
   sit the Board exams, and a school may set a rule for other Classes. Those
@@ -48,18 +52,23 @@ His answers of 22 November 2026, when the readings below were shown to him:
 
 ## The readings taken
 
-None of these was asked of the owner; each can be changed by him.
+None of these was asked of the owner when it was built; each can be changed
+by him. Harsh confirmed two of them on 5 Dec 2026 (audit), as marked.
 
 - A leave sits inside one school year the school has set up, since
   attendance is counted by the school year; a leave across two is told as
   two.
 - The reasons are the absence notes' four: Unwell, Family matter, Travelling
   and Other, and "Other" needs a few words. Up to 500 characters of the
-  teller's own words go with any of them.
+  teller's own words go with any of them. Confirmed by Harsh on 5 Dec 2026
+  (audit F-055).
 - A reason that comes later is given once, by either side, with words of its
   own; it is not changed after.
 - The child's Class teacher, the office or the admin can record a leave a
-  parent phoned in, so every leave lives in one place.
+  parent phoned in, so every leave lives in one place. Confirmed by Harsh on
+  5 Dec 2026 (audit F-054): telling the school through Rahat is the parent's
+  responsibility, and staff may still record a leave a parent phoned in so
+  the attendance register is right.
 - Either side takes a leave back: the child's parents, or the Class teacher,
   the office or the admin for a parent who phoned, whoever told it first.
 - Before its first day the whole leave is taken back. Once it has begun, only

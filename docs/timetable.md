@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-30 at 9dc62db
+verified: 2026-12-07 at 2c93c5b
 ---
 # The timetable and cover
 
@@ -42,26 +42,42 @@ all the recommendations for the eight questions"):
 
 1. Timetable and substitution is group 2's first flow.
 2. The school enters the week it already has, on a grid or by uploading Excel.
-   Rahat building a timetable from rules comes later.
+   Rahat building a timetable from rules comes later. Decided by Harsh on 5 Dec 2026
+   (audit F-251): once a school tells the Rahat team in its onboarding week
+   how it makes its timetables, Rahat builds them from those rules. Not built
+   yet.
 3. "Arrangement in-charge" is a responsibility the admin gives to several
    people, each for their own Classes (the primary coordinator for Class 3, the
    senior coordinator for Class 11), or the whole school. The principal
    arranges cover for any Class nobody holds. Rahat suggests, the in-charge
    confirms everything in one tap, and nothing is a cover until it is
-   confirmed.
+   confirmed. Decided by Harsh on 5 Dec 2026 (audit F-260): the responsibility is
+   called "Substitution in Charge" ([Who arranges cover](#who-arranges-cover)).
 4. Rahat learns a teacher is away from her own "I can't come today", or from
    whoever arranges her cover marking her absent, for a whole day or some
    periods. Approved leave feeds the same absences (migration
-   `20261117060000`; `docs/leave.md`).
+   `20261117060000`; `docs/leave.md`). Decided by Harsh on 5 Dec 2026 (audit F-179): her
+   own "I can't come today" for a later day goes as a leave application,
+   which whoever approves her leave decides before the day; the screens and
+   the Rahat bar do this ([Absences](#absences)).
 5. Rahat suggests in this order: free that period, then already teaches that
    Section or that subject, then fewest substitutions this month. At most two substitutions a
    day, and never the principal. The school can change these.
 6. The substitute, the absent teacher and the Section's Class teacher are told.
-   Parents are not.
+   Parents are not. Decided by Harsh on 5 Dec 2026 (audit F-281), in place of
+   "Parents are not": the child's parents are told too, as one line under "For
+   your information" with no alert ("Maths, Period 2: taken today by Mr Arun
+   as substitute"), never the reason the teacher is away; and whoever holds
+   Substitution in Charge is kept aware of every substitution Rahat suggests.
+   Not built yet: parents are not told ([Telling people](#telling-people)).
 7. A cover is a substitute, or supervision (someone sits with the class).
    Merging, cancelling and swapping periods come later.
 8. Rahat counts covers per teacher each month for the principal. Pay stays
-   outside Rahat.
+   outside Rahat. Confirmed by Harsh on 5 Dec 2026: the principal sees a
+   count per teacher and nothing more, because she cares only that work is
+   done on time, not how much a teacher does (audit F-033); and a
+   substitution never changes pay, which follows the days a person works
+   (audit F-070).
 
 Carried in from requests' cover (#718): the register cover that exists stays,
 and the substitute for a Section's first period takes its register that day
@@ -75,6 +91,17 @@ some periods only for a single day; cover is arranged for today and the next 14
 days; a confirmed cover can be changed or called off and the record keeps both;
 a teacher withdraws her own absence only until cover is confirmed; the reason
 for an absence is never shown to a substitute.
+
+Decided by Harsh on 5 Dec 2026, in place of two of these readings:
+
+- Making the timetable is an add-on responsibility the school can give to any
+  employee, settled with each school in its onboarding week (audit F-250).
+  Not built yet: only the admin enters it.
+- She can always shorten her own leave, and whoever approves her leave can
+  too; her classes come back to her from that day and each substitute is told
+  (audit F-177). "Change last day" ahead of time already does this
+  ([Leave](leave.md)). Not built yet: once a substitution is confirmed she can
+  no longer withdraw her own absence ([Absences](#absences)).
 
 ## The week: bell times, rooms and lessons
 
@@ -190,7 +217,10 @@ the week, teacher and room alike, is counted and left as it is. A row that
 disagrees with the week is listed too: another teacher where the subject
 already has its lesson in that period, or the same lesson in another room.
 The upload only adds lessons, so a corrected file never puts a second teacher
-in a box or drops a room quietly; changes are made on the Section's week. Save
+in a box or drops a room quietly; changes are made on the Section's week.
+Decided by Harsh on 5 Dec 2026 (audit F-157): a new upload replaces the year's
+timetable, and an event's or exam days' changes are separate, dated changes
+for those days only. Not built yet: the upload only adds. Save
 appears only once every row
 matches, and the server reads the file again before saving, so a school that
 changed in between saves nothing. A file put right and saved again after it
@@ -242,6 +272,12 @@ The responsibility `arrangement_in_charge` ("Arrangement in-charge") is one of
 the Principal kind's presets (`lib/school/presets.ts`), given on the Staff page
 for some Classes or the whole school, with dates, like any other.
 
+Decided by Harsh on 5 Dec 2026 (audit F-260): it is called "Substitution in Charge",
+an add-on responsibility the school can give to any employee, and who holds
+it is settled with each school in its onboarding week. The admin can already
+give it to anyone. Not built yet: the screens and the code still call it
+"Arrangement in-charge".
+
 - `sections_i_arrange()` lists the Sections the signed-in person arranges cover
   for today: those of the Classes their Arrangement in-charge covers (every
   Section when it names no Class), and, for the principal, those of every Class
@@ -277,7 +313,11 @@ and whoever approves her leave decides once whether it stays paid;
 Read by the person herself, the admin, and whoever arranges cover anywhere in
 the school (they must know who is away to know who is free); the principal
 always arranges for somewhere, so reads them too. Never by a substitute or a
-colleague as such, and never by a parent.
+colleague as such, and never by a parent. Decided by Harsh on 5 Dec 2026 (audit
+F-071): the reason she is away is read only by whoever approves her leave,
+the principal and whoever arranges substitutions for her own Classes. Not
+built yet: whoever arranges substitutions for any Section reads every absence
+of the school, its reason included.
 
 Written only through these functions, each granted to signed-in people and
 checking inside, and by the leave functions for an approved leave
@@ -285,7 +325,10 @@ checking inside, and by the leave functions for an approved leave
 
 - `report_absence(school, staff, starts, ends, periods, reason, key, note)`: she
   herself, or whoever arranges cover for her lessons on those days. Today up to
-  14 days ahead. A second press with the same key returns the same absence,
+  14 days ahead. Her own day ahead is leave, not an absence (decided by Harsh
+  on 5 Dec 2026, audit F-179): the screens and the Rahat bar send it as a
+  leave application, and the database does not refuse it yet (#1219). A
+  second press with the same key returns the same absence,
   even when both arrive at once. Her own covers still to come in the absence
   are called off (see Cover).
   Hints: `absence_not_staff`, `absence_not_yours`, `absence_when`,
@@ -417,7 +460,10 @@ inside each save, so the screens only propose.
   `readMyAbsences()` in `app/[school]/cover/read.ts`.
 - **The Substitution page**, `/<school>/cover` (`app/[school]/cover/page.tsx`), for
   whoever arranges cover (`sections_i_arrange()`); anyone else reads "Cover is
-  arranged by others here". A strip of days, today and the next 14, says how
+  arranged by others here". Every member of staff may still read every
+  substitution, never its reason (decided by Harsh on 5 Dec 2026, audit
+  F-280); the Rahat bar's "Who is substituting…" answers it
+  ([From the Rahat bar](#from-the-rahat-bar)). A strip of days, today and the next 14, says how
   many teachers in the person's Sections are away on each; `?on=` chooses the
   day. "Mark a teacher absent" is the same form with a Teacher choice (those
   who teach in the person's Sections, never the person themselves, whose own
@@ -529,7 +575,10 @@ month; then by name. Each suggestion counts against the next, so nobody is put
 forward for two classes in one period or more than `cover_max_a_day` covers in
 the day, counting covers already confirmed. The principal is suggested never,
 or with `cover_principal` set to `last` only when nobody else is free, but is
-always among the choices. A substitute teaches the lesson, so only someone who
+always among the choices. Decided by Harsh on 5 Dec 2026 (audit F-259): the
+principal is never the substitute unless the school switches it on. Not built
+yet: with the setting off she is still among the choices the person arranging
+can pick. A substitute teaches the lesson, so only someone who
 teaches the subject is suggested as one; anyone else supervises. "This month"
 is the covers confirmed and not called off in the day's calendar month, and a
 person's covers in the day are theirs that day, each of a lesson taught on its
@@ -719,7 +768,10 @@ database change: covers, lessons, bell times and names are read by all staff.
 today and the next 14 days, standing or called off, and keeps those that
 concern the person; `coverNews()` in `app/[school]/cover/news.ts` makes the
 items, read once per request for both lists (`news-reads.ts`). Parents are not
-told, and nobody is told of a cover they confirmed or called off themselves.
+told yet. Decided by Harsh on 5 Dec 2026 (audit F-281): the child's parents get
+one line under "For your information", with no alert and never the reason
+("Maths, Period 2: taken today by Mr Arun as substitute"). Not built yet.
+Nobody is told of a cover they confirmed or called off themselves.
 A cover still standing on a day the school calendar closed after it was
 confirmed makes no item, as on My calendar, until whoever arranges it
 answers its card (`docs/recheck.md`). Called off through the card
@@ -763,7 +815,18 @@ Nothing in the order agreed for this flow is left. Telling people
 tools ([From the Rahat bar](#from-the-rahat-bar)) and the principal's
 "Substitutions this month" ([Substitutions this month](#substitutions-this-month)) are built.
 
-Not planned: Rahat making the timetable from rules; merging, cancelling or
-swapping periods; paid covers; telling parents; period-wise attendance;
+Not planned: merging, cancelling or swapping periods; paying for a
+substitution, since a substitution never changes pay, which follows the days a
+person works (Harsh, 5 Dec 2026, audit F-070); period-wise attendance;
 separate bell times for a wing or shift. Leave writes its own absences
 (`docs/leave.md`).
+
+Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
+from the school's own rules, learned in its onboarding week (audit F-251);
+telling parents of a substitution (audit F-281); a new upload replacing the
+year's timetable (audit F-157); the name "Substitution in Charge" (audit
+F-260); the reason for an absence read only for one's own Classes (audit
+F-071); the principal never offered unless the school switches it on (audit
+F-259); a teacher always able to end her own leave or absence herself once a
+substitution is confirmed (audit F-177); and
+making the timetable as a responsibility any employee can hold (audit F-250).
