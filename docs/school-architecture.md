@@ -1139,9 +1139,10 @@ children yet.
 - The last admin of a school can never be removed through Rahat. Only the Rahat
   team, working directly on the database, can do that, even when that admin is
   the only person in the Office ([departments](departments.md), "Never empty").
-  The account stays even when the person looking after it leaves: it is handed
-  over to the next person ([part 10](#10-what-the-admin-controls); the owner,
-  5 December 2026, audit F-039).
+  Decided by Harsh on 5 Dec 2026 (audit F-039): the account stays when the
+  person looking after it leaves and is handed to the next person the school
+  names. Not built yet: no step hands the account on
+  ([part 10](#10-what-the-admin-controls)).
 
 ### How a school gets its first admin
 
@@ -1614,8 +1615,9 @@ The owner's decisions:
   details again, and a school can ask for the same before an event where they
   must be right, such as a trip or a competition (audit F-009). Not built yet:
   parents confirm their child once, on the identity card, but cannot correct a
-  detail or confirm again each session; Rahat keeps no address; and the
-  database lets the office and the admin change these details.
+  detail or confirm again each session; Rahat keeps no address on a child's
+  or a family's record (only an admission application holds one, #311); and
+  the database lets the office and the admin change these details.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
