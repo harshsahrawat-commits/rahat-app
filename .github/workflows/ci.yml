@@ -92,24 +92,49 @@ jobs:
       # "The shared rules copies are the one exception to review"). That holds
       # only while the pull request comes from the robot and changes nothing but
       # the two copies, so this step fails any other pull request on its branch.
+      #
+      # This step and the next compare the commit under test with its first
+      # parent. For a pull request that commit is GitHub's trial merge of the
+      # branch into main, and its first parent is the main it was merged into,
+      # so the difference is exactly what the pull request would change.
+      # github.event.pull_request.base.sha is not used: it stays at main as it
+      # was when the pull request was opened, so after main moves (the robot's
+      # own branch is moved onto a newer main while its pull request waits) a
+      # comparison with it also counts files that only main changed.
       - name: Hold the rules robot's branch to the two shared copies
         if: github.head_ref == 'shared-rules-copy'
         env:
           AUTHOR: ${{ github.event.pull_request.user.login }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$AUTHOR" != "claude-rules-sync-harsh[bot]" ]; then
             echo "::error::Only the rules robot (claude-rules-sync-harsh) may open a pull request from shared-rules-copy; this one is by $AUTHOR."
             exit 1
           fi
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          other=$(git diff --name-only "$BASE_SHA" HEAD | grep -vxE 'docs/working-rules\.md|docs/code-review\.md' || true)
+          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          other=$(git diff --name-only --no-renames HEAD^1 HEAD | grep -vxE 'docs/working-rules\.md|docs/code-review\.md' || true)
           if [ -n "$other" ]; then
             echo "::error::A pull request from shared-rules-copy skips review, so it may change only docs/working-rules.md and docs/code-review.md. It also changes:"
             echo "$other"
             exit 1
           fi
           echo "The robot's pull request changes only the two shared copies."
+
+      # The two copies change only in the master repository claude-working-rules,
+      # whose robot copies them here (CLAUDE.md, "The shared rules copies are the
+      # one exception to review"). So any other pull request that changes or
+      # deletes either copy fails here, instead of resting on a reviewer noticing.
+      # A pull request that adds the copies for the first time passes.
+      - name: Keep hand edits out of the shared copies
+        if: github.event_name == 'pull_request' && github.head_ref != 'shared-rules-copy'
+        run: |
+          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          edited=$(git diff --name-only --no-renames --diff-filter=a HEAD^1 HEAD -- docs/working-rules.md docs/code-review.md)
+          if [ -n "$edited" ]; then
+            echo "::error::This pull request changes the shared rules copies by hand. Change the master repository claude-working-rules instead; its robot copies it here."
+            echo "$edited"
+            exit 1
+          fi
+          echo "This pull request leaves the shared rules copies to the robot."
 
       # Belt-and-suspenders: refuse to run if any action in any workflow file
       # uses a floating tag (@vN, @main, etc.) instead of a 40-char SHA pin.
