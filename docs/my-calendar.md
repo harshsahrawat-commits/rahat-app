@@ -2,7 +2,7 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes, a teacher's lessons and covers, the person's own leave), I can't come, or the bar of a meeting starting soon
 kind: living
-verified: 2026-11-24 at 14d6345
+verified: 2026-12-07 at 2c93c5b
 ---
 # My calendar
 
@@ -128,4 +128,4 @@ An Olympiad batch or a remedial class is a teaching group the admin makes in Sch
 
 ## Still to come
 
-My calendar's seven pull requests are built. A teacher's lessons came with the timetable (`docs/timetable.md`, "A teacher's own week"); the Rahat bar's calendar read lists them too ([From the Rahat bar](#from-the-rahat-bar-pull-request-6)). Later, as the owner's plan keeps them: parent-teacher meeting slots, phone notifications (with the iOS and Android apps), Rahat making the joining link itself, and Yes, Maybe or No answers.
+My calendar's seven pull requests are built. A teacher's lessons came with the timetable (`docs/timetable.md`, "A teacher's own week"); the Rahat bar's calendar read lists them too ([From the Rahat bar](#from-the-rahat-bar-pull-request-6)). Later, as the owner's plan keeps them: parent-teacher meeting slots, in each school's own way, settled in its onboarding week (decided by Harsh on 5 Dec 2026, audit F-286; many schools give times by roll number, such as the parents of roll numbers 1 to 15 in the first hour), phone notifications (with the iOS and Android apps), Rahat making the joining link itself, and Yes, Maybe or No answers.

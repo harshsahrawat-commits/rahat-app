@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-02 at b12b32a
+verified: 2026-12-07 at 2c93c5b
 ---
 # Requests: people reach each other through Rahat
 
@@ -180,8 +180,8 @@ either side (decision 14). What the build settled:
 [departments](departments.md), "Work reaches a department", with its screens
 under "Messages for departments"). A member of staff can send a request to a
 department of the school that is switched on and has someone on Rahat in it
-(`request_departments()` lists them; parents still write only to the
-office). It reaches the department that takes that department's work (itself
+(`request_departments()` lists them; among departments, parents still write
+only to the office, audit F-081). It reaches the department that takes that department's work (itself
 while on), and with Rahat's named job "payslips" it is already with the
 job's holder when exactly one holder is at work in the department today.
 "I have not received it" under a payslip is sent this way to Finance while
@@ -346,8 +346,10 @@ absence under "For your information" offers one quiet "Tell Ritu Sharma why"
 that opens the same while its register can still change
 (`app/parent/AbsenceAnswer.tsx`; words and rules in
 `lib/requests/absence.ts`). Each goes through `POST
-/api/parent/requests/absence` to the child's Class teacher (not a co-Class
-teacher while there is one), else the office. A reason is titled "Aarav was
+/api/parent/requests/absence` to the child's Class teacher (a Section has
+only one; decided by Harsh on 5 Dec 2026, audit F-127, a school that runs
+two asks for it later, built as a module for that school, not built yet),
+else the office. A reason is titled "Aarav was
 unwell on 10 November", tells and closes at once, so the Class teacher finds
 "Sunita Mehta says: Aarav was unwell on 10 November" under "For your
 information" with "Add to the register note"; on the conversation, "Add to
@@ -585,7 +587,10 @@ Class it is about (its Section, the Class teacher's Section it went through,
 or the teaching group's Sections), one of only some Classes before one of
 the whole school, else the school's admin. **The principal**
 (`late_work_principals()`): the Principal kind, not an in-charge of only some
-Classes, as `schools_i_principal()` reads it. Never the person who has it,
+Classes, as `schools_i_principal()` reads it (how much of the school a vice
+principal or an in-charge reaches is asked of each school in its onboarding
+week, and the Rahat team sets her Classes then: decided by Harsh on 5 Dec 2026,
+audit F-036). Never the person who has it,
 never the person who asked, and never anyone below whoever has it
 (`late_work_rank()`: the principal, then an in-charge of the whole school,
 then one of only some Classes, then everyone else). So a wing's in-charge's
@@ -1065,7 +1070,7 @@ so; the code follows the later.
 | 6 | Groups | Derived from the school's structure; no hand-made chat rooms; an instruction is one-way with replies private to the sender, recipients hidden from one another, and a done report; a request that asks something back is one tracked item per recipient with "first reply counts" or "everyone must answer" declared up front; the admin decides who may start a message to each audience |
 | 7 | Who may instruct whom | Only down the school's authority: the principal kind to any staff, an in-charge to their Classes' teachers, a head of department or subject coordinator to their subject's teachers, the admin to all staff, a Class teacher to her Section's parents, the office to parents once those flows exist. Ordinary messages are free |
 | 8 | Standing answers | Only for answers a person typed; found by "look first" for 36 hours; two automatic judgements, same question and does the answer fit this asker; no tap; the author and date named; "Not what you asked? Ask Ritu"; one wrong reuse fails the gate and the feature is cut. JEV is tried against the baseline and the bank picks |
-| 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks (since D3 of the departments, a department's, the office's included, among everyone in it today); the admin and the principal see none (for the admin, replaced on 21 November 2026: the admin reads and acts on every department's requests, the office's included, and the owner's wider rule that the admin sees everything in the school is later work); rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
+| 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks (since D3 of the departments, a department's, the office's included, among everyone in it today); the admin and the principal see none (for the admin, replaced on 21 November 2026: the admin reads and acts on every department's requests, the office's included, and the owner's wider rule that the admin sees everything in the school is later work; decided by Harsh on 5 Dec 2026, audit F-026: the admin never reads a conversation between two people, a diary or a chat with Rahat, and the Rahat team opens one only to fix a problem its person reports); rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
 | 10 | An email nudge to parents | No. Web first; the native apps bring notifications |
 | 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders. Since 27 November 2026 (the owner, proposal 5a), work one member of staff asked of another with a needed-by day, and a family's unanswered message to the office or a department, are the exception to the first kind: once late each reminds its holder, then reaches the one above them, then the principal, one school day at each step unless the school changes it, and no longer expires for silence (section 3, "Late work moves up the line") |
 | 12 | Read status | None, for anyone; the report shows sent and done |
@@ -1102,7 +1107,9 @@ principal first, and the admin can narrow it per audience (decision 13); a
 request to a Class teacher moves to the new one on the handover date, and one
 to a leaver to whoever takes their responsibility, else to the office, the
 asker told each time; the parent's end runs no model unless they ask Rahat in
-words; attachments on a request wait for parents' uploads (documents); and the
+words; a parent's message carries no file (decided by Harsh on 5 Dec 2026,
+audit F-093, in place of attachments on a request waiting for parents'
+uploads); and the
 counters run from day one, read on the Rahat team's side only.
 
 ## 7. Not built, and later
@@ -1117,7 +1124,10 @@ counters run from day one, read on the Rahat team's side only.
   person's tap; NextGen's data carries several of them as data without a flow.
 - **A sender closing an overdue family deadline item without withdrawing the
   notice** (decision 11's "closed by the sender").
-- **Attachments on a request**, which wait for parents' uploads (documents).
+- **Attachments on a request.** Decided by Harsh on 5 Dec 2026 (audit
+  F-093): a parent's message carries no file; a parent uploads only what the
+  school asks for, in answer to a notice that names it or on its admission
+  form. Files on a request between members of staff are not built.
 - **A request between staff about an applicant**, which waits for the child's
   record, since a request has no column for an application.
 - **An in-app review switch** for a school's formal review of a conversation
@@ -1185,7 +1195,8 @@ the repository; the findings requests rest on are these.
   Announcements are kept apart from chat everywhere, with replies private to
   the sender and recipients hidden from one another (Seesaw, Remind,
   TalkingPoints, ClassDojo); read status is shown to staff and never to
-  families (ClassDojo, Seesaw, Bloomz); quiet hours mute the recipient and warn
+  families (ClassDojo, Seesaw, Bloomz), while Rahat shows none to anyone
+  (decision 12, confirmed by Harsh on 5 Dec 2026, audit F-079); quiet hours mute the recipient and warn
   the sender while the message still goes (ClassDojo, Remind, Seesaw,
   ParentSquare). Education ministries are retreating from group chats to
   one-way noticeboard channels with a time fence (Maldives 2024, Sri Lanka

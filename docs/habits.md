@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-11-28 at 3b85e5f
+verified: 2026-12-07 at 2c93c5b
 ---
 # Habits: screens that learn each person's usual work
 
@@ -59,7 +59,9 @@ member of staff whose last day has passed reads nothing of it from the next
 day, and their rows go on the seventh day (the build plan, decision 8).
 Parents are outside habits (decision 13): nothing on the parent side adapts or
 is recorded, apart from the "last looked" mark that dates their "New" tags, as
-for staff.
+for staff. Decided by Harsh on 5 Dec 2026 (audit F-076): nothing at all is
+recorded about parents, so their "New" tags go or show by date only. Not
+built yet: the "last looked" mark is still kept.
 
 ### What never changes
 
@@ -83,7 +85,14 @@ for staff.
 - **Where a person lands.** Everyone arrives at the home page, the admin at
   School set-up (decision 2), and the home page keeps exactly its two
   sections; habits add no block of their own (the owner's Q1 a, 31 October
-  2026).
+  2026). Harsh confirmed on 5 Dec 2026 that the two are "Waiting for you" and
+  "For your information", with "What's happening in school" below them,
+  which a person may hide (audit F-133), and that every member of staff has
+  this one home page, with sections added by what they hold (audit F-159).
+  The principal's is the same page with her own sections, from which she
+  reaches every employee under her and any child or Class with how they are
+  doing, in studies and beyond (audit F-160). Today her extra section is
+  "Your school at a glance", numbers only; the rest is not built yet.
 
 ## 2. The places that learn
 
@@ -373,7 +382,7 @@ it.
 | --- | --- | --- |
 | 1 | Quiet, or asked first | Quiet: Rahat adds a change and says why, with "Put it back" in one tap; it never asks first, because asking is itself an interruption |
 | 2 | Where a person lands | Always the home page, the admin at School set-up. The home page's top block was to change once a day; on 31 October 2026 (Q1 a) there is no such block: a usual page becomes a suggested Quick link, and habit breaks ties in "Waiting for you", so the home page keeps its two sections |
-| 3 | A visitor counter | Changed on 25 October 2026: Plausible is off every page, the website included (#329). A counter of Rahat's own is built only if needed, with its data in Rahat's database; until then nothing counts visits except habits' own record of staff pages |
+| 3 | A visitor counter | Changed on 25 October 2026: Plausible is off every page, the website included (#329). A counter of Rahat's own is built only if needed, with its data in Rahat's database; until then nothing counts visits except habits' own record of staff pages. Confirmed by Harsh on 5 Dec 2026 (audit F-311), adding that only the Rahat team would see its numbers |
 | 4 | Keeping | Three tiers: raw visits 90 days; each person's habit summary while they are at the school (removed seven days after their last day, the build plan's decision 8); the no-names counts for good |
 | 5 | Models | Rules only in version 1, no model spend; one bounded JEV judgement on borderline patterns to be measured against the plain rule, adopted from a later version only if measurably better (not run yet, section 8) |
 | 6 | The day's work | Ordered by rules about the work, fixed for the day; habit breaks ties only and never hides an item. Since 31 October 2026 the tie is between items equally urgent and due the same day in "Waiting for you" |
@@ -383,14 +392,16 @@ it.
 | 10 | The habits page | Two exits kept apart, "Stop changing my screens" and "Forget everything"; "Put it back" (one change) worded apart from "Forget this" (the habit) |
 | 11 | The gate | The planted-habits school year as an automated test and a walkthrough on the Mac; real teachers first use habits at the first pilot school (Q4, 31 October 2026) |
 | 12 | Who sees the no-names counts | The Rahat team only; in a small school a count by kind is a count by person |
-| 13 | Parents | Out entirely in version 1 (Q3 a, 31 October 2026): nothing adapts on the parent side, and the one record of a parent's visits is the "last looked" mark that dates their "New" tags |
+| 13 | Parents | Out entirely in version 1 (Q3 a, 31 October 2026): nothing adapts on the parent side, and the one record of a parent's visits is the "last looked" mark that dates their "New" tags (decided by Harsh on 5 Dec 2026, audit F-076: not even that mark; not built yet) |
 | 14 | Telling people during the month | One line on the habits page only; nothing on the home page |
 | 15 | Default arrangement | Rahat's own home page, the same in every school, filled from what the person holds (26 October 2026); no admin-set default pins |
 | 16 | The page's name | "How Rahat arranges your screens" |
 | 17 | The way back from an exit | Yes: "Let Rahat arrange my screens again" turns either exit off; after "Stop" Rahat picks up where it left off, after "Forget everything" it starts a fresh month (the owner's "go", 1 November 2026, in the thread that built habits) |
 
 Applied without asking, and changeable later: the admin's own screens adapt
-like anyone's; habits follow the person, not the device; a habit never names
+like anyone's (decided by Harsh on 5 Dec 2026, audit F-254: the admin's
+screens do not adapt, and Rahat arranges the admin's home and School set-up so
+everything is easy to find; not built yet); habits follow the person, not the device; a habit never names
 a record the person no longer reaches, and nothing about one passes to the
 next Class teacher (memory's decision 2, applied here); the first change is
 announced once; adaptation is on by default, with the two exits; nothing
