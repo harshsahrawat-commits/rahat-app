@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-11-14 at f209cef
+verified: 2026-12-07 at 2c93c5b
 ---
 # Choosing how Rahat uses AI
 
@@ -61,9 +61,14 @@ This document does not replace either.
   behaviour were decided in the agents plan. A tool for a change to a record
   only proposes a card, and Rahat's server carries out the version the person
   approved, under their own sign-in, with a 30-minute Undo where the change
-  can come back. What changes no record (a one-off reminder, a document in
-  the person's own Workspace, a layout's draft) is carried out as soon as
-  Rahat proposes it, its card showing it done, with the same Undo. After the
+  can come back; nothing that reaches another person, such as a sent notice
+  or a message to a parent, has an Undo (Harsh, 5 December 2026, audit
+  F-297). Of the changes a person asks Rahat for, only four, none of which
+  changes a record, are carried out as soon as Rahat proposes them, the card showing it done, with
+  the same Undo: a one-off reminder, a new document in the person's own
+  Workspace, a change to the document open on screen, and the admin's change
+  to a layout's draft. Harsh keeps it to this short named list (5 December
+  2026, audit F-296). After the
   race of 7 November 2026 the owner sent every question to Sonnet 5.5 at
   medium ([the Rahat bar](rahat-bar.md), section 9 and decision 14), with
   no backup since 10 November 2026.
@@ -94,7 +99,10 @@ This document does not replace either.
   checked by the admin before use. The owner's decisions that
   bind AI there: a person's helper drafts and completes that person's own
   working file by itself, because writing into it changes no record;
-  submitting, issuing, sharing and signing are always the person's taps. A
+  submitting, issuing, sharing and signing are always the person's taps.
+  What the helper writes there carries no label, so it reads as the person's
+  own; the "Rahat" tag stays on Rahat's own results alone (Harsh, 5 December
+  2026, audit F-306). A
   sheet's Excel file, charts included, and a deck's PowerPoint file are
   written by Rahat itself with no model call (the owner, 9 and 11 November
   2026, in place of Claude's file skills; `docs/documents-plan.md`,
@@ -135,9 +143,10 @@ scheduled task while its owner is away. The parent-remark draft and roster
 parsing left with the old class pages in step 5a, and the form reader with
 the paperwork pipeline (#210). The drafter's code was retired on 30 October
 2026: no AI writes a remark, which stays in the teacher's own words (the
-owner). Persistent memory is built as rows in Rahat with a copy in
-Supermemory ([memory](memory.md)); communication between people is not
-implemented. The feature inventory and existing
+owner). Decided by Harsh on 5 December 2026 (audit F-074): Rahat may only tidy
+a remark's grammar and language, keeping its meaning. Not built yet. Persistent memory is built as rows in Rahat with a copy in
+Supermemory ([memory](memory.md)); communication between people is built
+([requests](communication.md); audit F-288). The feature inventory and existing
 dependencies are in
 [issue #157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 Do not confuse a dependency, provider capability or design note with a shipped
