@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-07 at 28192ba
+verified: 2026-12-07 at 2c93c5b
 ---
 
 # Operations
@@ -611,7 +611,7 @@ The diff is the real check. On 23 September 2026 (37 migrations) a fresh local r
 
 ## CI and branch protection
 
-`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`, in two jobs: **Quality gates** (the check that every action is pinned to a commit, then typecheck, lint, `npm test` and the build) and **RLS integration** (the tenant-isolation suite against a throwaway PostgreSQL 17, the same major version as the local stack and the hosted project). Both run on GitHub's own machines, or on the owner's Mac while the repository variable `CI_RUNNER` is `mac` (next section).
+`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`, in two jobs: **Quality gates** (the check that every action is pinned to a commit; two checks on the shared rules copies, one holding the rules robot's branch `shared-rules-copy` to the robot and the two copies, the other failing any other pull request that changes a copy; then typecheck, lint, `npm test` and the build) and **RLS integration** (the tenant-isolation suite against a throwaway PostgreSQL 17, the same major version as the local stack and the hosted project). Both run on GitHub's own machines, or on the owner's Mac while the repository variable `CI_RUNNER` is `mac` (next section).
 
 `main` is protected on GitHub by the ruleset recorded in `.github/rulesets/main.json`: changes arrive only through a pull request that is up to date with `main` and has both checks green, and `main` can be neither force-pushed nor deleted. No actor bypasses it, the owner included. The file is the record, not the switch: a change to it takes effect only when the ruleset on GitHub is updated to match, and `gh api repos/harshsahrawat-commits/rahat-app/rulesets/23726165` shows what is live.
 

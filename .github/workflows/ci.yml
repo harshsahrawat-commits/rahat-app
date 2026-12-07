@@ -117,6 +117,13 @@ jobs:
             echo "$other"
             exit 1
           fi
+          # CLAUDE.md imports both copies, so the robot may rewrite them but never remove one.
+          gone=$(git diff --name-only --no-renames --diff-filter=D HEAD^1 HEAD -- docs/working-rules.md docs/code-review.md)
+          if [ -n "$gone" ]; then
+            echo "::error::A pull request from shared-rules-copy may rewrite the shared copies but not delete them. It deletes:"
+            echo "$gone"
+            exit 1
+          fi
           echo "The robot's pull request changes only the two shared copies."
 
       # The two copies change only in the master repository claude-working-rules,
