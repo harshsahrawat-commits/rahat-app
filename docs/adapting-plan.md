@@ -186,7 +186,8 @@ another thing to pay for and to check.
 One private place per school, in Rahat's own database, and the record of
 everything learned about it:
 
-- the people the owner chose, with their role and email address;
+- the people the Rahat team and the school's decision makers chose together
+  (Harsh, 5 December 2026, audit F-247), with their role and email address;
 - every source: a document, a photo, an emailed answer, a note the owner
   typed or spoke after a visit, each kept whole with its date and where it
   came from;
