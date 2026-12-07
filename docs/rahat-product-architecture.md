@@ -391,7 +391,7 @@ one for each school's shared notes, both named on the server from the row
   preference into a shared rule ([rules](ai-execution-rules.md#memory-and-improvement)).
 - A remembered statement never replaces a record and never decides access.
 - The product's memory is separate from the developer memory the coding agents use
-  (`CLAUDE.md`, "Supermemory is the shared memory").
+  (`CLAUDE.md`, "Production tools and memory").
 - The scopes are derived on the server from the signed-in person, never sent by the browser
   ([plan item 10](school-onboarding-plan.md#10-connect-persistent-knowledge-and-selective-ai-assistance)).
 
