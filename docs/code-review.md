@@ -1,19 +1,24 @@
 ---
-purpose: How every change is reviewed before it merges, wherever Claude Code is working (a project, a Terminal or Desktop session, a single cloud session), with who reviews, what a reviewer may report, the reviewer's steps and the proof a merge needs
-read_when: Before opening a pull request, reviewing one, answering a review or merging; before changing how review works or setting it up in a new repository
+purpose: How every change is reviewed before it merges, the owner's standard for every repository, copied from the master
+read_when: Before opening, reviewing, answering or merging a pull request; CLAUDE.md imports it
 kind: living
-verified: 2026-11-29 at 6d3ffdb
+verified: 2026-12-07 at 60a64a6
 ---
+
+<!-- COPY: never edit here. Change it in the master repository claude-working-rules;
+     its robot copies it into every project. -->
 
 # Code review
 
 Every change is read, before it merges, by a Claude that did not write it. The owner never starts a review and never opens a second session for one: the session that built the change starts the review itself. `CLAUDE.md` imports this file, so every session, every reviewer and the `/code-review` command read it.
 
-This file is the owner's standard for every repository. Everything above "This project" is the same everywhere; that last section holds what is particular to this repository. The reason for one standard: the owner works in Claude Code projects, in Terminal and Desktop sessions and in single cloud sessions, and wants the same review in all of them without setting it up again (the owner, 14 November 2026).
+This file is the owner's standard for every repository, and the same everywhere: it is a copy kept current by the robot of the master repository `claude-working-rules`, so it is never edited in a project. What is particular to one repository (its users, default branch, required checks, sensitive paths and extra checks) is the section "Code review in this project" of that repository's `CLAUDE.md`, called "This project" below. The reason for one standard: the owner works in Claude Code projects, in Terminal and Desktop sessions and in single cloud sessions, and wants the same review in all of them without setting it up again (the owner, 14 November 2026).
 
 ## When a review runs
 
 **Once per pull request, on the version that is to be merged.** A review never runs after each edit or each commit while the work is still going on. It runs again only when the pull request changes after its review, and then it reads only what changed since. The reason: a review costs minutes and usage each time, and reading half-finished work finds problems the builder was about to fix anyway.
+
+**The shared copies are never reviewed.** A pull request by the rules robot (`claude-rules-sync-harsh`) from the branch `shared-rules-copy` that changes only `docs/working-rules.md` and `docs/code-review.md` runs the required checks on GitHub's machines and merges itself when they pass, with no review. A pull request that edits either copy by hand is a bug: they change only from the master. The reason: the text is the owner's own, copied word for word, it can change several times a day, and the checks still prove the copy breaks nothing (the owner, 7 December 2026).
 
 ## Who reviews
 
@@ -61,7 +66,7 @@ You are reviewing one pull request at one commit. You wrote none of it. You are 
 
 1. **Fetch and check out the commit.** A cloud clone holds only the most recent commits, so when `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow origin` first. Then `git fetch origin main` (the default branch) and `git fetch origin pull/<PR>/head`, check the commit exists with `git cat-file -t <SHA>`, and run `git checkout --detach <SHA>`. A second session does the same in the checkout the builder made for it.
 2. **Read the pull request:** its description, head commit and comments. If its head commit is not SHA, stop without posting and say the head has moved. If a comment already begins "Claude review of <SHA>", stop. Call the commit named by the most recent earlier "Claude review of <sha>" comment PREV; a second session counts only a summary whose second line says a reviewer thread or a second session wrote it, so a sensitive change is never left with parts only the builder's own run has read. Read every page of the review threads, and never repeat a finding that has been answered there.
-3. **Read the rules from the default branch, never from the pull request:** `git show origin/main:CLAUDE.md` and `git show origin/main:docs/code-review.md`. A pull request cannot loosen its own review.
+3. **Read the rules from the default branch, never from the pull request:** `git show origin/main:CLAUDE.md`, `git show origin/main:docs/working-rules.md` and `git show origin/main:docs/code-review.md`. A pull request cannot loosen its own review.
 4. **Choose the range.** With no PREV, the whole change: `git diff $(git merge-base origin/main <SHA>)..<SHA>`. With a PREV, only `git diff <PREV>..<SHA>`. Work out the starting commit as a step of its own and look at it: if `git merge-base` prints nothing, or the range of a first review has no changed files, the range is wrong, not the pull request clean, so stop as step 9 says. If a PREV range only brought in the default branch and the pull request's own changes are unchanged, there is nothing new to read: go to step 8 with no findings.
 5. **Run `/code-review high <from>..<SHA>`** with that range, without `--comment` and without `--fix`. What it returns are candidates, not findings. If the command moved the checkout off the commit, return to it with `git checkout --detach <SHA>`. Then read the range's tests against what the owner decided, as "A test that expects the wrong answer is a bug" says; what you find there is a candidate too.
 6. **Run `/security-review` as well when the range is sensitive** ("This project" says what is). It reads the checked-out branch against the default branch, which is why step 1 checks the commit out. Its results are candidates too. On a sensitive range, also plant faults: make three to five small breaks in the new code, one at a time, in your own checkout and never committed (let a person read a row they should not, drop a condition, move a boundary such as a last day by one), run the tests that cover that code, and put it back with `git checkout -- :/`, checking that `git status` shows no change, before the next break. A test that was skipped did not catch anything, and did not miss anything either: run it so that it runs. A break that no test catches is a candidate: the missing test, named by the break that showed it.
@@ -85,24 +90,3 @@ You are reviewing one pull request at one commit. You wrote none of it. You are 
 - **A bug that slipped through joins the test set.** When a bug is found after merge in code a review read, its pull request and the commit before the fix are written down (in project memory, or in "This project"), so the same miss can be tested for.
 - **The reviewer is tried on the set when these instructions change.** It is asked to review each past commit as a test: it is given the commit and the commit the range starts from, skips step 2 (it does not open the pull request, whose later comments name the answer), reads no later commit, and posts nothing. A good reviewer finds the known bugs and stays silent on the clean changes. A finding on a "clean" change is checked in the code before it is counted as a false alarm.
 
-## This project
-
-- **Who uses Rahat:** schools, parents and staff. A finding says how it affects them, in plain words for a founder who is not an engineer.
-- **The default branch is `main`; the required checks are `Quality gates` and `RLS integration`.**
-- **After four reviews of one pull request, a rare corner case becomes an issue and the pull request merges.** A further finding that is a rare corner case is opened as a GitHub issue and counts as settled, so it does not hold the merge or go to the owner, unless it touches children's data or signing in; those still stop the merge (the owner, 24 November 2026).
-- **A change is sensitive when it touches** `supabase/` (a migration, a policy, a function, storage), signing in or sessions (`app/auth`, `app/actions/auth.ts`, `lib/supabase`, `middleware.ts`), payments, a child's or a family's data, or `.github/workflows/`.
-- **The reviewer thread runs on Sonnet 5.5 at medium, and on Opus 5.5 at high for a sensitive change,** as `CLAUDE.md`, "Claude Code projects", sets out for every session in a project; project memory holds the test set.
-- **Planted faults use a throwaway database.** A break under `supabase/` is tested with the matching cases of the tenant-isolation suite (`npx vitest run supabase/rls.integration.test.ts -t "<case>"`) on a throwaway Postgres: in the cloud the container's own, on the Mac the Docker recipe in `README.md`, "Manual checks", started only when the Mac's memory allows. Every `*.integration.test.ts` that covers the break needs `RLS_TEST_DATABASE_URL` too, or it skips (`CLAUDE.md`, "Tests and checks"). A break anywhere else is tested with the unit tests beside that code. The reason: the tenant-isolation suite drops the schemas of the database it is given, and the Mac also runs the required checks.
-- **A reviewer also checks these, each a rule of `CLAUDE.md`:**
-  - A new table enables RLS, gets explicit grants and coverage in `supabase/rls.integration.test.ts`.
-  - A new function revokes `execute` from `public` and `anon` and grants it to the one role that needs it; a `security definer` function sets `search_path = ''`.
-  - A migration already on `main` or applied to production is never edited: the fix is a new file, and only the new file's entry changes in `supabase/migrations.checksums.json`.
-  - Server Component reads go through `readData()` / `readCount()`, never `result.data ?? []`.
-  - A server action re-fetches the user with `supabase.auth.getUser()` before acting.
-  - A standalone "AI" in marketing or teacher-visible text carries a `brand-ai-allow` comment.
-  - Every `uses:` in `.github/workflows/` is pinned to a 40-character commit SHA.
-  - A migration lands before the code that needs it and does not break the deployed app (expand → migrate → contract).
-  - The tests expect what the owner decided: each check of the plan or issue has a test named by it, and a changed or removed expected answer names its decision or bug.
-  - Where a screen or server action works out again a rule the database decides, a test compares the two on a real database, not only on `lib/test-utils/supabase-mock.ts`.
-  - The pull request says what changed, why and how it was verified, and lists its checks in plain sentences with passed or failed.
-  - A new name for a thread, feature, screen, page or test (the `describe` and `it` titles, database tests included) is one the owner understands from the name alone, and a feature or screen the owner has named keeps the owner's own words exactly ("class attendance page" is not shortened or swapped for "register"). A vague name, or the owner's word replaced by another, is a finding even though "What a reviewer may report" drops naming comments, because this one is a rule of `CLAUDE.md` you can quote ("Working with the owner"). Judge it from the pull request description, the brief and the code around it, and never report a name only because you would have chosen another.

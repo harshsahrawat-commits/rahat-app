@@ -25,6 +25,13 @@
 # jobs back to GitHub's machines. While it is "mac", a job that stays
 # "Queued" is waiting for the Mac, not failing.
 #
+# One exception: a pull request from the branch shared-rules-copy always runs on
+# GitHub's machines. That branch belongs to the owner's rules robot, which only
+# copies docs/working-rules.md and docs/code-review.md from the master repository
+# claude-working-rules; the owner wants its checks on GitHub, never on the Mac
+# (7 December 2026). Merging such a copy starts no run on main either
+# (paths-ignore below).
+#
 # `main` is protected by the ruleset recorded in .github/rulesets/main.json, which
 # requires the two jobs below by NAME. Renaming "Quality gates" or
 # "RLS integration" without updating that ruleset leaves every PR waiting on a
@@ -37,6 +44,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+    paths-ignore: [docs/working-rules.md, docs/code-review.md]
   # Allow manually re-running from the Actions tab if a flake ever happens.
   workflow_dispatch:
 
@@ -58,8 +66,8 @@ jobs:
     # The Mac's runner carries the rahat-mac label (scripts/ci-runner/start.sh).
     # It runs one job at a time beside the owner's own work, so it gets a
     # longer limit than GitHub's machines.
-    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ vars.CI_RUNNER == 'mac' && 30 || 10 }}
+    runs-on: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && 30 || 10 }}
 
     # Placeholder env values for `next build`. The runtime env vars
     # (NEXT_PUBLIC_SUPABASE_URL, ...) aren't actually exercised at build time
@@ -74,11 +82,34 @@ jobs:
       # (vitest.config.mts) and each test's own (testLimit(), lib/test-time.ts).
       # Under Rosetta, and beside the suite's other heavy tests, a test that
       # prints or resizes pictures ran 17 to 45 times slower there than here.
-      TEST_TIME_SCALE: ${{ vars.CI_RUNNER == 'mac' && '8' || '1' }}
+      TEST_TIME_SCALE: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && '8' || '1' }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The rules robot's pull requests merge with no Claude review (CLAUDE.md,
+      # "The shared rules copies are the one exception to review"). That holds
+      # only while the pull request comes from the robot and changes nothing but
+      # the two copies, so this step fails any other pull request on its branch.
+      - name: Hold the rules robot's branch to the two shared copies
+        if: github.head_ref == 'shared-rules-copy'
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$AUTHOR" != "claude-rules-sync-harsh[bot]" ]; then
+            echo "::error::Only the rules robot (claude-rules-sync-harsh) may open a pull request from shared-rules-copy; this one is by $AUTHOR."
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          other=$(git diff --name-only "$BASE_SHA" HEAD | grep -vxE 'docs/working-rules\.md|docs/code-review\.md' || true)
+          if [ -n "$other" ]; then
+            echo "::error::A pull request from shared-rules-copy skips review, so it may change only docs/working-rules.md and docs/code-review.md. It also changes:"
+            echo "$other"
+            exit 1
+          fi
+          echo "The robot's pull request changes only the two shared copies."
 
       # Belt-and-suspenders: refuse to run if any action in any workflow file
       # uses a floating tag (@vN, @main, etc.) instead of a 40-char SHA pin.
@@ -107,7 +138,7 @@ jobs:
           node-version: 22
           # Not on the Mac: its runner keeps ~/.npm between jobs, and saving
           # the 400 MB cache to GitHub over a home connection took 22 minutes.
-          cache: ${{ vars.CI_RUNNER != 'mac' && 'npm' || '' }}
+          cache: ${{ (vars.CI_RUNNER != 'mac' || github.head_ref == 'shared-rules-copy') && 'npm' || '' }}
 
       - name: Install dependencies
         # `npm ci` over `npm install`: refuses to mutate package-lock.json,
@@ -118,7 +149,7 @@ jobs:
       # (RAHAT_CHROME_PATH): @sparticuz/chromium printed blank pages under
       # the Mac's Rosetta, and it has no arm64 build.
       - name: Give the Mac's runner a Chromium for the print tests
-        if: vars.CI_RUNNER == 'mac'
+        if: (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy')
         run: scripts/ci-runner/chromium.sh
 
       - name: Typecheck
@@ -157,8 +188,8 @@ jobs:
 
   rls-integration:
     name: RLS integration
-    runs-on: ${{ vars.CI_RUNNER == 'mac' && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ vars.CI_RUNNER == 'mac' && 30 || 10 }}
+    runs-on: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && 30 || 10 }}
 
     # A throwaway Postgres for the row-level-security suite. postgres:17 matches
     # the major version of the local stack (`major_version` in
@@ -171,7 +202,7 @@ jobs:
     # Postgres 17 of its own, and has no Docker inside it to start one.
     services:
       postgres:
-        image: ${{ vars.CI_RUNNER != 'mac' && 'postgres:17' || '' }}
+        image: ${{ (vars.CI_RUNNER != 'mac' || github.head_ref == 'shared-rules-copy') && 'postgres:17' || '' }}
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -186,7 +217,7 @@ jobs:
       RLS_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       # As in Quality gates. The slowest RLS test takes nearly 5 seconds even
       # natively (#838), and one timeout fails the tests after it in its group.
-      TEST_TIME_SCALE: ${{ vars.CI_RUNNER == 'mac' && '8' || '1' }}
+      TEST_TIME_SCALE: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && '8' || '1' }}
 
     steps:
       - name: Checkout repository
@@ -196,7 +227,7 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
-          cache: ${{ vars.CI_RUNNER != 'mac' && 'npm' || '' }}
+          cache: ${{ (vars.CI_RUNNER != 'mac' || github.head_ref == 'shared-rules-copy') && 'npm' || '' }}
 
       - name: Install dependencies
         run: npm ci
@@ -206,7 +237,7 @@ jobs:
       # afresh and their roles only if missing, so a new `postgres` database
       # (made from template1) gives this job the same clean start.
       - name: Start the Mac's test database clean
-        if: vars.CI_RUNNER == 'mac'
+        if: (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy')
         run: |
           node -e '
             const { Client } = require("pg");
