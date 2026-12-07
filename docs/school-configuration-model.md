@@ -2,7 +2,7 @@
 purpose: What CBSE requires of every school and what each school may choose, the basis for school settings in Rahat
 read_when: Adding a school setting, or a record whose rules come from CBSE
 kind: living
-verified: 2026-11-22 at ec9021e
+verified: 2026-12-07 at 2c93c5b
 ---
 # What a CBSE school can configure in Rahat
 
@@ -26,9 +26,11 @@ represent transfers, language options or entitlements. See the
 **Configurability decided, 29 September 2026:** the founder's session on Rahat's
 configurability, adaptability and adoptability is recorded in
 [what Rahat is](rahat-product-architecture.md) (#171). It keeps accepted item 1.
-NextGen's accepted leadership structure and decision not to use co-Class teachers
-are school values; other schools may configure different arrangements within
-applicable requirements.
+NextGen's accepted leadership structure is a school value; other schools may
+configure different arrangements within applicable requirements. Every school
+has one Class teacher per Section by default; a school that really runs two
+equal Class teachers asks the Rahat team, which builds it as a module switched
+on for that school (Harsh, 5 December 2026, audit F-127).
 
 **Rahat adapts to each school within the requirements applicable to that school,
 Class, subject and academic session.**
@@ -46,8 +48,12 @@ The founder's decisions for this design are:
   enough to determine which requirements apply.
 - Support numeric marks, grades without marks and descriptive assessments where
   applicable. A descriptive observation does not imply a hidden numeric score.
-- Prevent activation of a configuration that clearly contradicts a verified,
-  applicable mandatory requirement. Retain the draft and explain the conflict.
+- Never block a configuration because of a board's rule. A school's board is
+  there so that Rahat keeps the school aware of that board's rules,
+  regulations and legalities: when a configuration seems to contradict a
+  verified, applicable requirement, keep it and tell the school where it may be
+  deviating (Harsh, 5 December 2026, audit F-158, in place of preventing
+  activation, 28 September 2026).
 - Review uncertain applicability, conflicting sources and documented exceptions.
   An admin's preference is not an exemption issued by the relevant authority.
 - Preserve historical records, including evidence of a discrepancy. Blocking a
@@ -56,7 +62,9 @@ The founder's decisions for this design are:
 This item defines the model and tests its explanations. It does not settle
 NextGen's remaining choices, generate its data, build onboarding, add an agent,
 or build a general compliance service. Payroll, inventory and library
-transactions remain outside the agreed onboarding scope.
+transactions were left outside onboarding in the founder's scope draft of
+9 October 2026, which is a reference for discussion, not a decision: a feature
+from it starts only after Harsh says so (Harsh, 5 December 2026, audit F-240).
 
 ## 2. What exists today
 
@@ -108,7 +116,8 @@ Before activation, the school context and relevant versions must be identified.
 ### Which rule wins
 
 Apply all compatible requirements whose scope and effective period match.
-A school choice cannot weaken a mandatory requirement. Use a replacement only
+Rahat does not stop a school choice that falls short of a mandatory
+requirement; it tells the school (Harsh, 5 December 2026, audit F-158). Use a replacement only
 when its authority and supersession are established; do not assume the latest
 download, the narrowest scope or the strictest number automatically wins.
 
@@ -227,12 +236,12 @@ record-entry and viewing rights remain governed by the architecture and #64.
 | School identity and terminology — built in part | School-wide name, Class/Section words; planned management, jurisdiction, governing organisation and dated affiliation details; planned branding (logo, letterhead, the name parents see) and report/certificate layouts | Preserve school identity through renames. Verify applicable affiliation/course permissions separately; a name or board string proves none of them. Layouts and branding are configuration; issued outputs are write-once records ([product architecture, section 9](rahat-product-architecture.md#9-templates-documents-and-branding-three-homes)). |
 | Sessions, terms, Classes, Sections — built | School Class list/order; sessions and terms with dates; Sections per Class/session; labels and optional capacity | Existing structural checks remain. F1 adds the planned April–March baseline with documented exception review. Capacity is advisory in current code, not a universal CBSE maximum. Preserve pupils' placements and records. |
 | Subjects and offerings — built in part | School subject names; offerings per Class/session; whole-Section or individual choice; planned board-course mapping and reviewed combination constraints | Use stable subject IDs and separate dated board codes/levels. A rename must not change the represented course. Validate required areas and permitted combinations against the relevant version. Each child's subjects remain explicit. |
-| Teaching arrangements — built in part (groups, their Sections, teachers and dates; children's subject memberships since step 5a) | Groups drawn from one or more Sections within a session, subject, teachers, practical batches and dates | Administrative Section and teaching group remain different. Membership must fit the group's subject and session. Cross-Class (multigrade) teaching is a later extension; Rahat does not yet refuse a custom group whose Sections come from different Classes (#188). |
-| Staff responsibilities and account kinds — built (the school's own kinds, designations and dated responsibilities; since #64 access follows a kind's permissions and reach, a person's abilities and their responsibilities for attendance, tests, marks and health) | School designation/duty lists; duties scoped to school, Class, Section, subject, group or a named operational unit; dated assignments; the school's own account kinds, each a bundle from Rahat's permission catalogue, seeded from defaults ([staff kinds](staff-kinds.md)) | A duty explicitly names its scope. A Class teacher requires a Section, and a Section has one at a time, which the database holds since the access rule's tidy-up (Rahat has no co-class teacher, #198). Titles do not grant account permissions; a kind holds only catalogue entries and never set-up or staff management; staffing requirements remain separately sourced. |
+| Teaching arrangements — built in part (groups, their Sections, teachers and dates; children's subject memberships since step 5a) | Groups drawn from one or more Sections within a session, subject, teachers, practical batches and dates | Administrative Section and teaching group remain different. Membership must fit the group's subject and session. A teaching group may join Sections of the same Class only, such as Sanskrit for 9-A and 9-C, never Sections of different Classes such as 9-A and 10-A (Harsh, 1 October and 5 December 2026, audit F-121); School set-up and the database refuse a group whose Sections come from different Classes (#188, `20261001130000`). |
+| Staff responsibilities and account kinds — built (the school's own kinds, designations and dated responsibilities; since #64 access follows a kind's permissions and reach, a person's abilities and their responsibilities for attendance, tests, marks and health) | School designation/duty lists; duties scoped to school, Class, Section, subject, group or a named operational unit; dated assignments; the school's own account kinds, each a bundle from Rahat's permission catalogue, seeded from defaults ([staff kinds](staff-kinds.md)) | A duty explicitly names its scope. A Class teacher requires a Section, and a Section has one at a time, which the database holds since the access rule's tidy-up (Rahat has no co-class teacher, #198). A school that runs two equal Class teachers gets them as a module built for it (Harsh, 5 December 2026, audit F-127). Titles do not grant account permissions; a kind holds only catalogue entries and never set-up or staff management; staffing requirements remain separately sourced. |
 | Assessments and results — numeric tests built; schemes planned | Scheme versions per session, explicit Classes and subjects; terms/rounds, names, components, maxima, contribution rules, syllabus coverage, scales and report layout | Keep board-required components and school discretion distinct. Each assessment uses one applicable scheme version and a teaching group. Section/group exceptions must be explicit and permitted, not silently override the Class scheme. See section 6. |
-| Calendar, timings and attendance policy — the session calendar built (30 October 2026: its week, holidays, working days, exam weeks, PTMs and events, per Class or whole school; `20261030140000`, School set-up's Calendar); timings and attendance policy planned; sessions/terms and legacy attendance built | Session calendar; explicit Class/Section/shift coverage; working days, holidays, periods, timings, school-chosen PTM frequency/dates and dated exceptions; later group lessons | Keep academic-session boundaries separate from teaching days. Schools choose their PTM calendar during onboarding and the admin manages it per session; NextGen's count/months are sample values. Preserve meeting changes/history and keep report releases separate. Lesson assignments reference teachers/rooms/groups to check clashes. Actual attendance is separate from eligibility rules, denominators and condonation decisions. |
+| Calendar, timings and attendance policy — the session calendar built (30 October 2026: its week, holidays, working days, exam weeks, PTMs and events, per Class or whole school; `20261030140000`, School set-up's Calendar); timings and attendance policy planned; sessions/terms and legacy attendance built | Session calendar; explicit Class/Section/shift coverage; working days, holidays, periods, timings, school-chosen PTM frequency/dates and dated exceptions; later group lessons | Keep academic-session boundaries separate from teaching days. Schools choose their PTM calendar during onboarding and the admin manages it per session; NextGen's count/months are sample values. How parents are spread over a PTM day, such as roll numbers 1 to 15 in the first hour and 16 to 30 in the second, is a per-school setting decided at onboarding (decided by Harsh on 5 Dec 2026, audit F-286; not built yet: the calendar holds the PTM day but no times). Preserve meeting changes/history and keep report releases separate. Lesson assignments reference teachers/rooms/groups to check clashes. Actual attendance is separate from eligibility rules, denominators and condonation decisions. |
 | Houses, clubs, activities and councils — planned | School-owned names/colours, eligibility, posts, selection procedures, tenure, activity/points schemes; scope by eligible Classes and dates | House IDs persist across names. Membership and appointments are dated records; events/results reference them. The number of houses is not fixed. Clubs and other activities can continue when houses are unused, subject to applicable requirements. |
-| Fees — planned | Dated school/session schedules; fee heads, frequencies, due dates, applicability to Classes or explicit categories; concessions | Check relevant fee authority before activation. Charges, payments, allocations and adjustments are records. No assumed fee amount, waiver or payment-provider integration. Use explicit currency and exact arithmetic. |
+| Fees — planned, to be built in the office and Accounts round (decided by Harsh on 5 Dec 2026, audit F-174; not built yet) | Dated school/session schedules; fee heads, frequencies, due dates, applicability to Classes or explicit categories; concessions | Check relevant fee authority before activation. Charges, payments, allocations and adjustments are records. No assumed fee amount, waiver or payment-provider integration. Use explicit currency and exact arithmetic. Decided by Harsh on 5 Dec 2026 (audit F-020): parents pay the school directly, by UPI QR or net banking to the school's own account, with the ways chosen per school and no payment company; the school's Accounts confirms the payment and the receipt follows. Not built yet. |
 | Transport — planned | School route/stop lists, vehicles, staffing, capacity, service schedules and dated arrangements for different Classes/shifts | Pupil assignment has dates and direction/service. Validate clashes and capacity against the configured service and applicable requirements. No assumed Balvatika timing; no live tracking or routing optimisation is promised. |
 
 ### Shared rules across the catalogue
@@ -286,8 +295,11 @@ result as issued, with exam/attempt/source; do not impersonate the Board's gradi
 process. In particular, population-relative board grades are not fixed percentage
 bands or rankings within one Section (S2).
 
-The 33%/40% values currently embedded in Rahat must eventually be replaced by
-the applicable reviewed scheme. The stored school-wide pass percentage can only
+Whether a school uses a pass mark at all, and how it groups children's results,
+is the school's own choice, asked at onboarding and set per school: schools
+categorise performance in different ways (Harsh, 5 December 2026, audit F-122).
+Rahat fixes no pass line of its own: the admin sets the school's pass mark in
+School set-up, and none is drawn until it is set. The stored school-wide pass percentage can only
 serve a permitted school assessment use; it cannot override a mandatory rule.
 Do not draw a pass/fail conclusion when the required scheme is unresolved.
 
@@ -324,7 +336,7 @@ fictional model tests, not representations of a real school's full policy.
 
 | Example | Evidence or chosen test values | How the same model fits |
 | --- | --- | --- |
-| NextGen, fictional private CBSE school | Agreed Balvatika-I–XII, Sections A–E, six sessions 2021–22 to 2026–27 (the sixth added on 15 October 2026 for version 2), four named houses; [agreed brief](school-onboarding-plan.md#nextgen-requirements-agreed-in-this-session) | Class/Section lists and dated memberships persist. NextGen subsequently selected current-rulebook simulation; the school brief, approved on 29 September 2026, fixes its values for version 1; version 2 adds 2026–27, approved by the founder on 15 October 2026. This is not a claim of historically applicable rules. |
+| NextGen, fictional private CBSE school | Agreed Balvatika-I–XII, Sections A–E, five finished sessions 2021–22 to 2025–26 (Harsh, 5 December 2026, audit F-241, in place of the sixth session, 2026–27, added on 15 October 2026 for version 2), four named houses; [agreed brief](school-onboarding-plan.md#nextgen-requirements-agreed-in-this-session) | Class/Section lists and dated memberships persist. NextGen subsequently selected current-rulebook simulation; the school brief, approved on 29 September 2026, fixes its values for version 1; version 2 adds 2026–27, approved by the founder on 15 October 2026. This is not a claim of historically applicable rules. |
 | Fabtech Public School, Sangola | Its [school-published house page](https://cbse.fabtecheducation.com/house) names Green, Red, Blue and Yellow and identifies Fabtech Education Society and CBSE affiliation 1131105. Page publication date unstated; checked 28 September 2026. | Four different house identities and names using the same capability. Record the stated managing society; do not infer government management from "Public". This page does not verify its assessment scheme. |
 | PM SHRI KV No.3 Bhopal, Shift I | Its [student council page](https://no3bhopal.kvs.ac.in/en/student-council/) identifies the government/KVS context and lists Shivaji, Tagore, Ashok and Raman with council appointments. Publication date unstated; checked 28 September 2026. | Same house and appointment model, separate school-system authority and explicit shift context. Its posts and dates are not universal CBSE requirements. |
 | PM SHRI KV No.3 Bhubaneswar | Its [NIPUN page](https://no3bhubaneswar.kvs.ac.in/en/nipun-lakshay-2/) reports holistic progress cards for Balvatika and Classes I–V in 2025–26 and refers to KVS assessment rubrics. Publication date unstated; checked 28 September 2026. | Grade/descriptive evidence can coexist with numeric assessments in other Classes. The school page demonstrates a practice; the actual rubric and governing instruction must be obtained before configuring it. |
@@ -357,7 +369,7 @@ a required board scheme; activation requires the applicable requirements review.
 | Replace the Class teacher on 1 November | Prior assignment ends 31 October; new dated assignment begins; account permissions do not follow a renamed duty automatically. |
 | Change next session's assessment contribution | New scheme version and explicit scope; previous results keep their original calculation context. |
 | Two schemes cover the same Class, subject, purpose and dates | Keep the overlapping proposal in review; no implicit "most specific wins" or last-save precedence. |
-| A proposal omits a component verified as mandatory for its course/session | Prevent activation, identify the requirement and affected scope, retain the proposal. |
+| A proposal omits a component verified as mandatory for its course/session | Keep the proposal, identify the requirement and affected scope, and tell the school; never block it (Harsh, 5 December 2026, audit F-158). |
 | Apply the ambiguous S2 pass wording as a formula | Keep that interpretation unresolved; do not infer either component-wise or combined pass/fail. |
 | A school requests an attendance exemption | Retain attendance and request; record approval separately only when issued by the competent authority. |
 | Import a historical result inconsistent with today's rule | Preserve source and date; check the historical version, stage unresolved conflicts, never rewrite the evidence. |

@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-30 at bde727b
+verified: 2026-12-07 at 2c93c5b
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -25,10 +25,13 @@ phases 1 to 5 are done: the restore drill, steps 4a and 4b, the wipe and step 5a
 phase 6's screens are being rebuilt page by page. Item 4, NextGen's data package,
 was generated and validated on 12–13 October 2026, ahead of the loading dock, by
 the founder's order of 9 October 2026; loading it waits for phases 7 and 8.
-**Sixth session (the founder, 15 October 2026):** NextGen gains 2026–27, the real
+**Sixth session (the founder, 15 October 2026):** NextGen gained 2026–27, the real
 current session, with records stopping on 31 March 2027; version 2 of the package
 is generated into `artifacts/nextgen/v2/` (revised brief approved by the founder
-the same day), beside the unchanged version 1.
+the same day), beside the unchanged version 1. **Five finished sessions (Harsh,
+5 December 2026, audit F-241):** NextGen keeps only 2021–22 to 2025–26, with no
+current year, as version 1 has; Harsh is open to a sixth session again only if
+NextGen's own data, a demo or a feature tried on it needs one.
 **English only (the founder, 12 October 2026):** Rahat and the NextGen package are
 in English; Hindi is built only if a government or Hindi-medium school later
 needs it, and Hindi and Sanskrit remain subjects a school teaches.
@@ -69,7 +72,10 @@ settings through either explicit controls or natural-language proposals.
   section 3): Rahat itself now writes to the people the founder chose, by
   email and in its own name, reads their replies and writes the follow-up
   questions, while the founder still asks in person. There is still no live
-  voice or chat interviewer. Parents are not asked anything during
+  voice or chat interviewer. **Confirmed by Harsh on 5 December 2026** (audit
+  F-146): two ways only, in person at the school (Harsh, or people he later
+  hires for the Rahat team) and by email, with every emailed question approved
+  by the Rahat team first. Parents are not asked anything during
   onboarding, questions never go by WhatsApp, and the school's heads never
   see what an individual member of staff answered.
 - Desktop web remains first: 1440 and 2000 pixels; phones get their own iOS and Android apps later, so phone widths are not checked (the owner, 3 October 2026).
@@ -106,7 +112,16 @@ real historical years. Preserve actual source dates and the simulated mapping.
 The document capture, source-evidence, identity-extraction and Hindi-groundwork rows
 below were parked on 2 October 2026 (#210): the owner cut the paperwork pipeline off from Rahat, and
 its code is kept at the git tag `ingestion-pipeline-parked`. Steps that build on it
-start by restoring it from there.
+start by restoring it from there. What was parked is that pipeline alone: a way to
+turn a school's physical paperwork into Rahat records during the onboarding week.
+Uploading a document is separate and stays wanted across Rahat: any employee of the
+school may upload an image, a PDF, a Word file or an Excel file and Rahat extracts
+what is relevant (a form the admin sends out, a format the principal attaches to a
+notice), and a photo of a paper list during onboarding is such an upload, read into
+the school's case file and checked by the team (Harsh, 5 December 2026, audit F-095).
+With the pipeline stay its Tasks queue and "Try again" for a document Rahat could not
+read, until the pilot (#107 is superseded by #210; audit F-171), and no model reads a
+family's admission proofs: the office checks the originals (audit F-094).
 
 Static code review, not a fresh runtime verification:
 
@@ -127,8 +142,8 @@ Static code review, not a fresh runtime verification:
 | School | Private CBSE school in Delhi; English-medium, co-educational day school with transport |
 | Classes | Balvatika-I, Balvatika-II, Balvatika-III, I, II, III, IV, V, VI, VII, VIII, IX, X, XI, XII |
 | Sections | A, B, C, D and E in every Class |
-| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; normal annual progression, entry intake and XII completion, without pupil-churn scenarios in v1 or v2 |
-| Academic sessions | 2021-22, 2022-23, 2023-24, 2024-25, 2025-26 and 2026-27; the sixth, 2026-27, added by the founder on 15 October 2026 (version 2), with records stopping on 31 March 2027 |
+| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; normal annual progression, entry intake and XII completion. Decided by Harsh on 5 Dec 2026 (audit F-243): some children also leave or change Section during the year, so the leaving screens can be tested. Not built yet: v1 and v2 have no such movement |
+| Academic sessions | 2021-22, 2022-23, 2023-24, 2024-25 and 2025-26, five finished sessions (Harsh, 5 December 2026, audit F-241). Version 2 also holds 2026-27, added by the founder on 15 October 2026, with records stopping on 31 March 2027 |
 | Older pupils' hours | Classes I-XII: 7:30 am-1:45 pm |
 | Houses | Udaigiri: green; Nilgiri: blue; Himgiri: yellow; Vikrant: red |
 | Councils | Junior eligibility IV-V; senior eligibility XI-XII; posts, selection and tenure accepted in the revised brief |
@@ -145,7 +160,9 @@ six sessions (375 over five in version 1). The 15,750 opening student places
 across six years are not the number of unique children. Version 2 uses 3,500
 distinct pupils (version 1: 3,325) with normal annual progression,
 175 new Balvatika-I pupils at each later opening and XII completion. The founder
-removed manufactured withdrawals, transfers, returns, repeats and Section shuffles.
+removed manufactured withdrawals, transfers, returns, repeats and Section shuffles;
+Harsh brought withdrawals and transfers during the year back on 5 December 2026
+(audit F-243), not built yet.
 
 **Assessment direction, clarified 28 September 2026:** the founder wants NextGen
 to follow the applicable CBSE assessment specifications. The earlier VI-onward
@@ -499,8 +516,11 @@ readable explanation, traceable provenance and safe recovery from failure.
   multi-step investigation, missing-document follow-up, waiting or resumption.
 - [ ] Verify the chosen managed provider with Rahat tools and Supermemory before
   adoption. Keep request IDs, pending work, user authority and important outputs in Rahat.
-- [ ] Treat another employee's answer as attributed evidence. Cross-user requests
-  use Rahat's recorded routing and current permissions.
+- [ ] Use one interviewee's answer to ask the next person better follow-up
+  questions (Harsh, 5 December 2026, audit F-087). The case file keeps who said
+  it for the Rahat team alone; nobody at the school sees what anyone answered
+  (audit F-027). Cross-user requests use Rahat's recorded routing and current
+  permissions.
 
 **Done when:** assistance can recover relevant context and continue authorised
 work without memory replacing school facts or execution machinery becoming a
