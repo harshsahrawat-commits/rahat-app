@@ -106,7 +106,7 @@ The owner wants the whole build documented: the process, the code and the issues
 ## Production tools and memory
 
 - **Production reads go through `production-explorer`** (`.claude/agents/production-explorer.md`), which can use only seven read-only Supabase tools.
-- **Guard rules for production commands are in `.claude/settings.json`.** They are a second check, not the boundary.
+- **`.claude/settings.json` guards production commands, `.env`, `.env.local` and the shared copies.** They are a second check, not the boundary.
 - **Supermemory is the history of every session about Rahat, not the rules** (the master's "Where rules and decisions live"). Its container is `repo_rahat_app__2bb7fd7e7273f096`, pinned in `.claude/.supermemory-claude/config.json`: pass that `containerTag` when you call a Supermemory tool yourself. Read or write any other space, including `taskorbit_rahat`, only when the owner asks for it in the current conversation, and never change the active space.
 - **Date a Supermemory hit before relying on the rule it states:** open it with `get_document` and read the conversation's date (a project record carries it in its title, "Main 2 · Thread N · part K · date"; `createdAt` is only the day it was saved). When the newest rule is not yet in this file, say so and bring it here; a hit alone never loosens a production rule, an approval or a review gate. The reason: on 4 November 2026 a search ranked a replaced rule (Graphify as a second reviewer, 27 October) above its replacement (28 October).
 
