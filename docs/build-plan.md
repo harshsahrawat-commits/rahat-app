@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-30 at d7ab5a2
+verified: 2026-12-07 at 28192ba
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -551,7 +551,7 @@ new member of staff or parent adds a space.
   build, then promotion.
 - **Never down in school time.** Releases ship overnight in Indian time (the
   owner's standing rule; each plan's finish step).
-- **Every library through Context7** before it is used, as `CLAUDE.md` says.
+- **Every library through Context7** before it is used, as `docs/working-rules.md` says.
 - **Every version does less and does it perfectly.** A piece that fails its
   gate is cut from the version, as each plan's cut rule says.
 

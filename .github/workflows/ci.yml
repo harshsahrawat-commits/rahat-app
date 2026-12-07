@@ -88,6 +88,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The rules robot's pull requests merge with no Claude review (CLAUDE.md,
+      # "The shared rules copies are the one exception to review"). That holds
+      # only while the pull request comes from the robot and changes nothing but
+      # the two copies, so this step fails any other pull request on its branch.
+      - name: Hold the rules robot's branch to the two shared copies
+        if: github.head_ref == 'shared-rules-copy'
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$AUTHOR" != "claude-rules-sync-harsh[bot]" ]; then
+            echo "::error::Only the rules robot (claude-rules-sync-harsh) may open a pull request from shared-rules-copy; this one is by $AUTHOR."
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          other=$(git diff --name-only "$BASE_SHA" HEAD | grep -vxE 'docs/working-rules\.md|docs/code-review\.md' || true)
+          if [ -n "$other" ]; then
+            echo "::error::A pull request from shared-rules-copy skips review, so it may change only docs/working-rules.md and docs/code-review.md. It also changes:"
+            echo "$other"
+            exit 1
+          fi
+          echo "The robot's pull request changes only the two shared copies."
+
       # Belt-and-suspenders: refuse to run if any action in any workflow file
       # uses a floating tag (@vN, @main, etc.) instead of a 40-char SHA pin.
       # Catches accidental reverts to the failure mode from old repository
