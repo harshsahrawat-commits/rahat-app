@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-02 at 7cfe4f1
+verified: 2026-12-07 at aba77f7
 ---
 # Departments
 
@@ -72,6 +72,11 @@ colleague out. A place that goes with its school, its department or its
 person leaves no line. The migration that brought this in
 (20261122040000) also put in the Office everyone already on such a kind who
 had never had a place in it.
+
+Decided by Harsh on 5 Dec 2026 (audit F-167): nobody joins the Office by
+themselves; the admin adds each clerk by hand. Not built yet: whoever admits
+children still joins it by themselves, when it switches on and when they join
+the staff later (#929), as described above.
 
 "The office" as a shared inbox is this department since D3: whoever is in
 it today and on Rahat reads the office's requests, and the admin
@@ -200,6 +205,12 @@ with no API role and passes, like one deleted in the dashboard; no code
 deletes an account that has a staff row that way (`app/actions/setup-staff.ts` and
 `lib/admissions/parent-sign-in.ts` only undo a sign-in made a moment before).
 
+Decided by Harsh on 5 Dec 2026 (audit F-039): the admin is an account of its
+own, with its own sign-in. When the person using it leaves, the account
+stays and is handed to whoever the school names next, and nothing stops that
+person leaving. Not built yet: the admin's account is a member of staff like
+anyone's, and Rahat refuses to remove a school's only admin.
+
 ### Subject departments
 
 The Science department has no rows. `subject_department_staff(school)`
@@ -327,7 +338,10 @@ its kind `office`, now with the Office's `department_id`; one to any other
 department has the kind `department`, the department's name and the job as
 its label. `request_departments(school)` lists what a member of staff may
 write to: switched on, someone on Rahat in it besides them, not the Office (which the
-address book offers as "the office"). Parents write only to the office.
+address book offers as "the office"). Among departments, parents write only
+to the office; whom on the staff a parent may write to is the admin's setting,
+and the office is always open to them (Harsh confirmed this on 5 Dec 2026,
+audit F-081; [communication](communication.md), "Who may write to whom").
 
 **Who reads it.** Everyone in the department today who is on Rahat
 (`department_people_today()`), its asker, and the school's admin, who reads
@@ -335,6 +349,16 @@ and acts on every department's requests (`department_readers_today()`,
 `my_departments_today()`; the owner, 21 November 2026: "Treat admin as the
 all powerful who can view anything and do anything inside a school"). The
 principal reads none they are not in.
+
+Decided by Harsh on 5 Dec 2026 (audit F-041, F-026): the admin can see and
+do everything in the school except a short list of exceptions, which may
+grow. So far the admin does not change a child's personal details, which the
+parents keep (audit F-025), and does not read a conversation between two
+people (one colleague's note to another, say), a private diary or a chat with
+Rahat, as built; the Rahat team opens
+one of those only to fix a problem its person reports. A department's
+messages are within what the admin reads. Not built yet: the admin can still
+change a child's personal details ([Not built yet](#not-built-yet)).
 
 **Handling, with no button for it.** The owner decided on 21 November 2026
 that nobody presses "Take it": Rahat notes who is handling an item from what
@@ -433,9 +457,9 @@ and to the admin:
   the admin included.
 - **New message** offers the school's other departments right after the
   office (`request_departments()`, `withDepartments()`), each with what it is
-  for, and sends with `p_to_department_id`. Parents still write only to the
-  office. The Rahat bar's `draft_message` offers the same departments (D8,
-  below).
+  for, and sends with `p_to_department_id`. Among departments, parents still
+  write only to the office (audit F-081, above). The Rahat bar's
+  `draft_message` offers the same departments (D8, below).
 - On a conversation the admin reads as a department's, the "Making the
   change" panel no longer shows: it is for a colleague's message to the
   admin themselves (#935).
@@ -559,7 +583,11 @@ fee receipts but should not see salaries" (answer (a)).
 - **Anyone in it, the admin and the principal included.** A place counts
   whoever holds it: a principal in Finance sees names and amounts, and an
   admin who puts themselves in Finance looks after salaries like anyone in
-  it. That is in line with the owner's rule that the admin can see anything
+  it. Whether a school's principal sees pay at all is that school's own
+  choice, asked in its onboarding week (decided by Harsh on 5 Dec 2026,
+  audit F-017). Today a school gives it to her with a place in Finance, or
+  with "Look after salaries" on her Staff page; every principal also sees,
+  on her home page, how many staff were paid, never names or amounts. That is in line with the owner's rule that the admin can see anything
   inside the school (21 November 2026), and since #1051 the admin looks
   after salaries and records health information without a place too
   (`admin_holds()`; [staff-kinds](staff-kinds.md)). A place in Finance is
@@ -595,7 +623,10 @@ access (20261122070000)", and the way back is
 The admin reads every child's health information and, since #1051, records
 it and reads every payslip, without a place in Medical or Finance, under the
 owner's rule of 21 November 2026 that the admin can do anything inside their
-school.
+school. Decided by Harsh on 5 Dec 2026 (audit F-003): the admin sees every
+child's health information but does not record it; the parents keep it, with
+the staff of the medical room (a teacher, the nurse or the doctor). Not built
+yet: the admin can still record it.
 
 ## What is built: salary questions go to Finance (D6)
 
@@ -715,6 +746,11 @@ and a failed read says so in the box. The code is `lib/school/office-today.ts`
 (the counting and the words, with its tests beside it) and
 `app/[school]/office-today-read.ts`.
 
+Decided by Harsh on 5 Dec 2026 (audit F-170): no screen says "taken" or "not
+taken"; an item shows who is handling it, and one nobody is handling stays in
+the list as still to do. Not built yet: this box still says "4 families'
+messages not taken".
+
 ## What is built: departments in the Rahat bar (D8)
 
 "Who handles payslips?" is answered for every member of staff
@@ -803,6 +839,18 @@ department's requests (21 November 2026), and no school going live with
 nobody to handle finance (22 November 2026; decision 19 of
 [capability 6's plan](adapting-plan.md)).
 
+Harsh's answers in the audit of 5 December 2026 add two points:
+
+- The Office is always on and can be renamed; it is the one department the
+  admin cannot switch off (audit F-166, as built).
+- A salary question goes to Finance, never to the principal as such (a
+  principal with a place in Finance gets it as one of Finance); once it is
+  late it climbs to her as one item, like any late work (audit F-034;
+  [communication](communication.md), "Late work moves up the line"). Not
+  built yet: "I have not received it" sends its question with no needed-by
+  day, so it is never late, and it closes after seven days with nothing
+  written.
+
 What departments do not change: Arrangement in-charge (15 November 2026) and
 Leave approver (17 November 2026; [leave](leave.md)) stay responsibilities
 given to named people. A leave application still goes to the person's Leave
@@ -823,7 +871,9 @@ below, and each is built as it reads.
 - Named jobs the admin adds in the school's own words are labels a colleague
   can see ("Ms Kapoor: Fee receipts"). Only the named jobs Rahat ships change
   where work goes, because routing by a free-typed label would be a guess.
-- Parents write to the Office, as before departments. Other departments reach
+- Among departments, parents write to the Office, as before departments;
+  whom on the staff they may write to is the admin's setting, and the office
+  is always open (audit F-081). Other departments reach
   a family only when a flow built for that department says so (Medical telling
   a parent a child is unwell, when that user is built).
 - Every member of staff can see which departments exist and who is in them,
@@ -862,9 +912,12 @@ below, and each is built as it reads.
 
 ## Not built yet
 
-- **The admin sees everything without a place.** The owner's rule that the
-  admin can see and do anything inside a school (21 November 2026) is later
-  work: today the admin reads every department's messages and every child's
-  health information, but payslips only from a place in Finance (D5, above).
+- **The admin's exceptions.** The admin already sees everything in the
+  school without a place: every department's messages, every child's health
+  information and, since #1051, every payslip (Harsh confirmed the pay on
+  5 Dec 2026, audit F-016). Harsh's list of what the admin does not do (audit
+  F-041, F-003, F-025; "Who reads it", above) is not built yet: today the
+  admin can still change a child's personal details and record their health
+  information.
 - **A meeting cannot invite a department** yet: meetings keep only the
   families' audiences (D7, above).
