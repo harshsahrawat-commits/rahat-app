@@ -3,7 +3,7 @@ purpose: The approved description of NextGen, the fictional CBSE school whose ma
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-15 at 985bba4
+verified: 2026-12-07 at 2c93c5b
 ---
 # NextGen school brief
 
@@ -13,6 +13,12 @@ The founder reviewed revision 2, accepted the explanations and requested finalis
 This approval covers the complete school brief and its linked assessment,
 planning and package specifications, including the retained school settings and
 explicit demo exclusions. The agreed values are now final for version 1.
+
+**Decided by Harsh on 5 Dec 2026 (audits F-241 and F-243):** NextGen keeps only
+the five finished sessions, 2021–22 to 2025–26, as version 1 does, and some
+children leave or change Section during the year, so the leaving screens can be
+tested. Not built yet: neither version has that movement, and version 2 below
+still holds the sixth session.
 
 **Version 2: revised and approved by the founder on 15 October 2026** ("Approve, start Stage B"). On
 15 October 2026 the founder added a sixth session, **2026–27** (1 April 2026 to
