@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-24 at a0d8d97
+verified: 2026-12-07 at 2c93c5b
 ---
 # Attendance rules for each Class
 
@@ -86,7 +86,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   (`attendance_rule_counts()` and `parent_child_attendance_rules()` pick the
   Class the same way).
 - **Whole numbers throughout**: 74.6% is under 75%, and the percentage shown is
-  rounded down, so it never reads 75% for a child who is short.
+  rounded down, so it never reads 75% for a child who is short. Decided by Harsh on 5 Dec 2026
+  (audit F-061): the percentage shows one decimal (74.6%), and the
+  line is compared to the exact figure. Not built yet.
 - **No verdict before 10 days are marked** ("early"): two absences in the first
   week are not a child at risk.
 - **Can still miss**: the school days still to come for the child's Class up to
@@ -217,7 +219,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   school year, still counts for the rule in force: correcting a rule's source
   or making it stricter never asks again about a family already warned at
   that band. A family warned "close" is still asked about again once the
-  child falls below.
+  child falls below. Decided by Harsh on 5 Dec 2026 (audit F-050): every change of
+  a rule asks again, so the Class teacher gets a fresh item for a family
+  already warned and may send a second letter. Not built yet.
 
 ## What the principal and the admin see
 
@@ -411,3 +415,8 @@ comes; Rahat does not work out the Board's condonation or fill its proforma;
 in the onboarding week Rahat's week-two plan lists the rules under "What
 Rahat will set up" and applies them through the same save (capability 6,
 A12).
+
+Decided by Harsh on 5 Dec 2026 (audit F-169): any month's attendance register
+downloads as Excel and as PDF, so the office can hand 4-A's November register
+to an inspector. Not built yet: only the shortage list downloads, as a CSV
+file.
