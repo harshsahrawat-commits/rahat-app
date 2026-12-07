@@ -2,7 +2,7 @@
 purpose: How every change is reviewed before it merges, the owner's standard for every repository, copied from the master
 read_when: Before opening, reviewing, answering or merging a pull request; CLAUDE.md imports it
 kind: living
-verified: 2026-12-07 at d788603
+verified: 2026-12-07 at 60a64a6
 ---
 
 <!-- COPY: never edit here. Change it in the master repository claude-working-rules;
