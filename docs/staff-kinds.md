@@ -120,7 +120,7 @@ whatever the admin's kind says.
 | `staff.manage` | Add, change and remove staff, and define kinds | admin only |
 | `pupils.details` | A child's personal details: date of birth, admission | by reach (below) |
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
-| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), and correcting details has no screen yet. Decided by Harsh on 5 Dec 2026: a child's personal details (name and surname, date of birth, the parents' names, emails and phone numbers, the address, blood group, health conditions and the emergency contact) are edited only by the parents, and the database refuses the office and the admin too (audit F-001, F-025); the office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011). Not built yet: this tick still lets its holder correct a child's details in the database, a parent can still change her own sign-in email on My details, and she cannot change her contact email |
+| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), and correcting details has no screen yet. Decided by Harsh on 5 Dec 2026: a child's personal details (name and surname, date of birth, the parents' names, emails and phone numbers, the address, blood group, health conditions and the emergency contact) are edited only by the parents, and blood group and health conditions also by the medical room's teacher, nurse or doctor (audit F-003); the database refuses the office and the admin too (audit F-001, F-025); the office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011). Not built yet: this tick still lets its holder correct a child's details in the database, a parent can still change her own sign-in email on My details, and she cannot change her contact email |
 | `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes, whose holder, a teacher the admin chooses, starts by keeping each Section together (the owner, 5 December 2026, audit F-172) |
 | `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026) |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
@@ -211,8 +211,8 @@ first and then a list of exceptions that grows over time
 ([school-architecture.md](school-architecture.md#10-what-the-admin-controls)). So far the admin
 does not open the case file (audit F-027), edit a child's personal details or record their
 health, which are the parents' and the medical room's (audit F-001, F-003, F-025), read what
-colleagues say to each other one to one or a person's own diary, or read, add or change marks
-before they are published (audit F-028, F-073). Not built yet: since #1051 the admin holds
+colleagues say to each other one to one or a person's own diary, read unpublished marks or
+unshared remarks (audit F-028), or add or change a mark at all (audit F-073). Not built yet: since #1051 the admin holds
 `pupils.details`, `pupils.family`, `health.manage` and `marks.enter` for every child and
 group, as the paragraph above says.
 
@@ -278,8 +278,9 @@ register opens for whoever takes that Section's attendance.
   rest of the row, but no longer the date of birth or the parents' names: those come only
   through `child_record`, by the rule above (the `class_roster` view no longer carries them
   either). Admitting a child, correcting a child's details and recording a child leaving need
-  `pupils.admit`; a child's personal details are to be corrected by the parents alone (the
-  owner, 5 December 2026, audit F-001, F-025; not built yet).
+  `pupils.admit`; a child's personal details are to be corrected by the parents alone, and
+  blood group and health conditions also by the medical room's teacher, nurse or doctor (the
+  owner, 5 December 2026, audit F-001, F-003, F-025; not built yet).
 - **Places:** a child's first place in a Section needs `pupils.admit` (the office places the
   child it admits); every other place, and every move, needs `pupils.place` for that Section
   (Section allotment for its Classes, or an ability). **Subject choices:** `pupils.admit` and
@@ -428,8 +429,9 @@ responsibilities, what they teach and their abilities), the same in every school
 from the post title ([build plan](build-plan.md), step 1). The owner put it the same way on 5
 December 2026 (audit F-160): one layout for every member of staff, with sections added by
 what each person does; the principal's adds the staff who work under her and any child or
-Class with how they are doing, in their studies and beyond. Not built yet: how a child is
-doing beyond their studies.
+Class with how they are doing, in their studies and beyond. Not built yet: the staff who work
+under her, a Class's picture, and how a child is doing beyond their studies; today her extra
+section is "Your school at a glance", numbers only.
 
 **Built.** Migration `20261003120000_staff_presets_and_abilities.sql` seeds the presets
 below into every school, new and existing, and lays down the Classes an in-charge covers,
