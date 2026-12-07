@@ -55,7 +55,7 @@ The founder's decisions for this design are:
   school aware of that board's rules, regulations and legalities: when a
   configuration seems to contradict a verified, applicable requirement, Rahat
   keeps it and tells the school where it may be deviating. Not built yet:
-  Attendance rules still refuses a board's line below 75% for Class 10 and Class 12 (`board_floor` in `lib/attendance-rules/setup.ts`).
+  Attendance rules still refuses a board's line below 75% for Class 10 and Class 12, a school's own line at or below the board's, and a board's line at or above the school's own (`board_floor`, `not_stricter` and `school_lower` in `lib/attendance-rules/setup.ts`).
 - Review uncertain applicability, conflicting sources and documented exceptions.
   An admin's preference is not an exemption issued by the relevant authority.
 - Preserve historical records, including evidence of a discrepancy. Blocking a
