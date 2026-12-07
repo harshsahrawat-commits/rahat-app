@@ -327,7 +327,7 @@ checking inside, and by the leave functions for an approved leave
   herself, or whoever arranges cover for her lessons on those days. Today up to
   14 days ahead. Her own day ahead is leave, not an absence (decided by Harsh
   on 5 Dec 2026, audit F-179): the screens and the Rahat bar send it as a
-  leave application, and the database does not refuse it yet (#914). A
+  leave application, and the database does not refuse it yet (#1219). A
   second press with the same key returns the same absence,
   even when both arrive at once. Her own covers still to come in the absence
   are called off (see Cover).
