@@ -66,10 +66,13 @@ settings through either explicit controls or natural-language proposals.
   are outside this item; broad configurability is not a claim that every school
   workflow is already supported.
 - People and AI prepare questions together. The Rahat team chooses the final
-  questions and asks them in person, by text or by email. Existing voice tools
+  questions and asks them in person or by email (no text messages: Harsh,
+  5 December 2026, audit F-146). Existing voice tools
   can supply transcripts. A live autonomous AI interviewer is not selected.
   **Changed on 20 November 2026** ([the capability 6 plan](adapting-plan.md),
-  section 3): Rahat itself now writes to the people the founder chose, by
+  section 3): Rahat itself now writes to the people the Rahat team and the
+  school's decision makers chose together (Harsh, 5 December 2026, audit
+  F-247), by
   email and in its own name, reads their replies and writes the follow-up
   questions, while the founder still asks in person. There is still no live
   voice or chat interviewer. **Confirmed by Harsh on 5 December 2026** (audit
@@ -517,9 +520,11 @@ readable explanation, traceable provenance and safe recovery from failure.
 - [ ] Verify the chosen managed provider with Rahat tools and Supermemory before
   adoption. Keep request IDs, pending work, user authority and important outputs in Rahat.
 - [ ] Use one interviewee's answer to ask the next person better follow-up
-  questions (Harsh, 5 December 2026, audit F-087). The case file keeps who said
-  it for the Rahat team alone; nobody at the school sees what anyone answered
-  (audit F-027). Cross-user requests use Rahat's recorded routing and current
+  questions (Harsh, 5 December 2026, audit F-087), within decision 20 of
+  [the capability 6 plan](adapting-plan.md): a doubt is first settled from
+  everything the case holds, and a follow-up never mentions or hints at what
+  anyone said. The case file keeps who said it for the Rahat team alone;
+  nobody at the school sees what anyone answered (audit F-027). Cross-user requests use Rahat's recorded routing and current
   permissions.
 
 **Done when:** assistance can recover relevant context and continue authorised

@@ -96,10 +96,12 @@ store, and a full event-stream stack, were rejected.
 - **Evidence.** A stored file is write-once for signed-in people: the
   `documents` bucket allows only reading and adding
   (`supabase/storage/documents_bucket.sql`). The one exception is the
-  Workspace's uploads (the owner, 1 November 2026; confirmed by Harsh on 5 Dec
-  2026, audit F-139): an upload's bytes are erased about 30 days after its file
-  is deleted, once it has left the Deleted list and nothing refers to it, and
-  its record and fingerprint stay ([documents](documents.md), section 9). A `documents` row is not: its
+  Workspace's uploads, in the `workspace-files` bucket (the owner, 1 November
+  2026; confirmed by Harsh on 5 Dec 2026, audit F-139): an upload nothing
+  refers to has its bytes erased 30 days after it arrived, so a file in use
+  that is deleted keeps its bytes until about 30 days after the deletion, once
+  it has left the Deleted list; its record and fingerprint stay
+  ([documents](documents.md), section 9). A `documents` row is not: its
   status and reading change by design. Since step 5a nobody signed in can
   delete a `documents` row or change or delete a `document_links` row (#146),
   and the rows, the links and the bucket admitted only the five original

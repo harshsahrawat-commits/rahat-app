@@ -172,8 +172,12 @@ management type alone does not remove an applicable academic requirement.
 
 ### School choices and Rahat's response
 
-**Prevent** means refuse activation of the conflicting proposal, preserve its
-draft and explain the cited requirement. **Review** means retain the evidence and
+**Prevent** first meant refuse activation of the conflicting proposal, preserve
+its draft and explain the cited requirement. Since Harsh's decision of 5 December
+2026 (audit F-158) Rahat never refuses a proposal because of a board's rule:
+wherever this document says **Prevent**, Rahat keeps the proposal, flags it
+clearly, tells the school which cited requirement it may be deviating from, and
+the school decides. **Review** means retain the evidence and
 identify the missing interpretation or authority; it does not mean delete records
 or reject a pupil. **Warn** concerns a real-world record that needs attention.
 Passing one check is never a claim of complete CBSE compliance.
@@ -299,7 +303,8 @@ Whether a school uses a pass mark at all, and how it groups children's results,
 is the school's own choice, asked at onboarding and set per school: schools
 categorise performance in different ways (Harsh, 5 December 2026, audit F-122).
 Rahat fixes no pass line of its own: the admin sets the school's pass mark in
-School set-up, and none is drawn until it is set. The stored school-wide pass percentage can only
+School set-up, and none is drawn until it is set (a leftover 40% default in
+`lib/analysis.ts` is used by no screen and is to be removed). The stored school-wide pass percentage can only
 serve a permitted school assessment use; it cannot override a mandatory rule.
 Do not draw a pass/fail conclusion when the required scheme is unresolved.
 
@@ -359,7 +364,8 @@ concrete. They test representation, not regulatory approval:
   prompts / further support needed. Record the grade without percentage bands.
 
 Each has a distinct scheme identity, explicit scope and version. None replaces
-a required board scheme; activation requires the applicable requirements review.
+a required board scheme; Rahat checks each against the applicable requirements
+and tells the school what it finds, never blocking it (audit F-158).
 
 ### Scenario review and expected outcomes
 
