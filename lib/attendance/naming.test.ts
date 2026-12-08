@@ -194,7 +194,7 @@ describe("the days Mrs Sharma and Mrs Rao are offered in the box (#1252, item 1)
     expect(offeredDays(late, sharma)).toEqual(late);
   });
 
-  it("have none left when her time as Class teacher ended before the school year's first day, so the page says when the year begins", () => {
+  it("have none left when her time as Class teacher of 3-A ended before the school year's first day", () => {
     const beforeYear = namingDays("2027-03-20", { startsOn: "2027-04-01", endsOn: "2028-03-31" });
     const sharma = { classTeacherSpans: [{ from: "2026-04-01", to: "2027-03-28" }], iAmAdmin: false };
     const offered = offeredDays(beforeYear, sharma);

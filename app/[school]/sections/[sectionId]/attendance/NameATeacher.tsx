@@ -79,7 +79,7 @@ export default function NameATeacher({
       dispatch({ type: "remove-failed", day: n.day, text: r.error });
       return;
     }
-    dispatch({ type: "remove-succeeded", text: W.takenAway(n.day) });
+    dispatch({ type: "remove-succeeded", day: n.day, text: W.takenAway(n.day) });
   }
 
   return (

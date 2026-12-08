@@ -60,9 +60,31 @@ describe("while Mrs Sharma takes Mr Dev's name away for Monday 14 December", () 
   });
 
   it("Monday's Remove stops saving once the name is gone, and the line says so", () => {
-    const gone = run([{ type: "remove-succeeded", text: "The name for Monday, 14 December 2026 is taken away." }], removing);
+    const gone = run([{ type: "remove-succeeded", day: "2026-12-14", text: "The name for Monday, 14 December 2026 is taken away." }], removing);
     expect(removeButtonSaving(gone, "2026-12-14")).toBe(false);
     expect(gone.removed).toBe("The name for Monday, 14 December 2026 is taken away.");
+  });
+});
+
+describe("while Mrs Sharma takes Mr Dev's name away for Monday and Ms Iyer's for Wednesday, one after the other", () => {
+  const both = run([{ type: "remove-started", day: "2026-12-14" }, { type: "remove-started", day: "2026-12-16" }]);
+
+  it("both rows say Saving… until their own name is gone", () => {
+    expect(removeButtonSaving(both, "2026-12-14")).toBe(true);
+    expect(removeButtonSaving(both, "2026-12-16")).toBe(true);
+  });
+
+  it("Monday's row stops saving when Monday's name is gone, and Wednesday's keeps saving", () => {
+    const mondayGone = run([{ type: "remove-succeeded", day: "2026-12-14", text: "gone" }], both);
+    expect(removeButtonSaving(mondayGone, "2026-12-14")).toBe(false);
+    expect(removeButtonSaving(mondayGone, "2026-12-16")).toBe(true);
+  });
+
+  it("Wednesday's row stops saving when Wednesday's name cannot be taken away, with its error on its own row, and Monday's keeps saving", () => {
+    const wednesdayFailed = run([{ type: "remove-failed", day: "2026-12-16", text: "Couldn't save. Try again." }], both);
+    expect(removeButtonSaving(wednesdayFailed, "2026-12-16")).toBe(false);
+    expect(removeButtonSaving(wednesdayFailed, "2026-12-14")).toBe(true);
+    expect(wednesdayFailed.removeError).toEqual({ day: "2026-12-16", text: "Couldn't save. Try again." });
   });
 });
 
@@ -70,7 +92,7 @@ describe("the lines under the box", () => {
   it("a new name clears the line about the last name taken away, and taking one away clears the line about the last name given", () => {
     const named = run([{ type: "name-started" }, { type: "name-succeeded", text: "Mr Dev is named for Monday, 14 December 2026." }]);
     expect(run([{ type: "remove-started", day: "2026-12-14" }], named).done).toBeNull();
-    const gone = run([{ type: "remove-started", day: "2026-12-14" }, { type: "remove-succeeded", text: "gone" }]);
+    const gone = run([{ type: "remove-started", day: "2026-12-14" }, { type: "remove-succeeded", day: "2026-12-14", text: "gone" }]);
     expect(run([{ type: "name-started" }], gone).removed).toBeNull();
   });
 

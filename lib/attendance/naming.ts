@@ -181,7 +181,9 @@ export function namingDays(today: string, session: { startsOn: string; endsOn: s
  * stretch; so does someone with no stretch at all, because why that person
  * may not name is the database's to say. `first` after `last` means no day is
  * offered. Only the end is cut: the start of a Class teacher who begins on a
- * later day is intended (item 2; Harsh, B1's rule, 8 December 2026).
+ * later day is intended (item 2; Harsh, B1's rule, 8 December 2026), and a
+ * gap between two of someone's stretches is not cut out, because a date box
+ * cannot skip days: the database refuses such a day in words.
  */
 export function offeredDays(
   days: { first: string; last: string },
