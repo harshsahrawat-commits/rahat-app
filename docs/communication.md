@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-08 at 0a166a3
+verified: 2026-12-08 at 4803d4b
 ---
 # Requests: people reach each other through Rahat
 
@@ -383,13 +383,20 @@ by that day, about that Section and day, and it closes by the register
 (`closes_by = 'register'`): Rahat's clock marks it done within the hour once
 every child placed in the Section that day has a mark, and either side may
 still press Done. On the conversation, its recipient gets "Open 4-A's
-register", and "I'll do it" opens the register. The picker offers every
-colleague, and whoever says "I'll do it" can take that register on that day
-only, even if they don't normally take it, such as the principal or the office
-(#718, the owner's decision of 10 November 2026; migration 20261111020000).
+register", and "I'll do it" opens the register. The picker offers teachers
+only, the Teacher and Principal kinds of account who may also be named for the
+day, and never the office, accounts, the counsellor or the admin; sending to
+anyone else from a page left open is refused beside "Who takes it?" with "Only
+a teacher can take a register. Choose a teacher." The teacher who says "I'll
+do it" can take that register on that day only, even if she doesn't normally
+take it (#718, the owner's decision of 10 November 2026, migration
+20261111020000; teachers only, Harsh, 8 December 2026, migration
+20261208190000). An office colleague who says "I'll do it" to a request that
+reached them anyway takes nothing, and neither does a teacher moved to the
+office's kind of account since.
 The request itself is the permission: the database's `registers_i_cover()`
 lists the Sections and days the signed-in person covers today, from a cover
-request about today that reached them and that they took on, still open or
+request about today that reached them, a teacher, and that they took on, still open or
 already done (so a mark can be put right that day once Rahat closed it), and
 since migration 20261208100000 only one the Section's Class teacher or the
 admin sent (audit F-046). The
@@ -420,9 +427,10 @@ a teacher, in place of the owner's decision of 10 November 2026 (#718) above
 that anyone who takes it may ask any colleague, the office included. Built in
 migration 20261208100000: only the Class teacher and the admin take the
 register on any day, so only they are offered "Ask a colleague to take it",
-and a request anyone else sent opens nothing. Not built yet: the picker still
-offers every colleague, the office included, and the screen to name a teacher
-for the day ([timetable](timetable.md), "The owner's decisions").
+and a request anyone else sent opens nothing. Built since: the screen to name
+a teacher for the day (#1251), and teachers only for both ways in, a name and
+an "I'll do it", which Harsh confirmed on 8 December 2026 (migration
+20261208190000; [timetable](timetable.md), "The owner's decisions").
 
 The first teacher to teach the Section that day takes the register too, from
 the start of her lesson and while nobody else has marked it, a substitute in
@@ -1268,7 +1276,7 @@ owner's standing approval with its reverse tested locally first.
 | R5 | Messages for families | #708 | |
 | R6 | Conversations on a record's page | #709 | |
 | R7 | Absence notes and the "he was present" correction | #710 | |
-| R8 | Cover, closed by the register; whoever takes it on takes that register that day (#718, #735) | #711, #733, #737 | `20261111020000` |
+| R8 | Cover, closed by the register; the teacher who takes it on takes that register that day (#718, #735; teachers only, 8 December 2026) | #711, #733, #737 | `20261111020000`, `20261208190000` |
 | R9 | The office told of "This isn't my child", the sign-in fix, "Ask the admin" | #712, #717 | |
 | R10 | Instructions through notices, asking one family in Messages, a family's deadline item | #719, #723, #729, #731 | `20261110190000`, `20261111010000` |
 | R11 | Messages in the Rahat bar, for staff and parents; English answers and the right card (#734) | #713, #714, #736 | |

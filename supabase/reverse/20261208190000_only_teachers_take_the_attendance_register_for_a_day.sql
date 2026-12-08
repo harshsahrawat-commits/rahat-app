@@ -1,0 +1,204 @@
+-- Reverse of 20261208190000_only_teachers_take_the_attendance_register_for_a_day.sql:
+-- name_register_teacher() and registers_open_on() are put back as
+-- 20261208100000 made them, so anyone on the school's staff with a sign-in,
+-- but the admin, can be named again, and a name or an "I'll do it" holds
+-- whatever the kind of account of the one named or asked, and whether or
+-- not they have left before the day; the admin is again refused over the
+-- Class teacher's name even once it stopped counting.
+-- Nothing is lost: the migration stored nothing.
+
+set lock_timeout = '10s';
+
+create or replace function public.name_register_teacher(p_section uuid, p_day date, p_staff uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_sec record;
+  v_me uuid;
+  v_admin boolean;
+  v_class_teacher boolean;
+  v_named public.register_named_teachers%rowtype;
+  v_by_admin boolean;
+  v_had boolean;
+  v_staff record;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'sign in to name a teacher' using errcode = 'insufficient_privilege', hint = 'register_name_sign_in';
+  end if;
+  select sec.id, sec.school_id, s.starts_on, s.ends_on into v_sec
+  from public.sections sec
+  join public.academic_sessions s on s.id = sec.session_id and s.school_id = sec.school_id
+  where sec.id = p_section;
+  v_me := case when found then public.my_staff_id(v_sec.school_id) end;
+  if v_me is null then
+    raise exception 'that Section is not within your reach' using errcode = 'insufficient_privilege', hint = 'register_name_not_yours';
+  end if;
+  v_admin := public.is_admin(v_sec.school_id);
+  v_class_teacher := exists (
+    select 1 from public.responsibility_assignments ra
+    where ra.school_id = v_sec.school_id and ra.section_id = p_section and ra.code = 'class_teacher'
+      and ra.staff_id = v_me
+      and ra.valid_from <= p_day and (ra.valid_to is null or ra.valid_to >= p_day)
+  );
+  if not v_admin and not v_class_teacher then
+    raise exception 'only the Class teacher or the admin names a teacher for the register'
+      using errcode = 'insufficient_privilege', hint = 'register_name_not_yours';
+  end if;
+  if p_day is null or p_day < v_today or p_day > v_today + 14 or p_day < v_sec.starts_on or p_day > v_sec.ends_on then
+    raise exception 'a teacher is named for today or one of the next fourteen days of the session'
+      using errcode = 'check_violation', hint = 'register_name_day';
+  end if;
+
+  select n.* into v_named from public.register_named_teachers n
+  where n.section_id = p_section and n.day = p_day for update;
+  v_had := found;
+  if v_had then
+    v_by_admin := exists (
+      select 1 from public.staff st where st.id = v_named.named_by and st.school_id = v_named.school_id and st.role = 'admin'
+    );
+    -- The admin names a teacher only when the Class teacher named nobody.
+    if not v_class_teacher and not v_by_admin then
+      raise exception 'the Class teacher already named a teacher for that day'
+        using errcode = 'check_violation', hint = 'register_name_taken';
+    end if;
+  end if;
+
+  if p_staff is null then
+    if v_had then
+      delete from public.register_named_teachers n where n.id = v_named.id;
+      insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+      values (v_sec.school_id, v_me, 'section', p_section, 'register.unnamed',
+              jsonb_build_object('day', p_day, 'staff_id', v_named.staff_id));
+    end if;
+    return;
+  end if;
+
+  -- Someone who can sign in and open it: a member of staff with no sign-in never could.
+  select st.id, st.role, st.left_on, st.user_id into v_staff
+  from public.staff st where st.id = p_staff and st.school_id = v_sec.school_id;
+  if not found or v_staff.role = 'admin' or v_staff.user_id is null
+     or (v_staff.left_on is not null and v_staff.left_on < p_day) then
+    raise exception 'name a teacher of the school who is still here that day'
+      using errcode = 'check_violation', hint = 'register_name_staff';
+  end if;
+  if p_staff = v_me then
+    raise exception 'name someone else' using errcode = 'check_violation', hint = 'register_name_self';
+  end if;
+
+  insert into public.register_named_teachers (school_id, section_id, day, staff_id, named_by)
+  values (v_sec.school_id, p_section, p_day, p_staff, v_me)
+  on conflict (section_id, day) do update
+    set staff_id = excluded.staff_id, named_by = excluded.named_by, named_at = now();
+  insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+  values (v_sec.school_id, v_me, 'section', p_section, 'register.named',
+          jsonb_build_object('day', p_day, 'staff_id', p_staff));
+end;
+$$;
+comment on function public.name_register_teacher(uuid, date, uuid) is
+  'Names a teacher to take a Section''s attendance register on one day (today or the next fourteen, inside its session), or with p_staff null takes the name away: its Class teacher that day, or the admin when the Class teacher named nobody that day (audit F-046). Recorded in the ledger.';
+revoke execute on function public.name_register_teacher(uuid, date, uuid) from public, anon;
+grant execute on function public.name_register_teacher(uuid, date, uuid) to authenticated;
+
+create or replace function public.registers_open_on(p_day date, p_clock time)
+returns table (section_id uuid, day date, why text)
+language sql stable security definer set search_path = '' as $$
+  with now_in_india as (select p_day as today, p_clock as clock),
+  me as (select m.staff_id, m.school_id from public.my_staffing() m),
+  -- Each lesson a Section has today, with whoever is there to teach it: the
+  -- substitute when one stands, else the lesson's teacher unless she is away.
+  todays as (
+    select gs.section_id, l.school_id, tp.starts_at,
+           coalesce(sub.staff_id, l.staff_id) as teacher
+    from public.lessons l
+    cross join now_in_india n
+    join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
+    join public.teaching_group_sections gs on gs.teaching_group_id = l.teaching_group_id and gs.school_id = l.school_id
+    join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+    left join public.substitutions sub
+      on sub.lesson_id = l.id and sub.school_id = l.school_id and sub.on_date = n.today and sub.cancelled_at is null
+    where l.school_id in (select me.school_id from me)
+      and l.weekday = extract(isodow from n.today)
+      and n.today >= l.valid_from and (l.valid_to is null or n.today <= l.valid_to)
+      and (g.closed_on is null or g.closed_on > n.today)
+      and (
+        sub.id is not null
+        or not exists (
+          select 1 from public.staff_absences a
+          where a.school_id = l.school_id and a.staff_id = l.staff_id and a.withdrawn_at is null
+            and n.today between a.starts_on and a.ends_on
+            and (a.period_ids is null or l.period_id = any(a.period_ids))
+        )
+      )
+  ),
+  firsts as (
+    select t.*, min(t.starts_at) over (partition by t.section_id) as first_at from todays t
+  ),
+  -- Whoever holds a Section's register today besides its keepers: a teacher
+  -- named for the day (§1), and a colleague who took on ("I'll do it") a
+  -- cover request about today's register that the Section's Class teacher or
+  -- the school's admin sent (#718, F-046).
+  held as (
+    select n.section_id, n.school_id, n.staff_id, null::uuid as accepted_by, 'named'::text as why
+    from public.register_named_teachers n
+    cross join now_in_india t
+    where n.day = t.today
+    union all
+    select r.about_section_id, r.school_id, rr.staff_id, rr.accepted_by, 'asked'::text
+    from public.requests r
+    join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
+    cross join now_in_india t
+    where r.closes_by = 'register'
+      and r.kind = 'task'
+      and r.state in ('open', 'done')
+      and r.about_section_id is not null
+      and r.about_on = t.today
+      and rr.kind = 'staff'
+      and rr.accepted_at is not null
+      and r.asker_kind = 'staff'
+      and (
+        exists (
+          select 1 from public.staff st
+          where st.id = r.asker_staff_id and st.school_id = r.school_id and st.role = 'admin'
+        )
+        or exists (
+          select 1 from public.responsibility_assignments ra
+          where ra.school_id = r.school_id and ra.section_id = r.about_section_id
+            and ra.code = 'class_teacher' and ra.staff_id = r.asker_staff_id
+            and ra.valid_from <= r.about_on and (ra.valid_to is null or ra.valid_to >= r.about_on)
+        )
+      )
+  )
+  -- Named for today, or a cover request taken on, by the person.
+  select h.section_id, t.today, h.why
+  from held h
+  join me on me.staff_id = h.staff_id and me.school_id = h.school_id
+  cross join now_in_india t
+  where h.why = 'named' or h.accepted_by = (select auth.uid())
+  union
+  -- The first teacher to teach the Section today, once her lesson has begun,
+  -- while nobody else has marked a child there today and nobody else holds
+  -- the register today: once someone is named or took it on, it is theirs
+  -- (F-266: "once nobody was named and it is still not taken").
+  select f.section_id, t.today, 'first_lesson'::text
+  from firsts f
+  join me on me.staff_id = f.teacher and me.school_id = f.school_id
+  cross join now_in_india t
+  where f.starts_at = f.first_at
+    and t.clock >= f.starts_at
+    and not exists (
+      select 1 from public.attendance a
+      where a.section_id = f.section_id and a.school_id = f.school_id and a.day = t.today
+        and a.marked_by is distinct from me.staff_id
+    )
+    and not exists (
+      select 1 from held h
+      where h.section_id = f.section_id and h.school_id = f.school_id and h.staff_id is distinct from me.staff_id
+    );
+$$;
+comment on function public.registers_open_on(date, time) is
+  'For registers_i_cover() only: the Sections whose attendance register is open to the signed-in person on a day only, at a time of that day, and why (named, asked or first_lesson).';
+revoke execute on function public.registers_open_on(date, time) from public, anon, authenticated;

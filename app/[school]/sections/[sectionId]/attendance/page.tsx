@@ -7,7 +7,7 @@
  * Who (audit F-046, F-261, F-266; the database decides, lib/attendance/
  * takers.ts): the Section's Class teacher, who reaches it from "Your class"
  * on the home page, and the admin (#1051), on every day it can still change;
- * and, today only, a teacher named for the day, whoever took on a cover
+ * and, today only, a teacher named for the day, a teacher who took on a cover
  * request the Class teacher or the admin sent (#718), and, while nobody else
  * has marked a child there today, the first teacher to teach the Section
  * today, from the start of her lesson (a substitute in it too). The page
@@ -71,7 +71,7 @@ import {
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
-import { colleaguesToName, namingDays, upcomingNamings, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
+import { NAMED_ROLES, colleaguesToName, namesToList, namingDays, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
@@ -122,7 +122,7 @@ const registerSection = cache(async (school: string, sectionId: string) => {
 });
 
 /**
- * What "Name a teacher for a day" needs: the colleagues who can be named, the
+ * What "Name a teacher for a day" needs: the teachers who can be named, the
  * names still to come for this Section, the days a name may be given for
  * (lib/attendance/naming.ts) and what decides who may take a name away: the
  * person's own spans as this Section's Class teacher and whether they are
@@ -130,7 +130,7 @@ const registerSection = cache(async (school: string, sectionId: string) => {
  */
 async function readNaming(actor: StaffActor, sectionId: string, today: string, session: { starts_on: string; ends_on: string }) {
   const { supabase, schoolId } = actor;
-  const [rows, people, admins, mine] = await Promise.all([
+  const [rows, people, admins, teachers, mine] = await Promise.all([
     supabase
       .from("register_named_teachers")
       .select("day, staff_id, named_by")
@@ -140,6 +140,7 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
       .order("day", { ascending: true }),
     readRequestPeople(supabase, schoolId, "staff", null),
     supabase.from("staff").select("id").eq("school_id", schoolId).eq("role", "admin"),
+    supabase.from("staff").select("id").eq("school_id", schoolId).in("role", [...NAMED_ROLES]),
     supabase
       .from("responsibility_assignments")
       .select("valid_from, valid_to")
@@ -149,28 +150,17 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
       .eq("staff_id", actor.staffId)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
   ]);
-  const named = readData(rows) ?? [];
+  const kept = readData(rows) ?? [];
   const adminIds = new Set((readData(admins) ?? []).map((a) => a.id));
-  const ids = [...new Set(named.flatMap((n) => [n.staff_id, n.named_by]))];
-  const names = new Map(
-    (ids.length > 0 ? (readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", ids)) ?? []) : []).map(
-      (s) => [s.id, s.full_name] as const,
-    ),
-  );
-  const namings: Naming[] = upcomingNamings(
-    named.map((n) => ({
-      day: n.day,
-      staffId: n.staff_id,
-      staffName: names.get(n.staff_id) ?? "",
-      namedById: n.named_by,
-      namedByName: names.get(n.named_by) ?? "",
-      namedByAdmin: adminIds.has(n.named_by),
-    })),
-    today,
-  );
+  const ids = [...new Set(kept.flatMap((n) => [n.staff_id, n.named_by]))];
+  const namedPeople = ids.length > 0
+    ? (readData(await supabase.from("staff").select("id, full_name, role, left_on").eq("school_id", schoolId).in("id", ids)) ?? [])
+    : [];
+  // Only names that still count are "named so far" (#1262).
+  const namings: Naming[] = namesToList(kept, namedPeople, { adminStaffIds: adminIds, today });
   const colleagues = colleaguesToName(
     people.flatMap((p) => (p.kind === "staff" && p.staffId ? [{ staffId: p.staffId, name: p.name }] : [])),
-    { meStaffId: actor.staffId, adminStaffIds: adminIds },
+    { meStaffId: actor.staffId, teacherStaffIds: new Set((readData(teachers) ?? []).map((t) => t.id)) },
   );
   const { first, last } = namingDays(today, { startsOn: session.starts_on, endsOn: session.ends_on });
   const classTeacherSpans: ClassTeacherSpan[] = (readData(mine) ?? []).map((r) => ({ from: r.valid_from, to: r.valid_to }));

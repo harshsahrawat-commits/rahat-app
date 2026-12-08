@@ -2,11 +2,13 @@
  * Naming a teacher for a day, on a Section's class attendance page (audit
  * F-046, the owner, 5 and 8 December 2026; docs/school-architecture.md,
  * part 9). The Class teacher, or the admin when the Class teacher named
- * nobody, names a colleague to take that Section's attendance on one day,
- * today or one of the next fourteen. The database decides all of it
- * (name_register_teacher(), migration 20261208100000, proven in the
- * tenant-isolation suite): who may name, which days, whom, and that naming
- * again replaces the earlier name. This file holds only what the screen
+ * nobody, names a teacher to take that Section's attendance on one day,
+ * today or one of the next fourteen: someone on the Teacher or the Principal
+ * kind of account, never the office, accounts, the counsellor or the admin
+ * (Harsh, 8 December 2026). The database decides all of it
+ * (name_register_teacher(), migrations 20261208100000 and 20261208190000,
+ * proven in the tenant-isolation suite): who may name, which days, whom,
+ * and that naming again replaces the earlier name. This file holds only what the screen
  * shows around it: the names still to come, who is offered, who is offered
  * "Take the name away", and the database's refusals in words.
  *
@@ -18,6 +20,17 @@ import { dayWithWeekday } from "@/lib/school/dates";
 
 /** How many days ahead of today a name may be given for: the database's own fourteen. */
 export const NAMING_DAYS_AHEAD = 14;
+
+/**
+ * Who may be named: teachers only (Harsh, 8 December 2026), meaning the
+ * Teacher kind of account (PGT, TGT, PRT, NTT, PET) and the Principal kind (a
+ * principal is a teacher with more responsibilities, the owner, 27 November
+ * 2026), by the staff.role each kind gives. name_register_teacher()
+ * (migration 20261208190000) accepts the same roles and no other, and the
+ * same teachers alone are asked to take a register ("Ask a colleague to take
+ * it", lib/requests/cover.ts; Harsh, 8 December 2026).
+ */
+export const NAMED_ROLES = ["teacher", "principal"] as const;
 
 /** One name kept for a day, as the class attendance page lists it. */
 export type Naming = {
@@ -45,7 +58,7 @@ export const NAMING_WORDS = {
   submit: "Name this teacher",
   pending: "Naming…",
   done: (name: string, day: string) => `${name} is named for ${dayWithWeekday(day) ?? day}.`,
-  noColleagues: "No colleague on Rahat can be named yet.",
+  noColleagues: "No teacher on Rahat can be named yet.",
   noDaysLeft: "No day is left in this school year to name a teacher for.",
   notBegun: (firstDay: string) => `The school year begins on ${dayWithWeekday(firstDay) ?? firstDay}, so no teacher can be named yet.`,
   listHeading: "Named so far",
@@ -68,24 +81,75 @@ export const NAMING_WORDS = {
   },
 } as const;
 
+/**
+ * Whether a name still counts on its day: the one named is still on the
+ * Teacher or the Principal kind of account (NAMED_ROLES) and has not left
+ * before that day. A name that stopped counting opens nothing, keeps the
+ * register from nobody and no longer stops the admin naming someone else
+ * (registers_open_on() and name_register_teacher(), migration
+ * 20261208190000; #1262, #1264), so the page leaves it out of "Named so
+ * far" rather than tell Mrs Sharma that Friday is taken care of.
+ */
+export function nameStillCounts(named: { role: string; leftOn: string | null }, day: string): boolean {
+  return (NAMED_ROLES as readonly string[]).includes(named.role) && (named.leftOn === null || named.leftOn >= day);
+}
+
+/** A name kept in register_named_teachers, as the page reads it. */
+export type KeptName = { day: string; staff_id: string; named_by: string };
+/** A member of staff a kept name points at: the one named, or the one who named them. */
+export type NamedPerson = { id: string; full_name: string | null; role: string; left_on: string | null };
+
+/**
+ * What "Named so far" lists: each kept name for today or a day after it whose
+ * person still counts that day (nameStillCounts), with who named them and
+ * whether an admin did, earliest first. A name whose person moved off the
+ * Teacher or Principal kind, or left before the day, holds nothing in the
+ * database, so it is not listed as named (#1262).
+ */
+export function namesToList(
+  kept: readonly KeptName[],
+  people: readonly NamedPerson[],
+  who: { adminStaffIds: ReadonlySet<string>; today: string },
+): Naming[] {
+  const byId = new Map(people.map((p) => [p.id, p] as const));
+  return upcomingNamings(
+    kept.flatMap((n) => {
+      const person = byId.get(n.staff_id);
+      if (!person || !nameStillCounts({ role: person.role, leftOn: person.left_on }, n.day)) return [];
+      return [
+        {
+          day: n.day,
+          staffId: n.staff_id,
+          staffName: person.full_name ?? "",
+          namedById: n.named_by,
+          namedByName: byId.get(n.named_by)?.full_name ?? "",
+          namedByAdmin: who.adminStaffIds.has(n.named_by),
+        },
+      ];
+    }),
+    who.today,
+  );
+}
+
 /** The names for today and the days after it, earliest first: a day gone is gone from the page. */
 export function upcomingNamings(rows: readonly Naming[], today: string): Naming[] {
   return rows.filter((n) => n.day >= today).sort((a, b) => a.day.localeCompare(b.day) || a.staffName.localeCompare(b.staffName));
 }
 
 /**
- * The colleagues offered to name: not the person naming (the database
- * refuses it) and not the school's admin (never accepted), each once, in name
- * order.
+ * The colleagues offered to name: the school's teachers (NAMED_ROLES, read by
+ * the page as `teacherStaffIds`), so never the office, accounts, the
+ * counsellor or the admin, and not the person naming (the database refuses
+ * it), each once, in name order.
  * Whether someone is still here that day is the database's to say.
  */
 export function colleaguesToName<T extends { staffId: string; name: string }>(
   people: readonly T[],
-  who: { meStaffId: string; adminStaffIds: ReadonlySet<string> },
+  who: { meStaffId: string; teacherStaffIds: ReadonlySet<string> },
 ): T[] {
   const seen = new Set<string>();
   return people
-    .filter((p) => p.staffId !== who.meStaffId && !who.adminStaffIds.has(p.staffId) && !seen.has(p.staffId) && !!seen.add(p.staffId))
+    .filter((p) => p.staffId !== who.meStaffId && who.teacherStaffIds.has(p.staffId) && !seen.has(p.staffId) && !!seen.add(p.staffId))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

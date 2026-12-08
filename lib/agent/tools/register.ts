@@ -18,7 +18,7 @@
  * the database answers (lib/attendance/takers.ts; audit F-046, F-266): the
  * Class teacher and the admin on any day it can still change
  * (registers_i_keep()), and, today only, a teacher named for the day,
- * whoever took on the Class teacher's or the admin's cover request, and the
+ * a teacher who took on the Class teacher's or the admin's cover request, and the
  * first teacher of the day while nobody else has marked it
  * (registers_i_cover()), so the bar marks those and reads them for today
  * alone (#718, #735).

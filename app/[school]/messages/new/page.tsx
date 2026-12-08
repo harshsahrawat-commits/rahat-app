@@ -4,7 +4,8 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isId } from "@/lib/requests/compose";
 import { DAY_AFTER_WORDS, SOMEONE_INSIDE } from "@/lib/leaving/day-after-card";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
-import { COVER_WORDS, coverDayOk, registerHref } from "@/lib/requests/cover";
+import { COVER_WORDS, colleaguesToAsk, coverDayOk, registerHref } from "@/lib/requests/cover";
+import { NAMED_ROLES } from "@/lib/attendance/naming";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
 import { NOTICE_REPLY_WORDS, offersReply, replyTitle } from "@/lib/requests/notice-reply";
 import { readRequestDepartments, readRequestPeople, withDepartments } from "@/lib/requests/read";
@@ -103,7 +104,14 @@ export default async function NewMessagePage({
   const coverSection = typeof register === "string" && isId(register) && coverDayOk(day, today) ? register.toLowerCase() : null;
   const coverLabel = coverSection ? await readSectionLabel(actor, coverSection) : null;
   if (coverSection && coverLabel && typeof day === "string") {
-    const people = (await readRequestPeople(actor.supabase, actor.schoolId, "staff", null)).filter((p) => p.kind === "staff");
+    // Teachers only (Harsh, 8 December 2026): the same Teacher and Principal kinds who may be named for a day.
+    const teacherStaffIds = new Set(
+      (readData(await actor.supabase.from("staff").select("id").eq("school_id", actor.schoolId).in("role", [...NAMED_ROLES])) ?? []).map((t) => t.id),
+    );
+    const people = colleaguesToAsk(await readRequestPeople(actor.supabase, actor.schoolId, "staff", null), {
+      meStaffId: actor.staffId,
+      teacherStaffIds,
+    });
     const cover = COVER_WORDS.compose;
     const back = registerHref(school, coverSection, day, today);
     return (
