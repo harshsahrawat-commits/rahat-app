@@ -54099,16 +54099,6 @@
      ]
     },
     {
-     "kind": "link",
-     "written": "/${school}/marks/groups/${g.id}?section=${sectionId}",
-     "pattern": "/*/marks/groups/*",
-     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:78",
-     "from": "screen",
-     "targets": [
-      "/[school]/marks/groups/[groupId]"
-     ]
-    },
-    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -54538,12 +54528,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:56",
+     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:51",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:35",
+     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:33",
      "from": "screen"
     },
     {
@@ -54889,6 +54879,12 @@
      "targets": [
       "/[school]/marks/tests/[testId]"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "back.href",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:86",
+     "from": "screen"
     },
     {
      "kind": "redirect",

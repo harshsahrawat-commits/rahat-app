@@ -19,10 +19,11 @@ const actor = () => ({ supabase: createMockSupabase({ user: { id: "u1" }, respon
 beforeEach(() => vi.clearAllMocks());
 
 describe("the CBSE circulars in Mrs Mehta's Waiting for you", () => {
-  it("still opens when her circulars can't be read, with one line saying so in their place", async () => {
+  // Harsh, 5 December 2026 (audit F-263, "Page line only"): the Board circulars page carries the line, Waiting for you and the bell carry nothing.
+  it("still opens when her circulars can't be read, with no card in her Waiting for you and nothing for her bell", async () => {
     mockLists.mockResolvedValue({ circulars: [], failed: true });
     const items = await circularsToActOn(actor(), "dev-school", TODAY);
-    expect(items.map((i) => i.what)).toEqual(["Couldn't read the CBSE circulars just now"]);
+    expect(items).toEqual([]);
   });
 
   it("lists a circular to act on by 15 December when the read works", async () => {

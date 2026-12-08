@@ -3,7 +3,7 @@
  * to it (step 1's marks flow; docs/school-architecture.md, part 9).
  *
  * The group's teachers who enter marks change it while it is not published
- * (groups_i_mark; #64), and the admin too (groups_i_may_mark; #1051). Once published, those who see published tests read it
+ * (groups_i_mark; #64); the admin does not (audit F-073). Once published, those who see published tests, the admin included, read it
  * here too, with the marks of the children within their reach, and change
  * nothing; the class average is the whole group's (test_average). Anyone the
  * database does not let read the test is told the page doesn't exist.
@@ -63,9 +63,17 @@ export default async function TestPage({
   const found = await testPage(school, testId);
   if (!found) notFound();
   const { group, test, mine, rows, steps, average, terms, parts } = found.page;
-  // The Section the admin came from in Classes, kept for the group's own back link (#1051).
+  // The Section whose results the person came from, when it is one of the group's: kept for the
+  // group's own back link, and the way back for someone who reads the test without keeping it, such
+  // as the admin, whose side menu has no Marks (audit F-073).
   const asked = (await searchParams).section;
-  const keep = typeof asked === "string" && group.sections.some((s) => s.id === asked) ? `?section=${asked}` : "";
+  const from = typeof asked === "string" ? (group.sections.find((s) => s.id === asked) ?? null) : null;
+  const keep = from ? `?section=${from.id}` : "";
+  const back = mine
+    ? { href: `/${school}/marks/groups/${group.id}${keep}`, label: group.label }
+    : from
+      ? { href: `/${school}/marks/sections/${from.id}`, label: `${COPY.results.heading}, ${from.label}` }
+      : { href: `/${school}/marks`, label: COPY.back };
   const state = testState(test);
   const calendar = marksCalendar(await schoolCalendars(found.actor.schoolId), group.classLevelIds);
   const outOf = formatMarks(test.maxMarks);
@@ -75,11 +83,11 @@ export default async function TestPage({
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
       <Link
-        href={mine ? `/${school}/marks/groups/${group.id}${keep}` : `/${school}/marks`}
+        href={back.href}
         className="inline-flex items-center min-h-[44px] text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
       >
         <span aria-hidden="true">←&nbsp;</span>
-        {mine ? group.label : COPY.back}
+        {back.label}
       </Link>
       <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{test.name}</h1>
       <p className="mt-2 text-muted text-[18px]">

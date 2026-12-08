@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at 5b6c206
 ---
 # The board's circulars
 
@@ -180,15 +180,16 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   list of menu places (`habits_suggest_links()`) changed by a migration. It can be pinned as a
   Quick link, and the principal's tile opens it.
 
-When the circulars cannot be read, the two lists leave them out and "Waiting for you" says
-"Couldn't read the CBSE circulars just now" in their place, once a day and marked Urgent so it rings
-the bell (a circular due tomorrow can't hide behind "All clear"; the coordinator's call of 30
-November 2026, which the owner may change), wherever the list is drawn: the home page and School set-up. Decided by
-Harsh on 5 Dec 2026 (audit F-263): a failed check or read shows only as a line on the Board circulars page, with
-no Urgent card in "Waiting for you" and no bell. Not built yet: the Urgent card above still appears. The Board
-circulars page says "Couldn't read the circulars just now" in place of its list. So the pages still
-open and a failed read is never shown as no circulars (`staffBoardCircularsForLists()` in
-`app/[school]/circulars-read.ts`; #1133).
+When the circulars cannot be read, the two lists leave them out and add nothing in their place:
+no card in "Waiting for you" and nothing for the bell, wherever the list is drawn (the home
+page and School set-up). Decided by Harsh on 5 Dec 2026 (audit F-263, "Page line only"), in
+place of the Urgent card "Couldn't read the CBSE circulars just now" that #1133 had added on the
+coordinator's call of 30 November 2026. A failed check of CBSE's site shows only as the line
+above the Board circulars page's list, and a failed read of the circulars as the page's own
+line, "Couldn't read the circulars just now. Reload the page to try again." in place of the
+list. So the pages still open and a failed read is never shown as no circulars
+(`staffBoardCircularsForLists()` in `app/[school]/circulars-read.ts`; #1133). The principal's
+tile keeps its own line for a failed read (below).
 
 The items are made in `lib/board-circulars/items.ts` (pure).
 
