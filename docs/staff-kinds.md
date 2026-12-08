@@ -122,7 +122,7 @@ whatever the admin's kind says.
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
 | `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), and correcting details has no screen yet. Decided by Harsh on 5 Dec 2026: a child's personal details (name and surname, date of birth, the parents' names, emails and phone numbers, the address, blood group, health conditions and the emergency contact) are edited only by the parents, and blood group and health conditions also by the medical room's teacher, nurse or doctor (audit F-003); the database refuses the office and the admin too (audit F-001, F-025); the office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011). Not built yet: this tick still lets its holder correct a child's details in the database, a parent can still change her own sign-in email on My details, and she cannot change her contact email |
 | `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes, whose holder, a teacher the admin chooses, starts by keeping each Section together (the owner, 5 December 2026, audit F-172) |
-| `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026) |
+| `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026). Decided by Harsh on 5 Dec 2026, with the admin's part on 8 Dec 2026 (audit F-046, F-266): a Section's register is opened only by its Class teacher, the teacher she names for the day, the admin (who may also name one when nobody was named) and, if it is still not taken, the first teacher to teach that Section that day, whom Rahat's clock tells; a principal only as one of these ([school-architecture.md](school-architecture.md#attendance)). Not built yet: this tick still opens every Section's register |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
 | `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
 | `marks.see_published` | See marks once the teacher has published them | by reach |
@@ -139,7 +139,10 @@ whatever the admin's kind says.
 (`school`), or only the children in the person's care (`own`): the Section they are Class
 teacher of, the children in the groups they teach, the Classes they are in charge of. The
 Teacher kind is `own`; every other default is `school`. Attendance ignores reach: any teacher
-takes any Section's register. Someone in charge of some Classes (the In-charge
+takes any Section's register. Decided by Harsh on 5 Dec 2026, with the admin's part on 8 Dec
+2026 (audit F-046, F-266): only the Class teacher, the teacher she names for the day, the
+admin and, if it is still not taken, the first teacher to teach that Section that day open a
+Section's register. Not built yet. Someone in charge of some Classes (the In-charge
 responsibility) on a `school` kind reaches only those Classes: a Vice Principal in charge of
 Classes I to V sees what the principal sees, for those Classes only. Decided by Harsh on 5
 Dec 2026 (audit F-042): each kind reaches the children in its care, so a bus driver and the
