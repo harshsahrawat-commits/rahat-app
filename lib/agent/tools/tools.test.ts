@@ -625,6 +625,21 @@ describe("the bar and a register someone covers today (#735)", () => {
     expect(db.callsFor("rpc.registers_i_cover")).toHaveLength(1);
   });
 
+  it("takes the registers the database says the person keeps, not every Section the attendance tick reaches (audit F-046)", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "rpc.sections_in_scope": (calls) => ({ data: (calls[0]!.args[0] as { p_code: string }).p_code === "attendance.mark" ? [SEC_4A.id, SEC_4B.id] : [] }),
+        "rpc.registers_i_keep": { data: [SEC_4A.id] },
+        "rpc.schools_i_admin": { data: [] },
+        "rpc.registers_i_cover": { data: [] },
+      },
+    });
+    const ctx = { ...context([SEC_4A, SEC_4B]), db: db as unknown as ServerSupabase };
+    const access = await REAL_REGISTER_READS.access(ctx);
+    // The tick still lets the person read both registers; they take only the one they keep.
+    expect(access).toEqual({ reads: new Set([SEC_4A.id, SEC_4B.id]), takes: new Set([SEC_4A.id]), coversToday: new Set() });
+  });
+
   it("surfaces a failed read of the covers as an error, never as no cover", async () => {
     const db = createMockSupabase({ responses: { "rpc.registers_i_cover": { error: { message: "boom", code: "XX000" } } } });
     const ctx = { ...context([SEC_4A, SEC_4B]), db: db as unknown as ServerSupabase };

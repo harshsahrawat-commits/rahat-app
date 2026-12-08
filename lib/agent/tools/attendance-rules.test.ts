@@ -5,7 +5,8 @@ import type { SectionRules } from "@/app/[school]/your-class/attendance-rules-re
 import { schoolRules, type SchoolRules } from "@/lib/attendance-rules/school";
 import { sectionRules, type LeaveRow, type SectionRuleRow, type WarningRow } from "@/lib/attendance-rules/section";
 import type { DatedCalendar } from "@/lib/calendar/days";
-import { attendanceRuleTools, leaveDaysOf, RULE_TOOL_WORDS as T, type RuleReads } from "./attendance-rules";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { attendanceRuleTools, leaveDaysOf, REAL_RULE_READS, RULE_TOOL_WORDS as T, type RuleReads } from "./attendance-rules";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool } from "./shape";
 
@@ -480,5 +481,20 @@ describe("leaveDaysOf", () => {
       toldDays: ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30"],
     });
     expect(leaveDaysOf(calendars, "c4", "2026-12-01", "2026-12-01", TODAY, false, [])).toEqual({ openDays: ["2026-12-01"], toldDays: [] });
+  });
+});
+
+describe("whose registers the bar counts the rules in", () => {
+  it("counts a Class teacher's own Section although her kind of account holds neither attendance tick, as the register itself does (audit F-046)", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "rpc.sections_in_scope": { data: [] },
+        "rpc.registers_i_keep": { data: ["s3a"] },
+        "rpc.schools_i_admin": { data: [] },
+      },
+    });
+    const ctx = { ...context(), db } as unknown as StaffToolContext;
+    const reach = await REAL_RULE_READS.access(ctx);
+    expect(reach === "all" ? [] : [...reach]).toEqual(["s3a"]);
   });
 });

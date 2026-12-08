@@ -18,7 +18,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
-import { codesForSection, staffForPage } from "@/lib/school/staff-actor";
+import { staffForPage } from "@/lib/school/staff-actor";
+import { registersITakeToday } from "@/lib/attendance/takers";
 import { isUuid } from "@/lib/school/sessions";
 import { schoolWords } from "../../../../admin/school-words";
 import { classesWords } from "../../../copy";
@@ -62,8 +63,8 @@ export default async function SectionAttendancePage({ params }: { params: Promis
   if (!view) notFound();
   // An in-charge of some Classes reaches every Section, but reads only her own Classes' registers, and one she covers today (#987).
   const ownRegister = readsRegister(reads, sectionId);
-  // The register opens for whoever may mark it (its own page asks the same).
-  const takes = (await codesForSection(actor, sectionId)).includes("attendance.mark");
+  // The register opens for whoever takes it today (its own page asks the same, lib/attendance/takers.ts).
+  const takes = (await registersITakeToday(actor.supabase, today)).has(sectionId);
 
   const marked = (s: SectionChild["status"]) => view.children.filter((c) => c.status === s);
   const groups: { heading: string; children: SectionChild[] }[] = [

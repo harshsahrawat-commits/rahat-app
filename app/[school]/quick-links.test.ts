@@ -9,7 +9,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 
 const mocks = vi.hoisted(() => ({
   staffForPage: vi.fn(),
-  codesForSection: vi.fn(),
+  registersITakeToday: vi.fn(),
   codesForChild: vi.fn(),
   describeGroups: vi.fn(),
   readMayMarkAmong: vi.fn(),
@@ -20,9 +20,9 @@ const mocks = vi.hoisted(() => ({
 const { staffForPage: mockStaffForPage, describeGroups: mockDescribeGroups } = mocks;
 vi.mock("@/lib/school/staff-actor", () => ({
   staffForPage: mocks.staffForPage,
-  codesForSection: mocks.codesForSection,
   codesForChild: mocks.codesForChild,
 }));
+vi.mock("@/lib/attendance/takers", () => ({ registersITakeToday: mocks.registersITakeToday }));
 vi.mock("./marks/read", () => ({ describeGroups: mocks.describeGroups, readMayMarkAmong: mocks.readMayMarkAmong }));
 vi.mock("./remarks/read", () => ({
   readRemarkGroups: mocks.readRemarkGroups,
@@ -50,7 +50,7 @@ beforeEach(() => {
 describe("readQuickLinks", () => {
   it("names each link, pins first, and puts a suggestion's line under it", async () => {
     mockStaffForPage.mockResolvedValue({ schoolId: SCHOOL, codes: [] });
-    mocks.codesForSection.mockResolvedValue(["attendance.mark"]);
+    mocks.registersITakeToday.mockResolvedValue(new Set([id(70)]));
     const { client, mock } = db({
       "habit_arrangement.select": {
         data: [
@@ -144,7 +144,7 @@ describe("readQuickLinks", () => {
     // A member of staff who reads every Section's and child's name, but no
     // longer takes 7-C's register, keeps 8-B Science's marks, sees 6-A's
     // results or may write about Asha; the ones they still may stay.
-    mocks.codesForSection.mockImplementation(async (_a: unknown, s: string) => (s === id(71) ? ["attendance.mark"] : []));
+    mocks.registersITakeToday.mockResolvedValue(new Set([id(71)]));
     mocks.codesForChild.mockResolvedValue([]);
     mocks.readMayMarkAmong.mockResolvedValue([]);
     mocks.readRemarkGroups.mockResolvedValue([{ id: id(61) }]);
@@ -185,7 +185,8 @@ describe("readQuickLinks", () => {
     mockStaffForPage.mockResolvedValue(actor);
     const links = await readQuickLinks(client as never, SCHOOL, "sunrise", { ...everyone, writesRemarks: true });
     expect(links.map((l) => l.title)).toEqual(["7-B register", "Remarks, English, 8-B"]);
-    expect(mocks.codesForSection.mock.calls.map((c) => c[1]).sort()).toEqual([id(70), id(71)]);
+    // One question for every register link (lib/attendance/takers.ts).
+    expect(mocks.registersITakeToday).toHaveBeenCalledTimes(1);
     expect(mocks.codesForChild).toHaveBeenCalledWith(actor, id(80));
     expect(mock.callsFor("rpc.result_sections_i_see")[0]!.args).toEqual([{ p_school_id: SCHOOL }]);
   });
@@ -196,7 +197,7 @@ describe("readQuickLinks", () => {
     });
     expect((await readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).map((l) => l.title)).toEqual(["Calendar"]);
     expect(mockStaffForPage).not.toHaveBeenCalled();
-    expect(mocks.codesForSection).not.toHaveBeenCalled();
+    expect(mocks.registersITakeToday).not.toHaveBeenCalled();
   });
 
   it("throws when a read fails, so the menu leaves Quick links out rather than showing them empty", async () => {
@@ -208,11 +209,10 @@ describe("readQuickLinks", () => {
 describe("opensPage", () => {
   it("asks a Section's register the way the register asks it, and lets a page that asks nothing more open (#619)", async () => {
     const actor = { schoolId: SCHOOL, codes: [] } as never;
-    mocks.codesForSection.mockResolvedValueOnce(["attendance.see"]);
+    mocks.registersITakeToday.mockResolvedValueOnce(new Set([id(71)]));
     expect(await opensPage(actor, "/sections/[sectionId]/attendance", id(70))).toBe(false);
-    mocks.codesForSection.mockResolvedValueOnce(["attendance.mark"]);
+    mocks.registersITakeToday.mockResolvedValueOnce(new Set([id(70)]));
     expect(await opensPage(actor, "/sections/[sectionId]/attendance", id(70))).toBe(true);
-    expect(mocks.codesForSection).toHaveBeenLastCalledWith(actor, id(70));
     expect(await opensPage(actor, "/classes/sections/[sectionId]/attendance", id(70))).toBe(true);
   });
   it("refuses a group the person may keep that closed today, as the group's page does (#1051)", async () => {

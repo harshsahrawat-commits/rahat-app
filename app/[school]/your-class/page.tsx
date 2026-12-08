@@ -31,7 +31,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { countDay, isAttendanceStatus, takesAttendance, todayInIndia, compareRoll } from "@/lib/attendance/register";
+import { countDay, isAttendanceStatus, todayInIndia, compareRoll } from "@/lib/attendance/register";
+import { registersIKeep } from "@/lib/attendance/takers";
 import { sentInWords } from "@/lib/notices/compose";
 import { isOverdue, WAITING_FAMILIES_WORDS, type ClassFamilyNotice } from "@/lib/notices/waiting-families";
 import { dayInWords } from "@/lib/school/dates";
@@ -107,7 +108,7 @@ export default async function YourClassPage({
 
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const [placesRes, marksRes, results, familyNotices, leaves, ruleStandings] = await Promise.all([
+  const [placesRes, marksRes, results, familyNotices, leaves, ruleStandings, keeps] = await Promise.all([
     supabase
       .from("enrollments")
       .select("student_id, roll_no, students(full_name)")
@@ -122,6 +123,8 @@ export default async function YourClassPage({
     readMyClassLeaves(supabase, { schoolId, userId: actor.userId, from: today, since: `${today}T00:00:00+05:30` }).then(readData),
     // Each child against the attendance rules of the Class (docs/attendance-rules.md).
     schoolCalendars(schoolId).then((calendars) => readSectionRules(actor, chosen.id, today, calendars)),
+    // Whether the person takes this register: its Class teacher does (lib/attendance/takers.ts).
+    registersIKeep(supabase),
   ]);
   const rules = ruleStandings?.rules ?? [];
   // A child's worst band under the Class's rules, for the children's list: only close and below are shown.
@@ -173,7 +176,7 @@ export default async function YourClassPage({
               href={register}
               className="mt-4 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
             >
-              {takesAttendance(actor) && counts.notMarked > 0 ? COPY.takeAttendance : COPY.seeAttendance}
+              {keeps.has(chosen.id) && counts.notMarked > 0 ? COPY.takeAttendance : COPY.seeAttendance}
             </Link>
           ) : null}
         </section>

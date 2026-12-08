@@ -79,6 +79,22 @@ describe("registersRead", () => {
     expect(reads === "all" ? [] : [...reads]).toEqual(["s1a"]);
     expect(supabase.callsFor("rpc.sections_in_scope").map((c) => c.args)).toEqual([[{ p_code: "attendance.see" }], [{ p_code: "attendance.mark" }]]);
   });
+
+  it("gives a Class teacher her own Section's register although her kind of account holds neither attendance tick (audit F-046)", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "rpc.schools_i_admin": { data: [] },
+        "rpc.sections_in_scope": { data: [] },
+        "rpc.registers_i_keep": { data: ["s3a"] },
+      },
+    });
+    const actor = { supabase, schoolId: "sch", role: "office" } as never;
+
+    const reads = await registersRead(actor);
+
+    expect(reads === "all" ? [] : [...reads]).toEqual(["s3a"]);
+  });
 });
 
 describe("readsRegister", () => {

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
-import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { todayInIndia } from "@/lib/attendance/register";
+import { registersIKeep } from "@/lib/attendance/takers";
 import { sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
@@ -35,7 +36,7 @@ import { keptLine } from "@/lib/requests/standing";
 import { signInFix, type SignInFix as Fix } from "@/lib/requests/sign-in-fix";
 import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
-import { codesForSection, staffForPage } from "@/lib/school/staff-actor";
+import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
 import { readData } from "@/lib/supabase/read-guard";
@@ -159,11 +160,11 @@ export default async function ConversationPage({
   const today = todayInIndia();
   const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
   const register = coverLabel && r.aboutSectionId && r.aboutOn ? registerHref(school, r.aboutSectionId, r.aboutOn, today) : null;
-  // Whether its recipient takes that register anyway, or covers it on its day once they said "I'll do it" (#718).
+  // Whether its recipient keeps that register anyway (its Class teacher, the admin), or takes it on its day once they said "I'll do it" (#718).
   const coverOf =
     register && r.side === "recipient" && r.aboutSectionId && r.aboutOn
       ? {
-          takesIt: (await codesForSection(actor, r.aboutSectionId)).includes("attendance.mark"),
+          takesIt: (await registersIKeep(actor.supabase)).has(r.aboutSectionId),
           accepted: r.recipient?.accepted === true,
           day: r.aboutOn,
           today,
@@ -343,8 +344,9 @@ function Message({ m, r, userId, kept, now }: { m: RequestMessage; r: RequestSum
 /**
  * What a family's absence note offers its recipient about the day's register,
  * from the mark as it stands; null for any other conversation, for its asker,
- * and for someone who doesn't take attendance. A failed read throws, as every
- * page read does.
+ * and for someone who doesn't take the child's register on that day
+ * (may_take_register(); audit F-046). A failed read throws, as every page
+ * read does.
  */
 async function registerFor(
   actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>,
@@ -352,7 +354,7 @@ async function registerFor(
   child: string | null,
   messages: readonly RequestMessage[],
 ): Promise<{ offer: RegisterOffer; where: { sectionId: string; studentId: string; day: string } | null; dayLabel: string } | null> {
-  if (!isAbsenceNote(r) || r.side !== "recipient" || !child || !takesAttendance(actor)) return null;
+  if (!isAbsenceNote(r) || r.side !== "recipient" || !child) return null;
   const today = todayInIndia();
   const mark = readData(
     await actor.supabase
@@ -363,9 +365,22 @@ async function registerFor(
       .eq("day", r.aboutOn)
       .maybeSingle(),
   );
-  // The tick may reach only some Sections (an in-charge's, her own Classes'),
-  // so the buttons follow the child's own register.
-  if (mark && !(await codesForSection(actor, mark.section_id)).includes("attendance.mark")) return null;
+  // The buttons follow the child's own register on that day: the Section of
+  // the mark, or of the child's place that day while nobody has marked them.
+  const sectionId =
+    mark?.section_id ??
+    readData(
+      await actor.supabase
+        .from("enrollments")
+        .select("section_id")
+        .eq("school_id", actor.schoolId)
+        .eq("student_id", child)
+        .lte("valid_from", r.aboutOn)
+        .or(`valid_to.is.null,valid_to.gte.${r.aboutOn}`)
+        .limit(1)
+        .maybeSingle(),
+    )?.section_id;
+  if (!sectionId || !readData(await actor.supabase.rpc("may_take_register", { p_section: sectionId, p_day: r.aboutOn }))) return null;
   const reason = messages.find((m) => m.side === "asker")?.body ?? null;
   return {
     offer: registerOffer(r, mark, reason, today),

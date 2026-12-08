@@ -149,7 +149,8 @@ describe("the permission catalogue", () => {
     for (const code of PERMISSION_CODES) expect(permission(code)!.sentence.length).toBeGreaterThan(15);
     expect(permission("nope")).toBeNull();
     const terms = { Class: "Grade", Classes: "Grades", Section: "Division", Sections: "Divisions" };
-    expect(permissionSentence(permission("attendance.mark")!, terms)).toBe("Take any Division's attendance.");
+    // Audit F-046: the tick no longer opens a register to mark.
+    expect(permissionSentence(permission("attendance.mark")!, terms)).toBe("Read any Division's attendance register.");
     expect(permissionSentence(permission("setup.manage")!, terms)).toContain("sessions, Grades, Divisions, subjects");
     for (const code of PERMISSION_CODES) expect(permissionSentence(permission(code)!, terms)).not.toMatch(/[{}]/);
     expect(isPermissionCode("marks.see_published")).toBe(true);
