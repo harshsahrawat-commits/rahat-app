@@ -8,6 +8,7 @@ import {
   coverWhen,
   goesToRegisterOnAccept,
   offersCover,
+  offersIllDoIt,
   opensRegister,
   registerHref,
   takesRegisterWhenAsked,
@@ -134,6 +135,15 @@ describe("teachers only, asked as well as named (Harsh, 8 December 2026)", () =>
     expect(goesToRegisterOnAccept({ takesIt: false, teacher: false, day: TODAY, today: TODAY })).toBe(false);
     // The admin keeps every register anyway, so she is offered it whatever her kind of account.
     expect(opensRegister({ takesIt: true, accepted: false, teacher: false, day: TODAY, today: TODAY })).toBe(true);
+  });
+
+  it("Mr Kapoor of the office, whom a request to take 3-A's attendance reached anyway, is not offered I'll do it and is told why; Mr Arun the teacher and Mrs Rao the admin are offered it", () => {
+    expect(offersIllDoIt({ takesIt: false, teacher: false })).toBe(false);
+    expect(offersIllDoIt({ takesIt: false, teacher: true })).toBe(true);
+    expect(offersIllDoIt({ takesIt: true, teacher: false })).toBe(true);
+    expect(COVER_WORDS.conversation.notATeacher("3-A")).toBe(
+      "Only a teacher can take 3-A's attendance, so its register won't open to you. Decline this, and whoever asked can ask a teacher.",
+    );
   });
 
   it("tells Mrs Sharma in plain words that only a teacher can be asked", () => {

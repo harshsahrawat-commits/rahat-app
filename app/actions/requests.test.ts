@@ -136,7 +136,7 @@ describe("asking a colleague to take a Section's attendance register: teachers o
     }
   });
 
-  it("a colleague Rahat cannot find, or a failed read, sends nothing and asks to try again", async () => {
+  it("a colleague Rahat cannot find is refused as not a teacher, and a failed read asks to try again; neither sends anything", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-09T08:00:00+05:30"), toFake: ["Date"] });
     let supabase = asStaff({ "staff.select": { data: null }, "rpc.send_request": SENT });
     expect(await sendRequest("sunrise", KEY, cover)).toEqual({ ok: false, error: "Only a teacher can take a register. Choose a teacher.", field: "to" });

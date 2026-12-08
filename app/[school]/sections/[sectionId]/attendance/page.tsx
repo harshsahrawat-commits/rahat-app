@@ -7,7 +7,7 @@
  * Who (audit F-046, F-261, F-266; the database decides, lib/attendance/
  * takers.ts): the Section's Class teacher, who reaches it from "Your class"
  * on the home page, and the admin (#1051), on every day it can still change;
- * and, today only, a teacher named for the day, whoever took on a cover
+ * and, today only, a teacher named for the day, a teacher who took on a cover
  * request the Class teacher or the admin sent (#718), and, while nobody else
  * has marked a child there today, the first teacher to teach the Section
  * today, from the start of her lesson (a substitute in it too). The page

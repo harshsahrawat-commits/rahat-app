@@ -64,9 +64,12 @@ export const COVER_WORDS = {
     openRegister: (section: string) => `Open ${section}'s register`,
     closesByRegister: (section: string, day: string, today: string) =>
       `Rahat closes this by itself once ${section}'s register for ${registerDay(day, today)} is taken.`,
-    /** To whoever said "I'll do it" on a cover for a later day, who doesn't normally take that register. */
+    /** To the teacher who said "I'll do it" on a cover for a later day, who doesn't normally take that register. */
     opensOnTheDay: (section: string, day: string, today: string) =>
       `${section}'s register opens to you ${coverWhen(day, today)}.`,
+    /** To someone not a teacher whom a request reached anyway (sent before they moved to another kind of account), in place of I'll do it. */
+    notATeacher: (section: string) =>
+      `Only a teacher can take ${section}'s attendance, so its register won't open to you. Decline this, and whoever asked can ask a teacher.`,
   },
   /**
    * On the register, for someone it is open to today only, by the way that
@@ -137,6 +140,16 @@ export function offersCover(day: string | null, today: string, marks: readonly (
  */
 export function opensRegister(o: { takesIt: boolean; accepted: boolean; teacher: boolean; day: string; today: string }): boolean {
   return o.takesIt || (o.teacher && o.accepted && o.day === o.today);
+}
+
+/**
+ * Whether a cover request's recipient is offered "I'll do it": a teacher, or
+ * someone who takes that register anyway. Anyone else's "I'll do it" would
+ * open nothing while the asker read it as taken on, so they are told why and
+ * may decline (Harsh, 8 December 2026).
+ */
+export function offersIllDoIt(o: { takesIt: boolean; teacher: boolean }): boolean {
+  return o.takesIt || o.teacher;
 }
 
 /**

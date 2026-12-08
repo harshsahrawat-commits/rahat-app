@@ -5,8 +5,8 @@
  * WHO (audit F-046, F-261 and F-266, the owner, 5 and 8 December 2026, in
  * place of "any teacher marks any Section" of 1 October 2026): a Section's
  * Class teacher and the admin take its register; today only, a teacher
- * named for the day, whoever took on the Class teacher's or the admin's
- * cover request, and, while nobody else has marked it, the first teacher of
+ * named for the day, a teacher who took on the Class teacher's or the
+ * admin's cover request, and, while nobody else has marked it, the first teacher of
  * the Section that day. The database decides (lib/attendance/takers.ts).
  * Rahat records who marked each child.
  *

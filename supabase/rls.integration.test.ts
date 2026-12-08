@@ -12532,7 +12532,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // "Ask a colleague to take it" repeats the same rule for a request (Harsh,
       // 8 December 2026: teachers only, the request too): whoever it offers is
       // exactly whoever's "I'll do it" opens the register in the database.
-      it("Mrs Sharma's Ask a colleague to take 3-A's attendance offers exactly the colleagues whose I'll do it opens 3-A's register: Mr Dev and the principal, and not Mrs Rao the admin, the office or the counsellor (Harsh, 8 December 2026)", async () => {
+      it("Mrs Sharma's Ask a colleague to take 3-A's attendance offers exactly the colleagues whose I'll do it opens 3-A's attendance register: Mr Dev and the principal, and not Mrs Rao the admin, the office or the counsellor (Harsh, 8 December 2026)", async () => {
         await inTx(async (as) => {
           await makeClassTeacher(TPRI, s.secPriA);
           const [tsec, adm, tpri, p1, off, cns] = await Promise.all([TSEC, ADM, TPRI, P1, OFF, CNS].map((uid) => staffIdOf(uid)));
@@ -22943,7 +22943,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a cover taken on (20261111020000): the teacher who said I'll do it on the Class teacher's request takes that register, that day only; the office or the counsellor who says it takes nothing (Harsh, 8 December 2026: teachers only, in place of #718's anyone on staff), and nobody else gains it (audit F-046)", async () => {
+    it("a request to take 3-A's attendance register, taken on (20261111020000): the teacher who said I'll do it to the Class teacher's request takes that attendance register, that day only; the office or the counsellor who says it takes nothing (Harsh, 8 December 2026: teachers only, in place of #718's anyone on staff), and nobody else gains it (audit F-046)", async () => {
       await inTx(async (as) => {
         await people();
         const TCHR = "00000000-7171-7171-7171-000000000004"; // a second teacher, who takes no register of her own
@@ -27638,7 +27638,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Mr Arun, named for 3-B's register that day and then moved to the office's kind of account, no longer takes it, and its first teacher of the day does (Harsh, 8 December 2026: teachers only)", async () => {
+      it("Mr Arun, named for 3-B's attendance register that day and then moved to the office's kind of account, no longer takes it, and its first teacher of the day does (Harsh, 8 December 2026: teachers only)", async () => {
         await inTx(async (as) => {
           const { wk } = await setUp();
           await client.query(
@@ -27657,7 +27657,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Mr Kapoor from the office, asked by the admin to take 3-B's register that day, says I'll do it and still cannot take it, so its first teacher of the day keeps it; Mr Arun, asked and then moved to the office's kind of account, loses it the same way (Harsh, 8 December 2026: teachers only, the request too)", async () => {
+      it("Mr Kapoor from the office, asked by the admin to take 3-B's attendance register that day, says I'll do it and still cannot take it, so its first teacher of the day keeps it; Mr Arun, asked and then moved to the office's kind of account, loses it the same way (Harsh, 8 December 2026: teachers only, the request too)", async () => {
         await inTx(async (as) => {
           const { wk } = await setUp();
           const ask = async (staffId: string, uid: string) => {

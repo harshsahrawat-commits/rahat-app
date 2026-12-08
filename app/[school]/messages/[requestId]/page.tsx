@@ -8,7 +8,7 @@ import { can } from "@/lib/permissions/check";
 import { ASK_ADMIN_WORDS, offersSetup } from "@/lib/requests/ask-admin";
 import { lateWorkLine } from "@/lib/requests/late";
 import { isId } from "@/lib/requests/compose";
-import { COVER_WORDS, goesToRegisterOnAccept, opensRegister, registerHref, takesRegisterWhenAsked } from "@/lib/requests/cover";
+import { COVER_WORDS, goesToRegisterOnAccept, offersIllDoIt, opensRegister, registerHref, takesRegisterWhenAsked } from "@/lib/requests/cover";
 import {
   acceptedLine,
   actionsFor,
@@ -172,6 +172,9 @@ export default async function ConversationPage({
           today,
         }
       : null;
+  // Someone not a teacher whom it reached anyway is not offered "I'll do it", which would open nothing (Harsh, 8 December 2026).
+  const notForThem = r.state === "open" && coverOf !== null && !offersIllDoIt(coverOf);
+  const shown = notForThem ? { ...actions, accept: false } : actions;
   // A family's absence note: what it offers about the day's register.
   const registerNote = await registerFor(actor, r, child, conversation.messages);
   // The reply Rahat prepared since the last message, while the person may still write.
@@ -221,6 +224,7 @@ export default async function ConversationPage({
           {COVER_WORDS.conversation.openRegister(coverLabel)}
         </a>
       ) : null}
+      {notForThem && coverLabel ? <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.notATeacher(coverLabel)}</p> : null}
       {r.state === "open" && coverLabel && coverOf && !coverOf.takesIt && coverOf.teacher && coverOf.accepted && coverOf.day > today ? (
         <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.opensOnTheDay(coverLabel, coverOf.day, today)}</p>
       ) : null}
@@ -304,7 +308,7 @@ export default async function ConversationPage({
         <ConversationControls
           school={school}
           requestId={r.id}
-          actions={actions}
+          actions={shown}
           afterAccept={coverOf && goesToRegisterOnAccept(coverOf) ? register : null}
           replyLabel={r.side === "recipient" && !conversation.messages.some((m) => m.side === "recipient") ? talk.firstReply : talk.reply}
         />

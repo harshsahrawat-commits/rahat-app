@@ -21684,7 +21684,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:195"
+     "at": "app/[school]/messages/[requestId]/page.tsx:198"
     },
     {
      "label": "Hand over",
@@ -21715,7 +21715,7 @@
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:218",
+     "at": "app/[school]/messages/[requestId]/page.tsx:221",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -21735,13 +21735,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:264"
+     "at": "app/[school]/messages/[requestId]/page.tsx:268"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:267"
+     "at": "app/[school]/messages/[requestId]/page.tsx:271"
     }
    ],
    "access": [
