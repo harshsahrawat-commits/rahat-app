@@ -39,6 +39,7 @@
 
 import { cbseGrade, markNumber, marksInWords, termMarks, type TestMark } from "./card-marks";
 import type { CardRecords, FilledValue } from "./fill";
+import { percentDown, shownPercent } from "@/lib/attendance-rules/count";
 import { collapseToDays } from "@/lib/parent/attendance";
 import { dayInWords } from "@/lib/school/dates";
 import { sectionLabel } from "@/lib/school/labels";
@@ -410,7 +411,8 @@ export function cardRecordsOf(p: CardParts): CardRecords {
       "attendance.present": days.length > 0 ? String(present) : null,
       "attendance.leave": days.length > 0 ? String(leave) : null,
       "attendance.absent": days.length > 0 ? String(absent) : null,
-      "attendance.percent": days.length > 0 ? `${Math.round((present / days.length) * 100)}%` : null,
+      // One decimal, cut down, as the Section's "Attendance this term" shows it (Harsh, 8 December 2026, #1237).
+      "attendance.percent": days.length > 0 ? shownPercent(percentDown(present, days.length)!) : null,
       "words.class_teacher": newest(remarkRows.filter((r) => r.subject_id === null))?.body ?? null,
       "words.child": null,
       "words.parent": null,
