@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides and the Rahat bar's document tools are built, the gate's checks have run, and a living document describes them
-verified: 2026-11-14 at 53a2864
+verified: 2026-12-07 at 75f3d91
 ---
 # Capability 5: documents inside Rahat
 
@@ -60,7 +60,8 @@ uploaded files are kept beside the pages.
 Two words. In planning prose this document says "helper" for what works for a
 person (capability 2's agent). On Rahat's screens the words agent, assistant
 and AI do not appear (the owner, 17 October 2026): what a helper wrote into a
-shared file reads "Rahat prepared this", and a card a person tapped reads
+person's file carries no label and reads as the person's own (decided by Harsh on 5 Dec 2026, audit F-306, in place of "Rahat prepared this"), the "Rahat"
+tag marks only Rahat's own results, and a card a person tapped reads
 "From Ritu Sharma". The screen is called **Workspace**, with "My documents"
 and "Shared with me" inside it (the owner, 21 October 2026). A school's
 reusable layout is a "template" on screen; it becomes a "format" only if the
@@ -100,9 +101,14 @@ files as evidence): a working file is nobody's record until it is issued.
 written in Rahat's own editor and exported to PDF and Word. Then the sheet:
 cells, formulas, sort, filter, and charts the helper places from a sentence
 such as "make a class result analysis with a pie chart and bar charts". Then
-slides. There is no Notepad: a plain text file is the same editor with no
-formatting used, and `.txt` export stays. Uploaded Word, Excel, PowerPoint and
-PDF files are viewed inside Rahat and read by the helper, not edited in place.
+slides. There is no Notepad, and the `.txt` export goes too: a document
+downloads as PDF or Word (decided by Harsh on 5 Dec 2026, audit F-303; not
+built yet, the Download menu still offers plain text). Uploaded Word, Excel,
+PowerPoint and PDF files are viewed inside Rahat and read by the helper, not
+edited in place; since 9 and 11 November an Excel file can become a Rahat
+sheet and a PowerPoint a Rahat deck (sections 8 and 9), and Harsh decided on
+5 Dec 2026 that Rahat is also to offer a way to edit a PDF, such as by turning
+it into a Rahat document first (audit F-271; not built yet).
 To work on an old Word file, the person uploads it and Rahat makes a Rahat
 document from it: text, headings, lists and simple tables come across, the
 exact Word layout does not always survive, and the original stays beside it.
@@ -138,7 +144,11 @@ a school format. **Never:** a record changed by editing a document (a wrong
 mark is fixed on the marks screen and the card made again); an issued document
 rewritten (a correction is a new issued version naming the old one, as
 NextGen's 34 correction PDFs are, [contract](nextgen-generation-contract.md));
-a file emailed out of Rahat by itself; sharing, submitting, issuing, signing or
+a file emailed out of Rahat by the helper (parents get documents only inside
+Rahat, as Harsh confirmed on 5 Dec 2026, audit F-091; Rahat's own emails that
+carry a file go to a leaver whose sign-in has ended, with a relieving letter or
+payslip saved after their days, and to the new school a leaving child's family
+named, with the transfer package); sharing, submitting, issuing, signing or
 deleting by the helper, which are the person's taps; following an instruction
 found inside a file.
 
@@ -200,14 +210,16 @@ issuer sends it for signing, and its issue completes with the issuer's own
 signature or final tap (built: [documents](documents.md), section 4,
 "Signing"); the admin or the principal still
 decides whether it carries the header. Who may issue: whoever's kind holds `reports.issue`
-(the Principal preset has it, [catalogue.ts:184-200](../lib/permissions/catalogue.ts);
-it is marked "Not in Rahat yet." today, `:100`), the admin as the admin, and
+(the Principal preset has it, [catalogue.ts](../lib/permissions/catalogue.ts)), the admin as the admin, and
 any kind the admin ticks it for. The admin issues too ("For now, let's give
 admin the capability to issue documents as well", the owner, 21 October 2026):
 issuing adds a document to a child's record and edits no field of that record,
-so it sits beside the admin's rule of 3 October 2026, "sees everything about
+so it sat beside the admin's rule of 3 October 2026, "sees everything about
 the school and changes nothing in children's records"
-([staff kinds](staff-kinds.md#4-the-default-kinds)), not against it. A
+([staff kinds](staff-kinds.md#4-the-default-kinds)), not against it. That rule
+has since changed: from 21 November 2026 the admin may do anything in the
+school, and Harsh decided on 5 Dec 2026 that the admin changes a child's record
+except the personal details the family keeps up to date (audit F-025). A
 correction is a new issued version naming
 the one it replaces; nothing is rewritten. Working files carry no header until
 issued, so a draft can never be mistaken for the school's word.
@@ -223,11 +235,18 @@ documents and signed files are never deleted; a deleted shared file disappears
 for colleagues too, recoverable for thirty days. A leaver's working files
 belong to the school: the admin can hand them to a successor, and nothing is
 removed with the person, unlike the private diary (the memory plan, decision 3).
+Built since: they pass on Rahat's clock the day after the last day
+([leaving](leaving.md)). Decided by Harsh on 5 Dec 2026 (audit F-068): they go
+to whoever takes up each of the leaver's responsibilities, and all of them to
+the final replacement once one joins; not built yet.
 
 **Upload limits.** PDF, images, Word, Excel, PowerPoint, text and CSV, up to
-25 MB a file. The owner asked what 25 MB holds and did not object: 300 to 500
-text pages, 50 to 120 scanned pages, or 5 to 12 phone photos. Today's two
-upload buckets take JPEG, PNG and PDF up to 10 MB.
+25 MB a file. The owner agreed to this on 21 October 2026 (audit F-304), having
+asked what 25 MB holds: 300 to 500
+text pages, 50 to 120 scanned pages, or 5 to 12 phone photos. Built: a
+Workspace upload takes up to 25 MB ([documents](documents.md), section 2); a
+family's uploads, on the admission form or for a notice, stay JPEG, PNG or PDF
+up to 10 MB.
 
 **In the design system's fixed frame.** One "Workspace" entry in the side
 menu, after School calendar, for every member of staff
@@ -237,7 +256,9 @@ Documents section on each child's page and each application. The viewer and
 the editor inside the page: an A4 page in the school's chosen font, the
 toolbar and the rest of the chrome in Lexend, light only, words beside the
 toolbar's icons as the [design system](product-look.md) requires. No paper
-texture on printed documents. Nothing new in the frame.
+texture on printed documents: plain white, which saves toner and keeps the
+text clear (Harsh confirmed this on 5 Dec 2026, audit F-300). Nothing new in
+the frame.
 
 **Five people.**
 
@@ -278,9 +299,9 @@ to come.
 | **Co-editing** | Built ([documents](documents.md), section 2): the lock with take-over, saving with a version check, sharing by name, comments anchored outside the document and versions, on the owner's answers of 2 November 2026. Still to come: nothing; Yjs only if lock waits show schools need it | The lock (a lease with a heartbeat and take-over), a read-only view with a banner, saving with a version check, comment threads anchored outside the document (WordPress's post lock and Confluence's pre-2016 pattern); Yjs later |
 | **Making files** | Built ([documents](documents.md), section 2, Downloads): PDF, Word and plain text from the newest saved version, never stored; the issued PDF printed once and kept (section 4); a Section's cards joined into one PDF in the browser with `@cantoo/pdf-lib` (section 5). The three admissions pages still print through the browser's print window, and [csv.ts](../lib/csv.ts) and [xlsx.ts](../lib/xlsx.ts) have no caller outside tests (#335); signatures appended as incremental updates ([documents](documents.md), section 4, "Signing"). A presentation's PowerPoint file, written by Rahat itself, and its PDF, pictures and charts included in both, built ([documents](documents.md), section 2, Downloads; section 9) | PDF printed once by headless Chromium (`puppeteer-core` with a serverless Chromium build on a Vercel Function at 2 GB or more), the bytes hashed and stored write-once, never rendered again, the code and QR placed on every page; every signature and the certificate page appended as incremental updates through the maintained `@cantoo/pdf-lib` fork (the original `pdf-lib` is unmaintained since 2021 and cannot append). Word through the MIT `docx` package, pinned: headings, lists, tables, images, page breaks, headers and footers survive; fonts are named, not embedded. Plain text (`.txt`) by Rahat from the document's own JSON: the words, paragraphs and list items, no formatting. Excel with charts written by Rahat itself, the chart part added to the file by Rahat (the owner, 9 November 2026, section 8). PowerPoint written by Rahat itself too, as Office XML in Rahat's own zip with no library, the sheet's charts written as PowerPoint's own charts, fonts named and not embedded (the owner, 11 November 2026, section 9). Both replace the route the owner chose on 21 October 2026, Claude's file skills via Anthropic's API, whose reasons (`exceljs` writes no charts, `pptxgenjs` embeds no fonts) Rahat writing the files itself meets, and nothing leaves Rahat. Each file kind is built together with its export (the owner, 21 October 2026): the Excel export with the sheet, the PowerPoint export with the slides. If either export fails its bank at the gate, that file kind is cut from the version with it, so no school can make a file it cannot take out; an export that fails on the day, once shipped, still shows the honest message. Fonts: fixed-weight cuts made by `scripts/fonts/build-document-fonts.py` (the fontTools instancer) with their own internal names, and a "no Type 3" check in CI (#334) |
 | **Reading files** | Built ([documents](documents.md), section 2, Uploads): PDFs through PDF.js, pictures as they are, Word, Excel, CSV, PowerPoint and text read on the server, and a `.docx` made into a Rahat document with the original beside it. Still to come: Kruti Dev text converted on upload; an exact-look preview through a LibreOffice service later | PDF.js through react-pdf for PDFs; Word as text and tables (mammoth, sanitised), and an uploaded `.docx` made into a Rahat document through the same reading, its text, headings, lists and simple tables kept, the original kept beside it; Excel as a table (SheetJS or `exceljs`); PowerPoint as a list of slides with their text; Kruti Dev text converted to Unicode on upload; an exact-look preview through a LibreOffice conversion service later; an instruction found inside a file is never followed |
-| **Fonts in documents** | Built ([documents](documents.md), section 8): Rahat's own fixed-weight cuts of Tinos, Carlito, Arimo, Caladea and Noto Sans Devanagari, embedded in every PDF, none Type 3. Still to come: Tiro Devanagari Hindi; the Monotype quote decides whether the licensed Times New Roman replaces Tinos before the pilot | Rahat never forces Lexend or Newsreader inside a school's documents (the owner, 21 October 2026). A curated list of free metric twins built by Google for ChromeOS and carried by LibreOffice: Tinos (the Times New Roman look, the default), Carlito (Calibri), Arimo (Arial), Caladea (Cambria, with Tinos supplying ₹), each named for what it resembles; the admin picks the school's default once in School set-up › Documents, and a template may choose its own. On screen the real font is used where the person's computer has it (the document names "Times New Roman", and a school's Windows PC draws it with its own licensed copy, which is allowed), the twin elsewhere (Macs without Office, Android phones, Chromebooks); because the widths match, every line breaks in the same place, and the Issue step shows the actual PDF before the tap. Rahat's PDFs embed the twin, because Microsoft's font rules forbid copying Windows fonts to a server. Word, Excel and PowerPoint exports name the real font, so they open in it on a school PC. A Monotype server-licence quote was requested through Monotype's contact form on 21 October 2026 at 15:24 IST, with no reference number; the form had no message box, so the request text in the owner's Gmail draft goes when sales replies; if the price is sane, the licensed originals replace the twins in Rahat's PDFs before the pilot and nothing else changes. Hindi inside documents (Hindi is a subject; Rahat's screens stay English only, 12 October 2026): Noto Sans Devanagari as the default, which every Android phone has, and Tiro Devanagari Hindi for exam papers, both under the Open Font License; Word exports name Mangal; Hindi typing through Windows' phonetic keyboard or Google's input tool is a gate test |
+| **Fonts in documents** | Built ([documents](documents.md), section 8): Rahat's own fixed-weight cuts of Tinos, Carlito, Arimo, Caladea and Noto Sans Devanagari, embedded in every PDF, none Type 3. Still to come: Tiro Devanagari Hindi; the Monotype quote decides whether the licensed Times New Roman replaces Tinos before the pilot | Rahat never forces Lexend or Newsreader inside a school's documents (the owner, 21 October 2026). A Hindi font is used only inside documents, and Rahat's screens stay in English (Harsh confirmed this on 5 Dec 2026, audit F-290). A curated list of free metric twins built by Google for ChromeOS and carried by LibreOffice: Tinos (the Times New Roman look, the default), Carlito (Calibri), Arimo (Arial), Caladea (Cambria, with Tinos supplying ₹), each named for what it resembles; the admin picks the school's default once in School set-up › Documents, and a template may choose its own. On screen the real font is used where the person's computer has it (the document names "Times New Roman", and a school's Windows PC draws it with its own licensed copy, which is allowed), the twin elsewhere (Macs without Office, Android phones, Chromebooks); because the widths match, every line breaks in the same place, and the Issue step shows the actual PDF before the tap. Rahat's PDFs embed the twin, because Microsoft's font rules forbid copying Windows fonts to a server. Word, Excel and PowerPoint exports name the real font, so they open in it on a school PC. A Monotype server-licence quote was requested through Monotype's contact form on 21 October 2026 at 15:24 IST, with no reference number; the form had no message box, so the request text in the owner's Gmail draft goes when sales replies; if the price is sane, the licensed originals replace the twins in Rahat's PDFs before the pilot and nothing else changes. Hindi inside documents (Hindi is a subject; Rahat's screens stay English only, 12 October 2026): Noto Sans Devanagari as the default, which every Android phone has, and Tiro Devanagari Hindi for exam papers, both under the Open Font License; Word exports name Mangal; Hindi typing through Windows' phonetic keyboard or Google's input tool is a gate test |
 | **Requests and signing** | Built: signing, a form families sign, a file families upload and an instruction with a template ([documents](documents.md), section 4, "Signing" and "What a notice carries"); requests are capability 3's ([requests](communication.md)). The `consents` table ([20260629130000](../supabase/migrations/20260629130000_consents.sql)) still has no writer; its `evidence_document_id` points at the parked `documents` table (#210) | The "Share with Ritu?" prompt; an attachment on a request ("send for review" is built as Send to be issued) |
-| **The parent side** | Built ([documents](documents.md), section 6): the child's Documents, each to download, a corrected one with its earlier copy below it, and For your information; the signing card, the signature photo and uploads in answer to a notice (section 6), and a deadline item that stays under "Waiting for you" until it is done ([requests](communication.md)). Still to come: an upload inside a request | Uploads only in answer to the school |
+| **The parent side** | Built ([documents](documents.md), section 6): the child's Documents, each to download, a corrected one with its earlier copy below it, and For your information; the signing card, the signature photo and uploads in answer to a notice (section 6), and a deadline item that stays under "Waiting for you" until it is done ([requests](communication.md)). A parent's message carries no file (decided by Harsh on 5 Dec 2026, audit F-093), so no upload inside a request is to come | Uploads only in answer to the school: a notice that names the file, or the school's admission form |
 | **The helper's four document tools** | Capability 2's tool registry is built ([the Rahat bar](rahat-bar.md), section 4). `read_file` is built, with `my_documents` to find a document by name, and the per-block fingerprint (`lib/documents/editor/blocks.ts`); `create_file` is built (a Rahat document only, Markdown made into Rahat's schema by `lib/documents/editor/markdown.ts`, made at once with Undo); `edit_text` is built for the document open on screen while the person holds its lock (`lib/documents/editor/edits.ts`; the page holds its words still while Rahat answers, "Rahat is answering", in place of a placeholder in the page); for a sheet, `read_file` reads its cells, `create_file` makes one, `edit_cells` types into cells of the one open on screen and `add_chart` adds a chart to it, under the same lock (`lib/sheets/rahat.ts`; section 8, pull request 6); for a presentation, `read_file` reads its slides, `create_file` makes one and `edit_slides` adds, changes, deletes, moves, hides and shows slides of the one open on screen, under the same lock (`lib/slides/rahat.ts`; section 9, pull request 6) | Copied from Claude Docs' interface for its helper. `create_file(kind, title, template?)`, only in the person's own Workspace. `edit_text(file, target, operation, content)`: the target by block id or quoted words; insert after, replace or append; content as Markdown converted to Rahat's schema; every whole-block replace carries the block's fingerprint; a "pending" placeholder shows while the helper writes; each edit is one transaction, saved as a version first, so plain undo and capability 2's 30-minute rewind both work; only under the lock, and only while the person holds it. `add_chart(sheet, range, type, title)`: a small validated spec that Rahat draws in the design system's colours, never code. `read_file(file)`: the text and structure of a file the person may open, returned as data. Never tools: share, submit, issue, sign, delete |
 | **Where a model earns its place** | Besides the kinds reader ([setup-kinds.ts](../app/actions/setup-kinds.ts)), documents' three bounded readings, each checked by the admin before use: the letterhead, the school's card and its other documents ([documents](documents.md), section 3) | Filling a template from records is a rule once the fields are mapped. The bounded calls are: mapping an uploaded format's fields (the admin confirms); reading a received file into a proposal (a person taps); checking a drafted document against the records, for free text only (mapped numbers are checked by rule); and drafting, completing and charting through the helper's tools under capability 2's rules (neither the sheet's Excel file, since 9 November 2026, nor the slides' PowerPoint file, since 11 November 2026, needs a model) |
 | **Measured from day one** | The ledger is written and read by no screen ([events.ts](../lib/events.ts)); Rahat has no client error reporting | Documents made, issued, signed and submitted, per kind; lock waits (the signal for co-editing); autosave time and failures; edits refused because a block changed; export count, time, failures and fidelity defects per format; re-issues (the typo rate); verification lookups; the unanswered rate on signing requests; helper drafts kept, edited or rewound, and cost per draft; upload previews that failed; storage per school; editor errors in the browser |
