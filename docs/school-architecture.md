@@ -749,10 +749,13 @@ after its onboarding week. Not built yet.
   can see attendance. The Class teacher, and the admin when the Class
   teacher named nobody, name a teacher on the class attendance page, below
   the register ("Name a teacher for a day": today or one of the next
-  fourteen days, each name listed with "Take the name away";
+  fourteen days, though a Class teacher is offered days only up to the end of
+  their own time as Class teacher, each name listed with "Remove"; the Name
+  button and each row's Remove save on their own;
   `app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx`,
-  `lib/attendance/naming.ts`, `app/actions/attendance-naming.ts`); the
-  database decides who may and which days.
+  `lib/attendance/naming.ts`, `lib/attendance/naming-box.ts`,
+  `app/actions/attendance-naming.ts`); the database decides who may and
+  which days.
 - **The principal sees the whole school's attendance today** on her home
   page, under "Your school at a glance": the "Attendance today" tile counts
   the children marked present across every Section open today, says how many

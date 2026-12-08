@@ -27,7 +27,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
-import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, type Naming } from "../lib/attendance/naming";
+import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
@@ -12550,7 +12550,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       // The class attendance page works three of these rules out again for its
       // screen (lib/attendance/naming.ts): whom it offers, which days, and
-      // whose name it offers "Take the name away" for. Each is compared with
+      // whose name it offers "Remove" for. Each is compared with
       // what the database accepts, so the two cannot drift apart (#1055, #1056).
       it("3-A's attendance page offers exactly the colleagues the database accepts: Mr Dev and the principal, and not Mrs Rao the admin, the office, the counsellor, Mrs Sharma herself, a teacher with no sign-in or one who left yesterday", async () => {
         await inTx(async (as) => {
@@ -12667,7 +12667,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("3-A's attendance page offers Take the name away exactly where the database lets it go: Mrs Sharma for any name while she is Class teacher, Mrs Rao only for a name an admin gave", async () => {
+      it("3-A's attendance page offers a Class teacher only the days the database lets them name for, up to the end of their own time as Class teacher, and Mrs Rao the admin all of them (#1252)", async () => {
+        const today = (await client.query<{ d: string }>(`select ${TODAY}::text as d`)).rows[0].d;
+        const variants = [
+          { label: "Mrs Sharma stays 3-A's Class teacher", endsSharma: null, viewer: TPRI },
+          { label: "Mrs Sharma stops being 3-A's Class teacher in five days", endsSharma: 5, viewer: TPRI },
+          { label: "Mrs Sharma stops being 3-A's Class teacher today", endsSharma: 0, viewer: TPRI },
+          { label: "Mrs Rao the admin, while Mrs Sharma stops in five days", endsSharma: 5, viewer: ADM },
+        ];
+        for (const v of variants) {
+          await inTx(async (as) => {
+            await makeClassTeacher(TPRI, s.secPriA);
+            const [tsec, tpri, viewerStaff] = await Promise.all([TSEC, TPRI, v.viewer].map((uid) => staffIdOf(uid)));
+            if (v.endsSharma !== null) {
+              await client.query(
+                `update responsibility_assignments set valid_to = ${TODAY} + ${v.endsSharma} where code = 'class_teacher' and section_id = $1 and staff_id = $2`,
+                [s.secPriA, tpri],
+              );
+            }
+            await as(v.viewer);
+            // What the page reads: the school year's dates, the person's own spans as Class teacher that have not ended, and whether they are the admin.
+            const year = await rowOf<{ starts_on: string; ends_on: string }>(
+              "select starts_on::text, ends_on::text from academic_sessions where id = (select session_id from sections where id = $1)",
+              [s.secPriA],
+            );
+            const spans = (
+              await client.query<{ from: string; to: string | null }>(
+                `select valid_from::text as "from", valid_to::text as "to" from responsibility_assignments
+                  where section_id = $1 and code = 'class_teacher' and staff_id = $2 and (valid_to is null or valid_to >= ${TODAY})`,
+                [s.secPriA, viewerStaff],
+              )
+            ).rows;
+            const iAmAdmin = (await client.query<{ role: string }>("select role from staff where id = $1", [viewerStaff])).rows[0]?.role === "admin";
+            const { first, last } = offeredDays(namingDays(today, { startsOn: year.starts_on, endsOn: year.ends_on }), { classTeacherSpans: spans, iAmAdmin });
+            for (let d = -1; d <= 16; d++) {
+              const day = addDays(today, d);
+              expect((await name(s.secPriA, `'${day}'::date`, tsec)) === "no error", `${v.label}: ${day}`).toBe(day >= first && day <= last);
+            }
+          });
+        }
+      });
+
+      it("3-A's attendance page offers Remove exactly where the database lets it go: Mrs Sharma for any name while she is Class teacher, Mrs Rao only for a name an admin gave", async () => {
         const variants = [
           { label: "Mrs Sharma stays 3-A's Class teacher", endsSharma: false },
           { label: "Mrs Sharma stops being 3-A's Class teacher after tomorrow", endsSharma: true },

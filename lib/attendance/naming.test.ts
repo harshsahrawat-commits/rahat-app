@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAMING_WORDS, canTakeNameAway, colleaguesToName, isClassTeacherOn, nameStillCounts, namesToList, namingDays, namingRefusal, upcomingNamings, type Naming } from "./naming";
+import { NAMING_WORDS, canTakeNameAway, colleaguesToName, isClassTeacherOn, nameStillCounts, namesToList, namingDays, namingRefusal, offeredDays, upcomingNamings, type Naming } from "./naming";
 
 /**
  * Naming a teacher for a day (audit F-046, the owner, 5 and 8 December 2026;
@@ -156,6 +156,61 @@ describe("the days a name may be given for", () => {
     const days = namingDays("2026-03-10", year);
     expect(days.first > days.last).toBe(true);
     expect(NAMING_WORDS.notBegun(days.first)).toContain("Wednesday, 1 April 2026");
+  });
+});
+
+describe("the days Mrs Sharma and Mrs Rao are offered in the box (#1252, item 1)", () => {
+  const year = { startsOn: "2026-04-01", endsOn: "2027-03-31" };
+  const window = namingDays("2026-12-10", year);
+
+  it("stop on Friday 18 December for Mrs Sharma (teacher; Class teacher of 3-A), whose time as Class teacher ends that day, and not on Thursday 24 December", () => {
+    const sharma = { classTeacherSpans: [{ from: "2026-04-01", to: "2026-12-18" }], iAmAdmin: false };
+    expect(offeredDays(window, sharma)).toEqual({ first: "2026-12-10", last: "2026-12-18" });
+  });
+
+  it("are all fourteen days for Mrs Sharma while she is Class teacher until further notice", () => {
+    const sharma = { classTeacherSpans: [{ from: "2026-04-01", to: null }], iAmAdmin: false };
+    expect(offeredDays(window, sharma)).toEqual(window);
+  });
+
+  it("are all fourteen days for Mrs Rao (admin), who may name when the Class teacher named nobody, whatever Mrs Sharma's time is", () => {
+    const rao = { classTeacherSpans: [], iAmAdmin: true };
+    expect(offeredDays(window, rao)).toEqual(window);
+  });
+
+  it("are all fourteen days for Mrs Rao as admin even when she is also Class teacher of 3-A only until Friday 18 December", () => {
+    const raoToo = { classTeacherSpans: [{ from: "2026-04-01", to: "2026-12-18" }], iAmAdmin: true };
+    expect(offeredDays(window, raoToo)).toEqual(window);
+  });
+
+  it("run to the end of the later of two stretches as Class teacher of 3-A", () => {
+    const twice = { classTeacherSpans: [{ from: "2026-04-01", to: "2026-12-12" }, { from: "2026-12-16", to: "2026-12-21" }], iAmAdmin: false };
+    expect(offeredDays(window, twice)).toEqual({ first: "2026-12-10", last: "2026-12-21" });
+  });
+
+  it("do not run past the end of the school year when her time as Class teacher goes on beyond it", () => {
+    const late = namingDays("2027-03-25", year);
+    const sharma = { classTeacherSpans: [{ from: "2026-04-01", to: "2027-06-30" }], iAmAdmin: false };
+    expect(offeredDays(late, sharma)).toEqual(late);
+  });
+
+  it("have none left when her time as Class teacher ended before the school year's first day, so the page says when the year begins", () => {
+    const beforeYear = namingDays("2027-03-20", { startsOn: "2027-04-01", endsOn: "2028-03-31" });
+    const sharma = { classTeacherSpans: [{ from: "2026-04-01", to: "2027-03-28" }], iAmAdmin: false };
+    const offered = offeredDays(beforeYear, sharma);
+    expect(offered.first > offered.last).toBe(true);
+  });
+});
+
+describe("the words on the Name a teacher for a day box's buttons (Harsh, 8 December 2026)", () => {
+  it("are Name, Remove and Saving…, one word each", () => {
+    expect(NAMING_WORDS.submit).toBe("Name");
+    expect(NAMING_WORDS.takeAwayLabel).toBe("Remove");
+    expect(NAMING_WORDS.pending).toBe("Saving…");
+  });
+
+  it("keep telling a screen reader whose name goes: Remove Mr Dev", () => {
+    expect(NAMING_WORDS.takeAway("Mr Dev")).toBe("Remove Mr Dev");
   });
 });
 

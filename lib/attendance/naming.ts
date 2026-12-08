@@ -9,8 +9,9 @@
  * (name_register_teacher(), migrations 20261208100000 and 20261208190000,
  * proven in the tenant-isolation suite): who may name, which days, whom,
  * and that naming again replaces the earlier name. This file holds only what the screen
- * shows around it: the names still to come, who is offered, who is offered
- * "Take the name away", and the database's refusals in words.
+ * shows around it: the names still to come, who is offered, the days offered,
+ * who is offered "Remove" (the button that takes a name away), and the
+ * database's refusals in words.
  *
  * Pure: no Supabase, no React.
  */
@@ -55,8 +56,10 @@ export const NAMING_WORDS = {
   teacher: "Teacher",
   chooseTeacher: "Choose a teacher",
   day: "Day",
-  submit: "Name this teacher",
-  pending: "Naming…",
+  // Buttons are one or two plain words (Harsh, 8 December 2026; CLAUDE.md,
+  // "Working with the owner"); the sentences around them stay sentences.
+  submit: "Name",
+  pending: "Saving…",
   done: (name: string, day: string) => `${name} is named for ${dayWithWeekday(day) ?? day}.`,
   noColleagues: "No teacher on Rahat can be named yet.",
   noDaysLeft: "No day is left in this school year to name a teacher for.",
@@ -65,8 +68,11 @@ export const NAMING_WORDS = {
   none: "Nobody is named for a day yet.",
   line: (name: string, day: string) => `${name}, ${dayWithWeekday(day) ?? day}`,
   namedBy: (name: string) => `named by ${name}`,
-  takeAway: (name: string) => `Take the name away from ${name}`,
-  takeAwayLabel: "Take the name away",
+  /** Read by a screen reader for a row's button, so it says whose name goes. */
+  takeAway: (name: string) => `Remove ${name}`,
+  /** The question under the row's button before anything goes. */
+  takeAwayQuestion: (name: string, day: string) => `Remove ${name}'s name for ${dayWithWeekday(day) ?? day}?`,
+  takeAwayLabel: "Remove",
   takenAway: (day: string) => `The name for ${dayWithWeekday(day) ?? day} is taken away.`,
   refusals: {
     signIn: "Sign in again.",
@@ -164,13 +170,35 @@ export function namingDays(today: string, session: { startsOn: string; endsOn: s
   return { first: today > session.startsOn ? today : session.startsOn, last: session.endsOn < ahead ? session.endsOn : ahead };
 }
 
+/**
+ * The days the box offers the person: the same first and last day as
+ * namingDays(), except that a Class teacher who is not the admin is offered
+ * days only up to the end of their own time as the Section's Class teacher
+ * (the later end, when they have more than one stretch). The days after it are
+ * someone else's to name for, and name_register_teacher() would refuse them
+ * ("register_name_not_yours"), so the box does not offer them (#1252, item
+ * 1). The admin, and a Class teacher whose time has no end, keep the whole
+ * stretch; so does someone with no stretch at all, because why that person
+ * may not name is the database's to say. `first` after `last` means no day is
+ * offered. Only the end is cut: the start of a Class teacher who begins on a
+ * later day is intended (item 2; Harsh, B1's rule, 8 December 2026).
+ */
+export function offeredDays(
+  days: { first: string; last: string },
+  who: { classTeacherSpans: readonly ClassTeacherSpan[]; iAmAdmin: boolean },
+): { first: string; last: string } {
+  if (who.iAmAdmin || who.classTeacherSpans.length === 0 || who.classTeacherSpans.some((s) => s.to === null)) return days;
+  const lastEnd = who.classTeacherSpans.reduce((latest, s) => (s.to !== null && s.to > latest ? s.to : latest), "");
+  return { first: days.first, last: lastEnd < days.last ? lastEnd : days.last };
+}
+
 /** Whether the person is the Section's Class teacher on that day, as the database counts it (both ends included). */
 export function isClassTeacherOn(spans: readonly ClassTeacherSpan[], day: string): boolean {
   return spans.some((s) => s.from <= day && (s.to === null || s.to >= day));
 }
 
 /**
- * Whether a name is offered "Take the name away": to the Class teacher on
+ * Whether a name is offered "Remove" (take the name away): to the Class teacher on
  * the day named for, and to the admin for a name an admin gave. The admin is
  * not offered a name the Class teacher gave, which the database would refuse
  * (register_name_taken), and a Class teacher whose time as one ends before
