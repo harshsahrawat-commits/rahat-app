@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at a69d431
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -84,7 +84,7 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 
 | Varies per school | Where it is defined | Today |
 | --- | --- | --- |
-| Its name, board and UDISE code | [architecture §10](school-architecture.md#10-what-the-admin-controls) | Built; the board is typed text ([details](../app/[school]/admin/settings/details.ts#L8)) that suggests Attendance rules and decides who receives CBSE's circulars. Decided by Harsh on 5 Dec 2026 (audit F-158): the board never makes Rahat enforce a rule; it only lets Rahat keep the school aware of that board's rules, regulations and legalities, saying where the school follows them and where it may be deviating. Not built yet: that awareness beyond CBSE's circulars, and Attendance rules still refuses a board's line below 75% for Class 10 and Class 12, a school's own line at or below the board's, and a board's line at or above the school's own (`board_floor`, `not_stricter` and `school_lower` in `lib/attendance-rules/setup.ts`) |
+| Its name, board and UDISE code | [architecture §10](school-architecture.md#10-what-the-admin-controls) | Built; the board is typed text ([details](../app/[school]/admin/settings/details.ts#L8)) that suggests Attendance rules and decides who receives CBSE's circulars. Decided by Harsh on 5 Dec 2026 (audit F-158): the board never makes Rahat enforce a rule; it only lets Rahat keep the school aware of that board's rules, regulations and legalities, saying where the school follows them and where it may be deviating. Built for attendance rules: any line saves, and one below the board's is said beside it ([attendance rules](attendance-rules.md)). Not built yet: that awareness beyond CBSE's circulars and attendance rules |
 | Its words for Class and Section, and a pass mark | [settings registry](../lib/settings/registry.ts#L30) | Built; School set-up, Admissions, the calendar and Classes say the school's words, and a Section's "How it is doing" pages and a Class's comparison of its Sections in Classes draw its pass mark, none while it is unset ([section analytics](../lib/marks/section-analytics.ts#L1), [class analytics](../lib/marks/class-analytics.ts#L1)). The year is the school's own: each session runs between the dates the admin gives it |
 | Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); the marks pages, remarks and Classes read them ([marks](../app/[school]/marks/read.ts)) |
 | Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |

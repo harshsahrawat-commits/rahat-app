@@ -196,11 +196,18 @@ export function boardGap(rule: {
   /** The board's line recorded for the same Class this school year, if any. */
   boardPercent: number | null;
 }): BoardGap | null {
-  if (isCbse(rule.board) && sitsBoardExam(rule.standardLevel) && rule.minPercent < CBSE_RULE.minPercent) {
-    return { kind: "board_asks", boardName: "CBSE", percent: CBSE_RULE.minPercent, level: rule.standardLevel as number };
+  const cbse = isCbse(rule.board) && sitsBoardExam(rule.standardLevel) ? CBSE_RULE.minPercent : null;
+  const recorded = rule.setBy === "school" ? rule.boardPercent : null;
+  // The higher of the two lines is named, so the admin hears of the wider gap:
+  // a board line she recorded at 80% is named before CBSE's 75%.
+  if (recorded !== null && rule.minPercent < recorded && (cbse === null || recorded > cbse)) {
+    return { kind: "below_board_rule", percent: recorded };
   }
-  if (rule.setBy === "school" && rule.boardPercent !== null && rule.minPercent < rule.boardPercent) {
-    return { kind: "below_board_rule", percent: rule.boardPercent };
+  if (cbse !== null && rule.minPercent < cbse) {
+    return { kind: "board_asks", boardName: "CBSE", percent: cbse, level: rule.standardLevel as number };
+  }
+  if (recorded !== null && rule.minPercent < recorded) {
+    return { kind: "below_board_rule", percent: recorded };
   }
   return null;
 }

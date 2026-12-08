@@ -85,7 +85,7 @@ describe("checking a rule as typed", () => {
     expect(checkRule("someone", draft("75"), at(4))).toMatchObject({ ok: false, reason: "kind" });
   });
 
-  it("saves Class 10's own line at 70%, below CBSE's 75%: a board's rule never refuses (F-158, Mrs Rao, 10 December)", () => {
+  it("saves Class 10's own line at 70%, below CBSE's 75%: a board's rule never refuses (F-158, decided 5 December)", () => {
     // Mrs Rao (admin) sets Class 10's own line at 70%, below CBSE's 75%.
     expect(checkRule("school", draft("70"), at(10, 75))).toMatchObject({ ok: true, rule: { minPercent: 70 } });
     // The board's own line for Class 10 at 70% saves too.
@@ -121,6 +121,13 @@ describe("where a line is below the board's (F-158: Rahat informs, never refuses
     expect(boardGap({ setBy: "school", minPercent: 60, standardLevel: 7, board: "ICSE", boardPercent: 65 })).toEqual({
       kind: "below_board_rule",
       percent: 65,
+    });
+  });
+
+  it("names the board's 80% Mrs Rao recorded for Class 10 before CBSE's 75%, when her school's own line is 70%", () => {
+    expect(boardGap({ setBy: "school", minPercent: 70, standardLevel: 10, board: "CBSE", boardPercent: 80 })).toEqual({
+      kind: "below_board_rule",
+      percent: 80,
     });
   });
 
