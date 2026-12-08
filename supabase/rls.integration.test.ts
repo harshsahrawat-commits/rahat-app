@@ -27389,6 +27389,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("nobody signed in reads why a teacher is away straight from the absences table, not even the principal or Mrs Sharma herself; every other detail of her absence still reads, and the reason comes only through absence_reasons() (audit F-071, second step)", async () => {
+      await inTx(async (as) => {
+        const wk = await week();
+        await as(TPRI);
+        const sharma = await report(wk.tpri, wk.d, wk.d, null, "unwell");
+        // Mrs Sharma herself, the Class III arranger, the principal and the admin: the reason column is out of reach.
+        for (const uid of [TPRI, ARR, P1, ADM]) {
+          await as(uid);
+          expect((await attempt("select reason from staff_absences where id = $1", [sharma]))?.code, uid).toBe("42501");
+          expect((await attempt("select * from staff_absences where id = $1", [sharma]))?.code, uid).toBe("42501");
+          // Every other column still reads, as the screens select them.
+          expect(
+            one(
+              await client.query(
+                `select id, school_id, staff_id, starts_on::text, ends_on::text, period_ids, source, reported_by, request_key,
+                        created_at, withdrawn_at, withdrawn_by, ends_on_was, shortened_at, shortened_by
+                   from staff_absences where id = $1`,
+                [sharma],
+              ),
+            ),
+            uid,
+          ).toMatchObject({ id: sharma, staff_id: wk.tpri, starts_on: wk.d, ends_on: wk.d, source: "self", withdrawn_at: null });
+          // The reason still comes, to these four, through absence_reasons().
+          expect(
+            (await client.query<{ reason: string }>("select reason from absence_reasons($1, $2)", [S1, [sharma]])).rows.map((r) => r.reason),
+            uid,
+          ).toEqual(["unwell"]);
+        }
+        await as(null);
+      });
+    });
+
     it("a teacher whose last day is the day of an absence may be marked away that day and not past it, and Mark a teacher absent offers her and lets the absence run on exactly those days (#1121)", async () => {
       await inTx(async (as) => {
         const wk = await week();

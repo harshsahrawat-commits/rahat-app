@@ -191,6 +191,7 @@
     "20261208120000_who_sees_a_childs_brothers_and_sisters.sql": "sha256:d18de3643d69fba9e23dadbf2441962daeda742c5968f9f2b82cd7b4428cff3a",
     "20261208130000_who_reads_why_a_teacher_is_away.sql": "sha256:4248f56ea2a3c33ca5229866660e274c371ff077282fec81199f5d57bab4d331",
     "20261208140000_only_the_admin_edits_staff_details.sql": "sha256:359392b8dd933a2d4829a43bebd2256b08f3e4ae226c5f5e658283154ecc1957",
+    "20261208150000_why_a_teacher_is_away_only_through_absence_reasons.sql": "sha256:d4ae05655443549720176a8b71706b687919e5abd99b732005eaac1b2a67db77",
     "20261208200000_a_brother_or_sister_who_left_shows_when_and_why.sql": "sha256:f5035e6c4107e13268f6c250a53a02c4bbe78b0281a7b5c8e54f2beefe5b040b"
   }
 }
