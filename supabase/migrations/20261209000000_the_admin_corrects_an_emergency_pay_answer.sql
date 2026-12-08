@@ -1,0 +1,165 @@
+-- The admin corrects a mistaken paid-or-unpaid answer on a same-day
+-- emergency (staff leave, docs/leave.md, "Same-day emergency leave"; audit
+-- F-058, the owner's decision of 8 December 2026).
+--
+-- WHY THIS EXISTS. Mrs Sharma (teacher) is away at short notice on Monday 14
+-- December. Mrs Kapoor (principal; her Leave approver) means to keep the day
+-- paid but presses "Unpaid leave" by mistake. Until now decide_emergency_pay()
+-- took one answer and refused every later one, so nobody could put the
+-- mistake right, and December's salary showed an unpaid day she never took.
+-- The owner decided that the admin can correct a genuine mistake, in either
+-- direction, at any time; the leave days and the month's unpaid days follow
+-- the correction, and if that month's salary was already ticked paid,
+-- whoever looks after salaries is told (the coordinator's reading 3 of the
+-- second build set, 8 December 2026).
+--
+-- WHAT IT DOES. One expand step: nothing the deployed app reads changes shape.
+--   1 leave_emergencies gains corrected_by and corrected_at: the admin who
+--     last corrected the answer, and when. decided_by and decided_at keep
+--     the approver's own answer, so the record shows both.
+--   2 correct_emergency_pay(): the school's admin only, for an emergency
+--     already decided (an undecided one is still its approver's to decide).
+--     Unpaid leave moves its paid days to Leave without pay and hands the
+--     days that frees to her later emergencies, as decide_emergency_pay()
+--     does. Paid leave gives its days back the paid days she still has, the
+--     soonest first, as leave_give_freed_sick_days() chooses them; a day
+--     with none left stays leave without pay, as when she reported it. The
+--     approver still cannot change her answer: decide_emergency_pay() is
+--     unchanged and still refuses a second answer. Each correction is
+--     written to the events ledger.
+--   3 leave_corrections_after_pay(): for whoever looks after salaries
+--     (pay.manage) here, each correction made since a moment of a month
+--     whose payslip, as it stood at the correction, was ticked paid; one row
+--     a month, with her name, the admin's name and the answer now. The
+--     admin who made the correction, who also holds pay.manage, is not told
+--     of their own.
+--
+-- Its reverse is supabase/reverse/20261209000000_the_admin_corrects_an_emergency_pay_answer.sql.
+
+set lock_timeout = '10s';
+
+-- ─── 1 who corrected the answer, and when ───────────────────────────────────
+
+alter table public.leave_emergencies
+  add column corrected_by uuid,
+  add column corrected_at timestamptz,
+  add constraint leave_emergencies_corrected_by_fkey foreign key (corrected_by, school_id) references public.staff (id, school_id),
+  add constraint leave_emergencies_corrected_check
+    check ((corrected_by is null) = (corrected_at is null) and (corrected_at is null or pay is not null));
+create index leave_emergencies_corrected_by_idx on public.leave_emergencies (corrected_by, school_id);
+comment on table public.leave_emergencies is
+  'A same-day absence that is leave (docs/leave.md, "Same-day emergency leave"; the owner, 20 November 2026): its days, the reason picked, her own words, and whoever approves her leave deciding once, within 14 days, paid leave or leave without pay; the admin may correct that answer at any time (audit F-058, 8 December 2026). Read by herself, her approvers of today, the principal and the admin; written only by report_absence(), decide_emergency_pay() and correct_emergency_pay(). Nothing is deleted.';
+
+-- ─── 2 the admin corrects the answer ────────────────────────────────────────
+
+create or replace function public.correct_emergency_pay(p_absence uuid, p_paid boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid;
+  v_staff uuid;
+  v_e public.leave_emergencies;
+  v_pay text := case when p_paid then 'paid' when not p_paid then 'unpaid' end;
+  v_unpaid uuid;
+begin
+  -- The caller is on the emergency's school's staff before its rows are locked.
+  select public.my_staff_id(e.school_id), e.staff_id into v_me, v_staff
+  from public.leave_emergencies e where e.absence_id = p_absence;
+  if v_me is null or v_pay is null then
+    raise exception 'no such emergency'
+      using errcode = 'check_violation', hint = 'emergency_unknown';
+  end if;
+  -- The person first, then the absence, then the row, as decide_emergency_pay()
+  -- and withdraw_absence() lock them, so a correction, an answer and "I'm
+  -- back" for one person wait for each other.
+  perform 1 from public.staff st where st.id = v_staff for no key update;
+  perform 1 from public.staff_absences a where a.id = p_absence for update;
+  select e.* into v_e from public.leave_emergencies e where e.absence_id = p_absence for update;
+  if not public.is_admin(v_e.school_id) then
+    raise exception 'only the admin corrects an answer'
+      using errcode = 'insufficient_privilege', hint = 'emergency_not_admin';
+  end if;
+  if v_e.pay is null then
+    raise exception 'nobody has decided it yet'
+      using errcode = 'check_violation', hint = 'emergency_undecided';
+  end if;
+  if v_e.pay = v_pay then
+    return;
+  end if;
+
+  update public.leave_emergencies
+     set pay = v_pay, corrected_by = v_me, corrected_at = now()
+   where absence_id = v_e.absence_id;
+  if v_pay = 'unpaid' then
+    select t.id into v_unpaid from public.leave_types t
+    where t.school_id = v_e.school_id and t.built_in_key = 'without_pay';
+    update public.staff_leaves l
+       set leave_type_id = v_unpaid
+      from public.leave_types t
+     where t.id = l.leave_type_id and t.school_id = l.school_id and t.paid
+       and l.absence_id = v_e.absence_id and l.school_id = v_e.school_id
+       and l.source = 'emergency' and l.state = 'approved';
+    -- The paid days this gave back go to her emergencies from that day on
+    -- that were without pay only because none was left (#919).
+    perform public.leave_give_freed_sick_days(v_e.school_id, v_e.staff_id, v_e.starts_on, v_e.absence_id);
+  else
+    -- No longer decided unpaid, its days take the paid days she still has,
+    -- the soonest first, with her other emergencies from that day on that
+    -- were without pay only for want of days.
+    perform public.leave_give_freed_sick_days(v_e.school_id, v_e.staff_id, v_e.starts_on, null);
+  end if;
+
+  insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+  values (v_e.school_id, v_me, 'staff_absence', v_e.absence_id, 'leave_emergency.corrected',
+          jsonb_build_object('pay', v_pay, 'was', v_e.pay, 'staff_id', v_e.staff_id));
+end;
+$$;
+revoke execute on function public.correct_emergency_pay(uuid, boolean) from public, anon;
+grant execute on function public.correct_emergency_pay(uuid, boolean) to authenticated;
+comment on function public.correct_emergency_pay(uuid, boolean) is
+  'The school''s admin corrects whoever approves her leave''s paid-or-unpaid answer on a same-day emergency, in either direction and at any time (audit F-058; the owner, 8 December 2026). Unpaid moves its paid days to Leave without pay and hands the freed days on, as decide_emergency_pay() does; paid gives its days the paid days she still has. Written to the events ledger.';
+
+-- ─── 3 whoever looks after salaries hears of a correction after the tick ────
+
+create or replace function public.leave_corrections_after_pay(p_school uuid, p_since timestamptz)
+returns table (absence_id uuid, staff_id uuid, staff_name text, month date, starts_on date, ends_on date, pay text, corrected_at timestamptz, corrector_name text)
+language sql stable security definer set search_path = '' as $$
+  select e.absence_id, e.staff_id, st.full_name, m.d::date,
+         coalesce(span.starts_on, e.starts_on), coalesce(span.ends_on, e.ends_on),
+         e.pay, e.corrected_at, cb.full_name
+  from public.leave_emergencies e
+  join public.staff st on st.id = e.staff_id and st.school_id = e.school_id
+  left join public.staff cb on cb.id = e.corrected_by and cb.school_id = e.school_id
+  -- The days its leave counts, to the day before she came back.
+  cross join lateral (
+    select min(l.starts_on) as starts_on,
+           max(case when l.back_on is not null and l.back_on - 1 < l.ends_on then l.back_on - 1 else l.ends_on end) as ends_on
+    from public.staff_leaves l
+    where l.absence_id = e.absence_id and l.school_id = e.school_id
+      and l.source = 'emergency' and l.state = 'approved'
+  ) span
+  cross join lateral generate_series(
+    date_trunc('month', coalesce(span.starts_on, e.starts_on)),
+    date_trunc('month', coalesce(span.ends_on, e.ends_on)),
+    interval '1 month'
+  ) m(d)
+  where e.school_id = p_school
+    and p_school in (select public.schools_i_pay())
+    and e.corrected_at is not null
+    and e.corrected_at >= p_since
+    -- The admin who made it knows already (the admin holds every ability).
+    and e.corrected_by is distinct from public.my_staff_id(e.school_id)
+    -- Her payslip for that month as it stood when the admin corrected it: the
+    -- latest version then, ticked paid.
+    and (
+      select p.paid_on from public.payslips p
+      where p.school_id = e.school_id and p.staff_id = e.staff_id and p.month = m.d::date
+        and p.created_at <= e.corrected_at
+      order by p.version desc
+      limit 1
+    ) is not null
+  order by e.corrected_at desc, m.d;
+$$;
+revoke execute on function public.leave_corrections_after_pay(uuid, timestamptz) from public, anon;
+grant execute on function public.leave_corrections_after_pay(uuid, timestamptz) to authenticated;
+comment on function public.leave_corrections_after_pay(uuid, timestamptz) is
+  'For whoever looks after salaries (pay.manage) here: each admin''s correction of an emergency''s paid-or-unpaid answer made since p_since, one row for each month it touches whose payslip was already ticked paid when the correction was made (audit F-058; 8 December 2026). Anyone else is answered nothing.';
