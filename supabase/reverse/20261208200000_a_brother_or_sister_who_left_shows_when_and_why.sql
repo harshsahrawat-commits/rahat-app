@@ -1,8 +1,9 @@
 -- Reverse of 20261208200000_a_brother_or_sister_who_left_shows_when_and_why.sql:
 -- remark_child_siblings() is put back as 20261208120000 made it, answering
 -- only the name and the Class, so a brother or sister who has left is
--- listed again with no Class and no reason. Nothing is lost: the migration
--- stored nothing.
+-- listed again with no Class and no reason, and child_recorded_last_day()
+-- gets its earlier comment back. Nothing is lost: the migration stored
+-- nothing.
 
 set lock_timeout = '10s';
 
@@ -48,3 +49,6 @@ revoke execute on function public.remark_child_siblings(uuid) from public, anon;
 grant execute on function public.remark_child_siblings(uuid) to authenticated;
 comment on function public.remark_child_siblings(uuid) is
   'For the "About the child" panel of a remark writer (remarks.write reaches the child) who is the child''s Class teacher today, the school''s principal or its admin (audit F-013): the other children of the school who share a parent with the child, by name and current Class. Nothing for a subject teacher or anyone else, and nothing else about them.';
+
+comment on function public.child_recorded_last_day(uuid, uuid) is
+  'The last day the office recorded for a child at a school: his newest admission''s left_on while he holds no open admission, never one entered in error; empty when he has not left. A family''s notice does not count. Called only by the family functions (the leaving plan, L10a).';

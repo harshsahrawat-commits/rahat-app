@@ -15,13 +15,15 @@
 -- Otherwise, if he transferred to another school, show that.)"
 --
 -- WHAT IT DOES. remark_child_siblings() answers two more columns, left_on
--- and leaving_reason, from the brother's or sister's newest admission, once
--- that admission's last day is before today (in India): the reason the
--- office recorded when they left, as the transfer certificate says it
--- ("Passed Class XII", "Transferred to another school"). Until then both
--- are empty and the Class is the place they hold today, matched by today's
--- date as children_in_scope() matches it, so the last day itself and the
--- days before it still show the Class. Someone at school comes first, then
+-- and leaving_reason, once the brother or sister has left: the last day as
+-- the family's pages decide it (child_recorded_last_day(), 20261202200000,
+-- whose comment now names this function too), when it is before today in
+-- India, and the reason the office recorded with it, as the transfer
+-- certificate says it ("Passed Class XII", "Transferred to another
+-- school"). Until then both are empty and the Class is that of the place
+-- they hold today, matched by today's date as children_in_scope() matches
+-- it, or else of their next place this session, so the last day itself,
+-- the days before it and a first day still to come show the Class. Someone at school comes first, then
 -- whoever left, the most recent first. Who sees the list is unchanged: the
 -- child's Class teacher today, the principal and the admin (audit F-013).
 -- A child entered in error stays left out (students.archived_at).
@@ -55,7 +57,9 @@ language sql stable security definer set search_path = '' as $$
   join public.students sib on sib.id = sg.student_id and sib.school_id = sg.school_id
   join public.schools sch on sch.id = sib.school_id
   cross join (select (now() at time zone 'Asia/Kolkata')::date as today) t
-  -- The Class of the place they hold today.
+  -- The Class of the place they hold today, or else of the next one this
+  -- session (admitted mid-week, the first day next Monday): a place that
+  -- has ended is never theirs now.
   left join lateral (
     select public.section_label(cl.name, cl.short_name, sec.name) as label
     from public.enrollments e
@@ -63,18 +67,23 @@ language sql stable security definer set search_path = '' as $$
     join public.class_levels cl on cl.id = sec.class_level_id and cl.school_id = sec.school_id
     where e.student_id = sib.id and e.school_id = sib.school_id
       and e.session_id = sch.current_session_id
-      and e.valid_from <= t.today and (e.valid_to is null or e.valid_to >= t.today)
-    order by e.valid_from desc
+      and (e.valid_to is null or e.valid_to >= t.today)
+    order by (e.valid_from <= t.today) desc, abs(e.valid_from - t.today)
     limit 1
   ) cur on true
-  -- Their newest admission, only once its last day has passed: they have left.
+  -- Whether they have left, as the family's pages decide it
+  -- (child_recorded_last_day(), 20261202200000: no open admission, never
+  -- one entered in error), once that last day is before today; and the
+  -- reason recorded with it.
+  cross join lateral (select public.child_recorded_last_day(sib.school_id, sib.id) as last_day) ld
   left join lateral (
     select a.left_on, a.leaving_reason
     from public.student_admissions a
     where a.student_id = sib.id and a.school_id = sib.school_id
-    order by a.admitted_on desc, a.created_at desc
+      and a.left_on = ld.last_day and a.entered_in_error_at is null
+    order by a.admitted_on desc
     limit 1
-  ) gone on gone.left_on < t.today
+  ) gone on ld.last_day < t.today
   where mine.student_id = p_student
     and mine.denied_at is null
     and sib.archived_at is null
@@ -93,3 +102,6 @@ revoke execute on function public.remark_child_siblings(uuid) from public, anon;
 grant execute on function public.remark_child_siblings(uuid) to authenticated;
 comment on function public.remark_child_siblings(uuid) is
   'For the "About the child" panel of a remark writer (remarks.write reaches the child) who is the child''s Class teacher today, the school''s principal or its admin (audit F-013): the other children of the school who share a parent with the child, by name, with the Class they are in today, or, once they have left, their last day and the reason recorded when they left (#1250, Harsh 8 December 2026). Nothing for a subject teacher or anyone else, and nothing else about them.';
+
+comment on function public.child_recorded_last_day(uuid, uuid) is
+  'The last day the office recorded for a child at a school: his newest admission''s left_on while he holds no open admission, never one entered in error; empty when he has not left. A family''s notice does not count. Called only by the family functions (the leaving plan, L10a) and remark_child_siblings() (#1250).';
