@@ -8,7 +8,7 @@ import { can } from "@/lib/permissions/check";
 import { ASK_ADMIN_WORDS, offersSetup } from "@/lib/requests/ask-admin";
 import { lateWorkLine } from "@/lib/requests/late";
 import { isId } from "@/lib/requests/compose";
-import { COVER_WORDS, goesToRegisterOnAccept, offersIllDoIt, opensRegister, registerHref, takesRegisterWhenAsked } from "@/lib/requests/cover";
+import { COVER_WORDS, goesToRegisterOnAccept, offersIllDoIt, opensRegister, registerHref, registerRequestActions, takesRegisterWhenAsked } from "@/lib/requests/cover";
 import {
   acceptedLine,
   actionsFor,
@@ -90,10 +90,11 @@ const QUIET_LINE_MINUTES = 15;
  *
  * A cover request (R8: "Could you take 4-A's attendance today?") says that
  * Rahat closes it once that register is taken, and offers its recipient the
- * register; their "I'll do it" opens it. Someone who doesn't normally take
- * that register can take it on its day once they have said "I'll do it"
+ * register; their Accept opens it. Someone who doesn't normally take
+ * that register can take it on its day once they have pressed Accept
  * (#718): before that, and on an earlier day, the register isn't offered to
- * them, and a cover for a later day says when it opens.
+ * them, and a cover for a later day says when it opens. Someone it is not
+ * for, who is not a teacher, is offered Reply and Decline only (#1263).
  *
  * A family's absence note (R7, lib/requests/absence.ts) offers its recipient
  * the day's register under the messages, while it can still change: "Add to
@@ -160,10 +161,10 @@ export default async function ConversationPage({
   const today = todayInIndia();
   const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
   const register = coverLabel && r.aboutSectionId && r.aboutOn ? registerHref(school, r.aboutSectionId, r.aboutOn, today) : null;
-  // Whether its recipient keeps that register anyway (its Class teacher, the admin), or takes it on its day once they said "I'll do it" (#718),
+  // Whether its recipient keeps that register anyway (its Class teacher, the admin), or takes it on its day once they pressed Accept (#718),
   // which only a teacher does (Harsh, 8 December 2026).
   const coverOf =
-    register && r.side === "recipient" && r.aboutSectionId && r.aboutOn
+    r.closesBy === "register" && r.side === "recipient" && r.aboutSectionId && r.aboutOn
       ? {
           takesIt: (await registersIKeep(actor.supabase)).has(r.aboutSectionId),
           accepted: r.recipient?.accepted === true,
@@ -172,9 +173,10 @@ export default async function ConversationPage({
           today,
         }
       : null;
-  // Someone not a teacher whom it reached anyway is not offered "I'll do it", which would open nothing (Harsh, 8 December 2026).
+  // Someone not a teacher whom it reached anyway is offered neither Accept, which would open nothing, nor Done, which would close
+  // it as if the register were taken (Harsh, 8 December 2026; #1263): only Reply and Decline.
   const notForThem = r.state === "open" && coverOf !== null && !offersIllDoIt(coverOf);
-  const shown = notForThem ? { ...actions, accept: false } : actions;
+  const shown = coverOf !== null ? registerRequestActions(actions, coverOf) : actions;
   // A family's absence note: what it offers about the day's register.
   const registerNote = await registerFor(actor, r, child, conversation.messages);
   // The reply Rahat prepared since the last message, while the person may still write.
@@ -309,6 +311,7 @@ export default async function ConversationPage({
           school={school}
           requestId={r.id}
           actions={shown}
+          acceptLabel={coverOf ? COVER_WORDS.conversation.accept : undefined}
           afterAccept={coverOf && goesToRegisterOnAccept(coverOf) ? register : null}
           replyLabel={r.side === "recipient" && !conversation.messages.some((m) => m.side === "recipient") ? talk.firstReply : talk.reply}
         />

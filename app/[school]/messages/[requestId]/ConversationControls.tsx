@@ -34,6 +34,7 @@ export default function ConversationControls({
   actions,
   afterAccept = null,
   replyLabel = talk.reply,
+  acceptLabel = talk.accept,
 }: {
   school: string;
   requestId: string;
@@ -41,6 +42,8 @@ export default function ConversationControls({
   afterAccept?: string | null;
   /** "Reply" for this side's first answer, "Write again" after (#765). */
   replyLabel?: string;
+  /** The button that takes the request on: "Accept" on a request to take a register (#1263), "I'll do it" on any other. */
+  acceptLabel?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const [body, setBody] = useState("");
@@ -120,7 +123,7 @@ export default function ConversationControls({
         <div className="flex flex-wrap items-center gap-3">
           {actions.accept ? (
             <PrimaryButton type="button" busy={pending} onClick={() => press(() => acceptRequest(school, requestId), afterAccept)} title={talk.acceptHint}>
-              {talk.accept}
+              {acceptLabel}
             </PrimaryButton>
           ) : null}
           {actions.done ? (

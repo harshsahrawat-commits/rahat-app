@@ -8950,7 +8950,7 @@
    "route": "/[school]/sections/[sectionId]/attendance",
    "name": "Attendance, [class] (tab title: Attendance, [class] — Rahat)",
    "area": "Staff",
-   "purpose": "Lets whoever takes a class's attendance (every teacher, by default) mark each child of the class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note; and whoever said \"I'll do it\" on a substitution request for it, today's register only (#718).",
+   "purpose": "Lets whoever takes a class's attendance (every teacher, by default) mark each child of the class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note; and whoever pressed \"Accept\" on a substitution request for it, today's register only (#718).",
    "shows": [
     "A '← Home' link",
     "The heading 'Attendance, 8-B'",
@@ -9169,7 +9169,7 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "Today's day only, for a teacher named for the day by the Class teacher or the admin, whoever said \"I'll do it\" on the Class teacher's or the admin's substitution request, and, while nobody else has marked a child there today, the first teacher to teach the Section today from the start of her lesson (registers_i_cover(), migration 20261208100000; audit F-046, F-266). The principal only by one of these ways; the tick 'Take attendance' opens nothing",
+     "note": "Today's day only, for a teacher named for the day by the Class teacher or the admin, whoever pressed \"Accept\" on the Class teacher's or the admin's substitution request, and, while nobody else has marked a child there today, the first teacher to teach the Section today from the start of her lesson (registers_i_cover(), migration 20261208100000; audit F-046, F-266). The principal only by one of these ways; the tick 'Take attendance' opens nothing",
      "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
      "text": "if (covering === null && !(await takesHere(actor, sectionId))) return null;"
     },
@@ -21616,10 +21616,10 @@
     "The messages: the person's own on the right in the wine tint under 'You', the other side's on the left under their name, each with when; Rahat's lines in grey between ('Rahat moved this to …', 'Nothing more was written in time, so Rahat closed this.', 'The register for that day was taken, so Rahat closed this.')",
     "On a family's note about an absence, for its recipient who takes attendance: a reason offers 'The note will read: Unwell (Sunita Mehta)' and 'Add to today's register note' (or 'It's in today's register note.'); 'Aarav was present on 3 November' offers 'Mark Aarav present on 3 November' (or 'Aarav is marked present on 3 November.'); once that day's register can't change, 'The register for 3 November can't be changed any more, so there's nothing to change.' and nothing is proposed (requests, R7)",
     "'You said you'll do it.' or 'Ritu Sharma said they'll do it.' on something to do",
-    "While open: 'Write again' with 'They see it in Messages and in their Waiting for you.' and 'Send'; then 'I'll do it' (the recipient, on something to do), 'Done', 'Decline' (the recipient) and 'Take it back' (the asker). Done and Take it back ask once ('Mark this done? The conversation closes, and nobody can write on it again.'); Decline asks 'Why are you declining?' with 'Not mine to answer', 'Ask the office', 'Later this week', 'Can't do it today' and 'Other', and 'Say why' (needed for Other)",
+    "While open: 'Write again' with 'They see it in Messages and in their Waiting for you.' and 'Send'; then 'I'll do it' (the recipient, on something to do; 'Accept' on a request to take an attendance register, which offers someone it is not for only 'Write again' and 'Decline', never 'Accept' or 'Done'), 'Done', 'Decline' (the recipient) and 'Take it back' (the asker). Done and Take it back ask once ('Mark this done? The conversation closes, and nobody can write on it again.'); Decline asks 'Why are you declining?' with 'Not mine to answer', 'Ask the office', 'Later this week', 'Can't do it today' and 'Other', and 'Say why' (needed for Other)",
     "Once closed: 'Ritu Sharma declined it: Not mine to answer.', 'You marked this done.', 'Meera Iyer took this back.', and 'Closed today at 4:10 pm.'",
     "The side menu, where 'Messages' is marked as the current place",
-    "On a substitution request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register' when it would open: someone who takes it anyway, or on its day once they said I'll do it (#718). A substitution for a later day, taken on by someone who doesn't normally take that register: '4-A's register opens to you on Thursday, 12 November 2026.'",
+    "On a substitution request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register' when it would open: someone who takes it anyway, or on its day once they pressed Accept (#718). A substitution for a later day, taken on by someone who doesn't normally take that register: '4-A's register opens to you on Thursday, 12 November 2026.'",
     "For a clerk of the office, on the office's side of an open conversation about a child (requests, R9), what Rahat found wrong with the child's parent's sign-in under 'Rahat looked at Aarav's parent's sign-in': 'The sign-in for Sunita Mehta (sunita@example.test) was made on 5 Jul 2026 and has never been used. Send the welcome email again?' with 'Send it again', whose answer then takes the question's place: 'Sent again to sunita@example.test. It says how to sign in with a six-digit code.' or 'Couldn't send it. Tell the family how to sign in yourself…' (#721); 'No parent of Aarav signs in to Rahat yet. Give one the sign-in on Aarav's record.'; 'Whoever signs in as Sunita Mehta said Aarav isn't their child. Check the email on Aarav's record.'; or 'Sunita Mehta has signed in but hasn't said Aarav is their child yet. Rahat asks them again when they next sign in.' Each but the last has 'Open Aarav's record'. Nothing when the sign-in is used and has confirmed the child",
     "For the admin, on an open conversation a colleague addressed to the admin themselves (requests, R9; never on a department's, #935), 'Making the change': 'If this is about who holds what, change it in School set-up:' with 'Staff' and 'Who teaches what', and 'Or tell Rahat in the bar what to change; it shows you the change as a card to approve before anything is saved.'"
    ],
@@ -21628,25 +21628,25 @@
      "label": "Send (Write again)",
      "does": "Adds the person's message to the open conversation, once even if pressed twice; on a department's message nobody is handling, the writer's answer makes them the one handling it",
      "calls": "app/actions/requests.replyToRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:59"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:62"
     },
     {
      "label": "I'll do it",
      "does": "The recipient takes on something to do; it stays in their Waiting for you until Done",
      "calls": "app/actions/requests.acceptRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:122"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:125"
     },
     {
      "label": "Decline",
      "does": "The recipient declines with a reason, and words for Other; the asker is told in For your information",
      "calls": "app/actions/requests.declineRequest",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:151"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:154"
     },
     {
      "label": "Mark it done / Take it back",
      "does": "Closes the conversation for both sides, Done from either side, Take it back from the asker; the other side is told in For your information",
      "calls": "app/actions/requests.markRequestDone",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:194"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:197"
     },
     {
      "label": "Hand over (Hand to)",
@@ -21684,7 +21684,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:198"
+     "at": "app/[school]/messages/[requestId]/page.tsx:200"
     },
     {
      "label": "Hand over",
@@ -21703,7 +21703,7 @@
      "label": "Send, I'll do it, Done, Decline, Take it back",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is done: the same page, loaded afresh",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:53"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:56"
     },
     {
      "label": "Back to your home page",
@@ -21714,15 +21714,15 @@
     {
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
-     "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:221",
+     "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they pressed Accept (#718)",
+     "at": "app/[school]/messages/[requestId]/page.tsx:223",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
-     "label": "I'll do it, on a substitution request",
+     "label": "Accept, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of a substitution request: the register opens once it is taken on, when it can open at once (they take it anyway, or the substitution is for today; #718)",
-     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:76"
+     "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:79"
     },
     {
      "label": "Open Aarav's record, from the sign-in fix",
@@ -21735,13 +21735,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:268"
+     "at": "app/[school]/messages/[requestId]/page.tsx:270"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:271"
+     "at": "app/[school]/messages/[requestId]/page.tsx:273"
     }
    ],
    "access": [
@@ -21783,7 +21783,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or anyone in the department it went to, and the admin, for a department's (row-level security, requests_i_see(), migrations 20261110150000 and 20261121180000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:133",
+     "at": "app/[school]/messages/[requestId]/page.tsx:134",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -21797,11 +21797,11 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal included, and the admin for a conversation that is not a department's), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:133",
+     "at": "app/[school]/messages/[requestId]/page.tsx:134",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
-   "differences": "The asker sees Done and Take it back; the recipient Done, Decline and, on something to do, I'll do it. Whoever in a department opens its message first is handling it, and anyone after is warned, never locked out; the admin, outside the department, handles it only by answering. Only the department's head today and the admin see Hand to; whoever is handling it, the head and the admin see Back to the others. Once closed, nobody has buttons. A Class teacher or subject teacher who typed the first answer to a parent's question reads under it that Rahat may give it, with their name, to the other parents of that Section or teaching group who ask the same, until when, and how often it was given again (R13); nobody else sees that line.",
+   "differences": "The asker sees Done and Take it back; the recipient Done, Decline and, on something to do, I'll do it (Accept on a request to take an attendance register, where someone it is not for gets only Reply and Decline). Whoever in a department opens its message first is handling it, and anyone after is warned, never locked out; the admin, outside the department, handles it only by answering. Only the department's head today and the admin see Hand to; whoever is handling it, the head and the admin see Back to the others. Once closed, nobody has buttons. A Class teacher or subject teacher who typed the first answer to a parent's question reads under it that Rahat may give it, with their name, to the other parents of that Section or teaching group who ask the same, until when, and how often it was given again (R13); nobody else sees that line.",
    "asBuilt": "Read through the person's own client (lib/requests/read.ts, readConversation): the request, its current recipient and its messages. Each press is a server action of app/actions/requests.ts over one database function of migration 20261110150000, which checks every rule again. 'Not now' belongs to the card in Rahat's inbox (R11)."
   },
   {
@@ -21816,7 +21816,7 @@
     "'What is it?': 'A question' (They answer in words.) or 'Something to do' (They press I'll do it, then Done.)",
     "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
     "The side menu, where 'Messages' is marked as the current place",
-    "From a register's 'Ask a colleague to take it' (?register=&day=, today or within two weeks, a Section of the school): 'Attendance, 4-A' back, the heading 'Ask a colleague to take 4-A's attendance', 'They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once 4-A's register for today is taken.', 'Who takes it?' with 'Any teacher can take a register unless the admin has changed who does.' and colleagues only, then the title 'Take 4-A's attendance today' and the message 'Could you take 4-A's attendance today?', both changeable; no child, kind or needed-by fields",
+    "From a register's 'Ask a colleague to take it' (?register=&day=, today or within two weeks, a Section of the school): 'Attendance, 4-A' back, the heading 'Ask a colleague to take 4-A's attendance', 'They see it in Messages and in their Waiting for you, and Accept opens the register. Rahat closes it once 4-A's register for today is taken.', 'Who takes it?' with 'Any teacher can take a register unless the admin has changed who does.' and colleagues only, then the title 'Take 4-A's attendance today' and the message 'Could you take 4-A's attendance today?', both changeable; no child, kind or needed-by fields",
     "Asking the admin, from 'Your responsibilities' (?setup=1; requests, R9): '← Home', 'Ask the admin about your responsibilities', 'Say what is missing or wrong, for example \"I don't teach 7-C Maths any more\" or \"I'm Class teacher of 8-B from 1 November\". The admin changes it in School set-up, and your home page shows it from then on.', then the form with only the school's admins under 'Which admin?' ('Whoever keeps your school's set-up in Rahat.'; a school's only admin chosen to begin with, with no name finder above them, #721), nothing about a child, 'Something to do' chosen and the title 'My responsibilities'. A school with no admin on Rahat: 'Your school has no admin on Rahat yet, so ask the principal or the office instead.' with 'New message'",
     "Replying to a notice, from its 'Reply to Ritu Sharma' (?notice=; requests, R10): '← Back to the notice', 'Reply to Ritu Sharma', 'About the notice \"PT-2 marks in by Friday\". Only Ritu Sharma reads your reply, and it stays in your Messages, where you'll see their answer.', then 'To' with 'The person who sent the notice.' and only that sender, chosen, with no name finder above them (#721); no child, no kind and no needed-by day; the title begins 'Re: PT-2 marks in by Friday'. A sender no longer on Rahat: 'Ritu Sharma isn't on Rahat any more, so a reply can't reach them.' with 'Write a new message instead'. A notice that didn't reach the person opens the ordinary form",
     "From a notice's 'Ask in Messages' (?child=&from=notice; requests, R10's second part): the ordinary form about that child with the child's parents chosen, and, when words were typed on the notice in the last ten minutes, 'The words you wrote on the notice are below. Change them as you like before you send.' above the title, message and needed-by day they fill (the notice's deadline as the needed-by day)",
