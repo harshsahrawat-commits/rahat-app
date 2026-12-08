@@ -145,7 +145,7 @@ export default async function ShortageListPage({ params }: { params: Params }) {
                         <td className={`${CELL} text-muted`}>{c.admissionNo ?? W.none}</td>
                         <td className={CELL}>{c.section}</td>
                         <td className={`${CELL} text-right`}>{W.inSchool(c.standing.present, c.standing.marked)}</td>
-                        <td className={`${CELL} text-right font-semibold text-error`}>{`${c.standing.percent ?? 0}%`}</td>
+                        <td className={`${CELL} text-right font-semibold text-error`}>{RULES.figure(c.standing.percent)}</td>
                         <td className={`${CELL} text-right`}>{c.standing.absent}</td>
                         <td className={`${CELL} text-right`}>{c.standing.approvedLeave}</td>
                         <td className={`${CELL} text-right`}>{c.standing.medicalLeave}</td>
