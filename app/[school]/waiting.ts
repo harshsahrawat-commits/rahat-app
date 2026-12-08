@@ -176,7 +176,7 @@ import { leaveWaitingItems } from "./leave/waiting-item";
 import { attendanceRuleItems } from "@/lib/attendance-rules/staff";
 import { readSectionRules } from "./your-class/attendance-rules-read";
 import { readMyClassSections } from "./your-class/read";
-import { circularItems, circularsUnreadItem } from "@/lib/board-circulars/items";
+import { circularItems } from "@/lib/board-circulars/items";
 import { staffBoardCircularsForLists } from "./circulars-read";
 import { leaverCardItem } from "@/lib/leaving/day-after-card";
 import { noticeWaitingItem } from "@/lib/leaving/notice";
@@ -278,12 +278,12 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
  * The board's circulars that ask the school to act by a day still to come
  * (lib/board-circulars/items.ts; docs/board-circulars.md), less those the
  * person marked Done: each person's own rows of cleared_items. A failed read
- * of the circulars leaves them out with one line that says so in their place,
- * so the page still opens and nothing due goes missing in silence (#1133).
+ * leaves them out, adds nothing and rings nothing; the Board circulars page
+ * says so in a line (#1133; the owner, 5 December 2026, audit F-263).
  */
 export async function circularsToActOn(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
   const read = await staffBoardCircularsForLists(slug);
-  if (read.failed) return [circularsUnreadItem(slug, today)];
+  if (read.failed) return [];
   const items = circularItems(slug, read.circulars, today).waiting;
   if (items.length === 0) return [];
   const done = new Set<string>();
