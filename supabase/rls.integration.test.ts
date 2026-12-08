@@ -27928,7 +27928,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Mrs Kapoor, the principal, is refused as substitute while the school says never, even from a page opened before the switch, and confirmed while it allows; the Substitution page offers her exactly then (#1238)", async () => {
+    it("Mrs Kapoor, the principal, is refused as a new substitute while the school says never, even from a page opened before the switch, keeps what she already takes, and is confirmed while it allows; the Substitution page offers her exactly then (#1238)", async () => {
       await inTx(async (as) => {
         const wk = await week();
         const p1 = await staffOf(P1);
@@ -27949,9 +27949,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const row = one(await client.query<{ role: string }>("select role from staff where id = $1", [staff]));
           const some = (
             await client.query(
-              `select 1 from responsibility_assignments where staff_id = $1 and code = 'in_charge' and class_level_ids is not null
-                 and valid_from <= $2::date and (valid_to is null or valid_to >= $2::date)`,
-              [staff, wk.d],
+              `select 1 from responsibility_assignments where school_id = $3 and staff_id = $1 and code = 'in_charge'
+                 and class_level_ids is not null and valid_from <= $2::date and (valid_to is null or valid_to >= $2::date)`,
+              [staff, wk.d, S1],
             )
           ).rowCount;
           await as(ARR);
@@ -27980,6 +27980,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await confirmHint([item(wk.lT31, p1)])).toBe("cover_staff_principal");
         expect(await confirmHint([item(wk.lTpri2, p1), item(wk.lT31, p1)])).toBe("cover_staff_principal");
         expect(await confirm([item(wk.lTpri2, p1)])).toEqual([held]);
+        // The page still lists her for the lesson she takes, so changing only its kind is accepted.
+        const [teaches] = await confirm([{ ...item(wk.lTpri2, p1), kind: "substitute" }]);
+        expect(teaches).not.toBe(held);
+        // The school closed that day and her substitution was called off; reopened, its card puts it back.
+        await as(null);
+        await client.query("update substitutions set cancelled_at = now(), cancelled_by = $2, cancelled_why = 'school_closed' where id = $1", [teaches, wk.arr]);
+        await as(ARR);
+        expect(await confirm([{ ...item(wk.lTpri2, p1), kind: "substitute" }])).toHaveLength(1);
 
         // Someone on the Principal kind of account who is in charge of only some Classes is not
         // "the principal": the page offers her, and the database accepts her.
