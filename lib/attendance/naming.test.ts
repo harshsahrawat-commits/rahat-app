@@ -83,6 +83,12 @@ describe("the days a name may be given for", () => {
   it("start on the school year's first day when it has not begun", () => {
     expect(namingDays("2026-03-28", year).first).toBe("2026-04-01");
   });
+
+  it("have none left while the school year is still more than two weeks away, and the page says when it begins", () => {
+    const days = namingDays("2026-03-10", year);
+    expect(days.first > days.last).toBe(true);
+    expect(NAMING_WORDS.notBegun(days.first)).toContain("Wednesday, 1 April 2026");
+  });
 });
 
 describe("the database's refusals to name, in words", () => {

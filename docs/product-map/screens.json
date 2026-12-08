@@ -9014,13 +9014,13 @@
      "label": "Name this teacher",
      "does": "For the Section's Class teacher and the admin: names the chosen colleague to take this attendance on the chosen day, today or one of the next fourteen, replacing an earlier name for that day. The colleague finds it in their Waiting for you that day. The database decides who may name and says why when it refuses",
      "calls": "app/actions/attendance-naming.nameRegisterTeacher",
-     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:144"
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:148"
     },
     {
      "label": "Take the name away",
      "does": "Asks first, then takes away the name for that day. The Class teacher can for any name while she is the Class teacher on that day; the admin only for one an admin gave",
      "calls": "app/actions/attendance-naming.nameRegisterTeacher",
-     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:170"
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:174"
     },
     {
      "label": "Speak the register / Stop listening, and a child's name when asked which child",

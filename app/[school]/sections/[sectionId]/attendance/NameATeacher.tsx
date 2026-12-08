@@ -23,6 +23,7 @@ export default function NameATeacher({
   slug,
   sectionId,
   label,
+  today,
   firstDay,
   lastDay,
   colleagues,
@@ -33,6 +34,7 @@ export default function NameATeacher({
   slug: string;
   sectionId: string;
   label: string;
+  today: string;
   /** The first day a name may be given for: today, or the session's first day when it has not begun. */
   firstDay: string;
   /** The last day a name may be given for: two weeks ahead, or the session's last day. */
@@ -80,6 +82,8 @@ export default function NameATeacher({
     setRemoving(key);
     setRemoveError(null);
     setRemoved(null);
+    setDone(null);
+    setError(null);
     start(async () => {
       const r = await nameRegisterTeacher(slug, { sectionId, day: n.day, staffId: null });
       setRemoving(null);
@@ -99,7 +103,7 @@ export default function NameATeacher({
       <p className="mt-2 max-w-[60ch] text-muted text-[15px] leading-[1.55]">{W.hint(label)}</p>
 
       {!canName ? (
-        <p className="mt-4 text-text text-[18px]">{firstDay > lastDay ? W.noDaysLeft : W.noColleagues}</p>
+        <p className="mt-4 text-text text-[18px]">{firstDay > lastDay ? (firstDay > today ? W.notBegun(firstDay) : W.noDaysLeft) : W.noColleagues}</p>
       ) : (
         <form
           className="mt-4 space-y-5"

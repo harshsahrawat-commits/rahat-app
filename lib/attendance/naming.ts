@@ -47,6 +47,7 @@ export const NAMING_WORDS = {
   done: (name: string, day: string) => `${name} is named for ${dayWithWeekday(day) ?? day}.`,
   noColleagues: "No colleague on Rahat can be named yet.",
   noDaysLeft: "No day is left in this school year to name a teacher for.",
+  notBegun: (firstDay: string) => `The school year begins on ${dayWithWeekday(firstDay) ?? firstDay}, so no teacher can be named yet.`,
   listHeading: "Named so far",
   none: "Nobody is named for a day yet.",
   line: (name: string, day: string) => `${name}, ${dayWithWeekday(day) ?? day}`,

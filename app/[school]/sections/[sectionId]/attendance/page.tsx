@@ -391,6 +391,7 @@ export default async function AttendancePage({
               slug={school}
               sectionId={sectionId}
               label={label}
+              today={today}
               firstDay={naming.firstDay}
               lastDay={naming.lastDay}
               colleagues={naming.colleagues}
