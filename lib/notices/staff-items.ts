@@ -2,12 +2,13 @@
  * Notices as a member of staff receives them (docs/build-plan.md, decisions 6
  * and 6a; the owner's answers of 29 October 2026), as items of the home
  * page's lists and the bell:
- *   - a notice that needs them (Urgent, or "Needs them") is in "Waiting for
- *     you" until they press Done or "I know" on it, an urgent one pinned on
- *     top; with a deadline it enters the bell its "about how many days" before
- *     the deadline, or the bell's usual window without one, and an undated one
- *     from the day it was sent; one its sender reminded them about enters the
- *     bell from that day, if sooner (R10);
+ *   - a notice that needs them (Urgent, or "Needs you", which its sender
+ *     reads as "Needs them") is in "Waiting for you" until they press Done
+ *     or "I know" on it, an urgent one pinned on top; with a deadline it
+ *     enters the bell its "about how many days" before the deadline, or the
+ *     bell's usual window without one, and an undated one from the day it was
+ *     sent; one its sender reminded them about enters the bell from that day,
+ *     if sooner (R10);
  *   - a notice for information is in "For your information" for 30 days, or
  *     until they clear it;
  *   - a notice the person sent that asked one child's parents for a reply
