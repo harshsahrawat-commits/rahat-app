@@ -24,6 +24,9 @@
       "Edit(/docs/code-review.md)"
     ],
     "ask": [
+      "Bash(supabase db push*--include-all*)",
+      "Bash(supabase db push*--include-roles*)",
+      "Bash(supabase db push*--db-url*)",
       "Bash(supabase migration repair*)"
     ],
     "allow": [
