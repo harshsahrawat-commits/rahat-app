@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-08 at 0a166a3
+verified: 2026-12-08 at 54a7841
 ---
 # The timetable and cover
 
@@ -90,7 +90,8 @@ not taken, the first teacher to teach that Section that day, even in Period
 2, takes it, Rahat's clock telling her "No one has taken the attendance. You
 go ahead and do that." Nobody else can open it to mark it, and a principal
 only as one of these. Built in migration 20261208100000 (below, "The first
-lesson's register"); the screen to name a teacher for the day comes next.
+lesson's register"); the class attendance page's "Name a teacher for a day"
+names one (`lib/attendance/naming.ts`).
 
 Readings taken while building, each easy to change: the admin enters the
 timetable in School set-up (a coordinator editing their own Classes can come
