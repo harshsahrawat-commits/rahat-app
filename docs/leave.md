@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at 5b6c206
 ---
 # Staff leave
 
@@ -701,12 +701,16 @@ one the page sent, and put each refusal into words
 Elsewhere:
 
 - **Waiting for you and the bell:** "Mrs Sharma asks for leave" for each
-  application waiting for the person, with "Decide", due on its first day
-  and always in the bell (`app/[school]/leave/waiting-item.ts`; decided by
-  Harsh on 5 Dec 2026, audit F-134: like other work it enters the bell about
-  two days before it is due, and Rahat estimating the time a bigger job needs
-  comes later. Not built yet: it is always in the bell); and "Mrs
-  Sharma was away at short notice", "Family emergency, Saturday 21 November:
+  application waiting for the person, with "Decide", due on its first day.
+  It is in the list from the day it arrives and enters the bell about two
+  days before the leave starts, counted in school days where the school's
+  calendar is set, like every other dated item (`app/[school]/leave/waiting-item.ts`;
+  decided by Harsh on 5 Dec 2026, audit F-134: a fixed window now, and Rahat
+  estimating the time a bigger job needs comes later). Before that the
+  application waits on the Leave page's "To decide", where it can be decided
+  at any time; one for leave tomorrow, or already begun, is in the bell at
+  once. A short-notice emergency is a different item and stays in the bell from
+  the day it is reported: "Mrs Sharma was away at short notice", "Family emergency, Saturday 21 November:
   paid or without pay?" for each emergency to decide, due on its last day
   to decide (`app/[school]/leave/emergencies.ts`, read by
   `app/[school]/leave/emergency-read.ts`). Her words stay on the Leave page.
