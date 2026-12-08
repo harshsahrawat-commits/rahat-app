@@ -1003,7 +1003,8 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
       },
     ];
   });
-  return { rows, classSections, registers: new Set(registerRows.filter((r) => r.day === today).map((r) => r.section_id)) };
+  // A register open to them as the day's first lesson has its own item in Waiting for you, which says so; the lesson's item opens My calendar.
+  return { rows, classSections, registers: new Set(registerRows.filter((r) => r.day === today && r.why !== "first_lesson").map((r) => r.section_id)) };
 }
 
 const CALLED_OFF = new Set<CalledOffWhy>(["changed", "absence_withdrawn", "substitute_away", "lesson_ended", "cancelled", "school_closed", "plan_applied", "plan_ended", "notice_plan"]);

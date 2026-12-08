@@ -12296,6 +12296,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, joshi],
           );
           await makeClassTeacher(joshi, s.secPriA);
+          // The child's family told the school she is away today.
+          await client.query(
+            `insert into student_leaves (school_id, student_id, starts_on, ends_on, reason, source, told_by_name, request_key)
+             values ($1, $2, ${TODAY}, ${TODAY}, 'family', 'school', 'The office', gen_random_uuid())`,
+            [S1, s.stuPriA],
+          );
           await as(joshi);
           expect(await hintFrom(markSql(0), [S1, s.secPriA, s.stuPriA])).toBe("no error");
           const seen = await client.query(`select 1 from attendance where section_id = $1 and student_id = $2 and day = ${TODAY}`, [s.secPriA, s.stuPriA]);
@@ -12303,6 +12309,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Another Section's register stays closed to him, to mark and to read.
           expect((await attempt(markSql(0), [S1, s.secPriB, s.stuPriB]))?.code).toBe("42501");
           expect((await client.query("select 1 from attendance where section_id = $1", [s.secPriB])).rowCount).toBe(0);
+          // His register shows who is on leave today, as it does for anyone who reads it.
+          const away = await client.query<{ student_id: string }>(`select student_id from public.section_children_on_leave($1, ${TODAY})`, [s.secPriA]);
+          expect(away.rows.map((r) => r.student_id)).toEqual([s.stuPriA]);
         });
       });
 
@@ -12407,6 +12416,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                       (select relrowsecurity from pg_class where oid = 'public.register_named_teachers'::regclass) as rls`,
             ),
           ).toEqual({ anon_names: false, anon_may: false, signed_in_open_on: false, rls: true });
+        });
+      });
+
+      it("Mrs Sharma cannot name someone who has no sign-in, who could never open the register", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          const ramesh = await insId(
+            "insert into staff (school_id, role, full_name, email) values ($1, 'teacher', 'Ramesh, no sign-in', 'ramesh@example.test') returning id",
+            [S1],
+          );
+          await as(TPRI);
+          expect(await name(s.secPriA, TODAY, ramesh)).toBe("register_name_staff");
         });
       });
 
@@ -27169,6 +27190,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // A substitution called off gives him nothing.
           await client.query("update substitutions set cancelled_at = now(), cancelled_by = $2, cancelled_why = 'cancelled' where id = $1", [sub, wk.arr]);
           expect(await openTo(as, SUB, wk.d, "08:05")).toEqual([]);
+        });
+      });
+
+      it("once someone is named for 3-B's register that day, or took on the admin's request to take it, its first teacher of the day no longer takes it (audit F-266)", async () => {
+        await inTx(async (as) => {
+          const { wk } = await setUp();
+          // With T3 present, 3-B's first lesson is hers (check 5).
+          expect(await openTo(as, T3, wk.d, "12:10")).toEqual([{ section_id: s.secPriB, why: "first_lesson" }]);
+          // SUB is named for 3-B that day: it is his, not hers.
+          await client.query(
+            "insert into register_named_teachers (school_id, section_id, day, staff_id, named_by) values ($1, $2, $3::date, $4, $5)",
+            [S1, s.secPriB, wk.d, wk.sub, await staffOf(ADM)],
+          );
+          expect(await openTo(as, T3, wk.d, "12:10")).toEqual([]);
+          expect(await openTo(as, SUB, wk.d, "12:10")).toEqual([{ section_id: s.secPriB, why: "named" }]);
+          await client.query("delete from register_named_teachers where section_id = $1", [s.secPriB]);
+          // The admin asks SUB to take it, and he says "I'll do it": the same.
+          const req = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, about_section_id, about_on,
+                                   closes_by, needed_by, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, 'asker', 'task', 'Take 3-B''s attendance', $3, $4::date,
+                     'register', $4::date, now(), $4::date, now(), $4::date + 7) returning id`,
+            [S1, await staffOf(ADM), s.secPriB, wk.d],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, accepted_at, accepted_by)
+             values ($1, $2, 'staff', $3, 'person', 'sub', null, null)`,
+            [req, S1, wk.sub],
+          );
+          // Asked but not yet taken on: still hers.
+          expect(await openTo(as, T3, wk.d, "12:10")).toEqual([{ section_id: s.secPriB, why: "first_lesson" }]);
+          await client.query("update request_recipients set accepted_at = now(), accepted_by = $2 where request_id = $1", [req, SUB]);
+          expect(await openTo(as, T3, wk.d, "12:10")).toEqual([]);
+          expect(await openTo(as, SUB, wk.d, "12:10")).toEqual([{ section_id: s.secPriB, why: "asked" }]);
         });
       });
 

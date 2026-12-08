@@ -3,7 +3,8 @@
 -- attendance policies, attendance_guard() and take_back_attendance_mark() are
 -- put back as 20261111020000 made them, and registers_i_cover() as
 -- 20261115060000 made it (two columns, the cover request from anyone and the
--- first period's substitute of an absent Class teacher); registers_i_keep(),
+-- first period's substitute of an absent Class teacher), and
+-- section_children_on_leave() as 20261122060000 made it; registers_i_keep(),
 -- registers_open_on(), may_take_register(), name_register_teacher() and
 -- register_named_teachers
 -- are dropped. Any teacher then takes any Section's register again, with the
@@ -262,5 +263,31 @@ comment on function public.take_back_attendance_mark(uuid) is
   'Removes a mark the signed-in person made where none existed, unchanged since, in the last 31 minutes, on a day the register can still change, for someone who takes that register or covers it that day; otherwise answers changed_since or gone. Rahat''s Undo of a register card (the Rahat bar, pull request 9).';
 revoke execute on function public.take_back_attendance_mark(uuid) from public, anon;
 grant execute on function public.take_back_attendance_mark(uuid) to authenticated;
+
+-- section_children_on_leave() exactly as 20261122060000 made it.
+create or replace function public.section_children_on_leave(p_section uuid, p_day date)
+returns table (student_id uuid)
+language sql stable security definer set search_path = '' as $$
+  select distinct l.student_id
+  from public.sections sec
+  join public.enrollments e
+    on e.section_id = sec.id and e.school_id = sec.school_id
+   and e.valid_from <= p_day and (e.valid_to is null or e.valid_to >= p_day)
+  join public.student_leaves l
+    on l.student_id = e.student_id and l.school_id = e.school_id
+   and l.withdrawn_at is null and l.starts_on <= p_day and l.ends_on >= p_day
+  where sec.id = p_section
+    and p_day <= (now() at time zone 'Asia/Kolkata')::date
+    and (
+      sec.school_id in (select public.schools_i_admin())
+      or sec.id in (select public.sections_in_scope('attendance.see'))
+      or sec.id in (select public.sections_in_scope('attendance.mark'))
+      or (sec.id, p_day) in (select c.section_id, c.day from public.registers_i_cover() c)
+    );
+$$;
+revoke execute on function public.section_children_on_leave(uuid, date) from public, anon;
+grant execute on function public.section_children_on_leave(uuid, date) to authenticated;
+comment on function public.section_children_on_leave(uuid, date) is
+  'The children placed in a Section on a day whose family told the school they are away that day, for whoever may open that day''s register there (the rule of attendance_read), up to today. Only who, never why: the register offers "Approved leave" for them, for the teacher to save.';
 
 reset lock_timeout;

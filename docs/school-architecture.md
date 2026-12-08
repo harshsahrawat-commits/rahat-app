@@ -723,7 +723,8 @@ after its onboarding week. Not built yet.
     (Mr Iyer; `name_register_teacher()`, kept in `register_named_teachers`,
     with `register.named` and `register.unnamed` in the ledger); whoever said
     "I'll do it" on the Class teacher's or the admin's **cover request**
-    (#718); and, while nobody else has marked a child there today, the
+    (#718); and, while nobody else has marked a child there today and
+    nobody else is named or took it on, the
     **first teacher to teach the Section that day**, from the start of her
     lesson by Rahat's clock, even in Period 2 (Mr Arun, 3-A), which a
     substitute in that lesson is too and a teacher away that day is not.

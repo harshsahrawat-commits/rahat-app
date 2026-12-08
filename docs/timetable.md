@@ -757,7 +757,8 @@ sign-in, and each change is a card the person approves.
 `registers_i_cover()` (migration 20261208100000, `lib/attendance/takers.ts`)
 lists a Section's register for today to the first teacher to teach that
 Section today, from the start of her lesson by Rahat's clock, while nobody
-else has marked a child there today (audit F-266, 5 Dec 2026, with F-046, 8
+else has marked a child there today and nobody else was named for it or took
+on the Class teacher's or the admin's cover request (audit F-266, 5 Dec 2026, with F-046, 8
 Dec 2026; [The owner's decisions](#the-owners-decisions)). The first lesson is
 the Section's earliest lesson of the weekday, in its dates and in a group not
 closed; its teacher is the substitute when a cover of it stands, and otherwise
@@ -800,8 +801,11 @@ stands on it), still tells why.
   day's start until the period ends, as today's meetings are: "Substitution:
   Period 2, English, 3-A", "Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs
   Sharma" (or "Supervision for…"). It opens My calendar on the day; the
-  earliest cover in a Section whose register the cover opens to them
-  (`registers_i_cover()`, above) opens the register instead, "Take attendance".
+  earliest cover in a Section whose register is open to them today because
+  they were named for it or took on a cover request (`registers_i_cover()`)
+  opens the register instead, "Take attendance". A register open to them as
+  the Section's first lesson has its own item instead ("No one has taken
+  3-A's attendance yet", above).
 - **Whoever covers, before the day**: in "For your information", from when it
   was confirmed, "Your substitution: Period 2, English, 3-A on Thursday 19 November";
   once called off, "Your substitution for … is called off" with why ("Mrs Sharma is

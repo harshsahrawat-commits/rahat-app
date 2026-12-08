@@ -307,7 +307,7 @@ export function staffCopy(t: Terms) {
     /** Who is Class teacher of each Section (docs/school-architecture.md, part 7). */
     classTeachers: {
       heading: "Class teachers",
-      intro: `Who is Class teacher of each ${t.Section} in the session shown. A ${t.Section} has one Class teacher at a time; to change, replace them from a date and the one before ends the day before. The Class teacher takes the attendance; when they are away they name a teacher for the day, and you can too. Only you assign them; every member of staff can see who they are.`,
+      intro: `Who is Class teacher of each ${t.Section} in the session shown. A ${t.Section} has one Class teacher at a time; to change, replace them from a date and the one before ends the day before. The Class teacher takes the attendance, and when they are away, the first teacher of their ${t.Section} that day. Only you assign them; every member of staff can see who they are.`,
       sessionNav: "Session",
       currentMark: "(current)",
       noSession: "Class teachers are set for each academic session. Add your session first.",
