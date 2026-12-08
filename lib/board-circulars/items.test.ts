@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inBell } from "@/lib/waiting/items";
-import { circularItems, circularsUnreadItem, CIRCULAR_COPY, couldntCheckToday, stillReading } from "./items";
+import { circularItems, CIRCULAR_COPY, couldntCheckToday, stillReading } from "./items";
 import { circularMatches, type BoardCircular, type CircularReading } from "./read";
 
 const TODAY = "2026-11-28";
@@ -126,21 +125,15 @@ describe("the page's search", () => {
   });
 });
 
-describe("when the CBSE circulars can't be read (#1133)", () => {
-  // The coordinator's call of 30 November 2026, Harsh may change it: the line rings the bell as Urgent,
-  // so a circular due tomorrow can't hide behind "All clear" (the bell's rule: never "nothing today" when it couldn't read).
-  it("says so in Waiting for you once a day as Urgent, ringing the bell, opening the Board circulars page", () => {
-    expect(circularsUnreadItem("dev-school", "2026-11-30")).toEqual({
-      key: "circulars-unread:2026-11-30",
-      what: "Couldn't read the CBSE circulars just now",
-      detail: "The rest of Waiting for you is up to date. Reload the page to try again.",
-      dueOn: null,
-      arrivedOn: "2026-11-30",
-      arrived: null,
-      urgent: true,
-      href: "/dev-school/circulars",
-      action: "Open Board circulars",
-    });
-    expect(inBell(circularsUnreadItem("dev-school", "2026-11-30"), "2026-11-30")).toBe(true);
+// Harsh, 5 December 2026 (audit F-263, "Page line only"): a failed check of CBSE's site, or a failed read of the circulars,
+// is a line above the Board circulars page's list. The page is drawn from these words (app/[school]/circulars/page.tsx);
+// the page itself is checked in a browser, since the tests here do not draw pages.
+describe("when Rahat couldn't check CBSE's site or read the circulars (F-263)", () => {
+  it("tells Mrs Kapoor in one line above the list that the check failed today and that Rahat tries again tomorrow morning", () => {
+    expect(CIRCULAR_COPY.couldntCheck).toBe("Rahat couldn't check CBSE's site today, so a circular sent today may not be here yet. Rahat tries again tomorrow morning.");
+  });
+
+  it("tells her in a line that it couldn't read the circulars, and has no card of its own for Waiting for you or the bell", () => {
+    expect(CIRCULAR_COPY.couldntRead).toEqual({ page: "Couldn't read the circulars just now. Reload the page to try again." });
   });
 });
