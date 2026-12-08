@@ -13248,7 +13248,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("F1: Mrs Rao, the admin, sees 3-A's Unit Test 1 marks only once Mrs Sharma publishes them, and never enters or changes a mark (audit F-028, F-073)", async () => {
+    it("Mrs Rao, the admin, sees 3-A's Unit Test 1 marks only once Mrs Sharma publishes them, and never enters or changes a mark (audit F-028, F-073)", async () => {
       await inTx(async (as) => {
         // Mrs Sharma (TPRI) teaches 3-A's group and adds Unit Test 1.
         await as(TPRI);
@@ -13268,10 +13268,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await idsNow("marks")).not.toContain(mark.id);
         expect(one(await client.query<{ n: number }>("select marks_entered as n from test_average($1)", [test.id])).n).toBe(0);
         // Check 3, before publishing: she adds no mark, changes none, removes none, and publishes nothing.
+        // A test with no marks yet, so only the access rule can refuse her mark, not the one-mark-per-child rule.
+        await as(TPRI);
+        const empty = await rowOf<{ id: string }>(
+          "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Unit Test 1, oral', 10, '2026-12-10') returning id",
+          [S1, s.grpPriA],
+        );
+        await as(ADM);
         expect(
-          (await attempt("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 20)", [S1, test.id, s.stuPriA]))
-            ?.message,
-        ).toMatch(/row-level security|duplicate key/i);
+          (await attempt("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 8)", [S1, empty.id, s.stuPriA]))?.message,
+        ).toMatch(/row-level security/i);
         expect((await client.query("update marks set obtained_marks = 5 where id = $1", [mark.id])).rowCount).toBe(0);
         expect((await client.query("delete from marks where id = $1", [mark.id])).rowCount).toBe(0);
         expect((await client.query("update assessments set published_at = now() where id = $1", [test.id])).rowCount).toBe(0);
@@ -15586,7 +15592,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("F1 check 4: Mrs Rao, the admin, reads Aarav's remarks only once they are shared (audit F-028)", async () => {
+    it("Mrs Rao, the admin, reads Aarav's remarks only once they are shared (audit F-028)", async () => {
       await inTx(async (as) => {
         await classTeacher();
         // Aarav is in 3-B; the counsellor writes about him, and 3-B's Class teacher shares it after the meeting.

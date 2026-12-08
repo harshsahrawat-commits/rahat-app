@@ -54881,6 +54881,12 @@
      ]
     },
     {
+     "kind": "link",
+     "computed": "back.href",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:86",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",

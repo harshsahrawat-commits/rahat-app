@@ -14264,7 +14264,7 @@
    "area": "Staff",
    "purpose": "One test: its details, its mark sheet, Publish and Share with parents, and what happened to it. Whoever keeps the group's marks (its teachers; never the admin, audit F-073) changes it while it is not published; once published, those who see published results read it here and change nothing.",
    "shows": [
-    "'← Mathematics, 8-B' for whoever keeps the group's marks (its teacher, or the admin), or '← Marks' for anyone else, then the test's name as the heading",
+    "'← Mathematics, 8-B' for whoever keeps the group's marks (its teacher), '← Results, 4-A' for anyone else who came from a Section's results (the admin and the principal from Classes), or '← Marks', then the test's name as the heading",
     "'Mathematics, 8-B · Held on 12 Nov 2026 · Out of 25 · Marks due by 19 Nov 2026' (the due day only while marks are being entered), then 'Class average: 17.4 out of 25' or 'The class average shows once 5 marks are in.'",
     "For whoever keeps the group's marks while unpublished (its teacher): 'Change the test's details', opening the same fields as 'Add a test' with 'Save changes' and 'Cancel'",
     "For whoever keeps the group's marks while unpublished (its teacher), on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches …', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next'",
@@ -14317,16 +14317,22 @@
    ],
    "leadsTo": [
     {
-     "label": "← the group / ← Marks",
+     "label": "← the group",
      "to": "/[school]/marks/groups/[groupId]",
-     "when": "Whoever keeps the group's marks (its teacher); anyone else goes back to Marks",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:78"
+     "when": "Whoever keeps the group's marks (its teacher)",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
     },
     {
      "label": "← Marks",
      "to": "/[school]/marks",
-     "when": "Someone reading a published test who does not keep the group's marks",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:78"
+     "when": "Someone reading a published test who does not keep the group's marks and did not come from a Section's results",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
+    },
+    {
+     "label": "← Results, 4-A",
+     "to": "/[school]/marks/sections/[sectionId]",
+     "when": "Someone reading a published test who does not keep the group's marks, come from a Section's results: the admin and the principal from Classes (audit F-073)",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
     },
     {
      "label": "(adding a test)",
