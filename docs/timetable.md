@@ -329,10 +329,11 @@ whoever arranges substitutions today for a Section she teaches in the
 absence's days (Harsh, 5 Dec 2026, audit F-071; the admin sees everything):
 the app reads it through `absence_reasons(school, absences)`
 (20261208130000), and Mr Arun, who arranges substitutions for Classes 9 to 12
-only, sees that Mrs Sharma (Class 3) is away and no reason. Not built yet,
-the second step: the `reason` column of `staff_absences` is still readable by
-every arranger straight from the table, until a migration takes it away from
-signed-in people once the app that reads `absence_reasons()` is deployed.
+only, sees that Mrs Sharma (Class 3) is away and no reason. Nobody signed in
+selects the `reason` column of `staff_absences` itself, not even the principal
+or Mrs Sharma: every other column is granted to signed-in people one by one,
+and `reason` only through `absence_reasons()` (20261208150000, the second
+step). A column added to `staff_absences` later needs its own grant.
 
 Written only through these functions, each granted to signed-in people and
 checking inside, and by the leave functions for an approved leave
@@ -854,9 +855,7 @@ Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
 telling parents of a substitution (audit F-281); a new upload replacing the
 year's timetable (audit F-157); the name "Substitution in Charge" (audit
-F-260); the reason column of `staff_absences` taken away from every arranger
-in the table itself, once the app that reads reasons through
-`absence_reasons()` (20261208130000, audit F-071) is deployed; a teacher always able to end her own leave or absence herself once a
+F-260); a teacher always able to end her own leave or absence herself once a
 substitution is confirmed (audit F-177); and
 making the timetable as a responsibility any employee can hold (audit F-250).
 Built since 20261208100000: who takes a Section's attendance register (its
