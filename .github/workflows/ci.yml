@@ -79,9 +79,12 @@ jobs:
     name: Quality gates
     # The Mac's runner carries the rahat-mac label (scripts/ci-runner/start.sh).
     # It runs one job at a time beside the owner's own work, so it gets a
-    # longer limit than GitHub's machines.
+    # longer limit than GitHub's machines. GitHub's machines take 5 to 9
+    # minutes for this job; their old 10-minute limit cut the rules robot's
+    # copy short twice during the build, and a check cut short never turns
+    # green, so they get 20 (#1254).
     runs-on: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && 30 || 10 }}
+    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && 30 || 20 }}
 
     # Placeholder env values for `next build`. The runtime env vars
     # (NEXT_PUBLIC_SUPABASE_URL, ...) aren't actually exercised at build time
@@ -235,7 +238,7 @@ jobs:
   rls-integration:
     name: RLS integration
     runs-on: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && 30 || 10 }}
+    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && 30 || 20 }}
 
     # A throwaway Postgres for the row-level-security suite. postgres:17 matches
     # the major version of the local stack (`major_version` in
