@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at 77a5245
 ---
 # The timetable and cover
 
@@ -82,6 +82,21 @@ all the recommendations for the eight questions"):
 Carried in from requests' cover (#718): the register cover that exists stays,
 and the substitute for a Section's first period takes its register that day
 while its Class teacher is away, unless she already asked someone to.
+Decided by Harsh (audit F-046 on 8 Dec 2026, with F-266 on 5 Dec 2026), in
+place of that carry-in: a Section's attendance register is taken by its Class teacher (Mrs Sharma,
+4-A); when she is out she names a teacher for the day (Mr Iyer); the admin
+can take it too, or name a teacher when nobody was named; and if it is still
+not taken, the first teacher to teach that Section that day, even in Period
+2, takes it, Rahat's clock telling her "No one has taken the attendance. You
+go ahead and do that." Nobody else can open it to mark it, and a principal
+only as one of these. Not built yet: today any teacher and the principal
+may take any Section's attendance register, anyone who takes it may ask any
+colleague, the office included, to take it for a day ([communication](communication.md), "Cover"), only the
+substitute for the Section's first lesson takes it without being asked, and
+only while that lesson's teacher is its Class teacher (below, "The first
+period's register"), and no notice tells the next teacher of that Section
+that its attendance register is still not taken (today only the Class
+teacher's Waiting for you and the principal's tile show it).
 
 Readings taken while building, each easy to change: the admin enters the
 timetable in School set-up (a coordinator editing their own Classes can come
@@ -758,7 +773,11 @@ register says "You have a substitution in 3-A today. Its register is open to you
 the end of the day." when a cover of theirs in the Section stands today
 (`coversALessonIn()`; the words name no cause, since a cover request she took
 on may have opened it), and "You said you'd take…" of a cover request
-otherwise.
+otherwise. Harsh decided in its place that, once nobody was named and the
+attendance register is still not taken, the first teacher to teach the Section that day,
+even in Period 2, takes it and Rahat's clock tells her (audit F-266, 5 Dec
+2026, with F-046, 8 Dec 2026; [The owner's decisions](#the-owners-decisions)).
+Not built yet.
 
 ## Telling people
 
@@ -830,3 +849,7 @@ F-071); the principal never offered unless the school switches it on (audit
 F-259); a teacher always able to end her own leave or absence herself once a
 substitution is confirmed (audit F-177); and
 making the timetable as a responsibility any employee can hold (audit F-250).
+Decided by Harsh on 8 Dec 2026 and not built yet: who takes a Section's
+attendance register (its Class teacher, the teacher she names for the day, the
+admin, and then the first teacher to teach the Section that day; audit F-046, with F-266 of 5 Dec
+2026; [The owner's decisions](#the-owners-decisions)).
