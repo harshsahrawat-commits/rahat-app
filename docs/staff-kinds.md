@@ -197,15 +197,14 @@ access rule lists for the admin (`admin_holds()`;
 [school-architecture.md](school-architecture.md#10-what-the-admin-controls)): admitting
 children since #1025, and since #1051 a child's record (`pupils.details`, `pupils.family`,
 `pupils.place`, `health.manage` and `remarks.write`, with notes on record), the register
-(`attendance.mark`, `attendance.see`) and marks (`marks.enter`, `marks.see_published`): the
-admin keeps any open teaching group's tests and marks, unpublished ones included, which the 3
-October 2026 rule kept as the teacher's working copy (`groups_i_may_mark()`); and the rest of
+(`attendance.mark`, `attendance.see`) and published marks (`marks.see_published`; #1051 gave
+`marks.enter` too, which migration `20261208110000` took back: audit F-028, F-073); and the rest of
 the school's work (migration `20261125010000`): notices to the parents of the whole school, any
 Class, Section, group or child (`notices.send`), report cards and certificates (`reports.issue`,
 which the admin already issued by being the admin), salaries (`pay.manage`: every payslip, and
 recording a month), the board's circulars (`circulars.receive`, since migration `20261128120000`), and the codes of the work Rahat has not built (`documents.capture`,
 `tasks.review`, `fees.manage`, `transport.manage`, `library.manage`). So the admin holds every
-code. The Admin kind's card says this in words and shows no ticks; it cannot be changed, and its
+code but "enter marks". The Admin kind's card says this in words and shows no ticks; it cannot be changed, and its
 description says the admin can do any of the school's work.
 
 Decided by Harsh on 5 Dec 2026 (audit F-041): the admin's rule is worked backwards, everything
@@ -216,9 +215,10 @@ health, which are the parents' and the medical room's (audit F-001, F-003, F-025
 colleagues say to each other one to one, a person's own diary or her chats with Rahat (audit
 F-026), open a Workspace document of a colleague on the staff that she has not shared or sent to be
 issued (added by Harsh on 8 Dec 2026, audit F-041), read unpublished marks or
-unshared remarks (audit F-028), or add or change a mark at all (audit F-073). Not built yet: since #1051 the admin holds
-`pupils.details`, `pupils.family`, `health.manage` and `marks.enter` for every child and
-group, as the paragraph above says.
+unshared remarks (audit F-028), or add or change a mark at all (audit F-073); the marks
+exceptions are built (migration `20261208110000`). Not built yet: since #1051 the admin holds
+`pupils.details`, `pupils.family` and `health.manage` for every child, as the paragraph above
+says.
 
 Every member of staff finds any child: name, admission number, Class and Section. That needs
 no tick (there is no "see names" code any more).

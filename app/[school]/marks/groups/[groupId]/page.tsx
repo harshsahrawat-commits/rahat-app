@@ -3,10 +3,10 @@
  * it was held, what it is out of, the day its marks are due and where it
  * stands, newest first; then "Add a test" (step 1's marks flow).
  *
- * Only the group's teachers who enter marks open it (groups_i_mark; #64), and
- * the admin, who keeps every open group's (groups_i_may_mark; #1051) and
- * comes from a Section's results in Classes: ?section= names that Section,
- * and the back link returns there (to its first Section's when none is named). For anyone else, and for an address that
+ * Only the group's teachers who enter marks open it (groups_i_mark; #64); the
+ * admin does not, as the admin enters no marks (audit F-073, in place of
+ * #1051). ?section= names a Section of the group whose results the person
+ * came from, and the back link returns there. For anyone else, and for an address that
  * names no such group, the page doesn't exist. The school comes from the address (#34); every read that fails
  * reaches the "couldn't load" screen (#75).
  */
@@ -50,8 +50,8 @@ export default async function GroupMarksPage({
   const found = await myGroup(school, groupId);
   if (!found) notFound();
   const { actor, group, sameSubject, own, keepsOthers } = found;
-  // The Section whose results the person came from, when it is one of the group's; for the
-  // admin, who keeps the group without teaching it, its first Section's otherwise (#1051).
+  // The Section whose results the person came from, when it is one of the group's; its first
+  // Section's for someone who keeps the group without teaching it (nobody since audit F-073).
   const asked = (await searchParams).section;
   const from = (typeof asked === "string" ? group.sections.find((s) => s.id === asked) : undefined) ?? (own ? null : (group.sections[0] ?? null));
   const back = from

@@ -38,10 +38,9 @@ async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { o
 }
 
 /**
- * Of some groups, those whose tests the person may keep (their own, and the
- * admin's every open group; #1051), or null when the read failed. Asked of
- * those groups only, as the admin's whole list can pass the API's row limit
- * (groups_i_may_mark_among()).
+ * Of some groups, those whose tests the person may keep (the groups they
+ * teach with "enter marks"; the admin none, audit F-073), or null when the
+ * read failed. Asked of those groups only (groups_i_may_mark_among()).
  */
 async function myGroups(actor: StaffActor, ids: readonly string[]): Promise<string[] | null> {
   const { data, error } = await actor.supabase.rpc("groups_i_may_mark_among", { p_groups: [...new Set(ids)] });

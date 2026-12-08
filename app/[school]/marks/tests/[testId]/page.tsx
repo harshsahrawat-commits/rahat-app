@@ -3,7 +3,7 @@
  * to it (step 1's marks flow; docs/school-architecture.md, part 9).
  *
  * The group's teachers who enter marks change it while it is not published
- * (groups_i_mark; #64), and the admin too (groups_i_may_mark; #1051). Once published, those who see published tests read it
+ * (groups_i_mark; #64); the admin does not (audit F-073). Once published, those who see published tests, the admin included, read it
  * here too, with the marks of the children within their reach, and change
  * nothing; the class average is the whole group's (test_average). Anyone the
  * database does not let read the test is told the page doesn't exist.
@@ -63,7 +63,7 @@ export default async function TestPage({
   const found = await testPage(school, testId);
   if (!found) notFound();
   const { group, test, mine, rows, steps, average, terms, parts } = found.page;
-  // The Section the admin came from in Classes, kept for the group's own back link (#1051).
+  // The Section the person came from, kept for the group's own back link.
   const asked = (await searchParams).section;
   const keep = typeof asked === "string" && group.sections.some((s) => s.id === asked) ? `?section=${asked}` : "";
   const state = testState(test);
