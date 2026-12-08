@@ -18,7 +18,7 @@ export function homeCopy(t: Terms) {
     title: (name: string | null) => (name ? `Hello, ${name}` : "Hello"),
     another: {
       heading: "Take attendance for another class",
-      hint: "When a class's teacher is away, any teacher can take its attendance, such as the teacher who has the class in the first period. Rahat records who took it.",
+      hint: "The classes whose attendance you take today: your own class, one you were named for or said you'd take, and one whose first lesson today is yours while nobody has taken its attendance yet. Rahat records who took it.",
       label: "Class",
       choose: "Choose a class",
       /** The chooser's first group: the registers the person opened last (habits, lib/habits/copy.ts). */

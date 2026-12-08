@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-08 at e4d6fcb
+verified: 2026-12-08 at 0a166a3
 ---
 
 # How Rahat understands a school
@@ -193,7 +193,7 @@ Rahat keeps its own word for those.
 | **Term** | A part of a session: Term I, Term II, or whatever the school uses. | **Term.** Names and dates come from the admin. |
 | **Admission** | A child's time at the school, from the day they are admitted until the day they leave. | **Admission**, with its dates, the Class the child was admitted into, the admission number, and, when the child leaves, the reason. |
 | **Class teacher** | The teacher responsible for one Section as a group: attendance, records, parents, discipline, report cards. | **Class teacher.** A responsibility with dates, not a job title. One per Section at a time, by default: a school that runs two equal Class teachers asks the Rahat team (audit F-127). |
-| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Not used.** A Section has one Class teacher at a time; when they are away, any teacher takes the attendance (the owner, 1 and 3 October 2026). Decided by Harsh on 5 Dec 2026, with the admin's part on 8 Dec 2026 (audit F-046, F-266): she names a teacher for the day. Not built yet. |
+| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Not used.** A Section has one Class teacher at a time (the owner, 1 and 3 October 2026); when they are away they name a teacher for the day (audit F-046, F-266; the naming screen is not built yet). |
 | **Subject teacher** | A teacher who teaches a subject to one or more groups of children. | **Subject teacher:** anyone who teaches a teaching group. |
 | **Teaching group** (also group, batch, set, block) | The children who are actually taught a subject together. Often that is a whole Section. Sometimes it is part of a Section, or children from several Sections. India has no single word for it. | **Teaching group.** For most subjects in most Classes it is simply "Mathematics for 8-B". |
 | **Subject** | English, Hindi, Mathematics, Physics, Accountancy … | **Subject**, from the school's own list. |
@@ -573,12 +573,11 @@ owner chose on 5 December 2026 (audit F-105).
 
 - Class teacher is a responsibility **for one Section, with dates**.
 - There is **no co-class teacher** (the owner's decision, 1 October 2026).
-  When the Class teacher is away, any teacher takes the Section's attendance
-  ([part 9](#attendance)). School set-up no longer offers one, and since the
-  access rule's tidy-up the database knows no such responsibility (#198).
-  Decided by Harsh on 5 Dec 2026, with the admin's part on 8 Dec 2026 (audit
-  F-046, F-266): when the Class teacher is away she names a teacher for the
-  day to take her Section's attendance. Not built yet.
+  When the Class teacher is away she names a teacher for the day to take her
+  Section's attendance (audit F-046, F-266; [part 9](#attendance); the
+  naming screen is not built yet, the database already takes it). School
+  set-up no longer offers one, and since the access rule's tidy-up the
+  database knows no such responsibility (#198).
 - A Section has **one Class teacher at a time** (the owner, 3 October 2026).
   Decided by Harsh on 5 Dec 2026 (audit F-127): one is the default; a school
   that really runs two equal Class teachers asks the Rahat team, which builds
@@ -711,39 +710,34 @@ after its onboarding week. Not built yet.
   also records which part of the day it is for. At first that is always "the
   whole day", and a school can later take it more often, even period by period,
   without Rahat being rebuilt.
-- **Any teacher takes any Section's attendance** (the owner's decision, 1
-  October 2026): attendance is not private and needs no authority over it.
-  The Class teacher takes her own Section's; when she is away, the teacher who
-  has the Section in the first period takes it. **Rahat records who marked
-  each child**, and when, and keeps every earlier mark with its marker in the
-  ledger. The office and the counsellor do not mark or change attendance;
-  they, the principal and every teacher can see it. The admin may take any
-  Section's register since #1051 ([part 10](#10-what-the-admin-controls)),
-  and is not asked to. The principal takes any Section's register since
-  20261128000000 (an in-charge, her own Classes'), because a principal is a
-  teacher with more responsibilities and may teach (the owner, 27 November
-  2026). **The one
-  exception is a cover**: whoever says "I'll do it" on a colleague's request
-  to take a Section's register can take that register on that day only, even
-  the principal or the office (#718, the owner's decision of 10 November
-  2026; `registers_i_cover()`, migration 20261111020000).
-- **Who opens a Section's register is to narrow.** Decided by Harsh on 5 Dec
-  2026, with the admin's part on 8 Dec 2026 (audit F-046, F-266): only the
-  Class teacher opens her Section's register (Mrs Sharma, 4-A); when she is
-  out she names a teacher for the day (Mr Iyer), who opens it that day only;
-  the admin can open it too, mark it, or name a teacher when nobody was
-  named. If it is still not taken, the first teacher to teach that Section
-  that day takes it, even in Period 2 (Mr Arun, 3-A), and Rahat's clock tells
-  her that nobody has taken it yet. Nobody else opens it: a principal or an
-  in-charge only as one of these. Not built yet: every teacher and the
-  principal still open any Section's register; the Class teacher cannot name
-  one teacher for the day, only ask colleagues through a request that anyone,
-  the principal or the office included, may take on; the admin cannot name
-  a teacher; Rahat puts the register to a substitute only for the Section's
-  first period (`registers_i_cover()`); and nobody tells the first teacher
-  to teach the Section that day that it is not taken (the Class teacher's own
-  "Your class" item in Waiting for you and the principal's late-register line
-  already exist).
+- **Who takes a Section's attendance register** (audit F-046, F-261 and
+  F-266, decided by Harsh on 5 and 8 December 2026, in place of "any teacher
+  takes any Section's attendance" of 1 October 2026; migration
+  20261208100000, `lib/attendance/takers.ts`). The database decides, and
+  every screen, server action and the Rahat bar ask it:
+  - on any day the register can still change: the Section's **Class
+    teacher** today (Mrs Sharma, 4-A), and **the admin** for every Section
+    (`registers_i_keep()`), who is not asked to (#1051);
+  - today only (`registers_i_cover()`): a teacher **named for the day** by
+    the Class teacher, or by the admin when the Class teacher named nobody
+    (Mr Iyer; `name_register_teacher()`, kept in `register_named_teachers`,
+    with `register.named` and `register.unnamed` in the ledger); whoever said
+    "I'll do it" on the Class teacher's or the admin's **cover request**
+    (#718); and, while nobody else has marked a child there today and
+    nobody else is named or took it on, the
+    **first teacher to teach the Section that day**, from the start of her
+    lesson by Rahat's clock, even in Period 2 (Mr Arun, 3-A), which a
+    substitute in that lesson is too and a teacher away that day is not.
+    "Waiting for you" tells her: "No one has taken 3-A's attendance yet".
+  Nobody else opens it: a principal or an in-charge only by one of these
+  ways (Mrs Kapoor takes 9-C's, where she teaches maths first, never 3-A's).
+  The tick "Take attendance" (`attendance.mark`) opens no register by itself
+  any more; it still lets the person read registers. **Rahat records who
+  marked each child**, and when, and keeps every earlier mark with its marker
+  in the ledger. The office, the counsellor, the principal and every teacher
+  can see attendance. Not built yet: the screen on which the Class teacher
+  or the admin names a teacher for the day (B2); the database already takes
+  a naming.
 - **The principal sees the whole school's attendance today** on her home
   page, under "Your school at a glance": the "Attendance today" tile counts
   the children marked present across every Section open today, says how many
@@ -1145,7 +1139,7 @@ The owner decided on 23 September 2026 (issue #125):
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
-| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026); the principal, in any Section (an in-charge, in her own Classes), since 20261128000000, because a principal is a teacher with more responsibilities and may teach (the owner, 27 November 2026). Decided by Harsh on 5 Dec 2026, with the admin's part on 8 Dec 2026 (audit F-046, F-266): only the Section's Class teacher, the teacher she names for the day, the admin (who may also name one when nobody was named) and, if it is still not taken, the first teacher to teach the Section that day; a principal only as one of these ([part 9](#attendance)). Not built yet |
+| Take or correct a Section's attendance, for the last seven days | The Section's Class teacher and the admin; today only, the teacher named for the day, whoever took on the Class teacher's or the admin's cover request, and, while it is still not taken, the first teacher to teach the Section that day; a principal only as one of these (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026; migration 20261208100000; [part 9](#attendance)). Rahat records who marked each child |
 | Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); the admin, for any open group, since #1051, which the owner reversed on 5 December 2026: the admin never enters or changes marks (audit F-073; not built yet) |
 | See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |
@@ -1239,8 +1233,8 @@ Each member of **staff** has an account kind, can have a **designation**, has
 such as Class teacher of a Section.
 
 **Attendance** is one mark per child per day, kept with their Section, taken
-by any teacher today (by the Class teacher or whoever stands in for her, once
-audit F-046 is built), who Rahat records. **Tests**
+by the Class teacher or whoever stands in for her (audit F-046), who Rahat
+records. **Tests**
 belong to a teaching group, and **marks** belong to a test and a child.
 **Settings** hold the school's choices. A **parent** is linked to their child,
 and sees the child's records through that link, not through a Section.

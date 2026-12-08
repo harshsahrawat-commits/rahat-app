@@ -1003,32 +1003,8 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
       },
     ];
   });
-  return { rows, classSections, registers: new Set(registerRows.filter((r) => r.day === today).map((r) => r.section_id)) };
+  // A register open to them as the day's first lesson has its own item in Waiting for you, which says so; the lesson's item opens My calendar.
+  return { rows, classSections, registers: new Set(registerRows.filter((r) => r.day === today && r.why !== "first_lesson").map((r) => r.section_id)) };
 }
 
 const CALLED_OFF = new Set<CalledOffWhy>(["changed", "absence_withdrawn", "substitute_away", "lesson_ended", "cancelled", "school_closed", "plan_applied", "plan_ended", "notice_plan"]);
-
-/**
- * Whether the person covers a lesson in this Section today, by a cover that
- * stands: on the register, the words for a register their cover of the
- * Section's first lesson opened to them (registers_i_cover()), rather than
- * "You said you'd take…" of a cover request.
- */
-export async function coversALessonIn(actor: StaffActor, sectionId: string, today: string): Promise<boolean> {
-  const { supabase, schoolId, staffId } = actor;
-  const covers = readData(await supabase.from("substitutions").select("lesson_id").eq("school_id", schoolId).eq("staff_id", staffId).eq("on_date", today).is("cancelled_at", null)) ?? [];
-  if (covers.length === 0) return false;
-  const lessons = readData(await supabase.from("lessons").select("teaching_group_id").eq("school_id", schoolId).in("id", [...new Set(covers.map((c) => c.lesson_id))])) ?? [];
-  if (lessons.length === 0) return false;
-  const links =
-    readData(
-      await supabase
-        .from("teaching_group_sections")
-        .select("teaching_group_id")
-        .eq("school_id", schoolId)
-        .eq("section_id", sectionId)
-        .in("teaching_group_id", [...new Set(lessons.map((l) => l.teaching_group_id))])
-        .limit(1),
-    ) ?? [];
-  return links.length > 0;
-}

@@ -14,7 +14,7 @@
  * layouts above it, and every file of this repository they import, followed
  * import by import. In those files it looks for href="…", redirect(…),
  * router.push(…) and the like, for calls to the functions that refuse a
- * person (notFound, requireAdminSchool, takesAttendance …), for server
+ * person (notFound, requireAdminSchool, registersIKeep …), for server
  * actions imported from app/actions, and for fetch("/api/…"). A link written
  * with ${…} becomes a route pattern ("/[school]/students/*") and is matched
  * to a screen. A link held in a variable is listed as "computed".
@@ -40,7 +40,9 @@ const GATES = [
   "requireAdminSchool",
   "isAdminOf",
   "staffForPage",
-  "takesAttendance",
+  // Who takes a Section's attendance register, as the database answers (lib/attendance/takers.ts).
+  "registersIKeep",
+  "registersITakeToday",
   "requireRole",
   "roleSatisfies",
   "isAdminRole",
