@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at e4d6fcb
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -214,7 +214,9 @@ first and then a list of exceptions that grows over time
 ([school-architecture.md](school-architecture.md#10-what-the-admin-controls)). So far the admin
 does not open the case file (audit F-027), edit a child's personal details or record their
 health, which are the parents' and the medical room's (audit F-001, F-003, F-025), read what
-colleagues say to each other one to one or a person's own diary, read unpublished marks or
+colleagues say to each other one to one, a person's own diary or her chats with Rahat (audit
+F-026), open a Workspace document of a colleague on the staff that she has not shared or sent to be
+issued (added by Harsh on 8 Dec 2026, audit F-041), read unpublished marks or
 unshared remarks (audit F-028), or add or change a mark at all (audit F-073). Not built yet: since #1051 the admin holds
 `pupils.details`, `pupils.family`, `health.manage` and `marks.enter` for every child and
 group, as the paragraph above says.
