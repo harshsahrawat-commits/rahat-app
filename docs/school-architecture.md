@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-08 at 482344d
+verified: 2026-12-08 at abe034d
 ---
 
 # How Rahat understands a school
@@ -562,10 +562,10 @@ decide by each kind's ticks and reach, a person's abilities and their
 responsibilities ([staff-kinds.md](staff-kinds.md#6-enforcement)). Each kind
 still carries an older account word (the five original kinds keep their own:
 admin, principal, teacher, office, counsellor; every other kind counts as
-"custom"), and a few rules no screen uses yet still go by it: consents, and
-the principal's and office's edits to other staff's names and email addresses,
-which the owner gave to the admin alone on 5 December 2026 (audit F-031,
-[below](#protecting-the-admin-account)). Giving a parent a sign-in goes by
+"custom"), and a rule no screen uses yet still goes by it: consents. A
+colleague's name, email and phone are the admin's alone to change (the owner,
+5 December 2026, audit F-031; `staff_update_admin`, migration
+`20261208140000`, [below](#protecting-the-admin-account)). Giving a parent a sign-in goes by
 "admit children" (`pupils.admit`) since migration `20261005240000`, as the
 owner chose on 5 December 2026 (audit F-105).
 
@@ -1159,10 +1159,11 @@ children yet.
 - No one can make themselves an admin.
 - Only an admin can give someone an account kind, change it, or take it away:
   adding or removing staff, and turning a teacher into office staff, are the
-  admin's. Decided by Harsh on 5 Dec 2026 (audit F-031): only the admin changes
-  another member of staff's name, email or phone. Not built yet: the database
-  still lets the principal and the office correct a colleague's name and email
-  (`staff_update_privileged`), though no screen offers it.
+  admin's. Only the admin changes another member of staff's name, email or
+  phone (Harsh, 5 Dec 2026, audit F-031): `staff_update_admin` (migration
+  `20261208140000`) puts a colleague's row out of the principal's and the
+  office's reach, and everyone still changes their own on My details
+  (`staff_update_self`).
 - The last admin of a school can never be removed through Rahat. Only the Rahat
   team, working directly on the database, can do that, even when that admin is
   the only person in the Office ([departments](departments.md), "Never empty").
