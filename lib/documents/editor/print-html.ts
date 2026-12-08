@@ -8,7 +8,7 @@
  * renderer, which needs no browser, so every block prints as the editor
  * draws it, with five exceptions for paper: a page break is an empty mark
  * where the next page starts, not the "Page break" label; a field chip prints
- * its label in square brackets, as the plain-text download writes it; the
+ * its label in square brackets, as the document's plain words (schema.ts) write it; the
  * letterhead prints the school's (School set-up › Documents, pull request 7;
  * lib/documents/look.ts), or nothing when none is given; the issue
  * footer's place prints nothing until issuing (pull request 10) fills it;
