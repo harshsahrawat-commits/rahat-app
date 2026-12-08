@@ -1,8 +1,8 @@
 -- Reverse of 20261208190000_only_teachers_take_the_attendance_register_for_a_day.sql:
 -- name_register_teacher() and registers_open_on() are put back as
 -- 20261208100000 made them, so anyone on the school's staff with a sign-in,
--- but the admin, can be named again, and a name holds whatever the kind of
--- account of the one named.
+-- but the admin, can be named again, and a name or an "I'll do it" holds
+-- whatever the kind of account of the one named or asked.
 -- Nothing is lost: the migration stored nothing.
 
 set lock_timeout = '10s';
