@@ -17,13 +17,14 @@
 #   - Production-only env / deploy issues
 #
 # Where the jobs run: on GitHub's own machines (ubuntu-latest), or on the
-# owner's Mac while the repository variable CI_RUNNER is "mac" (Settings →
-# Secrets and variables → Actions → Variables). The Mac runs GitHub's runner
-# image in Docker, with its own throwaway Postgres in place of the service
-# container (scripts/ci-runner/; docs/operations.md, "Checks on the Mac").
-# Every Mac-only setting below reads that one variable. Deleting it sends both
-# jobs back to GitHub's machines. While it is "mac", a job that stays
-# "Queued" is waiting for the Mac, not failing.
+# owner's Mac while the repository is private and the repository variable
+# CI_RUNNER is "mac" (Settings → Secrets and variables → Actions → Variables).
+# The Mac runs GitHub's runner image in Docker, with its own throwaway Postgres
+# in place of the service container (scripts/ci-runner/; docs/operations.md,
+# "Checks on the Mac"). Every Mac-only setting below reads that variable and
+# the repository's visibility. Deleting the variable sends both jobs back to
+# GitHub's machines. While the repository is private and the variable is
+# "mac", a job that stays "Queued" is waiting for the Mac, not failing.
 #
 # While the repository is public, every job runs on GitHub's machines whatever
 # CI_RUNNER says (github.event.repository.private). The owner makes it public
@@ -31,9 +32,12 @@
 # and private again before he goes offline, when the Mac takes them back with
 # no variable to change (the owner, 8 December 2026). GitHub warns that a
 # self-hosted runner on a public repository can be made to run a stranger's
-# code; this keeps the workflow off the Mac, and the setting that makes every
-# outside contributor's pull request wait for approval keeps a stranger's own
-# workflow file off it (docs/operations.md, "Public by day").
+# code. This keeps Rahat's own workflow off the Mac; a stranger's pull request
+# brings its own copy of the workflow, so the Mac's runner also asks GitHub
+# before every job whether the repository is private and refuses the job if
+# not (scripts/ci-runner/refuse-when-public.sh), and every outside
+# contributor's pull request waits for approval (docs/operations.md, "Public
+# by day").
 #
 # One exception: a pull request from the branch shared-rules-copy always runs on
 # GitHub's machines. That branch belongs to the owner's rules robot, which only

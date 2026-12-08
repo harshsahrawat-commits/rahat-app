@@ -1,6 +1,6 @@
 # The owner's Mac as the machine that runs Rahat's two required checks
-# ("Quality gates" and "RLS integration") while the repository variable
-# CI_RUNNER is "mac" (.github/workflows/ci.yml). Started on 15 November 2026,
+# ("Quality gates" and "RLS integration") while the repository is private and
+# the repository variable CI_RUNNER is "mac" (.github/workflows/ci.yml). Started on 15 November 2026,
 # when the GitHub Actions budget ran out and the owner chose his Mac over
 # raising it; docs/operations.md, "Checks on the Mac", is the runbook.
 #
@@ -13,7 +13,7 @@
 #     only. The runner forwards its own localhost:5432 to it (start.sh), as a
 #     job on GitHub reaches its service container on localhost:5432.
 # Neither container publishes a port, mounts Docker's socket or mounts any
-# folder of the Mac (the runner sees only its own start script, read-only).
+# folder of the Mac (the runner sees only its own two scripts, read-only).
 # So a job cannot read the owner's files, keys or sign-ins, and nothing here
 # collides with the local stacks (54322 and 3000, 54422 and 3100) or the
 # recording page (3200).
@@ -80,11 +80,16 @@ services:
     environment:
       RUNNER_NAME: rahat-mac
       REPO_URL: https://github.com/harshsahrawat-commits/rahat-app
+      # Before every job the runner asks GitHub whether the repository is
+      # private and refuses the job if it is not: the owner makes it public
+      # while he works (docs/operations.md, "Public by day").
+      ACTIONS_RUNNER_HOOK_JOB_STARTED: /opt/rahat-ci/refuse-when-public.sh
     volumes:
       # The runner's registration, kept apart from the container so that a
       # fresh container (a clean machine) stays registered.
       - runner-state:/home/runner/state
       - ./start.sh:/opt/rahat-ci/start.sh:ro
+      - ./refuse-when-public.sh:/opt/rahat-ci/refuse-when-public.sh:ro
     entrypoint: ["/bin/bash", "/opt/rahat-ci/start.sh"]
     restart: unless-stopped
 
