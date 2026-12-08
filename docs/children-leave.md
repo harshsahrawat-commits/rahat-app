@@ -2,7 +2,7 @@
 purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, the register and the Rahat bar
 read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, what the register offers on a leave day, or a Rahat bar tool that reads a child's leave
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at 77a5245
 ---
 # Children's leave
 
@@ -141,7 +141,7 @@ The refusals carry hints the screens put into words: `child_leave_not_yours`,
 | The principal | Every leave in the school. Someone on the Principal kind in charge of only some Classes reads the leaves of the children placed in those Classes (the access rule of 3 October 2026). |
 | The office | Every leave in the school, while they are in the Office department ([departments](departments.md)). |
 | The admin | Every leave in the school, and may record or take back one (the owner, 21 November 2026: the admin can see and do anything inside the school). |
-| Whoever may open a Section's register on a day | Only which of its children are on leave that day, up to today, through `section_children_on_leave(Section, day)`: the rule of the register itself (whoever sees or takes the Section's attendance, which by default is every teacher, the principal, the office and the counsellor; the admin; and a colleague taking that register as a substitution). Never the reason or the words. |
+| Whoever may open a Section's register on a day | Only which of its children are on leave that day, up to today, through `section_children_on_leave(Section, day)`: the rule of the register itself (whoever sees or takes the Section's attendance, which by default is every teacher, the principal, the office and the counsellor; the admin; and a colleague taking that register as a substitution). Never the reason or the words. Who takes the attendance register is to narrow to its Class teacher, the teacher she names, the admin and the first teacher to teach the Section that day (decided by Harsh on 8 Dec 2026, audit F-046 with F-266; [timetable](timetable.md)); not built yet. |
 | A teacher of a teaching group | For each test of the group with a day, from a day asked for on, the children of the group on leave that day, with the leave's days, its reason and the teller's words, through `my_tests_children_on_leave(from)` (the owner, 22 November 2026). Only groups they teach today. |
 | Anyone else | Nothing: no other family, no other teacher, and nobody at another school. |
 
