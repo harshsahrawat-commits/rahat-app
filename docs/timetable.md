@@ -94,8 +94,9 @@ may take any Section's attendance register, anyone who takes it may ask any
 colleague, the office included, to take it for a day ([communication](communication.md), "Cover"), only the
 substitute for the Section's first lesson takes it without being asked, and
 only while that lesson's teacher is its Class teacher (below, "The first
-period's register"), and no notice tells anyone the attendance register is
-still not taken.
+period's register"), and no notice tells the next teacher of that Section
+that its attendance register is still not taken (today only the Class
+teacher's Waiting for you and the principal's tile show it).
 
 Readings taken while building, each easy to change: the admin enters the
 timetable in School set-up (a coordinator editing their own Classes can come
