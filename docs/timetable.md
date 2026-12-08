@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-08 at 77a5245
+verified: 2026-12-08 at 82e59e0
 ---
 # The timetable and cover
 
@@ -589,11 +589,12 @@ that Section and the subject) or that subject, or whoever covered least this
 month; then by name. Each suggestion counts against the next, so nobody is put
 forward for two classes in one period or more than `cover_max_a_day` covers in
 the day, counting covers already confirmed. The principal is suggested never,
-or with `cover_principal` set to `last` only when nobody else is free, but is
-always among the choices. Decided by Harsh on 5 Dec 2026 (audit F-259): the
-principal is never the substitute unless the school switches it on. Not built
-yet: with the setting off she is still among the choices the person arranging
-can pick. A substitute teaches the lesson, so only someone who
+or with `cover_principal` set to `last` only when nobody else is free, and is
+among the choices the person arranging can pick only when the setting is `last`,
+and then last in the list (`choicesFor`). Decided by Harsh on 5 Dec 2026 (audit
+F-259): the principal is never the substitute unless the school switches it on.
+Whoever already covers a period stays in its list, the principal too, so the page
+still shows who it is. A substitute teaches the lesson, so only someone who
 teaches the subject is suggested as one; anyone else supervises. "This month"
 is the covers confirmed and not called off in the day's calendar month, and a
 person's covers in the day are theirs that day, each of a lesson taught on its
@@ -845,8 +846,7 @@ from the school's own rules, learned in its onboarding week (audit F-251);
 telling parents of a substitution (audit F-281); a new upload replacing the
 year's timetable (audit F-157); the name "Substitution in Charge" (audit
 F-260); the reason for an absence read only for one's own Classes (audit
-F-071); the principal never offered unless the school switches it on (audit
-F-259); a teacher always able to end her own leave or absence herself once a
+F-071); a teacher always able to end her own leave or absence herself once a
 substitution is confirmed (audit F-177); and
 making the timetable as a responsibility any employee can hold (audit F-250).
 Decided by Harsh on 8 Dec 2026 and not built yet: who takes a Section's
