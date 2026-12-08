@@ -443,7 +443,7 @@ The database holds only what may never be broken. Rahat's order of suggestion
 | Setting | Values | Default |
 |---|---|---|
 | `cover_max_a_day` | Most covers Rahat suggests for one person in a day, 1 to 8 | 2 |
-| `cover_principal` | `never`, or `last` (only when nobody else is free) | `never` |
+| `cover_principal` | `never`, or `last` (offered last, only when nobody else is free) | `never` |
 | `cover_order` | `knows_the_class` (teaches that Section or subject first) or `fewest_covers` (fewest covers this month first), after "free that period" | `knows_the_class` |
 
 ## The Substitution page
@@ -594,7 +594,10 @@ among the choices the person arranging can pick only when the setting is `last`,
 and then last in the list (`choicesFor`). Decided by Harsh on 5 Dec 2026 (audit
 F-259): the principal is never the substitute unless the school switches it on.
 Whoever already covers a period stays in its list, the principal too, so the page
-still shows who it is. A substitute teaches the lesson, so only someone who
+still shows who it is. The setting shapes what Rahat suggests and what the page and
+the Rahat bar offer; `confirm_cover()` does not read it, so a page left open from
+before the setting changed, or a request sent straight to it, could still confirm
+the principal (#1238). A substitute teaches the lesson, so only someone who
 teaches the subject is suggested as one; anyone else supervises. "This month"
 is the covers confirmed and not called off in the day's calendar month, and a
 person's covers in the day are theirs that day, each of a lesson taught on its

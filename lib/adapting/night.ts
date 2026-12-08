@@ -59,7 +59,7 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   parents_may_message: "whom a parent may start a message to: any member of staff, or only their own child's",
   standing_answer_hours: "how many hours a teacher's typed answer is reused when another parent asks the same",
   cover_max_a_day: "at most how many substitutions one person is suggested for in a day",
-  cover_principal: "whether the principal is suggested as a substitute: never, or only when nobody else is free",
+  cover_principal: "whether the principal is offered as a substitute: never, or last, only when nobody else is free",
   cover_order: "whom Rahat suggests first as a substitute: whoever already teaches the class, or whoever has taken fewest",
   late_work_step_days: "how many school days late work waits with one person before it moves up to the one above them, then the principal",
   staff_notice_days: "how many days' notice a member of staff gives before their last day",

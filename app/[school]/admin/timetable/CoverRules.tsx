@@ -5,9 +5,9 @@
  * Cover page"): how Rahat chooses whom to suggest when a teacher is away,
  * the owner's order of 15 November 2026 (decision 5a) by default. The most
  * covers it suggests for one teacher in a day (2 when the box is empty),
- * whether it ever suggests the principal, and whom it puts first among those
- * free. Whoever arranges cover may still choose anyone free; these only
- * shape Rahat's suggestion (lib/timetable/suggest.ts).
+ * whether it ever offers the principal, and whom it puts first among those
+ * free. Whoever arranges cover may choose anyone offered; the principal is
+ * offered only when this says so (lib/timetable/suggest.ts).
  */
 
 import { useState } from "react";
