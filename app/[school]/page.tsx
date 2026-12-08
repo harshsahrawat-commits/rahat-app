@@ -47,9 +47,9 @@
  *     new ones this week and how many ask the school to act and by when,
  *     opening the Board circulars page (lib/board-circulars/tile.ts).
  * For whoever is in the Office department, "The office today" under that:
- *   families' messages nobody has taken, applications to decide and the
- *   children joining in the next week, each opening its list
- *   (lib/school/office-today.ts; the office and Accounts plan, A1).
+ *   each family's open message to the office and who is handling it,
+ *   applications to decide, children joining in the next week, each opening
+ *   its list (lib/school/office-today.ts; the office and Accounts plan, A1).
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
  * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
@@ -867,13 +867,14 @@ function OfficeTodayBox({ tile, school, today }: { tile: OfficeTodayTile; school
       ) : (
         <ul className="mt-5 grid grid-cols-1 gap-x-8 rounded-md border border-border bg-surface px-5 py-2 @min-[52rem]:grid-cols-2">
           {lines.map((l) => (
-            <li key={l.href + l.text} className="py-2">
+            <li key={l.href + l.text} className="flex flex-wrap items-center gap-x-3 py-2">
               <a
                 href={l.href}
                 className="inline-flex min-h-[44px] items-center text-[18px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
               >
                 {l.text}
               </a>
+              {l.note ? <span className="text-[15px] leading-[1.5] text-muted">{l.note}</span> : null}
             </li>
           ))}
         </ul>

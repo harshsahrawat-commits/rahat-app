@@ -5,7 +5,8 @@
  * read under the person's own sign-in, so the box counts only what their
  * Messages, Admissions and children's lists already show them:
  *   - the open messages, as Messages reads them (readRequests), of which the
- *     families' to the Office that nobody is handling yet are counted;
+ *     families' to the Office are listed, with the colleague handling each
+ *     (their names read as Messages reads them);
  *   - for whoever admits children by their own place in the school, the new
  *     applications, as "Waiting for you" counts them (./waiting.ts);
  *   - the places that begin in the next seven days, school-wide, of which a
@@ -16,9 +17,9 @@
 
 import { addDays } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
-import { readRequests } from "@/lib/requests/read";
+import { idBatches, readRequests, type RequestSummary } from "@/lib/requests/read";
 import { sectionLabel } from "@/lib/school/labels";
-import { familiesWaitingForOffice, JOINING_DAYS, joiningPlaces, type OfficeToday } from "@/lib/school/office-today";
+import { familiesWritingToOffice, JOINING_DAYS, joiningPlaces, messagesShown, officeMessages, type OfficeToday } from "@/lib/school/office-today";
 import { ownCodes, type StaffActor } from "@/lib/school/staff-actor";
 import { OFFICE_KEY } from "@/lib/school/departments";
 import { inSlices } from "@/lib/school/new-in-my-classes";
@@ -72,12 +73,28 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
         : Promise.resolve(null),
       readJoining(actor, today),
     ]);
-    return { familiesNotTaken: familiesWaitingForOffice(requests, officeId).length, officeDepartmentId: officeId, applications, joining };
+    // Only the messages the box lists are looked at for who is handling them; the rest are "and 4 more messages".
+    const { shown, more } = messagesShown(familiesWritingToOffice(requests, officeId));
+    return { messages: officeMessages(shown, actor.staffId, await readHandlerNames(actor, shown)), moreMessages: more, applications, joining };
   } catch (error) {
     // Said in the box, never shown as nothing waiting (the home page still opens).
     console.error("[office today] couldn't read what is waiting for the office:", error);
     return { failed: true };
   }
+}
+
+/**
+ * The names of the colleagues handling these messages, by staff id, read as
+ * Messages reads them (every member of staff reads the school's staff by
+ * name). A name that cannot be read is left out, and the box says "A
+ * colleague". A failed read throws, to the box's own "couldn't read".
+ */
+export async function readHandlerNames({ supabase, schoolId, staffId }: StaffActor, list: readonly RequestSummary[]): Promise<Map<string, string>> {
+  const ids = [...new Set(list.map((r) => r.recipient!.claimedBy).filter((id): id is string => id !== null && id !== staffId))];
+  const pieces = await Promise.all(
+    idBatches(ids).map(async (batch) => readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", batch)) ?? []),
+  );
+  return new Map(pieces.flat().filter((s) => s.full_name && s.full_name.trim()).map((s) => [s.id, s.full_name!.trim()]));
 }
 
 /** How many places one read takes: PostgREST's own cap, so a longer list is read page by page. */
