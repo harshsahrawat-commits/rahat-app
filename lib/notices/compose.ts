@@ -398,6 +398,18 @@ export function noticesCopy(terms: Terms) {
       schoolWide: "This went to the parents of the whole school. It's here so you know what families were told.",
       withdrawn: (name: string, day: string) => `Withdrawn by ${name} on ${day}.`,
       withdrawnText: "Its text is no longer shown.",
+      /**
+       * A notice's level as the person it reached reads it: "Needs you" where
+       * the sender's own page and lists say "Needs them" (`levels` above), as
+       * a parent's page already says "Needs you" (Harsh, 5 December 2026,
+       * audit F-284, follow-up card Q9; #1220). Urgent and "For information"
+       * read the same on both sides.
+       */
+      levels: {
+        urgent: "Urgent",
+        waiting: "Needs you",
+        information: "For information",
+      } satisfies Record<NoticeLevel, string>,
     },
     /** "What's happening in school" on the staff home (Q2, the owner, 29 October 2026). */
     news: {
