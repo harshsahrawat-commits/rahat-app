@@ -591,6 +591,7 @@ dbDescribe("school:import", () => {
     ]);
   });
 
+  // Heavy: up to 3 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
   it("ends an exemption in the Section the child moved to, over one loading day or several", async () => {
     // Reyansh starts 2025-26 in 4-B, is exempt from EVS from June to August,
     // and moves to 4-A on 15 July: EVS comes back in 4-A from 1 September.
@@ -618,7 +619,7 @@ dbDescribe("school:import", () => {
       for (const upTo of days) expect((await importPackage(db, dir, { upTo })).problems).toEqual([]);
       expect(await subjectLines(school, "Reyansh Mini", "EVS")).toEqual(reyansh);
     }
-  });
+  }, testLimit(20000));
 
   it("keeps what a member of staff left out did waiting until they are in", async () => {
     const { dir, edit } = copyOfMini("notice-school");
@@ -668,6 +669,7 @@ dbDescribe("school:import", () => {
     expect((await english()).rows).toEqual([{ closed: "2026-10-15", teachers: 1 }]);
   });
 
+  // Heavy: up to 3 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
   it("ends a leaver's choice of a group on their last day, and on its own day when that came first (#981)", async () => {
     // Ayaan left on 31 August. His Hindi group: the file ends it on 31 July, or forgets to end it at all.
     const hindi = (schoolId: string) => subjectLines(schoolId, "Ayaan Mini", "Hindi");
@@ -691,7 +693,7 @@ dbDescribe("school:import", () => {
       for (const upTo of days) expect((await importPackage(db, dir, { upTo })).problems, slug).toEqual([]);
       expect(await hindi(leaver), slug).toEqual([{ source: "chosen", status: "active", f: "2026-04-01", t: ends }]);
     }
-  });
+  }, testLimit(20000));
 
   it("closes a group on its closing day for a child whose last day the load wrote after it (#1021)", async () => {
     // Ayaan left on 31 August; 5-A's EVS stopped being taught to the whole Section on 1 August. The load ends his
