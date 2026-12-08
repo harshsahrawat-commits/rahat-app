@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-08 at 0a166a3
+verified: 2026-12-08 at b913cce
 ---
 
 # How Rahat understands a school
@@ -937,8 +937,8 @@ grows over time. The list so far:
   (audit F-028, F-073).
 
 Not built yet: since #1051 the database lets the admin change a child's
-personal details and health, and enter, change and read a test's marks before
-they are published (the list below).
+personal details and health (the list below). The marks exception is built
+(migration `20261208110000`).
 
 **The access rule keeps a list of the codes the admin holds for the whole
 school, whatever the admin's kind says** (`admin_holds()`, migration
@@ -960,26 +960,24 @@ every code:
   or an application, which the admin also alone removes. The exceptions of 5
   December 2026 (above) take a child's personal details and health out of
   what the admin changes; not built yet;
-- **the register and marks** (#1051, migration `20261125000000`): taking any
-  Section's register and reading it (`attendance.mark`, `attendance.see`),
-  and keeping any teaching group's tests and marks (`marks.enter`,
-  `marks.see_published`). A test belongs to a group, and only those who keep
+- **the register and published marks** (#1051, migration `20261125000000`;
+  migration `20261208110000`): taking any Section's register and reading it
+  (`attendance.mark`, `attendance.see`), and reading every published test
+  (`marks.see_published`). A test belongs to a group, and only those who keep
   the group's marks add, change, publish and read it before it is published:
   `groups_i_mark()` is the groups the person teaches today with "enter marks"
-  by their own place in the school (so a group the admin teaches is not put
-  to them either), and `groups_i_may_mark()` adds, for the admin, every group of the school
-  open today or later. The app asks it only of the groups a page or an
-  action is about (`groups_i_may_mark_among()`), since the admin's whole list
-  can pass the API's row limit of 1,000 in a large school. Every rule a teacher's writes meet (today and the six
-  days before for a register, a mark within the test's maximum, a child in
-  the group on the test's day, nothing changed once published) meets the
-  admin's too. The admin reaches a register from the Section's attendance in
-  Classes ("Open the register to mark or change it") and a group's mark sheet
-  from the Section's results ("Add a test or enter marks"). Decided by Harsh on
-  5 Dec 2026 (audit F-028, F-073): the admin sees only published marks, and
-  never adds a test, enters or changes a mark, or reads one before it is
-  published. Not built yet: since #1051 the admin keeps any group's tests and
-  marks as this item describes.
+  by their own place in the school, and `groups_i_may_mark()`, which the app
+  asks of the groups a page or an action is about
+  (`groups_i_may_mark_among()`), is the same list. #1051 had added, for the
+  admin, every open group and `marks.enter`; Harsh reversed that on 5
+  December 2026 (audit F-028, F-073: "Admin has no reason to change marks"),
+  so the admin never adds a test, enters, changes or publishes a mark, or
+  reads a test before it is published, even for a group the admin teaches.
+  Every rule a teacher's writes to a register meet (today and the six
+  days before, a child placed in the Section) meets the admin's too. The
+  admin reaches a register from the Section's attendance in Classes ("Open
+  the register to mark or change it") and a Section's published results from
+  its card in Classes.
 
 - **the rest of the school's work** (#1051, migration `20261125010000`):
   notices to parents (`notices.send`), so the admin writes to the parents of
@@ -1140,7 +1138,7 @@ The owner decided on 23 September 2026 (issue #125):
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
 | Take or correct a Section's attendance, for the last seven days | The Section's Class teacher and the admin; today only, the teacher named for the day, whoever took on the Class teacher's or the admin's cover request, and, while it is still not taken, the first teacher to teach the Section that day; a principal only as one of these (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026; migration 20261208100000; [part 9](#attendance)). Rahat records who marked each child |
-| Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); the admin, for any open group, since #1051, which the owner reversed on 5 December 2026: the admin never enters or changes marks (audit F-073; not built yet) |
+| Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); never the admin, who sees published marks only (the owner, 5 December 2026, audit F-028, F-073, in place of #1051; migration `20261208110000`) |
 | See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |
 
@@ -1702,7 +1700,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   below.
 - **Marks.** A subject teacher enters and sees marks only for the teaching
   groups they teach. When a test's marks are finished, the teacher presses
-  **Publish**; until then only that teacher (and the admin, since #1051, which the owner reversed on 5 December 2026: the admin sees only published marks, audit F-028; not built yet) sees them. After Publish, the Class
+  **Publish**; until then only that teacher sees them, not the admin (the owner, 5 December 2026, audit F-028, in place of #1051's admin). After Publish, the Class
   teacher sees every subject's published marks for their own Section (and
   enters only the subjects they teach), and the principal (for their part of
   the school), the examination in-charge (every test), a head of department or
@@ -1745,8 +1743,8 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   Set-up and staff stay the admin's. On 5 December 2026 the owner turned the
   rule around (audit F-041): the admin does everything except a list of
   exceptions that grows over time, which takes out a child's personal details
-  and health, and unpublished marks ([part 10](#10-what-the-admin-controls));
-  not built yet.
+  and health (not built yet), and unpublished marks (built, migration
+  `20261208110000`) ([part 10](#10-what-the-admin-controls)).
 - **Admitting a child** and placing them in a Section is the office's work,
   and the admin's too (the owner, 21 November and 5 December 2026, audit F-032:
   when the office clerk is away, the admin admits); **moving children into new
