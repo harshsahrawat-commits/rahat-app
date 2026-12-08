@@ -70,11 +70,11 @@ export async function readMenuReach(
     // keeps (docs/pay.md; the owner's 3a).
     supabase.rpc("schools_i_pay"),
     // Cover, who is away and who covers, for whoever arranges cover for some
-    // Section of this school today: the Arrangement in-charge of some Classes,
+    // Section of this school today: the Substitution in Charge of some Classes,
     // or the principal for any Class without one. sections_i_arrange() answers
     // for every school of theirs, so it is asked of this school's Sections, as
     // the Cover page asks it (docs/timetable.md; the owner's 3a). The admin
-    // is asked too: an admin who holds the Arrangement in-charge reaches the
+    // is asked too: an admin who holds the Substitution in Charge reaches the
     // page, so the menu shows it to them as well.
     arrangesCoverAt(supabase, schoolId).catch(() => false),
     // Board circulars, for whoever holds "Receive the board's circulars" at a

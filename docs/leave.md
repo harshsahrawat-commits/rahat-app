@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-12-08 at 5b6c206
+verified: 2026-12-09 at a69d431
 ---
 # Staff leave
 
@@ -63,7 +63,7 @@ Follow-ups, "I'll go with your recommendation":
   rules ([The plan for a long leave](#the-plan-for-a-long-leave)), and the
   model is named, discussed with Harsh and tested before it is used.
   Rahat only suggests the school's schedule changes, to her Leave approver and
-  the Arrangement in-charge, and nothing is applied without their tap.
+  the Substitution in Charge, and nothing is applied without their tap.
 
 Same-day emergency leave, 20 November 2026 (#897, #895; replacing part of
 decision 3): leave is approved beforehand, never for a day already passed
@@ -79,13 +79,13 @@ paid. "I can't come today" drops Personal, Training and School duty as
 same-day reasons, and Apply on the Leave page for today is sent the same way.
 Readings he confirmed at 22:56Z: her words are read only by her approvers,
 the principal and the admin; with no paid days left there is nothing to
-decide; the Arrangement in-charge marking her absent (she phoned) brings the
+decide; the Substitution in Charge marking her absent (she phoned) brings the
 same decision; and it is decided within 14 days of the absence's last day.
 Someone nobody approves leave for (the principal) may end her own leave at
 any time, also once cover is arranged, and the covers are called off.
 
 On 21 November 2026 the owner decided how someone comes back early from a
-long leave, in place of the Arrangement in-charge ending the plan with one
+long leave, in place of the Substitution in Charge ending the plan with one
 button: "she has to report back through rahat (add an option to edit one's
 leave and hence making the school and rahat aware about it)". So she changes
 her own leave, and that one change does the rest: the leave is shortened,

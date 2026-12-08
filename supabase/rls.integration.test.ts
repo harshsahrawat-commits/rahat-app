@@ -12883,7 +12883,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         // Nine since #225, Section allotment (the start-of-year reshuffle,
         // a teacher's responsibility; the owner, 3 October 2026) since #64,
-        // the Arrangement in-charge since 20261115060000, and the Leave
+        // the Substitution in Charge since 20261115060000, and the Leave
         // approver since 20261117060000.
         expect(resp.rows.length).toBe(12);
         expect(resp.rows.find((r) => r.code === "arrangement_in_charge")?.scope).toBe("classes");
@@ -27201,18 +27201,78 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  // ── Substitution in Charge (20261209000000; docs/timetable.md) ─────────────
+  // Harsh named the job of arranging substitutions "Substitution in Charge"
+  // (audit F-260). Only the words change: the code arrangement_in_charge,
+  // which the access rules read, and who holds it for which Classes stay.
+  describe("Substitution in Charge (20261209000000)", () => {
+    const MEHTA = "00000000-c1c1-c1c1-c1c1-000000000001"; // Mr Mehta, teacher, Substitution in Charge for Class III
+    const MIGRATION = readFileSync(
+      join(process.cwd(), "supabase", "migrations", "20261209000000_call_the_job_substitution_in_charge.sql"),
+      "utf8",
+    );
+    const label = async (school: string) =>
+      one(
+        await client.query<{ label: string }>(
+          "select label from vocab where school_id = $1 and domain = 'responsibility' and code = 'arrangement_in_charge'",
+          [school],
+        ),
+      ).label;
+
+    it("Mrs Rao, the admin, reads Substitution in Charge on School set-up's Staff page, and a new school starts with it", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        expect(await label(S1)).toBe("Substitution in Charge");
+        expect(
+          (await client.query("select 1 from vocab where school_id = $1 and label = 'Arrangement in-charge'", [S1])).rowCount,
+        ).toBe(0);
+        await as(null);
+        const fresh = await insId("insert into schools (name, slug) values ('A new school', 'a-new-school-c1') returning id", []);
+        expect(await label(fresh)).toBe("Substitution in Charge");
+      });
+    });
+
+    it("Mr Mehta keeps Substitution in Charge for his Classes after the rename, and a school's own name for it stays", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        // As production was before the change: school 1 still reads the old
+        // words; school 2 had renamed the job itself.
+        await client.query(
+          "update vocab set label = 'Arrangement in-charge' where school_id = $1 and domain = 'responsibility' and code = 'arrangement_in_charge'",
+          [S1],
+        );
+        await client.query(
+          "update vocab set label = 'Cover desk' where school_id = $1 and domain = 'responsibility' and code = 'arrangement_in_charge'",
+          [S2],
+        );
+        await addStaff(MEHTA, S1, "teacher", "mehta");
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           select $1, st.id, 'arrangement_in_charge', $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
+          [S1, MEHTA, [s.lvl3]],
+        );
+        await client.query(MIGRATION);
+        expect(await label(S1)).toBe("Substitution in Charge");
+        expect(await label(S2)).toBe("Cover desk");
+        await as(MEHTA);
+        const arranges = (await client.query<{ id: string }>("select sections_i_arrange() as id")).rows.map((r) => r.id);
+        expect(arranges.sort()).toEqual([s.secPriA, s.secPriB].sort());
+      });
+    });
+  });
+
   // ── The timetable and cover (20261115060000; docs/timetable.md) ────────────
   // Bell times, rooms and the week of lessons are the staffroom board: every
   // member of staff reads them, the admin writes them, and the guards keep a
   // teacher, a room and a Section's whole class out of two places at once. A
   // teacher's absence is said by herself or marked by whoever arranges her
-  // cover; covers are confirmed by the Arrangement in-charge of the lesson's
+  // cover; covers are confirmed by the Substitution in Charge of the lesson's
   // Class (the principal for Classes nobody holds), and the one covering is
   // present and free. The first period's substitute takes the register while
   // the Class teacher is away.
   describe("the timetable and cover (20261115060000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
-    const ARR = "00000000-8484-8484-8484-000000000001"; // Teacher, Arrangement in-charge for Class III
+    const ARR = "00000000-8484-8484-8484-000000000001"; // Teacher, Substitution in Charge for Class III
     const SUB = "00000000-8484-8484-8484-000000000002"; // Teacher, free in period 1, teaches 3-B in period 2
     const T3 = "00000000-8484-8484-8484-000000000003"; // Teacher, teaches 3-B in period 1
     const staffOf = (uid: string, school = S1) =>
@@ -27451,7 +27511,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("who arranges cover: the Arrangement in-charge for their Classes, the principal for every Class nobody holds, nobody else", async () => {
+    it("who arranges cover: the Substitution in Charge for their Classes, the principal for every Class nobody holds, nobody else", async () => {
       await inTx(async (as) => {
         await week();
         const arranges = async () => (await client.query<{ id: string }>("select sections_i_arrange() as id")).rows.map((r) => r.id);
@@ -27473,7 +27533,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await schools()).not.toContain(S1);
         await as(TPRI);
         expect(await schools()).toEqual([]);
-        // An Arrangement in-charge for the whole school leaves the principal nothing.
+        // A Substitution in Charge for the whole school leaves the principal nothing.
         await as(null);
         await client.query(
           `update responsibility_assignments set valid_to = ${TODAY} - 1
@@ -32519,8 +32579,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
   describe("Apply on the plan for a long leave (20261121160000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
-    const ARR = "00000000-9595-9595-9595-000000000001"; // Teacher, Arrangement in-charge for Class III
-    const ARR7 = "00000000-9595-9595-9595-000000000002"; // Teacher, Arrangement in-charge for Class VII
+    const ARR = "00000000-9595-9595-9595-000000000001"; // Teacher, Substitution in Charge for Class III
+    const ARR7 = "00000000-9595-9595-9595-000000000002"; // Teacher, Substitution in Charge for Class VII
     const VP = "00000000-9595-9595-9595-000000000003"; // Teacher, Leave approver for Class III
     const REL = "00000000-9595-9595-9595-000000000004"; // Teacher, free all week: takes TPRI's English 3-A
     const SUB = "00000000-9595-9595-9595-000000000005"; // Teacher, teaches 3-B in period 2; stands in as 3-A's Class teacher
@@ -35016,7 +35076,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   describe("a last day taken back gives back what it ended; what stands on a leaver (20261123120000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const ACC = "00000000-c3c3-c3c3-c3c3-000000000001"; // a teacher in Finance beside TPRI
-    const ARR = "00000000-c3c3-c3c3-c3c3-000000000002"; // a teacher, Arrangement in-charge for Class III
+    const ARR = "00000000-c3c3-c3c3-c3c3-000000000002"; // a teacher, Substitution in Charge for Class III
     const INC = "00000000-c3c3-c3c3-c3c3-000000000003"; // the Principal kind, in charge of Class III only
     const staffOf = (uid: string, school = S1) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
     const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
@@ -35426,7 +35486,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { item: "request", takers: [w.tsec], dept_id: null },
           { item: "job", takers: [w.acc], dept_id: w.finance },
         ]);
-        // With nobody holding Arrangement in-charge, the principal arranges, as sections_i_arrange() decides:
+        // With nobody holding Substitution in Charge, the principal arranges, as sections_i_arrange() decides:
         // not the Principal kind who is in charge of only some Classes.
         await as(null);
         await client.query("delete from responsibility_assignments where staff_id = $1 and code = 'arrangement_in_charge'", [arr]);

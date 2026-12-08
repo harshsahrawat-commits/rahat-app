@@ -102,7 +102,7 @@ export function coverCopy(t: Terms) {
       "Who is away, and who takes their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest substitutions this month. Nothing is a substitution until you confirm it.",
     notYours: {
       heading: "Substitutions are arranged by others here",
-      body: `The Arrangement in-charge of each ${t.Class} arranges its substitutions, and the principal arranges them for any ${t.Class} without one. Ask the admin if this should be you.`,
+      body: `The Substitution in Charge of each ${t.Class} arranges its substitutions, and the principal arranges them for any ${t.Class} without one. Ask the admin if this should be you.`,
     },
     noSession: "No session covers this day, so it has no timetable.",
     noPeriods: "This session has no bell times yet, so there are no periods to arrange.",

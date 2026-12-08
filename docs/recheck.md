@@ -2,12 +2,12 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-12-02 at 5f03db9
+verified: 2026-12-09 at a69d431
 ---
 
 # The re-check
 
-On Monday the Arrangement in-charge confirms Ms Rao to cover Mr Mehta's
+On Monday the Substitution in Charge confirms Ms Rao to cover Mr Mehta's
 Period 4 Maths in 4-A on Friday. On Wednesday the admin closes Friday for
 Classes 1 to 5. The moment the admin saves, the in-charge gets one card in
 "Waiting for you" (in the bell too, like any item due that day, from two
@@ -403,7 +403,7 @@ in the order the page shows them (`lib/school/leaving-stands.ts`, the words;
 - **A substitution** they are to take after the day (from today, once it has
   passed): by someone who has left it covers nothing, so the lesson needs a
   substitute again, and whoever arranges cover for its Sections that day
-  finds one (the Arrangement in-charge for the Class or the whole school who
+  finds one (the Substitution in Charge for the Class or the whole school who
   can sign in, else the principal, never an in-charge of only some Classes,
   as `sections_i_arrange()` decides; `cover_arrangers_on()`). With nobody to
   arrange one, the line asks the admin to give someone Arrangement

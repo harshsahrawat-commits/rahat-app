@@ -153,7 +153,7 @@
     {
      "label": "Substitution",
      "to": "/[school]/cover",
-     "when": "Whoever arranges substitutions for a Section of this school today: the Arrangement in-charge of some Classes, or the principal for any Class without one (sections_i_arrange())",
+     "when": "Whoever arranges substitutions for a Section of this school today: the Substitution in Charge of some Classes, or the principal for any Class without one (sections_i_arrange())",
      "at": "components/app/SideMenu.tsx:184"
     },
     {
@@ -1978,7 +1978,7 @@
    "route": "/[school]/cover",
    "name": "Substitution",
    "area": "Staff",
-   "purpose": "Whoever arranges substitutions sees who is away on a day, today or one of the next 14, and confirms who takes each of their lessons (docs/timetable.md, 'The Substitution page'; the owner's decisions of 15 November 2026). The Arrangement in-charge arranges it for their Classes, and the principal for any Class without one. Rahat suggests someone for each period; nothing is a substitution until the person confirms it. From Substitution in the side menu, which only they see, 'Arrange substitutions' in Waiting for you and the link under it on the home page.",
+   "purpose": "Whoever arranges substitutions sees who is away on a day, today or one of the next 14, and confirms who takes each of their lessons (docs/timetable.md, 'The Substitution page'; the owner's decisions of 15 November 2026). The Substitution in Charge arranges it for their Classes, and the principal for any Class without one. Rahat suggests someone for each period; nothing is a substitution until the person confirms it. From Substitution in the side menu, which only they see, 'Arrange substitutions' in Waiting for you and the link under it on the home page.",
    "shows": [
     "The heading 'Substitution' and 'Who is away, and who takes their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest substitutions this month. Nothing is a substitution until you confirm it.'",
     "A strip of days, 'Today', 'Tomorrow', then 'Thu 19' and on to 14 days ahead, each with '2 away' when teachers in the person's Sections are away then; the day shown is filled",
@@ -1991,7 +1991,7 @@
     "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
     "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods that still need a substitute.'), is named before anything is sent",
     "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to arrange.'",
-    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Arrangement in-charge of each Class arranges its substitutions, and the principal arranges them for any Class without one. Ask the admin if this should be you.'"
+    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Substitution in Charge of each Class arranges its substitutions, and the principal arranges them for any Class without one. Ask the admin if this should be you.'"
    ],
    "actions": [
     {
@@ -2058,7 +2058,7 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever arranges substitutions sees the day for their Sections: an Arrangement in-charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Substitutions are arranged by others here'.",
+     "note": "Whoever arranges substitutions sees the day for their Sections: a Substitution in Charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Substitutions are arranged by others here'.",
      "at": "app/[school]/cover/page.tsx:84",
      "text": "const page = await readCoverPage(actor, day, today, calendars);"
     },
