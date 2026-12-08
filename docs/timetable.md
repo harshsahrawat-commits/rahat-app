@@ -854,8 +854,9 @@ Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
 telling parents of a substitution (audit F-281); a new upload replacing the
 year's timetable (audit F-157); the name "Substitution in Charge" (audit
-F-260); the reason for an absence read only for one's own Classes (audit
-F-071); a teacher always able to end her own leave or absence herself once a
+F-260); the reason column of `staff_absences` taken away from every arranger
+in the table itself, once the app that reads reasons through
+`absence_reasons()` (20261208130000, audit F-071) is deployed; a teacher always able to end her own leave or absence herself once a
 substitution is confirmed (audit F-177); and
 making the timetable as a responsibility any employee can hold (audit F-250).
 Built since 20261208100000: who takes a Section's attendance register (its
