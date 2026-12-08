@@ -13490,6 +13490,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Heavy: it reads every test and mark as eight people, twice, and tries about thirty changes as seven;
+    // about 5 seconds on GitHub's machines, so it takes a limit of its own (#1266).
     it("until a test is published only its teacher sees its marks, not even the admin (audit F-028, F-073); then the principal, office, counsellor and admin see them, and nobody changes them", async () => {
       await inTx(async (as) => {
         await as(TPRI);
@@ -13552,7 +13554,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           }
         }
       });
-    });
+    }, testLimit(20000));
 
     it("Mrs Rao, the admin, sees 3-A's Unit Test 1 marks only once Mrs Sharma publishes them, and never enters or changes a mark (audit F-028, F-073)", async () => {
       await inTx(async (as) => {
