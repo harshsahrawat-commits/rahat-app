@@ -11,6 +11,7 @@ import {
   offersIllDoIt,
   opensRegister,
   registerHref,
+  registerRequestActions,
   takesRegisterWhenAsked,
 } from "./cover";
 import type { RequestPerson } from "./read";
@@ -147,7 +148,33 @@ describe("teachers only, asked as well as named (Harsh, 8 December 2026)", () =>
   });
 
   it("tells Mrs Sharma in plain words that only a teacher can be asked", () => {
-    expect(COVER_WORDS.compose.toHint).toBe("Only a teacher can be asked. Whoever you ask can take this register on that day once they say I'll do it.");
+    expect(COVER_WORDS.compose.toHint).toBe("Only a teacher can be asked. Whoever you ask can take this register on that day once they press Accept.");
     expect(COVER_WORDS.teachersOnly).toBe("Only a teacher can take a register. Choose a teacher.");
+  });
+});
+
+describe("what a request to take an attendance register offers its recipient (#1263; Harsh, 8 December 2026)", () => {
+  const offered = { reply: true, accept: true, done: true, decline: true, withdraw: false };
+
+  it("Mr Dev (teacher; Maths, Class 6), moved to the office's kind of account after Mrs Sharma asked him to take 3-A's attendance, is offered only Reply and Decline, so he cannot press Done and close it as if 3-A's register were taken", () => {
+    const actions = registerRequestActions(offered, { takesIt: false, teacher: false });
+    expect(actions).toEqual({ reply: true, accept: false, done: false, decline: true, withdraw: false });
+  });
+
+  it("Mr Arun (teacher; Maths, Class 9), whom Mrs Sharma asks instead, is offered Accept, Done and Decline, nothing taken away", () => {
+    expect(registerRequestActions(offered, { takesIt: false, teacher: true })).toEqual(offered);
+  });
+
+  it("Mrs Rao (admin), who takes every register anyway, is offered everything even though her kind of account is not a teacher's", () => {
+    expect(registerRequestActions(offered, { takesIt: true, teacher: false })).toEqual(offered);
+  });
+
+  it("the button that takes the request on reads Accept, in one word", () => {
+    expect(COVER_WORDS.conversation.accept).toBe("Accept");
+  });
+
+  it("the words that tell Mrs Sharma what her colleague will press say Accept, not I'll do it", () => {
+    expect(COVER_WORDS.compose.intro("3-A", TODAY, TODAY)).toContain("Accept opens the register");
+    expect(COVER_WORDS.compose.toHint).toContain("once they press Accept");
   });
 });
