@@ -15,6 +15,7 @@
  */
 
 import { addDays } from "@/lib/attendance/register";
+import { percentDown } from "@/lib/attendance-rules/count";
 import type { CalendarDay, DatedCalendar } from "@/lib/calendar/days";
 import { forChildren } from "@/lib/documents/section-cards";
 import { collapseToDays } from "@/lib/parent/attendance";
@@ -76,7 +77,7 @@ export type ChildTerm = {
   absent: number;
   /** Approved and medical leave together. */
   leave: number;
-  /** Present days out of marked days, rounded; null with no marked day. */
+  /** Present days out of marked days, cut down to one decimal (66.6); null with no marked day. */
   percent: number | null;
 };
 
@@ -85,11 +86,12 @@ export type TermCounts = {
   children: ChildTerm[];
   /** The days the register was taken for any of these children. */
   days: number;
-  /** Present days out of every marked day of the Section's children, rounded; null with none. */
+  /** Present days out of every marked day of the Section's children, cut down to one decimal; null with none. */
   percent: number | null;
 };
 
-const percentOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : null);
+// One decimal, cut down, as every other attendance figure shows it (Harsh, 5 and 8 December 2026, audit F-061, #1237).
+const percentOf = percentDown;
 
 /**
  * A term of attendance for the Section's children, one answer a day per

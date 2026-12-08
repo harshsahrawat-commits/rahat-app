@@ -272,7 +272,7 @@ export default async function SectionTermAttendancePage({
                     <td className={`${CELL} text-right ${c.absent > 0 ? "font-semibold" : ""}`}>{c.days > 0 ? c.absent : COPY.dash}</td>
                     <td className={`${CELL} text-right`}>{c.days > 0 ? c.leave : COPY.dash}</td>
                     <td className={`${CELL} text-right text-muted`}>{c.days > 0 ? c.days : COPY.dash}</td>
-                    <td className={`${CELL} text-right font-semibold`}>{c.percent === null ? COPY.dash : `${c.percent}%`}</td>
+                    <td className={`${CELL} text-right font-semibold`}>{COPY.termPercent(c.percent)}</td>
                   </tr>
                 ))}
               </tbody>
