@@ -29,8 +29,11 @@
  * leave already told covers. Worked out each time it is read, so a holiday
  * added to the calendar changes it at once.
  *
- * Integers throughout: 74.6% is under 75%, and the percentage shown is
- * rounded down so it never reads 75% for a child who is short.
+ * The line is compared with the exact figure, in integers: 74.6% is under
+ * 75%. The percentage shown keeps one decimal (the owner, 5 December 2026,
+ * audit F-061: Aarav, present on 373 of 500 days, reads 74.6%), and is
+ * rounded down, so a child at 74.96% reads 74.9% and never 75.0% while short
+ * of a 75% line.
  *
  * Pure: no Supabase, no React.
  */
@@ -76,7 +79,7 @@ export type Standing = {
   absent: number;
   approvedLeave: number;
   medicalLeave: number;
-  /** Present out of marked, rounded down; null with nothing marked. */
+  /** Present out of marked, as a percentage rounded down to one decimal; null with nothing marked. */
   percent: number | null;
   /** Whether the line is met today. */
   meets: boolean;
@@ -99,9 +102,19 @@ export function markedOf(c: DayCounts): number {
   return c.present + c.absent + c.approvedLeave + c.medicalLeave;
 }
 
-/** Present out of marked, rounded down; null with none. */
+/**
+ * Present out of marked, as a percentage rounded down to one decimal (74.6),
+ * so it never reads as meeting a line it is under; null with none. Counted in
+ * tenths of a per cent as whole numbers, so a float's 28.999999999999996 never
+ * costs a tenth.
+ */
 export function percentDown(present: number, marked: number): number | null {
-  return marked > 0 ? Math.floor((present * 100) / marked) : null;
+  return marked > 0 ? Math.floor((present * 1000) / marked) / 10 : null;
+}
+
+/** A child's percentage as the screens, letters and files show it: always one decimal ("74.6%", "80.0%"). */
+export function shownPercent(percent: number): string {
+  return `${percent.toFixed(1)}%`;
 }
 
 /** Whether present out of marked meets a line, exactly. */

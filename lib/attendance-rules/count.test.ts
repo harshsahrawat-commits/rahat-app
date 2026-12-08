@@ -8,6 +8,7 @@ import {
   meetsLine,
   percentDown,
   schoolDaysToCome,
+  shownPercent,
   standingOf,
   worseBand,
   type DayCounts,
@@ -16,14 +17,43 @@ import {
 const RULE = { minPercent: 75, countedUntil: "2027-01-01", closeDays: 5 };
 const days = (present: number, absent = 0, approvedLeave = 0, medicalLeave = 0): DayCounts => ({ present, absent, approvedLeave, medicalLeave });
 
-describe("the line, in whole numbers", () => {
-  it("74.6% is under 75%, and the percentage shown is rounded down", () => {
+describe("the line, and the figure shown beside it", () => {
+  it("74.6% is under 75%: the line is compared with the exact figure, and the figure shown keeps one decimal, rounded down", () => {
     // 97 of 130 is 74.6%.
     expect(meetsLine(97, 130, 75)).toBe(false);
-    expect(percentDown(97, 130)).toBe(74);
+    expect(percentDown(97, 130)).toBe(74.6);
     expect(meetsLine(75, 100, 75)).toBe(true);
-    expect(percentDown(2, 3)).toBe(66);
+    expect(percentDown(2, 3)).toBe(66.6);
     expect(percentDown(0, 0)).toBeNull();
+  });
+
+  it("Aarav, present on 373 of 500 marked days, reads 74.6%", () => {
+    expect(percentDown(373, 500)).toBe(74.6);
+    expect(shownPercent(74.6)).toBe("74.6%");
+    expect(standingOf(days(373, 127), RULE, "2026-11-20", 20).percent).toBe(74.6);
+  });
+
+  it("against a 75% line, Aarav at 74.6% is Below", () => {
+    const aarav = standingOf(days(373, 127), RULE, "2026-11-20", 20);
+    expect(aarav.band).toBe("below");
+    expect(aarav.meets).toBe(false);
+  });
+
+  it("a child at 74.96% reads 74.9%, never 75.0%", () => {
+    // 1,874 of 2,500 is 74.96%.
+    expect(meetsLine(1874, 2500, 75)).toBe(false);
+    expect(percentDown(1874, 2500)).toBe(74.9);
+    expect(shownPercent(percentDown(1874, 2500)!)).toBe("74.9%");
+    expect(standingOf(days(1874, 626), RULE, "2026-11-20", 20).band).toBe("below");
+  });
+
+  it("shows one decimal even for a round figure, and never loses a tenth to floating-point rounding", () => {
+    expect(shownPercent(80)).toBe("80.0%");
+    expect(shownPercent(100)).toBe("100.0%");
+    // 29 of 100 is 0.29 x 100 = 28.999999999999996 as a float; it must still read 29.0%.
+    expect(percentDown(29, 100)).toBe(29);
+    expect(percentDown(58, 100)).toBe(58);
+    expect(percentDown(57, 100)).toBe(57);
   });
 
   it("can still miss: present P of M marked, R to come, a line of m%", () => {
@@ -43,7 +73,7 @@ describe("where a child stands", () => {
     const s = standingOf(days(5, 4), RULE, "2026-04-15", 150);
     expect(EARLY_DAYS).toBe(10);
     expect(s.band).toBe("early");
-    expect(s.percent).toBe(55);
+    expect(s.percent).toBe(55.5);
     expect(s.marked).toBe(9);
   });
 
