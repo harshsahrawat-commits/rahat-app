@@ -1454,7 +1454,7 @@
      "label": "[A family's message to the office] (The office today)",
      "to": "/[school]/messages/[requestId]",
      "when": "Someone in the Office department, for each family's open message to the office, with who is handling it beside it",
-     "at": "app/[school]/page.tsx:872"
+     "at": "app/[school]/page.tsx:874"
     },
     {
      "label": "[and N more messages] (The office today)",
