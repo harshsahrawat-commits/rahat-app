@@ -3,7 +3,7 @@
 @docs/working-rules.md
 @docs/code-review.md
 
-The two lines above load the owner's rules for every project and the review standard for every repository, copies that the owner's rules robot keeps current from the master repository `claude-working-rules`. This file adds what is particular to Rahat; where it is stricter than the shared rules, it wins. Every session reads it in full, and so does the reviewer of every pull request.
+The two lines above load the owner's rules for every project and the review standard for every repository, copies that the owner's rules robot keeps current from the master repository `claude-working-rules`. This file adds what is particular to Rahat; where it is stricter than the shared rules, it wins.
 
 Setup, local sign-in and the checks are in `README.md`; the runbooks (production reads and promotion, database types, deployments, backups and recovery, wiping test data, the documents bucket) in `docs/operations.md`; environment variables in `.env.example`. Read the relevant section when a task needs it.
 
@@ -42,7 +42,7 @@ High autonomy locally; stronger gates the closer a change gets to production.
 
 ## Local stack
 
-- Run the app on port 3000. Signing in works on any port (the email carries a six-digit code that is typed into the page), but an emailed link that comes back through `/auth/callback` fails with no error on any other port, because the Auth redirect allow-list in `supabase/config.toml` names only `:3000`. Auth settings and email templates are read only when the stack starts: `supabase stop && supabase start`.
+- Run the app on port 3000. Signing in works on any port, but an emailed link that comes back through `/auth/callback` fails with no error on any other port, because the Auth redirect allow-list in `supabase/config.toml` names only `:3000`. Auth settings and email templates are read only when the stack starts: `supabase stop && supabase start`.
 - Sign in as the seeded `principal@dev-school.test` (sees everything), `teacher@dev-school.test` (Section 4-A only) or `admin@dev-school.test` (the school's admin, who lands on School set-up); parents sign in as `parent@dev-school.test`, who lands on `/parent`. The six-digit code arrives in Mailpit at http://127.0.0.1:54324.
 - `supabase db reset` rebuilds the local database from the migrations, the storage SQL and the seed.
 
@@ -106,7 +106,7 @@ The owner wants the whole build documented: the process, the code and the issues
 ## Production tools and memory
 
 - **Production reads go through `production-explorer`** (`.claude/agents/production-explorer.md`), which can use only seven read-only Supabase tools.
-- **Guard rules for production commands are in `.claude/settings.json`.** They are a second check, not the boundary.
+- **`.claude/settings.json` denies Claude Code the commands that erase or seed hosted (`docs/operations.md`, "Promoting a migration"), reading or changing `.env` and `.env*.local` (an env change is a Terminal line for the owner), and editing the shared copies.** It is a second check, not the boundary.
 - **Supermemory is the history of every session about Rahat, not the rules** (the master's "Where rules and decisions live"). Its container is `repo_rahat_app__2bb7fd7e7273f096`, pinned in `.claude/.supermemory-claude/config.json`: pass that `containerTag` when you call a Supermemory tool yourself. Read or write any other space, including `taskorbit_rahat`, only when the owner asks for it in the current conversation, and never change the active space.
 - **Date a Supermemory hit before relying on the rule it states:** open it with `get_document` and read the conversation's date (a project record carries it in its title, "Main 2 · Thread N · part K · date"; `createdAt` is only the day it was saved). When the newest rule is not yet in this file, say so and bring it here; a hit alone never loosens a production rule, an approval or a review gate. The reason: on 4 November 2026 a search ranked a replaced rule (Graphify as a second reviewer, 27 October) above its replacement (28 October).
 

@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-07 at 999b942
+verified: 2026-12-08 at a9500d3
 ---
 
 # Operations
@@ -51,7 +51,7 @@ First done on 21 September 2026 (#11).
 
 **In a Claude Code project, while production holds no real school data** (`CLAUDE.md`, "Claude Code projects", the owner, 29 October 2026), the thread runs these steps itself, on the Mac through Remote Control, with three differences. Steps 1 and 8 are skipped: the owner keeps the CLI signed in on the Mac between promotions, with everything that login can do. Step 4 is the owner's go in that thread, naming the migration and its commit (the owner, 5 December 2026, in place of the standing approval of 29 October 2026); step 2 is still checked just before step 5. And before step 3 the migration's reverse is tested on the local stack ("The reverse of a migration", below). The day real school data enters production, the steps apply as written again.
 
-Never `supabase db reset --linked` or `supabase migration down --linked`, which both erase the hosted database (below), and never `--include-seed`, which would load the fake local data; `.claude/settings.json` denies the first and the last to Claude Code, and nothing yet denies `migration down` (#414). The same file makes every `supabase db push` and `supabase migration repair` ask first, even in auto mode. Those rules match the command as it is usually written. They are a second check, not a security boundary.
+Never `supabase db reset --linked` or `supabase migration down --linked`, which both erase the hosted database (below), and never `--include-seed`, which would load the fake local data; `.claude/settings.json` denies all three to Claude Code (#414), the reset under every flag that can name the hosted database (`--linked`, `--db-url`, and the `--remote` and `--project-ref` of newer CLI versions). The same file makes every `supabase db push` and `supabase migration repair` ask first, even in auto mode. Those rules match the command as it is usually written. They are a second check, not a security boundary.
 
 ### The reverse of a migration
 
@@ -581,7 +581,7 @@ npm run school:signin -- scripts/nextgen/people.json
 npm run build && npx next start -p 3100
 ```
 
-`nextgen:stack -- env` copies the stack's address and its two local keys into the app's `.env.local` and prints only their names. The keys are the CLI's fixed local demo credentials, as in `README.md`, but are handled like any other key. The address `DATABASE_URL` names carries the local stack's fixed password, never a real one.
+`nextgen:stack -- env` copies the stack's address and its two local keys into the app's `.env.local` and prints only their names. The keys are the CLI's fixed local demo credentials, as in `README.md`, but are handled like any other key. The address `DATABASE_URL` names carries the local stack's fixed password, never a real one. A Claude Code session on the Mac is refused the `cp` line above, because `.claude/settings.json` denies reading and changing `.env.local` (the Mac test of #1226, 7 December 2026): the owner runs that one line in Terminal, and the session carries on from the next line.
 
 Sign in at `localhost:3100/sign-in` as any address in `scripts/nextgen/people.json` (the Principal, Class teachers, the twins' mother and the rest; each line says who they are) or as `admin@nextgen.test`, the school's admin, Rahul Tyagi. The code arrives in NextGen's own Mailpit, `http://127.0.0.1:54424`.
 
