@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-09 at 04f99d08
+verified: 2026-12-12 at eec65557
 ---
 # The timetable and cover
 
@@ -99,8 +99,7 @@ later); one set of bell times per school per session; every lesson belongs to a
 teaching group; lessons are dated; an absence is one day or a run of days, and
 some periods only for a single day; cover is arranged for today and the next 14
 days; a confirmed cover can be changed or called off and the record keeps both;
-a teacher withdraws her own absence only until cover is confirmed; the reason
-for an absence is never shown to a substitute.
+the reason for an absence is never shown to a substitute.
 
 Decided by Harsh on 5 Dec 2026, in place of two of these readings:
 
@@ -109,9 +108,9 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
   Not built yet: only the admin enters it.
 - She can always shorten her own leave, and whoever approves her leave can
   too; her classes come back to her from that day and each substitute is told
-  (audit F-177). "Change last day" ahead of time already does this
-  ([Leave](leave.md)). Not built yet: once a substitution is confirmed she can
-  no longer withdraw her own absence ([Absences](#absences)).
+  (audit F-177). Built since 20261209020000: she cancels her own absence, or
+  cancels or ends her own leave, at any time, also once a substitution is
+  confirmed ([Absences](#absences); "Shorten leave" in [Leave](leave.md)).
 
 ## The week: bell times, rooms and lessons
 
@@ -352,14 +351,16 @@ checking inside, and by the leave functions for an approved leave
   Hints: `absence_not_staff`, `absence_not_yours`, `absence_when`,
   `absence_after_leaving`, `absence_periods`, `absence_reason`,
   `absence_already`, `absence_note`.
-- `withdraw_absence(absence)`: she is back. She may withdraw her own only while
-  no cover for it is still to come; whoever arranges her cover may at any time,
-  which calls off the covers still to come (`absence_withdrawn`) and keeps
-  those already taught. Hints: `absence_unknown`, `absence_when`,
-  `absence_has_cover`, `absence_not_yours`. An absence her approved leave made
-  (source `leave`) is withdrawn only by her or whoever approves her leave, as
-  ending the leave, with the leave's hints `leave_not_yours` and
-  `leave_has_cover` (replaced in `20261117060000`; `docs/leave.md`).
+- `withdraw_absence(absence)`: she is back. She, or whoever arranges her
+  cover, may withdraw it at any time (since `20261209020000`, audit F-177;
+  before then she could only while no cover for it was still to come,
+  `absence_has_cover`), which calls off the covers still to come
+  (`absence_withdrawn`), telling each substitute she is back, and keeps those
+  already taught. Hints: `absence_unknown`, `absence_when`,
+  `absence_not_yours`. An absence her approved leave made (source `leave`) is
+  withdrawn only by her or whoever approves her leave, as ending the leave,
+  with the leave's hints `leave_not_yours` and `leave_sick_day`
+  (`docs/leave.md`).
 
 ## Cover
 
@@ -469,9 +470,9 @@ inside each save, so the screens only propose.
   a later day, the form asks the kind of leave, the whole day or half of one
   day, and a note instead, and applies for it (`apply_leave()`; `docs/leave.md`,
   "What leave changes elsewhere"). Below it, "You said you're away" lists
-  her absences still to come, each with "I can come after all"
-  (`withdraw_absence()`), refused once a cover of a later period is arranged;
-  its "Taken back." shows under the list, since its line goes, and clears the
+  her absences still to come, each with "Cancel absence"
+  (`withdraw_absence()`), also once a substitute is confirmed;
+  its words show under the list, since its line goes, and clears the
   form's "Sent." (#856). An absence her approved leave made reads "On leave"
   with "Open Leave" instead, and the heading reads "You're away".
   `app/[school]/cover/AbsenceForm.tsx` and `MyAbsences.tsx`, read by
@@ -713,7 +714,7 @@ sign-in, and each change is a card the person approves.
   card as the press's key; a card for some periods of a day sends nothing
   once the first of them is over on that day, since `report_absence()` does
   not ask. Undo
-  is "I can come after all" (`withdrawAbsence()`) while the absence is as
+  is "Cancel absence" (`withdrawAbsence()`) while the absence is as
   Rahat left it: once it was taken back, or a cover of it arranged, Undo
   leaves it and says so, never calling that cover off. A cover of theirs it
   called off stays called off. Some periods are named from today's session's
@@ -859,9 +860,10 @@ separate bell times for a wing or shift. Leave writes its own absences
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
 telling parents of a substitution (audit F-281); a new upload replacing the
-year's timetable (audit F-157); a teacher always able to end her own leave or absence herself once a
-substitution is confirmed (audit F-177); and
+year's timetable (audit F-157); and
 making the timetable as a responsibility any employee can hold (audit F-250).
+Built since 20261209020000: a teacher always able to end her own leave or
+absence herself once a substitution is confirmed (audit F-177).
 Built since 20261209110000: the name "Substitution in Charge" (audit F-260).
 Built since 20261208100000: who takes a Section's attendance register (its
 Class teacher, the teacher she names for the day, the admin, and then the

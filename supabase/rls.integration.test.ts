@@ -28120,28 +28120,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("she is back: by herself only before cover is arranged, by her in-charge at any time, cancelling the covers still to come", async () => {
+    it("Mrs Sharma cancels her absence after Mr Arun is confirmed as her substitute: her lesson is hers again and his substitution is called off because she is back, and her Substitution in Charge may do the same (F-177)", async () => {
       await inTx(async (as) => {
         const wk = await week();
+        // Mrs Sharma (TPRI) says she is away; Mr Arun (SUB) is confirmed for her lesson.
         await as(TPRI);
         const away = await report(wk.tpri, wk.d, wk.d);
         await as(ARR);
         const t3Away = await report(wk.t3, wk.d, wk.d);
         const [cover] = await confirm([{ lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub }]);
-        await as(TPRI);
-        expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("absence_has_cover");
+        // Mr Arun does not take her absence back for her.
         await as(SUB);
         expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("absence_not_yours");
-        await as(ARR);
+        // She presses "Cancel absence" herself, although a substitute is confirmed (until 8 December 2026: absence_has_cover).
+        await as(TPRI);
         expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("no error");
         await as(null);
-        expect(one(await client.query("select cancelled_why from substitutions where id = $1", [cover])).cancelled_why).toBe("absence_withdrawn");
-        expect(one(await client.query("select withdrawn_by = $2 as by_arr from staff_absences where id = $1", [away, wk.arr])).by_arr).toBe(true);
-        // Saying it again changes nothing; she may withdraw her own with no cover.
-        await as(ARR);
+        // His substitution is called off as she is back, by her: the reason his news reads "Mrs Sharma is back." (news.ts).
+        expect(one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [cover]))).toEqual({
+          cancelled_why: "absence_withdrawn",
+          cancelled_by: wk.tpri,
+        });
+        expect(one(await client.query("select withdrawn_by from staff_absences where id = $1", [away])).withdrawn_by).toBe(wk.tpri);
+        // Saying it again changes nothing; whoever arranges substitutions takes back a teacher's absence at any time.
+        await as(TPRI);
         expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("no error");
-        await as(T3);
+        await as(ARR);
         expect(await hintFrom("select withdraw_absence($1)", [t3Away])).toBe("no error");
+        await as(null);
+        expect(one(await client.query("select withdrawn_by from staff_absences where id = $1", [t3Away])).withdrawn_by).toBe(wk.arr);
         await as(P2);
         expect(await hintFrom("select withdraw_absence($1)", [t3Away])).toBe("absence_unknown");
         // Once back, a cover for her is refused.
@@ -30000,7 +30007,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           begun ? { state: "approved", back_on: addDays(today, 1) } : { state: "cancelled", back_on: null },
         );
 
-        // Cover arranged for a day still to come: she no longer ends it herself, her approver may.
+        // Cover arranged for a day still to come: she still ends it herself (F-177; until 8 December 2026 only her approver could).
         const f = await openDay(5);
         const period = await insId(
           "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 7', '13:00', '13:40') returning id",
@@ -30022,20 +30029,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             JSON.stringify([{ lesson, on_date: f, kind: "substitute", staff: p.tsec }]),
           ])
         ).rows.map((r) => r.id);
-        await as(TPRI);
-        expect(await hintFrom("select cancel_leave($1)", [covered])).toBe("leave_has_cover");
         // Its absence ends only as the leave does: not by whoever arranges
         // her cover alone (the principal here, who does not approve her leave).
         await as(null);
         const coveredAbsence = (await leaveRow(covered)).absence_id;
-        await as(TPRI);
-        expect(await hintFrom("select withdraw_absence($1)", [coveredAbsence])).toBe("leave_has_cover");
         await as(P1);
         expect(await hintFrom("select withdraw_absence($1)", [coveredAbsence])).toBe("leave_not_yours");
-        await as(VP);
-        await client.query("select withdraw_absence($1)", [coveredAbsence]);
+        await as(TPRI);
+        expect(await hintFrom("select cancel_leave($1)", [covered])).toBe("no error");
         await as(null);
-        expect(await leaveRow(covered)).toMatchObject({ state: "cancelled", ended_by: p.vp });
+        expect(await leaveRow(covered)).toMatchObject({ state: "cancelled", ended_by: p.tpri });
         expect(one(await client.query("select cancelled_why from substitutions where id = $1", [sub])).cancelled_why).toBe("absence_withdrawn");
       });
     });
@@ -33552,6 +33555,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const state = one(await client.query<{ state: string }>("select state from staff_leaves where id = $1", [waiting])).state;
         if (state === "applied") expect(await hintFrom(LAST, [waiting, addDays(p.from, 2)])).toBe("leave_decided");
       });
+    });
+
+    it("Mrs Sharma shortens her leave to an earlier last day: the later day's substitutions are called off because she is back, each of those substitutes is told, and the last day's substitution stands; her Leave approver can do the same (F-177)", async () => {
+      for (const who of [TPRI, VP]) {
+        await inTx(async (as) => {
+          const p = await plan(as);
+          const leave = await leaveOf(p.absence);
+          // A second substitute, Mr Arun (REL), takes her lesson a week after her new last day.
+          const later = addDays(p.d, 7);
+          const arun = p.rel;
+          await as(ARR);
+          const laterCover = one(
+            await client.query<{ id: string }>("select confirm_cover($1, $2::jsonb) as id", [
+              S1,
+              JSON.stringify([{ lesson: p.lTpri1, on_date: later, kind: "substitute", staff: arun }]),
+            ]),
+          ).id;
+          await as(who);
+          expect(await hintFrom(LAST, [leave, p.d]), who).toBe("no error");
+          await as(null);
+          const by = who === TPRI ? p.tpri : p.vp;
+          expect(
+            (await client.query("select id, staff_id, cancelled_why, cancelled_by from substitutions where id = any($1::uuid[]) order by on_date", [[p.cover, laterCover]])).rows,
+            who,
+          ).toEqual([
+            { id: p.cover, staff_id: p.sub, cancelled_why: null, cancelled_by: null },
+            { id: laterCover, staff_id: arun, cancelled_why: "absence_withdrawn", cancelled_by: by },
+          ]);
+          expect(await leaveRow(p.absence), who).toEqual({ state: "approved", ends_on: p.to, back_on: addDays(p.d, 1), ended_by: by });
+        });
+      }
     });
 
     it("a new last day gives back what Apply handed over from the day after; she may still be back sooner, or cancel the leave before it starts", async () => {

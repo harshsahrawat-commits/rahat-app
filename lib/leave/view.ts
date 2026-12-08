@@ -7,8 +7,8 @@
  * (withdraw_leave()), cancels an approved leave not yet begun
  * (cancel_leave()), and says she is back while one runs
  * (leave_back_today()); a sick day's leave ends only with its absence, from
- * "I can come after all" on her home page. An approved leave with a day
- * still to give up also carries "Change last day" (change_leave_last_day(),
+ * "Cancel absence" on her home page. An approved leave with a day
+ * still to give up also carries "Shorten leave" (change_leave_last_day(),
  * migration 20261122020000), and one whose last day was brought forward
  * runs, with its buttons, until the day she is back. The database checks
  * every rule again, so a button shown a moment too late is refused in words.
@@ -51,7 +51,7 @@ export type LeaveView = {
   appliedAt: string;
   decidedAt: string | null;
   /**
-   * She said "I'm back today" once the school day had begun: today still
+   * She said "Back today" once the school day had begun: today still
    * counts (leave_back_today()), so the leave runs to the end of today, on
    * its last day unchanged and otherwise back tomorrow, and only its absence
    * has ended, so nothing is left to end. Read only for her own leave
@@ -127,7 +127,7 @@ export function lastDayOf(l: Pick<LeaveView, "endsOn" | "backOn">): string {
 }
 
 /**
- * The days "Change last day" may name for an approved leave, or null when
+ * The days "Shorten leave" may name for an approved leave, or null when
  * it has none to give up: from today or its first day, whichever is later,
  * to the day before its last (change_leave_last_day()).
  */

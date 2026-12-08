@@ -1094,7 +1094,7 @@
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
     "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, Calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment…' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button",
-    "For whoever arranges substitutions, 'Arrange substitutions' under Waiting for you; for anyone who teaches, 'Can't come', folded: 'Say which days, or which periods today. Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.', From and To, For ('The whole day' or 'Some periods', each period with the lesson the person teaches then: 'Period 2 (English, 3-A)'), Reason and 'Send'; then 'You said you're away' with each absence still to come ('Tomorrow, the whole day') and 'I can come after all'"
+    "For whoever arranges substitutions, 'Arrange substitutions' under Waiting for you; for anyone who teaches, 'Can't come', folded: 'Say which days, or which periods today. Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.', From and To, For ('The whole day' or 'Some periods', each period with the lesson the person teaches then: 'Period 2 (English, 3-A)'), Reason and 'Send'; then 'You said you're away' with each absence still to come ('Tomorrow, the whole day') and 'Cancel absence'"
    ],
    "actions": [
     {
@@ -1200,8 +1200,8 @@
      "at": "app/[school]/cover/AbsenceForm.tsx:401"
     },
     {
-     "label": "I can come after all",
-     "does": "Takes the absence back while no substitution of a period still to come is arranged; once one is: 'A substitution is arranged, so ask whoever arranged it to undo it.' An absence the person's approved leave made reads 'On leave' with 'Open Leave' instead",
+     "label": "Cancel absence",
+     "does": "Takes the absence back at any time, also once a substitute is confirmed: substitutions of periods still to come are called off and each substitute reads that the teacher is back (audit F-177). An absence the person's approved leave made reads 'On leave' with 'Open Leave' instead",
      "calls": "app/actions/cover.withdrawAbsence",
      "at": "app/[school]/cover/MyAbsences.tsx:84"
     },
@@ -1983,7 +1983,7 @@
     "The heading 'Substitution' and 'Who is away, and who takes their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest substitutions this month. Nothing is a substitution until you confirm it.'",
     "A strip of days, 'Today', 'Tomorrow', then 'Thu 19' and on to 14 days ahead, each with '2 away' when teachers in the person's Sections are away then; the day shown is filled",
     "'Mark a teacher absent', folded: Teacher (those who teach in the person's Sections), From and To (today up to 14 days ahead, at most 31 days), For: 'The whole day' or 'Some periods' (one day only) with the periods to tick, Reason ('Not given', Unwell, Personal, Training, School duty, Other: 'Seen only by the teacher, whoever approves their leave, whoever arranges substitutions for their classes, the principal and the admin. Never by the substitute.') and 'Mark absent'",
-    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Back after all', or 'Back since 10:05 am' for an absence taken back that day, whose periods that began before then still need a substitute",
+    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Cancel absence', or 'Back since 10:05 am' for an absence taken back that day, whose periods that began before then still need a substitute",
     "In each card a table of their lessons there in the order the day runs: the period and its times, the lesson ('English, 3-A') and its room, and the substitution: 'Over' once the period has ended today; 'Mr Mehta, substitute' with 'Change' and 'Call off' once confirmed; otherwise a choice of everyone free then ('No one yet', a name, '(principal)', ', 2 substitutions that day'), and 'Substitute (teaches the lesson)' or 'Supervision (sits with the class)'",
     "Under a period that needs a substitute, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest substitutions this month (1).', or 'Nobody is free in Period 1 within the school's substitution rules. You may still choose someone.'; the choice opens on it",
     "'Mr Das has left the school, so this needs a substitute again.' when whoever was to cover it has left",
@@ -2013,7 +2013,7 @@
      "at": "app/[school]/cover/CoverDay.tsx:364"
     },
     {
-     "label": "Back after all (then Mark back)",
+     "label": "Cancel absence (then Mark back)",
      "does": "The teacher is back from now: substitutions for periods still to come are called off, and those already taught stay on record. A teacher on approved leave reads 'On leave'; only whoever approves their leave is offered this, since it ends the leave ('Their leave ends from now', or for a leave not yet begun 'Their leave hasn't started, so all of it is cancelled'), and anyone else reads 'Ended by them or whoever approves their leave.'",
      "calls": "app/actions/cover.withdrawAbsence",
      "at": "app/[school]/cover/CoverDay.tsx:410"
@@ -2097,7 +2097,7 @@
    "route": "/[school]/leave",
    "name": "Leave",
    "area": "Staff",
-   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose substitutions the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
+   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'Back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose substitutions the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
    "shows": [
     "The heading 'Leave' and 'Your days left, applying for leave, and your leave this year.'",
     "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.' An application whose days have all passed carries Decline only, with 'Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.'",
@@ -2107,7 +2107,7 @@
     "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
     "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Kind of leave, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
     "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave · Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
-    "An emergency's leave still running: 'An absence at short notice ends when you say you can come after all, on your home page.'",
+    "An emergency's leave still running: 'An absence at short notice ends when you press Cancel absence on your home page.'",
     "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Open School set-up › Leave'"
    ],
    "actions": [
@@ -2130,7 +2130,7 @@
      "at": "app/[school]/leave/MyLeave.tsx:65"
     },
     {
-     "label": "I'm back today",
+     "label": "Back today",
      "does": "Ends a leave that is running: the days from the return no longer count, and substitutions still to come are called off",
      "calls": "app/actions/leave.leaveBackToday",
      "at": "app/[school]/leave/MyLeave.tsx:74"

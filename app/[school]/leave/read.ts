@@ -437,7 +437,7 @@ const MINE_COLUMNS = `${LEAVE_COLUMNS}, absence_id`;
 
 /**
  * Her leave running today whose absence has ended although the leave did
- * not: "I'm back today" once the school day had begun keeps the day counted
+ * not: "Back today" once the school day had begun keeps the day counted
  * and ends the absence (leave_back_today()), on its last day leaving the
  * leave as it was and otherwise naming tomorrow as her day back, which reads
  * like a last day named ahead (change_leave_last_day()) but for the absence.

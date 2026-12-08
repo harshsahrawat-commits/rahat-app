@@ -140,7 +140,7 @@ describe("decideLeave", () => {
   });
 });
 
-describe("take back, cancel and I'm back today", () => {
+describe("take back, cancel and Back today", () => {
   it("send the leave to its own function", async () => {
     const supabase = setup();
     expect(await withdrawLeave("sunrise", LEAVE)).toEqual({ ok: true });
@@ -161,7 +161,7 @@ describe("take back, cancel and I'm back today", () => {
     expect(await cancelLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead." });
     expect(await leaveBackToday("sunrise", LEAVE)).toEqual({
       ok: false,
-      error: "An absence at short notice ends when you say you can come after all, on your home page.",
+      error: "An absence at short notice ends when you press Cancel absence on your home page.",
     });
     expect(await withdrawLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "Someone else was saving at the same moment. Press again." });
     expect(mockRevalidatePath).not.toHaveBeenCalled();

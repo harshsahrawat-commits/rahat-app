@@ -75,14 +75,14 @@ export const LEAVE_COPY = {
     cancel: "Cancel",
     cancelAria: (when: string) => `Cancel your leave for ${when}`,
     cancelled: "Cancelled. Your lessons no longer need a substitute.",
-    back: "I'm back today",
+    back: "Back today",
     backAria: (when: string) => `Say you're back today from your leave for ${when}`,
     backDone: "Welcome back. The days from your return no longer count.",
     backDoneLastDay: "Welcome back. Substitutions for periods still to come today are called off.",
-    sickDayHint: "An absence at short notice ends when you say you can come after all, on your home page.",
-    /** "Change last day": she reports back ahead of time (./LastDayForm.tsx). */
+    sickDayHint: "An absence at short notice ends when you press Cancel absence on your home page.",
+    /** "Shorten leave": she reports back ahead of time (./LastDayForm.tsx). */
     lastDay: {
-      open: "Change last day",
+      open: "Shorten leave",
       openAria: (when: string) => `Change the last day of your leave for ${when}`,
       label: "New last day of leave",
       hint: (from: string, to: string) =>
@@ -134,9 +134,9 @@ export const LEAVE_COPY = {
     back: "Back today",
     backAria: (name: string, when: string) => `Say ${name} is back today from their leave for ${when}`,
     backDone: (name: string) => `${name} is marked back today. Substitutions for periods still to come are called off.`,
-    /** "Change last day" for someone whose leave the person approves (./LastDayForm.tsx). */
+    /** "Shorten leave" for someone whose leave the person approves (./LastDayForm.tsx). */
     lastDay: {
-      open: "Change last day",
+      open: "Shorten leave",
       openAria: (name: string, when: string) => `Change the last day of ${name}'s leave for ${when}`,
       label: "New last day of leave",
       hint: (from: string, to: string) =>
@@ -325,7 +325,8 @@ export const LEAVE_COPY = {
     notApproved: "Only approved leave is cancelled. Reload the page.",
     started: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead.",
     notStarted: "It hasn't started yet. Cancel it instead.",
-    sickDay: "An absence at short notice ends when you say you can come after all, on your home page.",
+    sickDay: "An absence at short notice ends when you press Cancel absence on your home page.",
+    /** leave_has_cover: raised until 8 December 2026 (audit F-177); she now ends her own leave at any time. */
     hasCover: "A substitution is already arranged for it. Ask whoever approves your leave to end it, on their Leave page.",
     lastDay: "Choose a day before the leave's last day. For a longer leave, apply again for the extra days.",
     lastDayPast: "Choose today or a later day, on or after the leave's first day. If they are back already, use the back-today button.",
