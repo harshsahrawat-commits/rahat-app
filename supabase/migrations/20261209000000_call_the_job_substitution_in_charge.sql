@@ -12,7 +12,10 @@
 -- 20261117060000 with that one label changed, so a new school starts with
 -- "Substitution in Charge". Every school's own row is relabelled where it
 -- still reads "Arrangement in-charge"; a school that renamed the preset
--- (an admin may, docs/school-architecture.md) keeps its own name. Only the
+-- (an admin may, docs/school-architecture.md) keeps its own name, and so
+-- does a school whose admin already added a job of their own called
+-- "Substitution in Charge", so its Staff page never shows two jobs of one
+-- name of which only one arranges substitutions. Only the
 -- words change: the code arrangement_in_charge, which the access rules
 -- read, its Classes and every assignment of it stay exactly as they are, so
 -- Mr Mehta, Substitution in Charge for Classes 1 to 5, keeps the job for
@@ -52,4 +55,11 @@ update public.vocab
  where school_id is not null
    and domain = 'responsibility'
    and code = 'arrangement_in_charge'
-   and label = 'Arrangement in-charge';
+   and label = 'Arrangement in-charge'
+   and not exists (
+     select 1 from public.vocab other
+      where other.school_id = vocab.school_id
+        and other.domain = 'responsibility'
+        and other.code <> 'arrangement_in_charge'
+        and lower(other.label) = 'substitution in charge'
+   );

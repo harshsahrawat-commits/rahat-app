@@ -27207,6 +27207,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   // which the access rules read, and who holds it for which Classes stay.
   describe("Substitution in Charge (20261209000000)", () => {
     const MEHTA = "00000000-c1c1-c1c1-c1c1-000000000001"; // Mr Mehta, teacher, Substitution in Charge for Class III
+    const S4 = "51c00000-0000-0000-0000-0000000000c1"; // School Four, made inside the case
     const MIGRATION = readFileSync(
       join(process.cwd(), "supabase", "migrations", "20261209000000_call_the_job_substitution_in_charge.sql"),
       "utf8",
@@ -27232,7 +27233,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Mr Mehta keeps Substitution in Charge for his Classes after the rename, and a school's own name for it stays", async () => {
+    it("Mr Mehta keeps Substitution in Charge for his Classes after the rename, and a school's own name for it, or its own job of that name, stays", async () => {
       await inTx(async (as) => {
         await as(null);
         // As production was before the change: school 1 still reads the old
@@ -27251,9 +27252,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
            select $1, st.id, 'arrangement_in_charge', $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
           [S1, MEHTA, [s.lvl3]],
         );
+        // School Four's admin had added a job of her own by that name.
+        await client.query("insert into schools (id, slug, name) values ($1, 's4', 'School Four')", [S4]);
+        await client.query(
+          "update vocab set label = 'Arrangement in-charge' where school_id = $1 and domain = 'responsibility' and code = 'arrangement_in_charge'",
+          [S4],
+        );
+        await client.query(
+          "insert into vocab (school_id, domain, code, label, sort_order) values ($1, 'responsibility', 'substitution_in_charge', 'Substitution in Charge', 90)",
+          [S4],
+        );
         await client.query(MIGRATION);
         expect(await label(S1)).toBe("Substitution in Charge");
         expect(await label(S2)).toBe("Cover desk");
+        expect(await label(S4)).toBe("Arrangement in-charge");
         await as(MEHTA);
         const arranges = (await client.query<{ id: string }>("select sections_i_arrange() as id")).rows.map((r) => r.id);
         expect(arranges.sort()).toEqual([s.secPriA, s.secPriB].sort());
@@ -27511,7 +27523,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("who arranges cover: the Substitution in Charge for their Classes, the principal for every Class nobody holds, nobody else", async () => {
+    it("who arranges substitutions: the Substitution in Charge for their Classes, the principal for every Class nobody holds, nobody else", async () => {
       await inTx(async (as) => {
         await week();
         const arranges = async () => (await client.query<{ id: string }>("select sections_i_arrange() as id")).rows.map((r) => r.id);

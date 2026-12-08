@@ -2,8 +2,10 @@
 -- seed_default_responsibilities() is put back as 20261117060000 made it, so a
 -- new school starts with "Arrangement in-charge" again, and every school's
 -- preset that reads "Substitution in Charge" reads "Arrangement in-charge"
--- again. Nothing is lost: the migration changed one label and no
--- assignment.
+-- again. The migration changed one label and no assignment, and kept no
+-- record of which rows it relabelled: a school whose admin had renamed the
+-- preset "Substitution in Charge" by hand before it would read "Arrangement
+-- in-charge" after this reverse too. Production held no school when it ran.
 
 set lock_timeout = '10s';
 
