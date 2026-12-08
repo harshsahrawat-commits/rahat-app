@@ -15,7 +15,7 @@
  *
  * Pure: no Supabase, no React.
  */
-import type { Band } from "./count";
+import { shownPercent, type Band } from "./count";
 import { ruleOf, sectionRules, type ChildUnderRule, type LeaveRow, type RuleCountRow, type SectionRule, type SectionRuleRow, type WarningRow } from "./section";
 
 /** An attendance rule of the school this year, with its Class. */
@@ -216,7 +216,7 @@ export const SCHOOL_RULE_WORDS = {
     failed: "Couldn't read the Class's attendance rules for this Section. Reload the page to try again.",
     all: "See every Class",
     /** Beside a child's name in the term's table: the band and the year's figure. */
-    tag: (band: string, percent: number) => `${band}, ${percent}% this school year`,
+    tag: (band: string, percent: number) => `${band}, ${shownPercent(percent)} this school year`,
   },
 };
 
