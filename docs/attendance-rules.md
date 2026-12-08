@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-07 at aba77f7
 ---
 # Attendance rules for each Class
 
@@ -38,6 +38,12 @@ plan, the same day (1a 2a 3a 4a 5a):
 This is foundation F4 of [what a CBSE school can configure](school-configuration-model.md):
 a lower board line is prevented, an actual shortage is warned about and left
 to the Board's own process, and the text "CBSE" alone switches nothing on.
+Decided by Harsh on 5 Dec 2026 (audit F-158): a board's rules inform the school and are
+never enforced; Rahat tells the school where a line may fall short of the
+board's. Not built yet: Attendance rules still refuses a board's line below
+75% for Class 10 and Class 12, a school's own line at or below the board's,
+and a board's line at or above the school's own (`board_floor`,
+`not_stricter` and `school_lower` in `lib/attendance-rules/setup.ts`).
 
 ## The rule
 
@@ -58,7 +64,9 @@ to the Board's own process, and the text "CBSE" alone switches nothing on.
   name. `save_attendance_rule()` refuses both in the database
   (`attendance_rule_board_floor`, `attendance_rule_not_stricter`,
   `attendance_rule_school_lower`), and the form says so first
-  (`lib/attendance-rules/setup.ts`).
+  (`lib/attendance-rules/setup.ts`). Harsh decided on 5 Dec 2026 that a
+  board's rule is never enforced (audit F-158, above); these refusals are
+  what is built until that changes.
 - **Proposals only fill the form.** At a school whose board on Settings says
   CBSE, Classes 10 and 12 get CBSE's rule proposed: 75%, counted up to the
   1 January inside the school year, "CBSE circular of 4 August 2025". A rule

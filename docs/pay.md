@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-03 at 8173779
+verified: 2026-12-07 at 2c93c5b
 ---
 # Salaries
 
@@ -123,7 +123,7 @@ at most 40 lines, each label 1 to 60 characters.
 | Every employee, while on the staff | Their own payslips, every version (`payslips`' rule, through `my_staff_ids()`) |
 | A member of staff in their last days after leaving (two by default, `docs/leaving.md`, "A member of staff's last days") | Their own payslips, every version (`payslips`' rule, through `my_leaving_days()`) |
 | Whoever looks after salaries, by their kind, an ability or a place in Finance, and the school's admin | Every payslip and every save of the school (`schools_i_pay()`) |
-| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless they have a place in Finance (the row above) |
+| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless they have a place in Finance (the row above). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week: where the owners run the school themselves they may want her to see everything, and where they hired her they decide. Today the admin gives it to her alone with "Look after salaries" or a place in Finance |
 | Other staff, parents, another school | Nothing but their own (other staff's own payslips), unless a member of staff has a place in Finance (the row above) |
 
 A leaver can no longer sign in, so reads nothing; Accounts still sees their
@@ -450,5 +450,7 @@ it as `pay-1`.
 
 Not built, and not planned: calculating pay, sending money, tax forms
 (Form 16), loans and advances, bank files, cover counts turned into pay, a
-payslip on the school's letterhead. NextGen's salaries come with the
+payslip on the school's letterhead. Rahat keeps the salary record and is to keep the fee book
+(not built yet), and the accounts office keeps Tally or its spreadsheet for the general books (the owner, 5 December
+2026, audit F-175); he is open to adding more tools for Accounts and Finance later. NextGen's salaries come with the
 loader's second half.

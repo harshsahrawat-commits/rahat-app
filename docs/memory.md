@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-02 at 39f1164
+verified: 2026-12-07 at 2c93c5b
 ---
 # Memory: what Rahat remembers for each person
 
@@ -303,7 +303,7 @@ tests sit beside their files (`lib/memory/*.test.ts`,
 | --- | --- | --- |
 | 1 | Do parents see the notes for the record on their child? | No. Parents see what a teacher deliberately shares, as with marks (15 October 2026) |
 | 2 | A note about a child the writer no longer reaches | Kept in the diary, the child masked on My memory, hidden from the child's page, search and the Rahat bar until reached again; never passed to the next Class teacher (15 October 2026) |
-| 3 | Who may remove a person's memory, and when it ends | Nobody reads a diary but its owner, the admin included; retrieval stops the day after a leaver's last day; seven days later the diary and its copy are removed for good, and in between the admin can restore them, never read them, in case the leaving date was wrong (25 October 2026); notes for the record are closed by the writer and removed only by the admin |
+| 3 | Who may remove a person's memory, and when it ends | Nobody reads a diary but its owner, the admin included (the Rahat team opens one only to fix a problem its owner reports: Harsh, 5 December 2026, audit F-026); retrieval stops the day after a leaver's last day; seven days later the diary and its copy are removed for good, and in between the admin can restore them, never read them, in case the leaving date was wrong (25 October 2026); notes for the record are closed by the writer and removed only by the admin |
 | 4 | Which Supermemory account | The existing account, on the Scale plan through Supermemory's startup programme (25 October 2026). Guard rails: a product key that is not the coding agents' key; every school space named `school-<id>-…` so all school memory can be exported, deleted or moved to its own account in one sweep; the risk accepted is that when credits run out, search and "Related" go quiet together |
 | 5 | Do parents write entries? | Yes: notes and preferences, on the parent side, private to them (15 October 2026) |
 | 6 | Promises with dates | Yes, a kind of diary entry, in "Waiting for you", the bell and My memory's Promises until Done (15 October 2026; placed on 30 October, #407) |
@@ -410,7 +410,10 @@ sent in time order.
   the note, or the admin, can mark a direct send "shouldn't have gone"
   (`telling_should_not_have_gone()`, with a line in the ledger), and from
   then on Rahat sends nothing directly at that school. Turning it back on is
-  the owner's later call. What reached a family stays theirs, even if the
+  the owner's later call. Decided by Harsh on 5 December 2026 (audit F-044):
+  the principal can also switch direct sending off for the whole school, and
+  from then on every note waits for its writer's tap. Not built yet: that
+  switch. What reached a family stays theirs, even if the
   note is removed. **The writer's card and what the parent sees** are built
   too, switched off until the bank picks who judges. Once a note on a child is
   saved and seen, Rahat reads it with the writer's own sign-in, judges it and
@@ -443,8 +446,11 @@ sent in time order.
   asks first and then stops Rahat telling any family at the school without
   the writer.
 - **A page per person of everything known and learned** (the owner's answer
-  Q5): a child's page read by the child's parents and the staff with the right,
-  a teacher's by her and the people above her, each viewer's page drawn only
+  Q5): a child's page read only by the people who work with the child (the
+  parents, the teachers, the staff who look after the child, the medical room
+  included, the principal, the vice principal and the admin), never by every
+  employee; a member of staff's page by that person and the people above them
+  in the school (Harsh, 5 December 2026, audit F-089); each viewer's page drawn only
   from what they may already read, every learned line with its sources. It
   reverses "nothing inferred is shown", so it comes after the five capabilities
   (the build plan, section 4.3).

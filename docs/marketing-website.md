@@ -2,11 +2,11 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing) or its phone design under app/(website-phone), the waitlist or the Trust page
 kind: living
-verified: 2026-11-11 at 5782a35
+verified: 2026-12-07 at 2c93c5b
 ---
 # The public Rahat website
 
-The founder approved the paper-and-chalk design for publication on 27 September 2026. Public pages live under `app/(marketing)/`; `MarketingSite` owns the shared header, footer and waitlist dialog. A phone is shown a design of its own at the same addresses, from `app/(website-phone)/` (see "Phones" below). The four main pages are `/`, `/meet-rahat`, `/our-journey` and `/trust`; each ends by leading to the next, and Our Journey ends with "Trust & data →" (the owner, 3 October 2026). Privacy and Terms remain footer pages. The old example URL redirects to Meet Rahat.
+The founder approved the paper-and-chalk design for publication on 27 September 2026. The website is done for now: nobody works on it unless the owner asks ("We never work on the website unless and until I explicitly say so", 5 December 2026, audit F-317). Public pages live under `app/(marketing)/`; `MarketingSite` owns the shared header, footer and waitlist dialog. A phone is shown a design of its own at the same addresses, from `app/(website-phone)/` (see "Phones" below). The website has six pages (Harsh, 5 December 2026, audit F-312): the four main pages, `/`, `/meet-rahat`, `/our-journey` and `/trust`, each ending by leading to the next, with Our Journey ending on "Trust & data →" (the owner, 3 October 2026), and Privacy and Terms, which remain footer pages. The old example URL redirects to Meet Rahat.
 
 `components/marketing/marketing.css` is scoped to `.marketing-site`. The school application retains its own styles, sign-in and data workflows. Marketing routes are exact public exceptions in `lib/supabase/middleware.ts`; paths that only resemble them remain protected. The phone pages need no exception of their own: they are only ever shown behind those six addresses. New school slugs must not collide with public routes (the broader reservation workflow remains issue #32).
 
@@ -63,7 +63,7 @@ The public site describes school outcomes, not the internal execution architectu
 
 The Trust page states the founder's no-sale/no-model-training commitments and private records, with a short explanation of necessary service-provider processing. Its provider list (`components/marketing/TrustContent.tsx`) names Supabase, Anthropic, Vercel, Supermemory and Resend, without describing each one's role or implying that every one is already integrated. The owner decided on 1 October 2026 that Google Cloud comes off the list when Google leaves form reading, and Resend, which sends every sign-in and welcome email, goes on; that happened on 2 October 2026, when the paperwork pipeline, Rahat's only use of Google Cloud, was parked (#210). OpenAI came off the list, on the laptop and phone pages alike, on 10 November 2026, when the owner decided Rahat uses Anthropic's models alone and its OpenAI backup was removed, as Google Cloud had come off when Rahat stopped using it. The pre-pilot follow-up remains #135.
 
-TaskOrbit Technologies Private Limited is identified in the footer. The main page copy remains about Rahat. There is no Hindi wordmark on these pages. The homepage has no lesson popup or visible pause controls, and the site has no motion switch.
+TaskOrbit Technologies Private Limited is identified in the footer. The main page copy remains about Rahat. There is no Hindi wordmark on these pages; the site's square icons (`public/favicon.ico`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) keep the Hindi रा (the owner, 24 October 2026, confirmed by Harsh on 5 December 2026, audit F-310). The homepage has no lesson popup or visible pause controls, and the site has no motion switch.
 
 Homepage statistics intentionally use one historical reference year, UDISE+ 2024–25: 24.69 crore enrolments, 1.01 crore teachers and 7.19 lakh non-teaching staff, approximately 1:14. The source dialog names the year and links the official report. Do not silently replace these with figures from another year. The founder's small survey is confined to Our Journey and identified as 26 responses.
 

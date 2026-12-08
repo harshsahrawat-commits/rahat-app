@@ -3,7 +3,7 @@ purpose: What the industry does for agents' memory, self-improvement and proacti
 read_when: Planning or building capability 2 (an agent for every user) or capability 3 (agents acting ahead of time), or combining the five capability plans
 kind: plan
 delete_when: The agents are built and a living document describes their memory, learning and proactive behaviour as they are
-verified: 2026-10-25 at 6340e86
+verified: 2026-12-07 at 2c93c5b
 ---
 # Capabilities 2 and 3: the agents' memory, learning and proactive behaviour
 
@@ -91,10 +91,10 @@ never by a push.
 | # | Question | Decision |
 | --- | --- | --- |
 | 1 | Does the agent have a memory of its own? | No. The agent writes marked entries into the person's own memory (capability 1's diary), plus a session-only scratch space that dies with the session |
-| 2 | Do the agent's notes save without a tap? | Notes and preferences about the person's own work save at once in their diary, marked "noted by your agent", with a notice and one-tap delete. Anything for a child's shared file or any record stays a proposal under the one-tap rule |
+| 2 | Do the agent's notes save without a tap? | Notes and preferences about the person's own work save at once in their diary, marked "noted by your agent", with a notice and one-tap delete. Anything for a child's shared file or any record stays a proposal under the one-tap rule. Since 5 December 2026 (Harsh, audit F-296): a diary entry the person asks Rahat for is a card the person taps, as the Rahat bar built it; of the changes a person asks for, only four are made with no press (a one-off reminder, a new document in the person's own Workspace, a change to the document open on screen, and the admin's change to a layout's draft); a promise Rahat picks up from a saved note joins the person's list on its own (audit F-137) |
 | 3 | What may the agent learn? | Only text: preferences and corrections about the person's own work, in their diary; and procedures as skills it proposes for approval. Prompts, models and Rahat-wide lessons change only through GitHub Flow with an evaluation set. No weight changes, no in-place rewriting of what it knows |
 | 4 | Who approves a proposed skill, and how is it kept? | Personal skills are approved by the person they serve; school-wide skills by the admin. Both are versioned rows in Rahat's skills registry; the version used is stamped on each run; rolled back by re-pinning in Rahat (since the backbone decisions below, nothing is uploaded to a provider). A skill that writes anything still meets the one-tap rule at run time |
-| 5 | Which proactive forms come first? | Three, all inside Rahat, never pushed: a "while you were away" summary with any drafts, on opening Rahat; one-tap nudges tied to the person's own commitments; drafts queued ahead of predictable work. Plus a **Scheduled Task** feature: the person schedules a prompt to run once or on a cadence, as scheduled tasks work in Claude and ChatGPT, and the result lands as a proposal. No push, nothing to a parent or child without a tap, no record changed. Since 4 November 2026 (the agent plan, decision 17): Scheduled Task only, its final result tagged "From Rahat" in the home page's two sections; no "while you were away" summary, and drafts ahead of predictable work move to requests |
+| 5 | Which proactive forms come first? | Three, all inside Rahat, never pushed: a "while you were away" summary with any drafts, on opening Rahat; one-tap nudges tied to the person's own commitments; drafts queued ahead of predictable work. Plus a **Scheduled Task** feature: the person schedules a prompt to run once or on a cadence, as scheduled tasks work in Claude and ChatGPT, and the result lands as a proposal. No push, nothing to a parent or child without a tap, no record changed. Since 4 November 2026 (the agent plan, decision 17): Scheduled Task only, its final result tagged "From Rahat" in the home page's two sections; no "while you were away" summary, and drafts ahead of predictable work move to requests. Since 5 December 2026 (Harsh, audit F-137): Rahat may prepare and suggest on its own, such as drafting a reply or adding a promise from a saved note to the person's list, but never carries out a change or sends anything without the person's tap |
 | 6 | Who sets quiet hours and caps? | Rahat fixes safe ceilings nobody can raise; the admin sets the school's quiet hours, holidays and exam weeks as settings; each person can switch any kind of nudge or scheduled task off for themselves |
 | 7 | Rules or the model decide when? | Rules in Rahat (a time, a commitment date, a scheduled task, a record event). A cheap check runs first and starts a model session only when there is something to prepare; the model only drafts. Accept and dismiss are counted |
 | 8 | Provider memory stores and Dreams in the first version? | No. The agent reads and writes the person's memory by asking Rahat each time, through the same operations the screens use, under the same access and one-tap rules. No copy in a provider memory store; Dreams only later and only as approved diffs |
@@ -102,6 +102,13 @@ never by a push.
 | 10 | The Supermemory direct-write discrepancy | Resolved, see section 7: the memory plan is right |
 
 ### What the decisions mean day to day
+
+This picture is of 16 October 2026. Since then Harsh has decided (5 December
+2026): the home page holds "Waiting for you" and "For your information", with
+"What's happening in school" under them, which staff can hide, and no
+"Since you last looked" (audit F-133); a diary entry the person asks for is a
+card the person taps (audit F-296); and Rahat may prepare and suggest on its own but never changes
+or sends anything without a tap (audit F-137).
 
 A Class teacher opens Rahat on Monday. Her "Since you last looked" (capability
 1) carries a short note from her agent: what it prepared while she was away,
@@ -147,10 +154,16 @@ child without one; nothing changes a record.
   stores, Dreams, pushes, agent-initiated contact with parents or children,
   agent-to-agent requests (capability 3's territory, built on the same inbox
   and rules), nudges from record patterns until the school settings that
-  define them exist. The line on parents and children stands. What the
+  define them exist. The line on parents and children stands, and Harsh
+  confirmed it on 5 December 2026 (audit F-085): Rahat never writes to a
+  family on its own; an email after a staff member's press, and a note on a
+  child's record that passes the checks and goes straight to the parents
+  ([memory](memory.md), section 8), are allowed. What the
   owner added on 20 November 2026 is beside it, not against it: during a
   school's onboarding Rahat writes first, by email, to the members of staff
-  the owner chose ([the capability 6 plan](adapting-plan.md), section 3).
+  the Rahat team and the school's decision makers chose together (Harsh,
+  5 December 2026, audit F-247; [the capability 6 plan](adapting-plan.md),
+  section 3).
 
 ### The reasoning, decision by decision
 
