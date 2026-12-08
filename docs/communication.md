@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-08 at e4d6fcb
+verified: 2026-12-08 at 0a166a3
 ---
 # Requests: people reach each other through Rahat
 
@@ -390,7 +390,9 @@ only, even if they don't normally take it, such as the principal or the office
 The request itself is the permission: the database's `registers_i_cover()`
 lists the Sections and days the signed-in person covers today, from a cover
 request about today that reached them and that they took on, still open or
-already done (so a mark can be put right that day once Rahat closed it). The
+already done (so a mark can be put right that day once Rahat closed it), and
+since migration 20261208100000 only one the Section's Class teacher or the
+admin sent (audit F-046). The
 attendance rules let that person read, record and change that register's marks
 for that day alone, held to the same checks as anyone who takes it. The
 register then offers them today's day only, and says "You said you'd take
@@ -415,19 +417,18 @@ go ahead and do that." Nobody else can open it to mark it, and a principal
 only as one of these. So only the Class teacher asks a colleague to take her
 attendance register, and the admin when nobody was named, and the one asked is
 a teacher, in place of the owner's decision of 10 November 2026 (#718) above
-that anyone who takes it may ask any colleague, the office included. Not built
-yet: the picker still works that way ([timetable](timetable.md), "The owner's
-decisions").
+that anyone who takes it may ask any colleague, the office included. Built in
+migration 20261208100000: only the Class teacher and the admin take the
+register on any day, so only they are offered "Ask a colleague to take it",
+and a request anyone else sent opens nothing. Not built yet: the picker still
+offers every colleague, the office included, and the screen to name a teacher
+for the day ([timetable](timetable.md), "The owner's decisions").
 
-A substitute takes the register too (migration `20261115060000`,
-`docs/timetable.md`): while a Section's Class teacher is away, whoever covers
-the Section's first lesson of the day through a confirmed cover is listed by
-`registers_i_cover()` for that Section today, unless a cover request about that
-Section and day already exists (she already asked someone). The register's
-words for this case come with the timetable's screens. Harsh decided that, once
-nobody was named and the attendance register is still not taken, the first teacher to
-teach the Section that day, even in Period 2, takes it and Rahat's clock tells
-her (audit F-266, above); not built yet.
+The first teacher to teach the Section that day takes the register too, from
+the start of her lesson and while nobody else has marked it, a substitute in
+that lesson included (migration 20261208100000; [timetable](timetable.md),
+"The first lesson's register"), and Waiting for you tells her "No one has
+taken 3-A's attendance yet".
 
 ### The office and the admin
 

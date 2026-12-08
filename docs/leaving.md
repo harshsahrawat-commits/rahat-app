@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-08 at 35d2d2e
+verified: 2026-12-08 at 0a166a3
 ---
 # When someone leaves the school
 
@@ -550,6 +550,8 @@ whose access has closed.
 | remarks | writer_staff_id | staff | kept | A record of who did it, kept with their name. |  |
 | remarks | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
 | remarks | shared_by | staff | kept | A record of who did it, kept with their name. |  |
+| register_named_teachers | staff_id | staff | kept | The naming is kept as the record of it. A day she was named for after her last day opens nothing to her, as she no longer works at the school (`my_staffing()`), so the Class teacher or the admin names someone else; nobody can name her for a day after her last day. | `name_register_teacher()` |
+| register_named_teachers | named_by | staff | kept | A record of who did it, kept with their name. |  |
 | report_card_entries | student_id | child | kept | His report cards' entries are kept. |  |
 | report_card_entries | written_by | staff | kept | A record of who did it, kept with their name. |  |
 | report_card_releases | released_by | staff | kept | A record of who did it, kept with their name. |  |

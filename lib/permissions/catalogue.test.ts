@@ -149,7 +149,8 @@ describe("the permission catalogue", () => {
     for (const code of PERMISSION_CODES) expect(permission(code)!.sentence.length).toBeGreaterThan(15);
     expect(permission("nope")).toBeNull();
     const terms = { Class: "Grade", Classes: "Grades", Section: "Division", Sections: "Divisions" };
-    expect(permissionSentence(permission("attendance.mark")!, terms)).toBe("Take any Division's attendance.");
+    // Audit F-046: the tick no longer opens a register to mark.
+    expect(permissionSentence(permission("attendance.mark")!, terms)).toBe("Read any Division's attendance register.");
     expect(permissionSentence(permission("setup.manage")!, terms)).toContain("sessions, Grades, Divisions, subjects");
     for (const code of PERMISSION_CODES) expect(permissionSentence(permission(code)!, terms)).not.toMatch(/[{}]/);
     expect(isPermissionCode("marks.see_published")).toBe(true);
@@ -331,12 +332,14 @@ describe("can", () => {
     const teacher = { codes: ["attendance.mark", "marks.enter"] };
     expect(can(teacher, "attendance.mark")).toBe(true);
     expect(can(teacher, "health.manage")).toBe(false);
-    // The admin holds set-up, staff and every other code, which the database
-    // lists for the admin (admin_holds(), #1025, #1051).
-    const admin = { codes: [...PERMISSION_CODES] };
+    // The admin holds set-up, staff and every other code but "enter marks", which the
+    // database lists for the admin (admin_holds(), #1025, #1051; Harsh, 5 December 2026,
+    // audit F-073: "Admin has no reason to change marks").
+    const admin = { codes: PERMISSION_CODES.filter((c) => c !== "marks.enter") };
     expect(can(admin, "staff.manage")).toBe(true);
     expect(can(admin, "health.manage")).toBe(true);
-    expect(can(admin, "marks.enter")).toBe(true);
+    expect(can(admin, "marks.see_published")).toBe(true);
+    expect(can(admin, "marks.enter")).toBe(false);
     expect(can(admin, "pay.manage")).toBe(true);
     expect(can(admin, "nope" as never)).toBe(false);
     expect(can(teacher, "nope" as never)).toBe(false);

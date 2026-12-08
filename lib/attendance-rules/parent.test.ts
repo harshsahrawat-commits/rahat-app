@@ -52,14 +52,14 @@ describe("childRules", () => {
     expect(rules.today).toBe(TODAY);
     expect(rules.markedToday).toBe(false);
     expect(rules.rules.map((r) => r.id)).toEqual(["r-board", "r-school"]);
-    // 10 of 12 is 83%; Monday to Saturday, today included, is 6 days to come: 100 (10 + 6) - 75 (12 + 6) = 250, so 2 more.
+    // 10 of 12 is 83.3%; Monday to Saturday, today included, is 6 days to come: 100 (10 + 6) - 75 (12 + 6) = 250, so 2 more.
     expect(rules.rules[0]!.standing).toMatchObject({
       band: "close",
       marked: 12,
       present: 10,
       absent: 1,
       medicalLeave: 1,
-      percent: 83,
+      percent: 83.3,
       toCome: 6,
       canMiss: 2,
       final: false,
@@ -79,8 +79,8 @@ describe("childRules", () => {
 
   it("stops counting at the rule's day once it has passed, and gives no school days to come", () => {
     const rules = childRules([row({ counted_until: "2026-11-16" })], days, [place], TODAY);
-    // Up to 16 November: 10 present of 11 marked, 90%, final.
-    expect(rules.rules[0]!.standing).toMatchObject({ band: "met", marked: 11, percent: 90, final: true, toCome: 0, canMiss: null });
+    // Up to 16 November: 10 present of 11 marked, 90.9%, final.
+    expect(rules.rules[0]!.standing).toMatchObject({ band: "met", marked: 11, percent: 90.9, final: true, toCome: 0, canMiss: null });
     expect(rules.openDays).toEqual([]);
     // The register for 16 November can be corrected until 22 November: by 23 November the figure is final.
     expect(rules.rules[0]!.correctableUntil).toBeNull();

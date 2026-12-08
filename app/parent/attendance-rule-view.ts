@@ -11,7 +11,7 @@
  *
  * Pure: no React, no fetching. Tested in attendance-rule-view.test.ts.
  */
-import { EARLY_DAYS, leaveEffect } from "@/lib/attendance-rules/count";
+import { EARLY_DAYS, leaveEffect, shownPercent } from "@/lib/attendance-rules/count";
 import type { ChildRule, ChildRules } from "@/lib/attendance-rules/parent";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 
@@ -31,32 +31,32 @@ export const RULE_WORDS = {
     `${kind} for ${className}: at least ${percent}% attendance, counted up to ${until}.`,
   nothingMarked: (child: string) => `Nothing is marked for ${child} this school year yet.`,
   early: (child: string, percent: number) =>
-    `${child} is at ${percent}% so far. Rahat says where ${child} stands once ${EARLY_DAYS} days are marked.`,
+    `${child} is at ${shownPercent(percent)} so far. Rahat says where ${child} stands once ${EARLY_DAYS} days are marked.`,
   met: (child: string, percent: number, canMiss: number, until: string) =>
-    `${child} is at ${percent}% and can miss ${more(canMiss)} up to ${until} and still meet it.`,
+    `${child} is at ${shownPercent(percent)} and can miss ${more(canMiss)} up to ${until} and still meet it.`,
   /** Meets it with no school day left up to the rule's day ("other" when a leave told covers the rest). */
   metNoneLeft: (child: string, percent: number, until: string, other: boolean) =>
-    `${child} is at ${percent}% and meets it, with no ${other ? "other " : ""}school days left up to ${until}.`,
+    `${child} is at ${shownPercent(percent)} and meets it, with no ${other ? "other " : ""}school days left up to ${until}.`,
   close: (child: string, percent: number, canMiss: number, until: string) =>
     canMiss === 0
-      ? `${child} is at ${percent}% and can miss no more school days up to ${until} and still meet it.`
-      : `${child} is at ${percent}% and can miss only ${more(canMiss)} up to ${until} and still meet it.`,
+      ? `${child} is at ${shownPercent(percent)} and can miss no more school days up to ${until} and still meet it.`
+      : `${child} is at ${shownPercent(percent)} and can miss only ${more(canMiss)} up to ${until} and still meet it.`,
   /** `left` is the school days still to come that no leave already told covers ("other" when one does). */
   belowCanReach: (child: string, percent: number, canMiss: number, left: number, until: string, other: boolean) => {
     const kind = other ? "other school" : "school";
     return left === 1
-      ? `${child} is at ${percent}%, under the line. Being in school on the one ${kind} day left up to ${until} brings ${child} back to it.`
+      ? `${child} is at ${shownPercent(percent)}, under the line. Being in school on the one ${kind} day left up to ${until} brings ${child} back to it.`
       : canMiss === 0
-        ? `${child} is at ${percent}%, under the line. Being in school on every one of the ${left} ${kind} days left up to ${until} brings ${child} back to it.`
-        : `${child} is at ${percent}%, under the line. Being in school on all but ${canMiss} of the ${left} ${kind} days left up to ${until} brings ${child} back to it.`;
+        ? `${child} is at ${shownPercent(percent)}, under the line. Being in school on every one of the ${left} ${kind} days left up to ${until} brings ${child} back to it.`
+        : `${child} is at ${shownPercent(percent)}, under the line. Being in school on all but ${canMiss} of the ${left} ${kind} days left up to ${until} brings ${child} back to it.`;
   },
   belowCannot: (child: string, percent: number, until: string) =>
-    `${child} is at ${percent}%, under the line, and can no longer reach it by ${until}. Speak to the Class teacher about it.`,
+    `${child} is at ${shownPercent(percent)}, under the line, and can no longer reach it by ${until}. Speak to the Class teacher about it.`,
   /** Meeting the line today, but a leave already told takes away more school days than are left to spare. */
   toldCannot: (child: string, percent: number, until: string) =>
-    `${child} is at ${percent}% today, but can no longer meet the line by ${until}, even in school on every other day left. Speak to the Class teacher about it.`,
-  finalMet: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${percent}%, meeting it.`,
-  finalBelow: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${percent}%, under the line.`,
+    `${child} is at ${shownPercent(percent)} today, but can no longer meet the line by ${until}, even in school on every other day left. Speak to the Class teacher about it.`,
+  finalMet: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${shownPercent(percent)}, meeting it.`,
+  finalBelow: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${shownPercent(percent)}, under the line.`,
   /**
    * After the final figure, while the register for the last days up to the rule's day can still be corrected: each
    * day stays open for a week (lib/attendance/register.ts), so only those last few, not the whole year.

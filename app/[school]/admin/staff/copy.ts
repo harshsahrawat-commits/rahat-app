@@ -242,12 +242,14 @@ export function staffCopy(t: Terms) {
       /**
        * The Admin kind's card, in place of ticks: the admin reads every record
        * by being the admin (the owner, 3 October 2026), does what the staff who
-       * admit children do, keeps every child's record, takes registers and
-       * marks, sends notices, issues report cards and looks after salaries
-       * (the owner, 21 November 2026; #1025, #1051), so no tick could say
-       * more.
+       * admit children do, keeps every child's record, takes registers,
+       * sends notices, issues report cards and looks after salaries (the
+       * owner, 21 November 2026; #1025, #1051), so no tick could say more.
+       * Marks are the exception: the admin sees a test's marks once
+       * published and never enters or changes one (the owner, 5 December
+       * 2026, audit F-028, F-073).
        */
-      adminFixed: `The admin sets up the school and manages its staff, and sees every record of the school, health included. The admin also does the work of the staff who admit children: admissions, admitting a child (and taking back one admitted by mistake), parents' sign-ins and a child leaving. The admin keeps every child's record too: their details and family, their ${t.Section}, health, remarks and notes on record. The admin can take any register too, and add any group's tests and enter its marks, and can send notices to parents, issue report cards and certificates and look after salaries. This kind cannot be changed.`,
+      adminFixed: `The admin sets up the school and manages its staff, and sees every record of the school, health included, though a test's marks only once its teacher publishes them. The admin also does the work of the staff who admit children: admissions, admitting a child (and taking back one admitted by mistake), parents' sign-ins and a child leaving. The admin keeps every child's record too: their details and family, their ${t.Section}, health, remarks and notes on record. The admin can take any register too, and sees every published mark but never enters or changes one, and can send notices to parents, issue report cards and certificates and look after salaries. This kind cannot be changed.`,
       /** Whose records a kind's ticks reach (staff_kinds.reach). */
       reachLegend: "Whose records",
       reachSchool: "Every child in the school",
@@ -307,7 +309,7 @@ export function staffCopy(t: Terms) {
     /** Who is Class teacher of each Section (docs/school-architecture.md, part 7). */
     classTeachers: {
       heading: "Class teachers",
-      intro: `Who is Class teacher of each ${t.Section} in the session shown. A ${t.Section} has one Class teacher at a time; to change, replace them from a date and the one before ends the day before. When the Class teacher is away, any teacher takes the attendance. Only you assign them; every member of staff can see who they are.`,
+      intro: `Who is Class teacher of each ${t.Section} in the session shown. A ${t.Section} has one Class teacher at a time; to change, replace them from a date and the one before ends the day before. The Class teacher takes the attendance, and when they are away, the first teacher of their ${t.Section} that day. Only you assign them; every member of staff can see who they are.`,
       sessionNav: "Session",
       currentMark: "(current)",
       noSession: "Class teachers are set for each academic session. Add your session first.",

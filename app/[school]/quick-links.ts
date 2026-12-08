@@ -33,7 +33,9 @@ import {
   type QuickLinkReach,
 } from "@/lib/habits/quick-links";
 import { sectionLabel } from "@/lib/school/labels";
-import { codesForChild, codesForSection, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
+import { todayInIndia } from "@/lib/attendance/register";
+import { registersITakeToday } from "@/lib/attendance/takers";
+import { codesForChild, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { describeGroups, readMayMarkAmong } from "./marks/read";
 import { staffNotices } from "./notices/received";
 import { readRemarkGroups, writesRemarks } from "./remarks/read";
@@ -97,13 +99,16 @@ const holding =
  * page.tsx): a link to one of them that the page would refuse is set aside.
  */
 const PAGE_CHECKS: Record<string, PageCheck> = {
-  // Whoever takes this Section's attendance (codes_for_section).
-  "/sections/[sectionId]/attendance": holding(codesForSection, "attendance.mark"),
+  // Whoever takes this Section's attendance today, as the register asks (lib/attendance/takers.ts).
+  "/sections/[sectionId]/attendance": async (actor, ids) => {
+    const takes = await registersITakeToday(actor.supabase, todayInIndia());
+    return ids.filter((id) => takes.has(id));
+  },
   // A Section in "Results you can see".
   "/marks/sections/[sectionId]": async (actor) =>
     readData(await actor.supabase.rpc("result_sections_i_see", { p_school_id: actor.schoolId })) ?? [],
-  // A group whose marks the person may keep (the admin's every open group
-  // too, #1051) and that is open, as the group's page asks (readMayMarkGroup).
+  // A group whose marks the person may keep (never the admin's; audit F-073)
+  // and that is open, as the group's page asks (readMayMarkGroup).
   "/marks/groups/[groupId]": async (actor, ids) => (await describeGroups(actor, await readMayMarkAmong(actor, ids))).map((g) => g.id),
   // The Class teacher's own Section today, for someone who writes remarks.
   "/remarks/sections/[sectionId]": async (actor) =>
