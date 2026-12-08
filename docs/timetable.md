@@ -596,9 +596,14 @@ and then last in the list (`choicesFor`). Decided by Harsh on 5 Dec 2026 (audit
 F-259): the principal is never the substitute unless the school switches it on.
 Whoever already covers a period stays in its list, the principal too, so the page
 still shows who it is. The setting shapes what Rahat suggests and what the page and
-the Rahat bar offer; `confirm_cover()` does not read it, so a page left open from
-before the setting changed, or a request sent straight to it, could still confirm
-the principal (#1238). A substitute teaches the lesson, so only someone who
+the Rahat bar offer, and since migration 20261209010000 `confirm_cover()` holds it
+too (#1238): while it is `never`, or unset, it refuses the principal
+(`cover_staff_principal`), so a page left open from before the setting was
+switched off cannot confirm her; a substitution she already holds, confirmed
+again unchanged, stands. "The principal" is counted the same way on both sides:
+someone on the Principal kind of account who is not in charge of only some
+Classes that day (`isThePrincipal()` in `lib/timetable/cover-day.ts`; the tenant
+suite compares the two). A substitute teaches the lesson, so only someone who
 teaches the subject is suggested as one; anyone else supervises. "This month"
 is the covers confirmed and not called off in the day's calendar month, and a
 person's covers in the day are theirs that day, each of a lesson taught on its
