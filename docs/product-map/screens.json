@@ -1069,7 +1069,7 @@
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
     "Once Rahat has changed something for them from how they use it, one line under the greeting, once: 'Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Put it back\" beside it.', with 'See what changed' and 'OK'",
-    "For someone in the Office department, above 'Waiting for you': 'The office today', one box of lines, each a link: 'N families' messages not taken' (families' messages to the office nobody is handling yet), 'N applications to decide' for whoever admits children, and 'Riya Sharma joins 5-A tomorrow' or 'on Monday 7 December' for each child whose first day at the school is in the next seven days; with none, 'Nothing is waiting for the office right now.'; a failed read, 'Couldn't read what is waiting for the office. Reload the page to try again.'",
+    "For someone in the Office department, above 'Waiting for you': 'The office today', one box of lines, each a link: one line for each family's open message to the office, 'Fee receipt for Aarav · From Sunita Mehta', opening the message, with 'Mrs Das is handling it' (or 'You're handling it') beside one that someone is handling and nothing beside one nobody is, the ones nobody is handling first, the first eight, then 'and 4 more messages' opening Messages, 'N applications to decide' for whoever admits children, and 'Riya Sharma joins 5-A tomorrow' or 'on Monday 7 December' for each child whose first day at the school is in the next seven days; with none, 'Nothing is waiting for the office right now.'; a failed read, 'Couldn't read what is waiting for the office. Reload the page to try again.'",
     "For the principal, above 'Waiting for you': 'Your school at a glance', the whole school as tiles, numbers only. First 'Attendance today' (below), then 'Salaries': '58 of 60' large and 'staff paid for October 2026', with '1 recorded, not paid yet' when any are; numbers only, never a name or an amount. It counts this month once anything is recorded for it, else the month before; with nothing recorded, 'No salaries recorded on Rahat for October 2026 yet.' and 'The accounts office records them on Rahat.' A count that could not be read: 'Couldn't count this month's salaries just now. Reload the page to try again.'",
     "'Attendance today', the first tile: the children marked present across the school large ('412'), 'present, of 430 children marked so far (450 in school)' (or 'present, of all 450 children' once every register is in, with 'Every attendance register is in.'), and, once a Section's register is late, '2 attendance registers are late:' with one link each, such as '8-B: not taken (due by 8:40 am)' or '5-A: 12 of 35 marked (due by 10:00 am)', six named and 'and 3 more'. A register is late once the Section's first lesson of the day has ended, or at 10:00 am when it has no lesson that day; before then it is the Class teacher's alone, in their 'Waiting for you'. Before any register is taken, 'No attendance register is taken yet today.'; on a day no Section has school, 'No Section has school today.'; a count that could not be read, 'Couldn't count today's attendance just now. Reload the page to try again.' in red",
     "Then 'Substitutions this month': the month's substitutions large ('14'), 'substitutions in November 2026, by 6 teachers', '3 of them are still to come' while some are on a day after today, and 'See each teacher's substitutions'. A substitution on a day the school closed after it was confirmed is not counted. With none, 'No substitutions in November 2026 yet.'; a count that could not be read, 'Couldn't count this month's substitutions just now. Reload the page to try again.', with no link",
@@ -1451,11 +1451,16 @@
      "at": "app/[school]/AnotherClass.tsx:78"
     },
     {
-     "label": "[N families' messages not taken] (The office today)",
+     "label": "[A family's message to the office] (The office today)",
+     "to": "/[school]/messages/[requestId]",
+     "when": "Someone in the Office department, for each family's open message to the office, with who is handling it beside it",
+     "at": "app/[school]/page.tsx:872"
+    },
+    {
+     "label": "[and N more messages] (The office today)",
      "to": "/[school]/messages",
-     "when": "Someone in the Office department, while families' messages to the office wait with nobody handling them",
-     "at": "app/[school]/page.tsx:872",
-     "toNote": "/[school]/messages?view=waiting&from=families&to=<the Office department>: Nobody handling yet, narrowed to families' messages to the office"
+     "when": "Someone in the Office department, when more than eight families' open messages wait, as the box's last message line",
+     "at": "app/[school]/page.tsx:872"
     },
     {
      "label": "[N applications to decide] (The office today)",
@@ -21539,7 +21544,7 @@
     {
      "label": "Show every message nobody is handling",
      "to": "/[school]/messages",
-     "when": "Opened from 'The office today' on the home page, narrowed to families' messages to the office",
+     "when": "Opened by its address from a bookmark or an old link, narrowed to families' messages to the office (?from=families&to=<the Office department>); 'The office today' no longer links here (audit F-170)",
      "at": "app/[school]/messages/page.tsx:109",
      "toNote": "/[school]/messages?view=waiting"
     },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { RequestSummary } from "@/lib/requests/read";
 import type { StaffActor } from "@/lib/school/staff-actor";
-import { readJoining } from "./office-today-read";
+import { readHandlerNames, readJoining } from "./office-today-read";
 
 type Row = Record<string, unknown>;
 
@@ -69,5 +70,29 @@ describe("Which children the office's box says join the school, when the week be
     });
     const joining = await readJoining({ supabase, schoolId: "s" } as unknown as StaffActor, today);
     expect(joining.map((c) => c.name)).toEqual(["Riya Sharma"]);
+  });
+});
+
+describe("The colleague the office's box names beside a family's message", () => {
+  const handledBy = (claimedBy: string | null) => ({ recipient: { claimedBy } }) as unknown as RequestSummary;
+  const actor = (supabase: ReturnType<typeof fakeSupabase>) => ({ supabase, schoolId: "s", staffId: "mrs-gupta" }) as unknown as StaffActor;
+
+  it("reads Mrs Das's name from this school's staff, once, and leaves out Mrs Gupta herself and the messages nobody is handling", async () => {
+    const staff: Row[] = [
+      { id: "mrs-das", school_id: "s", full_name: "  Mrs Das " },
+      // Someone of another school with the same id, who must never be named here.
+      { id: "mrs-das", school_id: "other", full_name: "Mrs Elsewhere" },
+      { id: "mrs-gupta", school_id: "s", full_name: "Mrs Gupta" },
+      { id: "no-name", school_id: "s", full_name: "  " },
+    ];
+    const names = await readHandlerNames(actor(fakeSupabase({ staff })), [handledBy("mrs-das"), handledBy("mrs-das"), handledBy("mrs-gupta"), handledBy(null), handledBy("no-name")]);
+    expect([...names]).toEqual([["mrs-das", "Mrs Das"]]);
+  });
+
+  it("reads nothing when nobody is handling any of the messages", async () => {
+    const reads: string[] = [];
+    const supabase = { from: (table: string) => (reads.push(table), fakeSupabase({}).from(table)) };
+    expect(await readHandlerNames(actor(supabase as never), [handledBy(null)])).toEqual(new Map());
+    expect(reads).toEqual([]);
   });
 });
