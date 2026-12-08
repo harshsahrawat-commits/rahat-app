@@ -5,7 +5,9 @@
  * each read goes through the person's own Supabase client, so row security
  * decides what they see. Absences are read by the person herself, the admin,
  * the principal and whoever arranges cover in the school (staff_absences_read,
- * migration 20261115060000); covers, lessons and bell times by all staff.
+ * migration 20261115060000), and why she is away only as absence_reasons()
+ * allows (20261208130000, audit F-071); covers, lessons and bell times by all
+ * staff.
  *
  * A failed read throws (readData), so a page shows "couldn't load" and never
  * a day with nobody away because the read went wrong. The plan for a long
@@ -133,7 +135,7 @@ async function readAbsences(
   const rows = await allPages((a, b) => {
     let q = supabase
       .from("staff_absences")
-      .select("id, staff_id, starts_on, ends_on, period_ids, reason, source, reported_by, created_at, withdrawn_at")
+      .select("id, staff_id, starts_on, ends_on, period_ids, source, reported_by, created_at, withdrawn_at")
       .eq("school_id", schoolId)
       .lte("starts_on", to)
       .gte("ends_on", from);
@@ -141,13 +143,27 @@ async function readAbsences(
     if (staffId) q = q.eq("staff_id", staffId);
     return q.order("created_at").order("id").range(a, b);
   });
+  // Why she is away comes only to herself, her Leave approver, the principal, the admin and whoever
+  // arranges substitutions for her own Classes (absence_reasons(), audit F-071); anyone else sees that
+  // she is away, with no reason.
+  const reasons = new Map(
+    (
+      await Promise.all(
+        inPieces(rows.map((r) => r.id)).map(
+          async (ids) => readData(await supabase.rpc("absence_reasons", { p_school: schoolId, p_absences: ids })) ?? [],
+        ),
+      )
+    )
+      .flat()
+      .map((r) => [r.absence_id, r.reason] as const),
+  );
   return rows.map((r) => ({
     id: r.id,
     staffId: r.staff_id,
     startsOn: r.starts_on,
     endsOn: r.ends_on,
     periodIds: r.period_ids,
-    reason: r.reason,
+    reason: reasons.get(r.id) ?? null,
     // An approved leave's absence has words of its own ("On leave"); any other source reads as her own.
     source: r.source === "in_charge" || r.source === "leave" ? r.source : "self",
     reportedBy: r.reported_by,

@@ -27199,6 +27199,72 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("why Mrs Sharma is away is read only by herself, her Leave approver, the principal, the admin and whoever arranges substitutions for her own Classes; Mr Arun, who arranges for other Classes, sees only that she is away (audit F-071)", async () => {
+      await inTx(async (as) => {
+        // Mrs Sharma (TPRI) teaches 3-A; ARR arranges substitutions for Class III, and Mr Arun (ARR7) for Class VII only.
+        const wk = await week();
+        const ARR7 = "00000000-8484-8484-8484-000000000004";
+        const APR = "00000000-8484-8484-8484-000000000005";
+        await addStaff(ARR7, S1, "teacher", "arr7");
+        await addStaff(APR, S1, "teacher", "apr");
+        const responsibility = (uid: string, code: string, level: string) =>
+          client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+             select $1, st.id, $3, $4, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
+            [S1, uid, code, [level]],
+          );
+        await responsibility(ARR7, "arrangement_in_charge", s.lvl7);
+        // Mrs Mehta (APR) approves leave for Class III; Mr Arun also approves it for Class VII.
+        await responsibility(APR, "leave_approver", s.lvl3);
+        await responsibility(ARR7, "leave_approver", s.lvl7);
+        await as(TPRI);
+        const sharma = await report(wk.tpri, wk.d, wk.d, null, "unwell");
+        await as(TSEC);
+        const sen = await report(wk.tsec, wk.d, wk.d, null, "training");
+        const reasons = async (uid: string) => {
+          await as(uid);
+          const rows = (
+            await client.query<{ absence_id: string; reason: string | null }>(
+              "select absence_id, reason from absence_reasons($1, $2) order by reason",
+              [S1, [sharma, sen]],
+            )
+          ).rows;
+          await as(null);
+          return Object.fromEntries(rows.map((r) => [r.absence_id === sharma ? "sharma" : "sen", r.reason]));
+        };
+        // Check 1: Mr Arun sees that Mrs Sharma is away, but not why.
+        await as(ARR7);
+        expect(await ids("staff_absences")).toEqual([sharma, sen].sort());
+        expect(await reasons(ARR7)).toEqual({ sen: "training" });
+        // Check 2: whoever arranges substitutions for Class III reads why.
+        expect(await reasons(ARR)).toEqual({ sharma: "unwell" });
+        // Check 3: her Leave approver reads why.
+        expect(await reasons(APR)).toEqual({ sharma: "unwell" });
+        // Check 4: the principal reads why.
+        expect(await reasons(P1)).toEqual({ sharma: "unwell", sen: "training" });
+        // Check 5: Mrs Sharma reads her own, and nobody else's.
+        expect(await reasons(TPRI)).toEqual({ sharma: "unwell" });
+        // Check 6: the admin reads every reason (the admin sees everything, 21 November 2026).
+        expect(await reasons(ADM)).toEqual({ sharma: "unwell", sen: "training" });
+        // Nobody else: a colleague, the office, the counsellor, another school's principal, a parent.
+        for (const uid of [SUB, T3, OFF, CNS, P2, GPAR]) expect(await reasons(uid), uid).toEqual({});
+        // Once Mr Arun's post for Class VII and his approving have ended, he reads no reason at all.
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1
+            where school_id = $1 and staff_id = (select id from staff where user_id = $2 and school_id = $1)`,
+          [S1, ARR7],
+        );
+        expect(await reasons(ARR7)).toEqual({});
+        // The arranger reads why only for a Class she teaches in the days she is away: once Mrs Sharma's
+        // 3-A lessons end the day before her absence, the Class III arranger sees that she is away, not why.
+        await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1", [wk.tpri, wk.d]);
+        expect(await reasons(ARR)).toEqual({});
+        // Her Leave approver, the principal and the admin still read it.
+        expect(await reasons(APR)).toEqual({ sharma: "unwell" });
+        expect(await reasons(P1)).toEqual({ sharma: "unwell", sen: "training" });
+      });
+    });
+
     it("a teacher whose last day is the day of an absence may be marked away that day and not past it, and Mark a teacher absent offers her and lets the absence run on exactly those days (#1121)", async () => {
       await inTx(async (as) => {
         const wk = await week();

@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-08 at 482344d
+verified: 2026-12-08 at 887f13a
 ---
 # The timetable and cover
 
@@ -323,11 +323,16 @@ and whoever approves her leave decides once whether it stays paid;
 Read by the person herself, the admin, and whoever arranges cover anywhere in
 the school (they must know who is away to know who is free); the principal
 always arranges for somewhere, so reads them too. Never by a substitute or a
-colleague as such, and never by a parent. Decided by Harsh on 5 Dec 2026 (audit
-F-071): the reason she is away is read only by whoever approves her leave,
-the principal and whoever arranges substitutions for her own Classes. Not
-built yet: whoever arranges substitutions for any Section reads every absence
-of the school, its reason included.
+colleague as such, and never by a parent. Why she is away is read only by
+herself, whoever approves her leave today, the principal, the admin and
+whoever arranges substitutions today for a Section she teaches in the
+absence's days (Harsh, 5 Dec 2026, audit F-071; the admin sees everything):
+the app reads it through `absence_reasons(school, absences)`
+(20261208130000), and Mr Arun, who arranges substitutions for Classes 9 to 12
+only, sees that Mrs Sharma (Class 3) is away and no reason. Not built yet,
+the second step: the `reason` column of `staff_absences` is still readable by
+every arranger straight from the table, until a migration takes it away from
+signed-in people once the app that reads `absence_reasons()` is deployed.
 
 Written only through these functions, each granted to signed-in people and
 checking inside, and by the leave functions for an approved leave
@@ -849,8 +854,9 @@ Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
 telling parents of a substitution (audit F-281); a new upload replacing the
 year's timetable (audit F-157); the name "Substitution in Charge" (audit
-F-260); the reason for an absence read only for one's own Classes (audit
-F-071); a teacher always able to end her own leave or absence herself once a
+F-260); the reason column of `staff_absences` taken away from every arranger
+in the table itself, once the app that reads reasons through
+`absence_reasons()` (20261208130000, audit F-071) is deployed; a teacher always able to end her own leave or absence herself once a
 substitution is confirmed (audit F-177); and
 making the timetable as a responsibility any employee can hold (audit F-250).
 Built since 20261208100000: who takes a Section's attendance register (its
