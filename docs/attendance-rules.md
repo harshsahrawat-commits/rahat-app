@@ -65,7 +65,7 @@ may fall short of the board's.
   `lib/attendance-rules/setup.ts`; the words in
   `app/[school]/admin/attendance/copy.ts`). Rahat knows CBSE's own line only;
   Classes 10 and 12 are found by their number (`class_levels.standard_level`),
-  never their name. Before migration `20261209100000`, `save_attendance_rule()` refused
+  never their name. Before migration `20261208233000`, `save_attendance_rule()` refused
   these three lines (`attendance_rule_board_floor`,
   `attendance_rule_not_stricter`, `attendance_rule_school_lower`). A child under both rules still
   takes the worse band, so a lower school line never hides the board's.

@@ -25,7 +25,7 @@
 -- saved; the function only refuses less. Its arguments, its answer and who
 -- may run it are unchanged.
 --
--- REVERSE: supabase/reverse/20261209100000_a_schools_board_informs_never_refuses.sql.
+-- REVERSE: supabase/reverse/20261208233000_a_schools_board_informs_never_refuses.sql.
 
 set lock_timeout = '10s';
 

@@ -1,4 +1,4 @@
--- Reverse of 20261209100000_a_schools_board_informs_never_refuses.sql:
+-- Reverse of 20261208233000_a_schools_board_informs_never_refuses.sql:
 -- save_attendance_rule() is put back as 20261122100000 made it, refusing a
 -- board's rule under 75% for Classes 10 and 12, a school's own rule at or
 -- below the board's, and a board's rule at or above the school's own. Rules

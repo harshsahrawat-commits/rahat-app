@@ -8,7 +8,7 @@
  * Every action re-checks who is asking (gateAdmin, which re-reads the user)
  * and writes through the admin's own Supabase session, so the database
  * decides again: save_attendance_rule() and remove_attendance_rule()
- * (migrations 20261122100000 and 20261209100000) admit only the admin, mark
+ * (migrations 20261122100000 and 20261208233000) admit only the admin, mark
  * the rule replaced as removed, and write the ledger's line themselves. A
  * line below the board's saves: a board's rule informs and never refuses
  * (audit F-158), and the page says where a line is below it. The form's own check (lib/attendance-rules/
