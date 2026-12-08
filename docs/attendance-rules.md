@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-07 at aba77f7
+verified: 2026-12-08 at 82e59e0
 ---
 # Attendance rules for each Class
 
@@ -93,10 +93,15 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   under the new Class's rules, and the family reads the same ones
   (`attendance_rule_counts()` and `parent_child_attendance_rules()` pick the
   Class the same way).
-- **Whole numbers throughout**: 74.6% is under 75%, and the percentage shown is
-  rounded down, so it never reads 75% for a child who is short. Decided by Harsh on 5 Dec 2026
-  (audit F-061): the percentage shows one decimal (74.6%), and the
-  line is compared to the exact figure. Not built yet.
+- **The line is compared with the exact figure, and the percentage shown keeps
+  one decimal**: 373 of 500 days is 74.6%, under 75%. Decided by Harsh on 5 Dec 2026
+  (audit F-061). The figure is rounded down to its tenth, so a child at 74.96% reads
+  74.9% and never 75.0% while short of the line. It always shows its decimal
+  ("74.6%", "80.0%"), on every screen, letter, file and Rahat bar answer that gives
+  where a child stands (`percentDown` and `shownPercent` in
+  `lib/attendance-rules/count.ts`). The rule's own line ("at least 75%") stays a whole
+  number. A Section's term table ("Attendance this term") and a Class's whole-number
+  figures are a different count and still round to whole numbers.
 - **No verdict before 10 days are marked** ("early"): two absences in the first
   week are not a child at risk.
 - **Can still miss**: the school days still to come for the child's Class up to
@@ -123,7 +128,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 
 - **Above the register on the child's page**, each rule of the child's Class
   this school year: "The Board's rule for Class X: at least 75% attendance,
-  counted up to 1 January 2027", then where the child stands ("Aarav is at 83%
+  counted up to 1 January 2027", then where the child stands ("Aarav is at 83.3%
   and can miss 6 more school days up to 1 January 2027 and still meet it",
   close or under the line in the warning colour, "and meets it, with no
   school days left up to 1 January 2027" once no school day is left to miss,
@@ -166,9 +171,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   rules": each rule, how the Section stands ("2 below the line, 3 close to it,
   28 meet it, 2 with too few days marked to say", or "Every child meets it"),
   and each child below or close, the ones needing care first, with the
-  child's figure and what the child can still miss ("72%, can still reach it
-  by missing no more than 2 of 30 school days left", "74%, can no longer reach
-  it", or "83%, can no longer meet it, after 3 school days of leave already
+  child's figure and what the child can still miss ("72.4%, can still reach it
+  by missing no more than 2 of 30 school days left", "74.0%, can no longer reach
+  it", or "83.3%, can no longer meet it, after 3 school days of leave already
   told" when a leave told ahead takes more days than the child has to
   spare), the warning already kept ("Family warned on 20 November 2026,
   close"), and "Write to the family", whose name for a screen reader says
@@ -263,8 +268,8 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 - **On a Section's "Attendance this term"**, when the Class has a rule, a box
   under the term's dates with each rule's line and how the Section's children
   stand against it, "Counted over the school year up to each rule's day, not
-  over this term.", and "See every Class"; in the table, "Below, 69% this
-  school year" or "Close, 86% this school year" beside a child's name, since a
+  over this term.", and "See every Class"; in the table, "Below, 69.2% this
+  school year" or "Close, 86.0% this school year" beside a child's name, since a
   child with a full term can still be under a line the year's earlier
   absences decide. A read of the rules that fails is said in the box's
   place, and the term's table still opens. The box and the tags are shown

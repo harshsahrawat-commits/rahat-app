@@ -1,6 +1,6 @@
 // Tests the school's attendance rules for the principal and the admin: by Class, rule and Section, each child counted once, and the tile's words.
 import { describe, expect, it } from "vitest";
-import { placeKey, rulesTileWords, schoolRules, type SchoolCountRow, type SchoolRuleRow } from "./school";
+import { placeKey, rulesTileWords, SCHOOL_RULE_WORDS, schoolRules, type SchoolCountRow, type SchoolRuleRow } from "./school";
 
 // Monday 23 November 2026; Monday to Saturday are school days for every Class.
 const TODAY = "2026-11-23";
@@ -221,5 +221,12 @@ describe("rulesTileWords", () => {
       details: [],
       failed: true,
     });
+  });
+});
+
+describe("the tag beside a child's name on the term's attendance page", () => {
+  it("gives the year's figure with one decimal: Aarav at 74.6% reads Below, 74.6% this school year", () => {
+    expect(SCHOOL_RULE_WORDS.termPage.tag("Below", 74.6)).toBe("Below, 74.6% this school year");
+    expect(SCHOOL_RULE_WORDS.termPage.tag("Close", 75)).toBe("Close, 75.0% this school year");
   });
 });

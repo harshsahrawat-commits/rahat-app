@@ -20,7 +20,7 @@ import { escapeCSVField, UTF8_BOM } from "@/lib/csv";
 import { leaveDays, REASON_WORDS, isLeaveReason } from "@/lib/children-leave/leave";
 import { dayInWords } from "@/lib/school/dates";
 import type { InfoItem } from "@/lib/waiting/information";
-import { correctableUntil, standingOf, type AttendanceRule, type Standing } from "./count";
+import { correctableUntil, shownPercent, standingOf, type AttendanceRule, type Standing } from "./count";
 import { dayInIndia } from "./section";
 import type { SchoolCountRow } from "./school";
 
@@ -236,7 +236,7 @@ export function shortageCsv(list: ShortageList): string {
     c.section,
     c.standing.present,
     c.standing.marked,
-    `${c.standing.percent ?? 0}%`,
+    shownPercent(c.standing.percent ?? 0),
     c.standing.absent,
     c.standing.approvedLeave,
     c.standing.medicalLeave,

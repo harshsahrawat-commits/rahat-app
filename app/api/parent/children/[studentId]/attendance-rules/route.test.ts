@@ -98,7 +98,7 @@ describe("GET /api/parent/children/[studentId]/attendance-rules", () => {
       minPercent: 75,
       countedUntil: "2026-11-28",
       source: "CBSE circular of 4 August 2025",
-      standing: { band: "close", percent: 83, marked: 12, medicalLeave: 1, toCome: 6, canMiss: 1 },
+      standing: { band: "close", percent: 83.3, marked: 12, medicalLeave: 1, toCome: 6, canMiss: 1 },
       toldAhead: 1,
     });
     expect(body.rules.toldDays).toEqual(["2026-11-25"]);

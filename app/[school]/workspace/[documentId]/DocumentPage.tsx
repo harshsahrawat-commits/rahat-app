@@ -21,7 +21,7 @@
  * whoever is editing; the version it replaces stays in Versions.
  *
  * Download (DownloadMenu.tsx, pull request 5) gives the newest saved
- * version as a PDF, a Word file or plain text, saving the editor's last
+ * version as a PDF or a Word file, saving the editor's last
  * words first.
  *
  * When the person asks the Rahat bar on this page while editing, the page

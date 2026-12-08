@@ -124,7 +124,7 @@ describe("attendance_rules for one child", () => {
         rule: "The Board's rule: at least 75%, counted up to 1 January 2027.",
         source: "CBSE circular of 4 August 2025",
         whereTheyStand: "Close",
-        standing: "75%, can miss 8 more school days",
+        standing: "75.0%, can miss 8 more school days",
         daysMarked: 100,
         inSchool: 75,
         absent: 25,
@@ -137,7 +137,7 @@ describe("attendance_rules for one child", () => {
       {
         rule: "The school's own rule: at least 80%, counted up to 1 January 2027.",
         whereTheyStand: "Below",
-        standing: "75%, can still reach it by missing no more than 2 of 35 school days left",
+        standing: "75.0%, can still reach it by missing no more than 2 of 35 school days left",
         daysMarked: 100,
         inSchool: 75,
         absent: 25,
@@ -185,7 +185,7 @@ describe("attendance_rules for one child", () => {
   it("says a child who can no longer reach the line can't, never that they can miss no days and still meet it", async () => {
     const short = [count("aarav", 40, 60), ...COUNTS.slice(1)];
     const answer = out(await ask({ child: "Aarav", section: "10-A" }, reads({ section: vi.fn(async () => section10a([], [], short)) })));
-    expect(answer.rules[0].standing).toBe("40%, can no longer reach it");
+    expect(answer.rules[0].standing).toBe("40.0%, can no longer reach it");
     expect(answer.rules[0].cannotReachIt).toBe(true);
     expect(answer.rules[0].canStillMiss).toBeUndefined();
   });
@@ -306,7 +306,7 @@ describe("attendance_rules for one Section", () => {
     const [board, own] = answer.rules;
     expect(board.summary).toBe("1 below the line, 1 close to it, 1 meet it, 1 with too few days marked to say.");
     expect(board.belowTheLine.map((c: { name: string; standing: string }) => [c.name, c.standing])).toEqual([
-      ["Aarav Test", "70%, can still reach it by missing no more than 3 of 35 school days left"],
+      ["Aarav Test", "70.0%, can still reach it by missing no more than 3 of 35 school days left"],
     ]);
     expect(board.closeToIt.map((c: { name: string }) => c.name)).toEqual(["Kabir Test"]);
     expect(board.meetIt).toBe(1);
@@ -333,7 +333,7 @@ describe("attendance_rules for the whole school", () => {
     expect(answer.classes[0].className).toBe("Class 10");
     const rule = answer.classes[0].rules[0];
     expect(rule.sections).toEqual([{ section: "10-A", summary: "1 below the line, 1 close to it, 1 meet it, 1 with too few days marked to say." }]);
-    expect(rule.belowTheLine).toEqual([{ name: "Aarav Test", section: "10-A", standing: "70%, can still reach it by missing no more than 3 of 35 school days left" }]);
+    expect(rule.belowTheLine).toEqual([{ name: "Aarav Test", section: "10-A", standing: "70.0%, can still reach it by missing no more than 3 of 35 school days left" }]);
     expect(rule.closeToIt.map((c: { name: string }) => c.name)).toEqual(["Kabir Test"]);
     expect(answer.note).toBeUndefined();
   });
