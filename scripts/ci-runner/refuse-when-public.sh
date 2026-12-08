@@ -13,7 +13,8 @@
 # switch to public.
 #
 # The test is the one any stranger sees: without signing in, GitHub's API
-# answers 404 for a private repository and the repository's details, with
+# answers 404, with its own {"message": "Not Found"}, for a private repository
+# (a 404 page from anything else between the Mac and GitHub does not count) and the repository's details, with
 # "private": false, for a public one. A machine that signs in (a proxy that
 # adds credentials does) gets the details with "private": true, which counts
 # as private too. Anything else (no network, a rate limit) refuses the job,
@@ -26,15 +27,22 @@ REPO=harshsahrawat-commits/rahat-app
 answer=$(curl --silent --max-time 20 --write-out '\n%{http_code}' \
   "https://api.github.com/repos/$REPO" 2>/dev/null || true)
 status=${answer##*$'\n'}
-private=$(printf '%s' "${answer%$'\n'*}" | jq -r 'if type == "object" and (.private | type) == "boolean" then .private else empty end' 2>/dev/null || true)
+body=${answer%$'\n'*}
+private=$(printf '%s' "$body" | jq -r 'if type == "object" and (.private | type) == "boolean" then .private else empty end' 2>/dev/null || true)
+not_found=$(printf '%s' "$body" | jq -r 'if type == "object" and .message == "Not Found" then "yes" else empty end' 2>/dev/null || true)
 
-if [ "$status" = 404 ] || { [ "$status" = 200 ] && [ "$private" = true ]; }; then
+if { [ "$status" = 404 ] && [ "$not_found" = yes ]; } || { [ "$status" = 200 ] && [ "$private" = true ]; }; then
   echo "The repository is private, so the Mac takes this job."
   exit 0
 fi
 
 if [ "$status" = 200 ] && [ "$private" = false ]; then
   echo "::error::The repository is public, so the Mac refuses this job. Start a new run (a push, or an update with main): while the repository is public it runs on GitHub's machines (docs/operations.md, \"Public by day\")."
+  exit 1
+fi
+
+if [ "$status" = 403 ] || [ "$status" = 429 ]; then
+  echo "::error::GitHub limits how often a machine that does not sign in may ask (60 times an hour), so the Mac could not tell whether the repository is private and refuses this job. Run it again once the hour is up (docs/operations.md, \"Public by day\")."
   exit 1
 fi
 

@@ -5,22 +5,16 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 const SCRIPT = path.join(__dirname, "refuse-when-public.sh");
 const COMPOSE = readFileSync(path.join(__dirname, "compose.yaml"), "utf8");
-
-let folder: string | null = null;
-afterEach(() => {
-  if (folder) rmSync(folder, { recursive: true, force: true });
-  folder = null;
-});
 
 // Runs the script with a curl that prints `body` and then `status` on a line
 // of its own, as the script's --write-out asks, and returns whether the job
 // would go ahead and what the script said.
 function runWithGitHubAnswering(status: string, body = ""): { jobRuns: boolean; output: string } {
-  folder = mkdtempSync(path.join(tmpdir(), "refuse-when-public-"));
+  const folder = mkdtempSync(path.join(tmpdir(), "refuse-when-public-"));
   const curl = path.join(folder, "curl");
   writeFileSync(curl, `#!/usr/bin/env bash\nprintf '%s\\n%s' '${body}' '${status}'\n`);
   chmodSync(curl, 0o755);
@@ -31,6 +25,8 @@ function runWithGitHubAnswering(status: string, body = ""): { jobRuns: boolean; 
   } catch (error) {
     const failed = error as { stdout?: string };
     return { jobRuns: false, output: failed.stdout ?? "" };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
   }
 }
 
@@ -51,8 +47,17 @@ describe("The Mac takes a job only while the repository is private", () => {
     expect(result.output).toContain("The repository is public, so the Mac refuses this job");
   });
 
-  it("refuses the job when it cannot tell, such as when GitHub limits the asking or the network is down", () => {
-    expect(runWithGitHubAnswering("403", '{"message":"API rate limit exceeded"}').jobRuns).toBe(false);
+  it("refuses the job when a 404 comes from something other than GitHub, such as a network's own error page", () => {
+    expect(runWithGitHubAnswering("404", "<html>Page not found</html>").jobRuns).toBe(false);
+  });
+
+  it("refuses the job when GitHub limits the asking, and says to wait for the hour to end", () => {
+    const result = runWithGitHubAnswering("403", '{"message":"API rate limit exceeded"}');
+    expect(result.jobRuns).toBe(false);
+    expect(result.output).toContain("Run it again once the hour is up");
+  });
+
+  it("refuses the job when it cannot tell, such as when the network is down", () => {
     expect(runWithGitHubAnswering("000").jobRuns).toBe(false);
     expect(runWithGitHubAnswering("").jobRuns).toBe(false);
     expect(runWithGitHubAnswering("200", "not the details").jobRuns).toBe(false);
