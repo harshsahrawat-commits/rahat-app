@@ -323,11 +323,16 @@ and whoever approves her leave decides once whether it stays paid;
 Read by the person herself, the admin, and whoever arranges cover anywhere in
 the school (they must know who is away to know who is free); the principal
 always arranges for somewhere, so reads them too. Never by a substitute or a
-colleague as such, and never by a parent. Decided by Harsh on 5 Dec 2026 (audit
-F-071): the reason she is away is read only by whoever approves her leave,
-the principal and whoever arranges substitutions for her own Classes. Not
-built yet: whoever arranges substitutions for any Section reads every absence
-of the school, its reason included.
+colleague as such, and never by a parent. Why she is away is read only by
+herself, whoever approves her leave today, the principal, the admin and
+whoever arranges substitutions today for a Section she teaches in the
+absence's days (Harsh, 5 Dec 2026, audit F-071; the admin sees everything):
+the app reads it through `absence_reasons(school, absences)`
+(20261208130000), and Mr Arun, who arranges substitutions for Classes 9 to 12
+only, sees that Mrs Sharma (Class 3) is away and no reason. Not built yet,
+the second step: the `reason` column of `staff_absences` is still readable by
+every arranger straight from the table, until a migration takes it away from
+signed-in people once the app that reads `absence_reasons()` is deployed.
 
 Written only through these functions, each granted to signed-in people and
 checking inside, and by the leave functions for an approved leave
