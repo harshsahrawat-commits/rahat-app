@@ -27,6 +27,7 @@ import {
   markableOn,
   lessonsOn,
   needingCover,
+  isThePrincipal,
   listedFor,
   taughtIn,
   type AbsentTeacher,
@@ -271,7 +272,7 @@ export async function readStaff(supabase: Supabase, schoolId: string, day: strin
     id: s.id,
     name: s.full_name ?? s.email ?? "",
     isAdmin: s.role === "admin",
-    isPrincipal: s.role === "principal" && !ofSome.has(s.id),
+    isPrincipal: isThePrincipal(s.role, ofSome.has(s.id)),
     leftOn: s.left_on,
   }));
 }

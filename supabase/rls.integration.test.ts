@@ -43,7 +43,8 @@ import { familyPackage, transferClockState, type PackageRow } from "../lib/leavi
 import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
-import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
+import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
+import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
@@ -27287,6 +27288,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const ARR = "00000000-8484-8484-8484-000000000001"; // Teacher, Substitution in Charge for Class III
     const SUB = "00000000-8484-8484-8484-000000000002"; // Teacher, free in period 1, teaches 3-B in period 2
     const T3 = "00000000-8484-8484-8484-000000000003"; // Teacher, teaches 3-B in period 1
+    const VP = "00000000-8484-8484-8484-0000000000c2"; // Vice Principal, in charge of Class III only
     const staffOf = (uid: string, school = S1) =>
       insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
 
@@ -27732,6 +27734,75 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // A one-day absence: the form offers her for that day exactly when Rahat would save it.
           if (from === to) expect(offeredFrom(list, from).length === 1, `offered on ${from}`).toBe(answer === "no error");
         }
+      });
+    });
+
+    it("Mrs Kapoor, the principal, is refused as substitute while the school says never, even from a page opened before the switch, and confirmed while it allows; the Substitution page offers her exactly then (#1238)", async () => {
+      await inTx(async (as) => {
+        const wk = await week();
+        const p1 = await staffOf(P1);
+        await as(TPRI);
+        await report(wk.tpri, wk.d, wk.d);
+        await as(ARR);
+        await report(wk.t3, wk.d, wk.d, null, "training");
+        const item = (lesson: string, staff: string): Item => ({ lesson, on_date: wk.d, kind: "supervision", staff });
+        const setting = async (value: string | null) => {
+          await as(null);
+          await client.query("delete from school_settings where school_id = $1 and key = 'cover_principal'", [S1]);
+          if (value) await client.query("insert into school_settings (school_id, key, value) values ($1, 'cover_principal', $2::jsonb)", [S1, JSON.stringify(value)]);
+          await as(ARR);
+        };
+        // The page's side: who "the principal" is, read as the page reads it, and whom it offers.
+        const thePrincipal = async (staff: string) => {
+          await as(null);
+          const row = one(await client.query<{ role: string }>("select role from staff where id = $1", [staff]));
+          const some = (
+            await client.query(
+              `select 1 from responsibility_assignments where staff_id = $1 and code = 'in_charge' and class_level_ids is not null
+                 and valid_from <= $2::date and (valid_to is null or valid_to >= $2::date)`,
+              [staff, wk.d],
+            )
+          ).rowCount;
+          await as(ARR);
+          return isThePrincipal(row.role, (some ?? 0) > 0);
+        };
+        const offered = async (staff: string, principal: "never" | "last") => {
+          const c: CoverCandidate = {
+            staffId: staff, name: "x", isPrincipal: await thePrincipal(staff), busy: new Set(), away: new Set(),
+            sections: new Set(), subjects: new Set(), coversThisMonth: 0, coversThatDay: 0,
+          };
+          const need = { lessonId: wk.lTpri2, periodId: wk.p2, startsAt: "08:40", teacherId: wk.tpri, sectionIds: [s.secPriA], subjectId: "x" };
+          return choicesFor(need, [c], { maxADay: 2, principal, order: "knows_the_class" }).length === 1;
+        };
+
+        // The school has not chosen: never, its default.
+        await setting(null);
+        expect(await confirmHint([item(wk.lTpri2, p1)])).toBe("cover_staff_principal");
+        expect(await offered(p1, "never")).toBe(false);
+        // Mrs Rao, the admin, allows it: Mrs Kapoor is offered last and can be confirmed.
+        await setting("last");
+        expect(await offered(p1, "last")).toBe(true);
+        const [held] = await confirm([item(wk.lTpri2, p1)]);
+        // She switches it off again. The page Mr Mehta opened before still offers Mrs Kapoor for 3-B's
+        // Period 1; confirming her there is refused, while the substitution she already holds stands.
+        await setting("never");
+        expect(await confirmHint([item(wk.lT31, p1)])).toBe("cover_staff_principal");
+        expect(await confirmHint([item(wk.lTpri2, p1), item(wk.lT31, p1)])).toBe("cover_staff_principal");
+        expect(await confirm([item(wk.lTpri2, p1)])).toEqual([held]);
+
+        // Someone on the Principal kind of account who is in charge of only some Classes is not
+        // "the principal": the page offers her, and the database accepts her.
+        await as(null);
+        await addStaff(VP, S1, "principal", "vp");
+        const vp = await staffOf(VP);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, 'in_charge', $3, '2026-04-01')`,
+          [S1, vp, [s.lvl3]],
+        );
+        await as(ARR);
+        expect(await offered(vp, "never")).toBe(true);
+        expect(await confirm([item(wk.lT31, vp)])).toHaveLength(1);
       });
     });
 

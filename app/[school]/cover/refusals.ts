@@ -15,6 +15,10 @@
  * Same-day emergency leave (migration 20261121090000) gave report_absence()
  * the person's own words, at most 300 characters (absence_note).
  *
+ * Since 20261209010000 confirm_cover() refuses the principal while the
+ * school's setting says never (cover_staff_principal, #1238): only a page
+ * opened before the setting was switched off still offers her.
+ *
  * Pure: no Supabase, no React.
  */
 
@@ -44,6 +48,7 @@ export const COVER_HINTS = [
   "cover_staff_left",
   "cover_staff_away",
   "cover_staff_busy",
+  "cover_staff_principal",
   "cover_unknown",
 ] as const;
 
@@ -116,6 +121,8 @@ export function refusalWords(error: DbError, E: CoverCopy["errors"], step: Cover
       return E.staffAway;
     case "cover_staff_busy":
       return E.staffBusy;
+    case "cover_staff_principal":
+      return E.staffPrincipal;
     case "leave_not_yours":
       return E.leaveNotYours;
     case "leave_sick_day":
