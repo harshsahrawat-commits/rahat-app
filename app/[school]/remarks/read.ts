@@ -25,7 +25,7 @@ import { sectionLabel } from "@/lib/school/labels";
 import { codesForChild, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { describeGroups, type MarkGroup } from "../marks/read";
-import type { Sibling } from "./copy";
+import { siblingFromRow, type Sibling } from "./copy";
 import { readMyClassSections, type ClassSection } from "../your-class/read";
 
 /** The groups the person teaches today, in the school's order. */
@@ -373,12 +373,7 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
         sharedAt: r.shared_at ?? "",
       })),
       notes: ownNotes(noteRows),
-      siblings: (readData(siblingsRes) ?? []).map((s) => ({
-        name: s.full_name,
-        label: s.class_label,
-        leftOn: s.left_on,
-        reason: s.leaving_reason,
-      })),
+      siblings: (readData(siblingsRes) ?? []).map(siblingFromRow),
     },
   };
 }

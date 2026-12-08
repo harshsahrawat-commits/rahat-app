@@ -24,6 +24,11 @@ export const REMARK_MAX = 2000;
  */
 export type Sibling = { name: string; label: string | null; leftOn: string | null; reason: string | null };
 
+/** One row of remark_child_siblings() as the panel shows it: the last day and the reason travel with the name (#1250). */
+export function siblingFromRow(row: { full_name: string; class_label: string | null; left_on: string | null; leaving_reason: string | null }): Sibling {
+  return { name: row.full_name, label: row.class_label, leftOn: row.left_on, reason: row.leaving_reason };
+}
+
 const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString("en-IN")} ${many}`);
 
 export const REMARKS_COPY = {

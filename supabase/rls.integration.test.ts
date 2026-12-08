@@ -16113,6 +16113,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         { full_name: "Kabir Sharma", class_label: sevenA, left_on: null, leaving_reason: null },
         atSchool(sevenA),
       ]);
+      // Check 9: two who left on different days come newest first: Riya, who left ten days ago, before
+      // Aarav's brother, who left twenty days ago (although his name comes first in the alphabet).
+      const twentyDaysAgo = await day(-20);
+      expect(
+        await panel(async (as) => {
+          await shareParent(s.stuPriB);
+          await leaves(as, s.stuPriB, twentyDaysAgo, "Transferred to another school");
+          await leaves(as, s.stuSec, tenDaysAgo, "Passed Class XII");
+        }),
+      ).toEqual([
+        { full_name: riya, class_label: null, left_on: tenDaysAgo, leaving_reason: "Passed Class XII" },
+        { full_name: brother, class_label: null, left_on: twentyDaysAgo, leaving_reason: "Transferred to another school" },
+      ]);
+      // Check 10: Riya is in 7-A today and moves to 7-B from next week: until then she shows in 7-A.
+      expect(
+        await panel(async (as) => {
+          const sevenB = await insSection(S1, s.sess1, s.lvl7, "B");
+          const place = await insId("select id from enrollments where student_id = $1 and valid_to is null", [s.stuSec]);
+          await as(null);
+          await client.query("select public.move_student($1, $2, $3::date)", [place, sevenB, await day(7)]);
+        }),
+      ).toEqual([atSchool(sevenA)]);
     });
 
     it("nobody signed in reaches remarks or their functions", async () => {

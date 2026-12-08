@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { REMARKS_COPY } from "./copy";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { REMARKS_COPY, siblingFromRow } from "./copy";
 
 describe("REMARKS_COPY's shared days", () => {
   // 20:00 UTC on the 20th is 1:30 am on the 21st in India, the day the Class
@@ -36,5 +39,17 @@ describe("Aarav's brothers and sisters in the panel (Harsh, 8 December 2026, #12
 
   it("a sister at school reads with her Class today, as before", () => {
     expect(REMARKS_COPY.about.sibling({ ...riya, label: "6-B" })).toBe("Riya Sharma, 6-B");
+  });
+
+  it("Riya's row from the database, with her last day and reason, reaches the panel as her line", () => {
+    const row = { full_name: "Riya Sharma", class_label: null, left_on: "2026-03-31", leaving_reason: "Passed Class XII" };
+    expect(REMARKS_COPY.about.sibling(siblingFromRow(row))).toBe("Riya Sharma, left on 31 Mar 2026: Passed Class XII");
+    expect(REMARKS_COPY.about.sibling(siblingFromRow({ ...row, class_label: "7-A", left_on: null, leaving_reason: null }))).toBe("Riya Sharma, 7-A");
+  });
+
+  it("Aarav's panel reads every brother and sister the database lists the same way, so none loses a last day or reason on the way", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(path.join(here, "read.ts"), "utf8");
+    expect(src).toMatch(/siblings: \(readData\(siblingsRes\) \?\? \[\]\)\.map\(siblingFromRow\)/);
   });
 });
