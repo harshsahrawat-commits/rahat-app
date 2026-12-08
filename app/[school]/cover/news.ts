@@ -7,8 +7,9 @@
  *   - whoever covers, on the day, in "Waiting for you" and the bell, from
  *     when the day begins until the period ends, as today's meetings are
  *     (lib/my-calendar/soon.ts): "Cover Period 2, English, 3-A", opening My
- *     calendar on the day, or the register when the cover opens it to them
- *     (registers_i_cover(), "The first period's register"). Before the day,
+ *     calendar on the day, or the register when it is open to them today
+ *     (registers_i_cover(): the first lesson of the day while nobody has
+ *     taken it, audit F-266; docs/timetable.md). Before the day,
  *     in "For your information": "You cover Period 2, English, 3-A on
  *     Thursday 19 November", and "… is called off" with why, until the day
  *     has passed;
@@ -94,7 +95,7 @@ export type CoverNewsFacts = {
   now: string;
   /** The Sections the person is Class teacher of. */
   classSections: ReadonlySet<string>;
-  /** The Sections whose register is open to the person today by a cover (registers_i_cover()). */
+  /** The Sections whose register is open to the person today only (registers_i_cover()). */
   registers: ReadonlySet<string>;
 };
 

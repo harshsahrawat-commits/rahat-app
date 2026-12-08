@@ -3,8 +3,8 @@
  * making exactly the approved marks, and undoing them. Each mark is made by
  * the register's own action, markAttendance(), under the person's own
  * sign-in in the school of the address, so the database decides exactly as
- * for a tap on the register (any teacher, the seven days, the child placed
- * in the Section that day, who marked it).
+ * for a tap on the register (who takes the register, the seven days, the
+ * child placed in the Section that day, who marked it).
  *
  * A child whose mark is already the one asked for is left alone. If one
  * mark is refused, the marks already made for this card are put back

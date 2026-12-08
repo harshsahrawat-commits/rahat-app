@@ -4,7 +4,6 @@ import {
   COVER_WORDS,
   coverDayOk,
   coverHref,
-  coversToday,
   coverWhen,
   goesToRegisterOnAccept,
   offersCover,
@@ -68,7 +67,6 @@ describe("its words", () => {
 });
 
 describe("whoever said I'll do it (#718)", () => {
-  const S = "aaaaaaaa-0000-4000-8000-00000000004a";
   it("offers the register to someone who takes it anyway, and to whoever took the cover on, on its day only", () => {
     expect(opensRegister({ takesIt: true, accepted: false, day: "2026-11-12", today: TODAY })).toBe(true);
     expect(opensRegister({ takesIt: false, accepted: false, day: TODAY, today: TODAY })).toBe(false);
@@ -82,16 +80,15 @@ describe("whoever said I'll do it (#718)", () => {
     expect(goesToRegisterOnAccept({ takesIt: true, day: "2026-11-12", today: TODAY })).toBe(true);
   });
 
-  it("reads registers_i_cover()'s rows for this Section today", () => {
-    expect(coversToday([{ section_id: S, day: TODAY }], S, TODAY)).toBe(true);
-    expect(coversToday([{ section_id: S, day: "2026-11-09" }], S, TODAY)).toBe(false);
-    expect(coversToday([{ section_id: "other", day: TODAY }], S, TODAY)).toBe(false);
-    expect(coversToday([], S, TODAY)).toBe(false);
-  });
-
   it("says so in plain words, with no exclamation mark", () => {
-    expect(COVER_WORDS.covering("4-A")).toBe(
+    expect(COVER_WORDS.openToday.asked("4-A")).toBe(
       "You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.",
+    );
+    expect(COVER_WORDS.openToday.named("4-A")).toBe(
+      "You were named to take 4-A's attendance today, so this register is open to you until the end of the day.",
+    );
+    expect(COVER_WORDS.openToday.first_lesson("4-A")).toBe(
+      "Nobody has taken 4-A's attendance yet and you teach its first lesson today, so this register is open to you until the end of the day.",
     );
     expect(COVER_WORDS.conversation.opensOnTheDay("4-A", "2026-11-12", TODAY)).toBe("4-A's register opens to you on Thursday, 12 November 2026.");
     expect(COVER_WORDS.compose.toHint).not.toMatch(/!/);

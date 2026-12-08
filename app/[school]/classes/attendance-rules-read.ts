@@ -42,24 +42,27 @@ export type RulesReader = Pick<StaffActor, "supabase" | "schoolId" | "role">;
 
 /**
  * The Sections whose register the person reads, as attendance_read decides: "all" for the admin, otherwise
- * those in their reach to see or to take the register. A day's substitution in a register is left out: it
+ * those in the reach of either attendance tick and those whose register they keep (registers_i_keep(): the
+ * Class teacher's, audit F-046). A register open to them for one day only is left out: it
  * opens one day's register, not the school year a rule counts over. Places are read school-wide and the
  * register is not, so a rule counted in a Section outside these would show every child with no days.
  */
 export async function registersRead(actor: RulesReader): Promise<"all" | ReadonlySet<string>> {
   const { supabase, schoolId } = actor;
-  const [admin, sees, marks] = await Promise.all([
+  const [admin, sees, marks, keeps] = await Promise.all([
     isAdminRole(actor.role) ? Promise.resolve(true) : supabase.rpc("schools_i_admin").then((r) => (readData(r) ?? []).includes(schoolId)),
     supabase.rpc("sections_in_scope", { p_code: "attendance.see" }),
     supabase.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+    isAdminRole(actor.role) ? null : supabase.rpc("registers_i_keep"),
   ]);
   if (admin) return "all";
-  return new Set([...(readData(sees) ?? []), ...(readData(marks) ?? [])]);
+  return new Set([...(readData(sees) ?? []), ...(readData(marks) ?? []), ...((keeps && readData(keeps)) ?? [])]);
 }
 
 /**
  * The Sections whose register the person reads today: registersRead()'s, and
- * the ones they cover today (registers_i_cover()), whose register the
+ * the ones open to them today only (registers_i_cover(): named for the day,
+ * a cover request taken on, or the day's first lesson), whose register the
  * attendance rule opens to them for that day. Today's views in Classes ask
  * this (#987), so an in-charge substituting in another Class's Section sees
  * its register on the day she takes it.

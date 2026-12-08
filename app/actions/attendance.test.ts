@@ -4,11 +4,12 @@ import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/t
 
 /**
  * Taking attendance, with Supabase and "who is asking" mocked. The database's
- * own rules (only a teacher writes, the seven days, who marked it, the child
- * placed that day) are proven in the tenant-isolation suite; here: the checks
- * that come first, what is written (never who marked it, never a note with a
- * tap), the ledger, the refusals in words, and "couldn't reach" for a failed
- * read (#142).
+ * own rules (who takes a Section's register, the seven days, who marked it,
+ * the child placed that day) are proven in the tenant-isolation suite; here:
+ * the checks that come first, that the database is asked who may take the
+ * register, what is written (never who marked it, never a note with a tap),
+ * the ledger, the refusals in words, and "couldn't reach" for a failed read
+ * (#142).
  */
 
 const { mockStaffForAction, mockRevalidatePath, mockRecordEvent, mockToday } = vi.hoisted(() => ({
@@ -36,9 +37,16 @@ const STAFF = id(5);
 const TODAY = "2026-10-08";
 const COULDNT_REACH = "Couldn't reach Rahat just now. Try again.";
 
-/** "Who is asking" on one of Rahat's default kinds, with that kind's codes (#64). */
+/**
+ * "Who is asking" on one of Rahat's default kinds, with that kind's codes
+ * (#64). The database says they may take the register unless a test says
+ * otherwise.
+ */
 function setup(responses: MockResponses = {}, role = "teacher") {
-  const supabase = createMockSupabase({ user: { id: "user-1" }, responses });
+  const supabase = createMockSupabase({
+    user: { id: "user-1" },
+    responses: { "rpc.may_take_register": { data: true }, ...responses },
+  });
   const codes = defaultKind(role)?.codes ?? [];
   mockStaffForAction.mockResolvedValue({
     ok: true,
@@ -102,30 +110,28 @@ describe("markAttendance", () => {
     );
   });
 
-  it("lets only those who hold the tick take attendance: by default not the office, counsellor or admin (the principal holds it since 27 November 2026)", async () => {
-    for (const role of ["office", "counselor", "admin", "custom"]) {
-      const supabase = setup(placed, role);
+  it("asks the database whether the person takes this Section's register on that day, and stops at a no (audit F-046)", async () => {
+    const supabase = setup({ ...placed, "attendance.upsert": { data: { id: "mark-1" } } });
+    await mark({ day: "2026-10-07" });
+    expect(supabase.callsFor("rpc.may_take_register")[0]!.args[0]).toEqual({ p_section: SECTION, p_day: "2026-10-07" });
+    for (const role of ["teacher", "principal", "office", "admin"]) {
+      const refused = setup({ "rpc.may_take_register": { data: false }, ...placed }, role);
       expect(await mark(), role).toEqual({ ok: false, error: "You don't take this class's attendance." });
-      // Only asked whether they cover this register today (#718); nothing read or written.
-      expect(supabase.calls.map((c) => c.table), role).toEqual(["rpc.registers_i_cover"]);
-      // An earlier day is refused without asking.
-      const earlier = setup(placed, role);
-      expect(await mark({ day: "2026-10-07" }), role).toEqual({ ok: false, error: "You don't take this class's attendance." });
-      expect(earlier.calls, role).toHaveLength(0);
+      // Only asked; nothing read or written.
+      expect(refused.calls.map((c) => c.table), role).toEqual(["rpc.may_take_register"]);
     }
   });
 
-  it("lets whoever said I'll do it on a cover request mark that register today, and only that one (#718)", async () => {
-    const covering = { "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] } };
-    const supabase = setup({ ...covering, ...placed, "attendance.upsert": { data: { id: "mark-1" } } }, "office");
+  it("lets anyone the database lets take the register mark it, the tick or not: the office here, named for the day", async () => {
+    const supabase = setup({ ...placed, "attendance.upsert": { data: { id: "mark-1" } } }, "office");
     expect(await mark()).toEqual({ ok: true, markId: "mark-1" });
     expect(callsOf(supabase, "attendance", "upsert")).toHaveLength(1);
-    setup({ ...covering, ...placed }, "office");
-    expect(await mark({ sectionId: id(9) })).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    setup({ "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: "2026-10-07" }] }, ...placed }, "office");
-    expect(await mark()).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    setup({ "rpc.registers_i_cover": { error: { message: "down" } } }, "office");
+  });
+
+  it("answers couldn't reach when the database can't say who takes the register", async () => {
+    const supabase = setup({ "rpc.may_take_register": { error: { message: "down" } }, ...placed });
     expect(await mark()).toEqual({ ok: false, error: COULDNT_REACH });
+    expect(callsOf(supabase, "attendance", "upsert")).toHaveLength(0);
   });
 
   it("changes today and the six days before it, nothing older and nothing still to come", async () => {
@@ -206,10 +212,10 @@ describe("saveAttendanceNote", () => {
     expect(await note("Came at 10", "2026-09-30")).toEqual({ ok: false, error: "Attendance older than 7 days can't be changed." });
   });
 
-  it("lets only a teacher write a note, or someone covering the register today", async () => {
-    const supabase = setup({}, "office");
+  it("lets only those who take the register write a note", async () => {
+    const supabase = setup({ "rpc.may_take_register": { data: false } });
     expect(await note("Came at 10")).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    expect(supabase.calls.map((c) => c.table)).toEqual(["rpc.registers_i_cover"]);
+    expect(supabase.calls.map((c) => c.table)).toEqual(["rpc.may_take_register"]);
   });
 });
 
@@ -243,11 +249,10 @@ describe("takeBackAttendanceMark", () => {
     }
   });
 
-  it("checks the form and the tick first, and puts the database's refusals into words", async () => {
-    const office = setup({}, "office");
-    expect(await takeBack()).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    expect(office.calls.map((c) => c.table)).toEqual(["rpc.registers_i_cover"]);
+  it("checks the form first, and puts the database's refusals into words", async () => {
+    const supabase = setup();
     expect(await takeBack({ markId: "nope" })).toMatchObject({ ok: false });
+    expect(supabase.calls).toHaveLength(0);
     const refusals: [string, string][] = [
       ["attendance_take_back_closed", "A mark can be taken back only in the half hour after it was made."],
       ["attendance_locked", "Attendance older than 7 days can't be changed."],
@@ -259,20 +264,12 @@ describe("takeBackAttendanceMark", () => {
     }
   });
 
-  it("lets whoever covers a register today ask the database, which checks the mark is in it (#718)", async () => {
-    const covering = setup({
-      "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] },
-      "rpc.take_back_attendance_mark": { data: { outcome: "taken_back", section_id: SECTION, student_id: CHILD, day: TODAY } },
-    }, "office");
-    expect(await takeBack()).toEqual({ ok: true, outcome: "taken_back" });
-    expect(covering.callsFor("rpc.take_back_attendance_mark")[0]!.args[0]).toEqual({ p_mark: MARK });
-    setup({
-      "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] },
+  it("leaves who may take the mark's register to the database, which knows the mark's Section and day", async () => {
+    const supabase = setup({
       "rpc.take_back_attendance_mark": { data: null, error: { code: "42501", hint: "attendance_not_yours", message: "x" } },
     }, "office");
     expect(await takeBack()).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    const down = setup({ "rpc.registers_i_cover": { error: { message: "down" } } }, "office");
-    expect(await takeBack()).toEqual({ ok: false, error: COULDNT_REACH });
-    expect(down.callsFor("rpc.take_back_attendance_mark")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.may_take_register")).toHaveLength(0);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

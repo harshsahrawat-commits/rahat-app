@@ -113,7 +113,8 @@ import { cache } from "react";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 import { ownCodes, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
-import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { todayInIndia } from "@/lib/attendance/register";
+import { openTodayWhy, registersOpenToday } from "@/lib/attendance/takers";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
 import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
@@ -201,8 +202,8 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const calendars = await schoolCalendars(actor.schoolId);
   const own = ownCodes(actor);
   const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings, late, circulars, leavingNotices] = await Promise.all([
-    // Both by the person's own codes: the admin may take any register and admit children but is not asked to (#1025, #1051).
-    own.then((codes) => (takesAttendance({ codes }) ? registerItems(actor, slug, today, calendars) : [])),
+    // The admin may take any register and admit children but is not asked to (#1025, #1051): admitting by the person's own codes.
+    isAdminRole(actor.role) ? [] : registerItems(actor, slug, today, calendars),
     own.then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? skillsToAnswer(actor, slug) : [],
@@ -414,20 +415,30 @@ async function setupGapItems(actor: StaffActor, slug: string, today: string): Pr
 /** Today's register of each Section the person is Class teacher of, on a school day for its Class, until it is complete. */
 async function registerItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
   const { supabase, schoolId } = actor;
-  // The Sections the person is Class teacher of today.
-  const duties =
-    readData(
-      await supabase
-        .from("responsibility_assignments")
-        .select("section_id")
-        .eq("school_id", schoolId)
-        .eq("staff_id", actor.staffId)
-        .in("code", [...BUILT_IN_RESPONSIBILITIES])
-        .not("section_id", "is", null)
-        .lte("valid_from", today)
-        .or(`valid_to.is.null,valid_to.gte.${today}`),
-    ) ?? [];
-  const sectionIds = [...new Set(duties.map((d) => d.section_id).filter((id): id is string => id !== null))];
+  // The Sections the person is Class teacher of today, and those named to
+  // them for today or whose first lesson today is theirs while nobody else
+  // has taken the register (registers_i_cover(), audit F-046, F-266). A
+  // cover request taken on has its own conversation, which opens the register.
+  const [dutyRows, open] = await Promise.all([
+    supabase
+      .from("responsibility_assignments")
+      .select("section_id")
+      .eq("school_id", schoolId)
+      .eq("staff_id", actor.staffId)
+      .in("code", [...BUILT_IN_RESPONSIBILITIES])
+      .not("section_id", "is", null)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
+    registersOpenToday(supabase),
+  ]);
+  const duties = new Set((readData(dutyRows) ?? []).map((d) => d.section_id).filter((id): id is string => id !== null));
+  const whyOf = new Map<string, "named" | "first_lesson">();
+  for (const r of open) {
+    if (duties.has(r.sectionId) || r.why === "asked") continue;
+    const why = openTodayWhy(open, r.sectionId, today);
+    if (why === "named" || why === "first_lesson") whyOf.set(r.sectionId, why);
+  }
+  const sectionIds = [...duties, ...whyOf.keys()];
   if (sectionIds.length === 0) return [];
 
   const sections =
@@ -468,6 +479,7 @@ async function registerItems(actor: StaffActor, slug: string, today: string, cal
               ? { startsOn: s.academic_sessions.starts_on, endsOn: s.academic_sessions.ends_on }
               : null,
             openToday: schoolDayIn(calendars, today, s.class_level_id).open,
+            why: whyOf.get(s.id),
           },
           today,
         );

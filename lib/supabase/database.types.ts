@@ -8509,6 +8509,65 @@ export type Database = {
           },
         ]
       }
+      register_named_teachers: {
+        Row: {
+          day: string
+          id: string
+          named_at: string
+          named_by: string
+          school_id: string
+          section_id: string
+          staff_id: string
+        }
+        Insert: {
+          day: string
+          id?: string
+          named_at?: string
+          named_by: string
+          school_id: string
+          section_id: string
+          staff_id: string
+        }
+        Update: {
+          day?: string
+          id?: string
+          named_at?: string
+          named_by?: string
+          school_id?: string
+          section_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "register_named_teachers_named_by_school_id_fkey"
+            columns: ["named_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "register_named_teachers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "register_named_teachers_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "register_named_teachers_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       remarks: {
         Row: {
           body: string
@@ -12977,6 +13036,10 @@ export type Database = {
       }
       mark_request_done: { Args: { p_request_id: string }; Returns: undefined }
       mark_udise_released: { Args: { p_school: string; p_student: string }; Returns: string }
+      may_take_register: {
+        Args: { p_day: string; p_section: string }
+        Returns: boolean
+      }
       // Kept by hand as nullable: "All staff" has no target.
       meeting_audiences: {
         Args: { s: string }
@@ -13265,6 +13328,11 @@ export type Database = {
           school_id: string
           staff_id: string
         }[]
+      }
+      // Kept by hand as nullable: a null p_staff takes the name away.
+      name_register_teacher: {
+        Args: { p_day: string; p_section: string; p_staff: string | null }
+        Returns: undefined
       }
       normalize_admission_no: { Args: { raw: string }; Returns: string }
       not_a_promise: { Args: { p_entry: string }; Returns: string[] }
@@ -14020,8 +14088,10 @@ export type Database = {
         Returns: {
           day: string
           section_id: string
+          why: string
         }[]
       }
+      registers_i_keep: { Args: Record<PropertyKey, never>; Returns: string[] }
       release_issued_document: { Args: { p_issue: string }; Returns: undefined }
       release_request: { Args: { p_request_id: string }; Returns: undefined }
       // Kept by hand: a child marked absent has no mark, and a test may have
