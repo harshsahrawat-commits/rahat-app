@@ -8116,6 +8116,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const submit = async (app: Record<string, unknown>, slug = "s1") =>
         one(await client.query<{ r: Sent }>("select public.submit_admission_application($1, $2) as r", [slug, JSON.stringify(app)])).r;
 
+      // Heavy: up to 4.7 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
       it("the public admission form: only Rahat's server runs its functions, and the page shows each offered Class's form, never a seat count", async () => {
         await inTx(async (as) => {
           for (const fn of ["select public.admission_public_page('s1')", `select public.submit_admission_application('s1', '{}')`]) {
@@ -8155,7 +8156,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // 'apply' is Rahat's own page name now.
           expect((await attempt("insert into schools (slug, name) values ('apply', 'Apply School')"))?.code).toBe("23514");
         });
-      });
+      }, testLimit(20000));
 
       it("submit_admission_application saves an application with its people and a ledger entry, decides the form from the Class's state, and refuses what doesn't fit", async () => {
         await inTx(async (as) => {
@@ -8643,6 +8644,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       // Step 14 (20261006220000): the entry-level form, with its claims and group.
+      // Heavy: up to 5.1 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
       it("entry-level form: a published scheme's Classes take forms only in its window, with claims checked against the scheme; the office and the admin read the claims; nobody writes them", async () => {
         await inTx(async (as) => {
           // Today in India, and days around it, so the window is open now.
@@ -8855,7 +8857,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(p.sessions.map((x) => x.id)).toEqual([s.sess1]);
           expect(p.sessions[0]!.classes.find((c) => c.id === nursery)).toMatchObject({ entry: null });
         });
-      });
+      }, testLimit(20000));
 
       // Step 15 (20261006240000): checking the claims, by Rahat's records and by the office.
       it("entry-level claims: Rahat's records settle what they can and leave the rest; only whoever admits children decides a claim, from the status read; nobody writes claims directly", async () => {
@@ -13389,6 +13391,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await codesOf(P2)).toEqual([]);
     });
 
+    // Heavy: up to 2.7 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
     it("the admin may do the office's work but is not asked to: my_own_codes leaves out what only the admin holds (#1025, #1051)", async () => {
       const ownOf = async (uid: string) =>
         one(await asUser(uid, (c) => c.query<{ c: string[] }>("select my_own_codes($1) as c", [S1]))).c;
@@ -13413,7 +13416,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // The admin enters no marks, for any child or Section (Harsh, 5 December 2026, audit F-073).
       expect(await reach("children_in_scope", "marks.enter")).toEqual([]);
       expect(await reach("sections_in_scope", "marks.enter")).toEqual([]);
-    });
+    }, testLimit(20000));
 
     it("the admin takes any Section's register under its rules, and keeps no group's tests or marks (#1051; audit F-028, F-073)", async () => {
       await inTx(async (as) => {
@@ -13490,6 +13493,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Heavy: it reads every test and mark as eight people, twice, and tries about thirty changes as seven;
+    // up to 5.1 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
     it("until a test is published only its teacher sees its marks, not even the admin (audit F-028, F-073); then the principal, office, counsellor and admin see them, and nobody changes them", async () => {
       await inTx(async (as) => {
         await as(TPRI);
@@ -13552,7 +13557,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           }
         }
       });
-    });
+    }, testLimit(20000));
 
     it("Mrs Rao, the admin, sees 3-A's Unit Test 1 marks only once Mrs Sharma publishes them, and never enters or changes a mark (audit F-028, F-073)", async () => {
       await inTx(async (as) => {
@@ -14014,6 +14019,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Heavy: up to 2.6 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
     it("Section allotment puts children into its Classes' Sections; the codes reaching a child or a Section are the person's own", async () => {
       const sections = (
         await asUser(ALLOT, (c) => c.query<{ id: string }>("select sections_in_scope('pupils.place') as id"))
@@ -14039,7 +14045,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         one(await asUser(uid, (c) => c.query<{ c: string[] }>("select codes_for_section($1, $2) as c", [S1, section]))).c;
       expect(await forSection(ALLOT, s.secSec)).toContain("pupils.place");
       expect(await forSection(ALLOT, s.secPriA)).not.toContain("pupils.place");
-    });
+    }, testLimit(20000));
   });
 
   // 20261027120000: each person's own row (person_state, with when they last
@@ -15826,6 +15832,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(held.rows.map((r) => r.k)).toEqual(["counselor", "principal", "teacher"]);
     });
 
+    // Heavy: up to 2.9 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
     it("the tick reaches the children a teacher teaches or looks after, and every child for the principal, counsellor and admin (#1051); the office writes none", async () => {
       await inTx(async (as) => {
         await classTeacher();
@@ -15869,7 +15876,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(OFF);
         expect(await writeHint(s.stuPriA)).toBe("no error");
       });
-    });
+    }, testLimit(20000));
 
     it("checks the words and the subject; one open remark per writer, child and subject; the same key writes one remark", async () => {
       await inTx(async (as) => {

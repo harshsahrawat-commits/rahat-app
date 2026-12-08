@@ -181,6 +181,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(again.nights).toBe(0);
   });
 
+  // Heavy: up to 3.4 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
   it("finds, every night, exactly the habits the plain rule finds", async () => {
     const plain = plainNights();
     const rows = await db.query<{ user_id: string; night: string; keys: string[] }>(
@@ -204,8 +205,9 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     // And the year has habits to find: the comparison is not of empty lists.
     const shownAtEnd = rows.rows.filter((r) => r.night === lastDay).reduce((n, r) => n + r.keys.length, 0);
     expect(shownAtEnd).toBeGreaterThanOrEqual(25);
-  });
+  }, testLimit(20000));
 
+  // Heavy: up to 3.8 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
   it("scores the pre-fill and the tie-break every night exactly as the plain rule does", async () => {
     const rows = await db.query<{ user_id: string; night: string; prefill: GuessScore; ord: GuessScore }>(
       "select user_id, summarised_on::text as night, scores -> 'prefill' as prefill, scores -> 'order' as ord from habit_summaries where school_id = $1",
@@ -243,7 +245,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     // whose cover depends on the day, the order for a Class teacher.
     expect(guessPasses(sql.get(`${userOf("cover-teacher")}|${lastDay}`)!.prefill)).toBe(true);
     expect(guessPasses(sql.get(`${userOf("class-teacher-8-B")}|${lastDay}`)!.ord)).toBe(true);
-  });
+  }, testLimit(20000));
 
   it("switches the pre-fill and the tie-break on for exactly those whose silent score passes, each with its line", async () => {
     const REGISTER = "/sections/[sectionId]/attendance";
