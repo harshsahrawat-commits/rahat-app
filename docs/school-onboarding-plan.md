@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-08 at e4d6fcb
+verified: 2026-12-08 at abe034d
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -387,7 +387,7 @@ silently reset, replace or load an existing database.
   [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64) before broadening
   access through onboarding or agent tools. The founder answered the six questions
   on 3 October 2026; the database and screens follow them (#236, #238, #240) and
-  #64 is closed. Three older job-title rules remain (#239).
+  #64 is closed. One older job-title rule remains, consents (#239).
 - [ ] Deliver step 5: one child identity, dated admissions and Section placements,
   family links, moves/withdrawals, history and attendance/tests tied to the new model.
   The database half is done (5a, PR #195, 1 October 2026); the screens are 5b.

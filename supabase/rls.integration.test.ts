@@ -1571,7 +1571,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1],
           GUARD,
         );
-        await refused(uid, "update staff set role = 'office' where user_id = $1", [TPRI], GUARD);
+        // A colleague's row is out of their reach since audit F-031, so the change finds no row.
+        expect((await asUser(uid, (c) => c.query("update staff set role = 'office' where user_id = $1", [TPRI]))).rowCount, uid).toBe(0);
       }
       // Self-promotion, the hole this closes: office to principal, and anyone to admin.
       await refused(OFF, "update staff set role = 'principal' where user_id = $1", [OFF], GUARD);
@@ -1604,18 +1605,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(theirs.rowCount).toBe(0);
     });
 
+    // Since audit F-031 (Harsh, 5 December 2026: "Admin only") a colleague's row is out of the principal's
+    // and the office's reach altogether, so these change no row rather than reach the guard. The guard's
+    // own refusal of an admin's row stays behind as a second line, which no signed-in non-admin now reaches.
     it("principal and office cannot edit an admin's account, or re-point a row at another login", async () => {
-      await refused(P1, "update staff set full_name = 'Renamed' where user_id = $1", [ADM], GUARD);
-      await refused(OFF, "update staff set email = 'x@example.test' where user_id = $1", [ADM], GUARD);
-      await refused(P1, "update staff set user_id = null where user_id = $1", [TPRI], GUARD);
-      await refused(P1, "update staff set user_id = $2 where user_id = $1", [TPRI, GPAR4], GUARD);
+      for (const [uid, sql, params] of [
+        [P1, "update staff set full_name = 'Renamed' where user_id = $1", [ADM]],
+        [OFF, "update staff set email = 'x@example.test' where user_id = $1", [ADM]],
+        [P1, "update staff set user_id = null where user_id = $1", [TPRI]],
+        [P1, "update staff set user_id = $2 where user_id = $1", [TPRI, GPAR4]],
+      ] as const) {
+        expect((await asUser(uid, (c) => c.query(sql, [...params]))).rowCount, `${uid} ${sql}`).toBe(0);
+      }
     });
 
-    it("principal and office still edit a colleague's name and their own onboarding stamp", async () => {
-      const renamed = await asUser(P1, (c) =>
-        c.query("update staff set full_name = 'Tarun T' where user_id = $1", [TPRI]),
-      );
-      expect(renamed.rowCount).toBe(1);
+    it("only Mrs Rao, the admin, changes a colleague's name, email or phone; Mrs Kapoor, the principal, and Mrs Gupta in the office cannot, and Mr Dev still changes his own phone (audit F-031)", async () => {
+      // Each asUser rolls back, so every attempt starts from Mr Dev's (TPRI) row as seeded.
+      const PHONE = "update staff set phone = $3 where user_id = $1 and school_id = $2 returning phone";
+      // Checks 2 and 3: the principal and the office change none of Mr Dev's details, even straight in the database.
+      for (const uid of [P1, OFF]) {
+        for (const set of ["full_name = 'Tarun T'", "email = 'tarun@elsewhere.test'", "phone = '919800000001'"]) {
+          const res = await asUser(uid, (c) => c.query(`update staff set ${set} where user_id = $1 and school_id = $2`, [TPRI, S1]));
+          expect(res.rowCount, `${uid} ${set}`).toBe(0);
+        }
+      }
+      // Check 1: the admin fixes Mr Dev's phone.
+      expect((await asUser(ADM, (c) => c.query(PHONE, [TPRI, S1, "919800000002"]))).rows).toEqual([{ phone: "919800000002" }]);
+      // Check 4: Mr Dev still changes his own phone on My details.
+      expect((await asUser(TPRI, (c) => c.query(PHONE, [TPRI, S1, "919800000003"]))).rows).toEqual([{ phone: "919800000003" }]);
+      // The principal and the office still stamp their own onboarding.
       for (const uid of [P1, OFF]) {
         const stamped = await asUser(uid, (c) =>
           c.query("update staff set onboarded_at = now() where user_id = $1", [uid]),
@@ -1713,7 +1731,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("rollback");
       }
       // A principal of both schools moving a teacher between them is changing
-      // that teacher's school, which only an admin may do.
+      // that teacher's school, which only an admin may do: since audit F-031
+      // the teacher's row is out of the principal's reach, so nothing moves.
       await client.query("begin");
       try {
         await client.query(
@@ -1724,9 +1743,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select set_config('request.jwt.claims', $1, true)", [
           JSON.stringify({ sub: P1, role: "authenticated" }),
         ]);
-        await expect(
-          client.query("update staff set school_id = $2 where user_id = $1", [TPRI, S2]),
-        ).rejects.toThrow(GUARD);
+        expect((await client.query("update staff set school_id = $2 where user_id = $1", [TPRI, S2])).rowCount).toBe(0);
       } finally {
         await client.query("rollback");
       }
@@ -3148,7 +3165,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("designations: only the admin gives one; another school's is refused; one in use cannot be deleted", async () => {
-      await refusedWith(P1, "update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI], /only an admin/i);
+      // A colleague's row is out of the principal's reach since audit F-031, so the change finds no row.
+      expect((await asUser(P1, (c) => c.query("update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI]))).rowCount).toBe(0);
+      // On his own row, which he reaches to change his name and phone, the guard refuses Mr Dev a title.
+      await refusedWith(TPRI, "update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI], /only an admin/i);
       expect(await hintOf(ADM, "update staff set designation_id = $1 where user_id = $2", [desig.s2, TPRI])).toBe(
         "designation_moves_school",
       );
@@ -3162,7 +3182,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(
         await hintOf(ADM, "update staff set joined_on = '2026-04-01', left_on = '2026-03-01' where user_id = $1", [TPRI]),
       ).toBe("staff_left_before_joined");
-      await refusedWith(OFF, "update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI], /only an admin/i);
+      // A colleague's row is out of the office's reach since audit F-031, so the change finds no row.
+      expect((await asUser(OFF, (c) => c.query("update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI]))).rowCount).toBe(0);
+      // On her own row, which she reaches for her name and phone, the guard refuses the office her joining date.
+      await refusedWith(OFF, "update staff set joined_on = '2026-04-01' where user_id = $1", [OFF], /only an admin/i);
       const ok = await asUser(ADM, (c) => c.query("update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI]));
       expect(ok.rowCount).toBe(1);
     });
@@ -27297,6 +27320,72 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect(await ids("staff_absences"), uid).toEqual([]);
         }
+      });
+    });
+
+    it("why Mrs Sharma is away is read only by herself, her Leave approver, the principal, the admin and whoever arranges substitutions for her own Classes; Mr Arun, who arranges for other Classes, sees only that she is away (audit F-071)", async () => {
+      await inTx(async (as) => {
+        // Mrs Sharma (TPRI) teaches 3-A; ARR arranges substitutions for Class III, and Mr Arun (ARR7) for Class VII only.
+        const wk = await week();
+        const ARR7 = "00000000-8484-8484-8484-000000000004";
+        const APR = "00000000-8484-8484-8484-000000000005";
+        await addStaff(ARR7, S1, "teacher", "arr7");
+        await addStaff(APR, S1, "teacher", "apr");
+        const responsibility = (uid: string, code: string, level: string) =>
+          client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+             select $1, st.id, $3, $4, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
+            [S1, uid, code, [level]],
+          );
+        await responsibility(ARR7, "arrangement_in_charge", s.lvl7);
+        // Mrs Mehta (APR) approves leave for Class III; Mr Arun also approves it for Class VII.
+        await responsibility(APR, "leave_approver", s.lvl3);
+        await responsibility(ARR7, "leave_approver", s.lvl7);
+        await as(TPRI);
+        const sharma = await report(wk.tpri, wk.d, wk.d, null, "unwell");
+        await as(TSEC);
+        const sen = await report(wk.tsec, wk.d, wk.d, null, "training");
+        const reasons = async (uid: string) => {
+          await as(uid);
+          const rows = (
+            await client.query<{ absence_id: string; reason: string | null }>(
+              "select absence_id, reason from absence_reasons($1, $2) order by reason",
+              [S1, [sharma, sen]],
+            )
+          ).rows;
+          await as(null);
+          return Object.fromEntries(rows.map((r) => [r.absence_id === sharma ? "sharma" : "sen", r.reason]));
+        };
+        // Check 1: Mr Arun sees that Mrs Sharma is away, but not why.
+        await as(ARR7);
+        expect(await ids("staff_absences")).toEqual([sharma, sen].sort());
+        expect(await reasons(ARR7)).toEqual({ sen: "training" });
+        // Check 2: whoever arranges substitutions for Class III reads why.
+        expect(await reasons(ARR)).toEqual({ sharma: "unwell" });
+        // Check 3: her Leave approver reads why.
+        expect(await reasons(APR)).toEqual({ sharma: "unwell" });
+        // Check 4: the principal reads why.
+        expect(await reasons(P1)).toEqual({ sharma: "unwell", sen: "training" });
+        // Check 5: Mrs Sharma reads her own, and nobody else's.
+        expect(await reasons(TPRI)).toEqual({ sharma: "unwell" });
+        // Check 6: the admin reads every reason (the admin sees everything, 21 November 2026).
+        expect(await reasons(ADM)).toEqual({ sharma: "unwell", sen: "training" });
+        // Nobody else: a colleague, the office, the counsellor, another school's principal, a parent.
+        for (const uid of [SUB, T3, OFF, CNS, P2, GPAR]) expect(await reasons(uid), uid).toEqual({});
+        // Once Mr Arun's post for Class VII and his approving have ended, he reads no reason at all.
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1
+            where school_id = $1 and staff_id = (select id from staff where user_id = $2 and school_id = $1)`,
+          [S1, ARR7],
+        );
+        expect(await reasons(ARR7)).toEqual({});
+        // The arranger reads why only for a Class she teaches in the days she is away: once Mrs Sharma's
+        // 3-A lessons end the day before her absence, the Class III arranger sees that she is away, not why.
+        await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1", [wk.tpri, wk.d]);
+        expect(await reasons(ARR)).toEqual({});
+        // Her Leave approver, the principal and the admin still read it.
+        expect(await reasons(APR)).toEqual({ sharma: "unwell" });
+        expect(await reasons(P1)).toEqual({ sharma: "unwell", sen: "training" });
       });
     });
 

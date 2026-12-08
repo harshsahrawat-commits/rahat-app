@@ -168,7 +168,8 @@ describe("readCardRecords", () => {
       "attendance.present": "2",
       "attendance.leave": "1",
       "attendance.absent": "1",
-      "attendance.percent": "50%",
+      // One decimal since Harsh's decision of 8 December 2026 (#1237), as the term's attendance page shows it; it was "50%".
+      "attendance.percent": "50.0%",
     });
     expect(filters(db.callsFor("attendance"))).toEqual(expect.arrayContaining([["gte", "day", "2026-04-01"], ["lte", "day", "2026-09-30"]]));
     // Looked at mid-term, the days so far.
@@ -179,6 +180,21 @@ describe("readCardRecords", () => {
     const none = (await read(createMockSupabase({ responses: responses({ "attendance.select": { data: [] } }) })))!;
     expect(none.values["attendance.school_days"]).toBeNull();
     expect(none.values["attendance.percent"]).toBeNull();
+  });
+
+  it("Aarav's Term I report card, present on 2 of the 3 days marked, says 66.6% as 6-B's Attendance this term does, never 67%", async () => {
+    const db = createMockSupabase({
+      responses: responses({
+        "attendance.select": {
+          data: [
+            { day: "2026-07-01", status: "present" },
+            { day: "2026-07-02", status: "present" },
+            { day: "2026-07-03", status: "absent" },
+          ],
+        },
+      }),
+    });
+    expect((await read(db))!.values["attendance.percent"]).toBe("66.6%");
   });
 
   it("adds each subject's published tests up with its grade, and lists every test", async () => {
