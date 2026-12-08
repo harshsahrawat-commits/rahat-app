@@ -33,9 +33,9 @@
 # no variable to change (the owner, 8 December 2026). GitHub warns that a
 # self-hosted runner on a public repository can be made to run a stranger's
 # code. This keeps Rahat's own workflow off the Mac; a stranger's pull request
-# brings its own copy of the workflow, so the Mac's runner also asks GitHub
-# before every job whether the repository is private and refuses the job if
-# not (scripts/ci-runner/refuse-when-public.sh), and every outside
+# brings its own copy of the workflow, so the Mac's runner also goes offline
+# while the repository is public (scripts/ci-runner/run-while-private.sh),
+# ends any job that reaches it then (refuse-when-public.sh), and every outside
 # contributor's pull request waits for approval (docs/operations.md, "Public
 # by day").
 #

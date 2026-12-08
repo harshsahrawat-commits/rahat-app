@@ -13,7 +13,7 @@
 #     only. The runner forwards its own localhost:5432 to it (start.sh), as a
 #     job on GitHub reaches its service container on localhost:5432.
 # Neither container publishes a port, mounts Docker's socket or mounts any
-# folder of the Mac (the runner sees only its own two scripts, read-only).
+# folder of the Mac (the runner sees only its own four scripts, read-only).
 # So a job cannot read the owner's files, keys or sign-ins, and nothing here
 # collides with the local stacks (54322 and 3000, 54422 and 3100) or the
 # recording page (3200).
@@ -80,16 +80,19 @@ services:
     environment:
       RUNNER_NAME: rahat-mac
       REPO_URL: https://github.com/harshsahrawat-commits/rahat-app
-      # Before every job the runner asks GitHub whether the repository is
-      # private and refuses the job if it is not: the owner makes it public
-      # while he works (docs/operations.md, "Public by day").
+      # The owner makes the repository public while he works
+      # (docs/operations.md, "Public by day"). The runner is online only while
+      # it is private (run-while-private.sh, from start.sh), and at the start
+      # of every job it asks again and ends the job if not (this hook).
       ACTIONS_RUNNER_HOOK_JOB_STARTED: /opt/rahat-ci/refuse-when-public.sh
     volumes:
       # The runner's registration, kept apart from the container so that a
       # fresh container (a clean machine) stays registered.
       - runner-state:/home/runner/state
       - ./start.sh:/opt/rahat-ci/start.sh:ro
+      - ./visibility.sh:/opt/rahat-ci/visibility.sh:ro
       - ./refuse-when-public.sh:/opt/rahat-ci/refuse-when-public.sh:ro
+      - ./run-while-private.sh:/opt/rahat-ci/run-while-private.sh:ro
     entrypoint: ["/bin/bash", "/opt/rahat-ci/start.sh"]
     restart: unless-stopped
 
