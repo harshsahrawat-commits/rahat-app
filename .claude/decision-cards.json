@@ -16,6 +16,9 @@
   "save_at_percent": 70,
   "quiet_save_minutes": 30,
   "save_phrase": "Let's save the product decisions from this session",
+  "opened_by_project_prefixes": [
+    "Rahat, Claude Code project"
+  ],
   "announce_map": true,
   "owner_check_field": "checked_by_harsh",
   "label_list_version": 1,
