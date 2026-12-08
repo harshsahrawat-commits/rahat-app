@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at 35d2d2e
 ---
 # When someone leaves the school
 
@@ -432,7 +432,7 @@ whose access has closed.
 | cleared_items | user_id | account | kept | What she cleared from her own lists; never changed, read only by her. |  |
 | consents | student_id | child | kept | His family's consents are kept, never deleted. |  |
 | consents | captured_by | staff | kept | A record of who did it, kept with their name. |  |
-| department_members | staff_id | staff | ends | Her places in departments, their jobs and headship end on her last day; a last day that would leave a switched-on department empty is refused. | `staff_left_ends_departments()` |
+| department_members | staff_id | staff | ends | Her places in departments, their jobs and headship end on her last day; a last day that would leave a switched-on department empty is refused. A subject department that Rahat works out from who teaches (`subject_department_staff()`) has no places in it, so it never refuses a last day: Harsh said on 5 Dec 2026 (audit F-120) that the last teacher of a subject leaving is not a case to consider at all, so nothing new is built for it. | `staff_left_ends_departments()` |
 | document_comments | author_id | account | kept | A record of who did it, kept with their name. |  |
 | document_comments | resolved_by | account | kept | A record of who did it, kept with their name. |  |
 | document_issue_requests | student_id | child | kept | A document about him sent to be issued stays open until it is issued, sent back or taken back. |  |
