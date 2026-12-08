@@ -27255,6 +27255,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, ARR7],
         );
         expect(await reasons(ARR7)).toEqual({});
+        // The arranger reads why only for a Class she teaches in the days she is away: once Mrs Sharma's
+        // 3-A lessons end the day before her absence, the Class III arranger sees that she is away, not why.
+        await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1", [wk.tpri, wk.d]);
+        expect(await reasons(ARR)).toEqual({});
+        // Her Leave approver, the principal and the admin still read it.
+        expect(await reasons(APR)).toEqual({ sharma: "unwell" });
+        expect(await reasons(P1)).toEqual({ sharma: "unwell", sen: "training" });
       });
     });
 
