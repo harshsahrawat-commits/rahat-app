@@ -47,4 +47,29 @@ describe("today's register in Waiting for you", () => {
     expect(isSunday("2026-11-15")).toBe(true);
     expect(isSunday("2026-11-14")).toBe(false);
   });
+
+  it("tells Mr Dev, named for the day, to take 3-A's attendance today (audit F-046)", () => {
+    const item = registerItem("dev-school", register({ label: "3-A", why: "named" }), TODAY);
+    expect(item).toMatchObject({
+      key: "register:s1:2026-11-10",
+      what: "Take 3-A's attendance today",
+      detail: "You were named to take it today. Today's attendance: not taken yet",
+      dueOn: TODAY,
+      href: "/dev-school/sections/s1/attendance",
+    });
+  });
+
+  it("tells Mr Arun, whose lesson is 3-A's first today, that no one has taken its attendance yet (audit F-266)", () => {
+    expect(registerItem("dev-school", register({ label: "3-A", why: "first_lesson" }), TODAY)).toMatchObject({
+      what: "No one has taken 3-A's attendance yet",
+      detail: "Your lesson is its first today, so you can take it. Today's attendance: not taken yet",
+      href: "/dev-school/sections/s1/attendance",
+    });
+    // Once he has marked some children himself, it is his to finish.
+    expect(registerItem("dev-school", register({ label: "3-A", why: "first_lesson", marked: 12 }), TODAY)).toMatchObject({
+      what: "Take 3-A's attendance today",
+      detail: "Your lesson is its first today, so you can take it. Today's attendance: 12 of 35 marked",
+    });
+    expect(registerItem("dev-school", register({ why: "first_lesson", marked: 35 }), TODAY)).toBeNull();
+  });
 });

@@ -1143,7 +1143,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:398"
+     "at": "app/[school]/page.tsx:400"
     },
     {
      "label": "Class (Choose a class)",
@@ -1261,14 +1261,14 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:413",
+     "at": "app/[school]/page.tsx:415",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:404",
+     "at": "app/[school]/page.tsx:406",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1442,7 +1442,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:839"
+     "at": "app/[school]/page.tsx:841"
     },
     {
      "label": "Open the register",
@@ -1454,33 +1454,33 @@
      "label": "[N families' messages not taken] (The office today)",
      "to": "/[school]/messages",
      "when": "Someone in the Office department, while families' messages to the office wait with nobody handling them",
-     "at": "app/[school]/page.tsx:872",
+     "at": "app/[school]/page.tsx:874",
      "toNote": "/[school]/messages?view=waiting&from=families&to=<the Office department>: Nobody handling yet, narrowed to families' messages to the office"
     },
     {
      "label": "[N applications to decide] (The office today)",
      "to": "/[school]/admissions",
      "when": "Someone in the Office department who admits children, while new applications wait",
-     "at": "app/[school]/page.tsx:872",
+     "at": "app/[school]/page.tsx:874",
      "toNote": "/[school]/admissions?status=submitted"
     },
     {
      "label": "[A child joins a Section on a day] (The office today)",
      "to": "/[school]/students/[studentId]",
      "when": "Someone in the Office department, for each child whose first day at the school is in the next seven days",
-     "at": "app/[school]/page.tsx:872"
+     "at": "app/[school]/page.tsx:874"
     },
     {
      "label": "Open Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:569"
+     "at": "app/[school]/page.tsx:571"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:581"
+     "at": "app/[school]/page.tsx:583"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1546,14 +1546,14 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:329",
+     "at": "app/[school]/page.tsx:331",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:592",
+     "at": "app/[school]/page.tsx:594",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1566,7 +1566,7 @@
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:457"
+     "at": "app/[school]/page.tsx:459"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1608,55 +1608,55 @@
      "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The principal, as the database counts them, once a Section's register is late",
-     "at": "app/[school]/page.tsx:732"
+     "at": "app/[school]/page.tsx:734"
     },
     {
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:807"
+     "at": "app/[school]/page.tsx:809"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:700"
+     "at": "app/[school]/page.tsx:702"
     },
     {
      "label": "See every circular (the 'CBSE circulars' tile)",
      "to": "/[school]/circulars",
      "when": "The principal at a CBSE school, holding 'Receive the board's circulars'",
-     "at": "app/[school]/page.tsx:779"
+     "at": "app/[school]/page.tsx:781"
     },
     {
      "label": "Enter marks (a test of hers held and not yet published, in Before your last day)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:381"
+     "at": "app/[school]/page.tsx:383"
     },
     {
      "label": "Write remarks (a class she teaches, for its next PTM)",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:381"
+     "at": "app/[school]/page.tsx:383"
     },
     {
      "label": "Write remarks (her own Section as Class teacher, for its next PTM)",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:381"
+     "at": "app/[school]/page.tsx:383"
     },
     {
      "label": "A document waiting for her signature",
      "to": "/[school]/signing/[signingId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:381"
+     "at": "app/[school]/page.tsx:383"
     },
     {
      "label": "Open the notice (one of hers still collecting answers)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:381"
+     "at": "app/[school]/page.tsx:383"
     },
     {
      "label": "Open their page (the admin's day-after card in Waiting for you)",
@@ -1706,9 +1706,9 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "Opens with the attendance parts, for whoever takes attendance by their own place in the school (the Teacher kind's tick, or an ability from the admin, #64; not the admin, who may take any register but is not asked to, #1051): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:151",
-     "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
+     "note": "Opens with the attendance parts for whoever takes a register today, as the database answers (lib/attendance/takers.ts, audit F-046, F-266; not the admin, who may take any register but is not asked to, #1051): today's register of each of their own classes in 'Waiting for you', a register named to them for the day or whose first lesson is theirs while nobody has taken it ('No one has taken 3-A's attendance yet'), and 'Take attendance for another class' listing the registers they take today",
+     "at": "app/[school]/page.tsx:163",
+     "text": "const takesToday = admin ? new Set<string>() : await registersITakeToday(supabase, today);"
     },
     {
      "people": [
@@ -1718,9 +1718,9 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with 'Attendance today' (each late register a link to it when she takes registers, else its words alone), the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
-     "at": "app/[school]/page.tsx:151",
-     "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
+     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link unless a register is open to them today (named for the day, a cover request taken on, or the day's first lesson), unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with 'Attendance today' (each late register a link to it when she takes that register today, else its words alone), the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
+     "at": "app/[school]/page.tsx:163",
+     "text": "const takesToday = admin ? new Set<string>() : await registersITakeToday(supabase, today);"
     },
     {
      "people": [
@@ -1728,7 +1728,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance. Someone in the Office department also sees 'The office today' above it",
-     "at": "app/[school]/waiting.ts:206",
+     "at": "app/[school]/waiting.ts:207",
      "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
@@ -9035,20 +9035,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:256"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:250"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:283",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:277",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:304",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:298",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -9121,18 +9121,18 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:111",
-     "text": "const covering = !(await takesHere(actor, sectionId));"
+     "note": "The Class teacher of the Section opens it on any day it can still change (registers_i_keep(); audit F-046, migration 20261208100000); any other teacher only today, by one of the ways below",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:107",
+     "text": "const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);"
     },
     {
      "people": [
       "admin"
      ],
      "result": "opens",
-     "note": "The school's admin opens every class's register and takes it, as a teacher does, under the same seven-day rule (admin_holds(), #1051); they reach it from the Section's attendance in Classes",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:111",
-     "text": "const covering = !(await takesHere(actor, sectionId));"
+     "note": "The school's admin opens every class's register and takes it, under the same seven-day rule (registers_i_keep(), #1051, audit F-046); they reach it from the Section's attendance in Classes. The admin can also name a teacher for the day (name_register_teacher(); the screen for it is not built yet)",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:107",
+     "text": "const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);"
     },
     {
      "people": [
@@ -9140,7 +9140,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:109",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:105",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -9152,9 +9152,9 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "Whoever said \"I'll do it\" on a substitution request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:112",
-     "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
+     "note": "Today's day only, for a teacher named for the day by the Class teacher or the admin, whoever said \"I'll do it\" on the Class teacher's or the admin's substitution request, and, while nobody else has marked a child there today, the first teacher to teach the Section today from the start of her lesson (registers_i_cover(), migration 20261208100000; audit F-046, F-266). The principal only by one of these ways; the tick 'Take attendance' opens nothing",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:108",
+     "text": "if (covering === null && !(await takesHere(actor, sectionId))) return null;"
     },
     {
      "people": [
@@ -9165,7 +9165,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:165",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:161",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -9178,12 +9178,12 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:132",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:128",
      "text": "if (!section) return null;"
     }
    ],
-   "differences": "Only those who take the class's attendance see the register: every teacher by default, and anyone the admin gives a class's register to (#64); the admin can also take one away. Every other member of staff, the admin included, is told 'This page is for the staff who take this class's attendance.' and who they are signed in as, beside the side menu. The side menu still differs by person (admin: School set-up and Students; everyone else on staff: Students).",
-   "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The browser tab names the class ('Attendance, 4-A — Rahat'); someone who may not open the register gets 'Page not found — Rahat'. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page. A colleague covering the register (#718) is read from the database's registers_i_cover(), whose rows the attendance rules also use, so the page and the database agree on who may mark which day."
+   "differences": "Only those who take the class's attendance see the register: its Class teacher and the admin on any day it can still change, and, today only, a teacher named for the day, whoever took on the Class teacher's or the admin's substitution request, and the first teacher of the day while nobody else has taken it (audit F-046, F-266). Every other member of staff is told 'This page is for the staff who take this class's attendance.' and who they are signed in as, beside the side menu. The side menu still differs by person (admin: School set-up and Students; everyone else on staff: Students).",
+   "asBuilt": "The school comes from the address. Its Class teacher and the admin can open the Section by typing its address, even one from a past or future session; anyone it is open to today only gets today alone. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The browser tab names the class ('Attendance, 4-A — Rahat'); someone who may not open the register gets 'Page not found — Rahat'. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page. Who takes the register is read from the database's registers_i_keep() and registers_i_cover() (lib/attendance/takers.ts), which the attendance rules also use through may_take_register(), so the page and the database agree on who may mark which day; the words say why a register is open today only (named, a substitution request taken on, or the first lesson)."
   },
   {
    "route": "/[school]/admissions",
@@ -12529,13 +12529,13 @@
      "label": "Open the register to mark or change it",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Whoever may mark the Section's register: the admin (#1051), or a principal given its register",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:102"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:103"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:116"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:117"
     },
     {
      "label": "Back to your home page",
@@ -12585,7 +12585,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in; for a Section whose register an in-charge doesn't read, only 'You don't read 4-A's register, so its attendance isn't shown here.', unless she covers it today (#987)",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:61",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:62",
      "text": "const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);"
     },
     {
@@ -12597,7 +12597,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:47",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:48",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -13531,38 +13531,38 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:96"
+     "at": "app/[school]/your-class/page.tsx:97"
     },
     {
      "label": "Take attendance / Open the register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:173"
+     "at": "app/[school]/your-class/page.tsx:176"
     },
     {
      "label": "A child's name in 'Away today'",
      "to": "/[school]/students/[studentId]",
      "when": "When a leave the school was told about keeps a child of the Section away today",
-     "at": "app/[school]/your-class/page.tsx:163",
+     "at": "app/[school]/your-class/page.tsx:166",
      "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:188"
+     "at": "app/[school]/your-class/page.tsx:191"
     },
     {
      "label": "A child's name in 'Attendance rules'",
      "to": "/[school]/students/[studentId]",
      "when": "Each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:280"
+     "at": "app/[school]/your-class/page.tsx:283"
     },
     {
      "label": "Write to the family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:289",
+     "at": "app/[school]/your-class/page.tsx:292",
      "toNote": "/[school]/students/<the child>/attendance-letter?rule=<the rule>"
     },
     {
@@ -13576,13 +13576,13 @@
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:209"
+     "at": "app/[school]/your-class/page.tsx:212"
     },
     {
      "label": "Look at the report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:221"
+     "at": "app/[school]/your-class/page.tsx:224"
     },
     {
      "label": "A child's name in the results",
@@ -13643,7 +13643,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:87",
+     "at": "app/[school]/your-class/page.tsx:88",
      "text": "if (!chosen) {"
     },
     {
@@ -13657,7 +13657,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:74",
+     "at": "app/[school]/your-class/page.tsx:75",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -21677,7 +21677,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:192"
+     "at": "app/[school]/messages/[requestId]/page.tsx:193"
     },
     {
      "label": "Hand over",
@@ -21708,7 +21708,7 @@
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:215",
+     "at": "app/[school]/messages/[requestId]/page.tsx:216",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -21728,13 +21728,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:261"
+     "at": "app/[school]/messages/[requestId]/page.tsx:262"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:264"
+     "at": "app/[school]/messages/[requestId]/page.tsx:265"
     }
    ],
    "access": [
@@ -21776,7 +21776,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or anyone in the department it went to, and the admin, for a department's (row-level security, requests_i_see(), migrations 20261110150000 and 20261121180000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:132",
+     "at": "app/[school]/messages/[requestId]/page.tsx:133",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -21790,7 +21790,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal included, and the admin for a conversation that is not a department's), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:132",
+     "at": "app/[school]/messages/[requestId]/page.tsx:133",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
