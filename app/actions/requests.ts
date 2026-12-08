@@ -40,6 +40,7 @@ import {
   type RequestField,
   type RequestInput,
 } from "@/lib/requests/compose";
+import { COVER_WORDS, takesRegisterWhenAsked } from "@/lib/requests/cover";
 import { quietWarning } from "@/lib/requests/quiet";
 import { keepStandingAnswer } from "@/lib/requests/standing-keep";
 import { staffForAction, type StaffRefusal } from "@/lib/school/staff-actor";
@@ -86,6 +87,20 @@ export async function sendRequest(slug: string, requestKey: string, input: Reque
   const gate = await staffForAction(slug);
   if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
   const { supabase, schoolId } = gate.actor;
+
+  // A request to take a Section's register goes to a teacher only (Harsh, 8 December 2026): the picker offers no one
+  // else, and a stale page that still does is answered here, before anything is sent. The database opens the register
+  // to no one else either (registers_open_on(), migration 20261208190000).
+  if (checked.request.closesBy === "register" && checked.request.toStaffId) {
+    const { data: to, error: toError } = await supabase
+      .from("staff")
+      .select("role")
+      .eq("school_id", schoolId)
+      .eq("id", checked.request.toStaffId)
+      .maybeSingle();
+    if (toError) return refusal(toError, "send_request: who takes the register");
+    if (!to || !takesRegisterWhenAsked(to.role)) return { ok: false, error: COVER_WORDS.teachersOnly, field: "to" };
+  }
 
   const { data, error } = await supabase.rpc("send_request", { ...sendArgs(schoolId, requestKey, "staff", checked.request), p_drafted: drafted });
   if (error) return refusal(error, "send_request");

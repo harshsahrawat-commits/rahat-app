@@ -6,8 +6,8 @@
  * saved on its own, so a tap never wipes a note (#99).
  *
  * The rules: the Section's Class teacher and the admin mark its register,
- * and, today only, a teacher named for the day, whoever took on the Class
- * teacher's or the admin's cover request, and the first teacher of the day
+ * and, today only, a teacher named for the day, a teacher who took on the
+ * Class teacher's or the admin's cover request, and the first teacher of the day
  * while nobody else has marked it (audit F-046, F-266; the database decides,
  * may_take_register(), lib/attendance/takers.ts). Rahat records who marked
  * each child, and only today and the six days before it can be changed

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAMING_WORDS, canTakeNameAway, colleaguesToName, isClassTeacherOn, namingDays, namingRefusal, upcomingNamings, type Naming } from "./naming";
+import { NAMING_WORDS, canTakeNameAway, colleaguesToName, isClassTeacherOn, nameStillCounts, namesToList, namingDays, namingRefusal, upcomingNamings, type Naming } from "./naming";
 
 /**
  * Naming a teacher for a day (audit F-046, the owner, 5 and 8 December 2026;
@@ -22,23 +22,91 @@ describe("the names kept for 3-A's attendance page", () => {
   });
 });
 
+describe("a name that stopped counting is not listed as named (#1262)", () => {
+  it("Mr Dev, named for Friday 18 December, still counts while he is a teacher or a principal and has not left", () => {
+    expect(nameStillCounts({ role: "teacher", leftOn: null }, "2026-12-18")).toBe(true);
+    expect(nameStillCounts({ role: "principal", leftOn: null }, "2026-12-18")).toBe(true);
+  });
+
+  it("moved to the office's kind of account on Wednesday 16 December, he no longer counts for Friday, nor would the counsellor or the admin", () => {
+    for (const role of ["office", "custom", "admin"]) expect(nameStillCounts({ role, leftOn: null }, "2026-12-18"), role).toBe(false);
+  });
+
+  it("with Friday 18 December as his last day he still counts for Friday; with Thursday 17 December as his last day he does not", () => {
+    expect(nameStillCounts({ role: "teacher", leftOn: "2026-12-18" }, "2026-12-18")).toBe(true);
+    expect(nameStillCounts({ role: "teacher", leftOn: "2026-12-17" }, "2026-12-18")).toBe(false);
+  });
+});
+
+describe("Named so far on 3-A's attendance page (#1262)", () => {
+  const sharma = { id: "staff-sharma", full_name: "Mrs Sharma", role: "teacher", left_on: null };
+  const rao = { id: "staff-rao", full_name: "Mrs Rao", role: "admin", left_on: null };
+  const kept = [
+    { day: "2026-12-18", staff_id: "staff-dev", named_by: "staff-sharma" },
+    { day: "2026-12-16", staff_id: "staff-iyer", named_by: "staff-rao" },
+  ];
+  const list = (dev: { role: string; left_on: string | null }) =>
+    namesToList(kept, [sharma, rao, { id: "staff-dev", full_name: "Mr Dev", ...dev }, { id: "staff-iyer", full_name: "Ms Iyer", role: "teacher", left_on: null }], {
+      adminStaffIds: new Set(["staff-rao"]),
+      today: "2026-12-14",
+    });
+
+  it("lists Mr Dev for Friday 18 December, named by Mrs Sharma, after Ms Iyer for Wednesday, named by Mrs Rao the admin", () => {
+    expect(list({ role: "teacher", left_on: null })).toEqual([
+      { day: "2026-12-16", staffId: "staff-iyer", staffName: "Ms Iyer", namedById: "staff-rao", namedByName: "Mrs Rao", namedByAdmin: true },
+      { day: "2026-12-18", staffId: "staff-dev", staffName: "Mr Dev", namedById: "staff-sharma", namedByName: "Mrs Sharma", namedByAdmin: false },
+    ]);
+  });
+
+  it("no longer lists Mr Dev once he moved to the office's kind of account, or his last day is Thursday 17 December", () => {
+    expect(list({ role: "office", left_on: null }).map((n) => n.staffName)).toEqual(["Ms Iyer"]);
+    expect(list({ role: "teacher", left_on: "2026-12-17" }).map((n) => n.staffName)).toEqual(["Ms Iyer"]);
+  });
+
+  it("still lists Mr Dev when Friday 18 December is his last day", () => {
+    expect(list({ role: "teacher", left_on: "2026-12-18" }).map((n) => n.staffName)).toEqual(["Ms Iyer", "Mr Dev"]);
+  });
+
+  it("lists nobody it cannot find on the staff list, and no day gone", () => {
+    expect(namesToList(kept, [sharma, rao], { adminStaffIds: new Set(["staff-rao"]), today: "2026-12-14" })).toEqual([]);
+    expect(list({ role: "teacher", left_on: null }).length).toBe(2);
+    expect(
+      namesToList(kept, [sharma, rao, { id: "staff-dev", full_name: "Mr Dev", role: "teacher", left_on: null }, { id: "staff-iyer", full_name: "Ms Iyer", role: "teacher", left_on: null }], {
+        adminStaffIds: new Set(["staff-rao"]),
+        today: "2026-12-17",
+      }).map((n) => n.staffName),
+    ).toEqual(["Mr Dev"]);
+  });
+});
+
 describe("who is offered when a teacher is named for a day", () => {
+  // Mrs Sharma, Mr Dev (TGT) and Ms Iyer (the principal) are teachers; Mrs Rao is the admin,
+  // Mr Kapoor is in the office and Mr Joshi in accounts.
   const people = [
     { staffId: "staff-sharma", name: "Mrs Sharma" },
     { staffId: "staff-dev", name: "Mr Dev" },
     { staffId: "staff-rao", name: "Mrs Rao" },
     { staffId: "staff-iyer", name: "Ms Iyer" },
+    { staffId: "staff-kapoor", name: "Mr Kapoor" },
+    { staffId: "staff-joshi", name: "Mr Joshi" },
   ];
+  const teacherStaffIds = new Set(["staff-sharma", "staff-dev", "staff-iyer"]);
 
-  it("leaves out the person naming and the school's admin, whom the database never accepts", () => {
-    expect(colleaguesToName(people, { meStaffId: "staff-sharma", adminStaffIds: new Set(["staff-rao"]) }).map((p) => p.name)).toEqual(["Mr Dev", "Ms Iyer"]);
+  it("offers only teachers, the principal among them, and never the person naming (Harsh, 8 December 2026)", () => {
+    expect(colleaguesToName(people, { meStaffId: "staff-sharma", teacherStaffIds }).map((p) => p.name)).toEqual(["Mr Dev", "Ms Iyer"]);
+  });
+
+  it("offers nobody from the office, accounts or the admin, whom the database refuses", () => {
+    const offered = colleaguesToName(people, { meStaffId: "staff-rao", teacherStaffIds }).map((p) => p.name);
+    expect(offered).toEqual(["Mr Dev", "Mrs Sharma", "Ms Iyer"]);
+    expect(NAMING_WORDS.noColleagues).toBe("No teacher on Rahat can be named yet.");
   });
 });
 
 describe("a colleague the address book lists twice", () => {
   it("is offered once", () => {
     const twice = [{ staffId: "staff-iyer", name: "Ms Iyer" }, { staffId: "staff-iyer", name: "Ms Iyer" }];
-    expect(colleaguesToName(twice, { meStaffId: "staff-sharma", adminStaffIds: new Set() })).toHaveLength(1);
+    expect(colleaguesToName(twice, { meStaffId: "staff-sharma", teacherStaffIds: new Set(["staff-iyer"]) })).toHaveLength(1);
   });
 });
 

@@ -1625,7 +1625,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -2484,7 +2484,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -3345,7 +3345,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -4221,7 +4221,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -5152,7 +5152,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -6060,7 +6060,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -6954,7 +6954,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -7905,7 +7905,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -8854,7 +8854,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -9843,7 +9843,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -10773,7 +10773,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -11658,7 +11658,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -12481,7 +12481,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -13425,7 +13425,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -14309,7 +14309,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -15288,7 +15288,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -16269,7 +16269,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -17296,7 +17296,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -18186,7 +18186,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -19106,7 +19106,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -20026,7 +20026,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -20971,7 +20971,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -21881,7 +21881,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -22734,7 +22734,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -23623,7 +23623,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -24525,7 +24525,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -25345,7 +25345,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -26158,7 +26158,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -26960,7 +26960,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -27780,7 +27780,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -28642,7 +28642,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -29477,7 +29477,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -30316,7 +30316,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -31113,7 +31113,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -31935,7 +31935,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -32786,7 +32786,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -33611,7 +33611,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -34421,7 +34421,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -35323,7 +35323,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -36115,7 +36115,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -36952,7 +36952,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -37751,7 +37751,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -38570,7 +38570,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -39358,7 +39358,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -40167,7 +40167,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -40975,7 +40975,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -41783,7 +41783,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -42386,7 +42386,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -43384,7 +43384,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -44188,7 +44188,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -44993,7 +44993,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -45892,7 +45892,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     }
    ],
@@ -46681,7 +46681,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -47489,7 +47489,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -48298,7 +48298,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -49116,7 +49116,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -49898,7 +49898,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -50706,7 +50706,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -51503,7 +51503,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -52335,7 +52335,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -53138,7 +53138,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -53975,7 +53975,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -54773,7 +54773,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -55556,7 +55556,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -56164,7 +56164,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -57215,7 +57215,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -58071,7 +58071,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -58729,7 +58729,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -59200,7 +59200,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/[requestId]/page.tsx:193",
+     "at": "app/[school]/messages/[requestId]/page.tsx:198",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -59211,7 +59211,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/messages/[requestId]/page.tsx:262",
+     "at": "app/[school]/messages/[requestId]/page.tsx:268",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -59221,7 +59221,7 @@
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/messages/[requestId]/page.tsx:265",
+     "at": "app/[school]/messages/[requestId]/page.tsx:271",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -59230,7 +59230,7 @@
     {
      "kind": "link",
      "computed": "register",
-     "at": "app/[school]/messages/[requestId]/page.tsx:216",
+     "at": "app/[school]/messages/[requestId]/page.tsx:221",
      "from": "screen"
     },
     {
@@ -59708,7 +59708,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "app/[school]/messages/[requestId]/page.tsx:167",
+     "at": "app/[school]/messages/[requestId]/page.tsx:168",
      "from": "screen"
     },
     {
@@ -59718,7 +59718,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -60119,7 +60119,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:166",
+     "at": "app/[school]/messages/new/page.tsx:174",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -60130,7 +60130,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:204",
+     "at": "app/[school]/messages/new/page.tsx:212",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -60141,7 +60141,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:245",
+     "at": "app/[school]/messages/new/page.tsx:253",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -60152,7 +60152,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:293",
+     "at": "app/[school]/messages/new/page.tsx:301",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -60163,7 +60163,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/new/page.tsx:322",
+     "at": "app/[school]/messages/new/page.tsx:330",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -60175,7 +60175,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:111",
+     "at": "app/[school]/messages/new/page.tsx:119",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -60197,7 +60197,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:154",
+     "at": "app/[school]/messages/new/page.tsx:162",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -60219,7 +60219,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:185",
+     "at": "app/[school]/messages/new/page.tsx:193",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -60241,7 +60241,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:224",
+     "at": "app/[school]/messages/new/page.tsx:232",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -60263,7 +60263,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:272",
+     "at": "app/[school]/messages/new/page.tsx:280",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -60705,12 +60705,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/new/page.tsx:99",
+     "at": "app/[school]/messages/new/page.tsx:100",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/new/page.tsx:98",
+     "at": "app/[school]/messages/new/page.tsx:99",
      "from": "screen"
     },
     {
@@ -60950,7 +60950,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -61772,7 +61772,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -62671,7 +62671,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -63498,7 +63498,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -64307,7 +64307,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -65189,7 +65189,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -66079,7 +66079,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -66902,7 +66902,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -67697,7 +67697,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -68506,7 +68506,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -69328,7 +69328,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -70127,7 +70127,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -70942,7 +70942,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     }
    ],
@@ -71754,7 +71754,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     }
    ],
@@ -72521,7 +72521,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -73324,7 +73324,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -74167,7 +74167,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -74286,7 +74286,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:318",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:308",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -74728,7 +74728,7 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:226",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:216",
      "from": "screen"
     },
     {
@@ -74738,7 +74738,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:187",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:177",
      "from": "screen"
     },
     {
@@ -74758,7 +74758,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -75828,7 +75828,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -76672,7 +76672,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -77603,7 +77603,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -78516,7 +78516,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -79330,7 +79330,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -80249,7 +80249,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -81276,7 +81276,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -81989,7 +81989,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "screen"
     },
     {
@@ -83039,7 +83039,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     }
    ],
@@ -83817,7 +83817,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -84655,7 +84655,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {
@@ -85457,7 +85457,7 @@
     },
     {
      "gate": "registersIKeep",
-     "at": "lib/attendance/takers.ts:47",
+     "at": "lib/attendance/takers.ts:48",
      "from": "layout"
     },
     {

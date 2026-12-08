@@ -4,12 +4,16 @@ import {
   COVER_WORDS,
   coverDayOk,
   coverHref,
+  colleaguesToAsk,
   coverWhen,
   goesToRegisterOnAccept,
   offersCover,
+  offersIllDoIt,
   opensRegister,
   registerHref,
+  takesRegisterWhenAsked,
 } from "./cover";
+import type { RequestPerson } from "./read";
 
 /**
  * Cover (R8): asking a colleague to take a Section's attendance. When the
@@ -66,18 +70,18 @@ describe("its words", () => {
   });
 });
 
-describe("whoever said I'll do it (#718)", () => {
+describe("whoever said I'll do it (#718, a teacher only from 8 December 2026)", () => {
   it("offers the register to someone who takes it anyway, and to whoever took the cover on, on its day only", () => {
-    expect(opensRegister({ takesIt: true, accepted: false, day: "2026-11-12", today: TODAY })).toBe(true);
-    expect(opensRegister({ takesIt: false, accepted: false, day: TODAY, today: TODAY })).toBe(false);
-    expect(opensRegister({ takesIt: false, accepted: true, day: TODAY, today: TODAY })).toBe(true);
-    expect(opensRegister({ takesIt: false, accepted: true, day: "2026-11-12", today: TODAY })).toBe(false);
+    expect(opensRegister({ takesIt: true, accepted: false, teacher: true, day: "2026-11-12", today: TODAY })).toBe(true);
+    expect(opensRegister({ takesIt: false, accepted: false, teacher: true, day: TODAY, today: TODAY })).toBe(false);
+    expect(opensRegister({ takesIt: false, accepted: true, teacher: true, day: TODAY, today: TODAY })).toBe(true);
+    expect(opensRegister({ takesIt: false, accepted: true, teacher: true, day: "2026-11-12", today: TODAY })).toBe(false);
   });
 
   it("goes on to the register after I'll do it only when it opens at once", () => {
-    expect(goesToRegisterOnAccept({ takesIt: false, day: TODAY, today: TODAY })).toBe(true);
-    expect(goesToRegisterOnAccept({ takesIt: false, day: "2026-11-12", today: TODAY })).toBe(false);
-    expect(goesToRegisterOnAccept({ takesIt: true, day: "2026-11-12", today: TODAY })).toBe(true);
+    expect(goesToRegisterOnAccept({ takesIt: false, teacher: true, day: TODAY, today: TODAY })).toBe(true);
+    expect(goesToRegisterOnAccept({ takesIt: false, teacher: true, day: "2026-11-12", today: TODAY })).toBe(false);
+    expect(goesToRegisterOnAccept({ takesIt: true, teacher: true, day: "2026-11-12", today: TODAY })).toBe(true);
   });
 
   it("says so in plain words, with no exclamation mark", () => {
@@ -92,5 +96,58 @@ describe("whoever said I'll do it (#718)", () => {
     );
     expect(COVER_WORDS.conversation.opensOnTheDay("4-A", "2026-11-12", TODAY)).toBe("4-A's register opens to you on Thursday, 12 November 2026.");
     expect(COVER_WORDS.compose.toHint).not.toMatch(/!/);
+  });
+});
+
+describe("teachers only, asked as well as named (Harsh, 8 December 2026)", () => {
+  const person = (staffId: string, name: string): RequestPerson => ({
+    kind: "staff",
+    staffId,
+    studentId: null,
+    departmentId: null,
+    name,
+    label: null,
+    via: "person",
+    sortOrder: 4,
+  });
+  const arun = person("st-arun", "Mr Arun");
+  const kapoorPrincipal = person("st-principal", "Mrs Kapoor");
+  const kapoorOffice = person("st-office", "Mr Kapoor");
+  const gupta = person("st-accounts", "Mrs Gupta");
+  const rao = person("st-admin", "Mrs Rao");
+  const sharma = person("st-sharma", "Mrs Sharma");
+  const office: RequestPerson = { ...person("", "The office"), kind: "office", staffId: null, via: "office", sortOrder: 3 };
+
+  it("Mrs Sharma's Ask a colleague to take it offers Mr Arun the teacher and Mrs Kapoor the principal, never Mr Kapoor of the office, Mrs Gupta in accounts, Mrs Rao the admin, the office or herself", () => {
+    const teacherStaffIds = new Set(["st-arun", "st-principal", "st-sharma"]);
+    const offered = colleaguesToAsk([office, sharma, kapoorOffice, arun, gupta, rao, kapoorPrincipal, arun], { meStaffId: "st-sharma", teacherStaffIds });
+    expect(offered.map((p) => p.name)).toEqual(["Mr Arun", "Mrs Kapoor"]);
+  });
+
+  it("only the Teacher and Principal kinds of account take a register when asked, never the office, the counsellor, accounts or the admin", () => {
+    expect(takesRegisterWhenAsked("teacher")).toBe(true);
+    expect(takesRegisterWhenAsked("principal")).toBe(true);
+    for (const role of ["office", "counselor", "custom", "admin", "parent", ""]) expect(takesRegisterWhenAsked(role), role).toBe(false);
+  });
+
+  it("Mr Kapoor of the office, who said I'll do it to Mrs Sharma's request for 3-A today, is neither offered its register nor sent on to it, nor told it opens to him on a later day", () => {
+    expect(opensRegister({ takesIt: false, accepted: true, teacher: false, day: TODAY, today: TODAY })).toBe(false);
+    expect(goesToRegisterOnAccept({ takesIt: false, teacher: false, day: TODAY, today: TODAY })).toBe(false);
+    // The admin keeps every register anyway, so she is offered it whatever her kind of account.
+    expect(opensRegister({ takesIt: true, accepted: false, teacher: false, day: TODAY, today: TODAY })).toBe(true);
+  });
+
+  it("Mr Kapoor of the office, whom a request to take 3-A's attendance reached anyway, is not offered I'll do it and is told why; Mr Arun the teacher and Mrs Rao the admin are offered it", () => {
+    expect(offersIllDoIt({ takesIt: false, teacher: false })).toBe(false);
+    expect(offersIllDoIt({ takesIt: false, teacher: true })).toBe(true);
+    expect(offersIllDoIt({ takesIt: true, teacher: false })).toBe(true);
+    expect(COVER_WORDS.conversation.notATeacher("3-A")).toBe(
+      "Only a teacher can take 3-A's attendance, so its register won't open to you. Decline this, and whoever asked can ask a teacher.",
+    );
+  });
+
+  it("tells Mrs Sharma in plain words that only a teacher can be asked", () => {
+    expect(COVER_WORDS.compose.toHint).toBe("Only a teacher can be asked. Whoever you ask can take this register on that day once they say I'll do it.");
+    expect(COVER_WORDS.teachersOnly).toBe("Only a teacher can take a register. Choose a teacher.");
   });
 });

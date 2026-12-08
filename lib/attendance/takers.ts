@@ -6,8 +6,9 @@
  *   - on any day the register can still change: its Class teacher today,
  *     and the admin for every Section (registers_i_keep());
  *   - today only (registers_i_cover()): a teacher named for the day by the
- *     Class teacher or the admin ("named"), whoever took on a cover request
- *     the Class teacher or the admin sent ("asked", #718), and, while nobody
+ *     Class teacher or the admin ("named"), a teacher who took on a cover
+ *     request the Class teacher or the admin sent ("asked", #718; teachers
+ *     only, Harsh, 8 December 2026), and, while nobody
  *     else has marked a child there today, the first teacher to teach the
  *     Section today, from the start of her lesson by Rahat's clock
  *     ("first_lesson", which a substitute in that lesson is too).

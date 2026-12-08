@@ -9052,20 +9052,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:318"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:308"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:345",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:335",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:366",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:356",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -9182,7 +9182,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:225",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:215",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -9195,7 +9195,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:192",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:182",
      "text": "if (!section) return null;"
     }
    ],
@@ -21684,7 +21684,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:193"
+     "at": "app/[school]/messages/[requestId]/page.tsx:198"
     },
     {
      "label": "Hand over",
@@ -21715,7 +21715,7 @@
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:216",
+     "at": "app/[school]/messages/[requestId]/page.tsx:221",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -21735,13 +21735,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:262"
+     "at": "app/[school]/messages/[requestId]/page.tsx:268"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:265"
+     "at": "app/[school]/messages/[requestId]/page.tsx:271"
     }
    ],
    "access": [
@@ -21841,7 +21841,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:322"
+     "at": "app/[school]/messages/new/page.tsx:330"
     },
     {
      "label": "Cancel",
@@ -21879,55 +21879,55 @@
      "label": "Attendance, 4-A (back), and Cancel, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:111"
+     "at": "app/[school]/messages/new/page.tsx:119"
     },
     {
      "label": "Home (back), and Cancel, when asking the admin",
      "to": "/[school]",
      "when": "Arriving from 'Your responsibilities' 'Ask the admin' (?setup=1)",
-     "at": "app/[school]/messages/new/page.tsx:154"
+     "at": "app/[school]/messages/new/page.tsx:162"
     },
     {
      "label": "New message, when the school has no admin on Rahat",
      "to": "/[school]/messages/new",
      "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:166"
+     "at": "app/[school]/messages/new/page.tsx:174"
     },
     {
      "label": "Back to the notice, and Cancel, when replying to a notice",
      "to": "/[school]/notices/[noticeId]",
      "when": "Arriving from a notice's 'Reply to Ritu Sharma' (?notice=; requests, R10)",
-     "at": "app/[school]/messages/new/page.tsx:224"
+     "at": "app/[school]/messages/new/page.tsx:232"
     },
     {
      "label": "Write a new message instead, when the notice's sender isn't on Rahat any more",
      "to": "/[school]/messages/new",
      "when": "Replying to a notice whose sender has left the staff or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:245"
+     "at": "app/[school]/messages/new/page.tsx:253"
     },
     {
      "label": "Back to Waiting for you, and Cancel, when asking about late work",
      "to": "/[school]",
      "when": "Arriving from a late item's 'Ask Mr Arun' in Waiting for you (?late=; late work moving up the line)",
-     "at": "app/[school]/messages/new/page.tsx:272"
+     "at": "app/[school]/messages/new/page.tsx:280"
     },
     {
      "label": "Write a new message instead, when whoever has the late work can't be written to",
      "to": "/[school]/messages/new",
      "when": "Asking about late work whose holder has left or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:293"
+     "at": "app/[school]/messages/new/page.tsx:301"
     },
     {
      "label": "Back to Waiting for you, and Cancel, when asking the admin about a leaver",
      "to": "/[school]",
      "when": "Arriving from the principal's day-after card 'Ask the admin' (?leaver=; L14)",
-     "at": "app/[school]/messages/new/page.tsx:185"
+     "at": "app/[school]/messages/new/page.tsx:193"
     },
     {
      "label": "Write a new message instead, when the school has no admin on Rahat (asking about a leaver)",
      "to": "/[school]/messages/new",
      "when": "Asking the admin about a leaver (?leaver=) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:204"
+     "at": "app/[school]/messages/new/page.tsx:212"
     }
    ],
    "access": [
@@ -21969,7 +21969,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:315",
+     "at": "app/[school]/messages/new/page.tsx:323",
      "text": "readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null),"
     }
    ],
