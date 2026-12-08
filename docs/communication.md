@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-07 at aba77f7
+verified: 2026-12-08 at 77a5245
 ---
 # Requests: people reach each other through Rahat
 
@@ -405,12 +405,29 @@ get today's register card, and can ask who in 4-A is not marked yet today; for
 any other day, or a stretch of days, Rahat says they took 4-A's register on
 for today alone (`lib/agent/tools/register.ts`).
 
+Decided by Harsh (audit F-046 on 8 Dec 2026, with F-266 on 5 Dec 2026):
+a Section's attendance register is taken by its Class teacher (Mrs Sharma,
+4-A); when she is out she names a teacher for the day (Mr Iyer); the admin
+can take it too, or name a teacher when nobody was named; and if it is still
+not taken, the first teacher to teach that Section that day, even in Period
+2, takes it, Rahat's clock telling her "No one has taken the attendance. You
+go ahead and do that." Nobody else can open it to mark it, and a principal
+only as one of these. So only the Class teacher asks a colleague to take her
+attendance register, and the admin when nobody was named, and the one asked is
+a teacher, in place of the owner's decision of 10 November 2026 (#718) above
+that anyone who takes it may ask any colleague, the office included. Not built
+yet: the picker still works that way ([timetable](timetable.md), "The owner's
+decisions").
+
 A substitute takes the register too (migration `20261115060000`,
 `docs/timetable.md`): while a Section's Class teacher is away, whoever covers
 the Section's first lesson of the day through a confirmed cover is listed by
 `registers_i_cover()` for that Section today, unless a cover request about that
 Section and day already exists (she already asked someone). The register's
-words for this case come with the timetable's screens.
+words for this case come with the timetable's screens. Harsh decided that, once
+nobody was named and the attendance register is still not taken, the first teacher to
+teach the Section that day, even in Period 2, takes it and Rahat's clock tells
+her (audit F-266, above); not built yet.
 
 ### The office and the admin
 
