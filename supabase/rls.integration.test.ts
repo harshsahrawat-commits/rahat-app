@@ -15789,12 +15789,62 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           return (await client.query<{ full_name: string; class_label: string | null }>("select * from remark_child_siblings($1)", [student]))
             .rows;
         };
-        const seen = await siblings(TPRI, s.stuPriA);
-        expect(seen.map((r) => r.full_name)).toEqual([sibling]);
+        // The brothers and sisters show to the child's Class teacher, the principal and the admin, never to a
+        // teacher who only teaches the child (Harsh, 5 and 8 December 2026, audit F-013): 3-B's Class teacher
+        // sees her child's brother in 3-A; 3-A's English teacher, who is not his Class teacher, sees nobody.
+        const aarav = one(await client.query<{ n: string }>("select full_name as n from students where id = $1", [s.stuPriA])).n;
+        const seen = await siblings(RCT, s.stuPriB);
+        expect(seen.map((r) => r.full_name)).toEqual([aarav]);
         expect(seen[0].class_label).not.toBeNull();
-        for (const [uid, student] of [[RCT, s.stuPriA], [P2, s.stuPriA], [GPAR, s.stuPriA]] as const) {
+        expect((await siblings(P1, s.stuPriA)).map((r) => r.full_name)).toEqual([sibling]);
+        for (const [uid, student] of [[TPRI, s.stuPriA], [RCT, s.stuPriA], [P2, s.stuPriA], [GPAR, s.stuPriA]] as const) {
           expect(await siblings(uid, student), `${uid} ${student}`).toEqual([]);
         }
+      });
+    });
+
+    it("Aarav's brothers and sisters are shown to his Class teacher, the principal and the admin, never to a teacher who only teaches him (audit F-013)", async () => {
+      await inTx(async (as) => {
+        // Aarav (stuPriA, 3-A) and his sister (stuSec, 7-A, standing in for 6-B) share a parent.
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation)
+           select school_id, $2, guardian_id, 'father' from student_guardians where student_id = $1 limit 1`,
+          [s.stuPriA, s.stuSec],
+        );
+        const name = async (student: string) => one(await client.query<{ n: string }>("select full_name as n from students where id = $1", [student])).n;
+        const riya = await name(s.stuSec);
+        const aarav = await name(s.stuPriA);
+        // Mrs Sharma (RCT) is 3-A's Class teacher; Ms Iyer (IYR) is 7-A's.
+        const IYR = "00000000-7171-7171-7171-000000000002";
+        await addStaff(RCT, S1, "teacher", "rct");
+        await addStaff(IYR, S1, "teacher", "iyr");
+        await makeClassTeacher(RCT, s.secPriA);
+        await makeClassTeacher(IYR, s.secSec);
+        const siblings = async (uid: string, student: string) => {
+          await as(uid);
+          const rows = (await client.query<{ full_name: string }>("select full_name from remark_child_siblings($1)", [student])).rows.map((r) => r.full_name);
+          await as(null);
+          return rows;
+        };
+        // Check 1: Mrs Sharma sees on Aarav's page that his sister is at the school.
+        expect(await siblings(RCT, s.stuPriA)).toEqual([riya]);
+        // Check 2: Mr Dev (TPRI), who teaches Aarav English but is not his Class teacher, sees none.
+        expect(await siblings(TPRI, s.stuPriA)).toEqual([]);
+        // Check 3: Ms Iyer, his sister's Class teacher, sees Aarav listed as her brother.
+        expect(await siblings(IYR, s.stuSec)).toEqual([aarav]);
+        // Check 5: the principal and the admin see them (Harsh, 8 December 2026: "let the principal also see the siblings").
+        expect(await siblings(P1, s.stuPriA)).toEqual([riya]);
+        expect(await siblings(ADM, s.stuPriA)).toEqual([riya]);
+        // Nobody else who writes remarks: the counsellor, who reaches every child, is not told either.
+        expect(await siblings(CNS, s.stuPriA)).toEqual([]);
+        // Check 4: Mrs Sharma stops seeing it once her Class teacher post has ended, even while she may
+        // still write about him (given "Write remarks" for the whole school, so only her post decides).
+        await giveAbility(RCT, "remarks.write");
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1 where code = 'class_teacher' and section_id = $1`,
+          [s.secPriA],
+        );
+        expect(await siblings(RCT, s.stuPriA)).toEqual([]);
       });
     });
 

@@ -8,7 +8,9 @@
  * on remarks hands back the writer's own, every remark about the children of
  * a Class teacher's Section, and shared remarks to whoever sees the child's
  * details; remark_child_results() and remark_child_siblings() hand the panel
- * only what the writer may see (migration 20261030130000). A failed read
+ * only what the writer may see (migration 20261030130000; the brothers and
+ * sisters only to the child's Class teacher, the principal and the admin,
+ * migration 20261208120000). A failed read
  * throws (readData), so a page never shows "Not written yet" for a read that
  * failed (#75).
  *
