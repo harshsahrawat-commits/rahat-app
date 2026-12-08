@@ -11945,6 +11945,13 @@ export type Database = {
       }
     }
     Functions: {
+      absence_reasons: {
+        Args: { p_absences: string[]; p_school: string }
+        Returns: {
+          absence_id: string
+          reason: string
+        }[]
+      }
       accept_admission_application: {
         Args: {
           p_admission_no: string

@@ -75,3 +75,29 @@ describe("Where the checks run, public by day and private by night", () => {
     expect(placesSentToMac({ ciRunner: "mac", isPrivate: true, headRef: "shared-rules-copy" })).toEqual([]);
   });
 });
+
+// Each job's time limit, worked out for one case. On GitHub's machines the
+// Quality gates check takes 5 to 9 minutes; a 10-minute limit cut the rules
+// robot's copy short twice during the build, and a check that is cut short
+// never turns green, so the copy sat unmerged for a day (#1254).
+function timeLimits(c: Case): unknown[] {
+  return [...WORKFLOW.matchAll(/^\s*timeout-minutes:\s*\$\{\{(.*?)\}\}/gm)].map((m) => evaluate(m[1].trim(), c));
+}
+
+describe("How long each check may run before it is stopped", () => {
+  it("gives both checks 20 minutes on GitHub's machines while the repository is public", () => {
+    expect(timeLimits({ ciRunner: "mac", isPrivate: false, headRef: "claude/new-work" })).toEqual([20, 20]);
+  });
+
+  it("gives the rules robot's copies 20 minutes on GitHub's machines while the repository is private", () => {
+    expect(timeLimits({ ciRunner: "mac", isPrivate: true, headRef: "shared-rules-copy" })).toEqual([20, 20]);
+  });
+
+  it("gives both checks 20 minutes on GitHub's machines when CI_RUNNER is not set", () => {
+    expect(timeLimits({ ciRunner: null, isPrivate: true, headRef: "claude/new-work" })).toEqual([20, 20]);
+  });
+
+  it("keeps 30 minutes for both checks on the Mac", () => {
+    expect(timeLimits({ ciRunner: "mac", isPrivate: true, headRef: "claude/new-work" })).toEqual([30, 30]);
+  });
+});

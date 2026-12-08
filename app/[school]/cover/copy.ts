@@ -210,7 +210,7 @@ export function coverCopy(t: Terms) {
       periodTeaches: (period: string, lesson: string) => `${period} (${lesson})`,
       reason: "Reason",
       reasonNone: "Not given",
-      reasonHint: "Seen only by the teacher, whoever arranges substitutions, the principal and the admin. Never by the substitute.",
+      reasonHint: "Seen only by the teacher, whoever approves their leave, whoever arranges substitutions for their classes, the principal and the admin. Never by the substitute.",
       /** "Mark a teacher absent" today: what they said, for whoever approves their leave (optional). */
       theirWords: "What they said (optional)",
       theirWordsHint: "Seen only by them, whoever approves their leave, the principal and the admin.",

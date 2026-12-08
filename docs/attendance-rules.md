@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-08 at 82e59e0
+verified: 2026-12-08 at 887f13a
 ---
 # Attendance rules for each Class
 
@@ -100,8 +100,12 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   ("74.6%", "80.0%"), on every screen, letter, file and Rahat bar answer that gives
   where a child stands (`percentDown` and `shownPercent` in
   `lib/attendance-rules/count.ts`). The rule's own line ("at least 75%") stays a whole
-  number. A Section's term table ("Attendance this term") and a Class's whole-number
-  figures are a different count and still round to whole numbers.
+  number. A Section's term table ("Attendance this term"), the Section's own figure
+  and a Class's side-by-side table count the term instead (or the whole session,
+  when the Class page is asked for it), and show one decimal, cut down, the same
+  way, as does a report card's "Attendance" (decided by Harsh on 8 Dec 2026, #1237;
+  `termAttendanceOf` in `app/[school]/classes/section-parts.ts`, the card's
+  `attendance.percent` in `lib/documents/card-records.ts`).
 - **No verdict before 10 days are marked** ("early"): two absences in the first
   week are not a child at risk.
 - **Can still miss**: the school days still to come for the child's Class up to
