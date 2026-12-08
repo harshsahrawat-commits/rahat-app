@@ -9052,20 +9052,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:318"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:319"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:345",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:346",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:366",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:367",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -9182,7 +9182,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:225",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:226",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -9195,7 +9195,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:192",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:193",
      "text": "if (!section) return null;"
     }
    ],

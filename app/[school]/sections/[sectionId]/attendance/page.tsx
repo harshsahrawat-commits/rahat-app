@@ -71,7 +71,7 @@ import {
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
-import { colleaguesToName, namingDays, upcomingNamings, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
+import { NAMED_ROLES, colleaguesToName, namingDays, upcomingNamings, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
@@ -122,7 +122,7 @@ const registerSection = cache(async (school: string, sectionId: string) => {
 });
 
 /**
- * What "Name a teacher for a day" needs: the colleagues who can be named, the
+ * What "Name a teacher for a day" needs: the teachers who can be named, the
  * names still to come for this Section, the days a name may be given for
  * (lib/attendance/naming.ts) and what decides who may take a name away: the
  * person's own spans as this Section's Class teacher and whether they are
@@ -130,7 +130,7 @@ const registerSection = cache(async (school: string, sectionId: string) => {
  */
 async function readNaming(actor: StaffActor, sectionId: string, today: string, session: { starts_on: string; ends_on: string }) {
   const { supabase, schoolId } = actor;
-  const [rows, people, admins, mine] = await Promise.all([
+  const [rows, people, admins, teachers, mine] = await Promise.all([
     supabase
       .from("register_named_teachers")
       .select("day, staff_id, named_by")
@@ -140,6 +140,7 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
       .order("day", { ascending: true }),
     readRequestPeople(supabase, schoolId, "staff", null),
     supabase.from("staff").select("id").eq("school_id", schoolId).eq("role", "admin"),
+    supabase.from("staff").select("id").eq("school_id", schoolId).in("role", [...NAMED_ROLES]),
     supabase
       .from("responsibility_assignments")
       .select("valid_from, valid_to")
@@ -170,7 +171,7 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
   );
   const colleagues = colleaguesToName(
     people.flatMap((p) => (p.kind === "staff" && p.staffId ? [{ staffId: p.staffId, name: p.name }] : [])),
-    { meStaffId: actor.staffId, adminStaffIds: adminIds },
+    { meStaffId: actor.staffId, teacherStaffIds: new Set((readData(teachers) ?? []).map((t) => t.id)) },
   );
   const { first, last } = namingDays(today, { startsOn: session.starts_on, endsOn: session.ends_on });
   const classTeacherSpans: ClassTeacherSpan[] = (readData(mine) ?? []).map((r) => ({ from: r.valid_from, to: r.valid_to }));

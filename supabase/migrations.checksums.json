@@ -188,6 +188,7 @@
     "20261203120000_leaver_day_after_card.sql": "sha256:809917bdb28337130b0576310edb8b45f34a455084e63fbf6837efe9a05ffb8c",
     "20261208100000_who_takes_the_attendance_register.sql": "sha256:b06504f7ecc4fea05ec42cbf645c045cee5c94412b45306bace73eb2ec2649f9",
     "20261208110000_admin_sees_published_marks_only.sql": "sha256:c6916af14e95b2eb9dda1bd7d9598835f940edc4d15c61a9ba9c7ff02048a97d",
-    "20261208120000_who_sees_a_childs_brothers_and_sisters.sql": "sha256:d18de3643d69fba9e23dadbf2441962daeda742c5968f9f2b82cd7b4428cff3a"
+    "20261208120000_who_sees_a_childs_brothers_and_sisters.sql": "sha256:d18de3643d69fba9e23dadbf2441962daeda742c5968f9f2b82cd7b4428cff3a",
+    "20261208190000_only_teachers_are_named_to_take_the_attendance_register.sql": "sha256:518c259d6a4e28cc8033cb63908a6b83a031864655021f02ba0834a60c6f83c3"
   }
 }

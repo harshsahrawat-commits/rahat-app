@@ -23,22 +23,33 @@ describe("the names kept for 3-A's attendance page", () => {
 });
 
 describe("who is offered when a teacher is named for a day", () => {
+  // Mrs Sharma, Mr Dev (TGT) and Ms Iyer (the principal) are teachers; Mrs Rao is the admin,
+  // Mr Kapoor is in the office and Mr Joshi in accounts.
   const people = [
     { staffId: "staff-sharma", name: "Mrs Sharma" },
     { staffId: "staff-dev", name: "Mr Dev" },
     { staffId: "staff-rao", name: "Mrs Rao" },
     { staffId: "staff-iyer", name: "Ms Iyer" },
+    { staffId: "staff-kapoor", name: "Mr Kapoor" },
+    { staffId: "staff-joshi", name: "Mr Joshi" },
   ];
+  const teacherStaffIds = new Set(["staff-sharma", "staff-dev", "staff-iyer"]);
 
-  it("leaves out the person naming and the school's admin, whom the database never accepts", () => {
-    expect(colleaguesToName(people, { meStaffId: "staff-sharma", adminStaffIds: new Set(["staff-rao"]) }).map((p) => p.name)).toEqual(["Mr Dev", "Ms Iyer"]);
+  it("offers only teachers, the principal among them, and never the person naming (Harsh, 8 December 2026)", () => {
+    expect(colleaguesToName(people, { meStaffId: "staff-sharma", teacherStaffIds }).map((p) => p.name)).toEqual(["Mr Dev", "Ms Iyer"]);
+  });
+
+  it("offers nobody from the office, accounts or the admin, whom the database refuses", () => {
+    const offered = colleaguesToName(people, { meStaffId: "staff-rao", teacherStaffIds }).map((p) => p.name);
+    expect(offered).toEqual(["Mr Dev", "Mrs Sharma", "Ms Iyer"]);
+    expect(NAMING_WORDS.noColleagues).toBe("No other teacher on Rahat can be named yet.");
   });
 });
 
 describe("a colleague the address book lists twice", () => {
   it("is offered once", () => {
     const twice = [{ staffId: "staff-iyer", name: "Ms Iyer" }, { staffId: "staff-iyer", name: "Ms Iyer" }];
-    expect(colleaguesToName(twice, { meStaffId: "staff-sharma", adminStaffIds: new Set() })).toHaveLength(1);
+    expect(colleaguesToName(twice, { meStaffId: "staff-sharma", teacherStaffIds: new Set(["staff-iyer"]) })).toHaveLength(1);
   });
 });
 

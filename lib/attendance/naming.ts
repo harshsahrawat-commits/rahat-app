@@ -19,6 +19,15 @@ import { dayWithWeekday } from "@/lib/school/dates";
 /** How many days ahead of today a name may be given for: the database's own fourteen. */
 export const NAMING_DAYS_AHEAD = 14;
 
+/**
+ * Who may be named: teachers only (Harsh, 8 December 2026), meaning the
+ * Teacher kind of account (PGT, TGT, PRT, NTT, PET) and the Principal kind (a
+ * principal is a teacher with more responsibilities, the owner, 27 November
+ * 2026), by the staff.role each kind gives. name_register_teacher()
+ * (migration 20261208190000) accepts the same roles and no other.
+ */
+export const NAMED_ROLES = ["teacher", "principal"] as const;
+
 /** One name kept for a day, as the class attendance page lists it. */
 export type Naming = {
   /** The day named for, "2026-12-14". */
@@ -45,7 +54,7 @@ export const NAMING_WORDS = {
   submit: "Name this teacher",
   pending: "Naming…",
   done: (name: string, day: string) => `${name} is named for ${dayWithWeekday(day) ?? day}.`,
-  noColleagues: "No colleague on Rahat can be named yet.",
+  noColleagues: "No other teacher on Rahat can be named yet.",
   noDaysLeft: "No day is left in this school year to name a teacher for.",
   notBegun: (firstDay: string) => `The school year begins on ${dayWithWeekday(firstDay) ?? firstDay}, so no teacher can be named yet.`,
   listHeading: "Named so far",
@@ -74,18 +83,19 @@ export function upcomingNamings(rows: readonly Naming[], today: string): Naming[
 }
 
 /**
- * The colleagues offered to name: not the person naming (the database
- * refuses it) and not the school's admin (never accepted), each once, in name
- * order.
+ * The colleagues offered to name: the school's teachers (NAMED_ROLES, read by
+ * the page as `teacherStaffIds`), so never the office, accounts, the
+ * counsellor or the admin, and not the person naming (the database refuses
+ * it), each once, in name order.
  * Whether someone is still here that day is the database's to say.
  */
 export function colleaguesToName<T extends { staffId: string; name: string }>(
   people: readonly T[],
-  who: { meStaffId: string; adminStaffIds: ReadonlySet<string> },
+  who: { meStaffId: string; teacherStaffIds: ReadonlySet<string> },
 ): T[] {
   const seen = new Set<string>();
   return people
-    .filter((p) => p.staffId !== who.meStaffId && !who.adminStaffIds.has(p.staffId) && !seen.has(p.staffId) && !!seen.add(p.staffId))
+    .filter((p) => p.staffId !== who.meStaffId && who.teacherStaffIds.has(p.staffId) && !seen.has(p.staffId) && !!seen.add(p.staffId))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

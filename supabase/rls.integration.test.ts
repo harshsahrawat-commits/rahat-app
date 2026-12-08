@@ -27,7 +27,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
-import { canTakeNameAway, colleaguesToName, namingDays, type Naming } from "../lib/attendance/naming";
+import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namingDays, type Naming } from "../lib/attendance/naming";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import {
@@ -12356,13 +12356,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await inTx(async (as) => {
           await makeClassTeacher(TPRI, s.secPriA);
           const tsec = await staffIdOf(TSEC);
-          const cns = await staffIdOf(CNS);
+          const p1 = await staffIdOf(P1);
           await as(ADM);
           expect(await hintFrom(markSql(0), [S1, s.secPriA, s.stuPriA])).toBe("no error");
           expect(await name(s.secPriA, TODAY, tsec)).toBe("no error");
-          // Mrs Sharma may change the admin's choice ...
+          // Mrs Sharma may change the admin's choice, here to the principal (the counsellor
+          // until Harsh's "teachers only" of 8 December 2026) ...
           await as(TPRI);
-          expect(await name(s.secPriA, TODAY, cns)).toBe("no error");
+          expect(await name(s.secPriA, TODAY, p1)).toBe("no error");
           // ... and then the admin may not change hers.
           await as(ADM);
           expect(await name(s.secPriA, TODAY, tsec)).toBe("register_name_taken");
@@ -12436,6 +12437,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("only a teacher is named (Harsh, 8 December 2026): Mrs Sharma names Mr Dev or the principal, never the office, the counsellor or Mr Joshi in accounts", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          const [tsec, p1, off, cns] = await Promise.all([TSEC, P1, OFF, CNS].map((uid) => staffIdOf(uid)));
+          const joshi = "00000000-1208-1208-1208-000000000003";
+          await client.query("insert into auth.users (id, email) values ($1, 'joshi-accounts@example.test')", [joshi]);
+          const joshiStaff = await insId(
+            `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+             values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'accounts'), 'Mr Joshi', 'joshi-accounts@example.test') returning id`,
+            [S1, joshi],
+          );
+          await as(TPRI);
+          expect(await name(s.secPriA, TODAY, tsec)).toBe("no error");
+          expect(await name(s.secPriA, `${TODAY} + 1`, p1)).toBe("no error");
+          for (const [who, staff] of [["the office", off], ["the counsellor", cns], ["Mr Joshi in accounts", joshiStaff]] as const) {
+            expect(await name(s.secPriA, `${TODAY} + 2`, staff), who).toBe("register_name_staff");
+          }
+          // The admin, on a day Mrs Sharma named nobody, is held to the same.
+          await as(ADM);
+          expect(await name(s.secPriA, `${TODAY} + 3`, off)).toBe("register_name_staff");
+          expect(await name(s.secPriA, `${TODAY} + 3`, tsec)).toBe("no error");
+          // Nothing was kept for the days refused.
+          await as(null);
+          const kept = await client.query<{ staff_id: string }>("select staff_id from register_named_teachers where section_id = $1 order by day", [s.secPriA]);
+          expect(kept.rows.map((r) => r.staff_id)).toEqual([tsec, p1, tsec]);
+        });
+      });
+
       it("Mrs Sharma names Mr Dev for his last day at the school, but not for a day after it", async () => {
         await inTx(async (as) => {
           await makeClassTeacher(TPRI, s.secPriA);
@@ -12465,10 +12494,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // screen (lib/attendance/naming.ts): whom it offers, which days, and
       // whose name it offers "Take the name away" for. Each is compared with
       // what the database accepts, so the two cannot drift apart (#1055, #1056).
-      it("3-A's attendance page offers exactly the colleagues the database accepts: Mr Dev, and not Mrs Rao the admin, Mrs Sharma herself, a teacher with no sign-in or one who left yesterday", async () => {
+      it("3-A's attendance page offers exactly the colleagues the database accepts: Mr Dev and the principal, and not Mrs Rao the admin, the office, the counsellor, Mrs Sharma herself, a teacher with no sign-in or one who left yesterday", async () => {
         await inTx(async (as) => {
           await makeClassTeacher(TPRI, s.secPriA);
-          const [tsec, adm, tpri] = await Promise.all([TSEC, ADM, TPRI].map((uid) => staffIdOf(uid)));
+          const [tsec, adm, tpri, p1, off, cns] = await Promise.all([TSEC, ADM, TPRI, P1, OFF, CNS].map((uid) => staffIdOf(uid)));
           const ramesh = await insId(
             "insert into staff (school_id, role, full_name, email) values ($1, 'teacher', 'Ramesh, no sign-in', 'ramesh@example.test') returning id",
             [S1],
@@ -12482,14 +12511,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           const everyone = (await client.query<{ id: string; full_name: string; role: string; joined_on: string | null }>("select id, full_name, role, joined_on::text from staff where school_id = $1", [S1])).rows;
           await as(TPRI);
-          // What the page reads: the address book (request_people) and the school's admins.
+          // What the page reads: the address book (request_people) and the school's teachers.
           const people = (await client.query<{ kind: string; staff_id: string | null; name: string }>("select kind, staff_id, name from public.request_people($1, 'staff', null)", [S1])).rows.flatMap(
             (p) => (p.kind === "staff" && p.staff_id ? [{ staffId: p.staff_id, name: p.name }] : []),
           );
-          const adminStaffIds = new Set((await client.query<{ id: string }>("select id from staff where school_id = $1 and role = 'admin'", [S1])).rows.map((r) => r.id));
-          const offered = colleaguesToName(people, { meStaffId: tpri, adminStaffIds }).map((p) => p.staffId);
-          expect(offered).toContain(tsec);
-          for (const left of [adm, tpri, ramesh, goneStaff]) expect(offered).not.toContain(left);
+          const teacherStaffIds = new Set(
+            (await client.query<{ id: string }>(`select id from staff where school_id = $1 and role in (${NAMED_ROLES.map((r) => `'${r}'`).join(", ")})`, [S1])).rows.map((r) => r.id),
+          );
+          const offered = colleaguesToName(people, { meStaffId: tpri, teacherStaffIds }).map((p) => p.staffId);
+          for (const teacher of [tsec, p1]) expect(offered).toContain(teacher);
+          for (const left of [adm, off, cns, tpri, ramesh, goneStaff]) expect(offered).not.toContain(left);
           // The suite keeps a 'parent' row in staff as a canary for a deleted role (20260922120000): it is no member of staff.
           for (const who of everyone.filter((p) => p.role !== "parent")) {
             expect((await name(s.secPriA, TODAY, who.id)) === "no error", `${who.full_name} (${who.role}, joined ${who.joined_on})`).toBe(offered.includes(who.id));
