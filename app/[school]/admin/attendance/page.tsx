@@ -17,9 +17,8 @@ import RulesManager, { type ClassRules, type RuleView } from "./RulesManager";
 // School set-up › Attendance rules (docs/attendance-rules.md): for each Class
 // in one school year (?session=), the board's rule and the school's own, with
 // CBSE's rule proposed for Classes 10 and 12 at a CBSE school and last school
-// year's rules proposed again. A line below its board's is said beside it,
-// never refused (audit F-158). Changes are made by the client component
-// through app/actions/setup-attendance-rules.ts; this server page only reads.
+// year's rules proposed again; a line below its board's is said, not refused
+// (F-158). Changes go through app/actions/setup-attendance-rules.ts.
 export async function generateMetadata({
   params,
 }: {
