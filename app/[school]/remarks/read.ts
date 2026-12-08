@@ -25,6 +25,7 @@ import { sectionLabel } from "@/lib/school/labels";
 import { codesForChild, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { describeGroups, type MarkGroup } from "../marks/read";
+import type { Sibling } from "./copy";
 import { readMyClassSections, type ClassSection } from "../your-class/read";
 
 /** The groups the person teaches today, in the school's order. */
@@ -229,7 +230,7 @@ export type AboutChild = {
   earlier: EarlierRemark[];
   /** The teacher's own notes about the child that are still true, newest first; never the notes on record. */
   notes: NoteView[];
-  siblings: { name: string; label: string | null }[];
+  siblings: Sibling[];
 };
 
 export type WritePage =
@@ -372,7 +373,12 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
         sharedAt: r.shared_at ?? "",
       })),
       notes: ownNotes(noteRows),
-      siblings: (readData(siblingsRes) ?? []).map((s) => ({ name: s.full_name, label: s.class_label })),
+      siblings: (readData(siblingsRes) ?? []).map((s) => ({
+        name: s.full_name,
+        label: s.class_label,
+        leftOn: s.left_on,
+        reason: s.leaving_reason,
+      })),
     },
   };
 }

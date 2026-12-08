@@ -14,3 +14,27 @@ describe("REMARKS_COPY's shared days", () => {
     expect(REMARKS_COPY.child.sharedOn(late)).toBe("Shared after the meeting, 21 Nov 2026");
   });
 });
+
+describe("Aarav's brothers and sisters in the panel (Harsh, 8 December 2026, #1250)", () => {
+  const riya = { name: "Riya Sharma", label: null, leftOn: null, reason: null };
+
+  it("heads the list 'Brothers and sisters', since one who left is listed too, never 'at school'", () => {
+    expect(REMARKS_COPY.about.family).toBe("Brothers and sisters");
+  });
+
+  it("Riya, who passed Class XII and left on 31 March 2026, reads with her last day and that reason", () => {
+    expect(REMARKS_COPY.about.sibling({ ...riya, leftOn: "2026-03-31", reason: "Passed Class XII" })).toBe(
+      "Riya Sharma, left on 31 Mar 2026: Passed Class XII",
+    );
+  });
+
+  it("had she moved to another school on 7 December 2026, that is the reason shown", () => {
+    expect(REMARKS_COPY.about.sibling({ ...riya, leftOn: "2026-12-07", reason: "Transferred to another school" })).toBe(
+      "Riya Sharma, left on 7 Dec 2026: Transferred to another school",
+    );
+  });
+
+  it("a sister at school reads with her Class today, as before", () => {
+    expect(REMARKS_COPY.about.sibling({ ...riya, label: "6-B" })).toBe("Riya Sharma, 6-B");
+  });
+});

@@ -15991,6 +15991,64 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a brother or sister who has left shows with her last day and why she left, never as at school (Harsh, 8 December 2026, #1250)", async () => {
+      type Sibling = { full_name: string; class_label: string | null; left_on: string | null; leaving_reason: string | null };
+      // Aarav (stuPriA, 3-A) and his sister Riya (stuSec, 7-A) share a parent. When `leaves` is given, the
+      // office records her leaving (days from today, and the reason) before the principal opens Aarav's panel.
+      const panel = async (leaves: { on: number; reason: string } | null) => {
+        let seen: Sibling[] = [];
+        let riya = "";
+        let label = "";
+        let lastDay = "";
+        await inTx(async (as) => {
+          await client.query(
+            `insert into student_guardians (school_id, student_id, guardian_id, relation)
+             select school_id, $2, guardian_id, 'father' from student_guardians where student_id = $1 limit 1`,
+            [s.stuPriA, s.stuSec],
+          );
+          riya = one(await client.query<{ n: string }>("select full_name as n from students where id = $1", [s.stuSec])).n;
+          label = one(
+            await client.query<{ l: string }>(
+              `select public.section_label(cl.name, cl.short_name, sec.name) as l
+               from sections sec join class_levels cl on cl.id = sec.class_level_id where sec.id = $1`,
+              [s.secSec],
+            ),
+          ).l;
+          if (leaves) {
+            lastDay = one(await client.query<{ d: string }>(`select (${TODAY} + $1::int)::text as d`, [leaves.on])).d;
+            await asPlacer(as);
+            await client.query("select public.withdraw_student($1, $2::date, $3)", [s.stuSec, lastDay, leaves.reason]);
+          }
+          await as(P1);
+          seen = (
+            await client.query<Sibling>(
+              "select full_name, class_label, left_on::text, leaving_reason from remark_child_siblings($1)",
+              [s.stuPriA],
+            )
+          ).rows;
+        });
+        return { seen, riya, label, lastDay };
+      };
+      // Check 1: Riya passed Class XII and left ten days ago. Aarav's panel shows her last day and that
+      // reason, as the office recorded them when she left, and no Class.
+      const passed = await panel({ on: -10, reason: "Passed Class XII" });
+      expect(passed.seen).toEqual([{ full_name: passed.riya, class_label: null, left_on: passed.lastDay, leaving_reason: "Passed Class XII" }]);
+      // Check 2: had she moved to another school, with yesterday her last day, that is the reason shown.
+      const moved = await panel({ on: -1, reason: "Transferred to another school" });
+      expect(moved.seen).toEqual([
+        { full_name: moved.riya, class_label: null, left_on: moved.lastDay, leaving_reason: "Transferred to another school" },
+      ]);
+      // Check 3: on her last day she is still at school, in 7-A, and nothing says she has left.
+      const lastDay = await panel({ on: 0, reason: "Transferred to another school" });
+      expect(lastDay.seen).toEqual([{ full_name: lastDay.riya, class_label: lastDay.label, left_on: null, leaving_reason: null }]);
+      // Check 4: her family has given notice for three weeks from now; until then she is at school, in 7-A.
+      const notice = await panel({ on: 20, reason: "Moved to Pune" });
+      expect(notice.seen).toEqual([{ full_name: notice.riya, class_label: notice.label, left_on: null, leaving_reason: null }]);
+      // Check 5: a sister who is not leaving shows her Class, as before.
+      const staying = await panel(null);
+      expect(staying.seen).toEqual([{ full_name: staying.riya, class_label: staying.label, left_on: null, leaving_reason: null }]);
+    });
+
     it("nobody signed in reaches remarks or their functions", async () => {
       const someone = "00000000-0000-0000-0000-000000000000";
       for (const sql of [
