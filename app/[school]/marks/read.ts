@@ -148,8 +148,7 @@ export async function readMayMarkAmong(actor: Reader, ids: readonly string[]): P
 /**
  * One group the person may keep the marks of, with the others of theirs in
  * the same subject and session, for "Also add it for"; null when it is not
- * one of them. Only that subject's groups are described, as the admin may
- * keep every group of the school, next session's included once it is set up.
+ * one of them. Only that subject's groups are described.
  */
 export async function readMayMarkGroup(actor: Reader, groupId: string): Promise<{ group: MarkGroup; sameSubject: MarkGroup[]; own: boolean; keepsOthers: boolean } | null> {
   const [row, own] = await Promise.all([

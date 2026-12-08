@@ -13184,7 +13184,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a test's marks are its teacher's own until published, the admin's included (audit F-028); then the principal, office, counsellor and admin see them, and nobody changes them", async () => {
+    it("until a test is published only its teacher sees its marks, not even the admin (audit F-028, F-073); then the principal, office, counsellor and admin see them, and nobody changes them", async () => {
       await inTx(async (as) => {
         await as(TPRI);
         const test = await rowOf<{ id: string; published_at: string | null }>(
