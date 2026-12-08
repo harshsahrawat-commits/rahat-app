@@ -27,7 +27,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
-import { NAMED_ROLES, canTakeNameAway, colleaguesToName, nameStillCounts, namingDays, type Naming } from "../lib/attendance/naming";
+import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
@@ -12740,15 +12740,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               await as(null);
               await client.query(v.sql, [S1, namedStaff]);
             }
-            // What the page reads, as Mrs Sharma: the name kept for the day, and the one named's kind and last day.
+            // What the page reads, as Mrs Sharma: the names kept from today, and the kind and last day of each person
+            // they point at; then what it lists under "Named so far" (namesToList).
             await as(TPRI);
-            const row = await rowOf<{ day: string; role: string; left_on: string | null }>(
-              `select n.day::text as day, st.role, st.left_on::text as left_on
-                 from register_named_teachers n join staff st on st.id = n.staff_id
-                where n.section_id = $1 and n.day = ${TODAY} + 2`,
-              [s.secPriA],
-            );
-            const listed = nameStillCounts({ role: row.role, leftOn: row.left_on }, row.day);
+            const today = (await client.query<{ d: string }>(`select ${TODAY}::text as d`)).rows[0].d;
+            const kept = (
+              await client.query<{ day: string; staff_id: string; named_by: string }>(
+                `select day::text as day, staff_id, named_by from register_named_teachers where section_id = $1 and day >= ${TODAY}`,
+                [s.secPriA],
+              )
+            ).rows;
+            const people = (
+              await client.query<{ id: string; full_name: string | null; role: string; left_on: string | null }>(
+                "select id, full_name, role, left_on::text as left_on from staff where school_id = $1 and id = any($2::uuid[])",
+                [S1, kept.flatMap((k) => [k.staff_id, k.named_by])],
+              )
+            ).rows;
+            expect(kept.length, v.label).toBe(1);
+            const listed = namesToList(kept, people, { adminStaffIds: new Set(), today }).some((n) => n.day === kept[0].day && n.staffId === namedStaff);
             // The database holds it against Mrs Rao exactly while it counts.
             await as(ADM);
             const refused = (await name(s.secPriA, `${TODAY} + 2`, namedStaff === tsec ? p1 : tsec)) === "register_name_taken";

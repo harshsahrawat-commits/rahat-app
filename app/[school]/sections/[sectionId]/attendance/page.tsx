@@ -71,7 +71,7 @@ import {
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
-import { NAMED_ROLES, colleaguesToName, nameStillCounts, namingDays, upcomingNamings, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
+import { NAMED_ROLES, colleaguesToName, namesToList, namingDays, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
@@ -153,28 +153,11 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
   const kept = readData(rows) ?? [];
   const adminIds = new Set((readData(admins) ?? []).map((a) => a.id));
   const ids = [...new Set(kept.flatMap((n) => [n.staff_id, n.named_by]))];
-  const staffRows = ids.length > 0
+  const namedPeople = ids.length > 0
     ? (readData(await supabase.from("staff").select("id, full_name, role, left_on").eq("school_id", schoolId).in("id", ids)) ?? [])
     : [];
-  const byId = new Map(staffRows.map((s) => [s.id, s] as const));
-  const names = new Map(staffRows.map((s) => [s.id, s.full_name] as const));
-  // A name whose person moved off the Teacher or Principal kind, or left before
-  // the day, holds nothing in the database, so it is not "named so far" (#1262).
-  const named = kept.filter((n) => {
-    const person = byId.get(n.staff_id);
-    return !!person && nameStillCounts({ role: person.role, leftOn: person.left_on }, n.day);
-  });
-  const namings: Naming[] = upcomingNamings(
-    named.map((n) => ({
-      day: n.day,
-      staffId: n.staff_id,
-      staffName: names.get(n.staff_id) ?? "",
-      namedById: n.named_by,
-      namedByName: names.get(n.named_by) ?? "",
-      namedByAdmin: adminIds.has(n.named_by),
-    })),
-    today,
-  );
+  // Only names that still count are "named so far" (#1262).
+  const namings: Naming[] = namesToList(kept, namedPeople, { adminStaffIds: adminIds, today });
   const colleagues = colleaguesToName(
     people.flatMap((p) => (p.kind === "staff" && p.staffId ? [{ staffId: p.staffId, name: p.name }] : [])),
     { meStaffId: actor.staffId, teacherStaffIds: new Set((readData(teachers) ?? []).map((t) => t.id)) },

@@ -50,6 +50,15 @@ describe("the owner's decisions of 1 October 2026", () => {
     expect(src).not.toMatch(/all present|everyone present|mark the rest|markall/);
   });
 
+  it("Named so far lists only names that still count, through namesToList with the named person's kind and last day (#1262)", () => {
+    const src = code(PAGE);
+    const reader = src.slice(src.indexOf("async function readNaming"), src.indexOf("const notTheirs"));
+    expect(reader).toMatch(/\.from\("staff"\)\.select\("id, full_name, role, left_on"\)/);
+    expect(reader).toMatch(/const namings: Naming\[\] = namesToList\(kept, namedPeople, /);
+    expect(reader).toMatch(/return \{ namings,/);
+    expect(reader).not.toMatch(/upcomingNamings\(/);
+  });
+
   it("only someone who takes the Section's attendance reaches its register, as the database answers (#64, audit F-046)", () => {
     const src = code(PAGE);
     expect(src).toMatch(/registersIKeep\(/);

@@ -74286,7 +74286,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:325",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:308",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -74728,7 +74728,7 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:233",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:216",
      "from": "screen"
     },
     {
@@ -74738,7 +74738,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:194",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:177",
      "from": "screen"
     },
     {

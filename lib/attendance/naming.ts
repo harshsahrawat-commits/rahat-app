@@ -94,6 +94,43 @@ export function nameStillCounts(named: { role: string; leftOn: string | null }, 
   return (NAMED_ROLES as readonly string[]).includes(named.role) && (named.leftOn === null || named.leftOn >= day);
 }
 
+/** A name kept in register_named_teachers, as the page reads it. */
+export type KeptName = { day: string; staff_id: string; named_by: string };
+/** A member of staff a kept name points at: the one named, or the one who named them. */
+export type NamedPerson = { id: string; full_name: string | null; role: string; left_on: string | null };
+
+/**
+ * What "Named so far" lists: each kept name for today or a day after it whose
+ * person still counts that day (nameStillCounts), with who named them and
+ * whether an admin did, earliest first. A name whose person moved off the
+ * Teacher or Principal kind, or left before the day, holds nothing in the
+ * database, so it is not listed as named (#1262).
+ */
+export function namesToList(
+  kept: readonly KeptName[],
+  people: readonly NamedPerson[],
+  who: { adminStaffIds: ReadonlySet<string>; today: string },
+): Naming[] {
+  const byId = new Map(people.map((p) => [p.id, p] as const));
+  return upcomingNamings(
+    kept.flatMap((n) => {
+      const person = byId.get(n.staff_id);
+      if (!person || !nameStillCounts({ role: person.role, leftOn: person.left_on }, n.day)) return [];
+      return [
+        {
+          day: n.day,
+          staffId: n.staff_id,
+          staffName: person.full_name ?? "",
+          namedById: n.named_by,
+          namedByName: byId.get(n.named_by)?.full_name ?? "",
+          namedByAdmin: who.adminStaffIds.has(n.named_by),
+        },
+      ];
+    }),
+    who.today,
+  );
+}
+
 /** The names for today and the days after it, earliest first: a day gone is gone from the page. */
 export function upcomingNamings(rows: readonly Naming[], today: string): Naming[] {
   return rows.filter((n) => n.day >= today).sort((a, b) => a.day.localeCompare(b.day) || a.staffName.localeCompare(b.staffName));
