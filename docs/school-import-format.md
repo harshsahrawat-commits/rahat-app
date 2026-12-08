@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-07 at 75f3d91
+verified: 2026-12-08 at e4d6fcb
 ---
 
 # The school import format
@@ -246,6 +246,10 @@ open remark per writer, child and subject (`remarks_one_open_idx`).
 | `sent_at` | |
 
 ## The tools
+
+These are tools Claude Code runs from the repository, never a screen or command inside Rahat:
+Claude Code sets a school up from the material gathered (confirmed by Harsh on 5 Dec 2026, audit
+F-246).
 
 - **`npm run school:check -- <folder>`** reads a package and checks it without touching any
   database: each kind is counted against `package.json`, every record is checked on its own (its

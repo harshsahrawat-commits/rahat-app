@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at e4d6fcb
 ---
 
 # How Rahat understands a school
@@ -923,10 +923,21 @@ grows over time. The list so far:
   also by the medical room's teacher, nurse or doctor; the admin sees them and
   may change the rest of a child's record (audit F-001, F-003, F-025;
   [the parents' dashboard](#the-parents-dashboard));
-- **what colleagues say to each other one to one, and a person's own diary**
-  (audit F-041; built: `requests_i_see()` leaves out a conversation the admin
-  is not in, [communication.md](communication.md), and the admin reads no one
-  else's diary, [memory.md](memory.md));
+- **what colleagues say to each other one to one, a person's own diary and
+  her chats with Rahat** (audit F-041, F-026; built: `requests_i_see()` leaves
+  out a conversation the admin is not in, [communication.md](communication.md),
+  the admin reads no one else's diary, [memory.md](memory.md), and a chat with
+  Rahat is read by its person alone, `rahat_chats_own`); decided by Harsh on
+  5 Dec 2026 (audit F-026): the Rahat team opens one of these only to fix a
+  problem its person reports, and only that conversation, and a school gets
+  no review of one on request;
+- **a member of staff's own Workspace documents** (decided by Harsh on 8 Dec
+  2026, audit F-041): like her diary, they are hers, so while she is on the
+  staff the admin cannot open Mrs Sharma's lesson notes or a draft letter until she shares it or sends it
+  to be issued (built: `document_access()` gives the admin nothing of a
+  colleague's unshared working document, and the admin's list of what stands
+  on a leaver counts her files without naming them; a leaver's files pass on
+  by their own rule, [documents.md](documents.md), "A leaver's documents");
 - **marks and remarks before they are published or shared**: the admin sees
   only published marks and shared remarks, and never enters or changes a mark
   (audit F-028, F-073).
