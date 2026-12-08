@@ -207,10 +207,12 @@ export type DefaultKind = {
  * screen writes these codes and reach back.
  *
  * The Admin's ticks are set-up and staff only: the admin reads every record
- * of the school by being the admin (the database's schools_i_admin()), and
- * holds every other code by being the admin too (admin_holds(), #1025,
- * #1051): children's admissions and records, registers, marks, notices,
- * report cards, salaries and the work not built yet. No tick could say more.
+ * of the school by being the admin (the database's schools_i_admin()), a
+ * test's marks only once published, and holds every other code but "enter
+ * marks" by being the admin too (admin_holds(), #1025, #1051; audit F-028,
+ * F-073): children's admissions and records, registers, published marks,
+ * notices, report cards, salaries and the work not built yet. No tick could
+ * say more.
  */
 export const DEFAULT_KINDS: readonly DefaultKind[] = [
   {
