@@ -24,6 +24,12 @@
  * register, which stays open in case the class came in (the school calendar
  * flow, step 4).
  *
+ * "Name a teacher for a day" (audit F-046): below the register, for the
+ * Section's Class teacher and for the admin, who name a colleague to take it
+ * on one day, today or one of the next fourteen; the names still to come are
+ * listed with "Take the name away" (NameATeacher.tsx, lib/attendance/naming.ts;
+ * the database decides who and which days).
+ *
  * "Ask a colleague to take it" (requests, R8): today, while a child is not
  * marked yet, the person asks one colleague to take the register through
  * Rahat (lib/requests/cover.ts); Rahat closes the request once it is taken.
@@ -65,13 +71,15 @@ import {
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
+import { colleaguesToName, namingDays, upcomingNamings, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
-import { readRequestsAbout } from "@/lib/requests/read";
+import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
 import ConversationRow from "../../../messages/ConversationRow";
 import { readNames } from "../../../messages/names";
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
+import NameATeacher from "./NameATeacher";
 import { ATTENDANCE_COPY as COPY } from "./copy";
 
 /** The Sections whose register the person takes on every day it can change (cached per request). */
@@ -112,6 +120,62 @@ const registerSection = cache(async (school: string, sectionId: string) => {
   );
   return { actor, label, session: section.academic_sessions, classLevelId: section.class_level_id, covering };
 });
+
+/**
+ * What "Name a teacher for a day" needs: the colleagues who can be named, the
+ * names still to come for this Section, the days a name may be given for
+ * (lib/attendance/naming.ts) and what decides who may take a name away: the
+ * person's own spans as this Section's Class teacher and whether they are
+ * the admin. Whether a name is accepted is the database's to say.
+ */
+async function readNaming(actor: StaffActor, sectionId: string, today: string, session: { starts_on: string; ends_on: string }) {
+  const { supabase, schoolId } = actor;
+  const [rows, people, admins, mine] = await Promise.all([
+    supabase
+      .from("register_named_teachers")
+      .select("day, staff_id, named_by")
+      .eq("school_id", schoolId)
+      .eq("section_id", sectionId)
+      .gte("day", today)
+      .order("day", { ascending: true }),
+    readRequestPeople(supabase, schoolId, "staff", null),
+    supabase.from("staff").select("id").eq("school_id", schoolId).eq("role", "admin"),
+    supabase
+      .from("responsibility_assignments")
+      .select("valid_from, valid_to")
+      .eq("school_id", schoolId)
+      .eq("section_id", sectionId)
+      .eq("code", "class_teacher")
+      .eq("staff_id", actor.staffId)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
+  ]);
+  const named = readData(rows) ?? [];
+  const adminIds = new Set((readData(admins) ?? []).map((a) => a.id));
+  const ids = [...new Set(named.flatMap((n) => [n.staff_id, n.named_by]))];
+  const names = new Map(
+    (ids.length > 0 ? (readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", ids)) ?? []) : []).map(
+      (s) => [s.id, s.full_name] as const,
+    ),
+  );
+  const namings: Naming[] = upcomingNamings(
+    named.map((n) => ({
+      day: n.day,
+      staffId: n.staff_id,
+      staffName: names.get(n.staff_id) ?? "",
+      namedById: n.named_by,
+      namedByName: names.get(n.named_by) ?? "",
+      namedByAdmin: adminIds.has(n.named_by),
+    })),
+    today,
+  );
+  const colleagues = colleaguesToName(
+    people.flatMap((p) => (p.kind === "staff" && p.staffId ? [{ staffId: p.staffId, name: p.name }] : [])),
+    { meStaffId: actor.staffId, adminStaffIds: adminIds },
+  );
+  const { first, last } = namingDays(today, { startsOn: session.starts_on, endsOn: session.ends_on });
+  const classTeacherSpans: ClassTeacherSpan[] = (readData(mine) ?? []).map((r) => ({ from: r.valid_from, to: r.valid_to }));
+  return { namings, colleagues, firstDay: first, lastDay: last, classTeacherSpans, iAmAdmin: adminIds.has(actor.staffId) };
+}
 
 /**
  * For staff of this school who do not take this Section's attendance, when
@@ -239,6 +303,10 @@ export default async function AttendancePage({
     : [];
   const conversationNames = showsDayConversations(conversations.length) ? await readNames(actor, conversations) : null;
 
+  // "Name a teacher for a day": for whoever takes this register on any day (its
+  // Class teacher, the admin), never for someone it is open to today only.
+  const naming = (await takesHere(actor, sectionId)) ? await readNaming(actor, sectionId, today, session) : null;
+
   const oldest = days[days.length - 1];
   // Why the school is closed on each day for this Section's Class, if it is.
   const closedOn = new Map(days.map((d) => [d, COPY.closedWhy(schoolDayIn(calendars, d, classLevelId))] as const));
@@ -317,6 +385,21 @@ export default async function AttendancePage({
             rows={rows}
             voiceSchoolId={speechIsOn() ? actor.schoolId : null}
           />
+
+          {naming ? (
+            <NameATeacher
+              slug={school}
+              sectionId={sectionId}
+              label={label}
+              today={today}
+              firstDay={naming.firstDay}
+              lastDay={naming.lastDay}
+              colleagues={naming.colleagues}
+              namings={naming.namings}
+              classTeacherSpans={naming.classTeacherSpans}
+              iAmAdmin={naming.iAmAdmin}
+            />
+          ) : null}
 
           {conversationNames ? (
             <section aria-labelledby="day-conversations-heading" className="mt-12">

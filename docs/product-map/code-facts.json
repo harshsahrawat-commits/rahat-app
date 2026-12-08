@@ -74286,7 +74286,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:250",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:318",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -74728,22 +74728,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:162",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:226",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:95",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:103",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:123",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:187",
      "from": "screen"
     },
     {
      "gate": "registersIKeep",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:78",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:86",
      "from": "screen"
     },
     {
@@ -75016,6 +75016,11 @@
     {
      "action": "attendance.takeBackAttendanceMark",
      "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:41",
+     "from": "screen"
+    },
+    {
+     "action": "attendance-naming.nameRegisterTeacher",
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:15",
      "from": "screen"
     },
     {

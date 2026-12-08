@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-08 at b913cce
+verified: 2026-12-08 at 482344d
 ---
 
 # How Rahat understands a school
@@ -574,8 +574,8 @@ owner chose on 5 December 2026 (audit F-105).
 - Class teacher is a responsibility **for one Section, with dates**.
 - There is **no co-class teacher** (the owner's decision, 1 October 2026).
   When the Class teacher is away she names a teacher for the day to take her
-  Section's attendance (audit F-046, F-266; [part 9](#attendance); the
-  naming screen is not built yet, the database already takes it). School
+  Section's attendance (audit F-046, F-266; [part 9](#attendance); she names
+  one on the class attendance page, "Name a teacher for a day"). School
   set-up no longer offers one, and since the access rule's tidy-up the
   database knows no such responsibility (#198).
 - A Section has **one Class teacher at a time** (the owner, 3 October 2026).
@@ -735,9 +735,13 @@ after its onboarding week. Not built yet.
   any more; it still lets the person read registers. **Rahat records who
   marked each child**, and when, and keeps every earlier mark with its marker
   in the ledger. The office, the counsellor, the principal and every teacher
-  can see attendance. Not built yet: the screen on which the Class teacher
-  or the admin names a teacher for the day (B2); the database already takes
-  a naming.
+  can see attendance. The Class teacher, and the admin when the Class
+  teacher named nobody, name a teacher on the class attendance page, below
+  the register ("Name a teacher for a day": today or one of the next
+  fourteen days, each name listed with "Take the name away";
+  `app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx`,
+  `lib/attendance/naming.ts`, `app/actions/attendance-naming.ts`); the
+  database decides who may and which days.
 - **The principal sees the whole school's attendance today** on her home
   page, under "Your school at a glance": the "Attendance today" tile counts
   the children marked present across every Section open today, says how many
