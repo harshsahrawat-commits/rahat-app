@@ -13,7 +13,7 @@
 import { firstName } from "@/lib/notices/waiting-families";
 import { dayInWords } from "@/lib/school/dates";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { EARLY_DAYS, type RuleKind, type Standing } from "./count";
+import { EARLY_DAYS, shownPercent, type RuleKind, type Standing } from "./count";
 import type { ChildUnderRule, SectionRule } from "./section";
 
 /** How the family was told another way fits in this many letters (record_attendance_warning()). */
@@ -44,13 +44,15 @@ export const STAFF_RULE_WORDS = {
   everyoneMeets: "Every child meets it.",
   noChildren: "No child is counted under it here yet.",
   band: { below: "Below", close: "Close", met: "Meets it", early: "Too early to say" },
+  /** A child's attendance figure beside their name, with its one decimal ("74.6%"); no day marked reads 0.0%. */
+  figure: (percent: number | null) => shownPercent(percent ?? 0),
   /**
    * A child's line under a rule, after the name. `told` is the school days
    * still to come that a leave already told covers: what the child can still
    * miss is after them, and the days left named are the other ones.
    */
   child: (s: Standing, told = 0) => {
-    const p = `${s.percent ?? 0}%`;
+    const p = shownPercent(s.percent ?? 0);
     // Before the final figure: a child with no day marked stays "too early to say" after the rule's day too.
     if (s.band === "early") return s.marked === 0 ? "No days marked yet" : `${p} so far, ${s.marked} of ${EARLY_DAYS} days marked`;
     if (s.final) return s.band === "below" ? `${p}, under the line` : `${p}, met`;
@@ -127,7 +129,7 @@ export const LETTER_WORDS = {
   title: (first: string) => `${first}'s attendance`,
   greeting: "Dear parent,",
   figure: (first: string, percent: number, present: number, marked: number, upTo: string) =>
-    `${first}'s attendance this school year is ${percent}%: in school on ${present} of the ${marked} days the register was taken, up to ${upTo}.`,
+    `${first}'s attendance this school year is ${shownPercent(percent)}: in school on ${present} of the ${marked} days the register was taken, up to ${upTo}.`,
   rule: (kind: string, className: string, percent: number, until: string) =>
     `${kind} for ${className} asks for at least ${percent}% attendance, counted up to ${until}.`,
   boardExam: "A child under it may not be allowed to sit the Board exams.",
