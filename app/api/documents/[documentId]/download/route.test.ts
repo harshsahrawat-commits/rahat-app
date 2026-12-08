@@ -25,6 +25,7 @@ vi.mock("@/lib/slides/pictures-read", () => ({ readDeckPictures: mockReadPicture
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ tag: "server" }) }));
 
 import { GET } from "./route";
+import { DOCUMENT_DOWNLOADS, DOWNLOAD_KINDS } from "@/lib/documents/print/downloads";
 import { ptmDeck } from "@/lib/slides/fixtures";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -102,20 +103,39 @@ describe("GET /api/documents/[documentId]/download", () => {
     expect(page).toContain("PTM on 14 November");
   });
 
-  it("makes the Word file and the plain text from the saved version", async () => {
+  it("makes a file of every kind the Download menu offers on a document", async () => {
+    signedIn();
+    mockReadDocument.mockResolvedValue(view());
+    for (const kind of DOCUMENT_DOWNLOADS) {
+      const res = await call(`school=${SCHOOL}&as=${kind}`);
+      expect(res.status, kind).toBe(200);
+      expect(res.headers.get("Content-Type"), kind).toBe(DOWNLOAD_KINDS[kind].type);
+    }
+  });
+
+  it("makes the Word file from the saved version", async () => {
     signedIn();
     mockReadDocument.mockResolvedValue(view());
     const word = await call(`school=${SCHOOL}&as=docx`);
     expect(word.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     expect(strFromU8(unzipSync(new Uint8Array(await word.arrayBuffer()))["word/document.xml"]!)).toContain("PTM on 14 November");
-
-    const text = await call(`school=${SCHOOL}&as=txt`);
-    expect(text.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
-    expect(await text.text()).toBe("PTM on 14 November\n");
     expect(mockPrintPdf).not.toHaveBeenCalled();
   });
 
-  it("draws the school's letterhead where the document places it, in the PDF, the Word file and the text", async () => {
+  it("gives nothing when, on 10 December, Mrs Sharma asks the download address for a plain-text copy of her letter", async () => {
+    signedIn();
+    mockReadDocument.mockResolvedValue(view({ title: "PTM letter", body: BODY }));
+    const asked = await call(`school=${SCHOOL}&as=txt`);
+    expect(asked.status).toBe(400);
+    expect(asked.headers.get("Content-Type")).toContain("application/json");
+    expect(asked.headers.get("Content-Disposition")).toBeNull();
+    expect(await asked.json()).toEqual({ ok: false, error: "Rahat does not make that kind of file. Reload the page, then choose from the Download menu." });
+    // Refused before anything is read, so no text of her letter is made.
+    expect(mockReadDocument).not.toHaveBeenCalled();
+    expect(mockPrintPdf).not.toHaveBeenCalled();
+  });
+
+  it("draws the school's letterhead where the document places it, in the PDF and the Word file", async () => {
     signedIn();
     mockReadDocument.mockResolvedValue(view({ body: WITH_LETTERHEAD }));
     await call(`school=${SCHOOL}&as=pdf`);
@@ -127,9 +147,6 @@ describe("GET /api/documents/[documentId]/download", () => {
     const xml = strFromU8(unzipSync(new Uint8Array(await word.arrayBuffer()))["word/document.xml"]!);
     expect(xml.indexOf("Dev Public School")).toBeGreaterThan(-1);
     expect(xml.indexOf("Dev Public School")).toBeLessThan(xml.indexOf("PTM on 14 November"));
-
-    const text = await call(`school=${SCHOOL}&as=txt`);
-    expect(await text.text()).toBe("Dev Public School\nSector 4, Rohini, Delhi\n\nPTM on 14 November\n");
   });
 
   it("answers 404 for a document the person may not open, and sends an upload, a sheet, a presentation or a deleted one back in words", async () => {
@@ -153,12 +170,12 @@ describe("GET /api/documents/[documentId]/download", () => {
     for (const as of ["xlsx", "pptx"]) {
       const doc = await call(`school=${SCHOOL}&as=${as}`);
       expect(doc.status).toBe(409);
-      expect((await doc.json()).error).toBe("A document downloads as a PDF, Word or text file.");
+      expect((await doc.json()).error).toBe("A document downloads as a PDF or Word file.");
     }
     mockReadDocument.mockResolvedValue(view({ kind: "sheet", body: SHEET }));
     expect((await (await call(`school=${SCHOOL}&as=pptx`)).json()).error).toBe("A sheet downloads as an Excel or CSV file.");
     mockReadDocument.mockResolvedValue(view({ deletedAt: "2026-11-01T10:00:00Z" }));
-    const deleted = await call(`school=${SCHOOL}&as=txt`);
+    const deleted = await call(`school=${SCHOOL}&as=docx`);
     expect(deleted.status).toBe(409);
     expect((await deleted.json()).error).toBe("This document is in the Deleted list. Put it back to download it.");
     expect(mockPrintPdf).not.toHaveBeenCalled();
@@ -255,8 +272,8 @@ describe("GET /api/documents/[documentId]/download", () => {
   it("keeps one person to thirty downloads a minute", async () => {
     signedIn("u-many");
     mockReadDocument.mockResolvedValue(view());
-    for (let i = 0; i < 30; i++) expect((await call(`school=${SCHOOL}&as=txt`)).status).toBe(200);
-    const tooMany = await call(`school=${SCHOOL}&as=txt`);
+    for (let i = 0; i < 30; i++) expect((await call(`school=${SCHOOL}&as=pdf`)).status).toBe(200);
+    const tooMany = await call(`school=${SCHOOL}&as=pdf`);
     expect(tooMany.status).toBe(429);
     expect(tooMany.headers.get("Retry-After")).toMatch(/^\d+$/);
   });

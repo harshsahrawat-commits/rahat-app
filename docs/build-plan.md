@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-08 at 77a5245
+verified: 2026-12-08 at 82e59e0
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -437,7 +437,7 @@ requests' database changes came memory's, and signing's follows.
   which for a deleted document's file is when it leaves the Deleted list, about
   30 days after it was deleted (Harsh, 5 December 2026, audit F-139); documents as Rahat's own JSON with versions; the lock;
   shares and comments; the Workspace (My documents, Shared with me, Deleted,
-  emptied after 30 days); the editor; PDF, Word and plain-text downloads;
+  emptied after 30 days); the editor; PDF and Word downloads;
   uploads shown inside Rahat and Word files made into Rahat documents; the
   school's look and formats, read from its own paper and checked by the admin;
   templates; issuing with hashed check codes, corrections and the public check
