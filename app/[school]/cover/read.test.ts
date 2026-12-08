@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
-import { readCoverNews } from "./read";
+import { readCoverNews, readMyAbsences } from "./read";
 
 /**
  * readCoverNews() with Supabase mocked: what each cover's row says about the
@@ -59,5 +59,34 @@ describe("readCoverNews", () => {
       ["s1", "Mrs Gupta", true],
       ["s2", "Mr Iyer", false],
     ]);
+  });
+});
+
+describe("readMyAbsences", () => {
+  it("shows why a teacher is away only when the database's absence_reasons() gives the reason, and \"Not given\" for an absence it gives none for (audit F-071)", async () => {
+    const absence = (id: string, startsOn: string) => ({
+      id,
+      staff_id: "sharma",
+      starts_on: startsOn,
+      ends_on: startsOn,
+      period_ids: null,
+      source: "self",
+      reported_by: "sharma",
+      created_at: "2026-11-23T03:00:00+00:00",
+      withdrawn_at: null,
+    });
+    const supabase = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "staff_absences.select": { data: [absence("a1", FRIDAY), absence("a2", "2026-11-28")] },
+        "rpc.absence_reasons": { data: [{ absence_id: "a1", reason: "unwell" }] },
+      },
+    });
+    const { absences } = await readMyAbsences({ supabase: supabase as never, schoolId: SCHOOL, staffId: "sharma" }, TODAY, []);
+    expect(absences.map((a) => [a.id, a.reason])).toEqual([
+      ["a1", "unwell"],
+      ["a2", null],
+    ]);
+    expect(supabase.callsFor("rpc.absence_reasons").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL, p_absences: ["a1", "a2"] }]);
   });
 });
