@@ -15828,7 +15828,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         };
         // Check 1: Mrs Sharma sees on Aarav's page that his sister is at the school.
         expect(await siblings(RCT, s.stuPriA)).toEqual([riya]);
+        // Being his Class teacher is not enough on its own: with "Write remarks" taken away from her,
+        // she does not reach Aarav as a remark writer, and sees none.
+        const taken = one(await client.query<{ id: string }>(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'remarks.write', false, 'school', '2026-04-01') returning id`,
+          [S1, RCT],
+        )).id;
+        expect(await siblings(RCT, s.stuPriA)).toEqual([]);
+        await client.query("delete from staff_abilities where id = $1", [taken]);
         // Check 2: Mr Dev (TPRI), who teaches Aarav English but is not his Class teacher, sees none.
+        expect(await siblings(TPRI, s.stuPriA)).toEqual([]);
+        // Nor once he is Class teacher of another Section, as most subject teachers are: only
+        // Aarav's own Class teacher is told.
+        await makeClassTeacher(TPRI, s.secPriB);
         expect(await siblings(TPRI, s.stuPriA)).toEqual([]);
         // Check 3: Ms Iyer, his sister's Class teacher, sees Aarav listed as her brother.
         expect(await siblings(IYR, s.stuSec)).toEqual([aarav]);
