@@ -309,11 +309,11 @@ rules allow (and those on places and subject choices for Rahat's own follow-up w
 write the rules refuse is left to them, so the person is told it is not theirs to make rather
 than something about the record.
 
-**Still on the older account words** (no screen uses either today): consents (the principal,
-the office or the counsellor), and the principal's and office's edits to other staff's names
-and email addresses (`staff_update_privileged`; both are #239). Decided by Harsh on 5 Dec
-2026 (audit F-031): only the admin changes another member of staff's name, email or phone.
-Not built yet: `staff_update_privileged` still lets the principal and the office. Giving a parent a sign-in and
+**Still on the older account words** (no screen uses it today): consents (the principal,
+the office or the counsellor; #239). Only the admin changes another member of staff's name,
+email or phone (Harsh, 5 Dec 2026, audit F-031): `staff_update_admin` (migration
+`20261208140000`) replaced `staff_update_privileged`, which let the principal and the office.
+Giving a parent a sign-in and
 linking it to a child moved to `pupils.admit` with admissions step 9
 (`20261005240000_parent_sign_ins.sql`). The hidden primary/secondary split is gone: retired on
 4 October 2026 (`20261004120000_retire_the_hidden_split.sql`).

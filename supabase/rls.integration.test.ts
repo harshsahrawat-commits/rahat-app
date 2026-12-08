@@ -1571,7 +1571,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1],
           GUARD,
         );
-        await refused(uid, "update staff set role = 'office' where user_id = $1", [TPRI], GUARD);
+        // A colleague's row is out of their reach since audit F-031, so the change finds no row.
+        expect((await asUser(uid, (c) => c.query("update staff set role = 'office' where user_id = $1", [TPRI]))).rowCount, uid).toBe(0);
       }
       // Self-promotion, the hole this closes: office to principal, and anyone to admin.
       await refused(OFF, "update staff set role = 'principal' where user_id = $1", [OFF], GUARD);
@@ -1604,18 +1605,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(theirs.rowCount).toBe(0);
     });
 
+    // Since audit F-031 (Harsh, 5 December 2026: "Admin only") a colleague's row is out of the principal's
+    // and the office's reach altogether, so these change no row rather than reach the guard.
     it("principal and office cannot edit an admin's account, or re-point a row at another login", async () => {
-      await refused(P1, "update staff set full_name = 'Renamed' where user_id = $1", [ADM], GUARD);
-      await refused(OFF, "update staff set email = 'x@example.test' where user_id = $1", [ADM], GUARD);
-      await refused(P1, "update staff set user_id = null where user_id = $1", [TPRI], GUARD);
-      await refused(P1, "update staff set user_id = $2 where user_id = $1", [TPRI, GPAR4], GUARD);
+      for (const [uid, sql, params] of [
+        [P1, "update staff set full_name = 'Renamed' where user_id = $1", [ADM]],
+        [OFF, "update staff set email = 'x@example.test' where user_id = $1", [ADM]],
+        [P1, "update staff set user_id = null where user_id = $1", [TPRI]],
+        [P1, "update staff set user_id = $2 where user_id = $1", [TPRI, GPAR4]],
+      ] as const) {
+        expect((await asUser(uid, (c) => c.query(sql, [...params]))).rowCount, `${uid} ${sql}`).toBe(0);
+      }
     });
 
-    it("principal and office still edit a colleague's name and their own onboarding stamp", async () => {
-      const renamed = await asUser(P1, (c) =>
-        c.query("update staff set full_name = 'Tarun T' where user_id = $1", [TPRI]),
-      );
-      expect(renamed.rowCount).toBe(1);
+    it("only Mrs Rao, the admin, changes a colleague's name, email or phone; Mrs Kapoor, the principal, and Mrs Gupta in the office cannot, and Mr Dev still changes his own phone (audit F-031)", async () => {
+      // Each asUser rolls back, so every attempt starts from Mr Dev's (TPRI) row as seeded.
+      const PHONE = "update staff set phone = $3 where user_id = $1 and school_id = $2 returning phone";
+      // Checks 2 and 3: the principal and the office change none of Mr Dev's details, even straight in the database.
+      for (const uid of [P1, OFF]) {
+        for (const set of ["full_name = 'Tarun T'", "email = 'tarun@elsewhere.test'", "phone = '919800000001'"]) {
+          const res = await asUser(uid, (c) => c.query(`update staff set ${set} where user_id = $1 and school_id = $2`, [TPRI, S1]));
+          expect(res.rowCount, `${uid} ${set}`).toBe(0);
+        }
+      }
+      // Check 1: the admin fixes Mr Dev's phone.
+      expect((await asUser(ADM, (c) => c.query(PHONE, [TPRI, S1, "919800000002"]))).rows).toEqual([{ phone: "919800000002" }]);
+      // Check 4: Mr Dev still changes his own phone on My details.
+      expect((await asUser(TPRI, (c) => c.query(PHONE, [TPRI, S1, "919800000003"]))).rows).toEqual([{ phone: "919800000003" }]);
+      // The principal and the office still stamp their own onboarding.
       for (const uid of [P1, OFF]) {
         const stamped = await asUser(uid, (c) =>
           c.query("update staff set onboarded_at = now() where user_id = $1", [uid]),
@@ -1713,7 +1730,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("rollback");
       }
       // A principal of both schools moving a teacher between them is changing
-      // that teacher's school, which only an admin may do.
+      // that teacher's school, which only an admin may do: since audit F-031
+      // the teacher's row is out of the principal's reach, so nothing moves.
       await client.query("begin");
       try {
         await client.query(
@@ -1724,9 +1742,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select set_config('request.jwt.claims', $1, true)", [
           JSON.stringify({ sub: P1, role: "authenticated" }),
         ]);
-        await expect(
-          client.query("update staff set school_id = $2 where user_id = $1", [TPRI, S2]),
-        ).rejects.toThrow(GUARD);
+        expect((await client.query("update staff set school_id = $2 where user_id = $1", [TPRI, S2])).rowCount).toBe(0);
       } finally {
         await client.query("rollback");
       }
@@ -3148,7 +3164,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("designations: only the admin gives one; another school's is refused; one in use cannot be deleted", async () => {
-      await refusedWith(P1, "update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI], /only an admin/i);
+      // A colleague's row is out of the principal's reach since audit F-031, so the change finds no row.
+      expect((await asUser(P1, (c) => c.query("update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI]))).rowCount).toBe(0);
       expect(await hintOf(ADM, "update staff set designation_id = $1 where user_id = $2", [desig.s2, TPRI])).toBe(
         "designation_moves_school",
       );
@@ -3162,7 +3179,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(
         await hintOf(ADM, "update staff set joined_on = '2026-04-01', left_on = '2026-03-01' where user_id = $1", [TPRI]),
       ).toBe("staff_left_before_joined");
-      await refusedWith(OFF, "update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI], /only an admin/i);
+      // A colleague's row is out of the office's reach since audit F-031, so the change finds no row.
+      expect((await asUser(OFF, (c) => c.query("update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI]))).rowCount).toBe(0);
       const ok = await asUser(ADM, (c) => c.query("update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI]));
       expect(ok.rowCount).toBe(1);
     });
