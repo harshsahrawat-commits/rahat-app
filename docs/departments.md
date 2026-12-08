@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-08 at e4d6fcb
+verified: 2026-12-08 at 82e59e0
 ---
 # Departments
 
@@ -732,12 +732,20 @@ it, and `app/[school]/page.tsx`.
 **"The office today".** Someone in the Office department today, while it is
 on, sees one box on their home page, above "Waiting for you" and under "Your school at a glance"
 when the person has it (the office and Accounts plan,
-A1, 2 December 2026): "4 families' messages not taken", the families' open
-messages to the Office that nobody is handling yet, opening Messages' "Nobody
-handling yet" narrowed to exactly those (`?view=waiting&from=families&to=`
-the Office's id, with "Show every message nobody is handling" back to the
-whole view); "2 applications to decide" for whoever admits children, as
-"Waiting for you" counts them; and "Riya Sharma joins 5-A on Monday 7
+A1, 2 December 2026): each family's open message to the Office as its own
+line, its title and who wrote ("Fee receipt for Aarav · From Sunita
+Mehta"), opening that message in Messages. Beside a message a colleague is
+handling the line says "Mrs Das is handling it" ("You're handling it" beside
+Mrs Gupta's own, "A colleague is handling it" if the name cannot be read); a
+message nobody is handling stays in the list as still to do, ahead of the
+others and the longest waiting first, and a closed one leaves it (opening a
+message in Messages claims it, as it always did). The narrowed "Nobody
+handling yet" view of Messages
+(`?view=waiting&from=families&to=` the Office's id, with "Show every message
+nobody is handling" back to the whole view) is no longer linked from the home
+page and stays at its address. After the messages come "2 applications to
+decide" for whoever admits children, as "Waiting for you" counts them, and
+"Riya Sharma joins 5-A on Monday 7
 December" for each child whose first place at the school begins in the next
 seven days ("tomorrow" for the next day), opening the record, read page by
 page so the week before a session, when every promotion starts too, is read
@@ -750,10 +758,11 @@ and a failed read says so in the box. The code is `lib/school/office-today.ts`
 (the counting and the words, with its tests beside it) and
 `app/[school]/office-today-read.ts`.
 
-Decided by Harsh on 5 Dec 2026 (audit F-170): no screen says "taken" or "not
-taken"; an item shows who is handling it, and one nobody is handling stays in
-the list as still to do. Not built yet: this box still says "4 families'
-messages not taken".
+Decided by Harsh on 5 Dec 2026 (audit F-170, built 8 December 2026): no
+screen says "taken" or "not taken"; an item shows who is handling it, and one
+nobody is handling stays in the list as still to do. Handlers' names are read
+from `staff` under the person's own sign-in (`readHandlerNames` in
+`app/[school]/office-today-read.ts`).
 
 ## What is built: departments in the Rahat bar (D8)
 

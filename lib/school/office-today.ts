@@ -4,10 +4,14 @@
  * whoever is in the school's Office department today, the office's own
  * "at a glance", so Mrs Gupta sees at 8:45 what waits for the office
  * without opening each list:
- *   - "4 families' messages not taken": families' open messages to the
- *     Office that nobody is handling yet, opening exactly those in Messages
- *     ("Nobody handling yet", narrowed to families and the Office). Only
- *     what reached the office is counted: a parent's simple question (the
+ *   - each family's open message to the Office, one line, opening the
+ *     message in Messages: its title and who wrote, then "Mrs Das is
+ *     handling it" beside one a colleague is handling ("You're handling it"
+ *     beside Mrs Gupta's own). The ones nobody is handling stay in the list as
+ *     still to do, ahead of the others and the longest waiting first. No line
+ *     says "taken" or "not taken" (the owner, 5 December 2026, audit F-170;
+ *     until then one line counted "4 families' messages not taken"). Only
+ *     what reached the office is listed: a parent's simple question (the
  *     bus, a holiday, an exam) is answered by Rahat from what the parent
  *     can already see and never becomes a message (the owner, 2 December
  *     2026, Rahat's core rule; docs/rahat-bar.md, "look first");
@@ -19,7 +23,7 @@
  * Certificate requests, early collections and visitors still inside join it
  * as those pieces are built (A3, A5b, A9a).
  *
- * This file is the pure half: which messages count, which places are a
+ * This file is the pure half: which messages are listed, which places are a
  * child joining, and the words. app/[school]/office-today-read.ts reads.
  */
 
@@ -30,11 +34,15 @@ import type { RequestSummary } from "@/lib/requests/read";
 /** A child joining the school soon. */
 export type JoiningChild = { studentId: string; name: string; sectionLabel: string; firstDay: string };
 
+/** Who is handling a family's message: nobody yet, the person looking, or a colleague (null when the name cannot be read). */
+export type OfficeMessageHandling = { by: "nobody" } | { by: "you" } | { by: "colleague"; name: string | null };
+
+/** One family's open message to the Office, as the box lists it. */
+export type OfficeMessage = { id: string; title: string; from: string; handling: OfficeMessageHandling };
+
 export type OfficeToday = {
-  /** Families' open messages to the Office nobody is handling yet. */
-  familiesNotTaken: number;
-  /** The Office department's id, which the link narrows Messages to. */
-  officeDepartmentId: string;
+  /** Families' open messages to the Office, the ones nobody is handling first. */
+  messages: OfficeMessage[];
   /** New applications to decide; null for someone who does not admit children. */
   applications: number | null;
   /** Children whose first day at the school is in the next seven days, the soonest first. */
@@ -48,7 +56,13 @@ export const OFFICE_TODAY_WORDS = {
   heading: "The office today",
   none: "Nothing is waiting for the office right now.",
   failed: "Couldn't read what is waiting for the office. Reload the page to try again.",
-  families: (n: number) => (n === 1 ? "1 family's message not taken" : `${n} families' messages not taken`),
+  /** A family's message: "Fee receipt for Aarav · From Sunita Mehta". */
+  message: (title: string, from: string) => `${title} · From ${from}`,
+  /** Beside a message a colleague is handling, and beside the person's own. */
+  handling: (name: string) => `${name} is handling it`,
+  handlingYou: "You're handling it",
+  /** Someone whose name cannot be read, at the start of a line. */
+  aColleague: "A colleague",
   applications: (n: number) => (n === 1 ? "1 application to decide" : `${n} applications to decide`),
   joins: (name: string, section: string, when: string) => `${name} joins ${section} ${when}`,
   tomorrow: "tomorrow",
@@ -59,26 +73,45 @@ export const OFFICE_TODAY_WORDS = {
 };
 
 /**
- * The messages "4 families' messages not taken" counts: open, sent by a
- * family to the Office department, read on its receiving side, and nobody
- * handling it yet. A colleague's message, one to another department, one
- * someone took and a closed one are not.
+ * The messages "The office today" lists: open, sent by a family to the Office
+ * department, read on its receiving side, whoever is handling them. A
+ * colleague's message, one to another department and a closed one are not.
  */
-export function familiesWaitingForOffice(list: readonly RequestSummary[], officeDepartmentId: string): RequestSummary[] {
+export function familiesWritingToOffice(list: readonly RequestSummary[], officeDepartmentId: string): RequestSummary[] {
   return list.filter(
     (r) =>
       isDepartmentRequest(r) &&
       r.state === "open" &&
       r.askerKind === "family" &&
       r.recipient!.kind === "office" &&
-      r.recipient!.departmentId === officeDepartmentId &&
-      r.recipient!.claimedBy === null,
+      r.recipient!.departmentId === officeDepartmentId,
   );
 }
 
-/** Where the families' line opens: Messages' "Nobody handling yet", narrowed to families and the Office. */
-export function familiesWaitingHref(slug: string, officeDepartmentId: string): string {
-  return `/${slug}/messages?view=waiting&from=families&to=${officeDepartmentId}`;
+/**
+ * The families' messages to the Office that nobody is handling yet: what
+ * Messages' "Nobody handling yet" shows when it is opened narrowed to
+ * families and the Office (`?view=waiting&from=families&to=`).
+ */
+export function familiesWaitingForOffice(list: readonly RequestSummary[], officeDepartmentId: string): RequestSummary[] {
+  return familiesWritingToOffice(list, officeDepartmentId).filter((r) => r.recipient!.claimedBy === null);
+}
+
+/**
+ * The messages as the box lists them: those nobody is handling first, then
+ * those a colleague or the person is handling, each group the longest
+ * waiting first. `names` are the colleagues' names by staff id.
+ */
+export function officeMessages(list: readonly RequestSummary[], staffId: string, names: ReadonlyMap<string, string>): OfficeMessage[] {
+  const handlingOf = (r: RequestSummary): OfficeMessageHandling => {
+    const by = r.recipient!.claimedBy;
+    if (by === null) return { by: "nobody" };
+    if (by === staffId) return { by: "you" };
+    return { by: "colleague", name: names.get(by) ?? null };
+  };
+  return [...list]
+    .sort((a, b) => Number(a.recipient!.claimedBy !== null) - Number(b.recipient!.claimedBy !== null) || a.sentAt.localeCompare(b.sentAt) || a.id.localeCompare(b.id))
+    .map((r) => ({ id: r.id, title: r.title, from: r.askerName, handling: handlingOf(r) }));
 }
 
 /** "Monday 7 December": a day close enough that its year goes without saying. */
@@ -88,11 +121,17 @@ function dayWithoutYear(day: string): string {
   return `${part({ weekday: "long" })} ${part({ day: "numeric" })} ${part({ month: "long" })}`;
 }
 
+/** One line of the box: its words and where it opens, and for a message who is handling it (none while nobody is). */
+export type OfficeLine = { text: string; href: string; note?: string };
+
 /** The box's lines, each with where it opens, in the order above; none when nothing waits. */
-export function officeTodayLines(today: OfficeToday, slug: string, day: string): { text: string; href: string }[] {
+export function officeTodayLines(today: OfficeToday, slug: string, day: string): OfficeLine[] {
   const w = OFFICE_TODAY_WORDS;
-  const lines: { text: string; href: string }[] = [];
-  if (today.familiesNotTaken > 0) lines.push({ text: w.families(today.familiesNotTaken), href: familiesWaitingHref(slug, today.officeDepartmentId) });
+  const lines: OfficeLine[] = [];
+  for (const m of today.messages) {
+    const note = m.handling.by === "nobody" ? undefined : m.handling.by === "you" ? w.handlingYou : w.handling(m.handling.name ?? w.aColleague);
+    lines.push({ text: w.message(m.title, m.from), href: `/${slug}/messages/${m.id}`, ...(note ? { note } : {}) });
+  }
   if (today.applications !== null && today.applications > 0) lines.push({ text: w.applications(today.applications), href: `/${slug}/admissions?status=submitted` });
   const joining = [...today.joining].sort((a, b) => a.firstDay.localeCompare(b.firstDay) || a.name.localeCompare(b.name, "en"));
   for (const c of joining) {
