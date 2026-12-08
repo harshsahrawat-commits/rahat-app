@@ -1606,7 +1606,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     // Since audit F-031 (Harsh, 5 December 2026: "Admin only") a colleague's row is out of the principal's
-    // and the office's reach altogether, so these change no row rather than reach the guard.
+    // and the office's reach altogether, so these change no row rather than reach the guard. The guard's
+    // own refusal of an admin's row stays behind as a second line, which no signed-in non-admin now reaches.
     it("principal and office cannot edit an admin's account, or re-point a row at another login", async () => {
       for (const [uid, sql, params] of [
         [P1, "update staff set full_name = 'Renamed' where user_id = $1", [ADM]],
@@ -3166,6 +3167,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("designations: only the admin gives one; another school's is refused; one in use cannot be deleted", async () => {
       // A colleague's row is out of the principal's reach since audit F-031, so the change finds no row.
       expect((await asUser(P1, (c) => c.query("update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI]))).rowCount).toBe(0);
+      // On his own row, which he reaches to change his name and phone, the guard refuses Mr Dev a title.
+      await refusedWith(TPRI, "update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI], /only an admin/i);
       expect(await hintOf(ADM, "update staff set designation_id = $1 where user_id = $2", [desig.s2, TPRI])).toBe(
         "designation_moves_school",
       );
@@ -3181,6 +3184,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ).toBe("staff_left_before_joined");
       // A colleague's row is out of the office's reach since audit F-031, so the change finds no row.
       expect((await asUser(OFF, (c) => c.query("update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI]))).rowCount).toBe(0);
+      // On her own row, which she reaches for her name and phone, the guard refuses the office her joining date.
+      await refusedWith(OFF, "update staff set joined_on = '2026-04-01' where user_id = $1", [OFF], /only an admin/i);
       const ok = await asUser(ADM, (c) => c.query("update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI]));
       expect(ok.rowCount).toBe(1);
     });
