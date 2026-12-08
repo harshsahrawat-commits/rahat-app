@@ -130,8 +130,8 @@ Decided by Harsh on 5 Dec 2026 (audit F-158): a school's board is recorded so
 that Rahat knows and keeps up with the rules, regulations and legal
 requirements that board expects; Rahat never enforces a board's rule, and only
 keeps the school aware of where it follows them and where it may be deviating.
-Not built yet: Rahat still refuses some choices that go against a requirement,
-such as an attendance line lower than the board's
+Built for attendance rules, the one place Rahat refused a choice because of a
+board's rule: a line lower than the board's saves and is said beside it
 ([attendance rules](attendance-rules.md)).
 
 ### Eleven principles
@@ -143,7 +143,7 @@ explained in [part 3](#3-the-words-we-use).
    chooses its arrangements; verified CBSE, government and school-system
    requirements constrain those choices where they apply. A board's rules
    inform and never enforce ([part 2](#2-the-one-idea); the owner, 5 December
-   2026, audit F-158; not built yet).
+   2026, audit F-158; built for attendance rules).
 2. **A network over time, not one tree.** Sections, subjects, teaching groups,
    staff duties and the calendar overlap. None of them is simply "inside" another.
 3. **Five facts about a student:** the person, their admission to the school,
@@ -1205,8 +1205,8 @@ These must not become permanent application-wide constants. A school controls
 its permitted choices; verified CBSE and other applicable requirements constrain
 them through dated versions. Current storage and planned enforcement differ.
 Since 5 December 2026 a board's rules inform and never enforce: Rahat tells the
-school where it may be deviating ([part 2](#2-the-one-idea); audit F-158; not
-built yet).
+school where it may be deviating ([part 2](#2-the-one-idea); audit F-158;
+built for attendance rules).
 
 | Never assumed | Why it is not true everywhere | Where it lives instead |
 |---|---|---|

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { carriedProposal, cbseProposal, type RuleDraft } from "@/lib/attendance-rules/setup";
+import { boardGap, carriedProposal, cbseProposal, type RuleDraft } from "@/lib/attendance-rules/setup";
 import { PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { shownSession } from "@/lib/school/sessions";
@@ -17,7 +17,8 @@ import RulesManager, { type ClassRules, type RuleView } from "./RulesManager";
 // School set-up › Attendance rules (docs/attendance-rules.md): for each Class
 // in one school year (?session=), the board's rule and the school's own, with
 // CBSE's rule proposed for Classes 10 and 12 at a CBSE school and last school
-// year's rules proposed again. Changes are made by the client component
+// year's rules proposed again. A line below its board's is said beside it,
+// never refused (audit F-158). Changes are made by the client component
 // through app/actions/setup-attendance-rules.ts; this server page only reads.
 export async function generateMetadata({
   params,
@@ -115,7 +116,8 @@ export default async function AttendanceRulesPage({
   const lastYear: RuleRow[] = beforeRes ? (readData(beforeRes) ?? []) : [];
   const ruleOf = (list: RuleRow[], classLevelId: string, kind: "board" | "school") =>
     list.find((r) => r.class_level_id === classLevelId && r.set_by === kind) ?? null;
-  const view = (r: RuleRow | null): RuleView | null =>
+  // A line below its board's saves, and is pointed out beside it (audit F-158).
+  const view = (r: RuleRow | null, standardLevel: number | null, boardPercent: number | null): RuleView | null =>
     r
       ? {
           id: r.id,
@@ -124,6 +126,13 @@ export default async function AttendanceRulesPage({
           untilWords: r.counted_until ? (dayInWords(r.counted_until) ?? r.counted_until) : null,
           closeDays: r.close_days,
           source: r.source,
+          belowBoard: boardGap({
+            setBy: r.set_by === "board" ? "board" : "school",
+            minPercent: r.min_percent,
+            standardLevel,
+            board,
+            boardPercent,
+          }),
         }
       : null;
   const carried = (r: RuleRow | null): RuleDraft | null =>
@@ -143,8 +152,8 @@ export default async function AttendanceRulesPage({
     return {
       classLevelId: c.id,
       name: c.name,
-      board: view(boardRule),
-      school: view(schoolRule),
+      board: view(boardRule, c.standard_level, null),
+      school: view(schoolRule, c.standard_level, boardRule?.min_percent ?? null),
       // Last year's rule first: it is what this school chose. CBSE's rule
       // where there is none.
       proposals: {

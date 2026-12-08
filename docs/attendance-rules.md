@@ -36,14 +36,11 @@ plan, the same day (1a 2a 3a 4a 5a):
    onboarding week, answered by the Rahat bar from there, and on no screen.
 
 This is foundation F4 of [what a CBSE school can configure](school-configuration-model.md):
-a lower board line is prevented, an actual shortage is warned about and left
-to the Board's own process, and the text "CBSE" alone switches nothing on.
-Decided by Harsh on 5 Dec 2026 (audit F-158): a board's rules inform the school and are
-never enforced; Rahat tells the school where a line may fall short of the
-board's. Not built yet: Attendance rules still refuses a board's line below
-75% for Class 10 and Class 12, a school's own line at or below the board's,
-and a board's line at or above the school's own (`board_floor`,
-`not_stricter` and `school_lower` in `lib/attendance-rules/setup.ts`).
+a lower board line is pointed out, never refused, an actual shortage is warned
+about and left to the Board's own process, and the text "CBSE" alone switches
+nothing on. Decided by Harsh on 5 Dec 2026 (audit F-158): a board's rules
+inform the school and are never enforced; Rahat tells the school where a line
+may fall short of the board's.
 
 ## The rule
 
@@ -58,15 +55,20 @@ and a board's line at or above the school's own (`board_floor`,
   their own Section, the principal and the admin on Classes › Attendance
   rules)
   (`app/[school]/admin/attendance/`, `app/actions/setup-attendance-rules.ts`).
-- **A board's rule for a Class numbered 10 or 12 is never under 75%**; a
-  school's own rule beside a board's rule is stricter than it. Classes 10 and
-  12 are found by their number (`class_levels.standard_level`), never their
-  name. `save_attendance_rule()` refuses both in the database
-  (`attendance_rule_board_floor`, `attendance_rule_not_stricter`,
-  `attendance_rule_school_lower`), and the form says so first
-  (`lib/attendance-rules/setup.ts`). Harsh decided on 5 Dec 2026 that a
-  board's rule is never enforced (audit F-158, above); these refusals are
-  what is built until that changes.
+- **Any line from 1 to 100 saves, and a line below the board's is said
+  beside it** (audit F-158). Mrs Rao (admin) can set Class 10's own line at
+  70%, or the board's own line for Class 10 at 70%, and the rule reads "CBSE
+  asks for 75% in Class 10, so this line is below the board's." at a school
+  whose board on Settings says CBSE. A school's own line below the board's
+  line recorded for the same Class reads "The Board's rule for this Class is
+  80%, so this line is below the board's." (`boardGap()` in
+  `lib/attendance-rules/setup.ts`; the words in
+  `app/[school]/admin/attendance/copy.ts`). Rahat knows CBSE's own line only;
+  Classes 10 and 12 are found by their number (`class_levels.standard_level`),
+  never their name. Before migration `20261209100000`, `save_attendance_rule()` refused
+  these three lines (`attendance_rule_board_floor`,
+  `attendance_rule_not_stricter`, `attendance_rule_school_lower`). A child under both rules still
+  takes the worse band, so a lower school line never hides the board's.
 - **Proposals only fill the form.** At a school whose board on Settings says
   CBSE, Classes 10 and 12 get CBSE's rule proposed: 75%, counted up to the
   1 January inside the school year, "CBSE circular of 4 August 2025". A rule
