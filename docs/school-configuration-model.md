@@ -2,7 +2,7 @@
 purpose: What CBSE requires of every school and what each school may choose, the basis for school settings in Rahat
 read_when: Adding a school setting, or a record whose rules come from CBSE
 kind: living
-verified: 2026-12-08 at a69d431
+verified: 2026-12-08 at 790b77a
 ---
 # What a CBSE school can configure in Rahat
 
