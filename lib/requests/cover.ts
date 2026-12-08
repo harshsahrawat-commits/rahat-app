@@ -14,13 +14,14 @@
  * New message as a cover request; on the conversation, the recipient's "I'll
  * do it" opens the register.
  *
- * Any teacher takes any Section's register by default (the owner, 1 October
- * 2026), and the admin can give or take it away (#64). The picker offers
- * every colleague: whoever says "I'll do it" can take that register on that
- * day only, even if they don't normally take it, such as the principal or
- * the office (#718, the owner's decision of 10 November 2026; the database's
- * registers_i_cover(), migration 20261111020000). For a cover on a later
- * day, the register opens to them on that day.
+ * A Section's Class teacher and the admin take its register (audit F-046,
+ * the owner, 5 and 8 December 2026), so only they are offered "Ask a
+ * colleague to take it". The picker offers every colleague: whoever says
+ * "I'll do it" to the Class teacher's or the admin's request can take that
+ * register on that day only, even if they don't normally take it, such as
+ * the principal or the office (#718, the owner's decision of 10 November
+ * 2026; the database's registers_i_cover(), migration 20261208100000). For a
+ * cover on a later day, the register opens to them on that day.
  *
  * Pure: no Supabase, no React.
  */
@@ -63,15 +64,17 @@ export const COVER_WORDS = {
     opensOnTheDay: (section: string, day: string, today: string) =>
       `${section}'s register opens to you ${coverWhen(day, today)}.`,
   },
-  /** On the register, for someone covering it today who doesn't normally take it. */
-  covering: (section: string) =>
-    `You said you'd take ${section}'s attendance today, so this register is open to you until the end of the day.`,
   /**
-   * The same, for someone who covers a lesson in the Section today
-   * (docs/timetable.md, "The first period's register"). It names no cause:
-   * a cover request they took on may be what opened it.
+   * On the register, for someone it is open to today only, by the way that
+   * opened it (lib/attendance/takers.ts; audit F-046, F-266).
    */
-  coveringLesson: (section: string) => `You have a substitution in ${section} today. Its register is open to you until the end of the day.`,
+  openToday: {
+    named: (section: string) => `You were named to take ${section}'s attendance today, so this register is open to you until the end of the day.`,
+    asked: (section: string) =>
+      `You said you'd take ${section}'s attendance today, so this register is open to you until the end of the day.`,
+    first_lesson: (section: string) =>
+      `Nobody has taken ${section}'s attendance yet and you teach its first lesson today, so this register is open to you until the end of the day.`,
+  },
 } as const;
 
 /** Whether a day can be asked for: today, or a day in the next two weeks (needed by it, so never before today). */
@@ -112,9 +115,4 @@ export function opensRegister(o: { takesIt: boolean; accepted: boolean; day: str
  */
 export function goesToRegisterOnAccept(o: { takesIt: boolean; day: string; today: string }): boolean {
   return o.takesIt || o.day === o.today;
-}
-
-/** Whether the person covers this Section's register today, from registers_i_cover()'s rows. */
-export function coversToday(rows: readonly { section_id: string; day: string }[], sectionId: string, today: string): boolean {
-  return rows.some((r) => r.section_id === sectionId && r.day === today);
 }

@@ -119,7 +119,8 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     expect((await run(asAdmin(), "kinds_of_account", { ...READ, person: "Tarun" })).output).toMatchObject({
       person: "Tarun Teacher Test",
       kind: { name: "Teacher" },
-      abilitiesNow: ["Taken away: take any Section's attendance, in 8-A (from 1 Apr 2026)"],
+      // Audit F-046: the tick reads registers and opens none to mark.
+      abilitiesNow: ["Taken away: read any Section's attendance register, in 8-A (from 1 Apr 2026)"],
       abilitiesEarlier: ["Given: see a child's family: parents' names, phone numbers and emails, in Class I and Class II (1 Apr 2025 to 31 Mar 2026)"],
     });
     expect((await run(asAdmin(), "kinds_of_account", { ...READ, person: "Ramesh" })).output).toMatchObject({ noAbilities: expect.stringContaining("never signs in") });

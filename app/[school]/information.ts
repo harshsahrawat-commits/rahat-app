@@ -81,8 +81,9 @@
 
 import { cache } from "react";
 import { readData } from "@/lib/supabase/read-guard";
-import { codesForSection, staffForPage } from "@/lib/school/staff-actor";
+import { staffForPage } from "@/lib/school/staff-actor";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
+import { registersITakeToday } from "@/lib/attendance/takers";
 import { readComingToMyClass } from "@/lib/school/coming-to-my-class";
 import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
 import { readNewNotesInMyClasses } from "@/lib/memory/new-notes";
@@ -191,9 +192,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const awayToday = (classLeaves ?? []).filter((l) => awayOn(l, today)).map((l) => l.studentId);
   const absentRead = readData(await readAbsentOn(supabase, { schoolId, day: today, studentIds: awayToday })) ?? new Map<string, AbsentMark>();
   // Only in a register she takes: the register opens for nobody else, and the item's button must lead to the press.
-  const takes = new Map<string, boolean>();
-  for (const sectionId of new Set([...absentRead.values()].map((m) => m.sectionId))) takes.set(sectionId, (await codesForSection(actor, sectionId)).includes("attendance.mark"));
-  const takenAbsent = [...absentRead].filter(([, mark]) => takes.get(mark.sectionId));
+  const takes = absentRead.size > 0 ? await registersITakeToday(supabase, today) : new Set<string>();
+  const takenAbsent = [...absentRead].filter(([, mark]) => takes.has(mark.sectionId));
   const absentToday = new Map(takenAbsent.map(([studentId, mark]) => [studentId, mark.sectionId] as const));
   const markedAtToday = new Map(takenAbsent.map(([studentId, mark]) => [studentId, mark.markedAt] as const));
   const items = [

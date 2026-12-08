@@ -17,13 +17,27 @@
 #   - Production-only env / deploy issues
 #
 # Where the jobs run: on GitHub's own machines (ubuntu-latest), or on the
-# owner's Mac while the repository variable CI_RUNNER is "mac" (Settings →
-# Secrets and variables → Actions → Variables). The Mac runs GitHub's runner
-# image in Docker, with its own throwaway Postgres in place of the service
-# container (scripts/ci-runner/; docs/operations.md, "Checks on the Mac").
-# Every Mac-only setting below reads that one variable. Deleting it sends both
-# jobs back to GitHub's machines. While it is "mac", a job that stays
-# "Queued" is waiting for the Mac, not failing.
+# owner's Mac while the repository is private and the repository variable
+# CI_RUNNER is "mac" (Settings → Secrets and variables → Actions → Variables).
+# The Mac runs GitHub's runner image in Docker, with its own throwaway Postgres
+# in place of the service container (scripts/ci-runner/; docs/operations.md,
+# "Checks on the Mac"). Every Mac-only setting below reads that variable and
+# the repository's visibility. Deleting the variable sends both jobs back to
+# GitHub's machines. While the repository is private and the variable is
+# "mac", a job that stays "Queued" is waiting for the Mac, not failing.
+#
+# While the repository is public, every job runs on GitHub's machines whatever
+# CI_RUNNER says (github.event.repository.private). The owner makes it public
+# while he works, so the checks run free and side by side on GitHub's machines,
+# and private again before he goes offline, when the Mac takes them back with
+# no variable to change (the owner, 8 December 2026). GitHub warns that a
+# self-hosted runner on a public repository can be made to run a stranger's
+# code. This keeps Rahat's own workflow off the Mac; a stranger's pull request
+# brings its own copy of the workflow, so the Mac's runner also goes offline
+# while the repository is public (scripts/ci-runner/run-while-private.sh),
+# ends any job that reaches it then (refuse-when-public.sh), and every outside
+# contributor's pull request waits for approval (docs/operations.md, "Public
+# by day").
 #
 # One exception: a pull request from the branch shared-rules-copy always runs on
 # GitHub's machines. That branch belongs to the owner's rules robot, which only
@@ -66,8 +80,8 @@ jobs:
     # The Mac's runner carries the rahat-mac label (scripts/ci-runner/start.sh).
     # It runs one job at a time beside the owner's own work, so it gets a
     # longer limit than GitHub's machines.
-    runs-on: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && 30 || 10 }}
+    runs-on: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && 30 || 10 }}
 
     # Placeholder env values for `next build`. The runtime env vars
     # (NEXT_PUBLIC_SUPABASE_URL, ...) aren't actually exercised at build time
@@ -82,7 +96,7 @@ jobs:
       # (vitest.config.mts) and each test's own (testLimit(), lib/test-time.ts).
       # Under Rosetta, and beside the suite's other heavy tests, a test that
       # prints or resizes pictures ran 17 to 45 times slower there than here.
-      TEST_TIME_SCALE: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && '8' || '1' }}
+      TEST_TIME_SCALE: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && '8' || '1' }}
 
     steps:
       - name: Checkout repository
@@ -170,7 +184,7 @@ jobs:
           node-version: 22
           # Not on the Mac: its runner keeps ~/.npm between jobs, and saving
           # the 400 MB cache to GitHub over a home connection took 22 minutes.
-          cache: ${{ (vars.CI_RUNNER != 'mac' || github.head_ref == 'shared-rules-copy') && 'npm' || '' }}
+          cache: ${{ (vars.CI_RUNNER != 'mac' || !github.event.repository.private || github.head_ref == 'shared-rules-copy') && 'npm' || '' }}
 
       - name: Install dependencies
         # `npm ci` over `npm install`: refuses to mutate package-lock.json,
@@ -181,7 +195,7 @@ jobs:
       # (RAHAT_CHROME_PATH): @sparticuz/chromium printed blank pages under
       # the Mac's Rosetta, and it has no arm64 build.
       - name: Give the Mac's runner a Chromium for the print tests
-        if: (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy')
+        if: (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy')
         run: scripts/ci-runner/chromium.sh
 
       - name: Typecheck
@@ -220,8 +234,8 @@ jobs:
 
   rls-integration:
     name: RLS integration
-    runs-on: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && 30 || 10 }}
+    runs-on: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && fromJSON('["self-hosted", "rahat-mac"]') || 'ubuntu-latest' }}
+    timeout-minutes: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && 30 || 10 }}
 
     # A throwaway Postgres for the row-level-security suite. postgres:17 matches
     # the major version of the local stack (`major_version` in
@@ -234,7 +248,7 @@ jobs:
     # Postgres 17 of its own, and has no Docker inside it to start one.
     services:
       postgres:
-        image: ${{ (vars.CI_RUNNER != 'mac' || github.head_ref == 'shared-rules-copy') && 'postgres:17' || '' }}
+        image: ${{ (vars.CI_RUNNER != 'mac' || !github.event.repository.private || github.head_ref == 'shared-rules-copy') && 'postgres:17' || '' }}
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -249,7 +263,7 @@ jobs:
       RLS_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       # As in Quality gates. The slowest RLS test takes nearly 5 seconds even
       # natively (#838), and one timeout fails the tests after it in its group.
-      TEST_TIME_SCALE: ${{ (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy') && '8' || '1' }}
+      TEST_TIME_SCALE: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && '8' || '1' }}
 
     steps:
       - name: Checkout repository
@@ -259,7 +273,7 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
-          cache: ${{ (vars.CI_RUNNER != 'mac' || github.head_ref == 'shared-rules-copy') && 'npm' || '' }}
+          cache: ${{ (vars.CI_RUNNER != 'mac' || !github.event.repository.private || github.head_ref == 'shared-rules-copy') && 'npm' || '' }}
 
       - name: Install dependencies
         run: npm ci
@@ -269,7 +283,7 @@ jobs:
       # afresh and their roles only if missing, so a new `postgres` database
       # (made from template1) gives this job the same clean start.
       - name: Start the Mac's test database clean
-        if: (vars.CI_RUNNER == 'mac' && github.head_ref != 'shared-rules-copy')
+        if: (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy')
         run: |
           node -e '
             const { Client } = require("pg");

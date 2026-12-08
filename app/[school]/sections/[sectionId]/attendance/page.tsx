@@ -4,25 +4,19 @@
  * the morning and taps Present, Absent, Approved leave or Medical leave; each
  * tap is saved at once. A note can go beside a mark.
  *
- * Who: any teacher, for any Section (the owner's decision, 1 October 2026),
- * and since the access rebuild (#64) whoever the admin gives a Section's
- * register to, less anyone it is taken from; the database answers which
- * Sections (codes_for_section). The Class teacher reaches her own Section
- * from "Your class" on the home page; any other teacher, such as the one who
- * has 8-B in the first period, chooses the class there. Rahat shows who took
- * the day, and the admin takes any Section's (#1051), as does the principal
- * since 20261128000000 (an in-charge, her own Classes'). The other staff (by
- * default the office and the counsellor) are told the page
- * is for the staff who take the class's attendance and who they are signed in
- * as (#228); an address that names no Section of the school says the page
- * doesn't exist. Whoever said "I'll do it" on a cover request for this
- * register today takes it too, today only, even if they don't normally take
- * it, such as the office (#718; registers_i_cover(), migration
- * 20261111020000), and so does whoever has a substitution in the Section's
- * first lesson today while its Class teacher is away (docs/timetable.md, "The
- * first period's register"): the page offers them today's day alone and says
- * why it is open to them, "You said you'd take…" or "You have a substitution
- * in…".
+ * Who (audit F-046, F-261, F-266; the database decides, lib/attendance/
+ * takers.ts): the Section's Class teacher, who reaches it from "Your class"
+ * on the home page, and the admin (#1051), on every day it can still change;
+ * and, today only, a teacher named for the day, whoever took on a cover
+ * request the Class teacher or the admin sent (#718), and, while nobody else
+ * has marked a child there today, the first teacher to teach the Section
+ * today, from the start of her lesson (a substitute in it too). The page
+ * offers those today's day alone and says why it is open to them. Rahat
+ * shows who took the day. Anyone else on the school's staff (a principal
+ * included, unless one of these ways opens it) is told the page is for the
+ * staff who take the class's attendance and who they are signed in as
+ * (#228); an address that names no Section of the school says the page
+ * doesn't exist.
  *
  * When: today and the six days before it, inside the Section's session. A
  * day the school is closed for the Section's Class by its calendar (a holiday
@@ -57,7 +51,7 @@ import { refusalWords } from "@/lib/school/refusal";
 import { signedInAs } from "@/lib/school/signed-in-as";
 import { readData } from "@/lib/supabase/read-guard";
 import { schoolDayIn } from "@/lib/calendar/days";
-import { codesForSection, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
+import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
 import { isUuid } from "@/lib/school/sessions";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -70,25 +64,27 @@ import {
   todayInIndia,
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
-import { COVER_WORDS, coverHref, coversToday, offersCover } from "@/lib/requests/cover";
+import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
+import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestsAbout } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
-import { coversALessonIn } from "../../../cover/read";
 import ConversationRow from "../../../messages/ConversationRow";
 import { readNames } from "../../../messages/names";
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
 import { ATTENDANCE_COPY as COPY } from "./copy";
 
-/** Whether the person takes this Section's register (cached per request). */
-const takesHere = cache(async (actor: StaffActor, sectionId: string) =>
-  (await codesForSection(actor, sectionId)).includes("attendance.mark"),
-);
+/** The Sections whose register the person takes on every day it can change (cached per request). */
+const keeps = cache(async (actor: StaffActor) => registersIKeep(actor.supabase));
 
-/** Whether the person covers this Section's register today, having said "I'll do it" on a cover request (#718; cached per request). */
-const coversHere = cache(async (actor: StaffActor, sectionId: string) =>
-  coversToday(readData(await actor.supabase.rpc("registers_i_cover")) ?? [], sectionId, todayInIndia()),
-);
+/** Whether the person takes this Section's register on every day it can change: its Class teacher, or the admin. */
+const takesHere = async (actor: StaffActor, sectionId: string) => (await keeps(actor)).has(sectionId);
+
+/** The registers open to the person today only, and why (cached per request). */
+const openToday = cache(async (actor: StaffActor) => registersOpenToday(actor.supabase));
+
+/** Why this Section's register is open to the person today only, or null. */
+const coversHere = async (actor: StaffActor, sectionId: string) => openTodayWhy(await openToday(actor), sectionId, todayInIndia());
 
 /**
  * The Section in the address, for someone who takes its attendance, or null. Shared by the page and its browser tab's title (cached per
@@ -107,9 +103,9 @@ const registerSection = cache(async (school: string, sectionId: string) => {
       .maybeSingle(),
   );
   if (!section?.class_levels || !section.academic_sessions) return null;
-  // Someone who takes it, or else someone covering it today alone.
-  const covering = !(await takesHere(actor, sectionId));
-  if (covering && !(await coversHere(actor, sectionId))) return null;
+  // Someone who takes it, or else someone it is open to today alone, and why.
+  const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);
+  if (covering === null && !(await takesHere(actor, sectionId))) return null;
   const label = sectionLabel(
     { name: section.class_levels.name, shortName: section.class_levels.short_name },
     section.name,
@@ -174,7 +170,7 @@ export default async function AttendancePage({
   const day = typeof asked === "string" && days.includes(asked) ? asked : (days[0] ?? null);
   const activeToday = `valid_to.is.null,valid_to.gte.${today}`;
 
-  const [calendars, classTeachers, places, marks, coversALesson, away] = await Promise.all([
+  const [calendars, classTeachers, places, marks, away] = await Promise.all([
     schoolCalendars(schoolId),
     supabase
       .from("responsibility_assignments")
@@ -202,8 +198,6 @@ export default async function AttendancePage({
           .eq("section_id", sectionId)
           .eq("day", day)
       : null,
-    // Which words say why it is open: a lesson they cover in it today, or else their "I'll do it" on a cover request.
-    covering ? coversALessonIn(actor, sectionId, today) : false,
     // The children the school was told are on leave that day: who, never why.
     day ? supabase.rpc("section_children_on_leave", { p_section: sectionId, p_day: day }) : null,
   ]);
@@ -296,7 +290,7 @@ export default async function AttendancePage({
             </ul>
           </nav>
           <p className={`mt-3 text-muted text-[15px] ${PROSE}`}>
-            {covering ? (coversALesson ? COVER_WORDS.coveringLesson(label) : COVER_WORDS.covering(label)) : COPY.window(dayLabel(oldest, today))}
+            {covering ? COVER_WORDS.openToday[covering](label) : COPY.window(dayLabel(oldest, today))}
           </p>
           {!covering && offersCover(day, today, rows.map((r) => r.status)) ? (
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">

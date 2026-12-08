@@ -5,13 +5,14 @@
  * the register records one child's mark for one day; a note beside a mark is
  * saved on its own, so a tap never wipes a note (#99).
  *
- * The rules (lib/attendance/register.ts): any teacher marks any Section's
- * attendance, Rahat records who marked it, and only today and the six days
- * before it can be changed. Whoever said "I'll do it" on a cover request for
- * a Section's register marks that register today too, and only today (#718;
- * registers_i_cover(), migration 20261111020000). The database holds the same rules and fills in
- * who marked each child (migration 20261001150000); the checks here come
- * first so a refusal arrives in plain words.
+ * The rules: the Section's Class teacher and the admin mark its register,
+ * and, today only, a teacher named for the day, whoever took on the Class
+ * teacher's or the admin's cover request, and the first teacher of the day
+ * while nobody else has marked it (audit F-046, F-266; the database decides,
+ * may_take_register(), lib/attendance/takers.ts). Rahat records who marked
+ * each child, and only today and the six days before it can be changed
+ * (lib/attendance/register.ts; migration 20261001150000). The checks here
+ * come first so a refusal arrives in plain words.
  *
  * The school comes from the address (#34). A read that fails while checking
  * answers "Couldn't reach Rahat just now", never "that child isn't here"
@@ -21,17 +22,16 @@
 import { revalidatePath } from "next/cache";
 import { ATTENDANCE_COPY } from "@/app/[school]/sections/[sectionId]/attendance/copy";
 import { recordEvent } from "@/lib/events";
-import { coversToday } from "@/lib/requests/cover";
 import { isValidISODate } from "@/lib/dates";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 import {
   isAttendanceStatus,
   isChangeable,
-  takesAttendance,
   todayInIndia,
   type AttendanceStatus,
 } from "@/lib/attendance/register";
+import { mayTakeRegister } from "@/lib/attendance/takers";
 import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
 
 const words = ATTENDANCE_COPY.refusals;
@@ -62,13 +62,9 @@ async function check(
   if (!gate.ok) {
     return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? words.signIn : words.notTeacher };
   }
-  if (!takesAttendance(gate.actor)) {
-    // Someone covering this register today (#718), for today's marks alone.
-    if (where.day !== today) return { ok: false, error: words.notTeacher };
-    const covers = await gate.actor.supabase.rpc("registers_i_cover");
-    if (covers.error) return { ok: false, error: words.tryAgain };
-    if (!coversToday(covers.data ?? [], where.sectionId, today)) return { ok: false, error: words.notTeacher };
-  }
+  const may = await mayTakeRegister(gate.actor.supabase, where.sectionId, where.day);
+  if (may === null) return { ok: false, error: words.tryAgain };
+  if (!may) return { ok: false, error: words.notTeacher };
   return gate;
 }
 
@@ -198,9 +194,8 @@ export type TakeBackResult =
  * it, as a wrong tap there is put right by tapping the right mark. The
  * database decides: only the person's own mark, never changed since and
  * with no note; anything else is left as it is and answered
- * "changed_since", as is a mark already gone. Someone covering a register
- * today (#718) passes the gate too, and the database checks that the mark
- * is in a register they cover, on its day.
+ * "changed_since", as is a mark already gone. The database checks that the
+ * person may take the mark's register on its day (may_take_register()).
  */
 export async function takeBackAttendanceMark(slug: string, input: { markId: string }): Promise<TakeBackResult> {
   if (!isUuid(input.markId)) return { ok: false, error: words.notInClass };
@@ -209,11 +204,6 @@ export async function takeBackAttendanceMark(slug: string, input: { markId: stri
     return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? words.signIn : words.notTeacher };
   }
   const { actor } = gate;
-  if (!takesAttendance(actor)) {
-    const covers = await actor.supabase.rpc("registers_i_cover");
-    if (covers.error) return { ok: false, error: words.tryAgain };
-    if ((covers.data ?? []).length === 0) return { ok: false, error: words.notTeacher };
-  }
 
   const { data, error } = await actor.supabase.rpc("take_back_attendance_mark", { p_mark: input.markId });
   if (error) return refusal(error, "take back");

@@ -37,7 +37,7 @@ type AddProps = Common & {
   groupId: string;
   /** The teacher's other groups in the same subject and Class. */
   others: Choice[];
-  /** What the new test's address keeps of the group's ("?section=…", the admin's way back to a Section's results; #1051). */
+  /** What the new test's address keeps of the group's ("?section=…", a way back to a Section's results). */
   keep?: string;
 };
 

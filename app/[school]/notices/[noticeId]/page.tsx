@@ -406,10 +406,10 @@ function ReceivedNotice({
                   {level === "urgent" ? (
                     <span className="inline-flex items-center gap-1.5 font-semibold text-error">
                       <span aria-hidden="true" className="size-2 rounded-full bg-error" />
-                      {copy.levels.urgent}
+                      {copy.received.levels.urgent}
                     </span>
                   ) : (
-                    <span className="text-text">{copy.levels[level] ?? copy.levels.information}</span>
+                    <span className="text-text">{copy.received.levels[level] ?? copy.received.levels.information}</span>
                   )}
                 </p>
               )}

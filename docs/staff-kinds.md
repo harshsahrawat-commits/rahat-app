@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-08 at e4d6fcb
+verified: 2026-12-08 at b913cce
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -122,7 +122,7 @@ whatever the admin's kind says.
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
 | `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), and correcting details has no screen yet. Decided by Harsh on 5 Dec 2026: a child's personal details (name and surname, date of birth, the parents' names, emails and phone numbers, the address, blood group, health conditions and the emergency contact) are edited only by the parents, and blood group and health conditions also by the medical room's teacher, nurse or doctor (audit F-003); the database refuses the office and the admin too (audit F-001, F-025); the office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011). Not built yet: this tick still lets its holder correct a child's details in the database, a parent can still change her own sign-in email on My details, and she cannot change her contact email |
 | `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes, whose holder, a teacher the admin chooses, starts by keeping each Section together (the owner, 5 December 2026, audit F-172) |
-| `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026). Decided by Harsh on 5 Dec 2026, with the admin's part on 8 Dec 2026 (audit F-046, F-266): a Section's register is opened only by its Class teacher, the teacher she names for the day, the admin (who may also name one when nobody was named) and, if it is still not taken, the first teacher to teach that Section that day, whom Rahat's clock tells; a principal only as one of these ([school-architecture.md](school-architecture.md#attendance)). Not built yet: this tick still opens every Section's register |
+| `attendance.mark` | Read any Section's attendance register | every Section, whatever the reach. Since migration 20261208100000 the tick opens no register to mark (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026): a Section's register is taken only by its Class teacher and the admin, and, today only, by the teacher named for the day, whoever took on the Class teacher's or the admin's cover request and, while it is still not taken, the first teacher to teach that Section that day, whom Waiting for you tells; a principal only as one of these ([school-architecture.md](school-architecture.md#attendance), `lib/attendance/takers.ts`) |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
 | `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
 | `marks.see_published` | See marks once the teacher has published them | by reach |
@@ -138,11 +138,10 @@ whatever the admin's kind says.
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
 (`school`), or only the children in the person's care (`own`): the Section they are Class
 teacher of, the children in the groups they teach, the Classes they are in charge of. The
-Teacher kind is `own`; every other default is `school`. Attendance ignores reach: any teacher
-takes any Section's register. Decided by Harsh on 5 Dec 2026, with the admin's part on 8 Dec
-2026 (audit F-046, F-266): only the Class teacher, the teacher she names for the day, the
-admin and, if it is still not taken, the first teacher to teach that Section that day open a
-Section's register. Not built yet. Someone in charge of some Classes (the In-charge
+Teacher kind is `own`; every other default is `school`. Reading attendance ignores reach,
+and who takes a Section's register the database decides, not a tick (audit F-046, F-266):
+its Class teacher, the admin, the teacher named for the day and, while it is still not
+taken, the first teacher to teach that Section that day. Someone in charge of some Classes (the In-charge
 responsibility) on a `school` kind reaches only those Classes: a Vice Principal in charge of
 Classes I to V sees what the principal sees, for those Classes only. Decided by Harsh on 5
 Dec 2026 (audit F-042): each kind reaches the children in its care, so a bus driver and the
@@ -198,15 +197,14 @@ access rule lists for the admin (`admin_holds()`;
 [school-architecture.md](school-architecture.md#10-what-the-admin-controls)): admitting
 children since #1025, and since #1051 a child's record (`pupils.details`, `pupils.family`,
 `pupils.place`, `health.manage` and `remarks.write`, with notes on record), the register
-(`attendance.mark`, `attendance.see`) and marks (`marks.enter`, `marks.see_published`): the
-admin keeps any open teaching group's tests and marks, unpublished ones included, which the 3
-October 2026 rule kept as the teacher's working copy (`groups_i_may_mark()`); and the rest of
+(`attendance.mark`, `attendance.see`) and published marks (`marks.see_published`; #1051 gave
+`marks.enter` too, which migration `20261208110000` took back: audit F-028, F-073); and the rest of
 the school's work (migration `20261125010000`): notices to the parents of the whole school, any
 Class, Section, group or child (`notices.send`), report cards and certificates (`reports.issue`,
 which the admin already issued by being the admin), salaries (`pay.manage`: every payslip, and
 recording a month), the board's circulars (`circulars.receive`, since migration `20261128120000`), and the codes of the work Rahat has not built (`documents.capture`,
 `tasks.review`, `fees.manage`, `transport.manage`, `library.manage`). So the admin holds every
-code. The Admin kind's card says this in words and shows no ticks; it cannot be changed, and its
+code but "enter marks". The Admin kind's card says this in words and shows no ticks; it cannot be changed, and its
 description says the admin can do any of the school's work.
 
 Decided by Harsh on 5 Dec 2026 (audit F-041): the admin's rule is worked backwards, everything
@@ -217,9 +215,10 @@ health, which are the parents' and the medical room's (audit F-001, F-003, F-025
 colleagues say to each other one to one, a person's own diary or her chats with Rahat (audit
 F-026), open a Workspace document of a colleague on the staff that she has not shared or sent to be
 issued (added by Harsh on 8 Dec 2026, audit F-041), read unpublished marks or
-unshared remarks (audit F-028), or add or change a mark at all (audit F-073). Not built yet: since #1051 the admin holds
-`pupils.details`, `pupils.family`, `health.manage` and `marks.enter` for every child and
-group, as the paragraph above says.
+unshared remarks (audit F-028), or add or change a mark at all (audit F-073); the marks
+exceptions are built (migration `20261208110000`). Not built yet: since #1051 the admin holds
+`pupils.details`, `pupils.family` and `health.manage` for every child, as the paragraph above
+says.
 
 Every member of staff finds any child: name, admission number, Class and Section. That needs
 no tick (there is no "see names" code any more).
