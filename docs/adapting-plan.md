@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at e4d6fcb
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -161,6 +161,10 @@ What is missing is the part that holds an onboarding together:
   loader work on a local database only, and a first school on production
   needs the owner's approval for each run (#135, "Before the first real
   school"; [the school model](school-architecture.md), section 10).
+  Decided by Harsh on 5 Dec 2026 (audit F-246): Rahat has no command for onboarding; Claude
+  Code sets a school up from the material gathered, running the repository's
+  scripts, and nobody inside Rahat gets a screen or command that creates or
+  loads a school.
 - **No place to suggest something to Rahat.**
 
 **Does today's upload take a phone photo?** Partly. The year planner takes up
@@ -1371,13 +1375,16 @@ refuse anyone else, and every change goes through
 
 The first school needs this door with or without capability 6.
 
-- **Creating the school**: `school:create` run against production, each run
-  approved by the owner, as [the school model](school-architecture.md)
+- **Creating the school**: `school:create` run against production by Claude
+  Code, each run approved by the owner, as [the school model](school-architecture.md)
   already says.
-- **Loading its records**: not by pointing the laptop's loader at production.
-  The approved plan is applied by Rahat's own server, as a Rahat-team action
-  that runs the same import functions for that one school, in batches that can
-  be resumed.
+- **Loading its records and applying its plan**: by Claude Code, running the
+  repository's `school:import` and `plan:apply` for that one school, in
+  batches that can be resumed; never a screen or command inside Rahat
+  (decided by Harsh on 5 Dec 2026, audit F-246, in place of a Rahat-team action on
+  Rahat's own server). `school:create`, `school:import` and `plan:apply` all
+  refuse today any database not on this machine, so how each reaches
+  production safely is designed in A13.
 - **The checklist in #135** is gone through first. Its lines that this plan
   leans on: a second copy of uploaded files, the email plan sized for parents,
   the private register of who receives school data.
@@ -1459,8 +1466,8 @@ review; A1, A9, A12, A13, F1 and F2 also touch who can see what or signing in.
 | A9 | Built in two parts (section 5.4, "As built"): the record of emails, their questions and the replies; then approving and sending. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Built (section 5.4, "As built"). Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
-| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system as the team's action), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists. Still to come in part 2: the readings through the loader's import code, the procedures as school skills, and the settings a line names in words. Part 3: the rulebook for the admin and the bar | Change 4 (part 1) |
-| A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
+| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system, still run by Claude Code from the repository, audit F-246), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists. Still to come in part 2: the readings through the loader's import code, the procedures as school skills, and the settings a line names in words. Part 3: the rulebook for the admin and the bar | Change 4 (part 1) |
+| A13 | A real school on the live system: Claude Code runs `school:create`, `school:import` and `plan:apply` against production for one school, never a screen or command inside Rahat (decided by Harsh on 5 Dec 2026, audit F-246), after #135's checklist | Change 5 |
 | A14 | Replaced by F1 to F3, Feedback and ideas (section 5.8; the owner, 28 November 2026). F1 is built | Change 6 (F1), and F2 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
 | A16 | Built (section 5.5, "As built (A16)"). Modules for one school (the founder, 28 November 2026): the per-school switch for a module built into the one product, off by default and switched on for a school, and the owner's third answer on a gap, "build it for this school", on the plan screen and in the heads' plan | Change 7 |
