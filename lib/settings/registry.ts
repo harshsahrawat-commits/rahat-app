@@ -83,7 +83,7 @@ export const STANDING_ANSWER_HOURS_RANGE = { min: 0, max: 168 } as const;
 
 /** At most how many covers Rahat suggests for one person in a day (decision 5a). */
 export const COVER_MAX_A_DAY_RANGE = { min: 1, max: 8 } as const;
-/** Whether Rahat suggests the principal for a cover: never, or only when nobody else is free. */
+/** Whether the principal is offered for a cover: never, or last, only when nobody else is free. */
 export const COVER_PRINCIPAL = ["never", "last"] as const;
 export type CoverPrincipal = (typeof COVER_PRINCIPAL)[number];
 /** Whom Rahat puts first among the free: whoever already teaches the class, or whoever covered least this month. */
