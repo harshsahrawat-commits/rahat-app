@@ -739,7 +739,9 @@ handling the line says "Mrs Das is handling it" ("You're handling it" beside
 Mrs Gupta's own, "A colleague is handling it" if the name cannot be read); a
 message nobody is handling stays in the list as still to do, ahead of the
 others and the longest waiting first, and a closed one leaves it (opening a
-message in Messages claims it, as it always did). The narrowed "Nobody
+message in Messages claims it, as it always did). The box lists the first
+eight; when more wait, a last line "and 4 more messages" opens Messages, so a
+term-end rush never turns the home page into a long list. The narrowed "Nobody
 handling yet" view of Messages
 (`?view=waiting&from=families&to=` the Office's id, with "Show every message
 nobody is handling" back to the whole view) is no longer linked from the home

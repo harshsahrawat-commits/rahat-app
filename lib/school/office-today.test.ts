@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RequestSummary } from "@/lib/requests/read";
-import { familiesWritingToOffice, joiningPlaces, OFFICE_TODAY_WORDS as w, officeMessages, officeTodayLines } from "./office-today";
+import { familiesWritingToOffice, joiningPlaces, messagesShown, OFFICE_MESSAGES_SHOWN, OFFICE_TODAY_WORDS as w, officeMessages, officeTodayLines } from "./office-today";
 
 const SLUG = "nextgen";
 const OFFICE = "11111111-1111-4111-8111-111111111111";
@@ -70,7 +70,7 @@ describe("The office today, on the office's home page", () => {
   const gupta = "mrs-gupta";
   const names = new Map([["mrs-das", "Mrs Das"]]);
   const lines = (list: RequestSummary[], staff = gupta, known = names) =>
-    officeTodayLines({ messages: officeMessages(familiesWritingToOffice(list, OFFICE), staff, known), applications: null, joining: [] }, SLUG, "2026-12-10");
+    officeTodayLines({ messages: officeMessages(familiesWritingToOffice(list, OFFICE), staff, known), moreMessages: 0, applications: null, joining: [] }, SLUG, "2026-12-10");
 
   it("On Thursday 10 December four families write to the office: Mrs Gupta's home box lists the four messages, one line each, and no line says taken or not taken", () => {
     const four = ["Fee receipt for Aarav", "Bus stop change", "Lost water bottle", "Sports day form"].map((title, i) =>
@@ -86,7 +86,7 @@ describe("The office today, on the office's home page", () => {
     expect(shown.map((l) => l.note)).toEqual([undefined, undefined, undefined, undefined]);
   });
 
-  it("Mrs Das takes one: the box shows 'Mrs Das is handling it' beside that message, and 'You're handling it' beside Mrs Gupta's own", () => {
+  it("Mrs Das is handling one: the box shows 'Mrs Das is handling it' beside that message, and 'You're handling it' beside Mrs Gupta's own", () => {
     const list = [message({ title: "Fee receipt" }), message({ title: "Bus stop change", claimedBy: "mrs-das" }), message({ title: "Lost bottle", claimedBy: gupta })];
     const byTitle = Object.fromEntries(lines(list).map((l) => [l.text.split(" · ")[0], l.note]));
     expect(byTitle).toEqual({ "Fee receipt": undefined, "Bus stop change": "Mrs Das is handling it", "Lost bottle": "You're handling it" });
@@ -96,29 +96,29 @@ describe("The office today, on the office's home page", () => {
 
   it("keeps the three nobody is handling in the list as still to do, ahead of the one Mrs Das is handling, the longest waiting first", () => {
     const list = [
-      message({ title: "Taken by Mrs Das", claimedBy: "mrs-das", sentAt: "2026-12-10T01:00:00Z" }),
+      message({ title: "Handled by Mrs Das", claimedBy: "mrs-das", sentAt: "2026-12-10T01:00:00Z" }),
       message({ title: "Third", sentAt: "2026-12-10T04:00:00Z" }),
       message({ title: "First", sentAt: "2026-12-10T02:00:00Z" }),
       message({ title: "Second", sentAt: "2026-12-10T03:00:00Z" }),
     ];
     const shown = lines(list);
-    expect(shown.map((l) => l.text.split(" · ")[0])).toEqual(["First", "Second", "Third", "Taken by Mrs Das"]);
+    expect(shown.map((l) => l.text.split(" · ")[0])).toEqual(["First", "Second", "Third", "Handled by Mrs Das"]);
     expect(shown.map((l) => l.note)).toEqual([undefined, undefined, undefined, "Mrs Das is handling it"]);
   });
 
-  it("takes a closed message out of the box", () => {
+  it("a closed message leaves the box", () => {
     const list = [message({ title: "Still open" }), message({ title: "Answered", state: "closed", claimedBy: "mrs-das" })];
     expect(lines(list).map((l) => l.text.split(" · ")[0])).toEqual(["Still open"]);
   });
 
   it("leaves the box with no message lines when no family has written, and the rest of the box unchanged", () => {
-    expect(officeTodayLines({ messages: [], applications: null, joining: [] }, SLUG, "2026-12-10")).toEqual([]);
+    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: null, joining: [] }, SLUG, "2026-12-10")).toEqual([]);
   });
 
   it("counts the applications to decide for whoever admits children, opening the new applications", () => {
-    const lines = officeTodayLines({ messages: [], applications: 2, joining: [] }, SLUG, "2026-12-02");
+    const lines = officeTodayLines({ messages: [], moreMessages: 0, applications: 2, joining: [] }, SLUG, "2026-12-02");
     expect(lines).toEqual([{ text: "2 applications to decide", href: `/${SLUG}/admissions?status=submitted` }]);
-    expect(officeTodayLines({ messages: [], applications: 1, joining: [] }, SLUG, "2026-12-02")[0]!.text).toBe(
+    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: 1, joining: [] }, SLUG, "2026-12-02")[0]!.text).toBe(
       "1 application to decide",
     );
   });
@@ -127,6 +127,7 @@ describe("The office today, on the office's home page", () => {
     const lines = officeTodayLines(
       {
         messages: [],
+        moreMessages: 0,
         applications: 0,
         joining: [
           { studentId: "riya", name: "Riya Sharma", sectionLabel: "5-A", firstDay: "2026-12-07" },
@@ -143,8 +144,42 @@ describe("The office today, on the office's home page", () => {
   });
 
   it("says plainly when nothing is waiting for the office", () => {
-    expect(officeTodayLines({ messages: [], applications: 0, joining: [] }, SLUG, "2026-12-02")).toEqual([]);
+    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: 0, joining: [] }, SLUG, "2026-12-02")).toEqual([]);
     expect(w.none).toBe("Nothing is waiting for the office right now.");
+  });
+});
+
+describe("The office today, when many families have written at once", () => {
+  // The box is a glance, never a long page: at the end of a term or when a fee reminder goes out, a hundred families
+  // can write, and Mrs Gupta's home page keeps its other boxes in view. (Self-check of 8 December 2026, audit F-170.)
+  const gupta = "mrs-gupta";
+  const box = (list: RequestSummary[]) => {
+    const { shown, more } = messagesShown(familiesWritingToOffice(list, OFFICE));
+    const known = new Map([["mrs-das", "Mrs Das"]]);
+    return officeTodayLines({ messages: officeMessages(shown, gupta, known), moreMessages: more, applications: null, joining: [] }, SLUG, "2026-12-10");
+  };
+  const families = (count: number, first: Partial<Parameters<typeof message>[0]> = {}) =>
+    Array.from({ length: count }, (_, i) =>
+      message({ title: `Question ${i + 1}`, askerName: `Parent ${i + 1}`, sentAt: `2026-12-10T${String(i + 1).padStart(2, "0")}:00:00Z`, ...(i === 0 ? first : {}) }),
+    );
+
+  it("on 10 December, when twelve families have written to the office, Mrs Gupta's box lists eight of them, the longest waiting that nobody is handling first, then one line 'and 4 more messages' opening Messages", () => {
+    // Question 1 waited longest but Mrs Das is handling it, so the ones still to do come first and it is among the four left out.
+    const lines = box(families(12, { claimedBy: "mrs-das" }));
+    expect(OFFICE_MESSAGES_SHOWN).toBe(8);
+    expect(lines).toHaveLength(9);
+    expect(lines.slice(0, 8).map((l) => l.text.split(" · ")[0])).toEqual(["Question 2", "Question 3", "Question 4", "Question 5", "Question 6", "Question 7", "Question 8", "Question 9"]);
+    expect(lines[8]).toEqual({ text: "and 4 more messages", href: `/${SLUG}/messages` });
+  });
+
+  it("when exactly eight families have written, the box lists all eight and has no 'and more' line", () => {
+    const lines = box(families(8));
+    expect(lines).toHaveLength(8);
+    expect(lines.some((l) => /more message/.test(l.text))).toBe(false);
+  });
+
+  it("when nine families have written, the ninth is 'and 1 more message', not 'and 1 more messages'", () => {
+    expect(box(families(9)).at(-1)).toEqual({ text: "and 1 more message", href: `/${SLUG}/messages` });
   });
 });
 

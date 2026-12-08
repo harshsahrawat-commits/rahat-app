@@ -19,7 +19,7 @@ import { addDays } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
 import { idBatches, readRequests, type RequestSummary } from "@/lib/requests/read";
 import { sectionLabel } from "@/lib/school/labels";
-import { familiesWritingToOffice, JOINING_DAYS, joiningPlaces, officeMessages, type OfficeToday } from "@/lib/school/office-today";
+import { familiesWritingToOffice, JOINING_DAYS, joiningPlaces, messagesShown, officeMessages, type OfficeToday } from "@/lib/school/office-today";
 import { ownCodes, type StaffActor } from "@/lib/school/staff-actor";
 import { OFFICE_KEY } from "@/lib/school/departments";
 import { inSlices } from "@/lib/school/new-in-my-classes";
@@ -73,8 +73,9 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
         : Promise.resolve(null),
       readJoining(actor, today),
     ]);
-    const families = familiesWritingToOffice(requests, officeId);
-    return { messages: officeMessages(families, actor.staffId, await readHandlerNames(actor, families)), applications, joining };
+    // Only the messages the box lists are looked at for who is handling them; the rest are "and 4 more messages".
+    const { shown, more } = messagesShown(familiesWritingToOffice(requests, officeId));
+    return { messages: officeMessages(shown, actor.staffId, await readHandlerNames(actor, shown)), moreMessages: more, applications, joining };
   } catch (error) {
     // Said in the box, never shown as nothing waiting (the home page still opens).
     console.error("[office today] couldn't read what is waiting for the office:", error);

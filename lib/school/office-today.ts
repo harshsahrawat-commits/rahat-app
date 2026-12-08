@@ -8,7 +8,9 @@
  *     message in Messages: its title and who wrote, then "Mrs Das is
  *     handling it" beside one a colleague is handling ("You're handling it"
  *     beside Mrs Gupta's own). The ones nobody is handling stay in the list as
- *     still to do, ahead of the others and the longest waiting first. No line
+ *     still to do, ahead of the others and the longest waiting first, the
+ *     first eight, then one line "and 4 more messages" opening Messages so a
+ *     term-end rush never makes the home page a long list. No line
  *     says "taken" or "not taken" (the owner, 5 December 2026, audit F-170;
  *     until then one line counted "4 families' messages not taken"). Only
  *     what reached the office is listed: a parent's simple question (the
@@ -41,8 +43,10 @@ export type OfficeMessageHandling = { by: "nobody" } | { by: "you" } | { by: "co
 export type OfficeMessage = { id: string; title: string; from: string; handling: OfficeMessageHandling };
 
 export type OfficeToday = {
-  /** Families' open messages to the Office, the ones nobody is handling first. */
+  /** Families' open messages to the Office as the box lists them: the ones nobody is handling first, at most OFFICE_MESSAGES_SHOWN. */
   messages: OfficeMessage[];
+  /** How many more open messages there are than are listed; 0 when all are. */
+  moreMessages: number;
   /** New applications to decide; null for someone who does not admit children. */
   applications: number | null;
   /** Children whose first day at the school is in the next seven days, the soonest first. */
@@ -51,6 +55,9 @@ export type OfficeToday = {
 
 /** How far ahead "joins" looks: the next seven days. */
 export const JOINING_DAYS = 7;
+
+/** How many of the families' messages the box lists before "and 4 more messages": it is a glance, never a long page. */
+export const OFFICE_MESSAGES_SHOWN = 8;
 
 export const OFFICE_TODAY_WORDS = {
   heading: "The office today",
@@ -63,6 +70,8 @@ export const OFFICE_TODAY_WORDS = {
   handlingYou: "You're handling it",
   /** Someone whose name cannot be read, at the start of a line. */
   aColleague: "A colleague",
+  /** The last line when more messages wait than the box lists; it opens Messages. */
+  moreMessages: (n: number) => (n === 1 ? "and 1 more message" : `and ${n} more messages`),
   applications: (n: number) => (n === 1 ? "1 application to decide" : `${n} applications to decide`),
   joins: (name: string, section: string, when: string) => `${name} joins ${section} ${when}`,
   tomorrow: "tomorrow",
@@ -97,10 +106,26 @@ export function familiesWaitingForOffice(list: readonly RequestSummary[], office
   return familiesWritingToOffice(list, officeDepartmentId).filter((r) => r.recipient!.claimedBy === null);
 }
 
+/** The messages in the box's order: those nobody is handling first, then those someone is, each group the longest waiting first. */
+function inBoxOrder(list: readonly RequestSummary[]): RequestSummary[] {
+  return [...list].sort(
+    (a, b) => Number(a.recipient!.claimedBy !== null) - Number(b.recipient!.claimedBy !== null) || a.sentAt.localeCompare(b.sentAt) || a.id.localeCompare(b.id),
+  );
+}
+
 /**
- * The messages as the box lists them: those nobody is handling first, then
- * those a colleague or the person is handling, each group the longest
- * waiting first. `names` are the colleagues' names by staff id.
+ * The messages the box lists, in its order, and how many more there are: so
+ * the ones still to do are the ones shown when a hundred families write.
+ */
+export function messagesShown(list: readonly RequestSummary[]): { shown: RequestSummary[]; more: number } {
+  const ordered = inBoxOrder(list);
+  return { shown: ordered.slice(0, OFFICE_MESSAGES_SHOWN), more: Math.max(0, ordered.length - OFFICE_MESSAGES_SHOWN) };
+}
+
+/**
+ * The messages as the box lists them, in its order (those nobody is handling
+ * first, the longest waiting first). `names` are the colleagues' names by
+ * staff id.
  */
 export function officeMessages(list: readonly RequestSummary[], staffId: string, names: ReadonlyMap<string, string>): OfficeMessage[] {
   const handlingOf = (r: RequestSummary): OfficeMessageHandling => {
@@ -109,9 +134,7 @@ export function officeMessages(list: readonly RequestSummary[], staffId: string,
     if (by === staffId) return { by: "you" };
     return { by: "colleague", name: names.get(by) ?? null };
   };
-  return [...list]
-    .sort((a, b) => Number(a.recipient!.claimedBy !== null) - Number(b.recipient!.claimedBy !== null) || a.sentAt.localeCompare(b.sentAt) || a.id.localeCompare(b.id))
-    .map((r) => ({ id: r.id, title: r.title, from: r.askerName, handling: handlingOf(r) }));
+  return inBoxOrder(list).map((r) => ({ id: r.id, title: r.title, from: r.askerName, handling: handlingOf(r) }));
 }
 
 /** "Monday 7 December": a day close enough that its year goes without saying. */
@@ -132,6 +155,7 @@ export function officeTodayLines(today: OfficeToday, slug: string, day: string):
     const note = m.handling.by === "nobody" ? undefined : m.handling.by === "you" ? w.handlingYou : w.handling(m.handling.name ?? w.aColleague);
     lines.push({ text: w.message(m.title, m.from), href: `/${slug}/messages/${m.id}`, ...(note ? { note } : {}) });
   }
+  if (today.moreMessages > 0) lines.push({ text: w.moreMessages(today.moreMessages), href: `/${slug}/messages` });
   if (today.applications !== null && today.applications > 0) lines.push({ text: w.applications(today.applications), href: `/${slug}/admissions?status=submitted` });
   const joining = [...today.joining].sort((a, b) => a.firstDay.localeCompare(b.firstDay) || a.name.localeCompare(b.name, "en"));
   for (const c of joining) {
