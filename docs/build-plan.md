@@ -437,7 +437,7 @@ requests' database changes came memory's, and signing's follows.
   which for a deleted document's file is when it leaves the Deleted list, about
   30 days after it was deleted (Harsh, 5 December 2026, audit F-139); documents as Rahat's own JSON with versions; the lock;
   shares and comments; the Workspace (My documents, Shared with me, Deleted,
-  emptied after 30 days); the editor; PDF, Word and plain-text downloads;
+  emptied after 30 days); the editor; PDF and Word downloads;
   uploads shown inside Rahat and Word files made into Rahat documents; the
   school's look and formats, read from its own paper and checked by the admin;
   templates; issuing with hashed check codes, corrections and the public check

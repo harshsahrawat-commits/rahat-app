@@ -1,7 +1,8 @@
 /**
  * The ways a Workspace file is downloaded. A Rahat document: a PDF printed by
- * Rahat, a Word file and plain text (the documents' core, pull request 5;
- * docs/documents-plan.md, decision 13). A Rahat sheet: an Excel file of every
+ * Rahat and a Word file (the documents' core, pull request 5;
+ * docs/documents-plan.md, decision 13; the plain-text download went on
+ * 5 December 2026, audit F-303). A Rahat sheet: an Excel file of every
  * tab and a CSV file of one (the sheet plan, pull request 5). A Rahat
  * presentation: a PowerPoint file and a PDF, one slide a page (the slides
  * plan, pull request 5). What each is
@@ -12,7 +13,6 @@
 export const DOWNLOAD_KINDS = {
   pdf: { extension: "pdf", type: "application/pdf" },
   docx: { extension: "docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
-  txt: { extension: "txt", type: "text/plain; charset=utf-8" },
   xlsx: { extension: "xlsx", type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
   csv: { extension: "csv", type: "text/csv; charset=utf-8" },
   pptx: { extension: "pptx", type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" },
@@ -21,7 +21,7 @@ export const DOWNLOAD_KINDS = {
 export type DownloadKind = keyof typeof DOWNLOAD_KINDS;
 
 /** What a Rahat document downloads as, what a Rahat sheet does and what a Rahat presentation does, in the menu's order. */
-export const DOCUMENT_DOWNLOADS = ["pdf", "docx", "txt"] as const satisfies readonly DownloadKind[];
+export const DOCUMENT_DOWNLOADS = ["pdf", "docx"] as const satisfies readonly DownloadKind[];
 export const SHEET_DOWNLOADS = ["xlsx", "csv"] as const satisfies readonly DownloadKind[];
 export const SLIDES_DOWNLOADS = ["pptx", "pdf"] as const satisfies readonly DownloadKind[];
 

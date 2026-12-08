@@ -7,7 +7,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import { describe, expect, it } from "vitest";
 import { circular, CREST, FIXTURES, handbookExtract, reportCard } from "./fixtures";
 import type { LetterheadView } from "../look";
-import { documentPlainText } from "./text";
+import { documentText } from "../editor/schema";
 import { documentWord } from "./word";
 
 async function open(body: unknown, font: "tinos" | "carlito" | "arimo" | "caladea" = "tinos", letterhead: LetterheadView | null = null) {
@@ -25,7 +25,7 @@ describe("the Word download", () => {
       const body = fixture.body();
       const { document } = await open(body);
       const written = textOf(document);
-      for (const word of words(documentPlainText(body))) expect(written).toContain(word);
+      for (const word of words(documentText(body))) expect(written).toContain(word);
     });
   }
 

@@ -3,7 +3,7 @@
  * the owner's choices of 2 November 2026): the letterhead, set by the admin
  * in School set-up › Documents and kept in document_settings.letterhead, and
  * the issue number's prefix. Shared by the settings page, the editor's page,
- * the PDF and the Word and text downloads, so the letterhead is drawn the
+ * the PDF and the Word download, so the letterhead is drawn the
  * same everywhere. No server or browser code here.
  *
  * Three letterhead layouts, each taken from real school paper:
@@ -190,11 +190,6 @@ export const LETTERHEAD_CSS = `
 .rahat-lh-name { font-size: ${LETTERHEAD_SIZES.name}; font-weight: 700; }
 .rahat-lh-line { font-size: ${LETTERHEAD_SIZES.line}; margin-top: 1mm; }
 `;
-
-/** The letterhead in a plain-text download: its name and lines, then a blank line. */
-export function letterheadText(view: LetterheadView): string {
-  return [view.name, ...view.lines].join("\n");
-}
 
 // ─── the issue number ───────────────────────────────────────────────────────
 

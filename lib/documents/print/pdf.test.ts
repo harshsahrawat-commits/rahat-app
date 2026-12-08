@@ -2,7 +2,7 @@
 // fixture prints to its number of A4 pages, every font in it is a real
 // embedded TrueType subset of Rahat's own cuts and never drawn shapes (Type
 // 3, #334), and where poppler's pdftotext is installed, every word of the
-// plain-text download is in the PDF. It runs Chromium, so it runs where
+// document's plain words are in the PDF. It runs Chromium, so it runs where
 // Rahat can print: on Linux (CI, Vercel's own kind of computer) with the
 // serverless build, on a Mac with Google Chrome, or wherever
 // RAHAT_CHROME_PATH names a browser. On Linux it never skips.
@@ -18,7 +18,7 @@ import { testLimit } from "@/lib/test-time";
 import { CREST, FIXTURES } from "./fixtures";
 import { printablePage } from "./page";
 import { closePrinter, printPdf } from "./pdf";
-import { documentPlainText } from "./text";
+import { documentText } from "../editor/schema";
 
 const canPrint =
   Boolean(process.env.RAHAT_CHROME_PATH) ||
@@ -76,7 +76,7 @@ describe.skipIf(!canPrint)("printing a document to PDF", () => {
         // the letters sit, and puts one inside a Hindi word after a vowel sign drawn
         // below its letter ("कृ पया" for "कृपया"), though the letters are all there.
         const printed = words(execFileSync("pdftotext", ["-enc", "UTF-8", path.join(dir, "out.pdf"), "-"], { encoding: "utf8" })).join("");
-        for (const word of words(documentPlainText(body))) expect(printed).toContain(word);
+        for (const word of words(documentText(body))) expect(printed).toContain(word);
       }
     });
   }
