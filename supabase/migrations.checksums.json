@@ -189,6 +189,6 @@
     "20261208100000_who_takes_the_attendance_register.sql": "sha256:b06504f7ecc4fea05ec42cbf645c045cee5c94412b45306bace73eb2ec2649f9",
     "20261208110000_admin_sees_published_marks_only.sql": "sha256:c6916af14e95b2eb9dda1bd7d9598835f940edc4d15c61a9ba9c7ff02048a97d",
     "20261208120000_who_sees_a_childs_brothers_and_sisters.sql": "sha256:d18de3643d69fba9e23dadbf2441962daeda742c5968f9f2b82cd7b4428cff3a",
-    "20261208190000_only_teachers_are_named_to_take_the_attendance_register.sql": "sha256:37de589c8115477c39840fc63adef890ebbabba68b272c3c27bb5bcce90e1320"
+    "20261208190000_only_teachers_are_named_to_take_the_attendance_register.sql": "sha256:c392c697fb36794d942d13c3fee464e746de4faf9f646098e00b2d10e0975b62"
   }
 }

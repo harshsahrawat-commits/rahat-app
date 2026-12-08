@@ -8,7 +8,7 @@ import { can } from "@/lib/permissions/check";
 import { ASK_ADMIN_WORDS, offersSetup } from "@/lib/requests/ask-admin";
 import { lateWorkLine } from "@/lib/requests/late";
 import { isId } from "@/lib/requests/compose";
-import { COVER_WORDS, goesToRegisterOnAccept, opensRegister, registerHref } from "@/lib/requests/cover";
+import { COVER_WORDS, goesToRegisterOnAccept, opensRegister, registerHref, takesRegisterWhenAsked } from "@/lib/requests/cover";
 import {
   acceptedLine,
   actionsFor,
@@ -160,12 +160,14 @@ export default async function ConversationPage({
   const today = todayInIndia();
   const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
   const register = coverLabel && r.aboutSectionId && r.aboutOn ? registerHref(school, r.aboutSectionId, r.aboutOn, today) : null;
-  // Whether its recipient keeps that register anyway (its Class teacher, the admin), or takes it on its day once they said "I'll do it" (#718).
+  // Whether its recipient keeps that register anyway (its Class teacher, the admin), or takes it on its day once they said "I'll do it" (#718),
+  // which only a teacher does (Harsh, 8 December 2026).
   const coverOf =
     register && r.side === "recipient" && r.aboutSectionId && r.aboutOn
       ? {
           takesIt: (await registersIKeep(actor.supabase)).has(r.aboutSectionId),
           accepted: r.recipient?.accepted === true,
+          teacher: takesRegisterWhenAsked(actor.role),
           day: r.aboutOn,
           today,
         }
@@ -219,7 +221,7 @@ export default async function ConversationPage({
           {COVER_WORDS.conversation.openRegister(coverLabel)}
         </a>
       ) : null}
-      {r.state === "open" && coverLabel && coverOf && !coverOf.takesIt && coverOf.accepted && coverOf.day > today ? (
+      {r.state === "open" && coverLabel && coverOf && !coverOf.takesIt && coverOf.teacher && coverOf.accepted && coverOf.day > today ? (
         <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.opensOnTheDay(coverLabel, coverOf.day, today)}</p>
       ) : null}
       {shared && isDepartmentRequest(r) ? (

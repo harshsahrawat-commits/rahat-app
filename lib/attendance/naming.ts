@@ -26,7 +26,9 @@ export const NAMING_DAYS_AHEAD = 14;
  * Teacher kind of account (PGT, TGT, PRT, NTT, PET) and the Principal kind (a
  * principal is a teacher with more responsibilities, the owner, 27 November
  * 2026), by the staff.role each kind gives. name_register_teacher()
- * (migration 20261208190000) accepts the same roles and no other.
+ * (migration 20261208190000) accepts the same roles and no other, and the
+ * same teachers alone are asked to take a register ("Ask a colleague to take
+ * it", lib/requests/cover.ts; Harsh, 8 December 2026).
  */
 export const NAMED_ROLES = ["teacher", "principal"] as const;
 

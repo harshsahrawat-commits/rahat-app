@@ -105,6 +105,55 @@ describe("sending a request", () => {
   });
 });
 
+describe("asking a colleague to take a Section's attendance register: teachers only (Harsh, 8 December 2026)", () => {
+  const SECTION = "00000000-0000-4000-8000-0000000000d1";
+  const cover = {
+    kind: "task",
+    toKind: "staff",
+    toStaffId: TO,
+    title: "Take 3-A's attendance today",
+    body: "Could you take 3-A's attendance today?",
+    aboutSectionId: SECTION,
+    aboutOn: "2026-12-09",
+    neededBy: "2026-12-09",
+    closesBy: "register",
+  };
+  const sent = (supabase: ReturnType<typeof asStaff>) => supabase.calls.filter((c) => c.table === "rpc.send_request");
+
+  it("Mrs Sharma's request to take 3-A's attendance, sent to Mr Kapoor of the office, is refused in words beside Who takes it, and nothing is sent", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-09T08:00:00+05:30"), toFake: ["Date"] });
+    const supabase = asStaff({ "staff.select": { data: { role: "office" } }, "rpc.send_request": SENT });
+    expect(await sendRequest("sunrise", KEY, cover)).toEqual({ ok: false, error: "Only a teacher can take a register. Choose a teacher.", field: "to" });
+    expect(sent(supabase)).toEqual([]);
+  });
+
+  it("the same request sent to Mr Arun the teacher, or Mrs Kapoor the principal, goes", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-09T08:00:00+05:30"), toFake: ["Date"] });
+    for (const role of ["teacher", "principal"]) {
+      const supabase = asStaff({ "staff.select": { data: { role } }, "rpc.send_request": SENT, "school_settings.select": { data: [] } });
+      expect(await sendRequest("sunrise", KEY, cover), role).toMatchObject({ ok: true, id: REQUEST });
+      expect(sent(supabase), role).toHaveLength(1);
+    }
+  });
+
+  it("a colleague Rahat cannot find, or a failed read, sends nothing and asks to try again", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-09T08:00:00+05:30"), toFake: ["Date"] });
+    let supabase = asStaff({ "staff.select": { data: null }, "rpc.send_request": SENT });
+    expect(await sendRequest("sunrise", KEY, cover)).toEqual({ ok: false, error: "Only a teacher can take a register. Choose a teacher.", field: "to" });
+    expect(sent(supabase)).toEqual([]);
+    supabase = asStaff({ "staff.select": { data: null, error: { code: "XX000", message: "boom" } }, "rpc.send_request": SENT });
+    expect(await sendRequest("sunrise", KEY, cover)).toEqual({ ok: false, error: "Couldn't do that right now. Try again in a moment." });
+    expect(sent(supabase)).toEqual([]);
+  });
+
+  it("an ordinary request to Mr Kapoor of the office is not held to it", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-09T08:00:00+05:30"), toFake: ["Date"] });
+    const supabase = asStaff({ "staff.select": { data: { role: "office" } }, "rpc.send_request": SENT, "school_settings.select": { data: [] } });
+    expect(await sendRequest("sunrise", KEY, input)).toMatchObject({ ok: true });
+    expect(supabase.callsFor("staff")).toEqual([]);
+  });
+});
+
 describe("after sending", () => {
   it("writes again with the screen's key, and a button's code when one was pressed", async () => {
     const supabase = asStaff({ "rpc.reply_to_request": { data: "m1" } });
