@@ -2,7 +2,9 @@
 -- name_register_teacher() and registers_open_on() are put back as
 -- 20261208100000 made them, so anyone on the school's staff with a sign-in,
 -- but the admin, can be named again, and a name or an "I'll do it" holds
--- whatever the kind of account of the one named or asked.
+-- whatever the kind of account of the one named or asked, and whether or
+-- not they have left before the day; the admin is again refused over the
+-- Class teacher's name even once it stopped counting.
 -- Nothing is lost: the migration stored nothing.
 
 set lock_timeout = '10s';

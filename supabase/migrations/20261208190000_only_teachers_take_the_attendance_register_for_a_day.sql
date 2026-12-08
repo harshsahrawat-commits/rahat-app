@@ -18,21 +18,32 @@
 -- was never accepted and still is not; she keeps every register anyway.
 --
 -- WHAT IT DOES. name_register_teacher() is re-poured from 20261208100000
--- with one change: the person named must have staff.role 'teacher' or
+-- with two changes. The person named must have staff.role 'teacher' or
 -- 'principal'. Anyone else is refused with the hint it already gave for
 -- someone it does not accept, register_name_staff ("Name a teacher of this
--- school who is still here that day."). Taking a name away is unchanged.
+-- school who is still here that day."). And a name counts only while the
+-- one named is still a teacher who has not left before that day: Mrs
+-- Sharma names Mr Dev for Friday, he moves to the office's kind of account
+-- on Wednesday (or his last day is Wednesday), and Mrs Rao, the admin, may
+-- then name someone else for Friday, where before she was refused because
+-- Mrs Sharma had named someone (register_name_taken). The class attendance
+-- page leaves such a name out of "Named so far" the same way
+-- (lib/attendance/naming.ts, nameStillCounts). Taking a name away is
+-- otherwise unchanged.
 -- registers_open_on() (20261208100000), which registers_i_cover() reads, is
--- re-poured with two changes, one for each way in: a name, and an "I'll do
--- it" to the Class teacher's or the admin's request, open the register on
--- their day only while that person is a teacher. Mr Kapoor of the office
--- may still say "I'll do it" to a request someone sent him, and the
--- register stays closed to him; the teacher of its first lesson takes it as
--- on a day nobody holds it. Named on Monday for Friday, or asked for Friday,
--- and moved to the office's kind of account on Wednesday, Mr Dev no longer
--- opens 3-A's register on Friday either. A name or a request given before
--- this migration is judged the same way; production holds no school's data
--- yet. Who may be sent a request is unchanged here: the app offers only
+-- re-poured with the same rule for each way in: a name, and an "I'll do it"
+-- to the Class teacher's or the admin's request, hold the register on their
+-- day only while that person is a teacher who has not left before it. Mr
+-- Kapoor of the office may still say "I'll do it" to a request someone sent
+-- him, and the register stays closed to him; the teacher of its first
+-- lesson takes it as on a day nobody holds it. Named on Monday for Friday,
+-- or asked for Friday, and moved to the office's kind of account on
+-- Wednesday, Mr Dev no longer opens 3-A's register on Friday either. Named
+-- for Friday with Wednesday his last day, he could not sign in to use it,
+-- and until now his name still kept it from the first lesson's teacher
+-- (found in review of #1262, #1264); now it no longer does. A name or a
+-- request given before this migration is judged the same way; production
+-- holds no school's data yet. Who may be sent a request is unchanged here: the app offers only
 -- teachers for one about a register and refuses anyone else before it
 -- reaches send_request() (lib/requests/cover.ts, app/actions/requests.ts),
 -- and a request that reaches someone else anyway opens nothing.
@@ -62,6 +73,7 @@ declare
   v_named public.register_named_teachers%rowtype;
   v_by_admin boolean;
   v_had boolean;
+  v_counts boolean;
   v_staff record;
 begin
   if (select auth.uid()) is null then
@@ -98,8 +110,18 @@ begin
     v_by_admin := exists (
       select 1 from public.staff st where st.id = v_named.named_by and st.school_id = v_named.school_id and st.role = 'admin'
     );
-    -- The admin names a teacher only when the Class teacher named nobody.
-    if not v_class_teacher and not v_by_admin then
+    -- A name counts while the one named is a teacher who has not left before
+    -- that day, as registers_open_on() holds it: moved to the office's kind
+    -- of account, or gone, they are named for nothing (#1262 review).
+    v_counts := exists (
+      select 1 from public.staff st
+      where st.id = v_named.staff_id and st.school_id = v_named.school_id
+        and st.role in ('teacher', 'principal')
+        and (st.left_on is null or st.left_on >= p_day)
+    );
+    -- The admin names a teacher only when the Class teacher named nobody who
+    -- still counts.
+    if not v_class_teacher and not v_by_admin and v_counts then
       raise exception 'the Class teacher already named a teacher for that day'
         using errcode = 'check_violation', hint = 'register_name_taken';
     end if;
@@ -138,7 +160,7 @@ begin
 end;
 $$;
 comment on function public.name_register_teacher(uuid, date, uuid) is
-  'Names a teacher (staff.role teacher or principal, the Teacher and Principal kinds; Harsh, 8 December 2026) to take a Section''s attendance register on one day (today or the next fourteen, inside its session), or with p_staff null takes the name away: its Class teacher that day, or the admin when the Class teacher named nobody that day (audit F-046). Recorded in the ledger.';
+  'Names a teacher (staff.role teacher or principal, the Teacher and Principal kinds; Harsh, 8 December 2026) to take a Section''s attendance register on one day (today or the next fourteen, inside its session), or with p_staff null takes the name away: its Class teacher that day, or the admin when the Class teacher named nobody that day who still counts, a teacher not gone before it (audit F-046; #1262). Recorded in the ledger.';
 revoke execute on function public.name_register_teacher(uuid, date, uuid) from public, anon;
 grant execute on function public.name_register_teacher(uuid, date, uuid) to authenticated;
 
@@ -186,23 +208,28 @@ language sql stable security definer set search_path = '' as $$
   held as (
     select n.section_id, n.school_id, n.staff_id, null::uuid as accepted_by, 'named'::text as why
     from public.register_named_teachers n
-    -- Only while the one named is still a teacher (Harsh, 8 December 2026):
-    -- named, then moved to the office's kind of account, they no longer hold it.
+    -- Only while the one named is still a teacher (Harsh, 8 December 2026)
+    -- who has not left before the day: named, then moved to the office's
+    -- kind of account or gone, they no longer hold it, and nor does it stop
+    -- the first lesson's teacher taking it.
     join public.staff nst
       on nst.id = n.staff_id and nst.school_id = n.school_id and nst.role in ('teacher', 'principal')
     cross join now_in_india t
     where n.day = t.today
+      and (nst.left_on is null or nst.left_on >= t.today)
     union all
     select r.about_section_id, r.school_id, rr.staff_id, rr.accepted_by, 'asked'::text
     from public.requests r
     join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
-    -- Only while the one who took it on is a teacher (Harsh, 8 December 2026):
-    -- the office's "I'll do it" opens nothing, and a teacher moved to the
-    -- office's kind of account no longer holds it.
+    -- Only while the one who took it on is a teacher (Harsh, 8 December 2026)
+    -- who has not left before the day: the office's "I'll do it" opens
+    -- nothing, and a teacher moved to the office's kind of account, or gone,
+    -- no longer holds it.
     join public.staff ast
       on ast.id = rr.staff_id and ast.school_id = rr.school_id and ast.role in ('teacher', 'principal')
     cross join now_in_india t
     where r.closes_by = 'register'
+      and (ast.left_on is null or ast.left_on >= t.today)
       and r.kind = 'task'
       and r.state in ('open', 'done')
       and r.about_section_id is not null
@@ -251,5 +278,5 @@ language sql stable security definer set search_path = '' as $$
     );
 $$;
 comment on function public.registers_open_on(date, time) is
-  'For registers_i_cover() only: the Sections whose attendance register is open to the signed-in person on a day only, at a time of that day, and why (named, or asked, each while that person is still a teacher, Harsh 8 December 2026; or first_lesson).';
+  'For registers_i_cover() only: the Sections whose attendance register is open to the signed-in person on a day only, at a time of that day, and why (named, or asked, each while that person is still a teacher, Harsh 8 December 2026, who has not left before the day, #1264; or first_lesson).';
 revoke execute on function public.registers_open_on(date, time) from public, anon, authenticated;

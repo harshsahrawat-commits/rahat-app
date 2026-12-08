@@ -71,7 +71,7 @@ import {
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
-import { NAMED_ROLES, colleaguesToName, namingDays, upcomingNamings, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
+import { NAMED_ROLES, colleaguesToName, nameStillCounts, namingDays, upcomingNamings, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
@@ -150,14 +150,20 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
       .eq("staff_id", actor.staffId)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
   ]);
-  const named = readData(rows) ?? [];
+  const kept = readData(rows) ?? [];
   const adminIds = new Set((readData(admins) ?? []).map((a) => a.id));
-  const ids = [...new Set(named.flatMap((n) => [n.staff_id, n.named_by]))];
-  const names = new Map(
-    (ids.length > 0 ? (readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", ids)) ?? []) : []).map(
-      (s) => [s.id, s.full_name] as const,
-    ),
-  );
+  const ids = [...new Set(kept.flatMap((n) => [n.staff_id, n.named_by]))];
+  const staffRows = ids.length > 0
+    ? (readData(await supabase.from("staff").select("id, full_name, role, left_on").eq("school_id", schoolId).in("id", ids)) ?? [])
+    : [];
+  const byId = new Map(staffRows.map((s) => [s.id, s] as const));
+  const names = new Map(staffRows.map((s) => [s.id, s.full_name] as const));
+  // A name whose person moved off the Teacher or Principal kind, or left before
+  // the day, holds nothing in the database, so it is not "named so far" (#1262).
+  const named = kept.filter((n) => {
+    const person = byId.get(n.staff_id);
+    return !!person && nameStillCounts({ role: person.role, leftOn: person.left_on }, n.day);
+  });
   const namings: Naming[] = upcomingNamings(
     named.map((n) => ({
       day: n.day,

@@ -81,6 +81,19 @@ export const NAMING_WORDS = {
   },
 } as const;
 
+/**
+ * Whether a name still counts on its day: the one named is still on the
+ * Teacher or the Principal kind of account (NAMED_ROLES) and has not left
+ * before that day. A name that stopped counting opens nothing, keeps the
+ * register from nobody and no longer stops the admin naming someone else
+ * (registers_open_on() and name_register_teacher(), migration
+ * 20261208190000; #1262, #1264), so the page leaves it out of "Named so
+ * far" rather than tell Mrs Sharma that Friday is taken care of.
+ */
+export function nameStillCounts(named: { role: string; leftOn: string | null }, day: string): boolean {
+  return (NAMED_ROLES as readonly string[]).includes(named.role) && (named.leftOn === null || named.leftOn >= day);
+}
+
 /** The names for today and the days after it, earliest first: a day gone is gone from the page. */
 export function upcomingNamings(rows: readonly Naming[], today: string): Naming[] {
   return rows.filter((n) => n.day >= today).sort((a, b) => a.day.localeCompare(b.day) || a.staffName.localeCompare(b.staffName));

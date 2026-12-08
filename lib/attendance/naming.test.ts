@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAMING_WORDS, canTakeNameAway, colleaguesToName, isClassTeacherOn, namingDays, namingRefusal, upcomingNamings, type Naming } from "./naming";
+import { NAMING_WORDS, canTakeNameAway, colleaguesToName, isClassTeacherOn, nameStillCounts, namingDays, namingRefusal, upcomingNamings, type Naming } from "./naming";
 
 /**
  * Naming a teacher for a day (audit F-046, the owner, 5 and 8 December 2026;
@@ -19,6 +19,22 @@ describe("the names kept for 3-A's attendance page", () => {
 
   it("lists the days still to come, earliest first", () => {
     expect(upcomingNamings([iyer, dev], "2026-12-10").map((n) => n.staffName)).toEqual(["Mr Dev", "Ms Iyer"]);
+  });
+});
+
+describe("a name that stopped counting is not listed as named (#1262)", () => {
+  it("Mr Dev, named for Friday 18 December, still counts while he is a teacher or a principal and has not left", () => {
+    expect(nameStillCounts({ role: "teacher", leftOn: null }, "2026-12-18")).toBe(true);
+    expect(nameStillCounts({ role: "principal", leftOn: null }, "2026-12-18")).toBe(true);
+  });
+
+  it("moved to the office's kind of account on Wednesday 16 December, he no longer counts for Friday, nor would the counsellor or the admin", () => {
+    for (const role of ["office", "custom", "admin"]) expect(nameStillCounts({ role, leftOn: null }, "2026-12-18"), role).toBe(false);
+  });
+
+  it("with Friday 18 December as his last day he still counts for Friday; with Thursday 17 December as his last day he does not", () => {
+    expect(nameStillCounts({ role: "teacher", leftOn: "2026-12-18" }, "2026-12-18")).toBe(true);
+    expect(nameStillCounts({ role: "teacher", leftOn: "2026-12-17" }, "2026-12-18")).toBe(false);
   });
 });
 
