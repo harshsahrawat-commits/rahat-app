@@ -12431,6 +12431,60 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mrs Sharma names Mr Dev for his last day at the school, but not for a day after it", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          const tsec = await staffIdOf(TSEC);
+          await client.query(`update staff set left_on = ${TODAY} + 2 where id = $1`, [tsec]);
+          await as(TPRI);
+          expect(await name(s.secPriA, `${TODAY} + 2`, tsec)).toBe("no error");
+          expect(await name(s.secPriA, `${TODAY} + 3`, tsec)).toBe("register_name_staff");
+        });
+      });
+
+      it("Mrs Sharma names a teacher only for a day she is still 3-A's Class teacher", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          await client.query(
+            `update responsibility_assignments set valid_to = ${TODAY} + 3 where code = 'class_teacher' and section_id = $1`,
+            [s.secPriA],
+          );
+          const tsec = await staffIdOf(TSEC);
+          await as(TPRI);
+          expect(await name(s.secPriA, `${TODAY} + 3`, tsec)).toBe("no error");
+          expect(await name(s.secPriA, `${TODAY} + 4`, tsec)).toBe("register_name_not_yours");
+        });
+      });
+
+      it("a request Mrs Sharma sent opens 3-A's register only for a day she is still its Class teacher", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          const id = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, about_section_id, about_on,
+                                   closes_by, needed_by, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, 'asker', 'task', 'Take 3-A''s attendance', $3, ${TODAY},
+                     'register', ${TODAY}, now(), ${TODAY}, now(), ${TODAY} + 7) returning id`,
+            [S1, await staffIdOf(TPRI), s.secPriA],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, accepted_at, accepted_by)
+             values ($1, $2, 'staff', $3, 'person', 'tsec', now(), $4)`,
+            [id, S1, await staffIdOf(TSEC), TSEC],
+          );
+          await as(TSEC);
+          expect(await named()).toEqual([{ section_id: s.secPriA, why: "asked" }]);
+          // Her Class teacher post ended yesterday: her request no longer opens today's register.
+          await as(null);
+          await client.query(
+            `update responsibility_assignments set valid_to = ${TODAY} - 1 where code = 'class_teacher' and section_id = $1`,
+            [s.secPriA],
+          );
+          await as(TSEC);
+          expect(await named()).toEqual([]);
+          expect((await attempt(markSql(0), [S1, s.secPriA, s.stuPriA]))?.code).toBe("42501");
+        });
+      });
+
       it("a cover request opens the register only when the Class teacher or the admin sent it (audit F-046)", async () => {
         await inTx(async (as) => {
           await makeClassTeacher(TPRI, s.secPriA);
@@ -27251,7 +27305,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("registers_i_cover() is registers_open_on() for today in India, now", async () => {
+      it("a lesson of a group closed by that day never makes its teacher the first of the day: with 3-B's group closed, Ms Iyer's Period 1 there takes nothing", async () => {
+        await inTx(async (as) => {
+          const { wk } = await setUp();
+          // With the group open, Ms Iyer's Period 1 lesson is 3-B's first (check 5).
+          expect(await openTo(as, T3, wk.d, "12:10")).toEqual([{ section_id: s.secPriB, why: "first_lesson" }]);
+          // Closed on the day itself, its lessons are not taught that day, so they open no register.
+          await client.query("update teaching_groups set closed_on = $2::date where id = $1", [s.grpPriB, wk.d]);
+          expect(await openTo(as, T3, wk.d, "12:10")).toEqual([]);
+          expect(await openTo(as, SUB, wk.d, "12:10")).toEqual([]);
+        });
+      });
+
+      it("the registers open to Mr Dev today are worked out from today's date and the time now in India, as for any other day", async () => {
         await inTx(async (as) => {
           await makeClassTeacher(TPRI, s.secPriA);
           await as(TPRI);
