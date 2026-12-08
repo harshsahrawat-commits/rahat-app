@@ -180,7 +180,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     // The Board rules of this school year, for the admin and the principal of the whole school; shortageInfoItems keeps the 30 days.
     readShortageNews(actor),
     readNoticeNotes(actor, today, new Date()),
-    // A failed read leaves the circulars out, and Waiting for you says so, so the page still opens (#1133).
+    // A failed read leaves the circulars out, and the Board circulars page says so in a line, so this page still opens (#1133, F-263).
     staffBoardCircularsForLists(slug),
     // The principal is told once the admin confirms a notice (the leaving plan's reading 2).
     isThePrincipal(actor).then((is) => (is ? readSettledStaffNotices(actor, since) : [])),
