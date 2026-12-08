@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-08 at 35d2d2e
 ---
 # When someone leaves the school
 
@@ -34,7 +34,7 @@ The admin types Mrs Sharma's last day on her page in School set-up. Then:
 | Link | What happens after her last day | Where |
 |---|---|---|
 | Class teacher of 3-A, other responsibilities, her teaching of English in 3-A and 3-B | All end on her last day. If nobody takes one over, the admin's "Waiting for you" says "Mrs Sharma is Class teacher of 3-A until 30 November. Nobody takes over the day after." | `staff_left_ends_assignments()`, migration `20261110120000`; `lib/waiting/setup-items.ts:120` |
-| Her places in departments, their jobs and headship | End on her last day. Rahat refuses a last day that would leave a switched-on department with nobody in it. | `staff_left_ends_departments()`; `docs/departments.md`, "Never empty" |
+| Her places in departments, their jobs and headship | End on her last day. Rahat refuses a last day that would leave a switched-on department with nobody in it. Harsh said on 5 Dec 2026 (audit F-120) that the last teacher of a subject leaving, such as a school's last Hindi or maths teacher, is not a case to consider at all, so nothing new is built for it. A subject department that Rahat works out from who teaches has no places in it, so this refusal never covers it; the refusal stays as built for the departments the admin staffs, such as Finance and the Office. | `staff_left_ends_departments()`; `docs/departments.md`, "Never empty" |
 | Moving her last day later, or clearing it | Gives back what the day ended. | `staff_left_back()`, migration `20261123120000` |
 | Substitutions she was to take after it | Each needs a substitute again, and her page names who arranges one. | `staff_leaving_stands()`, migration `20261123120000:463` |
 | Meetings and classes she organises | Not held after her last day. Her page says so. | same |
@@ -228,7 +228,7 @@ otherwise. The last three went to the owner as questions, answered the same
 night.
 
 1. **Check 8's two days.** "Until Wednesday 18 November" means the two days after Mr Khan's last day, Tuesday 17 and Wednesday 18 November. On Monday 16 November itself he is still staff, as every leaver is on their last day.
-2. **Short notice, and the refusals that stay.** Decision 4 is about short notice. Rahat's two existing refusals of a last day, a department left with nobody in it and a child's mark in a test after his last day, stay as they are.
+2. **Short notice, and the refusals that stay.** Decision 4 is about short notice. Rahat's two existing refusals of a last day, a department left with nobody in it and a child's mark in a test after his last day, stay as they are. Harsh said on 5 Dec 2026 (audit F-120) that the last teacher of a subject leaving, such as a school's last Hindi or maths teacher, is not a case to consider at all, so nothing new is built for it. The department refusal never covers a subject department that Rahat works out from who teaches, which has no places in it.
 3. **Working files during the two days** (answered: the owner added the staff handover package, Part 10). Part 4 hands the leaver's working files to the post's next holder, and Part 9 shows the leaver their own files for two days. The plan's reading: the files pass to Mr Rao on Friday 1 January, the day after her last day, like every other hand-over (checks 5 and 10), and for Friday 1 and Saturday 2 January Mrs Gupta can still open the files that were hers, to read only.
 4. **A family's notice more than 60 days ahead** (answered: "we don't ever want to turn away a notice"). The office can record a leaving at most 60 days ahead. So a family may name any last day; Rahat keeps the notice and fills in the office's "Record leaving" once the day is within 60 days, and the transfer package starts from the notice.
 5. **The principal, for a family that has left** (answered: as recommended). Today a family can message the office and the principal (`request_people()`). Part 8 and check 7 name only the office. So for the 90 days the family can still message both, as today.
