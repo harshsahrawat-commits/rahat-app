@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
+import { PARENT_NOTICE_COPY } from "./parent-items";
 import {
   audienceKinds,
   audienceLabel,
@@ -155,6 +156,31 @@ describe("the words", () => {
     expect(grades.kinds.classes).toBe("Parents of some Grades");
     expect(grades.kinds.section).toBe("Parents of a Division");
     expect(grades.errors.targets("classes")).toBe("Choose at least one Grade.");
+  });
+});
+
+// Harsh, 5 December 2026 (audit F-284, follow-up card Q9, option a): a notice that needs action reads
+// "Needs you" for whoever received it and "Needs them" for whoever sent it; the other two levels read
+// the same for both. The received page (app/[school]/notices/[noticeId]/page.tsx) shows the word of
+// `received.levels`, the sender's page and lists the word of `levels`.
+describe("the word a notice's level reads as, for the person who got it and the person who sent it", () => {
+  it("is 'Needs you' for Mr Dev, who must act on the marks notice Mrs Kapoor sent for Friday 11 December", () => {
+    expect(words.received.levels.waiting).toBe("Needs you");
+  });
+
+  it("is 'Needs them' for Mrs Kapoor, who sent that notice, on the same notice", () => {
+    expect(words.levels.waiting).toBe("Needs them");
+  });
+
+  it("is still 'Needs you' for Aarav's mother on a notice that asks her for a consent form", () => {
+    expect(PARENT_NOTICE_COPY.page.levels.waiting).toBe("Needs you");
+  });
+
+  it("is 'For information' for both Mr Dev and Mrs Kapoor on a notice sent for information, and 'Urgent' for both on an urgent one", () => {
+    expect(words.received.levels.information).toBe("For information");
+    expect(words.levels.information).toBe("For information");
+    expect(words.received.levels.urgent).toBe("Urgent");
+    expect(words.levels.urgent).toBe("Urgent");
   });
 });
 
