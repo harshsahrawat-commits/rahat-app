@@ -1,49 +1,9 @@
--- Only a teacher takes a Section's attendance register for a day, whether
--- named for it or asked to take it (audit phase 4, after B2; decided by
--- Harsh on 8 December 2026).
---
--- WHY THIS EXISTS. name_register_teacher() (20261208100000) let Mrs Sharma,
--- 3-A's Class teacher, or the admin when she named nobody, name anyone on
--- the school's staff with a sign-in, the office and accounts included. Asked
--- "should it be teachers only?", Harsh answered "a", teachers only. Asked
--- next whether "Ask a colleague to take it" should follow the same rule,
--- since its "I'll do it" opened the register to anyone on the staff, "even
--- if they don't normally take it, such as the principal or the office" (his
--- decision of 10 November 2026, #718), he answered "a" again: teachers only
--- for the request too, so both ways in agree. A teacher here is someone on
--- the Teacher kind of account (PGT, TGT, PRT, NTT, PET) or the Principal kind
--- (Principal, Vice Principal, Headmistress, Headmaster, In-charge), whose
--- staff.role is 'teacher' or 'principal': a principal is a teacher with more
--- responsibilities (the owner, 27 November 2026, 20261128000000). The admin
--- was never accepted and still is not; she keeps every register anyway.
---
--- WHAT IT DOES. name_register_teacher() is re-poured from 20261208100000
--- with one change: the person named must have staff.role 'teacher' or
--- 'principal'. Anyone else is refused with the hint it already gave for
--- someone it does not accept, register_name_staff ("Name a teacher of this
--- school who is still here that day."). Taking a name away is unchanged.
--- registers_open_on() (20261208100000), which registers_i_cover() reads, is
--- re-poured with two changes, one for each way in: a name, and an "I'll do
--- it" to the Class teacher's or the admin's request, open the register on
--- their day only while that person is a teacher. Mr Kapoor of the office
--- may still say "I'll do it" to a request someone sent him, and the
--- register stays closed to him; the teacher of its first lesson takes it as
--- on a day nobody holds it. Named on Monday for Friday, or asked for Friday,
--- and moved to the office's kind of account on Wednesday, Mr Dev no longer
--- opens 3-A's register on Friday either. A name or a request given before
--- this migration is judged the same way; production holds no school's data
--- yet. Who may be sent a request is unchanged here: the app offers only
--- teachers for one about a register and refuses anyone else before it
--- reaches send_request() (lib/requests/cover.ts, app/actions/requests.ts),
--- and a request that reaches someone else anyway opens nothing.
---
--- SAFE FOR THE APP DEPLOYED BEFORE IT. Both functions keep their names,
--- inputs, columns and hints. The deployed page still offers every
--- colleague; naming one who is not a teacher now shows that refusal's
--- words, and an office colleague who says "I'll do it" finds the register
--- still closed to them.
---
--- The reverse is supabase/reverse/20261208190000_only_teachers_are_named_to_take_the_attendance_register.sql.
+-- Reverse of 20261208190000_only_teachers_take_the_attendance_register_for_a_day.sql:
+-- name_register_teacher() and registers_open_on() are put back as
+-- 20261208100000 made them, so anyone on the school's staff with a sign-in,
+-- but the admin, can be named again, and a name holds whatever the kind of
+-- account of the one named.
+-- Nothing is lost: the migration stored nothing.
 
 set lock_timeout = '10s';
 
@@ -115,11 +75,10 @@ begin
     return;
   end if;
 
-  -- A teacher, on the Teacher or the Principal kind of account (Harsh, 8 December 2026), who
-  -- can sign in and open it: a member of staff with no sign-in never could. Never the admin.
+  -- Someone who can sign in and open it: a member of staff with no sign-in never could.
   select st.id, st.role, st.left_on, st.user_id into v_staff
   from public.staff st where st.id = p_staff and st.school_id = v_sec.school_id;
-  if not found or v_staff.role not in ('teacher', 'principal') or v_staff.user_id is null
+  if not found or v_staff.role = 'admin' or v_staff.user_id is null
      or (v_staff.left_on is not null and v_staff.left_on < p_day) then
     raise exception 'name a teacher of the school who is still here that day'
       using errcode = 'check_violation', hint = 'register_name_staff';
@@ -138,11 +97,9 @@ begin
 end;
 $$;
 comment on function public.name_register_teacher(uuid, date, uuid) is
-  'Names a teacher (staff.role teacher or principal, the Teacher and Principal kinds; Harsh, 8 December 2026) to take a Section''s attendance register on one day (today or the next fourteen, inside its session), or with p_staff null takes the name away: its Class teacher that day, or the admin when the Class teacher named nobody that day (audit F-046). Recorded in the ledger.';
+  'Names a teacher to take a Section''s attendance register on one day (today or the next fourteen, inside its session), or with p_staff null takes the name away: its Class teacher that day, or the admin when the Class teacher named nobody that day (audit F-046). Recorded in the ledger.';
 revoke execute on function public.name_register_teacher(uuid, date, uuid) from public, anon;
 grant execute on function public.name_register_teacher(uuid, date, uuid) to authenticated;
-
--- ─── a name opens the register only while the one named is a teacher ────────
 
 create or replace function public.registers_open_on(p_day date, p_clock time)
 returns table (section_id uuid, day date, why text)
@@ -179,28 +136,18 @@ language sql stable security definer set search_path = '' as $$
     select t.*, min(t.starts_at) over (partition by t.section_id) as first_at from todays t
   ),
   -- Whoever holds a Section's register today besides its keepers: a teacher
-  -- named for the day (§1), and a teacher who took on ("I'll do it") a
+  -- named for the day (§1), and a colleague who took on ("I'll do it") a
   -- cover request about today's register that the Section's Class teacher or
-  -- the school's admin sent (#718, F-046; teachers only, Harsh, 8 December
-  -- 2026).
+  -- the school's admin sent (#718, F-046).
   held as (
     select n.section_id, n.school_id, n.staff_id, null::uuid as accepted_by, 'named'::text as why
     from public.register_named_teachers n
-    -- Only while the one named is still a teacher (Harsh, 8 December 2026):
-    -- named, then moved to the office's kind of account, they no longer hold it.
-    join public.staff nst
-      on nst.id = n.staff_id and nst.school_id = n.school_id and nst.role in ('teacher', 'principal')
     cross join now_in_india t
     where n.day = t.today
     union all
     select r.about_section_id, r.school_id, rr.staff_id, rr.accepted_by, 'asked'::text
     from public.requests r
     join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
-    -- Only while the one who took it on is a teacher (Harsh, 8 December 2026):
-    -- the office's "I'll do it" opens nothing, and a teacher moved to the
-    -- office's kind of account no longer holds it.
-    join public.staff ast
-      on ast.id = rr.staff_id and ast.school_id = rr.school_id and ast.role in ('teacher', 'principal')
     cross join now_in_india t
     where r.closes_by = 'register'
       and r.kind = 'task'
@@ -251,5 +198,5 @@ language sql stable security definer set search_path = '' as $$
     );
 $$;
 comment on function public.registers_open_on(date, time) is
-  'For registers_i_cover() only: the Sections whose attendance register is open to the signed-in person on a day only, at a time of that day, and why (named, or asked, each while that person is still a teacher, Harsh 8 December 2026; or first_lesson).';
+  'For registers_i_cover() only: the Sections whose attendance register is open to the signed-in person on a day only, at a time of that day, and why (named, asked or first_lesson).';
 revoke execute on function public.registers_open_on(date, time) from public, anon, authenticated;
