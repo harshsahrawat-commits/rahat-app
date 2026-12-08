@@ -15733,7 +15733,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the writer's panel: the child's published results in the subjects the writer teaches them, in every subject for staff who see published results, and the brothers and sisters by name and Class", async () => {
+    it("the writer's panel: the child's published results in the subjects the writer teaches them, in every subject for staff who see published results, and, for the child's Class teacher, the principal and the admin only, the brothers and sisters by name and Class", async () => {
       await inTx(async (as) => {
         await classTeacher();
         await client.query("update assessments set published_at = now() where id = $1", [s.asmPriB]);
@@ -15837,6 +15837,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await siblings(ADM, s.stuPriA)).toEqual([riya]);
         // Nobody else who writes remarks: the counsellor, who reaches every child, is not told either.
         expect(await siblings(CNS, s.stuPriA)).toEqual([]);
+        // Being principal, or the admin, at another school tells Mr Dev nothing about Aarav here.
+        await client.query(
+          `insert into staff (id, school_id, user_id, role, full_name, email)
+           values (gen_random_uuid(), $1, $2, 'principal', 'tpri-s2', 'tpri-s2@example.test')`,
+          [S2, TPRI],
+        );
+        expect(await siblings(TPRI, s.stuPriA)).toEqual([]);
+        await client.query("update staff set role = 'admin' where school_id = $1 and user_id = $2", [S2, TPRI]);
+        expect(await siblings(TPRI, s.stuPriA)).toEqual([]);
         // Check 4: Mrs Sharma stops seeing it once her Class teacher post has ended, even while she may
         // still write about him (given "Write remarks" for the whole school, so only her post decides).
         await giveAbility(RCT, "remarks.write");
