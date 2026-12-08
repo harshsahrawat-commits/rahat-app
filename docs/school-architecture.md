@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-08 at 482344d
+verified: 2026-12-08 at 887f13a
 ---
 
 # How Rahat understands a school
@@ -721,7 +721,11 @@ after its onboarding week. Not built yet.
   - today only (`registers_i_cover()`): a teacher **named for the day** by
     the Class teacher, or by the admin when the Class teacher named nobody
     (Mr Iyer; `name_register_teacher()`, kept in `register_named_teachers`,
-    with `register.named` and `register.unnamed` in the ledger); whoever said
+    with `register.named` and `register.unnamed` in the ledger). Only a
+    teacher is named, someone on the Teacher or the Principal kind of
+    account, never the office, accounts or the counsellor, and a name holds
+    only while the one named is still a teacher (decided by Harsh on 8 Dec
+    2026; migration 20261208190000); whoever said
     "I'll do it" on the Class teacher's or the admin's **cover request**
     (#718); and, while nobody else has marked a child there today and
     nobody else is named or took it on, the
@@ -1141,7 +1145,7 @@ The owner decided on 23 September 2026 (issue #125):
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
-| Take or correct a Section's attendance, for the last seven days | The Section's Class teacher and the admin; today only, the teacher named for the day, whoever took on the Class teacher's or the admin's cover request, and, while it is still not taken, the first teacher to teach the Section that day; a principal only as one of these (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026; migration 20261208100000; [part 9](#attendance)). Rahat records who marked each child |
+| Take or correct a Section's attendance, for the last seven days | The Section's Class teacher and the admin; today only, the teacher named for the day (someone on the Teacher or the Principal kind of account), whoever took on the Class teacher's or the admin's cover request, and, while it is still not taken, the first teacher to teach the Section that day; a principal only as one of these (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026; migrations 20261208100000 and 20261208190000; [part 9](#attendance)). Rahat records who marked each child |
 | Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); never the admin, who sees published marks only (the owner, 5 December 2026, audit F-028, F-073, in place of #1051; migration `20261208110000`) |
 | See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |

@@ -42,7 +42,7 @@ describe("who is offered when a teacher is named for a day", () => {
   it("offers nobody from the office, accounts or the admin, whom the database refuses", () => {
     const offered = colleaguesToName(people, { meStaffId: "staff-rao", teacherStaffIds }).map((p) => p.name);
     expect(offered).toEqual(["Mr Dev", "Mrs Sharma", "Ms Iyer"]);
-    expect(NAMING_WORDS.noColleagues).toBe("No other teacher on Rahat can be named yet.");
+    expect(NAMING_WORDS.noColleagues).toBe("No teacher on Rahat can be named yet.");
   });
 });
 

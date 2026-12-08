@@ -27557,6 +27557,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mr Arun, named for 3-B's register that day and then moved to the office's kind of account, no longer takes it, and its first teacher of the day does (Harsh, 8 December 2026: teachers only)", async () => {
+        await inTx(async (as) => {
+          const { wk } = await setUp();
+          await client.query(
+            "insert into register_named_teachers (school_id, section_id, day, staff_id, named_by) values ($1, $2, $3::date, $4, $5)",
+            [S1, s.secPriB, wk.d, wk.sub, await staffOf(ADM)],
+          );
+          expect(await openTo(as, SUB, wk.d, "12:10")).toEqual([{ section_id: s.secPriB, why: "named" }]);
+          await client.query(
+            `update staff set role = 'office', kind_id = (select id from staff_kinds where school_id = $1 and built_in_key = 'office')
+             where id = $2`,
+            [S1, wk.sub],
+          );
+          expect(await openTo(as, SUB, wk.d, "12:10")).toEqual([]);
+          // Ms Iyer (T3), whose Period 1 lesson is 3-B's first that day, takes it as on a day nobody is named.
+          expect(await openTo(as, T3, wk.d, "12:10")).toEqual([{ section_id: s.secPriB, why: "first_lesson" }]);
+        });
+      });
+
       it("check 7: Mrs Kapoor, the principal, cannot take 3-A's register; she takes 7-A's where she teaches its first lesson, on the same terms as any teacher (audit F-261)", async () => {
         await inTx(async (as) => {
           const { wk } = await setUp();

@@ -2,11 +2,13 @@
  * Naming a teacher for a day, on a Section's class attendance page (audit
  * F-046, the owner, 5 and 8 December 2026; docs/school-architecture.md,
  * part 9). The Class teacher, or the admin when the Class teacher named
- * nobody, names a colleague to take that Section's attendance on one day,
- * today or one of the next fourteen. The database decides all of it
- * (name_register_teacher(), migration 20261208100000, proven in the
- * tenant-isolation suite): who may name, which days, whom, and that naming
- * again replaces the earlier name. This file holds only what the screen
+ * nobody, names a teacher to take that Section's attendance on one day,
+ * today or one of the next fourteen: someone on the Teacher or the Principal
+ * kind of account, never the office, accounts, the counsellor or the admin
+ * (Harsh, 8 December 2026). The database decides all of it
+ * (name_register_teacher(), migrations 20261208100000 and 20261208190000,
+ * proven in the tenant-isolation suite): who may name, which days, whom,
+ * and that naming again replaces the earlier name. This file holds only what the screen
  * shows around it: the names still to come, who is offered, who is offered
  * "Take the name away", and the database's refusals in words.
  *
@@ -54,7 +56,7 @@ export const NAMING_WORDS = {
   submit: "Name this teacher",
   pending: "Naming…",
   done: (name: string, day: string) => `${name} is named for ${dayWithWeekday(day) ?? day}.`,
-  noColleagues: "No other teacher on Rahat can be named yet.",
+  noColleagues: "No teacher on Rahat can be named yet.",
   noDaysLeft: "No day is left in this school year to name a teacher for.",
   notBegun: (firstDay: string) => `The school year begins on ${dayWithWeekday(firstDay) ?? firstDay}, so no teacher can be named yet.`,
   listHeading: "Named so far",

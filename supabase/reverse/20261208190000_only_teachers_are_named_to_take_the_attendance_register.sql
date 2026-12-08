@@ -1,6 +1,8 @@
 -- Reverse of 20261208190000_only_teachers_are_named_to_take_the_attendance_register.sql:
--- name_register_teacher() is put back as 20261208100000 made it, so anyone on
--- the school's staff with a sign-in, but the admin, can be named again.
+-- name_register_teacher() and registers_open_on() are put back as
+-- 20261208100000 made them, so anyone on the school's staff with a sign-in,
+-- but the admin, can be named again, and a name holds whatever the kind of
+-- account of the one named.
 -- Nothing is lost: the migration stored nothing.
 
 set lock_timeout = '10s';
@@ -98,3 +100,103 @@ comment on function public.name_register_teacher(uuid, date, uuid) is
   'Names a teacher to take a Section''s attendance register on one day (today or the next fourteen, inside its session), or with p_staff null takes the name away: its Class teacher that day, or the admin when the Class teacher named nobody that day (audit F-046). Recorded in the ledger.';
 revoke execute on function public.name_register_teacher(uuid, date, uuid) from public, anon;
 grant execute on function public.name_register_teacher(uuid, date, uuid) to authenticated;
+
+create or replace function public.registers_open_on(p_day date, p_clock time)
+returns table (section_id uuid, day date, why text)
+language sql stable security definer set search_path = '' as $$
+  with now_in_india as (select p_day as today, p_clock as clock),
+  me as (select m.staff_id, m.school_id from public.my_staffing() m),
+  -- Each lesson a Section has today, with whoever is there to teach it: the
+  -- substitute when one stands, else the lesson's teacher unless she is away.
+  todays as (
+    select gs.section_id, l.school_id, tp.starts_at,
+           coalesce(sub.staff_id, l.staff_id) as teacher
+    from public.lessons l
+    cross join now_in_india n
+    join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
+    join public.teaching_group_sections gs on gs.teaching_group_id = l.teaching_group_id and gs.school_id = l.school_id
+    join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+    left join public.substitutions sub
+      on sub.lesson_id = l.id and sub.school_id = l.school_id and sub.on_date = n.today and sub.cancelled_at is null
+    where l.school_id in (select me.school_id from me)
+      and l.weekday = extract(isodow from n.today)
+      and n.today >= l.valid_from and (l.valid_to is null or n.today <= l.valid_to)
+      and (g.closed_on is null or g.closed_on > n.today)
+      and (
+        sub.id is not null
+        or not exists (
+          select 1 from public.staff_absences a
+          where a.school_id = l.school_id and a.staff_id = l.staff_id and a.withdrawn_at is null
+            and n.today between a.starts_on and a.ends_on
+            and (a.period_ids is null or l.period_id = any(a.period_ids))
+        )
+      )
+  ),
+  firsts as (
+    select t.*, min(t.starts_at) over (partition by t.section_id) as first_at from todays t
+  ),
+  -- Whoever holds a Section's register today besides its keepers: a teacher
+  -- named for the day (§1), and a colleague who took on ("I'll do it") a
+  -- cover request about today's register that the Section's Class teacher or
+  -- the school's admin sent (#718, F-046).
+  held as (
+    select n.section_id, n.school_id, n.staff_id, null::uuid as accepted_by, 'named'::text as why
+    from public.register_named_teachers n
+    cross join now_in_india t
+    where n.day = t.today
+    union all
+    select r.about_section_id, r.school_id, rr.staff_id, rr.accepted_by, 'asked'::text
+    from public.requests r
+    join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
+    cross join now_in_india t
+    where r.closes_by = 'register'
+      and r.kind = 'task'
+      and r.state in ('open', 'done')
+      and r.about_section_id is not null
+      and r.about_on = t.today
+      and rr.kind = 'staff'
+      and rr.accepted_at is not null
+      and r.asker_kind = 'staff'
+      and (
+        exists (
+          select 1 from public.staff st
+          where st.id = r.asker_staff_id and st.school_id = r.school_id and st.role = 'admin'
+        )
+        or exists (
+          select 1 from public.responsibility_assignments ra
+          where ra.school_id = r.school_id and ra.section_id = r.about_section_id
+            and ra.code = 'class_teacher' and ra.staff_id = r.asker_staff_id
+            and ra.valid_from <= r.about_on and (ra.valid_to is null or ra.valid_to >= r.about_on)
+        )
+      )
+  )
+  -- Named for today, or a cover request taken on, by the person.
+  select h.section_id, t.today, h.why
+  from held h
+  join me on me.staff_id = h.staff_id and me.school_id = h.school_id
+  cross join now_in_india t
+  where h.why = 'named' or h.accepted_by = (select auth.uid())
+  union
+  -- The first teacher to teach the Section today, once her lesson has begun,
+  -- while nobody else has marked a child there today and nobody else holds
+  -- the register today: once someone is named or took it on, it is theirs
+  -- (F-266: "once nobody was named and it is still not taken").
+  select f.section_id, t.today, 'first_lesson'::text
+  from firsts f
+  join me on me.staff_id = f.teacher and me.school_id = f.school_id
+  cross join now_in_india t
+  where f.starts_at = f.first_at
+    and t.clock >= f.starts_at
+    and not exists (
+      select 1 from public.attendance a
+      where a.section_id = f.section_id and a.school_id = f.school_id and a.day = t.today
+        and a.marked_by is distinct from me.staff_id
+    )
+    and not exists (
+      select 1 from held h
+      where h.section_id = f.section_id and h.school_id = f.school_id and h.staff_id is distinct from me.staff_id
+    );
+$$;
+comment on function public.registers_open_on(date, time) is
+  'For registers_i_cover() only: the Sections whose attendance register is open to the signed-in person on a day only, at a time of that day, and why (named, asked or first_lesson).';
+revoke execute on function public.registers_open_on(date, time) from public, anon, authenticated;
