@@ -193,7 +193,7 @@ Rahat keeps its own word for those.
 | **Term** | A part of a session: Term I, Term II, or whatever the school uses. | **Term.** Names and dates come from the admin. |
 | **Admission** | A child's time at the school, from the day they are admitted until the day they leave. | **Admission**, with its dates, the Class the child was admitted into, the admission number, and, when the child leaves, the reason. |
 | **Class teacher** | The teacher responsible for one Section as a group: attendance, records, parents, discipline, report cards. | **Class teacher.** A responsibility with dates, not a job title. One per Section at a time, by default: a school that runs two equal Class teachers asks the Rahat team (audit F-127). |
-| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Not used.** A Section has one Class teacher at a time; when they are away, any teacher takes the attendance (the owner, 1 and 3 October 2026). |
+| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Not used.** A Section has one Class teacher at a time; when they are away, any teacher takes the attendance (the owner, 1 and 3 October 2026). Decided by Harsh on 5 Dec 2026, with the admin's part on 8 Dec 2026 (audit F-046, F-266): she names a teacher for the day. Not built yet. |
 | **Subject teacher** | A teacher who teaches a subject to one or more groups of children. | **Subject teacher:** anyone who teaches a teaching group. |
 | **Teaching group** (also group, batch, set, block) | The children who are actually taught a subject together. Often that is a whole Section. Sometimes it is part of a Section, or children from several Sections. India has no single word for it. | **Teaching group.** For most subjects in most Classes it is simply "Mathematics for 8-B". |
 | **Subject** | English, Hindi, Mathematics, Physics, Accountancy … | **Subject**, from the school's own list. |
@@ -740,8 +740,10 @@ after its onboarding week. Not built yet.
   one teacher for the day, only ask colleagues through a request that anyone,
   the principal or the office included, may take on; the admin cannot name
   a teacher; Rahat puts the register to a substitute only for the Section's
-  first period (`registers_i_cover()`); and no clock tells a teacher that a
-  register is not taken.
+  first period (`registers_i_cover()`); and nobody tells the first teacher
+  to teach the Section that day that it is not taken (the Class teacher's own
+  "Your class" item in Waiting for you and the principal's late-register line
+  already exist).
 - **The principal sees the whole school's attendance today** on her home
   page, under "Your school at a glance": the "Attendance today" tile counts
   the children marked present across every Section open today, says how many
