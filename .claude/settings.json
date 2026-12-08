@@ -7,7 +7,16 @@
       "mcp__claude_ai_Supabase",
       "mcp__supabase__apply_migration",
       "Bash(supabase db reset*--linked*)",
-      "Bash(supabase db push*--include-seed*)"
+      "Bash(supabase db reset*--remote*)",
+      "Bash(supabase db reset*--db-url*)",
+      "Bash(supabase db reset*--project-ref*)",
+      "Bash(supabase db push*--include-seed*)",
+      "Bash(supabase migration down*)",
+      "Read(.env)",
+      "Read(.env*.local)",
+      "Read(~/**/.env*.local)",
+      "Edit(/docs/working-rules.md)",
+      "Edit(/docs/code-review.md)"
     ],
     "ask": [
       "Bash(supabase db push*)",
