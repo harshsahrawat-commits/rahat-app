@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAMING_WORDS, canTakeNameAway, colleaguesToName, namingRefusal, upcomingNamings, type Naming } from "./naming";
+import { NAMING_WORDS, canTakeNameAway, colleaguesToName, isClassTeacherOn, namingDays, namingRefusal, upcomingNamings, type Naming } from "./naming";
 
 /**
  * Naming a teacher for a day (audit F-046, the owner, 5 and 8 December 2026;
@@ -8,8 +8,8 @@ import { NAMING_WORDS, canTakeNameAway, colleaguesToName, namingRefusal, upcomin
  * checks hold what the screen shows around it, in the owner's words.
  */
 
-const dev: Naming = { day: "2026-12-14", staffId: "staff-dev", staffName: "Mr Dev", namedById: "staff-sharma", namedByName: "Mrs Sharma" };
-const iyer: Naming = { day: "2026-12-16", staffId: "staff-iyer", staffName: "Ms Iyer", namedById: "staff-rao", namedByName: "Mrs Rao" };
+const dev: Naming = { day: "2026-12-14", staffId: "staff-dev", staffName: "Mr Dev", namedById: "staff-sharma", namedByName: "Mrs Sharma", namedByAdmin: false };
+const iyer: Naming = { day: "2026-12-16", staffId: "staff-iyer", staffName: "Ms Iyer", namedById: "staff-rao", namedByName: "Mrs Rao", namedByAdmin: true };
 
 describe("the names kept for 3-A's attendance page", () => {
   it("shows Mr Dev's name for Monday 14 December on that Monday, and not on Tuesday 15 December", () => {
@@ -43,10 +43,45 @@ describe("a colleague the address book lists twice", () => {
 });
 
 describe("who is offered Take the name away", () => {
-  it("is Mrs Sharma, the Class teacher, for any name, and Mrs Rao, the admin, only for one she gave", () => {
-    expect(canTakeNameAway(dev, { meStaffId: "staff-sharma", iAmClassTeacher: true })).toBe(true);
-    expect(canTakeNameAway(dev, { meStaffId: "staff-rao", iAmClassTeacher: false })).toBe(false);
-    expect(canTakeNameAway(iyer, { meStaffId: "staff-rao", iAmClassTeacher: false })).toBe(true);
+  const sharma = { classTeacherSpans: [{ from: "2026-04-01", to: null }], iAmAdmin: false };
+  const rao = { classTeacherSpans: [], iAmAdmin: true };
+
+  it("is Mrs Sharma, the Class teacher, for any name, and Mrs Rao, the admin, only for one an admin gave", () => {
+    expect(canTakeNameAway(dev, sharma)).toBe(true);
+    expect(canTakeNameAway(iyer, sharma)).toBe(true);
+    expect(canTakeNameAway(dev, rao)).toBe(false);
+    expect(canTakeNameAway(iyer, rao)).toBe(true);
+  });
+
+  it("is not Mrs Sharma for a day after her time as Class teacher ends on Saturday 12 December", () => {
+    const endsSaturday = { classTeacherSpans: [{ from: "2026-04-01", to: "2026-12-12" }], iAmAdmin: false };
+    expect(isClassTeacherOn(endsSaturday.classTeacherSpans, "2026-12-12")).toBe(true);
+    expect(isClassTeacherOn(endsSaturday.classTeacherSpans, "2026-12-14")).toBe(false);
+    expect(canTakeNameAway(dev, endsSaturday)).toBe(false);
+  });
+
+  it("is a new Class teacher for the days from the day she starts, not before", () => {
+    const startsTuesday = [{ from: "2026-12-15", to: null }];
+    expect(isClassTeacherOn(startsTuesday, "2026-12-14")).toBe(false);
+    expect(isClassTeacherOn(startsTuesday, "2026-12-15")).toBe(true);
+  });
+});
+
+describe("the days a name may be given for", () => {
+  const year = { startsOn: "2026-04-01", endsOn: "2027-03-31" };
+
+  it("are today and the fourteen days after it", () => {
+    expect(namingDays("2026-12-10", year)).toEqual({ first: "2026-12-10", last: "2026-12-24" });
+  });
+
+  it("stop at the school year's last day, and have none left once it is over", () => {
+    expect(namingDays("2027-03-25", year)).toEqual({ first: "2027-03-25", last: "2027-03-31" });
+    const over = namingDays("2027-04-02", year);
+    expect(over.first > over.last).toBe(true);
+  });
+
+  it("start on the school year's first day when it has not begun", () => {
+    expect(namingDays("2026-03-28", year).first).toBe("2026-04-01");
   });
 });
 

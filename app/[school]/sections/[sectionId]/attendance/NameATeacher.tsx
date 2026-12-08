@@ -15,7 +15,7 @@ import { useId, useState, useTransition } from "react";
 import { nameRegisterTeacher } from "@/app/actions/attendance-naming";
 import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
-import { NAMING_WORDS as W, canTakeNameAway, type Naming } from "@/lib/attendance/naming";
+import { NAMING_WORDS as W, canTakeNameAway, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 
 export type Colleague = { staffId: string; name: string };
 
@@ -23,32 +23,37 @@ export default function NameATeacher({
   slug,
   sectionId,
   label,
-  today,
+  firstDay,
   lastDay,
   colleagues,
   namings,
-  meStaffId,
-  iAmClassTeacher,
+  classTeacherSpans,
+  iAmAdmin,
 }: {
   slug: string;
   sectionId: string;
   label: string;
-  today: string;
+  /** The first day a name may be given for: today, or the session's first day when it has not begun. */
+  firstDay: string;
   /** The last day a name may be given for: two weeks ahead, or the session's last day. */
   lastDay: string;
   colleagues: Colleague[];
   namings: Naming[];
-  meStaffId: string;
-  iAmClassTeacher: boolean;
+  /** When the person is this Section's Class teacher: the database decides who may take a name away by the day named for. */
+  classTeacherSpans: ClassTeacherSpan[];
+  iAmAdmin: boolean;
 }) {
   const id = useId();
   const [teacher, setTeacher] = useState("");
-  const [day, setDay] = useState(today);
+  const [day, setDay] = useState(firstDay);
   const [pending, start] = useTransition();
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<string | null>(null);
+  // The failure belongs to the one day whose name did not go, so no other row shows it.
+  const [removeError, setRemoveError] = useState<{ day: string; text: string } | null>(null);
+  const canName = colleagues.length > 0 && firstDay <= lastDay;
 
   function name() {
     if (!teacher || !day) {
@@ -58,6 +63,7 @@ export default function NameATeacher({
     const chosen = colleagues.find((c) => c.staffId === teacher);
     setError(null);
     setDone(null);
+    setRemoved(null);
     start(async () => {
       const r = await nameRegisterTeacher(slug, { sectionId, day, staffId: teacher });
       if (!r.ok) {
@@ -73,15 +79,15 @@ export default function NameATeacher({
     const key = `${n.day}`;
     setRemoving(key);
     setRemoveError(null);
-    setDone(null);
+    setRemoved(null);
     start(async () => {
       const r = await nameRegisterTeacher(slug, { sectionId, day: n.day, staffId: null });
       setRemoving(null);
       if (!r.ok) {
-        setRemoveError(r.error);
+        setRemoveError({ day: n.day, text: r.error });
         return;
       }
-      setDone(W.takenAway(n.day));
+      setRemoved(W.takenAway(n.day));
     });
   }
 
@@ -92,8 +98,8 @@ export default function NameATeacher({
       </h2>
       <p className="mt-2 max-w-[60ch] text-muted text-[15px] leading-[1.55]">{W.hint(label)}</p>
 
-      {colleagues.length === 0 ? (
-        <p className="mt-4 text-text text-[18px]">{W.noColleagues}</p>
+      {!canName ? (
+        <p className="mt-4 text-text text-[18px]">{firstDay > lastDay ? W.noDaysLeft : W.noColleagues}</p>
       ) : (
         <form
           className="mt-4 space-y-5"
@@ -124,7 +130,7 @@ export default function NameATeacher({
               type="date"
               label={W.day}
               value={day}
-              min={today}
+              min={firstDay}
               max={lastDay}
               width={WIDTH.date}
               onChange={(e) => {
@@ -144,6 +150,9 @@ export default function NameATeacher({
       )}
 
       <h3 className="mt-8 font-heading font-semibold text-text text-[20px] leading-[1.25]">{W.listHeading}</h3>
+      <div className="mt-2">
+        <FormMessage error={null} done={removed} />
+      </div>
       {namings.length === 0 ? (
         <p className="mt-2 text-muted text-[15px]">{W.none}</p>
       ) : (
@@ -157,7 +166,7 @@ export default function NameATeacher({
                   {W.namedBy(n.namedByName)}
                 </span>
               </p>
-              {canTakeNameAway(n, { meStaffId, iAmClassTeacher }) ? (
+              {canTakeNameAway(n, { classTeacherSpans, iAmAdmin }) ? (
                 <ConfirmRemove
                   label={W.takeAwayLabel}
                   ariaLabel={W.takeAway(n.staffName)}
@@ -166,8 +175,9 @@ export default function NameATeacher({
                   pendingLabel={W.pending}
                   cancelLabel="Cancel"
                   pending={pending && removing === n.day}
-                  error={removeError}
+                  error={removeError?.day === n.day ? removeError.text : null}
                   onConfirm={() => takeAway(n)}
+                  onCancel={() => setRemoveError(null)}
                 />
               ) : null}
             </li>

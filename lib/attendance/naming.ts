@@ -13,7 +13,11 @@
  * Pure: no Supabase, no React.
  */
 
+import { addDays } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
+
+/** How many days ahead of today a name may be given for: the database's own fourteen. */
+export const NAMING_DAYS_AHEAD = 14;
 
 /** One name kept for a day, as the class attendance page lists it. */
 export type Naming = {
@@ -24,7 +28,12 @@ export type Naming = {
   /** Who named her, so the page can say whether the Class teacher or the admin did. */
   namedById: string;
   namedByName: string;
+  /** Whether an admin gave the name: another admin may change it, as the database allows. */
+  namedByAdmin: boolean;
 };
+
+/** A stretch of days on which someone is the Section's Class teacher; `to` null is "until further notice". */
+export type ClassTeacherSpan = { from: string; to: string | null };
 
 export const NAMING_WORDS = {
   heading: "Name a teacher for a day",
@@ -37,6 +46,7 @@ export const NAMING_WORDS = {
   pending: "Naming…",
   done: (name: string, day: string) => `${name} is named for ${dayWithWeekday(day) ?? day}.`,
   noColleagues: "No colleague on Rahat can be named yet.",
+  noDaysLeft: "No day is left in this school year to name a teacher for.",
   listHeading: "Named so far",
   none: "Nobody is named for a day yet.",
   line: (name: string, day: string) => `${name}, ${dayWithWeekday(day) ?? day}`,
@@ -79,12 +89,30 @@ export function colleaguesToName<T extends { staffId: string; name: string }>(
 }
 
 /**
- * Whether a name is offered "Take the name away": to the Class teacher for
- * any name, and to whoever gave it. The admin is not offered a name the
- * Class teacher gave, which the database would refuse (register_name_taken).
+ * The first and the last day a name may be given for: today (or the session's
+ * first day, when it has not begun) to two weeks ahead (or the session's last
+ * day). `first` after `last` means no day is left. name_register_teacher()
+ * decides the same days.
  */
-export function canTakeNameAway(n: Naming, who: { meStaffId: string; iAmClassTeacher: boolean }): boolean {
-  return who.iAmClassTeacher || n.namedById === who.meStaffId;
+export function namingDays(today: string, session: { startsOn: string; endsOn: string }): { first: string; last: string } {
+  const ahead = addDays(today, NAMING_DAYS_AHEAD);
+  return { first: today > session.startsOn ? today : session.startsOn, last: session.endsOn < ahead ? session.endsOn : ahead };
+}
+
+/** Whether the person is the Section's Class teacher on that day, as the database counts it (both ends included). */
+export function isClassTeacherOn(spans: readonly ClassTeacherSpan[], day: string): boolean {
+  return spans.some((s) => s.from <= day && (s.to === null || s.to >= day));
+}
+
+/**
+ * Whether a name is offered "Take the name away": to the Class teacher on
+ * the day named for, and to the admin for a name an admin gave. The admin is
+ * not offered a name the Class teacher gave, which the database would refuse
+ * (register_name_taken), and a Class teacher whose time as one ends before
+ * that day is not offered it either.
+ */
+export function canTakeNameAway(n: Naming, who: { classTeacherSpans: readonly ClassTeacherSpan[]; iAmAdmin: boolean }): boolean {
+  return isClassTeacherOn(who.classTeacherSpans, n.day) || (who.iAmAdmin && n.namedByAdmin);
 }
 
 /** The database's refusal to name, in words; null for a hint it does not give. */

@@ -63,7 +63,6 @@ import { isUuid } from "@/lib/school/sessions";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { speechIsOn } from "@/lib/speech/sarvam";
 import {
-  addDays,
   changeableDays,
   compareRoll,
   dayLabel,
@@ -71,8 +70,8 @@ import {
   todayInIndia,
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
-import { COVER_DAYS_AHEAD, COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
-import { colleaguesToName, upcomingNamings, type Naming } from "@/lib/attendance/naming";
+import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
+import { colleaguesToName, namingDays, upcomingNamings, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
@@ -124,13 +123,14 @@ const registerSection = cache(async (school: string, sectionId: string) => {
 
 /**
  * What "Name a teacher for a day" needs: the colleagues who can be named, the
- * names still to come for this Section, and the last day a name may be given
- * for (two weeks ahead, or the session's last day). Whether a name is
- * accepted is the database's to say.
+ * names still to come for this Section, the days a name may be given for
+ * (lib/attendance/naming.ts) and what decides who may take a name away: the
+ * person's own spans as this Section's Class teacher and whether they are
+ * the admin. Whether a name is accepted is the database's to say.
  */
-async function readNaming(actor: StaffActor, sectionId: string, today: string, sessionEnds: string) {
+async function readNaming(actor: StaffActor, sectionId: string, today: string, session: { starts_on: string; ends_on: string }) {
   const { supabase, schoolId } = actor;
-  const [rows, people, admins] = await Promise.all([
+  const [rows, people, admins, mine] = await Promise.all([
     supabase
       .from("register_named_teachers")
       .select("day, staff_id, named_by")
@@ -140,8 +140,17 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
       .order("day", { ascending: true }),
     readRequestPeople(supabase, schoolId, "staff", null),
     supabase.from("staff").select("id").eq("school_id", schoolId).eq("role", "admin"),
+    supabase
+      .from("responsibility_assignments")
+      .select("valid_from, valid_to")
+      .eq("school_id", schoolId)
+      .eq("section_id", sectionId)
+      .eq("code", "class_teacher")
+      .eq("staff_id", actor.staffId)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
   ]);
   const named = readData(rows) ?? [];
+  const adminIds = new Set((readData(admins) ?? []).map((a) => a.id));
   const ids = [...new Set(named.flatMap((n) => [n.staff_id, n.named_by]))];
   const names = new Map(
     (ids.length > 0 ? (readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", ids)) ?? []) : []).map(
@@ -155,15 +164,17 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
       staffName: names.get(n.staff_id) ?? "",
       namedById: n.named_by,
       namedByName: names.get(n.named_by) ?? "",
+      namedByAdmin: adminIds.has(n.named_by),
     })),
     today,
   );
   const colleagues = colleaguesToName(
     people.flatMap((p) => (p.kind === "staff" && p.staffId ? [{ staffId: p.staffId, name: p.name }] : [])),
-    { meStaffId: actor.staffId, adminStaffIds: new Set((readData(admins) ?? []).map((a) => a.id)) },
+    { meStaffId: actor.staffId, adminStaffIds: adminIds },
   );
-  const twoWeeks = addDays(today, COVER_DAYS_AHEAD);
-  return { namings, colleagues, lastDay: sessionEnds < twoWeeks ? sessionEnds : twoWeeks };
+  const { first, last } = namingDays(today, { startsOn: session.starts_on, endsOn: session.ends_on });
+  const classTeacherSpans: ClassTeacherSpan[] = (readData(mine) ?? []).map((r) => ({ from: r.valid_from, to: r.valid_to }));
+  return { namings, colleagues, firstDay: first, lastDay: last, classTeacherSpans, iAmAdmin: adminIds.has(actor.staffId) };
 }
 
 /**
@@ -227,7 +238,7 @@ export default async function AttendancePage({
     schoolCalendars(schoolId),
     supabase
       .from("responsibility_assignments")
-      .select("id, staff_id, staff(full_name)")
+      .select("id, staff(full_name)")
       .eq("school_id", schoolId)
       .eq("section_id", sectionId)
       .eq("code", "class_teacher")
@@ -294,8 +305,7 @@ export default async function AttendancePage({
 
   // "Name a teacher for a day": for whoever takes this register on any day (its
   // Class teacher, the admin), never for someone it is open to today only.
-  const naming = (await takesHere(actor, sectionId)) ? await readNaming(actor, sectionId, today, session.ends_on) : null;
-  const iAmClassTeacher = (readData(classTeachers) ?? []).some((r) => r.staff_id === actor.staffId);
+  const naming = (await takesHere(actor, sectionId)) ? await readNaming(actor, sectionId, today, session) : null;
 
   const oldest = days[days.length - 1];
   // Why the school is closed on each day for this Section's Class, if it is.
@@ -381,12 +391,12 @@ export default async function AttendancePage({
               slug={school}
               sectionId={sectionId}
               label={label}
-              today={today}
+              firstDay={naming.firstDay}
               lastDay={naming.lastDay}
               colleagues={naming.colleagues}
               namings={naming.namings}
-              meStaffId={actor.staffId}
-              iAmClassTeacher={iAmClassTeacher}
+              classTeacherSpans={naming.classTeacherSpans}
+              iAmAdmin={naming.iAmAdmin}
             />
           ) : null}
 
