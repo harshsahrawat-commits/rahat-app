@@ -16183,6 +16183,129 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a brother or sister who has left shows with her last day and why she left, never as at school (Harsh, 8 December 2026, #1250)", async () => {
+      type Sibling = { full_name: string; class_label: string | null; left_on: string | null; leaving_reason: string | null };
+      const shareParent = (student: string) =>
+        client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation)
+           select school_id, $2, guardian_id, 'father' from student_guardians where student_id = $1 limit 1`,
+          [s.stuPriA, student],
+        );
+      const nameOf = async (student: string) =>
+        one(await client.query<{ n: string }>("select full_name as n from students where id = $1", [student])).n;
+      const labelOf = async (section: string) =>
+        one(
+          await client.query<{ l: string }>(
+            `select public.section_label(cl.name, cl.short_name, sec.name) as l
+             from sections sec join class_levels cl on cl.id = sec.class_level_id where sec.id = $1`,
+            [section],
+          ),
+        ).l;
+      const day = async (offset: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::int)::text as d`, [offset])).d;
+      const leaves = async (as: (uid: string | null) => Promise<void>, student: string, on: string, reason: string) => {
+        await asPlacer(as);
+        await client.query("select public.withdraw_student($1, $2::date, $3)", [student, on, reason]);
+        await as(null);
+      };
+      // Aarav (stuPriA, 3-A) and his sister Riya (stuSec, 7-A) share a parent; the principal opens Aarav's panel.
+      const panel = async (arrange: (as: (uid: string | null) => Promise<void>) => Promise<void>) => {
+        let seen: Sibling[] = [];
+        await inTx(async (as) => {
+          await shareParent(s.stuSec);
+          await arrange(as);
+          await as(P1);
+          seen = (
+            await client.query<Sibling>("select full_name, class_label, left_on::text, leaving_reason from remark_child_siblings($1)", [
+              s.stuPriA,
+            ])
+          ).rows;
+        });
+        return seen;
+      };
+      const riya = await nameOf(s.stuSec);
+      const sevenA = await labelOf(s.secSec);
+      const atSchool = (label: string | null) => ({ full_name: riya, class_label: label, left_on: null, leaving_reason: null });
+
+      // Check 1: Riya passed Class XII and left ten days ago. Aarav's panel shows her last day and that
+      // reason, as the office recorded them when she left, and no Class.
+      const tenDaysAgo = await day(-10);
+      expect(await panel((as) => leaves(as, s.stuSec, tenDaysAgo, "Passed Class XII"))).toEqual([
+        { full_name: riya, class_label: null, left_on: tenDaysAgo, leaving_reason: "Passed Class XII" },
+      ]);
+      // Check 2: had she moved to another school, with yesterday her last day, that is the reason shown.
+      const yesterday = await day(-1);
+      expect(await panel((as) => leaves(as, s.stuSec, yesterday, "Transferred to another school"))).toEqual([
+        { full_name: riya, class_label: null, left_on: yesterday, leaving_reason: "Transferred to another school" },
+      ]);
+      // Check 3: on her last day she is still at school, in 7-A, and nothing says she has left.
+      expect(await panel(async (as) => leaves(as, s.stuSec, await day(0), "Transferred to another school"))).toEqual([atSchool(sevenA)]);
+      // Check 4: her family has given notice for three weeks from now; until then she is at school, in 7-A.
+      expect(await panel(async (as) => leaves(as, s.stuSec, await day(20), "Moved to Pune"))).toEqual([atSchool(sevenA)]);
+      // Check 5: a sister who is not leaving shows her Class, as before.
+      expect(await panel(async () => {})).toEqual([atSchool(sevenA)]);
+      // Check 6: those at school come first, then whoever left: Aarav's brother in 3-B before Riya, who left.
+      const brother = await nameOf(s.stuPriB);
+      const threeB = await labelOf(s.secPriB);
+      expect(
+        await panel(async (as) => {
+          await shareParent(s.stuPriB);
+          await leaves(as, s.stuSec, tenDaysAgo, "Passed Class XII");
+        }),
+      ).toEqual([
+        { full_name: brother, class_label: threeB, left_on: null, leaving_reason: null },
+        { full_name: riya, class_label: null, left_on: tenDaysAgo, leaving_reason: "Passed Class XII" },
+      ]);
+      // Check 7: Riya left ten days ago and was admitted again five days ago: she is at school, not "left",
+      // with no Class until the office places her.
+      expect(
+        await panel(async (as) => {
+          await leaves(as, s.stuSec, tenDaysAgo, "Moved to Pune");
+          await asPlacer(as);
+          await client.query("select public.admit_student($1, $2, $3::date)", [s.stuSec, s.lvl7, await day(-5)]);
+          await as(null);
+        }),
+      ).toEqual([atSchool(null)]);
+      // Check 8: Kabir, their brother, was admitted to 7-A this week with his first day in three days:
+      // he shows with his Class already.
+      const kabir = await panel(async (as) => {
+        const id = one(
+          await client.query<{ id: string }>("insert into students (school_id, full_name) values ($1, 'Kabir Sharma') returning id", [S1]),
+        ).id;
+        await shareParent(id);
+        await asPlacer(as);
+        const first = await day(3);
+        await client.query("select public.admit_student($1, $2, $3::date)", [id, s.lvl7, first]);
+        await client.query("select public.place_student($1, $2, $3::date)", [id, s.secSec, first]);
+        await as(null);
+      });
+      expect(kabir).toEqual([
+        { full_name: "Kabir Sharma", class_label: sevenA, left_on: null, leaving_reason: null },
+        atSchool(sevenA),
+      ]);
+      // Check 9: two who left on different days come newest first: Riya, who left ten days ago, before
+      // Aarav's brother, who left twenty days ago (although his name comes first in the alphabet).
+      const twentyDaysAgo = await day(-20);
+      expect(
+        await panel(async (as) => {
+          await shareParent(s.stuPriB);
+          await leaves(as, s.stuPriB, twentyDaysAgo, "Transferred to another school");
+          await leaves(as, s.stuSec, tenDaysAgo, "Passed Class XII");
+        }),
+      ).toEqual([
+        { full_name: riya, class_label: null, left_on: tenDaysAgo, leaving_reason: "Passed Class XII" },
+        { full_name: brother, class_label: null, left_on: twentyDaysAgo, leaving_reason: "Transferred to another school" },
+      ]);
+      // Check 10: Riya is in 7-A today and moves to 7-B from next week: until then she shows in 7-A.
+      expect(
+        await panel(async (as) => {
+          const sevenB = await insSection(S1, s.sess1, s.lvl7, "B");
+          const place = await insId("select id from enrollments where student_id = $1 and valid_to is null", [s.stuSec]);
+          await as(null);
+          await client.query("select public.move_student($1, $2, $3::date)", [place, sevenB, await day(7)]);
+        }),
+      ).toEqual([atSchool(sevenA)]);
+    });
+
     it("nobody signed in reaches remarks or their functions", async () => {
       const someone = "00000000-0000-0000-0000-000000000000";
       for (const sql of [

@@ -135,8 +135,8 @@ export default function AboutChild({ firstName, about }: { firstName: string; ab
           <h3 className={H3}>{COPY.family}</h3>
           <ul className="mt-2 flex flex-col gap-1">
             {about.siblings.map((s) => (
-              <li key={`${s.name}-${s.label ?? ""}`} className="text-[15px] text-text">
-                {COPY.sibling(s.name, s.label)}
+              <li key={`${s.name}-${s.label ?? ""}-${s.leftOn ?? ""}`} className="text-[15px] text-text">
+                {COPY.sibling(s)}
               </li>
             ))}
           </ul>

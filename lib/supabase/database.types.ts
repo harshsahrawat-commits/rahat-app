@@ -14125,6 +14125,8 @@ export type Database = {
         Returns: {
           class_label: string | null
           full_name: string
+          left_on: string | null
+          leaving_reason: string | null
         }[]
       }
       remember: {
