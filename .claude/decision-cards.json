@@ -1,0 +1,152 @@
+{
+  "about": "Decision cards settings for Rahat sessions outside the Claude Code project (Mac terminal, desktop app, cloud sessions). The project's own settings are in its project files. No keys or passwords here.",
+  "owner_names": [
+    "Harsh"
+  ],
+  "project_name": "Rahat (Main 2)",
+  "mode": "standalone",
+  "state_dir": "~/.claude/decision-cards/rahat",
+  "decisions_space": "rahat_product_decisions",
+  "history_space": "repo_rahat_app__2bb7fd7e7273f096",
+  "card_prefix": "D-",
+  "first_card_number": 1,
+  "time_zone": "Asia/Kolkata",
+  "time_zone_label": "IST",
+  "nightly_local_time": "21:00",
+  "save_at_percent": 70,
+  "quiet_save_minutes": 30,
+  "save_phrase": "Let's save the product decisions from this session",
+  "announce_map": true,
+  "owner_check_field": "checked_by_harsh",
+  "label_list_version": 1,
+  "required_labels": [
+    "area",
+    "kind",
+    "user_kinds",
+    "moment",
+    "set_by",
+    "built"
+  ],
+  "labels": {
+    "kind": [
+      "decision",
+      "confirmed reading",
+      "onboarding question"
+    ],
+    "area": [
+      "sign-in and accounts",
+      "who sees and edits what",
+      "children's records",
+      "attendance",
+      "marks, remarks and report cards",
+      "fees",
+      "salary and pay",
+      "leave and substitution",
+      "leaving the school",
+      "timetable and teaching groups",
+      "questions, messages and notices",
+      "documents and certificates",
+      "calendar and meetings",
+      "home pages and menus",
+      "admissions and new sessions",
+      "board rules",
+      "onboarding a school",
+      "visitors and the gate",
+      "test school data",
+      "business and pricing"
+    ],
+    "other_areas": [
+      "sign-in and accounts",
+      "who sees and edits what",
+      "children's records",
+      "attendance",
+      "marks, remarks and report cards",
+      "fees",
+      "salary and pay",
+      "leave and substitution",
+      "leaving the school",
+      "timetable and teaching groups",
+      "questions, messages and notices",
+      "documents and certificates",
+      "calendar and meetings",
+      "home pages and menus",
+      "admissions and new sessions",
+      "board rules",
+      "onboarding a school",
+      "visitors and the gate",
+      "test school data",
+      "business and pricing"
+    ],
+    "user_kinds": [
+      "parent",
+      "school staff",
+      "admin account",
+      "rahat team",
+      "every user"
+    ],
+    "staff_kinds": [
+      "principal",
+      "teacher",
+      "counsellor",
+      "office",
+      "accounts",
+      "medical",
+      "library and laboratory",
+      "transport",
+      "support",
+      "guard"
+    ],
+    "departments": [
+      "finance",
+      "hr",
+      "office",
+      "medical",
+      "exam cell",
+      "transport",
+      "library",
+      "sports",
+      "it"
+    ],
+    "responsibilities": [
+      "class teacher",
+      "substitution in charge",
+      "leave approver",
+      "relieving letter issuer",
+      "examination in-charge",
+      "head of department",
+      "in charge of a part of the school",
+      "house master or mistress"
+    ],
+    "moment": [
+      "everyday use",
+      "onboarding",
+      "building and testing rahat"
+    ],
+    "set_by": [
+      "same for every school",
+      "each school at onboarding",
+      "admin can change"
+    ],
+    "sensitive_kinds": [
+      "children and family data",
+      "money",
+      "sign-in",
+      "staff private data"
+    ],
+    "built": [
+      "yes",
+      "partly",
+      "not yet",
+      "not applicable"
+    ],
+    "decided_where": [
+      "project chat",
+      "thread",
+      "audit page",
+      "mac session",
+      "cloud session"
+    ]
+  },
+  "supporting_context": "This space holds decision cards for a school app called Rahat, one card per decision by Harsh, its product owner. Each card starts with his exact words, then the rule, when it applies, what it is not for, and which card it replaces. From each card, remember the rule itself as a plain fact about how Rahat works, for example 'In Rahat, a late library book is fined 5 rupees a day, shown to the family, the librarian and the Class teacher.' Keep amounts, times, who sees what and who does what exactly as written. A card with status draft is Harsh's decision, saved but not yet checked by him; it still holds. When a card replaces another, the new rule updates the old one. A withdrawn, revised or replaced card no longer holds. Cards in different areas are separate rules even when they look alike.",
+  "label_notes": "A class teacher is an add-on responsibility, not a kind of staff. The admin is its own account kind (user_kinds: admin account). A card is sensitive when it is about children's or families' private details, staff private details (pay, health, documents), money, or signing in; a general rule about attendance, marks or settings is not. Say substitution, never cover, and attendance register, never register alone."
+}
