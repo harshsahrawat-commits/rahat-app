@@ -45,4 +45,6 @@ done
 # connection to rls-db each time, so a restarted database is picked up.
 socat TCP-LISTEN:5432,bind=127.0.0.1,reuseaddr,fork TCP:rls-db:5432 &
 
-exec ./run.sh
+# Online only while the repository is private: the owner makes it public
+# while he works (run-while-private.sh; docs/operations.md, "Public by day").
+exec /opt/rahat-ci/run-while-private.sh ./run.sh
