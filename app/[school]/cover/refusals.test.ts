@@ -79,7 +79,7 @@ describe("cover refusals", () => {
     expect(refusalWords({ hint: "cover_past" }, E, "confirm")).toBe(E.pastChosen);
     // A page opened before the school switched the principal off still offers her (#1238).
     expect(refusalWords({ hint: "cover_staff_principal" }, E, "confirm")).toBe(
-      "This school doesn't ask the principal to substitute. Reload the page to see who else is free.",
+      "This school doesn't ask the principal to substitute. Choose someone else.",
     );
     expect(refusalWords({ hint: "cover_past" }, E, "cancel")).toBe(E.past);
   });

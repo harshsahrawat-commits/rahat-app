@@ -14,8 +14,11 @@
 -- more refusal, cover_staff_principal: the person chosen is the principal,
 -- as the Substitution page counts her (staff.role 'principal', not in charge
 -- of only some Classes that day), and the school's cover_principal is
--- "never" or unset. A substitution she already holds, confirmed again
--- unchanged, still stands; with the setting on, she can be confirmed.
+-- "never" or unset. Only a new choice of her is refused: a lesson she
+-- already takes that day may be confirmed again, of either kind (the page
+-- still lists her for it), and one of hers called off because the school
+-- closed that day may be put back from its card. With the setting on, she
+-- can be confirmed.
 --
 -- REVERSE: supabase/reverse/20261209010000_the_principal_substitutes_only_when_the_school_allows.sql.
 
@@ -38,6 +41,7 @@ declare
   v_left date;
   v_old record;
   v_new uuid;
+  v_had boolean;
 begin
   if v_me is null then
     raise exception 'only the school''s staff arrange cover'
@@ -166,16 +170,21 @@ begin
       from public.substitutions s
      where s.lesson_id = v_l.id and s.on_date = v_item.on_date and s.cancelled_at is null
      for update;
-    if found and v_old.staff_id = v_who.id and v_old.kind = v_item.kind then
-      return next v_old.id;
-      continue;
-    end if;
-    -- The principal is never the substitute while the school's setting says
-    -- never, its default (audit F-259; #1238). "The principal" is the
-    -- Substitution page's: someone on the Principal kind of account who is
-    -- not in charge of only some Classes that day (app/[school]/cover/read.ts).
-    -- One already confirmed and confirmed again unchanged stays, above.
+    v_had := found;
+    -- The principal is never chosen as the substitute while the school's
+    -- setting says never, its default (audit F-259; #1238). "The principal" is
+    -- the Substitution page's: someone on the Principal kind of account who is
+    -- not in charge of only some Classes that day (isThePrincipal() in
+    -- lib/timetable/cover-day.ts). Only a new choice of her is refused: a
+    -- lesson she already takes that day may be confirmed again, of either
+    -- kind, as the page still lists her for it, and one of hers called off
+    -- because the school closed that day may be put back (answer_recheck()).
     if v_who.role = 'principal'
+       and not (v_had and v_old.staff_id = v_who.id)
+       and not exists (
+         select 1 from public.substitutions was
+          where was.lesson_id = v_l.id and was.on_date = v_item.on_date
+            and was.staff_id = v_who.id and was.cancelled_why = 'school_closed')
        and not exists (
          select 1 from public.responsibility_assignments ra
           where ra.school_id = p_school and ra.staff_id = v_who.id
@@ -187,7 +196,11 @@ begin
       raise exception 'this school does not ask the principal to substitute'
         using errcode = 'check_violation', hint = 'cover_staff_principal';
     end if;
-    if found then
+    if v_had and v_old.staff_id = v_who.id and v_old.kind = v_item.kind then
+      return next v_old.id;
+      continue;
+    end if;
+    if v_had then
       update public.substitutions
          set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'changed'
        where id = v_old.id;
