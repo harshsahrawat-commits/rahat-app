@@ -82,7 +82,7 @@ export const REMINDER_CARD_WORDS = {
 } as const;
 
 const BASE_FIELDS: readonly ChangeField[] = [
-  { key: "words", label: "Remind you to", kind: "text" },
+  { key: "words", label: "Remind", kind: "text" },
   { key: "on", label: "On", kind: "date" },
   { key: "at", label: "At", kind: "text", hint: "A time of day, such as 4 pm or 7:30 am." },
   { key: "repeats", label: "How often", kind: "choice", optional: true, options: REMINDER_CARD_WORDS.repeatOptions },

@@ -101,7 +101,7 @@ export const moveChange: ChangeSpec<ApplicationMove> = {
   fields: (m) => [
     {
       key: "note",
-      label: m.to === "declined" ? "A note for the family" : "Note",
+      label: m.to === "declined" ? "Family note" : "Note",
       kind: "text",
       optional: true,
       hint: m.to === "declined" ? "The email carries it. Leave it empty for none." : "Kept on the application's history. Leave it empty for none.",
@@ -286,7 +286,7 @@ export const acceptChange: ChangeSpec<Acceptance> = {
   },
   undone: ACCEPT_WORDS.undone,
   fields: (a) => [
-    { key: "fullName", label: "The child's name", kind: "text", hint: "As it will be recorded." },
+    { key: "fullName", label: "Child", kind: "text", hint: "As it will be recorded." },
     { key: "admissionNo", label: "Admission number", kind: "text" },
     {
       key: "sectionId",

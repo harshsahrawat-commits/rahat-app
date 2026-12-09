@@ -43,7 +43,7 @@ export const TELL_PARENT_WORDS = {
   titleFor: (child: string) => `Tell ${child}'s parents about your note`,
   yourNote: (note: string) => `Your note: ${note}`,
   theyRead: (words: string) => `They would read: ${words}`,
-  field: "What the parents read",
+  field: "Parents read",
   hint: "Only the child's parents on Rahat see this, under For your information, with your name.",
   approve: (child: string) => `Tell ${child}'s parents now`,
   cannotUndo: "Once it is sent, it can't be called back.",

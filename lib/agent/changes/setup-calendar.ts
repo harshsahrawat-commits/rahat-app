@@ -193,7 +193,7 @@ export const saveDayChange: ChangeSpec<DaySave> = {
     ...(d.tell ? [cap(`${told(d.classes)}: "${tellSentence(dayChange(d))}"`), TELL_LINE] : d.inWindow ? [NOT_TOLD_LINE] : []),
   ],
   fields: (d): ChangeField[] => [
-    { key: "kind", label: "Kind of day", kind: "choice", options: KIND_OPTIONS },
+    { key: "kind", label: "Kind", kind: "choice", options: KIND_OPTIONS },
     { key: "name", label: "Name", kind: "text", hint: "Such as Diwali break." },
     { key: "startsOn", label: "From", kind: "date" },
     { key: "endsOn", label: "To", kind: "date" },

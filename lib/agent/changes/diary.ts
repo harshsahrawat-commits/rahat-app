@@ -38,7 +38,7 @@ export const DiaryEntry = z.object({
 export type DiaryEntry = z.infer<typeof DiaryEntry>;
 
 const BASE_FIELDS: readonly ChangeField[] = [
-  { key: "words", label: "What to write", kind: "text" },
+  { key: "words", label: "Text", kind: "text" },
   { key: "dueOn", label: "Due on", kind: "date", optional: true, hint: "Leave it empty for a note with no day it is due." },
 ];
 
