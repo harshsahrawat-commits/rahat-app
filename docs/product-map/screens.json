@@ -6476,13 +6476,13 @@
    "area": "School set-up",
    "purpose": "Everyone who works at the school, added in one flow (kind of account, then post title, then what they do), each with a line of what they do and a link to their own page; the school's kinds of account and post titles; who is Class teacher of each Section; and the school's other responsibilities.",
    "shows": [
-    "'Add a person': Kind of account (Teacher chosen first), then Post title (that kind's titles under the kind's name, then the school's own, or None), Full name, Email address unless the kind has no sign-in, Joined on; then 'What they do': for a teacher, 'Teaches' (a Class, its whole-Section subjects, and Section boxes; the Classes the post title usually teaches come first under 'Usual for a TGT', then 'Other Classes'; a Section with no group yet is shown greyed with 'has no group for this subject yet'; 'Add another subject') and 'Class teacher of' (every Section; one that already has a Class teacher shows their name and cannot be chosen); for the Principal kind, 'Leads' (The whole school or Some Classes, with a box per Class) and their usual responsibilities; for another kind with responsibilities offered, those; otherwise 'Their post title is all Rahat needs for now.'; and From (today)",
+    "'Add person': Kind of account (Teacher chosen first), then Post title (that kind's titles under the kind's name, then the school's own, or None), Full name, Email address unless the kind has no sign-in, Joined on; then 'What they do': for a teacher, 'Teaches' (a Class, its whole-Section subjects, and Section boxes; the Classes the post title usually teaches come first under 'Usual Classes', then 'Other Classes'; a Section with no group yet is shown greyed with 'has no group for this subject yet'; 'Add subject') and 'Class teacher of' (every Section; one that already has a Class teacher shows their name and cannot be chosen); for the Principal kind, 'Leads' (The whole school or Some Classes, with a box per Class) and their usual responsibilities; for another kind with responsibilities offered, those; otherwise 'Their post title is all Rahat needs for now.'; and From (today)",
     "Heading 'Staff' and an intro",
     "'Recent', above the staff list: the people whose page the admin opened last, up to six, each with their post title and 'Remove'. Hidden until the admin has opened someone's page",
     "Each person: their name as a link to their page, 'post title · kind · Sign-in ready' (or 'No sign-in'), a line of what they do today ('Teaches Mathematics to 4-A · Class teacher of 4-A'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
-    "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add a kind of account' form (Name, 'What does this person do?'), then a card per kind",
+    "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add kind' form (Name, 'Description'), then a card per kind",
     "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind shows no ticks and says in words what the admin does: sets up the school, manages staff, sees every record, does the work of the staff who admit children and keeps every child's record (details, family, Section, health, remarks, notes on record), takes any register and sees every published mark but never enters or changes one, and says 'This kind cannot be changed.'",
-    "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your own titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
+    "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
     "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (current through that day, #400), or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one, or whose Class teacher has a last day set (the form then starts the day after it), or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet…'). A Section has one Class teacher at a time; there is no co-class teacher",
     "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
     "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities', which starts with Rahat's nine usual ones (each with 'Stop using', or 'Not in use: …' and 'Use again' once stopped), with an add box and the list",
@@ -6491,13 +6491,13 @@
    ],
    "actions": [
     {
-     "label": "Add a person",
+     "label": "Add person",
      "does": "Adds the person with their kind, post title and sign-in (as before: a welcome email unless the kind has no sign-in), then records what they do from the From date through the same actions as Who teaches what and the Class teachers list; says what was recorded, names anything not recorded ('Not recorded: …. Add these on their page.'), and offers 'Open <name>'s page'. A post title of another kind is refused",
      "calls": "app/actions/setup-staff.addStaffMember",
      "at": "app/[school]/admin/staff/AddPersonForm.tsx:167"
     },
     {
-     "label": "Add a person (what they do)",
+     "label": "Add person (what they do)",
      "does": "Records the teaching, the Class teacher's Section and the responsibilities chosen, each through assignTeacher or assignResponsibility",
      "calls": "app/actions/setup-staff-roles.recordWhatTheyDo",
      "at": "app/[school]/admin/staff/AddPersonForm.tsx:184"
@@ -6509,7 +6509,7 @@
      "at": "app/[school]/admin/staff/StaffManager.tsx:413"
     },
     {
-     "label": "Sign out of all their devices, then Sign out everywhere",
+     "label": "Sign out, then Sign out",
      "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
      "calls": "app/actions/setup-staff.signOutEverywhere",
      "at": "app/[school]/admin/staff/StaffManager.tsx:325"
@@ -6521,7 +6521,7 @@
      "at": "app/[school]/admin/staff/StaffManager.tsx:345"
     },
     {
-     "label": "Suggest what they can do",
+     "label": "Suggest abilities",
      "does": "Records the new kind's name and description and asks Rahat which things it should be able to do, with a reason for each",
      "calls": "app/actions/setup-kinds.proposeKind",
      "at": "app/[school]/admin/staff/KindsManager.tsx:271"
@@ -6533,7 +6533,7 @@
      "at": "app/[school]/admin/staff/KindsManager.tsx:373"
     },
     {
-     "label": "Approve this kind",
+     "label": "Approve",
      "does": "Makes the new kind with what is ticked, so staff can be put on it",
      "calls": "app/actions/setup-kinds.approveKind",
      "at": "app/[school]/admin/staff/KindsManager.tsx:292"
@@ -6557,7 +6557,7 @@
      "at": "app/[school]/admin/staff/KindsManager.tsx:492"
     },
     {
-     "label": "Add a post title",
+     "label": "Add title",
      "does": "Adds a post title to the school's list",
      "calls": "app/actions/setup-staff.addDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:138"
@@ -6617,7 +6617,7 @@
      "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:122"
     },
     {
-     "label": "Add a responsibility",
+     "label": "Add responsibility",
      "does": "Adds a responsibility, such as Head of department, to the school's list",
      "calls": "app/actions/setup-responsibilities.addResponsibilityKind",
      "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:356"
@@ -6829,7 +6829,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest what they can do' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. Teaching chosen when adding a person is the whole-Section groups of the current session; a group of children from several Sections is still made and staffed on Who teaches what. Setting a Class teacher's 'Ends on' says \"<name>'s responsibility ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
+   "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest abilities' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. Teaching chosen when adding a person is the whole-Section groups of the current session; a group of children from several Sections is still made and staffed on Who teaches what. Setting a Class teacher's 'Ends on' says \"<name>'s responsibility ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
   },
   {
    "route": "/[school]/admin/departments",
@@ -7110,12 +7110,12 @@
    "shows": [
     "'← Staff', then the person's name as the heading",
     "From the day after the person's last day, while anything still points at them that nobody has taken on, a box under the heading (L14; where the admin's card in 'Waiting for you' lands, #still-pointing): '2 things still point at Sunita Gupta', 'Their last day has passed and nobody has taken these on. Until someone does, they stay here and on the admin's Waiting for you, and the principal is told too after a while, as with late work.', then one line for each with what to do, such as 'Hindi, 7-B, which they taught' with 'Nobody teaches it after them, so it runs only with a substitute each time: give it a teacher on the timetable.', 'Class teacher of 6-B' with '6-B has no Class teacher after them: choose one.', 'Head of Finance' and 'Payslips in Finance' with the Departments page to name someone; it only tells, and offers nothing to press",
-    "The same row as on the Staff list: 'post title · kind · Sign-in ready', a line of what they do today, Joined/Left dates, with Edit, Sign out of all their devices (for someone who signs in) and Remove",
+    "The same row as on the Staff list: 'post title · kind · Sign-in ready', a line of what they do today, Joined/Left dates, with Edit, Sign out (for someone who signs in) and Remove",
     "'Teaches': each current group ('Mathematics, 4-A · from 1 April 2026') with 'Ends on'; 'Earlier (N)'; or 'Teaches nothing at the moment.'; and 'Add teaching' (Class, its whole-Section subjects, Section boxes, From), or, with no current session, a line saying teaching can be recorded once one is set up",
-    "'Class teacher': 'Class teacher of 4-A · from …' with 'Ends on', or 'Not Class teacher of a Section at the moment.' with 'Make Class teacher of a Section' (each Section; one with a Class teacher shows their name and cannot be chosen; From)",
-    "'Responsibilities': each current one with where it applies ('In charge of a part of the school: Class I and Class II') and 'Ends on'; 'Earlier (N)'; 'Add a responsibility' (this kind's usual ones first; for In charge, a box per Class, none meaning the whole school; for Head of department and Subject coordinator, a subject; From)",
-    "'Abilities for this person': what it is for, a notice 'Recorded now, in force when Rahat's access rule is rebuilt: until then what a person can see still follows their kind of account alone.', each ability as 'Given: <what>, across the school' or 'Taken away: <what>, in 4-A' with 'Ends on', and a form: Give an ability / Take one away, Ability (Rahat's list, in plain words), Where (The whole school, Some Classes, One Section), From, 'Record it'. For the Admin, or someone who never signs in, a sentence saying why abilities are not for them",
-    "Once the person's last day is saved, 'Relieving letter' (L11b): 'Rahat writes Imran Khan's relieving letter in the school's letterhead, with the post, the day they joined and the last day. It opens in your Workspace, where you can change the words and send it for the principal's signature.' and 'Once issued, only the school's admin and Imran Khan can read it.'; each letter being written with 'Being written' and 'Open'; under 'Issued', each issue with its number and 'Being signed' or 'Signing withdrawn', or 'NGPS/LT/2026-27/0001, issued on 16 November 2026' and 'Download' (with '. Replaced by NGPS/LT/2026-27/0002' on a corrected one); then 'Make the relieving letter' ('Making the letter…' while it works), with any refusal in words under it",
+    "'Class teacher': 'Class teacher of 4-A · from …' with 'Ends on', or 'Not Class teacher of a Section at the moment.' with 'Make Class teacher' (each Section; one with a Class teacher shows their name and cannot be chosen; From)",
+    "'Responsibilities': each current one with where it applies ('In charge of a part of the school: Class I and Class II') and 'Ends on'; 'Earlier (N)'; 'Add responsibility' (this kind's usual ones first; for In charge, a box per Class, none meaning the whole school; for Head of department and Subject coordinator, a subject; From)",
+    "'Abilities for this person': what it is for, a notice 'Recorded now, in force when Rahat's access rule is rebuilt: until then what a person can see still follows their kind of account alone.', each ability as 'Given: <what>, across the school' or 'Taken away: <what>, in 4-A' with 'Ends on', and a form: Give ability / Take away, Ability (Rahat's list, in plain words), Where (The whole school, Some Classes, One Section), From, 'Record it'. For the Admin, or someone who never signs in, a sentence saying why abilities are not for them",
+    "Once the person's last day is saved, 'Relieving letter' (L11b): 'Rahat writes Imran Khan's relieving letter in the school's letterhead, with the post, the day they joined and the last day. It opens in your Workspace, where you can change the words and send it for the principal's signature.' and 'Once issued, only the school's admin and Imran Khan can read it.'; each letter being written with 'Being written' and 'Open'; under 'Issued', each issue with its number and 'Being signed' or 'Signing withdrawn', or 'NGPS/LT/2026-27/0001, issued on 16 November 2026' and 'Download' (with '. Replaced by NGPS/LT/2026-27/0002' on a corrected one); then 'Make letter' ('Making…' while it works), with any refusal in words under it",
     "'One moment…' while loading; a failed read shows the set-up area's 'Couldn't load this.'"
    ],
    "actions": [
@@ -7126,7 +7126,7 @@
      "at": "app/[school]/admin/staff/StaffManager.tsx:413"
     },
     {
-     "label": "Sign out of all their devices, then Sign out everywhere",
+     "label": "Sign out, then Sign out",
      "does": "Ends every sign-in the person has",
      "calls": "app/actions/setup-staff.signOutEverywhere",
      "at": "app/[school]/admin/staff/StaffManager.tsx:325"
@@ -7150,13 +7150,13 @@
      "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:181"
     },
     {
-     "label": "Make Class teacher of a Section, then Assign",
+     "label": "Make Class teacher, then Assign",
      "does": "Makes the person Class teacher of a Section that has none, from the date",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
      "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:352"
     },
     {
-     "label": "Add a responsibility, then Assign",
+     "label": "Add responsibility, then Assign",
      "does": "Gives the person a responsibility from the date, with its Classes or subject where it has them",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
      "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:352"
@@ -7194,7 +7194,7 @@
      "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:73"
     },
     {
-     "label": "After Make the relieving letter",
+     "label": "After Make letter",
      "to": "/[school]/workspace/[documentId]",
      "when": "Once the person's last day is saved: the letter Rahat wrote opens in the admin's Workspace",
      "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:50"
@@ -15296,7 +15296,7 @@
     "'Remove' asks 'Remove this from the case file? It is kept and marked removed, and any question it had answered is open again.' with an optional 'Why'; what was removed is listed under 'Removed' ('Removed on 12 Nov 2026', 'Why: …') with 'Put back'",
     "With nothing yet: 'Nothing is in the case file yet. Add a note or a document above.' With more than 500: 'The newest 500 of 512 are shown.'",
     "'People chosen' ('The people you and the school's heads agreed Rahat may ask how the school works. Never a parent.'): each person's name, 'One of the heads' on a head, their role and email address (or 'Asked in person only'), and 'Said stop on 12 Nov 2026: no more emailed questions' on one who said stop; the heads first, then by name; 'Change', 'They said stop' (or 'May be asked again') and 'Take off the list' on each. With nobody: 'Nobody is named yet.'",
-    "'Add a person': 'Full name', 'Role' ('As you would say it: Class teacher, PGT (Maths), Accountant.'), 'Role, for several of them' (optional), 'Email address' (optional: 'Leave empty for someone you ask in person only.'), a tick for 'One of the school's heads', and 'Add'",
+    "'Add person': 'Full name', 'Role' ('As you would say it: Class teacher, PGT (Maths), Accountant.'), 'Role, for several of them' (optional), 'Email address' (optional: 'Leave empty for someone you ask in person only.'), a tick for 'One of the school's heads', and 'Add'",
     "'Taken off the list': those taken off, each with 'Put back'. What they already said stays in the case file",
     "For an address no school has: '← Schools' and 'No school on Rahat has that address.'",
     "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, as on /team",
