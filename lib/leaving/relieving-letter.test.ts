@@ -4,7 +4,7 @@ import { relievingLetterBody, relievingLetterSigners, relievingLetterTitle, stan
 /**
  * Rahat's own relieving letter (L11b of docs/leaving-plan.md; the answer key
  * in /mnt/project-files/planning/leaving/L11-plan-3-dec.md): the words the
- * admin's "Make the relieving letter" starts from, the signer the Issue
+ * admin's "Make letter" starts from, the signer the Issue
  * panel starts with, and which issued letters "Your time at the school"
  * lists. Who may make, issue and read one is the database's (migration
  * 20261203090000, the tenant-isolation suite).
@@ -26,7 +26,7 @@ const KHAN = {
   schoolName: "NextGen Public School",
 };
 
-describe("Mr Khan's relieving letter, as Make the relieving letter writes it", () => {
+describe("Mr Khan's relieving letter, as Make letter writes it", () => {
   it("check 1: is in the school's letterhead and names him, his post, the day he joined and his last day", () => {
     const made = relievingLetterBody(KHAN);
     expect(made.ok).toBe(true);
