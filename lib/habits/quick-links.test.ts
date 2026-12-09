@@ -103,6 +103,9 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/your-class")).toBe("isClassTeacher");
     expect(screenNeeds("/classes")).toBe("seesClasses");
     expect(screenNeeds("/classes/sections/[sectionId]")).toBe("seesClasses");
+    // A Section's read-only attendance page is the one page of Classes the office reaches, by a link (audit F-035).
+    expect(screenNeeds("/classes/sections/[sectionId]/attendance")).toBe("readsSectionAttendance");
+    expect(screenNeeds("/classes/sections/[sectionId]/term-attendance")).toBe("seesClasses");
     expect(screenNeeds("/marks/tests/[testId]")).toBe("usesMarks");
     expect(screenNeeds("/remarks/children/[studentId]")).toBe("writesRemarks");
     expect(screenNeeds("/notices/new")).toBe("writesNotices");
@@ -126,6 +129,7 @@ describe("reachesScreen", () => {
     runsAdmissions: false,
     isClassTeacher: false,
     seesClasses: false,
+    readsSectionAttendance: false,
     usesMarks: false,
     writesRemarks: false,
     writesNotices: false,
@@ -133,6 +137,15 @@ describe("reachesScreen", () => {
     arrangesCover: false,
     followsBoard: false,
   };
+  it("lets the office pin and open a Section's read-only attendance page, and no other page of Classes (audit F-035)", () => {
+    const office = { ...nobody, readsSectionAttendance: true };
+    expect(reachesScreen("/classes/sections/[sectionId]/attendance", office)).toBe(true);
+    expect(reachesScreen("/classes/sections/[sectionId]", office)).toBe(false);
+    expect(reachesScreen("/classes", office)).toBe(false);
+    expect(reachesScreen("/classes/sections/[sectionId]/attendance", nobody)).toBe(false);
+    expect(reachesScreen("/classes/sections/[sectionId]/attendance", { ...nobody, seesClasses: true, readsSectionAttendance: true })).toBe(true);
+  });
+
   it("keeps a Section's results for the principal and the admin, whose menu has no Marks, through Classes", () => {
     expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, seesClasses: true })).toBe(true);
     expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, usesMarks: true })).toBe(true);

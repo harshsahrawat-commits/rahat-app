@@ -177,6 +177,12 @@ export type QuickLinkReach = {
   isClassTeacher: boolean;
   /** The principal and the admin: Classes, every Class's live view (Harsh, 3 November 2026). */
   seesClasses: boolean;
+  /**
+   * Whoever opens a Section's read-only attendance page: the principal and the
+   * admin, and the office's kind of account, which has no Classes in its menu
+   * and reaches that one page by a link (audit F-035; Harsh, 5 December 2026).
+   */
+  readsSectionAttendance: boolean;
   usesMarks: boolean;
   writesRemarks: boolean;
   writesNotices: boolean;
@@ -194,6 +200,8 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/admin")) return "isAdmin";
   if (under("/admissions") || screen === "/students/admit") return "runsAdmissions";
   if (under("/your-class")) return "isClassTeacher";
+  // The one page of Classes the office reaches, by a link (audit F-035); every other page of Classes stays the principal's and the admin's.
+  if (screen === "/classes/sections/[sectionId]/attendance") return "readsSectionAttendance";
   if (under("/classes")) return "seesClasses";
   if (under("/marks")) return "usesMarks";
   if (under("/remarks")) return "writesRemarks";

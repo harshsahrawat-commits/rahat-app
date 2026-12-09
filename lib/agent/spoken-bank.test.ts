@@ -14,6 +14,7 @@ const NONE: QuickLinkReach = {
   runsAdmissions: false,
   isClassTeacher: false,
   seesClasses: false,
+  readsSectionAttendance: false,
   usesMarks: false,
   writesRemarks: false,
   writesNotices: false,
@@ -22,7 +23,7 @@ const NONE: QuickLinkReach = {
   followsBoard: false,
 };
 const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, writesRemarks: true };
-const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
+const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, readsSectionAttendance: true, writesNotices: true, runsAdmissions: true };
 /** The register's own check: a teacher takes attendance, and so does the principal since 27 November 2026 (a principal may teach). */
 const takes = (yes: boolean): OpensPage => async (screen) => screen !== "/sections/[sectionId]/attendance" || yes;
 

@@ -17,6 +17,7 @@ const NONE: QuickLinkReach = {
   runsAdmissions: false,
   isClassTeacher: false,
   seesClasses: false,
+  readsSectionAttendance: false,
   usesMarks: false,
   writesRemarks: false,
   writesNotices: false,
@@ -25,8 +26,10 @@ const NONE: QuickLinkReach = {
   followsBoard: false,
 };
 const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, writesRemarks: true };
-const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
-const ADMIN: QuickLinkReach = { ...NONE, isAdmin: true, seesClasses: true, runsAdmissions: true };
+const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, readsSectionAttendance: true, writesNotices: true, runsAdmissions: true };
+/** The office's kind of account: no Classes, but a Section's read-only attendance page by a link (audit F-035). */
+const OFFICE: QuickLinkReach = { ...NONE, readsSectionAttendance: true };
+const ADMIN: QuickLinkReach = { ...NONE, isAdmin: true, seesClasses: true, readsSectionAttendance: true, runsAdmissions: true };
 
 /** The pages' own check: a teacher takes any Section's attendance, and so do the admin and the principal; here `takes(false)` stands for whoever reads the register without taking it, such as the office or the counsellor. */
 const REGISTER = "/sections/[sectionId]/attendance";
@@ -81,6 +84,17 @@ describe("going to a page with no model", () => {
     expect(await match("Open 8-B's register", PRINCIPAL, takes(true))).toMatchObject({ screen: REGISTER, title: "8-B register" });
     // Neither page lets them in: the model answers.
     expect(await match("Open 8-B's register", NONE)).toBeNull();
+  });
+
+  it("opens a Section's read-only attendance page for the office, who reach it by a link and have no Classes (audit F-035)", async () => {
+    expect(await match("Open 8-B's register", OFFICE)).toEqual({
+      screen: "/classes/sections/[sectionId]/attendance",
+      href: "/dev-school/classes/sections/s-8b/attendance",
+      title: "Attendance in 8-B",
+    });
+    // Nothing else of Classes opens for the office.
+    expect(await match("open 8-B", OFFICE)).toBeNull();
+    expect(await match("4-A children", OFFICE)).toBeNull();
   });
 
   it("leaves a Section's page that would turn the person away for the model to answer", async () => {

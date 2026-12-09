@@ -42,6 +42,7 @@ describe("the side menu's places", () => {
       runsAdmissions: false,
       isClassTeacher: true,
       seesClasses: false,
+      readsSectionAttendance: false,
       usesMarks: true,
       writesRemarks: true,
       writesNotices: false,
@@ -64,12 +65,22 @@ describe("the side menu's places", () => {
       },
       { role: "principal" },
     );
-    expect(await reach).toMatchObject({ seesClasses: true, usesMarks: false, writesNotices: true, runsAdmissions: true, isAdmin: false });
+    expect(await reach).toMatchObject({ seesClasses: true, readsSectionAttendance: true, usesMarks: false, writesNotices: true, runsAdmissions: true, isAdmin: false });
+  });
+
+  it("gives the office a Section's read-only attendance page by a link and no Classes in the menu (audit F-035)", async () => {
+    const { reach } = read({ "rpc.notice_audiences": NONE }, { role: "office" });
+    expect(await reach).toMatchObject({ seesClasses: false, readsSectionAttendance: true, isAdmin: false });
+  });
+
+  it("gives a teacher neither Classes nor that page", async () => {
+    const { reach } = read({ "rpc.notice_audiences": NONE }, { role: "teacher" });
+    expect(await reach).toMatchObject({ seesClasses: false, readsSectionAttendance: false });
   });
 
   it("gives the admin School set-up and Admissions by role, without reading their codes", async () => {
     const { db, reach } = read({ "rpc.notice_audiences": NONE }, { role: "admin", codes: ["remarks.write", "pupils.admit"] });
-    expect(await reach).toMatchObject({ isAdmin: true, runsAdmissions: true, seesClasses: true, writesRemarks: false });
+    expect(await reach).toMatchObject({ isAdmin: true, runsAdmissions: true, seesClasses: true, readsSectionAttendance: true, writesRemarks: false });
     expect(db.calls.some((c) => c.table === "rpc.my_codes")).toBe(false);
   });
 
@@ -135,6 +146,7 @@ describe("the side menu's places", () => {
       runsAdmissions: false,
       isClassTeacher: true,
       seesClasses: false,
+      readsSectionAttendance: false,
       usesMarks: true,
       writesRemarks: false,
       writesNotices: false,
