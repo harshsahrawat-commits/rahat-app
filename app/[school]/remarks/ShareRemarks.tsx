@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Share this meeting's remarks with families", for the Class teacher once
+ * "Share remarks", for the Class teacher once
  * the parent-teacher meeting is done (the owner, 30 October 2026, answer 5).
  * The same tap shows the families the term's issued report cards (the
  * brief's Q3 a, "after the parent-teacher meeting"; pull request 11, part

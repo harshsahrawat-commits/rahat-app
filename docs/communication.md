@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-09 at 64188d7
+verified: 2026-12-09 at b54fe04
 ---
 # Requests: people reach each other through Rahat
 
@@ -45,7 +45,7 @@ once every child is marked Rahat's clock closes the request (section 3,
 "Cover"). At 9:40 Aarav is marked absent. His mother already gets "Aarav Mehta
 was marked absent today"; under it she presses "Tell Ritu Sharma why", then
 "Unwell", and Ritu finds "Sunita Mehta says: Aarav was unwell on 10 November"
-with "Add to the register note" (section 3, "Absence notes"). At lunch another
+with "Add to note" (section 3, "Absence notes"). At lunch another
 mother asks Rahat which chapters next week's Hindi test covers. Rahat looks
 first in what she may read; Meera Iyer, the Hindi teacher, typed the answer to
 the same question for another parent of 4-A that morning, both checks agree it
@@ -282,8 +282,8 @@ to the others". Screens
 never say "take" or "taken" for this (the owner, 21 November 2026). A
 conversation shows every message, Rahat's lines among them, and
 by side: "Write again" ("Reply" for the recipient's first answer) and Done
-for both, "I'll do it" and Decline with a reason for the recipient, "Take it
-back" for the asker; Done and Take it back ask once first. A family's absence
+for both, "I'll do it" and Decline with a reason for the recipient, "Take
+back" for the asker; Done and Take back ask once first. A family's absence
 note is labelled "A note from a parent", not "A question" (#765). New message picks from the address book (`request_people()`),
 with the school's other departments right after the office
 (`request_departments()`), each with what it is for: about a child found
@@ -306,12 +306,12 @@ other parent's messages carry their name. Parents reply with buttons first: on
 the school's question, while it waits on the family, "Yes", "No" and "Thank
 you", each written as the parent's words with the button's code beside them,
 and "Reply" for anything else; once the school has answered the
-family's own question, "Thank you, that's all" thanks them and closes it.
+family's own question, "Thanks & close" thanks them and closes it.
 Something to do takes "I'll do it", then Done, or "Decline" with "Can't do
 it today", "Later this week" or "Other". New message picks the child, then
 someone from the child's address book (`request_people()`), then one box whose
 first line becomes the title in the other person's list. Each child's page
-carries "Ask Ritu Sharma" (the child's Class teacher) and "Ask the office",
+carries "Ask Ritu Sharma" (the child's Class teacher) and "Ask office",
 each opening New message with that person chosen, or "Message school"
 when the school has neither. Just after sending, the conversation says whom it
 went to and, inside the quiet hours, when they are likely to see it (Rahat's
@@ -352,11 +352,13 @@ two asks for it later, built as a module for that school, not built yet),
 else the office. A reason is titled "Aarav was
 unwell on 10 November", tells and closes at once, so the Class teacher finds
 "Sunita Mehta says: Aarav was unwell on 10 November" under "For your
-information" with "Add to the register note"; on the conversation, "Add to
-today's register note" writes "Unwell (Sunita Mehta)" after whatever the note
-says, through the register's own action. "Was present" is a question
+information" with "Add to note"; on the conversation, "Add to
+note" writes "Unwell (Sunita Mehta)" after whatever the note
+says, through the register's own action. "Aarav was at school" is a question
 titled "Aarav was present on 3 November", needed by the last day the register
-can change, and the conversation offers "Mark Aarav present on 3 November".
+can change, and the conversation offers "Mark present" (the day is said
+above it, "Marks Aarav present on 3 November.", and above "Add to note",
+"Adds to today's register note.").
 Once that day's register has locked the conversation says so and proposes
 nothing. On today's absence the reasons lead and "I know" is the quiet button
 beside them, so a parent tells the Class teacher why rather than only that
@@ -382,7 +384,7 @@ attendance today?", which the person may change. It is something to do, needed
 by that day, about that Section and day, and it closes by the register
 (`closes_by = 'register'`): Rahat's clock marks it done within the hour once
 every child placed in the Section that day has a mark, and either side may
-still press Done. On the conversation, its recipient gets "Open 4-A's
+still press Done. On the conversation, its recipient gets "Attendance
 register", and "Accept" opens the register (one word on this button, Harsh,
 8 December 2026; any other request keeps "I'll do it"). The picker offers teachers
 only, the Teacher and Principal kinds of account who may also be named for the
@@ -407,7 +409,7 @@ for that day alone, held to the same checks as anyone who takes it. The
 register then offers them today's day only, and says "You said you'd take
 4-A's attendance today, so this register is open to you until the end of the
 day." A declined, withdrawn or expired request gives nothing. On the
-conversation, "Open 4-A's register" shows only when it would open: for someone
+conversation, "Attendance register" shows only when it would open: for someone
 who takes it anyway, or on its day once they took it on. A cover for a later
 day, taken on, says "4-A's register opens to you on …", and "Accept" opens
 the register at once only when it can. Rahat's bar agrees with the register
@@ -645,7 +647,7 @@ message, from the day it reached the person). A conversation already waiting
 for the person carries "1 school day late" in its own second line instead of
 a second item, which is how the holder's reminder usually shows. Whoever may
 open the conversation opens it; the one above or the principal who may not
-gets "Ask Mr Arun" (or "Ask Finance", "Ask the office" when nobody has taken
+gets "Ask Mr Arun" (or "Ask Finance", "Ask office" when nobody has taken
 it), New message with `?late=` written to whoever has it only, titled
 "About: Payslip question": a new conversation, never the late one's words.
 
@@ -1311,7 +1313,7 @@ build.
 7. A parent's quiet-hours line uses Rahat's own hours, not the school's
    (#707); open, section 7.
 8. Two small leftovers in Messages: a name finder above a fixed recipient,
-   and a question that stayed after "Send it again" failed (#721); fixed.
+   and a question that stayed after "Send again" failed (#721); fixed.
 9. A cover request could go to a colleague who can't open that register
    (#718); fixed by R8's one-day register.
 10. When Rahat can't prepare a reply, on arrival or while a teacher is away,
@@ -1348,7 +1350,7 @@ build.
     (#765). The four the owner chose on 11 November 2026 are in: "A note
     from a parent", "Reply" for a first answer, "Reusing teachers' answers"
     and one set of buttons on a prepared reply. Still open on #765: "marked
-    this done" on an absence note, "Add to the register note" once it is
+    this done" on an absence note, "Add to note" once it is
     added, a notice's private reply labelled "A question", "the principal
     first" in "Who parents can write to", and a bar message titled with its
     first words.

@@ -27,7 +27,7 @@ const words = FAMILY_MESSAGES_WORDS.compose;
  *
  * WHICH CHILD comes first: a parent writes about one of their children, at
  * that child's school. With one child it is chosen already; "Ask Ritu
- * Sharma" and "Ask the office" on a child's page name the child (?child=).
+ * Sharma" and "Ask office" on a child's page name the child (?child=).
  *
  * TO is the address book for that child (GET /api/parent/requests/people,
  * request_people()): the child's Class teacher and subject teachers, the

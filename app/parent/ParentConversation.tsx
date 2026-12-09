@@ -45,7 +45,7 @@ const talk = FAMILY_MESSAGES_WORDS.conversation;
  * BUTTONS FIRST (lib/requests/family-messages.ts): the school's question is
  * answered with one tap, "Yes", "No" or "Thank you", and "Reply"
  * opens a box for anything else; once the school has answered the family's
- * own question, "Thank you, that's all" thanks them and closes it. Something
+ * own question, "Thanks & close" thanks them and closes it. Something
  * to do takes "I'll do it", then Done, or "Decline" with a reason. Done
  * and "Take back" close it for good, so each asks once first. A closed
  * conversation says how it closed.
