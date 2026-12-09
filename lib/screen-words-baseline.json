@@ -5,7 +5,6 @@
     ],
     "app/[school]/calendar/EntryButton.tsx": [
       "Open the School calendar",
-      "See your reminders",
       "See your scheduled tasks"
     ],
     "app/[school]/calendar/SchoolCalendar.tsx": [
@@ -204,9 +203,6 @@
     "components/app/PutItBack.tsx": [
       "Put it back"
     ],
-    "components/app/QuickLinks.tsx": [
-      "Pin this page"
-    ],
     "components/app/ReminderButtons.tsx": [
       "In an hour"
     ],
@@ -218,11 +214,7 @@
       "What Rahat did for you"
     ],
     "components/app/rahat-card.tsx": [
-      "See your reminders",
       "See your scheduled tasks"
-    ],
-    "components/app/rahat-scheduled.tsx": [
-      "Open the chat"
     ],
     "components/documents/sheet/SheetGrid.tsx": [
       "What the cell holds: a value, or a formula starting with ="
