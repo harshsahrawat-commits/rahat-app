@@ -542,7 +542,7 @@ export const CHECK_WORDS = {
   notACode: "That is not a code Rahat gives. Check the twelve letters and numbers printed along the bottom of the document.",
   failed: "Rahat couldn't check it just now. Try again in a moment.",
   privacy: "This page shows only who issued the document and when. It never shows anything about the child.",
-  another: "Check another code",
+  another: "Another code",
   /** Sent for signing (the signing tail's S2): never valid until everyone has signed and it is issued. */
   waiting: "Being signed, not issued yet",
   waitingHint: "The school sent this document for signing. It is issued only once everyone has signed, so this paper is not valid yet. Ask the school for the signed copy.",

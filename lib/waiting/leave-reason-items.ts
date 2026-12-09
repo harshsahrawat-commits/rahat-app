@@ -3,7 +3,7 @@
  * first day still waits for its reason: "Tell the school why Aarav is away"
  * (docs/children-leave.md; the owner, 22 November 2026: "they can even take
  * the leave the same day and give the reason later"). It opens "Leave" on
- * the child's page, where "Give the reason" sits on the leave. Not Urgent,
+ * the child's page, where "Give reason" sits on the leave. Not Urgent,
  * and nothing to clear: giving the reason, or taking the leave back, takes it
  * away.
  *
