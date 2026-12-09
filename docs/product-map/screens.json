@@ -5482,7 +5482,7 @@
    ],
    "actions": [
     {
-     "label": "Read paper, then a file and Read my letterhead",
+     "label": "Read paper, then a file and Read letterhead",
      "does": "Draws a PDF's first page as a picture in the browser (a photo goes as it is), asks for a one-time link and sends the picture to the school's examples folder; the server checks and records it, has Rahat read the letterhead in one model call, cuts each logo out of the same picture and stores it like an uploaded logo; the form is filled in with the layout, name, lines, logos and font, nothing kept until Save",
      "calls": "app/actions/setup-examples.exampleUploadLink, then app/actions/setup-examples.readSchoolLetterhead",
      "at": "app/[school]/admin/documents/LetterheadRead.tsx:152"
@@ -5500,7 +5500,7 @@
      "at": "app/[school]/admin/documents/LookManager.tsx:174"
     },
     {
-     "label": "Upload a picture / Upload another (each logo)",
+     "label": "Upload picture / Upload another (each logo)",
      "does": "Sends the picture, made upright and no larger than 800 pixels, to the school's logos folder and shows it at once; kept only on Save",
      "calls": "app/actions/setup-documents.uploadDocumentLogo",
      "at": "app/[school]/admin/documents/LookManager.tsx:363"
@@ -5530,7 +5530,7 @@
      "at": "app/[school]/admin/documents/LookManager.tsx:273"
     },
     {
-     "label": "Use this card (a stage)",
+     "label": "Use card (a stage)",
      "does": "Puts Rahat's card for the stage in use as it is, for a stage that has none yet; the card then says when",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
      "at": "app/[school]/admin/documents/ReportCards.tsx:56"
@@ -5544,14 +5544,14 @@
    ],
    "leadsTo": [
     {
-     "label": "Look at it (a stage)",
+     "label": "Preview (a stage)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": null,
      "at": "app/[school]/admin/documents/ReportCards.tsx:52",
      "toNote": "/[school]/admin/documents/report-cards/foundational, preparatory, middle or secondary"
     },
     {
-     "label": "Look at it (a document)",
+     "label": "Preview (a document)",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": null,
      "at": "app/[school]/admin/documents/SchoolDocuments.tsx:111",
@@ -5730,7 +5730,7 @@
     "'School set-up › Documents' (back), the heading 'Report cards: Middle stage' and 'Classes 6 to 8'",
     "Over the page, what it is: 'Rahat's card' until the school chooses one, 'The card in use', 'Your changes, not in use yet', or 'An earlier version, made on 2 November 2026'",
     "The A4 page: the school's letterhead, 'Holistic Progress Card', Part A (about the child, and attendance), Part B (the Foundational stage's learning areas with Stream, Mountain and Sky; the other stages' subjects, assessment record and other areas of learning with Beginner, Proficient and Advanced) and Part C (the Class teacher's remarks, the child's own words, the parent's feedback, the result and signatures), each record a tinted chip such as 'Child's name'",
-    "Beside the page, or above it when the screen has too little room for both, without a draft: 'Make changes', and 'Use card' while no card is in use; with a draft: 'Change the words, move or delete what you don't need, and put records where you want them. Rahat saves as you type.', 'Use changes' (asks 'Every report card for this stage is made from this layout from now on. …' with 'Yes, put them in use' and 'Cancel') and 'Reset card' (asks 'Your changes in this draft are replaced by Rahat's card.' with 'Yes, start again'); on an earlier version, 'Use again'",
+    "Beside the page, or above it when the screen has too little room for both, without a draft: 'Make changes', and 'Use card' while no card is in use; with a draft: 'Change the words, move or delete what you don't need, and put records where you want them. Rahat saves as you type.', 'Use changes' (asks 'Every report card for this stage is made from this layout from now on. …' with 'Use changes' and 'Cancel') and 'Reset card' (asks 'Your changes in this draft are replaced by Rahat's card.' with 'Reset card'); on an earlier version, 'Use again'",
     "With a draft, at the end of the editor's toolbar, which stays at the top of the screen: 'Add record', which opens 'Click in the page where it should go, then choose the record. Report cards fill it in for each child.', 'Subjects, assessments and areas: put their records in one row of a table, and the row is repeated for each.', and the records under The card, About the child, Attendance, Each subject, Each assessment, Each area of learning and In words; at the toolbar's right, 'Saving…' and 'Saved'",
     "'Your school's own card' (not on an earlier version): 'Upload the card your school uses now. Rahat rebuilds it here as a draft, with Rahat's records in their places, for you to check before it is used.' and 'Show Rahat your card', which opens 'The card', 'One file, up to 10 MB: a PDF of the card, a photo of its page, or a Word file (.docx). …', a file picker, 'Your changes not yet in use stay in Versions. …' when a draft is open, 'Read card' and 'Cancel'; while it works, 'Uploading…', then 'Reading…' with 'Rahat is reading your card. This takes a minute or two.'; once read, 'Rahat rebuilt your card with 23 records in place, and 2 places for you to settle below.'",
     "On a draft rebuilt from the school's own card with places left: 'For you to place', 'Rahat left these places empty on the card. …', each place with the card's own words for it, a note on where it is, 'Rahat has no record for this.' or 'It might be Present.', and 'Done'; 'Use changes' gives way to 'Settle each place under For you to place first.' until none is left",
@@ -5781,7 +5781,7 @@
      "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
     },
     {
-     "label": "Show Rahat your card, then a file and Read my card",
+     "label": "Show Rahat your card, then a file and Read card",
      "does": "Asks for a one-time link and sends the file straight to the private workspace-files bucket, in the school's examples folder; then the server checks the file is the kind it claims, records it, has Rahat read it in one model call and saves the reading as a new draft naming the card and what could not be placed; the page redraws with the draft open",
      "calls": "app/actions/setup-examples.exampleUploadLink, then app/actions/setup-examples.readSchoolCard",
      "at": "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx:112"
@@ -5801,7 +5801,7 @@
      "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:627"
     },
     {
-     "label": "Look at it (a version)",
+     "label": "Preview (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
      "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:552",
@@ -6006,7 +6006,7 @@
     "Over the page, what it is: 'The document in use', 'Your changes, not in use yet', or 'An earlier version, made on 3 November 2026'",
     "A version made from the school's own document: the school's document on the left ('Your document, as uploaded': a PDF, a photo, or a Word file as its words) and Rahat's page on the right, with what can be done in a band above them",
     "Over Rahat's page, 'Draft' (or 'Layout') and 'Filled for a child': for a page naming a child, 'Choose a child to see this document filled in with their records. …', a search by name or admission number, and the page filled in, 'Filled for Aarav Test', with no term to choose unless the page names a term's records; for a page naming no child, such as a circular, 'This document names no child, so here it is filled in with the school's own records. …' and the page filled in at once, 'Filled with the school's records'; a record Rahat doesn't keep reads 'No record yet', and a number or date of issue 'Given when issued'",
-    "Without a draft: 'Make changes'; with a draft: 'Change the words, …', 'Use changes' (asks 'Your staff make this document from this layout from now on. …' with 'Yes, put them in use' and 'Cancel'); on an earlier version, 'Use again'. No 'Reset card': a document has no Rahat-made version",
+    "Without a draft: 'Make changes'; with a draft: 'Change the words, …', 'Use changes' (asks 'Your staff make this document from this layout from now on. …' with 'Use changes' and 'Cancel'); on an earlier version, 'Use again'. No 'Reset card': a document has no Rahat-made version",
     "With a draft, 'Add record' in the editor's toolbar ('Click in the page where it should go, then choose the record. Rahat fills it in for each child.'), with the records under The document and the school, About the child, Attendance, Each subject, Each assessment, Each area of learning and In words",
     "'Your school's own document' (not on an earlier version): 'Upload a new copy of this document. …' and 'Show again', which reads a new copy of the same kind and name into a new draft",
     "On a draft with places left: 'For you to place', 'Rahat left these places empty on the document. …', each place with a note and 'Done'",
@@ -6071,7 +6071,7 @@
      "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:627"
     },
     {
-     "label": "Look at it (a version)",
+     "label": "Preview (a version)",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Under Versions, for each version not on screen",
      "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:552",
