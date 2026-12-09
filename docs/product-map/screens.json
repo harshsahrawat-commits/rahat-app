@@ -20290,13 +20290,13 @@
      "label": "New document",
      "does": "Makes an empty A4 document called 'Untitled document' in the person's own Workspace and opens it. When the person has templates, their own or shared with them, it first opens 'Start from': 'Blank page', or a template ('Your template', 'Meena Iyer's template')",
      "calls": "app/actions/documents.createWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:118"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:116"
     },
     {
      "label": "New document, then a template",
      "does": "Makes a new document in the person's own Workspace with the template's name and words, not a template itself, and opens it",
      "calls": "app/actions/documents.createWorkspaceDocumentFromTemplate",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:117"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:115"
     },
     {
      "label": "Delete, then Yes, delete",
@@ -20347,13 +20347,13 @@
      "label": "New document",
      "to": "/[school]/workspace/[documentId]",
      "when": "Once the new document is made",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:95"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:93"
     },
     {
      "label": "A tab",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/WorkspaceList.tsx:137",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:136",
      "toNote": "/[school]/workspace?tab=shared or ?tab=deleted"
     },
     {
