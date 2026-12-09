@@ -164,6 +164,13 @@ describe("attendance_rules for one child", () => {
     expect(answer.rules[1].familyWarned).toBe("Not warned yet");
   });
 
+  it("says when the family was warned before the rule changed, so the Class teacher knows why she is asked again (audit F-050)", async () => {
+    const before = { rule_id: "r-board", student_id: "aarav", band: "below", sent_at: "2026-11-20T05:00:00Z", before_change: true };
+    const r = reads({ section: vi.fn(async () => section10a([], [before])) });
+    const answer = out(await ask({ child: "Aarav", section: "10-A" }, r));
+    expect(answer.rules[0].familyWarned).toBe("Family warned on 20 November 2026, before the rule changed");
+  });
+
   it("asks which child when two share the name, among the ones whose register the person reads, and takes the one in the Section named", async () => {
     const all = reads({ access: vi.fn(async () => "all" as const) });
     const which = await ask({ child: "Aarav" }, all);
