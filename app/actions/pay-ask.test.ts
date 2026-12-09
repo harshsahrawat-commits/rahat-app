@@ -4,7 +4,7 @@ import { PAY_WORDS } from "@/lib/pay/words";
 import { REQUEST_WORDS } from "@/lib/requests/compose";
 
 /**
- * "I have not received it" (docs/pay.md; the owner's 4a of 15 November 2026),
+ * "Not received" (docs/pay.md; the owner's 4a of 15 November 2026),
  * with Supabase and "who is asking" mocked. Whom pay_contact() names, when
  * pay_finance_route() offers Finance, and who send_request() lets a member
  * of staff write to, are the database's rules, proven in the

@@ -15,7 +15,7 @@ describe("a paid month in For your information", () => {
         detail: "Your payslip for October 2026",
         arrivedAt: "2026-11-01T06:30:00Z",
         href: "/dev-school/pay/2026-10",
-        action: "See the payslip",
+        action: "See payslip",
       },
     ]);
     expect(payPaidKey("2026-10-01", "2026-11-01")).toBe("pay-paid:2026-10:2026-11-01");

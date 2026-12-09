@@ -94,7 +94,7 @@ describe("School set-up's cards for departments", () => {
       "Switch Finance on",
       "Everyone in Finance reads the messages sent to Finance. The admin reads them too.",
       "Being in Finance also lets a person see and record every employee's salary, unless you untick it for them.",
-      'A salary question ("I have not received it" on a payslip) goes to Finance while someone in it looks after salaries.',
+      'A salary question ("Not received" on a payslip) goes to Finance while someone in it looks after salaries.',
       "To switch Finance off again, ask Rahat or use the Departments page.",
     ]);
     expect(switchDepartmentOffChange.lines(OFF)[1]).toBe("Its work goes to the Office while it is off, and the messages still open with it move there.");
