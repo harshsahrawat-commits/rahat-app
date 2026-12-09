@@ -3783,13 +3783,13 @@
    "purpose": "A stand-in page for set-up areas that are not built yet; since every area is built, today it only says the address does not exist.",
    "shows": [
     "Reached only for one unknown word after /admin/ (such as /admin/clases): the six built areas have their own folders, which win",
-    "For the admin: the side menu stays, with 'This page doesn't exist.', 'The address may be mistyped, or the page may have been removed. Your work is safe.' and a 'Back to School set-up' button",
+    "For the admin: the side menu stays, with 'This page doesn't exist.', 'The address may be mistyped, or the page may have been removed. Your work is safe.' and a 'School set-up' button",
     "Tab title 'Page not found — Rahat'"
    ],
    "actions": [],
    "leadsTo": [
     {
-     "label": "Back to School set-up",
+     "label": "School set-up",
      "to": "/app",
      "when": null,
      "at": "app/[school]/admin/not-found.tsx:21"
@@ -3955,7 +3955,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The page's own content (the area's title and summary, a 'Not ready yet.' panel and '← Back to the overview') can never show today, because every area is marked built. 'Back to School set-up' goes to /app, which sends the admin of one school to its overview, and someone on the staff of several to the one they choose. An address two or more words deep under /admin that is not a real page (such as /admin/session/x) is caught by the school's catch-all page instead, which shows 'This page doesn't exist.' without the side menu."
+   "asBuilt": "The page's own content (the area's title and summary, a 'Not ready yet.' panel and '← Overview') can never show today, because every area is marked built. 'School set-up' goes to /app, which sends the admin of one school to its overview, and someone on the staff of several to the one they choose. An address two or more words deep under /admin that is not a real page (such as /admin/session/x) is caught by the school's catch-all page instead, which shows 'This page doesn't exist.' without the side menu."
   },
   {
    "route": "/[school]/admin/classes",
@@ -4426,7 +4426,7 @@
       "admin"
      ],
      "result": "not-found",
-     "note": "An address that is not a Class's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "note": "An address that is not a Class's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
      "at": "app/[school]/admin/classes/[classId]/page.tsx:48",
      "text": "if (!isUuid(classId)) notFound();"
     },
@@ -4485,8 +4485,8 @@
     "Otherwise 'Your sessions', newest first: each session's name, a 'Current session' tag on the current one, and its dates in words",
     "Under a session that can't be removed, why: 'It is the current session, so it cannot be removed.' or 'It has Sections, so it cannot be removed. Remove them in Classes and Sections first.'",
     "Beside each session its 'Terms' with their dates, or 'No terms yet. A session does not need terms; add them if your school uses them.'",
-    "An 'Add a term' form under each session, with 'Inside the session: <dates>.'",
-    "An 'Add another session' button at the end",
+    "An 'Add term' form under each session, with 'Inside the session: <dates>.'",
+    "An 'Add session' button at the end",
     "Plain-words confirmations ('2026-27 added.', 'Saved.') and refusals (overlapping dates, duplicate names, a term outside its session)",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -4498,7 +4498,7 @@
      "at": "app/[school]/admin/session/SessionsManager.tsx:78"
     },
     {
-     "label": "Add another session",
+     "label": "Add session",
      "does": "Opens the form for another session",
      "calls": null,
      "at": "app/[school]/admin/session/SessionsManager.tsx:127"
@@ -4516,7 +4516,7 @@
      "at": "app/[school]/admin/session/SessionsManager.tsx:220"
     },
     {
-     "label": "Make this the current session",
+     "label": "Make current",
      "does": "Makes this session the school's current one",
      "calls": "app/actions/setup-sessions.makeSessionCurrent",
      "at": "app/[school]/admin/session/SessionsManager.tsx:247"
@@ -5289,7 +5289,7 @@
      "at": "app/[school]/admin/settings/SettingsManager.tsx:480"
     },
     {
-     "label": "Remove the pass mark",
+     "label": "Remove",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
      "at": "app/[school]/admin/settings/SettingsManager.tsx:501"
@@ -5948,7 +5948,7 @@
       "admin"
      ],
      "result": "not-found",
-     "note": "An address that names no stage: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "note": "An address that names no stage: the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
      "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:51",
      "text": "if (!isHpcStage(stage)) notFound();"
     },
@@ -6218,7 +6218,7 @@
       "admin"
      ],
      "result": "not-found",
-     "note": "An address that names no version of one of the school's documents (not an id, a report card's, or another school's): the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "note": "An address that names no version of one of the school's documents (not an id, a report card's, or another school's): the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
      "at": "app/[school]/admin/documents/school-documents/[layoutId]/page.tsx:52",
      "text": "if (!named) notFound();"
     },
@@ -6264,42 +6264,42 @@
    "purpose": "The school's welcome guide for new families, written by the admin: the school's timings, the first day, the uniform and whom to contact, and each Class's book list as the school's own uploaded file.",
    "shows": [
     "Heading 'Welcome guide' and an intro on what a new family reads after their first sign-in",
-    "'About your school': four boxes, School timings, The first day, Uniform and Whom to contact, each with a hint and a count such as '120 of 2,000 characters'; 'Save the guide'; 'Last saved 6 Oct, 1:05 pm' once saved",
+    "'About your school': four boxes, School timings, First day, Uniform and Contacts, each with a hint and a count such as '120 of 2,000 characters'; 'Save'; 'Last saved 6 Oct, 1:05 pm' once saved",
     "'How parents see it', beside the boxes on a wide screen: the parts as typed, 'Not written yet: parents don't see this part.' for an empty one, or 'Nothing written yet. Parents will see the book list for their child's Class on its own.'",
     "'Book lists': an intro (one PDF, or up to three photos of the printed list; upload a new one when the list changes; parents see the newest; the earlier ones stay as records), then one row per Class: 'No book list yet', or '2 pages, uploaded 6 Oct, 1:10 pm' with 'Open page 1', 'Open page 2' (or 'Open' for one page)",
-    "Under a Class with earlier lists: '1 earlier list' (or 'N earlier lists'), which opens to each earlier upload's date, its pages and its Open links",
-    "Choosing files for a Class: 'The book list for 8', a file chooser for JPEG, PNG or PDF, 'Upload a list' (showing 'Uploading 1 of 2…' while it sends) and 'Cancel'",
+    "Under a Class with earlier lists: 'Earlier (N)', which opens to each earlier upload's date, its pages and its Open links",
+    "Choosing files for a Class: 'Book list', a file chooser for JPEG, PNG or PDF, 'Upload list' (showing 'Uploading 1 of 2…' while it sends) and 'Cancel'",
     "Refusals in words: more than three photos, a PDF with photos, another file type, a file over 10 MB, or 'The file couldn't be uploaded. Check your connection and try again.'",
     "With no Classes yet: 'Add your Classes first, under Classes and Sections.'; with any list: 'Each link works for ten minutes; reload the page for new ones.', or 'Couldn't make the links to the files just now; reload the page.' when a link couldn't be made",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
     {
-     "label": "Save the guide",
+     "label": "Save",
      "does": "Saves the four parts as written (each up to 2,000 characters; empty parts are allowed); the database records who saved it and when",
      "calls": "app/actions/setup-welcome-guide.saveWelcomeGuide",
      "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:56"
     },
     {
-     "label": "Upload a list / Upload a new list",
+     "label": "Upload list",
      "does": "Opens the file chooser for that Class",
      "calls": null,
-     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:220"
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:224"
     },
     {
-     "label": "Upload a list (with files chosen)",
+     "label": "Upload list (with files chosen)",
      "does": "Checks the files, gets one-time upload links for that Class, sends each page straight to the private store, then records the pages that arrived; the new list becomes the Class's book list and the one before it moves to the earlier lists",
      "calls": "app/actions/setup-welcome-guide.bookListUploadLinks, app/actions/setup-welcome-guide.recordBookList",
-     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:247"
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:248"
     },
     {
      "label": "Cancel",
      "does": "Closes the file chooser without uploading",
      "calls": null,
-     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:259"
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:260"
     },
     {
-     "label": "N earlier lists",
+     "label": "Earlier (N)",
      "does": "Shows or hides the Class's earlier book lists",
      "calls": null,
      "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:203"
@@ -7243,7 +7243,7 @@
       "admin"
      ],
      "result": "not-found",
-     "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
      "at": "app/[school]/admin/staff/[staffId]/page.tsx:56",
      "text": "if (!isUuid(staffId)) notFound();"
     },
@@ -7740,7 +7740,7 @@
       "admin"
      ],
      "result": "not-found",
-     "note": "An address that is not a Class's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "note": "An address that is not a Class's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
      "at": "app/[school]/admin/subjects/[classId]/page.tsx:61",
      "text": "if (!isUuid(classId)) notFound();"
     },
@@ -7798,16 +7798,16 @@
     "With no session: only 'Teaching is set for each academic session. Add your session first.'",
     "Session pills when more than one session, else the session's name with '(current)'",
     "When nobody can sign in: 'Nobody on your staff can sign in yet. Add your teachers first.'",
-    "'Subjects taught to the whole Section': each Class, then each Section's card, then one row per whole-Section subject with its teachers 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (which is set once; a teacher stays current through that day, #400), 'No teacher yet', an 'Earlier (N)' fold and 'Assign a teacher'",
+    "'Subjects taught to the whole Section': each Class, then each Section's card, then one row per whole-Section subject with its teachers 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (which is set once; a teacher stays current through that day, #400), 'No teacher yet', an 'Earlier (N)' fold and 'Assign teacher'",
     "If Rahat's group for a row is missing: 'Rahat has not made this group yet. Reload the page.'",
     "Whole-Section empty states: 'Add your Classes and Sections first.' or 'No subject is taught to a whole Section in 2026-27 yet. Set the subjects taught in each Class first.'",
-    "'Groups for chosen subjects and other groups': a 'Make a group' form (Subject, Name, and the Sections its children come from, ticked within one Class), then each open group with its subject, 'From 9-A and 9-B', teachers, 'Add a Section' and 'Close this group'",
+    "'Groups for chosen subjects and other groups': an 'Add group' form (Subject, Name, and the Sections its children come from, ticked within one Class), then each open group with its subject, 'From 9-A and 9-B', teachers, 'Add a Section' and 'Close group'",
     "'No groups of your own yet.', and an 'Earlier (N)' fold of closed groups with 'Closed <date>'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
     {
-     "label": "Assign a teacher, then Assign",
+     "label": "Assign teacher, then Assign",
      "does": "Puts a teacher on a group (a whole Section's subject or the admin's own group) from a date; a group can have several teachers",
      "calls": "app/actions/setup-teaching.assignTeacher",
      "at": "app/[school]/admin/teaching/TeacherList.tsx:196"
@@ -7819,7 +7819,7 @@
      "at": "app/[school]/admin/teaching/TeacherList.tsx:106"
     },
     {
-     "label": "Make a group",
+     "label": "Add group",
      "does": "Makes a teaching group for a subject, with a name and the Sections (of one Class) its children come from",
      "calls": "app/actions/setup-teaching.createGroup",
      "at": "app/[school]/admin/teaching/GroupsManager.tsx:336"
@@ -7831,7 +7831,7 @@
      "at": "app/[school]/admin/teaching/GroupsManager.tsx:243"
     },
     {
-     "label": "Close this group, then Close it",
+     "label": "Close group, then Close it",
      "does": "After asking, closes the group: its teachers' assignments end today and it moves under Earlier; nothing is deleted. A child's mark in a test of the group dated after today holds it open: 'A child has a mark in a test of this group dated after today, so the group can't close yet. Ask the teacher to correct the test's date or the mark first.'",
      "calls": "app/actions/setup-teaching.closeGroup",
      "at": "app/[school]/admin/teaching/GroupsManager.tsx:202"
@@ -8026,7 +8026,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "This page never makes the whole-Section groups ('Mathematics for 8-B'); it only reads them, and no app code makes them, so they come from the database when a subject is set for a Class. A group draws from one Class only; teaching Classes together is not set up yet. 'Assign a teacher' still appears when nobody can sign in, with only 'Choose one' in its list. Closed groups list their teachers but offer no Assign or Ends on. Setting 'Ends on' says \"<name>'s assignment ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
+   "asBuilt": "This page never makes the whole-Section groups ('Mathematics for 8-B'); it only reads them, and no app code makes them, so they come from the database when a subject is set for a Class. A group draws from one Class only; teaching Classes together is not set up yet. 'Assign teacher' still appears when nobody can sign in, with only 'Choose one' in its list. Closed groups list their teachers but offer no Assign or Ends on. Setting 'Ends on' says \"<name>'s assignment ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
   },
   {
    "route": "/[school]/admin/timetable",
@@ -17709,7 +17709,7 @@
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the guide can't be read",
     "With one school: 'Welcome to [school name].'; with children at two or more schools: 'Welcome guides', then each school's name over its own guide",
     "'What your school wants every new family to know, and the books for your child's Class.'",
-    "The parts the school has written, in order, each under its heading: 'School timings', 'The first day', 'Uniform', 'Whom to contact'; a part left empty is not shown. If the school has written nothing: 'The school hasn't written its welcome guide yet. Its office can tell you the timings and where to buy the uniform.'",
+    "The parts the school has written, in order, each under its heading: 'School timings', 'First day', 'Uniform', 'Contacts'; a part left empty is not shown. If the school has written nothing: 'The school hasn't written its welcome guide yet. Its office can tell you the timings and where to buy the uniform.'",
     "A card per child, beside the guide on a wide screen: the child's name, their Section (such as '4-A') or else their Class, 'Class teacher' and the name once the child is in a Section that has one, and 'Book list, Class IV' with 'Uploaded 6 Oct 2026' and 'Open' (or 'Open page 1', 'Open page 2'), or 'No book list here yet. The school adds it when it's ready.'",
     "Under the cards: 'Each link works for ten minutes. Reload the page for new ones.', or 'Couldn't make the links to the book list just now. Reload the page.'",
     "A button: 'Go to [child's name]'s page' with one child, 'Go to your children' with two or more"

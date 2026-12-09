@@ -147,9 +147,9 @@ export const PARENT_COPY = {
     intro: "What your school wants every new family to know, and the books for your child's Class.",
     parts: {
       timings: "School timings",
-      firstDay: "The first day",
+      firstDay: "First day",
       uniform: "Uniform",
-      contacts: "Whom to contact",
+      contacts: "Contacts",
     },
     notWritten: "The school hasn't written its welcome guide yet. Its office can tell you the timings and where to buy the uniform.",
     classTeacher: "Class teacher",

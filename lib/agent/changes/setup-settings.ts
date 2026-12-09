@@ -36,7 +36,7 @@ export const SAVE_WELCOME_GUIDE_TOOL = "save_welcome_guide";
 const Id = z.guid();
 const cap = (line: string) => (line.length <= 300 ? line : `${line.slice(0, 299)}…`);
 const GUIDE_WORDS = welcomeGuideCopy(DEFAULT_TERMS);
-/** A guide part's name on its page: "School timings", "The first day". */
+/** A guide part's name on its page: "School timings", "First day". */
 export const partLabel = (part: GuidePart) => GUIDE_WORDS.parts[part].label;
 
 // ── The school's words for Class and Section ────────────────────────────────
