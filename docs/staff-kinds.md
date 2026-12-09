@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-08 at 4803d4b
+verified: 2026-12-09 at 861f7d7
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -167,7 +167,7 @@ The Kinds screen shows "No screen moves children yet." or
 
 Shipped to every school. The admin changes any kind's ticks and reach, Rahat's defaults
 included, renames, describes and retires them; a default kind changed from Rahat's says so
-and offers "Back to Rahat's default", which writes Rahat's ticks and reach back and keeps the
+and offers "Restore default", which writes Rahat's ticks and reach back and keeps the
 school's name and description. `setup.manage` and `staff.manage` stay the Admin's alone (the
 owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)).
 
@@ -225,7 +225,7 @@ no tick (there is no "see names" code any more).
 
 ## 5. How a school adds a kind
 
-In School set-up, Staff, Kinds: "Add a kind". The admin gives it a name and a description in
+In School set-up, Staff, Kinds: "Add kind". The admin gives it a name and a description in
 plain words, for example "looks after the buses and needs to know which children ride which
 route and their parents' numbers". Rahat proposes a set of catalogue entries with a one-line
 reason for each. This is a bounded model call, as the [AI execution rules](ai-execution-rules.md#choose-the-execution-method)
@@ -442,7 +442,7 @@ below into every school, new and existing, and lays down the Classes an in-charg
 abilities given to or taken from one person (`staff_abilities`) and a person's own phone.
 The Staff screen shows the post titles under their kinds, each teacher title with the
 Classes it usually teaches, and stops a preset responsibility instead of removing it. The
-Staff page opens with **Add a person** (`app/[school]/admin/staff/AddPersonForm.tsx`) in
+Staff page opens with **Add person** (`app/[school]/admin/staff/AddPersonForm.tsx`) in
 the order below, and every person has **their own page**
 (`app/[school]/admin/staff/[staffId]/`): details, teaching, Class teacher, responsibilities
 and abilities. What they do is recorded through the same actions as Who teaches what and the
