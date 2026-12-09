@@ -11697,7 +11697,7 @@
      "label": "← Aarav Sharma",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:115"
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:116"
     },
     {
      "label": "Open conversation",
@@ -11772,7 +11772,7 @@
      ],
      "result": "opens",
      "note": "The school's admin, the principal (an account of the principal kind for the whole school: schools_i_principal(); or one in charge of the child's Class, read from responsibility_assignments as children_i_read_leave_of() reads it) and the child's Class teacher. The database decides again when the letter is kept (record_attendance_warning())",
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:101",
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:102",
      "text": "const mayWrite = classTeacher || isAdminRole(actor.role) || (leads ?? []).includes(actor.schoolId) || (inCharge ?? []).length > 0;"
     },
     {
@@ -11784,7 +11784,7 @@
      ],
      "result": "refused",
      "note": "Staff who are not the child's Class teacher, the principal or the admin: 'This page is for the child's Class teacher, the principal and the admin.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). Nothing of the child's days is shown",
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:107",
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:108",
      "text": "return <RefusalView words={refusalWords({ why: \"warning_writers_only\" }, who)} />;"
     },
     {
@@ -11798,7 +11798,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no child of this school with a place in a Section today, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:73",
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:74",
      "text": "if (!place?.students || !place.sections) notFound();"
     }
    ],
