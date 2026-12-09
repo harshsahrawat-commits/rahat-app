@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-09 at 14bbcb9
+verified: 2026-12-09 at 2b6de58
 ---
 # The user journeys
 
@@ -17,9 +17,7 @@ The owner chose them on 9 December 2026 ("go as recommended" on the plan's
 three questions): the fourteen journeys below as the first set; a check on
 GitHub's machines that warns for a trial week and then stops merges; at
 night, while the repository is private, pull requests skip it and one run
-each morning checks `main`. The journeys and their kit come first; the check
-that runs them on every pull request comes in the next pull request of the
-same plan, and until then they run by hand (below).
+each morning checks `main`. "On GitHub" below says how that runs.
 
 ## The journeys
 
@@ -66,6 +64,36 @@ whole school; and one for any Class a holiday of its own still closes. It
 writes only to the local test stack's database and refuses any other
 address (`journeys/school-day-rule.ts`, tested in `school-day-rule.test.ts`).
 
+## On GitHub
+
+Two workflows run them on GitHub's machines, each on a test stack made for
+the run and thrown away with it (`.github/actions/test-stack`: the local
+Supabase stack with the sample school, a production build pointed at it,
+Playwright's Chromium). Nothing reaches production.
+
+- **"User journeys"** (`.github/workflows/journeys.yml`) walks every journey
+  on each pull request to `main` while the repository is public, in two jobs
+  side by side. While it is private (at night, when the Mac runs the two
+  required checks and cannot run the journeys) pull requests skip it, and
+  GitHub counts a skipped check as passed. Every morning at 6:30 AM IST it
+  walks them all on `main` whatever the visibility; that run's summary lists
+  the commits merged since the last morning run that passed, so a journey
+  that fails that morning points at the night's merges, and the thread that
+  merged one fixes it or reverts it first. Each person's last screen, and on
+  a failure their video, stay in the run's artifacts for 14 days.
+- **"Every door"** (`.github/workflows/every-door.yml`) runs the product
+  map's photo run (`scripts/product-map/capture.mjs`) every Sunday at
+  7:30 AM IST: every screen, as every kind of person, compared with who
+  `docs/product-map/screens.json` says may get in. It fails on any
+  difference, and its `results.json` names each one.
+
+For the first week "User journeys" only warns: it is not in `main`'s ruleset
+(`.github/rulesets/main.json`), so a red check does not stop a merge, though
+the builder still reads it and fixes what its change broke. After the trial
+week, on the owner's go, its last job, "User journeys", joins the ruleset;
+it passes only when every journey passed and is skipped exactly when the
+journeys are.
+
 ## Running them
 
 On the local stack and a production build on port 3000. The kit stands in
@@ -74,7 +102,8 @@ token through the always-pass test secret in `supabase/config.toml`, which
 needs the internet. On a machine that cannot reach Cloudflare (a cloud
 container), start the stack from a copy of `supabase/` whose
 `[auth.captcha]` has `enabled = false`, never by changing the repository's
-own file.
+own file (the runs on GitHub switch it off in their throwaway checkout, so a
+run never waits on Cloudflare).
 
 ```sh
 supabase db reset          # a fresh Dev School: journeys change it as they go

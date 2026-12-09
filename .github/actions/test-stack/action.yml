@@ -1,0 +1,114 @@
+# Rahat on a throwaway test stack, on one of GitHub's machines: the local
+# Supabase stack with the sample school of supabase/seed.sql, a production
+# build of the app pointed at that stack and served on http://localhost:3000,
+# and Playwright's Chromium. The user journeys (.github/workflows/journeys.yml)
+# and the weekly every-door sweep (.github/workflows/every-door.yml) use it.
+#
+# Nothing here reaches production. The stack is made on this machine for this
+# run and thrown away with it, its address and keys are the ones the Supabase
+# CLI makes for every local stack, and the journeys refuse any database that is
+# not on this machine (journeys/school-day-rule.ts, isLocalDatabase).
+#
+# No key is printed: each is masked before it is used, and a failure shows the
+# stack's log without its key lines (CLAUDE.md, "Rahat's secrets include ...").
+#
+# The caller checks the repository out and sets up Node 22 first.
+
+name: Rahat on a test stack
+description: Start the local Supabase stack, build Rahat against it, and serve it on port 3000 with Playwright's Chromium ready.
+
+runs:
+  using: composite
+  steps:
+    # Auth on the stack would otherwise ask Cloudflare to check every sign-in
+    # token (supabase/config.toml, [auth.captcha]). The journeys and the sweep
+    # answer the sign-in page's robot check in the browser (journeys/kit.ts,
+    # capture.mjs --no-cloudflare), so with Auth's check off a run never waits
+    # on Cloudflare. Only this machine's copy of the file changes, and the step
+    # fails if the setting has moved, rather than run with the check still on.
+    - name: Switch the robot check off on the test stack
+      shell: bash
+      run: |
+        sed -i '/^\[auth\.captcha\]/,/^\[/ s/^enabled = true$/enabled = false/' supabase/config.toml
+        if ! awk '/^\[auth\.captcha\]/{f=1;next} /^\[/{f=0} f && /^enabled = false$/{ok=1} END{exit !ok}' supabase/config.toml; then
+          echo "::error::supabase/config.toml has no 'enabled = true' under [auth.captcha] any more; update .github/actions/test-stack/action.yml."
+          exit 1
+        fi
+
+    # Starting the stack downloads Supabase's images (about 3 minutes), so it
+    # runs in the background while the app's packages install. The services the
+    # app never calls are left out. The CLI version is the one Rahat's runbooks
+    # were checked against (docs/operations.md).
+    - name: Start the test stack in the background
+      shell: bash
+      run: |
+        (
+          npx --yes supabase@2.122.1 start -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector,supavisor,realtime > "$RUNNER_TEMP/stack-start.log" 2>&1
+          echo $? > "$RUNNER_TEMP/stack-start.exit"
+        ) &
+
+    - name: Install the app's packages
+      shell: bash
+      run: npm ci
+
+    # The app reads the stack's address and publishable key when it is built
+    # (NEXT_PUBLIC_*), so it is built only once the stack has started.
+    - name: Wait for the test stack and give the app its address
+      shell: bash
+      run: |
+        for _ in $(seq 1 120); do
+          [ -f "$RUNNER_TEMP/stack-start.exit" ] && break
+          sleep 5
+        done
+        if [ "$(cat "$RUNNER_TEMP/stack-start.exit" 2>/dev/null)" != "0" ]; then
+          echo "::error::The test stack did not start within 10 minutes. Its log, without key lines:"
+          grep -viE 'key|secret|jwt|password' "$RUNNER_TEMP/stack-start.log" | tail -40 || true
+          exit 1
+        fi
+        env_file="$RUNNER_TEMP/stack.env"
+        npx --yes supabase@2.122.1 status -o env > "$env_file" 2>/dev/null
+        value() { sed -n "s/^$1=\"\(.*\)\"$/\1/p" "$env_file"; }
+        for name in PUBLISHABLE_KEY SECRET_KEY ANON_KEY SERVICE_ROLE_KEY JWT_SECRET S3_PROTOCOL_ACCESS_KEY_ID S3_PROTOCOL_ACCESS_KEY_SECRET; do
+          secret=$(value "$name")
+          if [ -n "$secret" ]; then echo "::add-mask::$secret"; fi
+        done
+        for name in API_URL PUBLISHABLE_KEY SECRET_KEY MAILPIT_URL; do
+          if [ -z "$(value "$name")" ]; then
+            echo "::error::The test stack did not report $name."
+            rm -f "$env_file"
+            exit 1
+          fi
+        done
+        {
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(value API_URL)"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(value PUBLISHABLE_KEY)"
+          echo "SUPABASE_SECRET_KEY=$(value SECRET_KEY)"
+          echo "LOCAL_MAILPIT_URL=$(value MAILPIT_URL)"
+          echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000"
+        } >> "$GITHUB_ENV"
+        api_url=$(value API_URL)
+        rm -f "$env_file"
+        echo "The test stack is up at $api_url, with the sample school of supabase/seed.sql."
+
+    - name: Build the app against the test stack
+      shell: bash
+      run: npm run build -- --no-lint
+
+    - name: Install Playwright's Chromium
+      shell: bash
+      run: npx playwright install --with-deps chromium
+
+    - name: Serve the app on port 3000
+      shell: bash
+      run: |
+        nohup npm start > "$RUNNER_TEMP/app.log" 2>&1 &
+        for _ in $(seq 1 60); do
+          if curl -sf -o /dev/null http://localhost:3000/sign-in; then
+            echo "The app answers on http://localhost:3000."
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "::error::The app did not answer on http://localhost:3000 within two minutes. The end of its log:"
+        tail -40 "$RUNNER_TEMP/app.log"
+        exit 1
