@@ -69451,7 +69451,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:65",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:66",
      "from": "screen",
      "targets": [
       "/[school]/remarks"
@@ -69882,12 +69882,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:49",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:50",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:33",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:34",
      "from": "screen"
     },
     {
