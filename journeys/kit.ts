@@ -5,7 +5,7 @@
 // broke, and keeps proof: a picture of each person's last screen on every
 // run, and a short video of each person's screen when a journey fails.
 import { mkdir, rm } from "node:fs/promises";
-import { test as base, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { test as base, expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { todayInIndia } from "../lib/attendance/register";
 import { testLimit } from "../lib/test-time";
 
@@ -28,7 +28,14 @@ export const PEOPLE = {
   arun: { email: "accounts@dev-school.test", name: "Arun Accounts Test", is: "Accounts; looks after salaries" },
   pooja: { email: "parent@dev-school.test", name: "Pooja Parent Test", is: "parent; mother of Aarav in 4-A" },
   omar: { email: "staff@other-school.test", name: "Omar Other Test", is: "principal at Other School" },
+  tara: { email: "team@rahat.test", name: "Tara Team Test", is: "Rahat team; on no school's staff" },
 } as const;
+
+/**
+ * The Rahat team's made-up password on the test stack (supabase/seed.sql,
+ * "A MEMBER OF THE RAHAT TEAM"). It exists nowhere else.
+ */
+const TEAM_PASSWORD = "rahat-team-local";
 
 export type Person = keyof typeof PEOPLE;
 
@@ -38,6 +45,22 @@ export const SCHOOL = "/dev-school";
 /** Today in India, as the app counts it ("2026-12-09"). */
 export function today(): string {
   return todayInIndia();
+}
+
+/**
+ * The first school day after today for every Class of Dev School, as the
+ * setup works it out by Rahat's own rule before the run (journeys/school-day.ts,
+ * nextOpenDay). A journey that needs a later day (leave applied for a day
+ * ahead, a notice's deadline) takes it from here.
+ */
+export function nextSchoolDay(): string {
+  const day = process.env.JOURNEY_NEXT_SCHOOL_DAY;
+  if (!day) throw new Error("Dev School has no school day after today in this session (today is its last), so this journey cannot run today.");
+  return day;
+}
+
+export function spoken(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(",", "");
 }
 
 /**
@@ -84,6 +107,15 @@ export async function signIn(page: Page, who: Person): Promise<void> {
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: testLimit(30_000) });
 }
 
+/** Signs a member of the Rahat team in with their password, on the team's own sign-in page. */
+export async function signInWithPassword(page: Page, who: "tara"): Promise<void> {
+  await page.goto("/sign-in/team/password");
+  await page.getByRole("textbox", { name: "Email" }).fill(PEOPLE[who].email);
+  await page.getByRole("textbox", { name: "Password" }).fill(TEAM_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: testLimit(30_000) });
+}
+
 /**
  * One step of a journey. Its title is a plain sentence ("Step 2: Tarun saves
  * 4-A's attendance register"); when anything inside fails, the error opens
@@ -109,6 +141,53 @@ export function walks(...routes: string[]): void {
   for (const route of routes) test.info().annotations.push({ type: "screen", description: route });
 }
 
+/**
+ * Every press, choice and keystroke of a journey first waits until React has
+ * taken over the box or button it lands on. A page that arrives by a full
+ * load (an address, a reload, or a plain link, which Rahat uses where Next.js
+ * 15.5 can stall an in-app move, #252) is drawn by the server first; text
+ * typed into a box before React takes it over is wiped when React does, and a
+ * press can do nothing. A journey run on 9 December 2026 lost Tarun's reply
+ * that way. A person is slower than that moment; a script is not, so the kit
+ * waits for it in one place and no journey has to remember to. React marks
+ * each element it owns with properties whose names start "__reactFiber" and
+ * "__reactProps" (React 17 and later); a press that still arrives while React
+ * is finishing the page is one React replays itself. Links are left alone: a
+ * plain link works before React does.
+ */
+const WAITING_ACTIONS = ["click", "dblclick", "fill", "pressSequentially", "press", "check", "uncheck", "setChecked", "selectOption", "setInputFiles", "tap"] as const;
+let actionsWait = false;
+
+function waitForReactBeforeActions(page: Page): void {
+  if (actionsWait) return;
+  actionsWait = true;
+  const locator = Object.getPrototypeOf(page.locator("body")) as Record<string, unknown>;
+  for (const name of WAITING_ACTIONS) {
+    const action = locator[name] as (this: Locator, ...args: unknown[]) => Promise<unknown>;
+    locator[name] = async function (this: Locator, ...args: unknown[]) {
+      // If the element never comes, the action below fails in its own words, naming the press or the box.
+      await this.evaluate(
+        (el, limit) =>
+          new Promise<void>((resolve) => {
+            const keys = () => Object.keys(el);
+            const owned = () => !el.matches("input, textarea, select, button") || (keys().some((key) => key.startsWith("__reactFiber")) && keys().some((key) => key.startsWith("__reactProps")));
+            if (owned()) return resolve();
+            const started = Date.now();
+            const timer = setInterval(() => {
+              // Past the limit the action goes ahead and fails, if it must, with its own words.
+              if (owned() || Date.now() - started > limit) {
+                clearInterval(timer);
+                resolve();
+              }
+            }, 20);
+          }),
+        testLimit(10_000),
+      ).catch(() => undefined);
+      return action.apply(this, args);
+    };
+  }
+}
+
 type Seat = { label: string; context: BrowserContext; page: Page; videoDir: string };
 
 /** The people of one journey, each in a browser of their own. */
@@ -132,6 +211,7 @@ export class Cast {
       route.fulfill({ contentType: "application/javascript", body: ROBOT_CHECK_STAND_IN }),
     );
     const page = await context.newPage();
+    waitForReactBeforeActions(page);
     this.seats.push({ label, context, page, videoDir });
     return page;
   }
@@ -140,6 +220,13 @@ export class Cast {
   async as(who: Person): Promise<Page> {
     const page = await this.seat(PEOPLE[who].name);
     await signIn(page, who);
+    return page;
+  }
+
+  /** A browser with a member of the Rahat team signed in by their password. */
+  async asTeam(who: "tara"): Promise<Page> {
+    const page = await this.seat(PEOPLE[who].name);
+    await signInWithPassword(page, who);
     return page;
   }
 

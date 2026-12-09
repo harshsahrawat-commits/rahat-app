@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-09 at 2b6de58
+verified: 2026-12-09 at 7c90a67
 ---
 # The user journeys
 
@@ -32,24 +32,38 @@ the product map (`walks()` in `journeys/kit.ts`).
 | # | Journey | File | Built |
 | --- | --- | --- | --- |
 | 1 | A child's sick day reaches the attendance register: Pooja (parent; mother of Aarav in 4-A) tells the school Aarav is unwell, Tarun (teacher; Class teacher of 4-A) saves 4-A's attendance register with Aarav on approved leave, Priya (principal) sees it taken, Pooja sees Aarav on leave | `journeys/teachers.journey.ts` | Yes |
+| 2 | Leave and its substitution: Tarun applies for a day of Casual leave on the next school day, Priya (principal; approves leave while nobody is Leave approver) approves it, and on the Substitution page confirms Sunita (teacher; Class teacher of 8-A), whom Rahat suggests for period 4, when she is free; Tarun's days left go down by one and Sunita sees the substitution on her calendar | `journeys/leave.journey.ts` | Yes |
+| 3 | Naming a teacher for a day: Sunita names Tarun to take 8-A's attendance register today (Arun, Accounts, is not offered: only teachers may be named); Tarun finds it under Waiting for you and saves it; Anita (admin) sees what he saved | `journeys/leave.journey.ts` | Yes |
 | 4 | A test's marks reach families only when shared: Tarun adds "Unit test 3" out of 25 for 4-A Mathematics; Pooja sees no mark until Publish and Share, then Aarav's; Priya sees the test on 4-A's page | `journeys/teachers.journey.ts` | Yes |
+| 5 | A notice reaches the right families: Tarun sends 4-A's parents a notice with a deadline; Pooja finds it under Waiting for you and opens it; 8-A's notices under Classes do not show it | `journeys/families.journey.ts` | Yes |
+| 6 | A parent's message and the teacher's reply: Pooja asks Tarun for another worksheet; Tarun replies under Messages; Pooja sees the reply; Sunita does not see the conversation | `journeys/families.journey.ts` | Yes |
+| 13 | Feedback reaches the Rahat team: Tarun sends an idea under Feedback and ideas; Tara (Rahat team; on no school's staff) signs in with her password, finds it in Dev School's case file, and cannot open Dev School's Students page | `journeys/team.journey.ts` | Yes |
 | 14 | The doors stay shut: Omar (principal at Other School) on Dev School's Students page, Pooja on Diya's page, a visitor not signed in on Dev School's home | `journeys/doors.journey.ts` | Yes |
 
-Journeys 2, 3, 5 to 13 follow in the next pull requests of the same plan.
+Journeys 7 to 12 follow in the next pull requests of the same plan.
 
 ## The kit
 
 `journeys/kit.ts` is the one way every journey, and any walk-through of a
 single change, uses the running app: `cast.as("tarun")` opens a browser at
 1440 px with that person signed in by the six-digit code from the test
-mailbox, behind a stand-in for Cloudflare's robot check; `cast.visitor()`
-opens one with nobody signed in; `step()` names each step. Every run keeps a
-picture of each person's last screen, and a failed journey keeps a short
-video of each person's screen too.
+mailbox, behind a stand-in for Cloudflare's robot check; `cast.asTeam("tara")`
+signs in a member of the Rahat team by password; `cast.visitor()` opens one
+with nobody signed in; `step()` names each step. Every run keeps a picture of
+each person's last screen, and a failed journey keeps a short video of each
+person's screen too.
+
+Every press, choice and keystroke waits until React has taken over the box
+or button it lands on. A page that arrives by a full load (an address, a
+reload, or a plain link) is drawn by the server first, and text typed before
+React takes over is wiped when it does; a person is slower than that, a
+script is not. The kit waits in one place, so no journey has to.
 
 A failed journey is never run again to look for a pass (`retries: 0` in
 `journeys/playwright.config.ts`, the owner's rule of 8 December 2026): one
-that fails only sometimes is a bug to find.
+that fails only sometimes is a bug to find. The first run of journeys 3 and
+4 found two: Next.js 15.5's stuck redraw (#252) on the naming box's list and
+on Add test's move to the new test, fixed in #1309.
 
 ## Today is a school day
 
@@ -63,6 +77,12 @@ session has none, as the seed has none; a working day for today for the
 whole school; and one for any Class a holiday of its own still closes. It
 writes only to the local test stack's database and refuses any other
 address (`journeys/school-day-rule.ts`, tested in `school-day-rule.test.ts`).
+
+A journey that needs a later day (leave applied for a day ahead, a notice's
+deadline) takes `nextSchoolDay()` from the kit: the first day after today
+open for every Class, which the setup works out by the same rule and hands
+over in `JOURNEY_NEXT_SCHOOL_DAY` (`nextOpenDay` in `school-day-rule.ts`).
+On the session's last school day there is none, and those journeys say so.
 
 ## On GitHub
 

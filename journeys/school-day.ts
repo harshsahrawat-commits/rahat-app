@@ -6,11 +6,14 @@
 // session has none, then a working day for today for the whole school, then
 // one for any Class that a holiday of its own still closes. It writes only to
 // the local test stack's database and refuses any other address, so
-// production is never touched. The rules are in school-day-rule.ts.
+// production is never touched. It also works out, by the same rule, the next
+// school day after today and hands it to the journeys in
+// JOURNEY_NEXT_SCHOOL_DAY (the kit's nextSchoolDay()). The rules are in
+// school-day-rule.ts.
 import pg from "pg";
 import { todayInIndia } from "../lib/attendance/register";
 import { isDayKind, isSaturdays, type CalendarDay, type SessionCalendar, type Saturdays } from "../lib/calendar/days";
-import { WORKING_DAY_NAME, closedClasses, isLocalDatabase, needsWeek } from "./school-day-rule";
+import { WORKING_DAY_NAME, closedClasses, isLocalDatabase, needsWeek, nextOpenDay } from "./school-day-rule";
 
 const DATABASE_URL = process.env.JOURNEY_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 
@@ -63,8 +66,8 @@ export default async function makeTodayASchoolDay(): Promise<void> {
   const client = new pg.Client({ connectionString: DATABASE_URL });
   await client.connect();
   try {
-    const found = await client.query<{ school: string; session: string }>(
-      `select s.id as school, a.id as session
+    const found = await client.query<{ school: string; session: string; ends_on: string }>(
+      `select s.id as school, a.id as session, a.ends_on::text as ends_on
          from public.schools s
          join public.academic_sessions a on a.school_id = s.id
         where s.slug = 'dev-school' and $1::date between a.starts_on and a.ends_on`,
@@ -75,26 +78,30 @@ export default async function makeTodayASchoolDay(): Promise<void> {
     const levels = (await client.query<{ id: string }>(`select id from public.class_levels where school_id = $1`, [ids.school])).rows.map((r) => r.id);
 
     let calendar = await calendarOf(client, ids);
-    if (closedClasses(calendar, today, levels).length === 0) return;
-
-    await client.query("begin");
-    if (needsWeek(calendar)) {
-      await client.query(`insert into public.calendar_weeks (school_id, session_id, saturdays) values ($1, $2, 'all')`, [ids.school, ids.session]);
-      calendar = await calendarOf(client, ids);
-    }
     if (closedClasses(calendar, today, levels).length > 0) {
-      await addWorkingDay(client, ids, today, null);
-      calendar = await calendarOf(client, ids);
+      await client.query("begin");
+      if (needsWeek(calendar)) {
+        await client.query(`insert into public.calendar_weeks (school_id, session_id, saturdays) values ($1, $2, 'all')`, [ids.school, ids.session]);
+        calendar = await calendarOf(client, ids);
+      }
+      if (closedClasses(calendar, today, levels).length > 0) {
+        await addWorkingDay(client, ids, today, null);
+        calendar = await calendarOf(client, ids);
+      }
+      // A holiday for chosen Classes is narrower than a whole-school working day, so it still wins for them.
+      const stillClosed = closedClasses(calendar, today, levels);
+      if (stillClosed.length > 0) {
+        await addWorkingDay(client, ids, today, stillClosed);
+        calendar = await calendarOf(client, ids);
+      }
+      if (closedClasses(calendar, today, levels).length > 0) throw new Error(`Today (${today}) is still closed for some Classes of Dev School after adding a working day.`);
+      await client.query("commit");
+      console.log(`Today (${today}) is now a working day for Dev School on the test stack.`);
     }
-    // A holiday for chosen Classes is narrower than a whole-school working day, so it still wins for them.
-    const stillClosed = closedClasses(calendar, today, levels);
-    if (stillClosed.length > 0) {
-      await addWorkingDay(client, ids, today, stillClosed);
-      calendar = await calendarOf(client, ids);
-    }
-    if (closedClasses(calendar, today, levels).length > 0) throw new Error(`Today (${today}) is still closed for some Classes of Dev School after adding a working day.`);
-    await client.query("commit");
-    console.log(`Today (${today}) is now a working day for Dev School on the test stack.`);
+    // Environment variables set here reach every journey (Playwright's global setup).
+    const next = nextOpenDay(calendar, today, found.rows[0].ends_on, levels);
+    if (next) process.env.JOURNEY_NEXT_SCHOOL_DAY = next;
+    else delete process.env.JOURNEY_NEXT_SCHOOL_DAY;
   } catch (error) {
     await client.query("rollback").catch(() => undefined);
     throw error;

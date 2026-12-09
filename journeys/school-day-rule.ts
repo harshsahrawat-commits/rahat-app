@@ -8,7 +8,7 @@
 // for today, the way an admin adds a working Sunday in the school calendar.
 // Whether a day is open is decided by Rahat's own rule (lib/calendar/days.ts),
 // never worked out again here. Only ever on the local test stack.
-import { schoolDay, type SessionCalendar } from "../lib/calendar/days";
+import { addDays, schoolDay, type SessionCalendar } from "../lib/calendar/days";
 
 /** True when an address is the local test stack's database, never a hosted one. */
 export function isLocalDatabase(url: string): boolean {
@@ -25,6 +25,19 @@ export function isLocalDatabase(url: string): boolean {
 /** The Classes, of those given, for which `date` is not a school day by the session's calendar (null: none yet). */
 export function closedClasses(calendar: SessionCalendar | null, date: string, classLevelIds: readonly string[]): string[] {
   return classLevelIds.filter((id) => !schoolDay(calendar, date, id).open);
+}
+
+/**
+ * The first day after today, inside the session, that is a school day for
+ * every Class given, by Rahat's rule; null when there is none (today is the
+ * session's last school day). Journeys that need a later day (leave, a
+ * notice's deadline) take it from the kit's nextSchoolDay().
+ */
+export function nextOpenDay(calendar: SessionCalendar | null, today: string, sessionEndsOn: string, classLevelIds: readonly string[]): string | null {
+  for (let date = addDays(today, 1); date <= sessionEndsOn; date = addDays(date, 1)) {
+    if (closedClasses(calendar, date, classLevelIds).length === 0) return date;
+  }
+  return null;
 }
 
 /**
