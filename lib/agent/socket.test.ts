@@ -953,14 +953,14 @@ describe("Rahat's socket", () => {
         { href: "/parent/calendar", title: "Open your calendar" },
         { href: "/parent/school-calendar", title: "Open the school calendar" },
       ]);
-      const kept = linking([{ href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Ask Tarun", first: true }], "kept_answer");
+      const kept = linking([{ href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Not what you asked? Ask Tarun", first: true }], "kept_answer");
       const { mem, run } = setup([{ calls: [{ name: "read_notices", input: {} }, { name: "kept_answer", input: {} }] }, { text: "Tarun answered this for the parents of 4-A today." }]);
       const events = await run({ tools: [reads, kept] });
       const shown = events.filter((e) => e.type === "link").map((e) => (e as { link: { href: string; title: string } }).link);
-      expect(shown.map((l) => l.title)).toEqual(["Ask Tarun", "Notice: Annual day forms", "Open your calendar"]);
+      expect(shown.map((l) => l.title)).toEqual(["Not what you asked? Ask Tarun", "Notice: Annual day forms", "Open your calendar"]);
       // What the browser and the record get is the page and its title alone.
-      expect(shown[0]).toEqual({ href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Ask Tarun" });
-      expect(mem.messages[1].parts.filter((p) => p.type === "link")[0]).toEqual({ type: "link", href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Ask Tarun" });
+      expect(shown[0]).toEqual({ href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Not what you asked? Ask Tarun" });
+      expect(mem.messages[1].parts.filter((p) => p.type === "link")[0]).toEqual({ type: "link", href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Not what you asked? Ask Tarun" });
     });
 
     it("orders the buttons with those the words point to first, three at most", () => {

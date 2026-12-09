@@ -452,7 +452,7 @@ export function sendFamilyRequest(message: {
   toStaffId: string | null;
   title: string;
   body: string;
-  /** The kept answer this question follows, after "Ask <author>" under it (R13). */
+  /** The kept answer this question follows, after "Not what you asked?" (R13). */
   kept?: string;
 }): Promise<Loaded<{ id: string }>> {
   return request("/api/parent/requests", (b) => ({ id: String(b.id) }), post(message));

@@ -76,7 +76,7 @@ export async function readKeptAnswers(admin: AdminSupabase, schoolId: string, se
   }));
 }
 
-/** Which tally: given again, or "Ask <author>" pressed and the author asked. */
+/** Which tally: given again, or "Not what you asked?" and asked the author. */
 export type KeptCount = "reuse_count" | "not_what_asked_count";
 
 /** One more on a kept answer's tally; false when it could not be written. */

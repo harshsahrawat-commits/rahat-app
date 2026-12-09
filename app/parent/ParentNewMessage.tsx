@@ -36,7 +36,7 @@ const words = FAMILY_MESSAGES_WORDS.compose;
  * (?to=) is chosen to begin with when the address book offers them. Nothing
  * outside it can be chosen, and sending checks the choice again.
  *
- * FROM A KEPT ANSWER. "Ask Ritu Sharma" under a
+ * FROM A KEPT ANSWER. "Not what you asked? Ask Ritu Sharma" under a
  * teacher's answer that Rahat gave the parent (R13,
  * lib/agent/tools/parent-kept.ts) opens this page with the child, Ritu and
  * the parent's question filled in (?words=), and names the kept answer

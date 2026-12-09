@@ -828,7 +828,7 @@ conversation, its author alone reads "Rahat may give this answer, with your
 name, to the parents of 4-A who ask the same, until 12 November at 9:42 am",
 with "Given again to 2 parents" and "1 said it wasn't what they asked, and
 asked you" once there are any. Rahat looking first for a kept answer in a
-parent's Rahat, and "Ask <author>" under it with its count, come below.
+parent's Rahat, and "Not what you asked?" with its count, come below.
 
 **The two checks.** Before a kept answer is given again, two yes-or-no checks
 run with no tap: *same* (does the new question ask for what the earlier one
@@ -875,7 +875,7 @@ checks pass is given in fixed words, "Ritu Sharma answered this for the
 parents of 4-A today: Chapters 4 to 7" (or "the parents of 4-A in Hindi" for a
 group, "yesterday" or "on 9 November" by India's day), and Rahat is told to
 give it in exactly those words and add nothing; it is counted on the teacher's
-"Given again to N parents". Under it, "Ask Ritu Sharma" is
+"Given again to N parents". Under it, "Not what you asked? Ask Ritu Sharma" is
 a button, not a card, so an answer given does not leave a card waiting for a
 week: it opens the parent's New message with the child, Ritu and their
 question filled in, and sending it counts on Ritu's "said it wasn't what they
@@ -1098,7 +1098,7 @@ so; the code follows the later.
 | 5 | Each person's space | Derived from the assignments, inside the access rule; the helper looks and asks only within it |
 | 6 | Groups | Derived from the school's structure; no hand-made chat rooms; an instruction is one-way with replies private to the sender, recipients hidden from one another, and a done report; a request that asks something back is one tracked item per recipient with "first reply counts" or "everyone must answer" declared up front; the admin decides who may start a message to each audience |
 | 7 | Who may instruct whom | Only down the school's authority: the principal kind to any staff, an in-charge to their Classes' teachers, a head of department or subject coordinator to their subject's teachers, the admin to all staff, a Class teacher to her Section's parents, the office to parents once those flows exist. Ordinary messages are free |
-| 8 | Standing answers | Only for answers a person typed; found by "look first" for 36 hours; two automatic judgements, same question and does the answer fit this asker; no tap; the author and date named; "Ask Ritu"; one wrong reuse fails the gate and the feature is cut. JEV is tried against the baseline and the bank picks |
+| 8 | Standing answers | Only for answers a person typed; found by "look first" for 36 hours; two automatic judgements, same question and does the answer fit this asker; no tap; the author and date named; "Not what you asked? Ask Ritu"; one wrong reuse fails the gate and the feature is cut. JEV is tried against the baseline and the bank picks |
 | 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks (since D3 of the departments, a department's, the office's included, among everyone in it today); the admin and the principal see none (for the admin, replaced on 21 November 2026: the admin reads and acts on every department's requests, the office's included, and the owner's wider rule that the admin sees everything in the school is later work; decided by Harsh on 5 Dec 2026, audit F-026: the admin never reads a conversation between two people, a diary or a chat with Rahat, and the Rahat team opens one only to fix a problem its person reports, and only that conversation); rows kept for good (decision 14), but a school gets no review of a conversation on request and no review switch is built (decided by Harsh on 5 Dec 2026, audit F-026, in place of a formal review on the school's written request) |
 | 10 | An email nudge to parents | No. Web first; the native apps bring notifications |
 | 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders. Since 27 November 2026 (the owner, proposal 5a), work one member of staff asked of another with a needed-by day, and a family's unanswered message to the office or a department, are the exception to the first kind: once late each reminds its holder, then reaches the one above them, then the principal, one school day at each step unless the school changes it, and no longer expires for silence (section 3, "Late work moves up the line") |
@@ -1284,7 +1284,7 @@ owner's standing approval with its reverse tested locally first.
 | R10 | Instructions through notices, asking one family in Messages, a family's deadline item | #719, #723, #729, #731 | `20261110190000`, `20261111010000` |
 | R11 | Messages in the Rahat bar, for staff and parents; English answers and the right card (#734) | #713, #714, #736 | |
 | R12 | Replies prepared on arrival and while away, the office's answers drafted ahead, the note before a new child starts | #715, #716, #720, #725 | `20261110200000` |
-| R13 | Standing answers, the two checks and their bank, looking first for a kept answer; its "Ask Ritu Sharma" button first | #724, #732, #740, #752 | |
+| R13 | Standing answers, the two checks and their bank, looking first for a kept answer; its "Not what you asked?" button first | #724, #732, #740, #752 | |
 | R14 | The admin's two settings | #742 | |
 | R15 | The gate, the planted instructions inside messages, the paid cases; the race's language and failed-read checks (#739); the own-line check's ordinary teacher (#755); support staff left off Rahat in the gate (#760); the paid report's words and tokens; a sign-in session's id named, as a real stack needs (#769) | #744, #745, #746, #747, #757, #761, #763, #770 | |
 | Telling the parent | Decision 22 | #738, #741, #754, #756 | `20261111040000` |

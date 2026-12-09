@@ -128,7 +128,7 @@ describe("counting a kept answer", () => {
   });
 });
 
-describe("\"Ask <author>\" on a kept answer counted", () => {
+describe("\"Not what you asked?\" counted", () => {
   const row = (over = {}) => ({ data: { school_id: SCHOOL, author_staff_id: RITU, audience: "section", section_id: SEC, teaching_group_id: null, reuse_count: 0, not_what_asked_count: 0, ...over } });
   const admin = (found: ReturnType<typeof row>) =>
     db({
