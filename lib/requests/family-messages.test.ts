@@ -145,7 +145,7 @@ describe("the one-tap answers", () => {
     expect(quickReplies(fromSchool({ lastMessageSide: "recipient" }))).toEqual([]);
   });
 
-  it("offers \"Thank you, that's all\", which also closes it, once the school answered the family's question", () => {
+  it("offers \"Thanks & close\", which also closes it, once the school answered the family's question", () => {
     expect(quickReplies(asked())).toEqual([]);
     expect(quickReplies(asked({ lastMessageSide: "recipient" }))).toEqual([{ code: "thanks_done", label: "Thanks & close", body: "Thank you.", closes: true }]);
   });

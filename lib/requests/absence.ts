@@ -224,7 +224,7 @@ export type RegisterOffer =
 
 /**
  * The register offer on an absence note, for its recipient while the day can
- * still change: a reason's "Add to the register note" (or that it's there
+ * still change: a reason's "Add to note" (or that it's there
  * already), a correction's "Mark present" while it is open (or that the mark
  * is present already). After the register locks it says so and proposes
  * nothing.

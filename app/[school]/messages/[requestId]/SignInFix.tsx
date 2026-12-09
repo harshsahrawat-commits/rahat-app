@@ -3,11 +3,11 @@
 /**
  * The sign-in fix Rahat prepared for the office on a conversation about a
  * child (requests, R9; lib/requests/sign-in-fix.ts): what is wrong with the
- * child's parent's sign-in, and the step that puts it right. "Send it again"
+ * child's parent's sign-in, and the step that puts it right. "Send again"
  * emails the welcome once more, only on the clerk's tap
  * (app/actions/parent-sign-in.ts, sendWelcomeAgain); the other cases open the
  * child's record, where the office gives or corrects the sign-in. Once
- * "Send it again" is answered, its outcome takes the question's place (#721),
+ * "Send again" is answered, its outcome takes the question's place (#721),
  * so the clerk never reads a question beside its answer; a refusal keeps the
  * question and the button, to try again.
  */
