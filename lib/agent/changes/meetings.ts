@@ -201,7 +201,7 @@ export const addMeetingChange: ChangeSpec<AddMeeting> = {
     ...(p.noticed && p.noticed.when === whenKey(p) ? p.noticed.lines : []),
   ],
   fields: addFields,
-  // The form's own button, "Add and invite 12 families": the card is the
+  // The form's own button, "Add & invite": the card is the
   // add, and everyone invited sees it at once.
   approve: {
     label: (p) => MEETING_FORM_WORDS.add(p.reaches.families, p.reaches.colleagues),
@@ -227,7 +227,7 @@ export const cancelMeetingChange: ChangeSpec<CancelMeeting> = {
   lines: (p) => [`"${p.title}"`, p.on ? `Only ${p.when}` : `Every day still to come: ${p.when.charAt(0).toLowerCase()}${p.when.slice(1)}`, MEETING_CARD_WORDS.told],
   fields: [],
   approve: {
-    label: (p) => (p.on ? "Cancel this day" : "Cancel all of it"),
+    label: (p) => (p.on ? "Cancel day" : "Cancel all"),
     cannotUndo: MEETING_CARD_WORDS.cancelCannotUndo,
   },
 };
