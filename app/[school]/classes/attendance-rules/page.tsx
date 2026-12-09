@@ -22,7 +22,7 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { SCHOOL_RULE_WORDS as W, type RuleAcrossClass } from "@/lib/attendance-rules/school";
 import { SHORTAGE_WORDS as SHORTAGE, shortageHref } from "@/lib/attendance-rules/shortage";
-import { letterHref, STAFF_RULE_WORDS as RULES } from "@/lib/attendance-rules/staff";
+import { familyWarnedLine, letterHref, STAFF_RULE_WORDS as RULES } from "@/lib/attendance-rules/staff";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
@@ -158,7 +158,7 @@ function RuleCard({ school, rule, today }: { school: string; rule: RuleAcrossCla
                             <span className={c.standing.band === "below" ? "text-error" : "text-primary-hover"}>{RULES.band[c.standing.band]}</span>
                           </p>
                           <p className="text-[15px] text-muted tabular-nums">{RULES.child(c.standing, c.toldAhead)}</p>
-                          {c.warned ? <p className="text-[15px] text-muted">{RULES.warned(c.warned.band, inWords(c.warned.on))}</p> : null}
+                          {familyWarnedLine(c) ? <p className="text-[15px] text-muted">{familyWarnedLine(c)}</p> : null}
                           {c.hereToday ? null : <p className="text-[15px] text-muted">{W.movedSince(s.label, inWords(rule.countedUntil))}</p>}
                         </div>
                         {/* The letter counts the child where they are today, so it is offered only while they are here. */}
