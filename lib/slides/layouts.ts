@@ -37,7 +37,7 @@ export const LAYOUTS: Record<LayoutId, { name: string; slots: Slot[] }> = {
     ],
   },
   "title-points": {
-    name: "Title and points",
+    name: "Title & points",
     slots: [
       { kind: "text", role: "title", size: 36, x: 5, y: 5, w: 90, h: 14 },
       { kind: "text", role: "body", size: 24, points: true, x: 5, y: 22, w: 90, h: 67 },
@@ -52,7 +52,7 @@ export const LAYOUTS: Record<LayoutId, { name: string; slots: Slot[] }> = {
     ],
   },
   "picture-words": {
-    name: "Picture and words",
+    name: "Picture & words",
     slots: [
       { kind: "text", role: "title", size: 36, x: 5, y: 5, w: 90, h: 14 },
       { kind: "picture", x: 5, y: 22, w: 43.5, h: 67 },

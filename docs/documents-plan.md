@@ -602,8 +602,8 @@ requests and one database change.
 day, each answered with the recommended choice):
 
 - **Every slide starts from a layout, and any box can then be dragged and
-  resized**, as in PowerPoint and Google Slides: Title; Title and points; Two
-  columns; Picture and words; Table; Chart; Section heading; Blank. No shapes,
+  resized**, as in PowerPoint and Google Slides: Title; Title & points; Two
+  columns; Picture & words; Table; Chart; Section heading; Blank. No shapes,
   arrows or rotating in version 1.
 - **A deck wears the school's own theme by default**: the logo, the school's
   name and the font from the letterhead the admin set up for documents, on
