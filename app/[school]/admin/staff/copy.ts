@@ -4,7 +4,8 @@
  * The actions in app/actions/setup-staff.ts and setup-kinds.ts return these
  * too, so a refusal reads the same wherever it is shown.
  *
- * "Kind of account" is the phrase on screen; "role" never appears, because
+ * "Kind of account" is the phrase on screen (its field label is shortened to
+ * "Account kind"); "role" never appears, because
  * a school's Head of Department is a responsibility, not a kind of account
  * (docs/school-architecture.md, part 7).
  */
@@ -25,7 +26,7 @@ export function staffCopy(t: Terms) {
     list: {
       heading: "Your staff",
       empty: "No staff yet. Add the people who work at your school; each gets a kind of account that says what they can do in Rahat.",
-      add: "Add a staff member",
+      add: "Add staff",
       adding: "Adding…",
       added: (name: string, signIn: "created" | "existing" | "none", emailed: boolean) =>
         signIn === "none"
@@ -51,11 +52,11 @@ export function staffCopy(t: Terms) {
       removeConfirm: "Remove",
       removing: "Removing…",
       removed: (name: string) => `Removed ${name}.`,
-      signOut: "Sign out of all their devices",
-      signOutAria: (name: string) => `Sign ${name} out of all their devices`,
+      signOut: "Sign out",
+      signOutAria: (name: string) => `Sign out ${name} from all their devices`,
       signOutQuestion: (name: string) =>
         `Sign ${name} out everywhere? They will need a new code to sign in again. Use this for a lost phone or a person who has left.`,
-      signOutConfirm: "Sign out everywhere",
+      signOutConfirm: "Sign out",
       signingOut: "Signing out…",
       signedOut: (name: string, n: number) =>
         n === 0 ? `${name} was not signed in anywhere.` : `Signed ${name} out of ${n === 1 ? "one device" : `${n} devices`}.`,
@@ -65,7 +66,7 @@ export function staffCopy(t: Terms) {
       name: "Full name",
       email: "Email address",
       emailHint: "Their sign-in. A six-digit code is emailed to it; there is no password.",
-      kind: "Kind of account",
+      kind: "Account kind",
       kindHint: "What they can do in Rahat. Change the kinds, or add your own, below.",
       designation: "Post title",
       designationHint: "From your school's list of post titles.",
@@ -82,7 +83,7 @@ export function staffCopy(t: Terms) {
 
     /** Adding a person in one flow: kind, then post title, then what they do (#225). */
     add: {
-      heading: "Add a person",
+      heading: "Add person",
       intro: "Choose their kind of account, then their post title, then what they do. You can change any of it later on their page.",
       kindHint: "What they can do in Rahat.",
       titleHint: "The post titles of this kind, and your own.",
@@ -95,18 +96,19 @@ export function staffCopy(t: Terms) {
         title
           ? `Each subject they teach, with its ${t.Class} and ${t.Sections}. The ${t.Classes} a ${title} usually teaches come first; any ${t.Class} can be chosen.`
           : `Each subject they teach, with its ${t.Class} and ${t.Sections}.`,
-      usualClasses: (title: string) => `Usual for a ${title}`,
+      usualClasses: `Usual ${t.Classes}`,
       otherClasses: `Other ${t.Classes}`,
       subject: "Subject",
-      chooseSubject: "Choose a subject",
-      chooseResponsibility: "Choose a responsibility",
+      chooseSubject: "Choose subject",
+      chooseResponsibility: "Choose responsibility",
       klass: t.Class,
-      chooseClass: `Choose a ${t.Class}`,
+      chooseClass: `Choose ${t.Class}`,
       sections: t.Sections,
       noSubjects: `No subjects are taught to the whole ${t.Section} in this ${t.Class} yet. Set them in Subjects.`,
       noGroup: (section: string) => `${section} has no group for this subject yet`,
-      addSubject: "Add another subject",
-      removeSubject: (n: number) => `Remove subject ${n}`,
+      addSubject: "Add subject",
+      removeSubject: "Remove",
+      removeSubjectAria: (n: number) => `Remove subject ${n}`,
       classTeacher: `Class teacher of`,
       classTeacherHint: `A ${t.Section} has one Class teacher at a time. One that already has one is shown with their name.`,
       noClassTeacher: "Not a Class teacher",
@@ -126,7 +128,7 @@ export function staffCopy(t: Terms) {
       done: (recorded: number) =>
         recorded === 0 ? "" : `Recorded ${recorded} ${recorded === 1 ? "thing" : "things"} they do.`,
       missed: (items: string) => `Not recorded: ${items}. Add these on their page.`,
-      open: (name: string) => `Open ${name}'s page`,
+      open: (name: string) => `${name}'s page`,
     },
     /** A person's page: everything about one member of staff. */
     person: {
@@ -139,10 +141,10 @@ export function staffCopy(t: Terms) {
       addTeaching: "Add teaching",
       classTeacher: "Class teacher",
       classTeacherNone: `Not Class teacher of a ${t.Section} at the moment.`,
-      makeClassTeacher: `Make Class teacher of a ${t.Section}`,
+      makeClassTeacher: "Make Class teacher",
       responsibilities: "Responsibilities",
       responsibilitiesNone: "No other responsibilities at the moment.",
-      addResponsibility: "Add a responsibility",
+      addResponsibility: "Add responsibility",
       wholeSchool: "the whole school",
       leadsClasses: (classes: string) => `leads ${classes}`,
       from: (day: string) => `from ${day}`,
@@ -163,16 +165,16 @@ export function staffCopy(t: Terms) {
       none: "None: they can do what their kind of account gives.",
       given: "Given",
       takenAway: "Taken away",
-      give: "Give an ability",
-      take: "Take one away",
+      give: "Give ability",
+      take: "Take away",
       ability: "Ability",
-      chooseAbilityOption: "Choose an ability",
+      chooseAbilityOption: "Choose ability",
       where: "Where",
       wholeSchool: "The whole school",
       someClasses: `Some ${t.Classes}`,
       oneSection: `One ${t.Section}`,
       section: t.Section,
-      chooseSection: `Choose a ${t.Section}`,
+      chooseSection: `Choose ${t.Section}`,
       record: "Record it",
       recording: "Recording…",
       recorded: "Recorded.",
@@ -196,9 +198,9 @@ export function staffCopy(t: Terms) {
     designations: {
       heading: "Post titles",
       intro: "Your school's post titles, under the kind of account each belongs to. Every school starts with the usual ones in CBSE schools: rename any, stop using any, or add your own. A title says what the post is; the kind of account says what the person can do in Rahat.",
-      untied: "Your own titles",
+      untied: "Your titles",
       usually: (classes: string) => `Usually ${classes}`,
-      add: "Add a post title",
+      add: "Add title",
       addLabel: "Post title",
       adding: "Adding…",
       added: (name: string) => `Added ${name}.`,
@@ -260,8 +262,8 @@ export function staffCopy(t: Terms) {
           ? `For the children they teach or look after; attendance for every ${t.Section}.`
           : "For every child in the school.",
       /** One of Rahat's default kinds, put back to Rahat's ticks and reach. */
-      backToDefault: "Back to Rahat's default",
-      backToDefaultAria: (name: string) => `Put ${name} back to Rahat's default ticks`,
+      backToDefault: "Restore default",
+      backToDefaultAria: (name: string) => `Restore default ticks for ${name}`,
       puttingBack: "Putting back…",
       backToDefaultDone: (name: string) => `${name} has Rahat's default ticks again.`,
       changedFromDefault: "Changed from Rahat's default",
@@ -284,15 +286,15 @@ export function staffCopy(t: Terms) {
       restore: "Use again",
       restored: (name: string) => `${name} can be given again.`,
 
-      add: "Add a kind",
-      addHeading: "Add a kind of account",
+      add: "Add kind",
+      addHeading: "Add kind",
       addIntro: "Name it, and describe in plain words what the person does. Rahat will suggest what they should be able to do in Rahat; you tick what is right and approve.",
       nameLabel: "Name",
       namePlaceholder: "Bus conductor",
-      descriptionLabel: "What does this person do?",
+      descriptionLabel: "Description",
       descriptionPlaceholder:
         "Looks after the buses and needs to know which children ride which route and their parents' numbers.",
-      suggest: "Suggest what they can do",
+      suggest: "Suggest abilities",
       suggesting: "Thinking…",
       suggested: (n: number) =>
         n === 0
@@ -300,7 +302,7 @@ export function staffCopy(t: Terms) {
           : `Rahat suggests ${n === 1 ? "one thing" : `${n} things`}. Tick or untick, then approve.`,
       suggestUnavailable: "Rahat couldn't make a suggestion just now. Tick what this kind should be able to do, then approve.",
       reasonFor: (code: string) => `Why ${code}`,
-      approve: "Approve this kind",
+      approve: "Approve",
       approving: "Approving…",
       approved: (name: string) => `Added ${name}. You can now put staff on it.`,
       neverProposed: "Rahat never suggests School set-up or managing staff: those stay with the Admin.",
@@ -356,7 +358,7 @@ export function staffCopy(t: Terms) {
       intro: "In charge of a part of the school, head of department, examination duty: every school starts with the usual ones, and you can stop using any or add your own. Who holds each is kept with dates. Class teacher is built into Rahat and set above.",
       kinds: {
         heading: "Your school's responsibilities",
-        add: "Add a responsibility",
+        add: "Add responsibility",
         addLabel: "Responsibility",
         adding: "Adding…",
         added: (label: string) => `Added ${label}.`,

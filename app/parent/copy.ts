@@ -271,6 +271,6 @@ export const PARENT_COPY = {
     replaces: (number: string) => `Corrects ${number}.`,
     replacedBy: (number: string) => `Replaced by ${number}. Use the newer copy.`,
     replacedTag: "Replaced",
-    download: "Download the PDF",
+    download: "Download PDF",
   },
 } as const;

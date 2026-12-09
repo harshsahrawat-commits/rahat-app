@@ -9,7 +9,7 @@
  * is for, whether it is on, who is in it today, its head and its named jobs
  * with who holds each, where an off department's work goes, where the
  * person's own salary question goes (pay_finance_route(), as the payslip's
- * "I have not received it" asks it), and the subject departments. The admin
+ * "Not received" asks it), and the subject departments. The admin
  * also reads each place's days, who joins later, whose access is unticked,
  * and what switching a department on needs.
  *
@@ -93,7 +93,7 @@ export type DepartmentReads = {
   /** Everything School set-up's Departments page shows, for the school, today. */
   page(ctx: StaffToolContext): Promise<DepartmentsPage>;
   /**
-   * Where this person's salary question goes ("I have not received it", D6):
+   * Where this person's salary question goes ("Not received", D6):
    * Finance, by the school's name for it, while someone in it today besides
    * them looks after salaries; null while it goes to one person instead.
    */
@@ -229,8 +229,8 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       const why = finance === null ? "While the school has no Finance department" : finance.isOn ? `While nobody in ${finance.name} besides this person can see payslips` : `While ${finance.name} is switched off`;
       return {
         salaryQuestions: route
-          ? `"I have not received it" on this person's payslip goes to ${route.name}: to whoever holds Payslips there first, when they are the only holder at work that day and can see payslips; otherwise it waits for everyone in ${route.name}, and whoever opens it first is handling it.`
-          : `${why}, "I have not received it" on their payslip goes to one person who looks after salaries; the payslip names them before anything is sent.`,
+          ? `"Not received" on this person's payslip goes to ${route.name}: to whoever holds Payslips there first, when they are the only holder at work that day and can see payslips; otherwise it waits for everyone in ${route.name}, and whoever opens it first is handling it.`
+          : `${why}, "Not received" on their payslip goes to one person who looks after salaries; the payslip names them before anything is sent.`,
       };
     } catch {
       return {};

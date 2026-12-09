@@ -15,7 +15,7 @@
 
 import { rupees } from "./payslip";
 
-/** At most this many months on Salaries' list; an older one opens by "Open another month". */
+/** At most this many months on Salaries' list; an older one opens by "Other month". */
 export const MONTHS_LISTED = 24;
 
 /** The month a day falls in, as its first day: 2026-11-16 is 2026-11-01. */

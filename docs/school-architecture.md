@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-08 at a69d431
+verified: 2026-12-09 at 861f7d7
 ---
 
 # How Rahat understands a school
@@ -663,7 +663,7 @@ can sign in. A request reaches one as a whole and whoever opens it first is
 handling it; a place in Finance carries "Look after salaries" and a place in
 Medical "See and record children's health information", for the whole school,
 while the department is switched on, unless the admin unticks it for that
-person or took the ability away on the Staff page; "I have not received it"
+person or took the ability away on the Staff page; "Not received"
 on a payslip goes to Finance; a staff notice can go to one; and the principal
 sees how many messages each has open. All of it is in `docs/departments.md`.
 "Head of department" above stays a responsibility for a subject, and a
@@ -749,10 +749,13 @@ after its onboarding week. Not built yet.
   can see attendance. The Class teacher, and the admin when the Class
   teacher named nobody, name a teacher on the class attendance page, below
   the register ("Name a teacher for a day": today or one of the next
-  fourteen days, each name listed with "Take the name away";
+  fourteen days, though a Class teacher is offered days only up to the end of
+  their own time as Class teacher, each name listed with "Remove"; the Name
+  button and each row's Remove save on their own;
   `app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx`,
-  `lib/attendance/naming.ts`, `app/actions/attendance-naming.ts`); the
-  database decides who may and which days.
+  `lib/attendance/naming.ts`, `lib/attendance/naming-box.ts`,
+  `app/actions/attendance-naming.ts`); the database decides who may and
+  which days.
 - **The principal sees the whole school's attendance today** on her home
   page, under "Your school at a glance": the "Attendance today" tile counts
   the children marked present across every Section open today, says how many
@@ -1328,7 +1331,7 @@ from, where the history and the code references are kept.
   staff sign-ins out of the rebuild (#95). A school's first admin is still
   made by the Rahat team ([part 10](#how-a-school-gets-its-first-admin)).
 - **Signing a staff member out.** Built in 4a. On a staff member's row the
-  admin can "Sign out of all their devices", for a lost phone or a person who
+  admin can "Sign out", for a lost phone or a person who
   has left (the owner's decision, 23 September 2026). The server checks again
   that the person asking is an admin of that same school and the staff member
   belongs to it, so an admin of another school is refused. Removing a staff
@@ -1458,7 +1461,7 @@ Who reaches what:
   attendance, tests, marks and health from a kind's ticks and reach, a
   person's abilities and their responsibilities, and the pages ask it the
   same (`my_codes`, `codes_for_child`, `codes_for_section`). The admin changes
-  any kind's ticks, Rahat's defaults included, with "Back to Rahat's default"
+  any kind's ticks, Rahat's defaults included, with "Restore default"
   ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)). The attendance codes
   became "take any Section's attendance" and "see any Section's attendance".
 
@@ -1772,7 +1775,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   laboratory, and Transport** get a minimal honest home until their features
   exist.
 - **Kinds of account.** The admin can change the ticks of any kind, Rahat's
-  defaults included, with a "Back to Rahat's default" button; school set-up and
+  defaults included, with a "Restore default" button; school set-up and
   managing staff stay the Admin's alone
   ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)).
 - **Someone in charge of part of the school** (a Vice Principal or In-charge
