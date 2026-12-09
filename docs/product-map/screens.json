@@ -9390,7 +9390,7 @@
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:124"
     },
     {
-     "label": "Decline… (then 'Note for family', optional, and 'Decline & email')",
+     "label": "Decline… (then 'Family note', optional, and 'Decline & email')",
      "does": "Asked once more, then declines it and emails the family that the school can't offer a place, with the note if one is written (up to 500 characters)",
      "calls": "admission-decisions.decideApplication",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:108"
@@ -9765,7 +9765,7 @@
    "shows": [
     "A '← Applications' link, the heading 'Admissions settings' and a line saying what it is for, and 'QR poster →'",
     "When there is more than one: the session buttons, this session and any later one, the chosen one dark",
-    "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'Note for parents' and 'Save' ('Saved.')",
+    "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'Parent note' and 'Save' ('Saved.')",
     "'Classes': one row per Class with its state ('Open: admission form', 'Full: waiting list', 'Waiting list only', 'Not offered', 'Not taking applications' or 'Waiting list until seats are set') and what it means, its seats ('3 of 80 seats taken', '2 children · seats not recorded for every Section', 'No Sections in this session', or '0 of 30 new seats taken'), seats free when open, 'Transfer only', the streams and the age rule ('Age: 3 years to under 4 years'), and 'Change'; a Class in the session's published entry-level scheme adds 'On the QR form, its published entry-level scheme decides until 14 Jan 2027: forms from 5 Oct 2026 to 26 Oct 2026, dates only outside them.'",
     "Change opens the Class's choices in place: Offered, Waiting list only, Transfer only; New seats; Streams (Class XI); the age rule (from, to under, the day it is counted on, the days the head may relax it); Save, Cancel and 'Remove rule'",
     "'Fill in Delhi's ages': Delhi's 2026-27 ages for Nursery, KG and Class I with the circular named, three choices of the school's own Classes (first guessed from their names), and 'Set ages' ('Ages filled in.')",

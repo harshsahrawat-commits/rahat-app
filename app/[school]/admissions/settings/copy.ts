@@ -23,7 +23,7 @@ export function admissionsSettingsCopy(t: Terms) {
       takingOn: "Yes: parents can apply",
       takingOff: "No: parents can only join the waiting list",
       takingHint: "When no session takes applications, the QR form still takes waiting-list names.",
-      note: "Note for parents",
+      note: "Parent note",
       noteHint: "Shown at the top of the form, such as the last day to apply. Optional.",
       save: "Save",
       saved: "Saved.",

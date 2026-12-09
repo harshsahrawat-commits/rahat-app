@@ -168,7 +168,7 @@ export function applicationCopy(t: Terms) {
       backToWaitingList: "Waiting list",
       decline: {
         hint: "The family gets a plain email saying the school can't offer a place, with your note if you write one.",
-        reason: "Note for family",
+        reason: "Family note",
         optional: "Optional",
         send: "Decline & email",
       },
