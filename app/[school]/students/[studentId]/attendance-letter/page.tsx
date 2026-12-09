@@ -37,7 +37,8 @@ export const metadata: Metadata = { title: "Attendance letter" };
 
 const PAGE = {
   heading: (first: string) => `Write to ${first}'s family`,
-  back: (name: string) => `Back to ${name}`,
+  back: (name: string) => `← ${name}`,
+  backAria: (name: string) => `Back to ${name}`,
   gone: "This rule, or the child's place in its Class, changed since the link was made. Open the child's page to see where things stand now.",
   meets: (first: string) => `${first} is not close to the line or under it: there is nothing to warn the family about.`,
   classTeacher: (label: string) => `Class teacher, ${label}`,
@@ -112,7 +113,7 @@ export default async function AttendanceLetterPage({
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
-      <Link href={`/${school}/students/${studentId}`} className="text-[15px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
+      <Link href={`/${school}/students/${studentId}`} aria-label={PAGE.backAria(name)} className="text-[15px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
         {PAGE.back(name)}
       </Link>
       <h1 className="mt-3 font-heading text-[32px] font-semibold leading-[1.15] tracking-tight text-text">{PAGE.heading(first)}</h1>

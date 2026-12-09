@@ -939,7 +939,7 @@ export const CHILD_SIGNED_WORDS = {
   hint: "Forms the school asked the family to sign, with their answers and the certificate Rahat adds.",
   line: (number: string, day: string) => `${number} · Signed ${day}`,
   answer: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
-  download: "Download the signed copy",
+  download: "Download copy",
 } as const;
 
 /** "Write a notice": the template a notice to staff carries (S5). */

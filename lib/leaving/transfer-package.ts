@@ -64,9 +64,9 @@ export const TRANSFER_WORDS = {
     withTc: (number: string, on: string) => `Mark as "Left School with TC": TC ${number} of ${dayInWords(on) ?? on}`,
     noTc: 'Mark as "Left School with TC" once the transfer certificate is signed',
     action: "Open package",
-    done: "Marked in UDISE+",
+    done: "UDISE+ done",
     doneOn: (on: string) => `Marked in UDISE+ on ${dayInWords(on) ?? on}`,
-    ask: (first: string) => `Once ${first} is marked "Left School with TC" in UDISE+, press Marked in UDISE+ to clear the reminder.`,
+    ask: (first: string) => `Once ${first} is marked "Left School with TC" in UDISE+, press UDISE+ done to clear the reminder.`,
     errors: {
       notAllowed: "Only the office and the admin can mark a child released in UDISE+.",
       notRecorded: "Record the child's leaving first.",
@@ -183,7 +183,7 @@ export type UdiseWaiting = { studentId: string; name: string; lastDay: string; t
  * The office's reminder, from the last day, to mark the child "Left School
  * with TC" in UDISE+ with the TC's number and date, because otherwise the new
  * school cannot import the child (Part 7). It opens the package on the
- * child's page, where "Marked in UDISE+" clears it.
+ * child's page, where "UDISE+ done" clears it.
  */
 export function udiseItem(w: UdiseWaiting, slug: string): WaitingItem {
   const words = TRANSFER_WORDS.udise;

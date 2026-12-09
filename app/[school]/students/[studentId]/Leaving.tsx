@@ -7,7 +7,7 @@
  * place and admission end that day (app/actions/leaving.ts). Once recorded,
  * the part says when and why the child leaves (or left, from the day after
  * the last day: #1026), for everyone who may read the child's admission,
- * and offers "Make the transfer certificate" to the
+ * and offers "Make certificate" to the
  * office and to whoever may issue for the child: a new document in their
  * Workspace filled in from the school's own format, as New document does
  * (createWorkspaceDocumentFromFormat), which opens for them to check. Its

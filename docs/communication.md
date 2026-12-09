@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-09 at f808c0c
+verified: 2026-12-09 at a790d24
 ---
 # Requests: people reach each other through Rahat
 
@@ -324,7 +324,7 @@ Three pages show the conversation beside what it is about, each row opening in
 Messages and read through the person's own sign-in, so only the two sides see
 one (`readRequestsAbout()` in `lib/requests/read.ts`; words and rules in
 `lib/requests/on-record.ts`). The child's page for staff lists the person's
-conversations about the child under "Conversations", with "Write about Aarav"
+conversations about the child under "Conversations", with "Write"
 for whoever the details rule reaches for the child (what sending checks),
 which opens New message about the child; the part is left out for anyone with
 neither. The register lists, under the day shown, the person's conversations

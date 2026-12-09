@@ -196,7 +196,7 @@ export function applicationCopy(t: Terms) {
       confirmed: (name: string, child: string, when: string) => `${name} signs in to Rahat, and confirmed ${child} on ${when}.`,
       denied: (name: string, child: string, when: string) =>
         `${name} said on ${when} that ${child} isn't their child. Check the email with the family.`,
-      onRecord: "To correct the email, give the sign-in to the other parent or take it away, use the child's record.",
+      onRecord: "To correct the email, give the sign-in to the other parent or remove it, use the child's record.",
       give: "Give sign-in",
       done: {
         created: (email: string) => `Done. The sign-in is ready, and a welcome email went to ${email}.`,

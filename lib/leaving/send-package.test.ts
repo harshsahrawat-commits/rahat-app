@@ -3,7 +3,7 @@ import type { PackageRow } from "./transfer-package";
 import { checkNewSchoolEmail, coverComing, hasCover, packageEmail, packageFileName, packageProblem, packageToSend, reprintsCover, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
 
 /**
- * "Send to the new school" (L9 of docs/leaving-plan.md, Part 7, the owner's
+ * "Email school" (L9 of docs/leaving-plan.md, Part 7, the owner's
  * answer B (a); check 6): which of Aarav's documents go, in which order, the
  * address the office types, the email the new school reads, and the line
  * the office sees once it went.

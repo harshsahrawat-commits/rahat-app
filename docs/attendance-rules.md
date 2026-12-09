@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-09 at c0fe59f
+verified: 2026-12-09 at a790d24
 ---
 # Attendance rules for each Class
 
@@ -211,7 +211,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   rule's day has passed, "Aarav was under it on 1 January 2027, the day it is
   counted up to."), the leave
   already told and the medical days, the ask, and the sender's name with
-  "Class teacher, 10-A". She edits it and presses "Send to the family": it
+  "Class teacher, 10-A". She edits it and presses "Send": it
   goes to the family in Messages as a message about the child
   (`send_request()`), and `record_attendance_warning()` keeps it as the
   warning against that message. One key is kept for the letter across edits,

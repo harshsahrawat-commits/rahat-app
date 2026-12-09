@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-09 at a860baf
+verified: 2026-12-09 at a790d24
 ---
 # Memory: what Rahat remembers for each person
 
@@ -181,7 +181,7 @@ want of credit but cannot warn before it (#452).
   ([the Rahat bar](rahat-bar.md), section 7).
 - **A child's page**: "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
-  record", "What changed" and "See … as of" a date. The admin sees all of it
+  record", "What changed" and "As of" a date. The admin sees all of it
   for every child, and "Remove" on each note for the record (#1051).
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the
   same note box, for notes read by everyone who handles admissions.
