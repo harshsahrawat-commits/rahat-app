@@ -287,7 +287,7 @@ export const MEETING_FORM_WORDS = {
   untilHint: (sessionEnd: string | null) => (sessionEnd ? `The last day it is held. The session ends on ${sessionEnd}.` : "The last day it is held."),
   link: "Joining link",
   linkHint: "Paste the Google Meet, Zoom or Teams link. Rahat doesn't make links.",
-  linkService: (service: string) => `A ${service} link. Everyone invited sees "Join on ${service}".`,
+  linkService: (service: string, join: string) => `A ${service} link. Everyone invited sees "${join}".`,
   linkOther: 'A web link. Everyone invited sees "Join".',
   inPerson: "Add room",
   place: "Room/place",

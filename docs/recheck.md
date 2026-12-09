@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-12-09 at 64188d7
+verified: 2026-12-09 at bb07965
 ---
 
 # The re-check
@@ -59,7 +59,7 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | Arrangement | Change | Answer | Finder |
 | --- | --- | --- | --- |
 | A cover | A calendar day | Ask whoever arranges it: Call off, and Put back once the change is taken back | `recheck_covers()` |
-| A meeting or class | A calendar day | Ask its organiser: Cancel that day | `meetingCards()` (`lib/recheck/dated-cards.ts`) |
+| A meeting or class | A calendar day | Ask its organiser: Cancel day | `meetingCards()` (`lib/recheck/dated-cards.ts`) |
 | A test | A calendar day | Ask the teachers who keep its marks: Move it | `testCards()` (`lib/recheck/dated-cards.ts`) |
 | An exam week's "Marks due by" | A calendar day | Ask the examination in-charge, the principal and the admin: Move it | `examCards()` (`lib/recheck/dated-cards.ts`) |
 | A notice's deadline | A calendar day | Note to its sender, in "For your information" | `noticeNotes()` (`lib/recheck/dated-cards.ts`) |
@@ -236,21 +236,21 @@ the first) then holds:
 
 > **From Rahat** Cancel Olympiad Maths class on Saturday 28 November and Saturday 5 December?
 > The calendar now closes the school those days (Winter break). It is held until you cancel it, and everyone invited is told if you do.
-> [Keep it] [Cancel those days]
+> [Keep it] [Cancel days]
 
 And a teacher whose Unit test 2 for 4-A falls on Friday 27 November, which
 the admin then closes for Class 4:
 
 > **From Rahat** Move Unit test 2, Maths, 4-A, to Monday 30 November?
 > The calendar now closes Friday 27 November for this group (Diwali break). The test stays on that day until you move it.
-> [Keep the date] [Move it]
+> [Keep date] [Move it]
 
 And when the Half-yearly exams' marks are due on that Friday, the
 examination in-charge, the principal and the admin each see:
 
 > **From Rahat** Make the marks of Half-yearly exams due by Monday 30 November?
 > The calendar now closes Friday 27 November, the day they are due (Diwali break). Tests of that week with no date of their own stay due that day until it is changed.
-> [Keep the date] [Move it]
+> [Keep date] [Move it]
 
 **Worked out as it is read, so nothing new is stored.** These cards are not
 rows of `recheck_cards`, whose rule takes covers only. Each is worked out
@@ -292,8 +292,8 @@ moved to another closed day.
 still to begin, not cancelled and before the organiser's last day, that the
 calendar closed for the whole school, the closed day a meeting's card on My
 calendar names ([My calendar](my-calendar.md)). One card for each closure,
-with every day of the meeting it closes. Cancel that day calls each of those
-days off through `cancel_meeting_day()`, as Cancel day does, so
+with every day of the meeting it closes. Cancel day calls each of those
+days off through `cancel_meeting_day()`, as Cancel day on the meeting's own card does, so
 everyone invited is told. A day cancelled stays cancelled
 (`meeting_days_off` keeps a mark), so a closure taken back withdraws a card
 nobody answered and offers nothing back.
@@ -309,7 +309,7 @@ group's next school day, when one comes within 30 days and before its
 session ends, keeping its "Marks due by" unless that would fall before the
 new day (then it is cleared, which reads as a
 week after the test, as the form reads an empty one). With no school day
-that close, the card's button is Change the date, which opens the test.
+that close, the card's button is Change date, which opens the test.
 Every teacher of the group sees the card; one moving the test takes it away
 for all, and a Keep is each teacher's own.
 
@@ -329,7 +329,7 @@ responsibility rows), the principal and the admin each see the card, as
 `set_exam_marks_due()` lets each set the date; one moving it takes it away
 for all, and a Keep is each person's own. With no school day that close the
 date can be changed only on the school calendar, which the admin keeps, so
-that card goes to the admin alone, whose Change the date opens School
+that card goes to the admin alone, whose Change date opens School
 set-up's calendar.
 
 **A notice's deadline** (`noticeNotes()`): a notice the person sent, by

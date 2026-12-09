@@ -14,14 +14,14 @@ const isHabitKey = (v: unknown): v is string => typeof v === "string" && v.lengt
 /**
  * POST /api/habits/arrangement: the person's controls on "How Rahat arranges
  * your screens" (habits, capability 4; lib/habits/arrangement.ts), sent by
- * app/[school]/me/habits/HabitsControls.tsx. "Put it back" on one change is
+ * app/[school]/me/habits/HabitsControls.tsx. "Undo" on one change is
  * ./put-back's.
  *
  * Body, one of:
  * - `{ action: "forget", schoolId, key }`: "Forget this", by the habit's
  *   key: forget_habit() takes it out of every summary and ends what rests on
  *   it.
- * - `{ action: "stop", schoolId }`: "Stop changing my screens":
+ * - `{ action: "stop", schoolId }`: "Stop arranging":
  *   stop_changing_my_screens() puts everything back and keeps what was
  *   noticed.
  * - `{ action: "forget_everything", schoolId }`: forget_everything() removes

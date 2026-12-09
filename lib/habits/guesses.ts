@@ -6,8 +6,8 @@
  * the same day in the order the person usually opens it, in place of the
  * alphabetical last step (Q1 a of the habits brief, 31 October 2026).
  *
- * The night switches each on for a person as a change Rahat made, with "Put
- * it back" beside it, once its silent score passes and a habit gives it work
+ * The night switches each on for a person as a change Rahat made, with "Undo"
+ * beside it, once its silent score passes and a habit gives it work
  * (habits_switch_guesses(), migration 20261101120000_habits_nightly.sql).
  * The page then guesses by the same rules the night scored, from the habits
  * the person's latest summary shows, so what the person sees is what was
@@ -123,7 +123,7 @@ export function usualHours(habits: readonly SummaryHabit[], slug: string, today:
 /**
  * "Waiting for you" with the tie-break applied when it is switched on: the
  * list in its order, and the change's id when the habit moved something, so
- * its line and "Put it back" show only when the person can see a difference.
+ * its line and "Undo" show only when the person can see a difference.
  */
 export function inHabitOrder<T extends WaitingItem>(
   items: readonly T[],
@@ -143,10 +143,10 @@ export function inHabitOrder<T extends WaitingItem>(
 /** The guesses' words: one plain line each about what the person did, never the hour itself. */
 export const GUESS_COPY = {
   order: "Rahat put work due the same day in the order you usually open it.",
-  orderPutBack: "Put back the order of work due the same day",
+  orderPutBack: "Undo: the order of work due the same day",
   prefill: (section: string, weekday: number) =>
     `Rahat chose ${section} because you take its register most ${WEEKDAYS[weekday - 1] ?? "weeks"}.`,
-  prefillPutBack: (section: string) => `Put it back: don't choose ${section} by the day`,
-  putBack: "Put it back",
-  failed: "Couldn't put it back. Try again.",
+  prefillPutBack: (section: string) => `Undo: don't choose ${section} by the day`,
+  putBack: "Undo",
+  failed: "Couldn't undo that. Try again.",
 } as const;

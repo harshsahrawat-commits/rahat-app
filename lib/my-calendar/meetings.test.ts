@@ -81,7 +81,9 @@ describe("a meeting in words", () => {
     expect(linkService("https://teams.microsoft.com/l/meetup-join/abc")).toBe("Microsoft Teams");
     expect(linkService("https://meet.google.com.evil.example/x")).toBeNull();
     expect(linkService("https://notzoom.us/j/1")).toBeNull();
-    expect(joinWords("https://meet.google.com/abc")).toBe("Join on Google Meet");
+    expect(joinWords("https://meet.google.com/abc")).toBe("Join Meet");
+    expect(joinWords("https://us02web.zoom.us/j/123")).toBe("Join Zoom");
+    expect(joinWords("https://teams.microsoft.com/l/meetup-join/abc")).toBe("Join Teams");
     expect(joinWords("https://example.org/room")).toBe("Join");
   });
 });

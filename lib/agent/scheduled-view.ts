@@ -72,7 +72,7 @@ export const SCHEDULED_WORDS = {
   next: "Next:",
   noNext: "No day the school is open in the coming year.",
   last: "Last run:",
-  openChat: "Open the chat",
+  openChat: "Open chat",
   stoppedOn: (day: string) => `Stopped on ${day}.`,
   follows: (name: string) => `Follows the skill "${name}".`,
   skillGone: "Its skill is no longer in use, so Rahat won't run it again.",
