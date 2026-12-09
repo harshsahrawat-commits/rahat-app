@@ -26,8 +26,7 @@ A good staff room knows its people without being told. The Class teacher of
 8-B is at the register at 8:10; on Tuesdays she covers 7-C's first period; the
 office opens the applications every morning in admission season and never in
 July. Habits are Rahat noticing the same things and quietly putting each
-person's usual work one tap away. On Tuesday morning Ritu's "Take attendance
-for another class" already shows 7-C, with one line, "Rahat chose 7-C because
+person's usual work one tap away. On Tuesday morning Ritu's "Another Section" already shows 7-C, with one line, "Rahat chose 7-C because
 you take its register most Tuesdays", and "Put it back" beside it. The pages
 she opens deep in the school sit as Quick links under the side menu's own
 places. The children she opened this week sit in "Recent" above the full list.
@@ -119,7 +118,7 @@ a habit, or if another page reads one without asking `screensAdapt()` first.
 | Recent, above long lists | Nothing needed | The records of one kind the person opened last, each removable; the list below keeps the school's order | The first day |
 | "Last opened", on pickers | Nothing needed | A tag on the one card of a picker the person opened last | The first day |
 | Remembered choices | Nothing needed | A picker or filter opens on the person's last choice, shown as chosen, reset in one step | The first day |
-| The class chooser by the day | Choosing a class | "Take attendance for another class" opens on the Section the person takes on this weekday most weeks, with its line and "Put it back" | When the person's own score passes |
+| The class chooser by the day | Choosing a class | "Another Section" opens on the Section the person takes on this weekday most weeks, with its line and "Put it back" | When the person's own score passes |
 | Same-day work in their order | Nothing needed | In "Waiting for you", work equally urgent and due the same day in the order the person usually opens it, in place of the alphabetical last step | When the person's own score passes |
 
 **Quick links** (decision 9; `lib/habits/quick-links.ts`,
@@ -150,7 +149,7 @@ of the records of one kind the person opened last, newest first, each once,
 six at most (five in the class chooser), above:
 
 - the Students page, under its search box (and not while searching);
-- "Take attendance for another class" on the home page, as the chooser's first
+- "Another Section" on the home page, as the chooser's first
   group, counting only a Section's register.
 
 Each item has "Remove", which hides it at once without moving the page; it
@@ -164,8 +163,7 @@ Remarks pages.
 
 **Remembered choices** (`lib/habits/choices.ts`, `lib/habits/remember.ts`,
 `app/api/habits/choice`). A picker or filter opens on the person's last choice,
-shown as the chosen value and reset in one step: the Section in "Take
-attendance for another class", the applications list's session, Class and
+shown as the chosen value and reset in one step: the Section in "Another Section", the applications list's session, Class and
 status, and the entry Class on the claims page. The value is kept as the person's own arrangement row, and
 the page checks it against what it offers today, so a removed Class or a
 session no longer offered is simply not applied. A choice that fails to save

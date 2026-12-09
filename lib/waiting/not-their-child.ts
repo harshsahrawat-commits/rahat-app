@@ -42,7 +42,7 @@ export const NOT_THEIR_CHILD_COPY = {
   what: (children: string, many: boolean) => `A parent says ${children} ${many ? "aren't their children" : "isn't their child"}`,
   detail: (guardian: string) =>
     `The sign-in given for ${guardian} sees nothing of the family until the email is put right. Check the email with the family.`,
-  action: "Check the email",
+  action: "Check email",
 } as const;
 
 /** "Aarav", "Aarav and Ria", "Aarav, Ria and Kabir". */

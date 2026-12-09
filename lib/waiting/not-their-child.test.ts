@@ -30,7 +30,7 @@ describe("a parent's no in the office's Waiting for you", () => {
       arrivedOn: "2026-11-08",
       arrived: "Sent",
       href: "/dev-school/students/child-aarav#parent-sign-in",
-      action: "Check the email",
+      action: "Check email",
     });
     expect(inBell(item!, TODAY)).toBe(true);
   });

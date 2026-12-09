@@ -1,6 +1,6 @@
 ---
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
 verified: 2026-12-09 at 1238ac8
 ---
@@ -25,7 +25,7 @@ migration `20261115060000_timetable_and_cover.sql` (its reverse is
 `supabase/reverse/20261115060000_timetable_and_cover.sql`). The screens are
 School set-up › Timetable with the bell times, the rooms, the week and its
 upload from Excel ([described below](#school-set-up--timetable)), and
-"I can't come today", "Mark a teacher absent", the Substitution page and the cover
+"Can't come", "Mark a teacher absent", the Substitution page and the cover
 suggestions ([The Substitution page](#the-substitution-page)), and each teacher's lessons and
 covers on My calendar ([A teacher's own week](#a-teachers-own-week)), and
 telling whoever covers, the teacher away and the Class teacher
@@ -53,11 +53,11 @@ all the recommendations for the eight questions"):
    confirms everything in one tap, and nothing is a cover until it is
    confirmed. Decided by Harsh on 5 Dec 2026 (audit F-260): the responsibility is
    called "Substitution in Charge" ([Who arranges cover](#who-arranges-cover)).
-4. Rahat learns a teacher is away from her own "I can't come today", or from
+4. Rahat learns a teacher is away from her own "Can't come", or from
    whoever arranges her cover marking her absent, for a whole day or some
    periods. Approved leave feeds the same absences (migration
    `20261117060000`; `docs/leave.md`). Decided by Harsh on 5 Dec 2026 (audit F-179): her
-   own "I can't come today" for a later day goes as a leave application,
+   own "Can't come" for a later day goes as a leave application,
    which whoever approves her leave decides before the day; the screens and
    the Rahat bar do this ([Absences](#absences)).
 5. Rahat suggests in this order: free that period, then already teaches that
@@ -453,7 +453,7 @@ The screens of absences and cover, with no database change of their own: the
 functions above hold every rule that may never be broken and check them again
 inside each save, so the screens only propose.
 
-- **"I can't come today"** on the home page, folded under "Waiting for you",
+- **"Can't come"** on the home page, folded under "Waiting for you",
   for anyone on the staff who teaches a lesson in today's session or has an
   absence still to come (the admin teaches none): From and To (today up to 14
   days ahead, at most 31 days, and never past her own last day at the school,
@@ -483,7 +483,7 @@ inside each save, so the screens only propose.
   many teachers in the person's Sections are away on each; `?on=` chooses the
   day. "Mark a teacher absent" is the same form with a Teacher choice (those
   who teach in the person's Sections, never the person themselves, whose own
-  absence is "I can't come today", and no one whose last day has passed),
+  absence is "Can't come", and no one whose last day has passed),
   and for today an optional "What they
   said", for whoever approves their leave. `report_absence()` refuses an
   absence that runs past a last day, so the form offers a teacher only when
@@ -540,9 +540,7 @@ inside each save, so the screens only propose.
   Reached from "Substitution" in the side menu,
   after Workspace, for whoever arranges cover at the school
   (`readMenuReach()` in `app/[school]/menu-reach.ts`; migration
-  `20261116213000` keeps it out of habits' suggested Quick links), from
-  "Arrange substitutions" in Waiting for you, and from "Arrange substitutions for
-  absent teachers" under it. The page can be pinned in Quick links by whoever
+  `20261116213000` keeps it out of habits' suggested Quick links), from "Arrange substitutions" in Waiting for you and under it. The page can be pinned in Quick links by whoever
   arranges cover.
 - **Waiting for you**, for whoever arranges cover: one item a day, today or
   one of the next 14, with a period in their Sections still needing cover ("2
@@ -684,7 +682,7 @@ sign-in, and each change is a card the person approves.
 - **"I can't come"** (`lib/agent/tools/cover.ts`, `report_absence`; the card
   in `lib/agent/changes/cover.ts`, its server half in `cover-run.ts`). A
   teacher tells Rahat they can't come, and the card is the absence their home
-  page's "I can't come today" sends: today, the whole day or some periods,
+  page's "Can't come" sends: today, the whole day or some periods,
   named as the person names them ("Period 3", "3") against today's bell
   times, or from today for several days up to 31, with a reason only when
   they gave one. Once the school offers a kind of leave, today is an

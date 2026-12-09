@@ -216,7 +216,7 @@ export function coverCopy(t: Terms) {
       theirWordsHint: "Seen only by them, whoever approves their leave, the principal and the admin.",
     },
     cantCome: {
-      heading: "I can't come today",
+      heading: "Can't come",
       hint: "Today is for an emergency, with its reason: whoever arranges substitutions for your classes sees it at once and chooses who takes each one. A day ahead is leave, so it goes to whoever approves your leave.",
       /** With no kind of leave offered, a day ahead stays an absence (AbsenceForm). */
       hintNoLeave: "Say which days, or which periods today. Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.",
@@ -305,7 +305,7 @@ export function coverCopy(t: Terms) {
           : `Their last day is ${lastDay}. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on ${dayAfter}.`,
       action: "See the lessons",
     },
-    arrange: "Arrange substitutions for absent teachers",
+    arrange: "Arrange substitutions",
     waiting: {
       what: (n: number, when: string) => (n === 1 ? `1 period needs a substitute ${when}` : `${n} periods need a substitute ${when}`),
       detail: (names: string) => `${names} ${names.includes(" and ") ? "are" : "is"} away.`,

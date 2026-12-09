@@ -239,7 +239,7 @@ On a day of a child's leave, the Section's register
   after the register was taken, has "Change today's mark to Approved leave"
   on the row ("Change the mark to Approved leave" on an earlier day the
   register can still change). The Class teacher's news of that telling
-  carries the same words in place of "See the leave" and opens the register,
+  carries the same words in place of "See leave" and opens the register,
   where the press is (`lib/waiting/child-leave-item.ts`), only when she takes
   that register, so the button never leads to a refusal. It comes under a key
   of that day, so it shows even when she cleared the news of the telling or

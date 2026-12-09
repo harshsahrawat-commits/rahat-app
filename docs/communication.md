@@ -1,6 +1,6 @@
 ---
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
-read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
+read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
 verified: 2026-12-09 at f808c0c
 ---
@@ -466,7 +466,7 @@ signing in, or a sign-in that said the child isn't theirs, opens the child's
 record; a sign-in used but not yet confirmed is said. Whether a sign-in was
 ever used is read from the sign-in itself with the secret key, as its address
 already was; no model is asked. "Your responsibilities" on the home page now
-links "Ask the admin" to New message for the school's admins only, as
+links "Ask admin" to New message for the school's admins only, as
 something to do titled "My responsibilities" (`lib/requests/ask-admin.ts`),
 and the admin's side of a colleague's open conversation offers Staff and Who
 teaches what in School set-up, and the Rahat bar, which shows the change as a
@@ -1280,7 +1280,7 @@ owner's standing approval with its reverse tested locally first.
 | R6 | Conversations on a record's page | #709 | |
 | R7 | Absence notes and the "he was present" correction | #710 | |
 | R8 | Cover, closed by the register; the teacher who takes it on takes that register that day (#718, #735; teachers only, 8 December 2026) | #711, #733, #737 | `20261111020000`, `20261208190000` |
-| R9 | The office told of "This isn't my child", the sign-in fix, "Ask the admin" | #712, #717 | |
+| R9 | The office told of "This isn't my child", the sign-in fix, "Ask admin" | #712, #717 | |
 | R10 | Instructions through notices, asking one family in Messages, a family's deadline item | #719, #723, #729, #731 | `20261110190000`, `20261111010000` |
 | R11 | Messages in the Rahat bar, for staff and parents; English answers and the right card (#734) | #713, #714, #736 | |
 | R12 | Replies prepared on arrival and while away, the office's answers drafted ahead, the note before a new child starts | #715, #716, #720, #725 | `20261110200000` |

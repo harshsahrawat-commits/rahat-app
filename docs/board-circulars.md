@@ -204,7 +204,7 @@ the circulars in their "For your information" that ask the school to act with no
 the tile and the lists always agree ("1 needs action by 15 Dec 2026", "2 need action, the first
 by 10 Dec 2026", "1 needs action, no last date given", or "Nothing to act on"); "Rahat couldn't check CBSE's site today" when this morning's check
 failed; the "From Rahat" tag with one line on why ("Rahat reads CBSE's site each morning and says
-which circulars ask your school to act."); and **See every circular**, the way to the page.
+which circulars ask your school to act."); and **All circulars**, the way to the page.
 
 Only the principal as the database knows them (`schools_i_principal()`), holding the tick, whom
 `boards_i_follow()` sends the circulars today, at a school whose own board is CBSE, has the tile; the vice principal and the admin have the

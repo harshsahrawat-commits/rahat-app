@@ -31,7 +31,7 @@ describe("the test's teacher's news of a child on leave", () => {
         detail: "Family matter: A wedding in Jaipur · Away 20 to 22 November",
         arrivedAt: "2026-11-19T13:00:00Z",
         href: "/sunrise/marks/tests/t1",
-        action: "See the test",
+        action: "See test",
       },
     ]);
   });

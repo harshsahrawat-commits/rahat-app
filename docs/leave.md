@@ -75,7 +75,7 @@ without pay. Decided by Harsh on 5 Dec 2026 (audit F-058), in place of "never
 changed": a genuine mistake is corrected by the admin, and her paid days are
 given back. Not built yet: nobody can change the answer once given. Until
 then, and if nobody decides, it counts as
-paid. "I can't come today" drops Personal, Training and School duty as
+paid. "Can't come" drops Personal, Training and School duty as
 same-day reasons, and Apply on the Leave page for today is sent the same way.
 Readings he confirmed at 22:56Z: her words are read only by her approvers,
 the principal and the admin; with no paid days left there is nothing to
@@ -112,7 +112,7 @@ approvers may hold the same person, and the first to decide settles it; with
 nobody holding it the principal approves; a sick day comes off the paid types
 in the school's order (Casual first); only an absence reported for the same
 day is a sick day (her own for a later day is planned, and goes as an
-application from "I can't come today"; training and school duty ahead go as
+application from "Can't come"; training and school duty ahead go as
 Duty leave, which counts against nothing); training and school duty on the
 day are not leave; a sick
 day counts what she missed: every period of the day's bell times is a whole
@@ -330,7 +330,7 @@ counts is worked out in one place:
   with no bell times is a whole day while a whole-day absence stands, or once
   8 am has passed before she came back. So one report ticking every period is
   a whole day; Periods 1 to 4, then 5 to 8, a whole day; Periods 1 and 2, then
-  Period 3, half a day; "I can't come today" and back at 10 am, having missed
+  Period 3, half a day; "Can't come" and back at 10 am, having missed
   the first periods, half a day.
 - `leave_settle_sick_days(absence, from, to)` (internal) makes her sick-day
   leave on each school day match it. What is too much goes first: single-day
@@ -363,7 +363,7 @@ never its kind ("What leave changes elsewhere").
 ## Same-day emergency leave
 
 Mrs Sharma's father is taken to hospital at 7 in the morning. She opens
-Rahat, presses "I can't come today", picks Family emergency and writes "My
+Rahat, presses "Can't come", picks Family emergency and writes "My
 father is in hospital". Whoever arranges cover for her classes sees her away
 at once. The vice principal, who approves her leave, finds "Mrs Sharma was
 away at short notice" in Waiting for you, reads her reason and her words, and
@@ -467,7 +467,7 @@ the follow-up of #919):
   her Leave page says "An absence at short notice ends when you say you can
   come after all", whatever the reason. Someone who teaches nothing sends
   the whole day only, on the Leave page and in the Rahat bar, and the Leave
-  page's form says "If you teach, I can't come today on your home page also
+  page's form says "If you teach, \"Can't come\" on your home page also
   takes some periods of today".
 - **Every report of a day** (migration 20261121210000, #919). Periods 1
   and 2 away unwell, then Periods 5 and 6 for a family emergency, are half a
@@ -659,7 +659,7 @@ pinning it by hand is still allowed):
   nobody to approve it, is approved as they apply. Each press carries its
   own key, so pressing twice saves one leave. Today chosen as the first day
   is an emergency: the form asks the reason and their words instead of a
-  kind, whole days only (at most 31), and sends it as "I can't come today"
+  kind, whole days only (at most 31), and sends it as "Can't come"
   does. It adds "For longer, apply for the rest from tomorrow" only when
   their own last day, if one is set, comes after those 31 days
   (`emergencyCanRunLonger()` in `lib/leave/form-days.ts`; #1128). Today is worked out again at the press, so a page left open
@@ -668,7 +668,7 @@ pinning it by hand is still allowed):
   (`todayByServerClock()` in `lib/attendance/register.ts`; #919). A page
   brought back by Back or Forward keeps counting from when it first arrived
   (`firstSeenAt()`), since Next.js brings it back as first drawn. The home
-  page's "I can't come today" does the same.
+  page's "Can't come" does the same.
 - **Your leave:** their leave of the last year and still to come, what waits
   or is coming first, each with where it stands and the one button it
   carries today (`leaveAction()` in `lib/leave/view.ts`): Take back an
@@ -780,7 +780,7 @@ What leave changes on the screens that were there before it:
   (`leave_not_yours`, `leave_has_cover`, `leave_sick_day`) are worded in the
   Leave page's own words (`app/[school]/cover/refusals.ts`,
   `LEAVE_END_HINTS`).
-- **"I can't come today",** on the home page: a day ahead is leave. Once
+- **"Can't come",** on the home page: a day ahead is leave. Once
   From is a later day, the form asks the kind of leave, the whole day or the
   first or second half of one day, and a note read only by her approvers,
   and Apply sends `apply_leave()`, as the Leave page does; it may run up to a

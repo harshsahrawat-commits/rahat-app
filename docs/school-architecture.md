@@ -811,8 +811,7 @@ after its onboarding week. Not built yet.
 - Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
   `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" in
-  "Waiting for you" on the home page, or from the bell, or from "Take
-  attendance for another class".
+  "Waiting for you" on the home page, or from the bell, or from "Another Section".
 
 ### Tests
 
@@ -1014,7 +1013,7 @@ own place in the school (`my_own_codes()`; `ownCodes()` in
 `lib/school/staff-actor.ts`) and the groups they keep by teaching
 (`groups_i_mark()`), so the admissions work stays the office's there, no
 register or test to mark is put to the admin, the home page offers the admin
-no "Take attendance for another class", and Marks stays out of the admin's
+no "Another Section", and Marks stays out of the admin's
 side menu. This is what the owner chose on 5 December 2026 (audit F-151): the
 admin's "Waiting for you" and "For your information" show her own jobs, gaps in
 the school's set-up and what she should know, and a department's work only
@@ -1507,7 +1506,7 @@ Screens (5b, except where a line says otherwise):
   (#80). 5a: the home page says what the person holds today, as plain text,
   and the tour and "Add your first class" are gone. 5b's first page (PR #199):
   "Your class: 8-B" (the owner's heading) with today's attendance so far and
-  "Take attendance"; for every teacher, "Take attendance for another class";
+  "Take attendance"; for every teacher, "Another Section";
   no co-class teacher. "What you teach" stays plain text until the
   teaching-group pages (which left the build plan on 20 November 2026,
   `docs/build-plan.md`, decision 13). On 26 October 2026 it became part of "Your
@@ -1515,7 +1514,7 @@ Screens (5b, except where a line says otherwise):
   with the Sections taught, beside "Class teacher of 8-B" and the person's
   other responsibilities (`app/[school]/my-responsibilities.ts`). On 27
   October 2026 "Your class: 8-B" became an item of "Waiting for you", until
-  every child is marked, and "Take attendance for another class" a small
+  every child is marked, and "Another Section" a small
   action under it (`lib/waiting/register-item.ts`; the build plan, decision 3).
 - **The old class screens go**, with their untrue sentences and the old
   new-class form that let a Class number be left blank (#85, #79). Done in
