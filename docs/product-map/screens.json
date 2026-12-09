@@ -10064,7 +10064,7 @@
     "For whoever holds 'admit children': 'Check records', with what it does, then 'Done: 3 accepted and 1 refused by Rahat's records; 2 claims are left for you.'",
     "The filters 'To check (N)', 'Refused (N)', 'Accepted (N)', and twenty claims at a time with '← Earlier' and 'Later →'",
     "A card per claim: the child's name, the reference and 'Open application'; the claim with its points (or 'No points: it lets the child apply in the …'), what the family said ('Pitampura, Up to 2 km', 'Name: Kabir; Section: 2-A', a typed locality 'typed by the family: not in your list'), Rahat's finding ('Rahat's records: Pri A, 3-A, with a parent's mobile or email from this form.', '… but in a family with other contacts. Check with the family.', 'no child of that name …', 'No proof was uploaded.'); the family's address, parents and the seats they apply in; and beside it the proof itself (a photo, or the PDF in a frame) with 'Open', or 'Checked in the school's own records: no paper is needed.' or 'No proof uploaded.'",
-    "To decide: 'Accept', or for a typed locality 'Band' and 'Accept'; 'Refuse…' opens 'Why' (the reasons that fit the claim, such as 'The address doesn't match the form', 'Not a document the school accepts', 'Outside every distance band') and 'A note', then 'Refuse claim' or 'Cancel'",
+    "To decide: 'Accept', or for a typed locality 'Band' and 'Accept band'; 'Refuse…' opens 'Reason' (the reasons that fit the claim, such as 'The address doesn't match the form', 'Not a document the school accepts', 'Outside every distance band') and 'A note', then 'Refuse claim' or 'Cancel'",
     "A decided claim says 'Accepted', 'Placed in 2 to 5 km: 50 points' or 'Refused: …', its note, 'Settled by Rahat's records, …' or 'By <name>, …', and 'Recheck'",
     "Refusals in words, such as 'Someone decided this claim a moment ago. Reload the page to see it.'; and 'Each proof's link works for ten minutes; reload the page for new ones.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -10077,7 +10077,7 @@
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:64"
     },
     {
-     "label": "Accept",
+     "label": "Accept (for a typed locality, Accept band)",
      "does": "Accepts the claim from the status the page showed; a typed locality is accepted with the band chosen",
      "calls": "app/actions/entry-claims.decideClaim",
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:225"
@@ -10089,7 +10089,7 @@
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:252"
     },
     {
-     "label": "Recheck",
+     "label": "Undo decision",
      "does": "Puts a decided claim, Rahat's or the office's, back among those to check",
      "calls": "app/actions/entry-claims.decideClaim",
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:263"
