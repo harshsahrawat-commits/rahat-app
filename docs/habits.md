@@ -302,19 +302,17 @@ and after two of the same, that person's bar for it rises (section 3).
 `app/[school]/me/habits/`, `lib/habits/arrangement.ts`), opened from My
 details. Nobody else sees it, as its first line says. It lists:
 
-- **What Rahat changed for you**: every change in force, each with "Put it
-  back".
+- **What Rahat changed for you**: every change in force, each with "Undo".
 - **What Rahat has noticed**: every shown habit in words, "Most Tuesdays
   around 9 am, you open 7-C register", each with "Forget this". A page the
   person can no longer open is said without its name.
-- **Turn it off**: the two exits, kept apart (decision 10). "Stop changing my
-  screens" puts back everything Rahat changed and changes nothing more, and
+- **Turn it off**: the two exits, kept apart (decision 10). "Stop arranging" puts back everything Rahat changed and changes nothing more, and
   keeps what was noticed. "Forget everything", after a confirmation, removes
   the record, the summaries and the history, keeps the switch, so nothing is
   recorded again, and keeps the pages the person pinned. Either way the
   person's own pins are never touched.
-- Once either exit is on, **Turned off**, what it means, and "Let Rahat
-  arrange my screens again" (decision 17): after "Stop" Rahat picks up where it
+- Once either exit is on, **Turned off**, what it means, and "Start arranging"
+  (decision 17): after "Stop" Rahat picks up where it
   left off; after "Forget everything" it learns from the next visit, with a new
   month.
 

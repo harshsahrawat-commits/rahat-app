@@ -3,7 +3,7 @@
  * decisions 10, 14 and 16; reached from My details): everything Rahat changed
  * on the person's screens, each with "Undo"; every habit it noticed, in
  * words, each with "Forget this"; and the two exits kept apart, "Stop
- * changing my screens" and "Forget everything", with the way back from either.
+ * arranging" and "Forget everything", with the way back from either.
  * During the person's first month the page says only that Rahat is learning.
  *
  * The words and the rules the page draws them by, kept pure so they are

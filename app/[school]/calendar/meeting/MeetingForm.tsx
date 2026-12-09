@@ -9,7 +9,7 @@
  * or 90 minutes, or typed); once, or every week on some days until a date
  * (the session's last day to begin with); the joining link, which Rahat
  * names as it is pasted ("A Google Meet link. Everyone invited sees 'Join
- * on Google Meet'"), or a room for one held in person; and a note. When a
+ * Meet'"), or a room for one held in person; and a note. When a
  * day falls when the school is closed, the form says so: a holiday does not
  * cancel a class by itself, and the organiser can cancel that one day later.
  *

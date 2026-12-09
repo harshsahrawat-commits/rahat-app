@@ -164,7 +164,7 @@ export function Exits({ schoolId, exit }: { schoolId: string; exit: Exit | null 
 /**
  * The exits for the school's admin, whose screens Rahat never changes (audit F-254, lib/habits/adapts.ts): only
  * "Forget everything", which still removes what Rahat records of their visits, and once it is on, what that means.
- * There is no "Stop changing my screens" and no way back to arranging, since nothing is ever arranged for them.
+ * There is no "Stop arranging" and no way back to arranging, since nothing is ever arranged for them.
  */
 export function AdminExits({ schoolId, forgotten }: { schoolId: string; forgotten: boolean }) {
   const router = useRouter();

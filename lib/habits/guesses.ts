@@ -6,8 +6,8 @@
  * the same day in the order the person usually opens it, in place of the
  * alphabetical last step (Q1 a of the habits brief, 31 October 2026).
  *
- * The night switches each on for a person as a change Rahat made, with "Put
- * it back" beside it, once its silent score passes and a habit gives it work
+ * The night switches each on for a person as a change Rahat made, with "Undo"
+ * beside it, once its silent score passes and a habit gives it work
  * (habits_switch_guesses(), migration 20261101120000_habits_nightly.sql).
  * The page then guesses by the same rules the night scored, from the habits
  * the person's latest summary shows, so what the person sees is what was

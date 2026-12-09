@@ -11,7 +11,7 @@
  * erased: a cancelled day stays on the calendar, marked.
  *
  * It also names the joining link's service, so everyone invited sees "Join
- * on Google Meet" (the owner's answer (a) to the plan's question 2, 7
+ * Meet" (the owner's answer (a) to the plan's question 2, 7
  * November 2026): the organiser pastes the link, and Rahat makes none.
  *
  * Pure: no Supabase, no React.

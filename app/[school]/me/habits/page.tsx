@@ -31,7 +31,7 @@ export default async function HabitsPage({ params }: { params: Promise<{ school:
   // Rahat's lists, unless an exit is in force or the person's month is not
   // over and nothing has been noticed or changed yet.
   const quiet = page.learning && page.changes.length === 0 && page.habits.length === 0;
-  // For the admin, "Stop changing my screens" means nothing, so only "Forget everything" turns anything off.
+  // For the admin, "Stop arranging" means nothing, so only "Forget everything" turns anything off.
   const off = adapts ? page.exit !== null : page.exit === "forget_everything";
 
   return (
