@@ -14,7 +14,7 @@
  * while the register can still change; after that it is shown and proposes
  * nothing. No card per absent child, and no tap from the teacher to ask.
  *
- * WAS AT SCHOOL. "Aarav was at school" asks the Class teacher to check the
+ * WAS AT SCHOOL. "Was present" asks the Class teacher to check the
  * register: a question, needed by the last day the register can change, with
  * "Mark Aarav present on 3 November" on the conversation while it can.
  *
@@ -43,7 +43,7 @@ export function isAbsenceAnswer(value: unknown): value is AbsenceAnswer {
   return value === "present" || (typeof value === "string" && (ABSENCE_REASONS as readonly string[]).includes(value));
 }
 
-/** The longest "Other" or "Anything to add" a parent writes: what a register note holds. */
+/** The longest "Why absent" or "Note" a parent writes: what a register note holds. */
 export const ABSENCE_WORDS_MAX = 500;
 
 /** The first word of a child's name, as the screens call a child. */
@@ -51,20 +51,22 @@ export const firstNameOf = (fullName: string) => fullName.trim().split(/\s+/)[0]
 
 export const ABSENCE_WORDS = {
   parent: {
-    tell: (to: string) => `Tell ${to} why`,
-    tellSchool: "Tell the school why",
+    tell: "Tell why",
+    /** Said aloud only: it starts with the visible words and names the child and who gets the note. */
+    tellAria: (to: string, child: string) => `Tell why ${child} was absent, to ${to}`,
     reasons: { unwell: "Unwell", family: "Family matter", travelling: "Travelling", other: "Other" } satisfies Record<AbsenceReason, string>,
-    otherLabel: (child: string) => `Why ${child} was absent`,
+    otherLabel: "Why absent",
     otherHint: (to: string) => `${to} sees it in their Messages. Up to ${ABSENCE_WORDS_MAX} characters.`,
-    atSchool: (child: string) => `${child} was at school`,
+    atSchool: "Was present",
+    atSchoolAria: (child: string) => `${child} was present`,
     atSchoolAsk: (to: string, child: string, day: string) => `Ask ${to} to check the register? You're saying ${child} was at school on ${day}.`,
-    atSchoolWords: "Anything to add",
+    atSchoolWords: "Note",
     optional: "Optional",
     send: "Send",
     sending: "Sending…",
     goBack: "Go back",
     sent: (to: string) => `Sent to ${to}.`,
-    seeIt: "See it in Messages",
+    seeIt: "Open message",
     toldClosing: (to: string) => `You told ${to}. Nothing more is needed.`,
     theSchool: "the school",
   },

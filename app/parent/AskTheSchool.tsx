@@ -17,7 +17,7 @@ const BUTTON =
  *
  * Nothing shows while the address book is read. If it cannot be read, or the
  * school has neither a Class teacher for the child nor anyone admitting
- * children, one "Write to Aarav's school" opens New message for the child,
+ * children, one "Message school" opens New message for the child,
  * so the page never leaves a parent without a way to write.
  */
 export default function AskTheSchool({ studentId, childName }: { studentId: string; childName: string }) {
@@ -44,8 +44,8 @@ export default function AskTheSchool({ studentId, childName }: { studentId: stri
           </a>
         ))
       ) : (
-        <a href={newMessageHref(studentId)} className={BUTTON}>
-          {FAMILY_MESSAGES_WORDS.ask.label(childName)}
+        <a href={newMessageHref(studentId)} aria-label={FAMILY_MESSAGES_WORDS.ask.labelAria(childName)} className={BUTTON}>
+          {FAMILY_MESSAGES_WORDS.ask.label}
         </a>
       )}
     </div>
