@@ -126,6 +126,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
 
     add: {
       heading: "Add person",
+      /** Read aloud with the department's name, since each card has its own form. */
+      headingFor: (department: string) => `Put someone in ${department}`,
       person: "Person",
       from: "From",
       button: "Put in",

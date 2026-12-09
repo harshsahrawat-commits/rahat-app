@@ -6842,7 +6842,7 @@
     "On a card that is on, what being in it lets a person read (#932): 'Everyone in Finance reads the messages sent to Finance. The admin reads them too.', and on the Office 'Everyone in the Office reads the messages sent to the office, families' messages included. The admin reads them too.'",
     "On each card, who is in it from today on, the earliest first: their name, 'Head', 'no sign-in' for a kind of account that does not sign in, 'since 1 April 2026' or 'from 1 December 2026' or '1 April 2026 to 30 November 2026', their last day at the school or their joining day when it bounds their place, and the named jobs they hold; 'Nobody is in it yet.' when empty; '2 earlier members' folded below",
     "Beside each person: 'Make head' (while the department has no head) or 'Remove head', 'Ends on' with 'Last day' and 'End it', 'Remove' only for a place that has not yet begun, and 'Give job' or 'Take back' for a named job",
-    "'Add person': Person (everyone still at the school, 'no sign-in' marked), From (today unless changed) and 'Put in'; 'Add your staff on the Staff page first.' with nobody on the staff",
+    "'Add person' (read aloud as 'Put someone in Finance'): Person (everyone still at the school, 'no sign-in' marked), From (today unless changed) and 'Put in'; 'Add your staff on the Staff page first.' with nobody on the staff",
     "'Switch on' once someone is in it for every day ahead; otherwise why not: 'Put someone in it to switch it on.' or 'Nobody is in it from 12 December 2026: to switch it on, put someone in it for that day.'",
     "'Switch off' (never on the Office): 'Say which department takes its work while it is off.', 'Handled by' (the departments that are on) and 'Switch off'; on one already off, 'Redirect work' and 'Save'; 'No other department is on to take its work.' when none is",
     "'Rename': Name and 'Purpose', then Save",
@@ -7541,11 +7541,11 @@
     "With no session: 'Subjects are set for each academic session. Add your session first.'",
     "With no subjects to offer: 'Add your subjects first.'",
     "For Classes from IX up, or with no usual year: a note that streams such as Science or Commerce are not set here",
-    "One row per offered subject (and any no-longer-offered one this Class still has, tagged 'No longer offered'), with Not taught / To the whole Section / Chosen by each child",
+    "One row per offered subject (and any no-longer-offered one this Class still has, tagged 'Not offered'), with Not taught / To the whole Section / Chosen by each child",
     "For Chosen by each child: a 'Choice name' list (names already used, 'A new choice…') or a box for the new choice's name",
     "'Save' and, when there is a next Class, 'Save & next'",
     "Beside the form, 'Copy to' (when this Class has subjects saved and there are other Classes), with tick boxes, Select all / Select none, and a warning when the form has unsaved changes",
-    "And 'Copy from' (when another Class already has subjects in this session), with 'Copy from'",
+    "And a 'Copy from' panel (when another Class already has subjects in this session): a 'Copy from' Class chooser and 'Copy subjects'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
