@@ -24,6 +24,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { RECENT_COPY } from "@/lib/habits/copy";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { readLastOpened } from "@/lib/habits/recent";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -54,8 +55,9 @@ export default async function MarksPage({ params }: { params: Promise<{ school: 
   if (onlyGroup) redirect(`/${school}/marks/groups/${onlyGroup.id}`);
   const onlySection = sections.length === 1 && groups.length === 0 ? sections[0] : undefined;
   if (onlySection) redirect(`/${school}/marks/sections/${onlySection.id}`);
+  // "Last opened" on a card, but never for the admin, whose screens Rahat does not arrange (audit F-254).
   const last =
-    groups.length + sections.length > 1
+    groups.length + sections.length > 1 && screensAdapt(actor.role)
       ? await readLastOpened(actor.supabase, actor.schoolId, [GROUP_SCREEN, SECTION_SCREEN])
       : null;
   const isLast = (screen: string, id: string) => last?.screen === screen && last.subjectId === id;
