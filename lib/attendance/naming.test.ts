@@ -110,7 +110,7 @@ describe("a colleague the address book lists twice", () => {
   });
 });
 
-describe("who is offered Take the name away", () => {
+describe("who is offered Remove", () => {
   const sharma = { classTeacherSpans: [{ from: "2026-04-01", to: null }], iAmAdmin: false };
   const rao = { classTeacherSpans: [], iAmAdmin: true };
 
