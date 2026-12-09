@@ -42,6 +42,13 @@ export const SIGN_IN_COPY = {
     take: "Remove sign-in",
     cancel: "Cancel",
   },
+  // What a screen reader says for each button, since two parents on one child show the same visible words.
+  actionsAria: {
+    change: (parent: string) => `Change email for ${parent}`,
+    give: (parent: string) => `Give sign-in to ${parent}`,
+    giveInstead: (parent: string) => `Move sign-in to ${parent}`,
+    take: (parent: string) => `Remove sign-in from ${parent}`,
+  },
   form: {
     email: "Sign-in email",
     emailHint: "Rahat sends it a welcome email saying how to sign in. There is no link in it.",

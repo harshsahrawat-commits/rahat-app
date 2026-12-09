@@ -30,6 +30,18 @@ describe("the words of a child's parent sign-in", () => {
     );
   });
 
+  it("tells a screen reader which parent each sign-in button is for, starting with the visible words", () => {
+    const { actions, actionsAria } = SIGN_IN_COPY;
+    expect(actionsAria.give("Meera")).toBe("Give sign-in to Meera");
+    expect(actionsAria.giveInstead("Meera")).toBe("Move sign-in to Meera");
+    expect(actionsAria.change("Meera")).toBe("Change email for Meera");
+    expect(actionsAria.take("Meera")).toBe("Remove sign-in from Meera");
+    expect(actionsAria.give("Meera").startsWith(actions.give)).toBe(true);
+    expect(actionsAria.giveInstead("Meera").startsWith(actions.giveInstead)).toBe(true);
+    expect(actionsAria.change("Meera").startsWith(actions.change)).toBe(true);
+    expect(actionsAria.take("Meera").startsWith(actions.take)).toBe(true);
+  });
+
   it("says who signs in and what they have answered", () => {
     expect(SIGN_IN_COPY.signsIn("parent@dev-school.test")).toBe("Signs in to Rahat with parent@dev-school.test.");
     expect(SIGN_IN_COPY.signsIn(null)).toBe("Signs in to Rahat.");

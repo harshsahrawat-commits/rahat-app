@@ -182,16 +182,33 @@ export default function ParentSignIn({
                       {p.signsIn ? (
                         <>
                           {takenBack ? null : (
-                            <SecondaryButton type="button" busy={action.pending} onClick={() => start("change", p)}>
+                            <SecondaryButton
+                              type="button"
+                              busy={action.pending}
+                              aria-label={words.actionsAria.change(firstName(p.name))}
+                              onClick={() => start("change", p)}
+                            >
                               {words.actions.change}
                             </SecondaryButton>
                           )}
-                          <SecondaryButton type="button" busy={action.pending} onClick={() => start("take", p)}>
+                          <SecondaryButton
+                            type="button"
+                            busy={action.pending}
+                            aria-label={words.actionsAria.take(firstName(p.name))}
+                            onClick={() => start("take", p)}
+                          >
                             {words.actions.take}
                           </SecondaryButton>
                         </>
                       ) : takenBack ? null : (
-                        <SecondaryButton type="button" busy={action.pending} onClick={() => start("give", p)}>
+                        <SecondaryButton
+                          type="button"
+                          busy={action.pending}
+                          aria-label={
+                            holders.length > 0 ? words.actionsAria.giveInstead(firstName(p.name)) : words.actionsAria.give(firstName(p.name))
+                          }
+                          onClick={() => start("give", p)}
+                        >
                           {holders.length > 0 ? words.actions.giveInstead : words.actions.give}
                         </SecondaryButton>
                       )}
