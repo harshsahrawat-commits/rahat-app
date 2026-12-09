@@ -315,7 +315,7 @@
    "name": "The bar across the top of every staff page with the person's reminders whose time has come, each with In an hour and Done, until one is pressed",
    "leadsTo": [
     {
-     "label": "N more reminders in Waiting for you (under the bar)",
+     "label": "N more reminders (under the bar)",
      "to": "/[school]",
      "when": "Every page of the staff side, someone with more than three reminders due at once",
      "at": "components/app/ReminderBar.tsx:104",

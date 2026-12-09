@@ -90,7 +90,7 @@ export const REMINDER_WORDS = {
   /** The second line of its item in "Waiting for you" and the bell. */
   itemDetail: (at: string) => `Your reminder, for ${at}`,
   /** Under the bar when more are due than it shows. */
-  more: (n: number) => `+${n} more`,
+  more: (n: number) => (n === 1 ? "1 more reminder" : `${n} more reminders`),
   /** The refusals Done, "In an hour" and Stop can meet. */
   notYours: "This reminder is not yours.",
   finished: "This reminder has already finished.",

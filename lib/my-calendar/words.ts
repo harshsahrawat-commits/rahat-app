@@ -87,7 +87,7 @@ export const MY_CALENDAR_WORDS = {
     reminderSet: "Rahat reminds you at this time.",
     reminderDone: "Done.",
     every: (rule: string) => `${rule}.`,
-    seeReminders: "See your reminders",
+    seeReminders: "See reminders",
     promise: "A promise in your diary, with this date. Press Done once you have kept it.",
     task: (every: string) => `A task Rahat runs for you: ${every.charAt(0).toLowerCase()}${every.slice(1)}.`,
     seeTasks: "See your scheduled tasks",
