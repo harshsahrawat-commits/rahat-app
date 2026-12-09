@@ -21,9 +21,9 @@ export const FEEDBACK_WORDS = {
   /** Before the link to Messages (the owner's answer 3a, 28 November 2026). */
   aboutSchool: "For something about a child, a class or someone at school, write to the school in",
   messages: "Messages",
-  label: "Your feedback or idea",
+  label: "Feedback",
   hint: "In your own words, up to 4,000 characters.",
-  send: "Send to the Rahat team",
+  send: "Send",
   sending: "Sending…",
   thanks: "Thank you. It's with the Rahat team, who read everything together every two weeks.",
   sentTitle: "What you have sent",
