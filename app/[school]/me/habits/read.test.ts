@@ -13,7 +13,7 @@ import { REGISTER_SCREEN } from "@/lib/habits/guesses";
 const mocks = vi.hoisted(() => ({ readNames: vi.fn() }));
 vi.mock("../../quick-links", () => ({ readNames: mocks.readNames }));
 
-import { readHabitsPage, readShowsHabitsNotice } from "./read";
+import { readHabitsExit, readHabitsPage, readShowsHabitsNotice } from "./read";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -152,6 +152,25 @@ describe("readHabitsPage", () => {
   });
 });
 
+describe("what Mrs Rao's (admin) page reads: only whether she chose Forget everything (audit F-254)", () => {
+  it("reads her exits in force and nothing that Rahat noticed or changed", async () => {
+    const { client, mock } = db({
+      "habit_arrangement.select": { data: [{ key: "stop_changing" }, { key: "forget_everything" }], error: null },
+    });
+    expect(await readHabitsExit(client as never, SCHOOL)).toBe("forget_everything");
+    expect(mock.callsFor("habit_summaries")).toEqual([]);
+    const rows = mock.callsFor("habit_arrangement");
+    expect(rows).toContainEqual(expect.objectContaining({ method: "eq", args: ["kind", "exit"] }));
+    expect(rows).toContainEqual(expect.objectContaining({ method: "is", args: ["ended_at", null] }));
+    expect(mocks.readNames).not.toHaveBeenCalled();
+  });
+
+  it("throws on a failed read rather than saying she chose nothing", async () => {
+    const { client } = db({ "habit_arrangement.select": { data: null, error: { code: "42501", message: "denied" } } });
+    await expect(readHabitsExit(client as never, SCHOOL)).rejects.toThrow();
+  });
+});
+
 describe("readShowsHabitsNotice", () => {
   const responses = (changes: number, seen: unknown) => ({
     "habit_arrangement.select": (chain: CallRecord[]) =>
@@ -163,17 +182,23 @@ describe("readShowsHabitsNotice", () => {
   });
 
   it("shows once Rahat has changed something, until the person has seen it", async () => {
-    expect(await readShowsHabitsNotice(db(responses(1, undefined)).client as never, SCHOOL)).toBe(true);
-    expect(await readShowsHabitsNotice(db(responses(1, true)).client as never, SCHOOL)).toBe(false);
+    expect(await readShowsHabitsNotice(db(responses(1, undefined)).client as never, SCHOOL, "teacher")).toBe(true);
+    expect(await readShowsHabitsNotice(db(responses(1, true)).client as never, SCHOOL, "teacher")).toBe(false);
+  });
+
+  it("never shows to Mrs Rao (admin), even after the night switched a change on, since Rahat arranges nothing for her (audit F-254)", async () => {
+    const { client, mock } = db(responses(1, undefined));
+    expect(await readShowsHabitsNotice(client as never, SCHOOL, "admin")).toBe(false);
+    expect(mock.callsFor("habit_arrangement")).toEqual([]);
   });
 
   it("shows nothing while Rahat has changed nothing", async () => {
-    expect(await readShowsHabitsNotice(db(responses(0, undefined)).client as never, SCHOOL)).toBe(false);
+    expect(await readShowsHabitsNotice(db(responses(0, undefined)).client as never, SCHOOL, "teacher")).toBe(false);
   });
 
   it("counts only the person's changes in force", async () => {
     const { client, mock } = db(responses(0, undefined));
-    await readShowsHabitsNotice(client as never, SCHOOL);
+    await readShowsHabitsNotice(client as never, SCHOOL, "teacher");
     const rows = mock.callsFor("habit_arrangement");
     expect(rows).toContainEqual(expect.objectContaining({ method: "select", args: ["id", { count: "exact", head: true }] }));
     expect(rows).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
@@ -181,6 +206,6 @@ describe("readShowsHabitsNotice", () => {
 
   it("throws on a failed read; the page leaves the notice out", async () => {
     const { client } = db({ "habit_arrangement.select": { data: null, error: { code: "57014", message: "timeout" } } });
-    await expect(readShowsHabitsNotice(client as never, SCHOOL)).rejects.toThrow();
+    await expect(readShowsHabitsNotice(client as never, SCHOOL, "teacher")).rejects.toThrow();
   });
 });
