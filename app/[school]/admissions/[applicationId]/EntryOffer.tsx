@@ -3,11 +3,10 @@
 /**
  * An entry-level application on its first list (docs/admissions.md, step
  * 21a), on the application's page: where the child stands, and while an
- * offered seat is open, for whoever admits children, "The family turned it
- * down…" and, after the family's last day, "Mark it lapsed…", each asked once
- * more. Either withdraws the application, and the seat passes down the
+ * offered seat is open, for whoever admits children, "Turned down…" and, after the family's last day,
+ * "Mark lapsed…", each asked once more. Either withdraws the application, and the seat passes down the
  * waiting list in the next list; a lapse is emailed to the family. Admitting
- * is "Accept and admit…", which shows only while the offer is open. The save
+ * is "Admit…", which shows only while the offer is open. The save
  * lives here, so its hook keeps waking a redraw Next.js 15.5 leaves stuck
  * (useSetupAction, #252).
  */
