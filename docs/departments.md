@@ -280,7 +280,7 @@ decide and their hints come back as words (`writeRefusal`).
   it today: a holder whose place has ended (or not yet begun) is left out,
   so the job reads "nobody holds it" rather than naming someone who can no
   longer do it, while their row stays as the record (`jobHoldersOn()`).
-- **Add a department** of the school's own, which starts off.
+- **Add department** of the school's own, which starts off.
 - **Subject departments**, read from `subject_department_staff()`: each
   subject taught this session with its heads (a subject may have more than
   one Head of department, and each is named) and who teaches it, and links to

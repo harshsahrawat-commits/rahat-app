@@ -467,7 +467,7 @@ function AddMemberForm({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3">
-      <h4 className={H4}>{words.heading(d.name)}</h4>
+      <h4 className={H4}>{words.heading}</h4>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
         <SelectField
           ref={person}

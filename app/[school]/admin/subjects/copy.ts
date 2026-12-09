@@ -48,7 +48,7 @@ export function subjectsCopy(t: Terms) {
         if (noLongerOffered.length > 0) {
           const one = noLongerOffered.length === 1;
           parts.push(
-            `${andList(noLongerOffered)} ${one ? "is" : "are"} under No longer offered. Offer ${one ? "it" : "them"} again from there.`,
+            `${andList(noLongerOffered)} ${one ? "is" : "are"} under Not offered. Offer ${one ? "it" : "them"} again from there.`,
           );
         }
         return parts.join(" ");
@@ -69,7 +69,7 @@ export function subjectsCopy(t: Terms) {
       removeAria: (name: string) => `Remove ${name}`,
       removeQuestion: (name: string) => `This removes ${name} from your list. It is not taught in any ${t.Class}.`,
       removed: (name: string) => `${name} removed.`,
-      archive: "Stop offering it",
+      archive: "Stop offering",
       archiveAria: (name: string) => `Stop offering ${name}`,
       archiving: "Stopping…",
       archiveQuestion: (name: string) =>
@@ -78,9 +78,9 @@ export function subjectsCopy(t: Terms) {
       /** Why a subject can be neither removed nor stopped: it is taught in a session that has not ended. */
       stillTaught: (parts: readonly { count: number; session: string }[]) =>
         `Taught in ${andList(parts.map((p) => `${p.count} ${classes(p.count)} in ${p.session}`))}. To stop offering it, set it to Not taught there first.`,
-      archivedToggle: (n: number) => `No longer offered (${n})`,
+      archivedToggle: (n: number) => `Not offered (${n})`,
       archivedNote: `These stay in the sessions where they were taught. They are not listed when you choose a ${t.Class}'s subjects.`,
-      restore: "Offer it again",
+      restore: "Offer again",
       restoreAria: (name: string) => `Offer ${name} again`,
       restoring: "Offering…",
       restored: (name: string) => `${name} is offered again.`,
@@ -102,7 +102,7 @@ export function subjectsCopy(t: Terms) {
     classPage: {
       title: (className: string) => `Subjects taught in ${className}`,
       back: "← Subjects",
-      noSubjectsLink: "Go to Subjects",
+      noSubjectsLink: "Subjects",
       streamsHint: `Streams such as Science or Commerce are not set here. Mark each subject children may choose as Chosen by each child, under one choice such as Elective. If your ${t.Sections} follow streams, name them that way, such as XI-Science.`,
       formLabel: (className: string, session: string) => `Subjects taught in ${className} in ${session}`,
       options: {
@@ -115,21 +115,23 @@ export function subjectsCopy(t: Terms) {
       choiceName: "Choice name",
       chooseChoice: "Choose one",
       newChoice: "A new choice…",
-      newChoiceName: "Name of the new choice",
+      newChoiceName: "New choice",
       choiceHint:
         "Subjects with the same choice name are the options a child picks from, such as Second language: Hindi, Sanskrit, French.",
       save: "Save",
-      saveAndNext: (next: string) => `Save and go to ${next}`,
+      saveAndNext: "Save & next",
       saving: "Saving…",
       saved: "Saved.",
       copyTo: {
-        heading: `Copy these subjects to other ${t.Classes}`,
+        heading: "Copy to",
         hint: (className: string) => `Copies the subjects saved for ${className}, and how each is taught.`,
         unsaved: "Some changes on this page are not saved yet. Copying uses what is saved.",
         legend: `${t.Classes} to copy to`,
         selectAll: "Select all",
         selectNone: "Select none",
-        button: (names: readonly string[]) =>
+        button: "Copy",
+        /** What a screen reader hears on the button: where the copy goes, which the word alone does not say. */
+        buttonAria: (names: readonly string[]) =>
           names.length === 0
             ? `Copy to other ${t.Classes}`
             : names.length === 1
@@ -143,11 +145,11 @@ export function subjectsCopy(t: Terms) {
         chooseOne: `Choose at least one ${t.Class} to copy to.`,
       },
       startFrom: {
-        heading: `Start from another ${t.Class}`,
+        heading: "Copy from",
         hint: `Uses the subjects of a ${t.Class} that already has them in this session.`,
-        label: `${t.Class} to copy from`,
+        label: "Copy from",
         choose: "Choose one",
-        button: "Copy its subjects here",
+        button: "Copy subjects",
         question: (here: string, from: string, session: string) =>
           `This replaces the subjects set for ${here} in ${session} with those of ${from}.`,
         confirm: "Copy",
@@ -166,7 +168,7 @@ export function subjectsCopy(t: Terms) {
       nameTooLong: "That name is too long.",
       shortNameTooLong: `Keep the short name to ${FIELD_LIMITS.subjectShortName} characters.`,
       duplicate: (name: string) => `There is already a subject called ${name}.`,
-      duplicateArchived: (name: string) => `There is already a subject called ${name}, under No longer offered.`,
+      duplicateArchived: (name: string) => `There is already a subject called ${name}, under Not offered.`,
       addedMeanwhile: "One of these subjects was added a moment ago. Look at your list and try again.",
       gone: "That subject no longer exists.",
       removeTaught: (name: string) => `${name} is taught in at least one ${t.Class}, so it cannot be removed.`,
