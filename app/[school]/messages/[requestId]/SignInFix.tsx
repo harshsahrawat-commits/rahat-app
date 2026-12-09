@@ -61,7 +61,7 @@ export default function SignInFix({ school, studentId, first, fix }: { school: s
         ) : null}
         {fix.kind !== "unconfirmed" ? (
           <a href={record} className={LINK}>
-            {words.record(first)}
+            {words.record}
           </a>
         ) : null}
       </div>

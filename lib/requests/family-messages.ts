@@ -57,7 +57,7 @@ export const FAMILY_MESSAGES_WORDS = {
   about: (child: string) => `About ${child}`,
   ask: {
     person: (name: string) => `Ask ${name}`,
-    office: "Ask the office",
+    office: "Ask office",
     label: (child: string) => `Write to ${child}'s school`,
   },
   conversation: {
@@ -75,10 +75,10 @@ export const FAMILY_MESSAGES_WORDS = {
     acceptHint: "Tell the school you'll do it. It stays in your Waiting for you until you press Done.",
     done: "Done",
     doneAsk: "Mark this done? The conversation closes, and nobody can write on it again.",
-    doneConfirm: "Mark it done",
-    withdraw: "Take it back",
+    doneConfirm: "Mark done",
+    withdraw: "Take back",
     withdrawAsk: "Take this back? It closes, and the school no longer needs to answer. Your words stay.",
-    withdrawConfirm: "Take it back",
+    withdrawConfirm: "Take back",
     decline: "Can't do it",
     declineLegend: "Why not?",
     declineWords: "Say why",
@@ -149,7 +149,7 @@ const QUICK = {
   yes: { code: "yes", label: "Yes", body: "Yes.", closes: false },
   no: { code: "no", label: "No", body: "No.", closes: false },
   thanks: { code: "thanks", label: "Thank you", body: "Thank you.", closes: false },
-  thanksDone: { code: "thanks_done", label: "Thank you, that's all", body: "Thank you.", closes: true },
+  thanksDone: { code: "thanks_done", label: "Thanks & close", body: "Thank you.", closes: true },
 } as const satisfies Record<string, QuickReply>;
 
 /**

@@ -79,7 +79,7 @@ export default function RegisterNoteControls({
           {offer.kind === "add_note" ? <p className="text-[15px] leading-[1.5] text-muted">{words.noteWillRead(offer.note)}</p> : null}
           <div>
             <PrimaryButton type="button" busy={pending} onClick={() => void press()}>
-              {pending ? words.working : offer.kind === "add_note" ? words.addButton(dayLabel) : words.markPresent(childName, dayLabel)}
+              {pending ? words.working : offer.kind === "add_note" ? words.addButton : words.markPresent}
             </PrimaryButton>
           </div>
           <FormMessage error={error} />

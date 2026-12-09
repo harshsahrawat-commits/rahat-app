@@ -223,7 +223,7 @@ export default async function ConversationPage({
           href={register}
           className="mt-4 inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
         >
-          {COVER_WORDS.conversation.openRegister(coverLabel)}
+          {COVER_WORDS.conversation.openRegister}
         </a>
       ) : null}
       {notForThem && coverLabel ? <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.notATeacher(coverLabel)}</p> : null}

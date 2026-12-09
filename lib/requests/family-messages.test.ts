@@ -147,7 +147,7 @@ describe("the one-tap answers", () => {
 
   it("offers \"Thank you, that's all\", which also closes it, once the school answered the family's question", () => {
     expect(quickReplies(asked())).toEqual([]);
-    expect(quickReplies(asked({ lastMessageSide: "recipient" }))).toEqual([{ code: "thanks_done", label: "Thank you, that's all", body: "Thank you.", closes: true }]);
+    expect(quickReplies(asked({ lastMessageSide: "recipient" }))).toEqual([{ code: "thanks_done", label: "Thanks & close", body: "Thank you.", closes: true }]);
   });
 
   it("offers none on something to do, which has its own buttons, nor on a closed conversation", () => {
@@ -214,14 +214,14 @@ describe("the child's page's Ask buttons", () => {
   it("asks the Class teacher, not the co-Class teacher, and the office", () => {
     expect(askLinks(people)).toEqual([
       { label: "Ask Ritu Sharma", to: "staff:ct" },
-      { label: "Ask the office", to: "office" },
+      { label: "Ask office", to: "office" },
     ]);
   });
 
   it("falls back to a co-Class teacher, and leaves out whoever the school does not have", () => {
     expect(askLinks(people.filter((p) => p.staffId !== "ct"))).toEqual([
       { label: "Ask Anil Rao", to: "staff:co" },
-      { label: "Ask the office", to: "office" },
+      { label: "Ask office", to: "office" },
     ]);
     expect(askLinks(people.filter((p) => p.via !== "class_teacher" && p.kind !== "office"))).toEqual([]);
   });
