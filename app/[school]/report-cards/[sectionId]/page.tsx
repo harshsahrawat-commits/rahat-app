@@ -8,13 +8,13 @@
  * it before she sends it.
  *
  * Above the card: the Class teacher's note, when she sent it with one, and
- * the person's own note when they sent it back. "Issue this card" numbers,
+ * the person's own note when they sent it back. "Issue" numbers,
  * prints and files it (lib/documents/card-issuing.ts), in place of the card
- * standing for the term if there is one ("Issue again, replacing …"; one
+ * standing for the term if there is one ("Reissue …"; one
  * card per child per term); "Send back" returns a waiting card to the Class
  * teacher with a note on what to change (CardActions). "Issue all the cards
  * waiting" issues every waiting card in roll order, one by one (IssueAll).
- * Once a card is issued, "Download all for printing" saves every issued card
+ * Once a card is issued, "Download all" saves every issued card
  * of the term as one PDF in roll order, for the parent-teacher meeting
  * (PrintAll; the owner's answer 3a).
  * The principal and the admin open any Section's cards, sent or not (the
