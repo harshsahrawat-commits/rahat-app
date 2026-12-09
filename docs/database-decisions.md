@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-12-09 at 98573b1
+verified: 2026-12-09 at 580c88a
 ---
 
 # Database decisions
@@ -114,10 +114,9 @@ store, and a full event-stream stack, were rejected.
 
 **Not built:** tapping a value to see the scan and who approved it; government
 exports (UDISE, CBSE), where the only exports are one test's marks as CSV or
-Excel (`app/actions/exports.ts`) and an attendance rule's shortage list as CSV
-([attendance rules](attendance-rules.md)); any month's attendance register as
-Excel or PDF, for the office to give an inspector (decided by Harsh on 5 Dec
-2026, audit F-169; not built yet); and the derived search layer (the database has no
+Excel (`app/actions/exports.ts`), an attendance rule's shortage list as CSV and
+a Section's month attendance register as PDF or Excel
+([attendance rules](attendance-rules.md)); and the derived search layer (the database has no
 vector extension and the code makes no embeddings). How AI features use memory
 and records today is in `docs/ai-execution-rules.md`.
 
