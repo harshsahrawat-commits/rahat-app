@@ -1129,7 +1129,7 @@
     },
     {
      "label": "Done (one of the person's own promises in Waiting for you, on the home page and in the bell's panel)",
-     "does": "Marks the promise done in the person's diary: it leaves the list and the bell, and the page redraws. 'Not done after all' on My memory puts it back. Says why if it couldn't",
+     "does": "Marks the promise done in the person's diary: it leaves the list and the bell, and the page redraws. 'Not done' on My memory puts it back. Says why if it couldn't",
      "calls": "app/actions/memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:46"
     },
@@ -1747,13 +1747,13 @@
    "purpose": "Everything a member of staff noted in Rahat, a card per child (layout B, the owner's choice of 1 November 2026): their own notes and promises (read by them alone) and the notes they put on the record, the promises still to keep, and how they like to work.",
    "shows": [
     "The heading 'My memory' and 'What you noted in Rahat, child by child', with who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
-    "'Write note': the note box, about 'Nothing in particular' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
-    "'Search your memory' (the words looked for by meaning; only the words matched when Supermemory cannot answer), 'Show what is no longer true', Search, and Clear once something is searched",
+    "'Write a note': the note box, about 'Nothing in particular' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
+    "'Search memory' (the words looked for by meaning; only the words matched when Supermemory cannot answer), 'Show outdated', Search, and Clear once something is searched",
     "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due …' and Done; one Rahat picked up from a note also says 'Rahat picked this up from your note' and has 'Not a promise'; each also waits in 'Waiting for you' on the home page and in the bell",
     "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, …', 'Only you, promise, by …') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
-    "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
+    "A card's whole list (?about=): '← My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under 'Outdated (1)'; for 'How I like to work', 'Only you read these.' and 'Add preference'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
     "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'",
-    "'Your skills', after 'By child': how many skills the person can use ('2 skills in use.'), for the admin how many wait for their answer, and 'Open your skills'"
+    "'Your skills', after 'By child': how many skills the person can use ('2 skills in use.'), for the admin how many wait for their answer, and 'Skills'"
    ],
    "actions": [
     {
@@ -1769,7 +1769,7 @@
      "at": "components/memory/NoteBox.tsx:100"
     },
     {
-     "label": "Done / Not done after all",
+     "label": "Done / Not done",
      "does": "Marks a promise done, or not done, in a card's whole list or the search results",
      "calls": "app/actions/memory.markCommitmentDone",
      "at": "components/memory/NoteItem.tsx:163"
@@ -1799,7 +1799,7 @@
      "at": "components/memory/NoteItem.tsx:173"
     },
     {
-     "label": "Delete (then 'Delete for good')",
+     "label": "Delete (then 'Delete forever')",
      "does": "Deletes one of the person's own notes for good, every version, in Rahat and in Supermemory",
      "calls": "app/actions/memory.forgetMemoryEntry",
      "at": "components/memory/NoteItem.tsx:186"
@@ -1828,13 +1828,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:340"
+     "at": "app/[school]/memory/page.tsx:341"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:402"
+     "at": "app/[school]/memory/page.tsx:403"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1849,7 +1849,7 @@
      "at": "components/memory/MemoryCards.tsx:40"
     },
     {
-     "label": "Open your skills",
+     "label": "Open skills",
      "to": "/[school]/memory/skills",
      "when": "The cards show (nothing searched, no card opened)",
      "at": "app/[school]/memory/page.tsx:269"
@@ -2973,19 +2973,19 @@
    "route": "/[school]/memory/skills",
    "name": "Your skills",
    "area": "Staff",
-   "purpose": "The steps Rahat follows when a member of staff says a skill's name in the Rahat bar: their own skills and the school's, each with its steps, its version and how often they used it, with Edit the steps, Older versions and Stop using it where they may change it; and, for the admin, the skills a member of staff proposed for the whole school, with Approve and Decline.",
+   "purpose": "The steps Rahat follows when a member of staff says a skill's name in the Rahat bar: their own skills and the school's, each with its steps, its version and how often they used it, with Edit steps, Older versions and Stop using it where they may change it; and, for the admin, the skills a member of staff proposed for the whole school, with Approve and Decline.",
    "shows": [
     "'← My memory', the heading 'Your skills' and one line: steps Rahat follows when you say a skill's name in the Rahat bar, and a skill never sends or changes anything without your tap",
     "With no skills: how to keep one ('keep this as a skill' in the Rahat bar)",
-    "For the admin, first 'Waiting for your answer': each skill a member of staff proposed for the school, 'Proposed by Mrs Sunita Sharma on 4 November. Version 1', its steps, 'Approve for all staff' and Decline",
-    "'Yours': each of the person's own skills, 'Version 2, written on 30 October. Used 6 times, last on 6 November', its numbered steps, 'Edit the steps', 'Older versions' (when it has more than one) and 'Stop using it'",
-    "'From the school': each school skill in use, 'Approved by Ms Anita Bose on 20 October. Version 1. Used twice, last on 3 November', its steps; the admin also has 'Edit the steps', 'Older versions' and 'Stop using it'",
+    "For the admin, first 'Waiting for your answer': each skill a member of staff proposed for the school, 'Proposed by Mrs Sunita Sharma on 4 November. Version 1', its steps, 'Approve' and Decline",
+    "'Yours': each of the person's own skills, 'Version 2, written on 30 October. Used 6 times, last on 6 November', its numbered steps, 'Edit steps', 'Older versions' (when it has more than one) and 'Stop using it'",
+    "'From the school': each school skill in use, 'Approved by Ms Anita Bose on 20 October. Version 1. Used twice, last on 3 November', its steps; the admin also has 'Edit steps', 'Older versions' and 'Stop using it'",
     "'Waiting for the admin', for whoever proposed a school skill: 'Proposed by you on 4 November. Version 1' and its steps"
    ],
    "actions": [
     {
-     "label": "Edit the steps",
-     "does": "Opens the steps, one a line; 'Save the steps' writes a new version, which the skill then uses, and keeps the one in use under Older versions",
+     "label": "Edit steps",
+     "does": "Opens the steps, one a line; 'Save steps' writes a new version, which the skill then uses, and keeps the one in use under Older versions",
      "calls": "app/actions/skills.ts changeSkillSteps (rahat_skill_new_version)",
      "at": "app/[school]/memory/skills/SkillItem.tsx:68"
     },
@@ -3002,7 +3002,7 @@
      "at": "app/[school]/memory/skills/SkillItem.tsx:151"
     },
     {
-     "label": "Approve for all staff",
+     "label": "Approve",
      "does": "The admin's answer: every member of staff can use the skill",
      "calls": "app/actions/skills.ts answerSchoolSkill (rahat_decide_school_skill)",
      "at": "app/[school]/memory/skills/SkillItem.tsx:158"
@@ -17932,7 +17932,7 @@
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the diary can't be read",
     "For each school (under its name when there is more than one): 'Write note', with About (Nothing in particular, or one of their children there) and It is about",
     "'By child': a card for each of their children there ('Riya Sharma', '4-A, 3 notes'), even with 'Nothing noted yet.'; then 'Children no longer linked to you', 'Not about a child' and 'What I prefer'; each card shows its two newest notes with the day noted, and 'See it', 'See all 3' or 'See all 2, or add one'",
-    "A card's whole list, opened in place: 'Back to all of My memory', the card's heading, each note with Correct, No longer true and Delete; what is no longer true under '1 note that is no longer true'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add preference'",
+    "A card's whole list, opened in place: '← My memory', the card's heading, each note with Correct, No longer true and Delete; what is no longer true under 'Outdated (1)'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add preference'",
     "The parent side menu, with 'My memory' marked"
    ],
    "actions": [
@@ -17955,7 +17955,7 @@
      "at": "app/parent/MemoryNote.tsx:126"
     },
     {
-     "label": "Delete (then 'Delete for good')",
+     "label": "Delete (then 'Delete forever')",
      "does": "Deletes the note for good, every version, in Rahat and in Supermemory",
      "calls": "DELETE /api/parent/memory/[entryId]",
      "at": "app/parent/MemoryNote.tsx:137"
@@ -19857,7 +19857,7 @@
     },
     {
      "label": "Done (a promise, in its card)",
-     "does": "Marks the promise done in the person's diary: it leaves the calendar, Waiting for you and the bell, and the page redraws. 'Not done after all' on My memory puts it back",
+     "does": "Marks the promise done in the person's diary: it leaves the calendar, Waiting for you and the bell, and the page redraws. 'Not done' on My memory puts it back",
      "calls": "app/actions/memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:46"
     },

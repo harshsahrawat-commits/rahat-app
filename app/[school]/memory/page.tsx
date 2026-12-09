@@ -274,6 +274,7 @@ export default async function MyMemoryPage({
       ) : mode === "card" ? (
         <section id="your-notes" aria-labelledby="card-heading" className="mt-12 scroll-mt-8">
           <a href={filterHref(base, { ...filter, about: "", shown: PAGE_SIZE })} className={LINK}>
+            <span aria-hidden="true">←&nbsp;</span>
             {CARD_COPY.back}
           </a>
           {filter.about === "ways" ? (
