@@ -33,6 +33,7 @@ export function listsCopy(t: Terms) {
     listDay: (r: Round, day: string) => `The scheme's ${listName(r)} is on ${day}.`,
     afterPrevious: (r: Round) => `Built once the ${listName(r)} is published.`,
     nextList: "Next list →",
+    nextListDay: (r: Round, day: string) => `The ${listName(r)} is on ${day}.`,
     lastList: "This is the scheme's last list.",
 
     plan: {

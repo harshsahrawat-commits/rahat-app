@@ -9938,13 +9938,13 @@
      "label": "Save criteria",
      "does": "Saves the chosen criteria with their points, and the distance bands with their localities",
      "calls": "app/actions/entry-scheme.saveEntryCriteria",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:673"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:674"
     },
     {
      "label": "Publish & lock",
      "does": "Publishes the scheme as saved, if nobody has changed it since the page was read, and locks it for the session",
      "calls": "app/actions/entry-scheme.publishEntryScheme",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:739"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:740"
     }
    ],
    "leadsTo": [
@@ -10218,7 +10218,7 @@
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "On a published list (step 21a), under a child: 'Admitted', 'Turned the seat down', 'Didn't complete in time: the seat passes down' or 'Offer withdrawn: an original didn't match'",
     "'List': 'First list', 'Second list' and 'Later list' for each list the scheme has a day for (step 21b), the latest built chosen first; 'The scheme's second list is on 9 Feb 2027.'; 'Built once the first list is published.' for a list that waits for the one before; on a published list, 'Next list →' or 'This is the scheme's last list.'",
-    "Before a second or later list, 'Offers on the earlier lists': each child still holding an offer ('Ira Rao ADM-…', 'Offered on the first list; the family has until 8 Feb 2027.', or '…; the family's last day was 8 Feb 2027.'), 'Mark the 2 lapsed…', then 'Every offer on the earlier lists is settled.'; publishing waits: '2 offers on the earlier lists are still open. Publish this list once each is settled: admitted, turned down, or marked lapsed after the family's last day.'",
+    "Before a second or later list, 'Offers on the earlier lists': each child still holding an offer ('Ira Rao ADM-…', 'Offered on the first list; the family has until 8 Feb 2027.', or '…; the family's last day was 8 Feb 2027.'), 'Mark lapsed (2)…', then 'Every offer on the earlier lists is settled.'; publishing waits: '2 offers on the earlier lists are still open. Publish this list once each is settled: admitted, turned down, or marked lapsed after the family's last day.'",
     "On a later list's draft, each group's seats less those children keep: '2 seats, by points. 3 more are kept by children admitted or still holding an offer.'; a published later list shows its children only ('4 children on this list.'); after the closing day, 'Admissions closed on 19 Mar 2027: no more lists.'"
    ],
    "actions": [
