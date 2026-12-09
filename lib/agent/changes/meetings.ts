@@ -172,7 +172,7 @@ const addFields = (p: AddMeeting): readonly ChangeField[] => [
   { key: "title", label: MEETING_FORM_WORDS.name, kind: "text", hint: MEETING_FORM_WORDS.nameHint },
   { key: "startsOn", label: p.days === null ? MEETING_FORM_WORDS.day : MEETING_FORM_WORDS.firstDay, kind: "date" },
   { key: "at", label: MEETING_FORM_WORDS.starts, kind: "text", hint: "A time of day, such as 4 pm or 7:30 am." },
-  { key: "minutes", label: "How long, in minutes", kind: "number", hint: MEETING_FORM_WORDS.lengthTypedHint },
+  { key: "minutes", label: "Minutes", kind: "number", hint: MEETING_FORM_WORDS.lengthTypedHint },
   ...(p.days !== null
     ? [
         ...MEET_DAYS.map((d): ChangeField => ({ key: `days.${d}`, label: DAY_LABEL[d], kind: "check" })),
