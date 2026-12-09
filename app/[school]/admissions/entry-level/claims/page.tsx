@@ -29,7 +29,7 @@ const LINK_SECONDS = 600;
 /**
  * Checking claims (docs/admissions.md, step 15): the claims on a published
  * scheme's entry-level applications, one Class at a time, for the office to
- * accept or refuse before the lists. "Check against Rahat's records" settles
+ * accept or refuse before the lists. "Check records" settles
  * what Rahat's own records can; each other claim shows the family's answers,
  * Rahat's finding and the proof beside it, with Accept and Refuse (a typed
  * locality is placed in a band). To check first, then refused and accepted,
