@@ -4,8 +4,9 @@
 // Puts a person on the Rahat team, gives them a password, or takes them off
 // the team, in a database on this machine. The Rahat team is Rahat's own
 // people: they belong to no school and no family, sign in at
-// /sign-in/team/password with their password (or at /sign-in/team with the
-// emailed code), land on /team, and are the only ones who read a school's
+// /sign-in/team/password with their password and no other way (audit F-106:
+// the database refuses a team account a sign-in by emailed code,
+// check_sign_in()), land on /team, and are the only ones who read a school's
 // onboarding case file (docs/adapting-plan.md, section 5.1; docs/operations.md,
 // "The Rahat team's accounts"). No screen can do this: the database lets only
 // Rahat's own tools call add_rahat_team_member() and end_rahat_team_member()
@@ -20,7 +21,8 @@
 // one (Supabase itself still lets a signed-in person set their own: #1022). It asks for the password twice in the Terminal without
 // showing it, never takes it on the command line (where the shell would keep
 // it), and stores only Supabase Auth's bcrypt hash of it. team:end takes the
-// password away with the place on the team.
+// password away with the place on the team. It is also the only way back in
+// for a member who forgets the password: no emailed code opens a team account.
 //
 // DATABASE_URL is the local stack's address (`supabase status` prints it).
 // Adding someone who is already on the team only updates their name; someone

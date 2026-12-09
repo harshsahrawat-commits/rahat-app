@@ -51,10 +51,10 @@ the seed creates the accounts. Open http://localhost:3000/sign-in and enter:
 - `parent@dev-school.test`: a parent; lands on `/parent`, which opens Aarav Test.
 - `team@rahat.test`: a member of the Rahat team, on no school's staff; lands on
   `/team`, which lists the schools and whether each has an onboarding case file open.
-  The team also signs in with a password, at http://localhost:3000/sign-in/team/password:
-  this account's is `rahat-team-local` (made up, for this stack only). Rahat gives a
-  password only to a team account, with `npm run team:password` (`docs/operations.md`,
-  "The Rahat team's accounts").
+  The team signs in with a password only, at http://localhost:3000/sign-in/team/password:
+  this account's is `rahat-team-local` (made up, for this stack only). An emailed code
+  never opens a team account. Rahat gives a password only to a team account, with
+  `npm run team:password` (`docs/operations.md`, "The Rahat team's accounts").
 
 Then read the code in Mailpit at http://127.0.0.1:54324 and type it into the page.
 Local mail never leaves the machine. A code works for ten minutes, once, and asking

@@ -74,7 +74,9 @@ begin
   -- databases side by side: a role another suite is making at that moment,
   -- or one row changed by two at once ("tuple concurrently updated"), is
   -- already done, not a failure.
-  foreach r in array array['anon', 'authenticated', 'service_role'] loop
+  -- supabase_auth_admin is the role Supabase's sign-in service runs as; it
+  -- runs the check before every sign-in (20261209100000).
+  foreach r in array array['anon', 'authenticated', 'service_role', 'supabase_auth_admin'] loop
     begin
       if not exists (select from pg_roles where rolname = r) then execute format('create role %I', r); end if;
     exception when duplicate_object or unique_violation or internal_error then null;
@@ -39739,6 +39741,122 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await client.query("select 1 from recheck_cards where substitution_id = $1 and step = 'put_back'", [sub])).rows).toEqual([]);
         });
       });
+    });
+  });
+
+  describe("the Rahat team signs in with a password only (20261209100000)", () => {
+    const TEAM = "00000000-7ea0-7ea0-7ea0-0000000000a1"; // on the Rahat team
+    const EX = "00000000-7ea0-7ea0-7ea0-0000000000a2"; // was on the team; has left it
+    // What Supabase's sign-in service sends before it hands out a sign-in
+    // (its "custom access token" hook): who, how, and the pass's contents.
+    const event = (uid: string, how: string, amr: string[] = [how]) => ({
+      user_id: uid,
+      authentication_method: how,
+      claims: {
+        sub: uid,
+        aud: "authenticated",
+        role: "authenticated",
+        aal: "aal1",
+        amr: amr.map((method) => ({ method, timestamp: 1765238400 })),
+        session_id: "5e551011-0000-4000-8000-000000000001",
+        email: "someone@example.test",
+        phone: "",
+        is_anonymous: false,
+      },
+    });
+    // Run the check as Supabase's sign-in service does, as its own role.
+    const check = async (e: ReturnType<typeof event>) => {
+      await client.query("set local role supabase_auth_admin");
+      try {
+        return one(await client.query<{ r: Record<string, unknown> }>("select check_sign_in($1::jsonb) as r", [JSON.stringify(e)])).r;
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    // Exactly what Supabase answers a wrong or used code, so the page shows
+    // its usual sentence and nothing says the address is the team's.
+    const REFUSED = { error: { http_code: 403, message: "Token has expired or is invalid" } };
+    const makeTeam = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await client.query("insert into auth.users (id, email) values ($1, 'password-team@example.test'), ($2, 'password-ex@example.test')", [TEAM, EX]);
+      await client.query("select add_rahat_team_member($1, 'Harsh')", [TEAM]);
+      await client.query("select add_rahat_team_member($1, 'Left The Team')", [EX]);
+      await client.query("select end_rahat_team_member($1)", [EX]);
+    };
+
+    it("a Rahat team member who types the emailed code is refused, with the answer a wrong code gets", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        expect(await check(event(TEAM, "otp"))).toEqual(REFUSED);
+        // The same code through the link in the email.
+        expect(await check(event(TEAM, "magiclink"))).toEqual(REFUSED);
+      });
+    });
+
+    it("someone in a Rahat team member's email gets nothing from the reset link or a change of address either", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        for (const how of ["recovery", "email_change", "invite", "email/signup", "oauth", "anonymous"]) {
+          expect(await check(event(TEAM, how)), how).toEqual(REFUSED);
+        }
+      });
+    });
+
+    it("a Rahat team member signs in with the password, and stays signed in", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        const signIn = event(TEAM, "password");
+        expect(await check(signIn)).toEqual(signIn);
+        // Every 15 minutes the pass is renewed; Supabase keeps "password" in it.
+        const renewal = event(TEAM, "token_refresh", ["password"]);
+        expect(await check(renewal)).toEqual(renewal);
+      });
+    });
+
+    it("a sign-in that began with an emailed code is not renewed once the account is on the Rahat team", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        expect(await check(event(TEAM, "token_refresh", ["otp"]))).toEqual(REFUSED);
+        expect(await check(event(TEAM, "token_refresh", []))).toEqual(REFUSED);
+      });
+    });
+
+    it("Mrs Sharma and the parents still sign in with the emailed code", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        for (const uid of [TPRI, ADM, P1, GPAR]) {
+          const code = event(uid, "otp");
+          expect(await check(code), uid).toEqual(code);
+          const renewal = event(uid, "token_refresh", ["otp"]);
+          expect(await check(renewal), uid).toEqual(renewal);
+        }
+      });
+    });
+
+    it("someone who has left the Rahat team signs in like everyone else", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        const code = event(EX, "otp");
+        expect(await check(code)).toEqual(code);
+      });
+    });
+
+    it("only Supabase's sign-in service can run the check", async () => {
+      const can = await client.query<{ role: string; ok: boolean }>(
+        `select r as role, has_function_privilege(r, 'public.check_sign_in(jsonb)', 'execute') as ok
+           from unnest(array['anon', 'authenticated', 'service_role', 'supabase_auth_admin']) r`,
+      );
+      expect(Object.fromEntries(can.rows.map((x) => [x.role, x.ok]))).toEqual({
+        anon: false,
+        authenticated: false,
+        service_role: false,
+        supabase_auth_admin: true,
+      });
+      // It reads the team's list as its owner: Supabase's service holds no right on the list itself.
+      const list = await client.query<{ ok: boolean }>(
+        "select has_table_privilege('supabase_auth_admin', 'public.rahat_team_members', 'select') as ok",
+      );
+      expect(one(list).ok).toBe(false);
     });
   });
 

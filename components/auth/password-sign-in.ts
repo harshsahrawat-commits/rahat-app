@@ -4,11 +4,13 @@
 //
 // Rahat gives a password only to an account on the Rahat team: `npm run
 // team:password` refuses everyone else (scripts/team/team-member.mjs). School
-// staff and parents keep the six-digit emailed code, and the emailed code
-// still works for a team account too, so a forgotten password locks nobody
-// out. Supabase itself still lets a signed-in person set their own password
-// (#1022), and a stronger sign-in for the team is #1003; both are for before
-// the first real school.
+// staff and parents keep the six-digit emailed code. For a team account the
+// password is the only way in (audit F-106, Harsh, 5 December 2026): the
+// database refuses it a sign-in made any other way (check_sign_in(),
+// migration 20261209100000), so a member who forgets the password is locked
+// out until Rahat sets a new one with the team command. Supabase itself still
+// lets a signed-in person set their own password (#1022), and a stronger
+// sign-in for the team is #1003; both are for before the first real school.
 
 import { TEAM_PASSWORD_SIGN_IN, TEAM_SIGN_IN } from "@/lib/feature-flags";
 import { safeNext } from "@/lib/redirects";
@@ -33,8 +35,9 @@ export const PASSWORD_SIGN_IN_COPY = {
   failed: "Couldn't sign in. Check your connection and try again.",
   remember: SIGN_IN_COPY.remember,
   rememberHint: SIGN_IN_COPY.rememberHint,
-  forgotten: "Forgotten your password?",
-  codeInstead: "Sign in with an emailed code",
+  // No emailed code opens a team account (audit F-106), so the page offers
+  // none: only `npm run team:password` sets a new password.
+  forgotten: "Forgotten your password? Ask Rahat to set a new one for you.",
   // The line under the code sign-in at TEAM_SIGN_IN that leads here.
   linkLead: "On the Rahat team?",
   link: "Sign in with your password",
