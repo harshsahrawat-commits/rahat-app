@@ -88,7 +88,7 @@ export function parentMessageTools(ctx: ParentToolContext, reads: FamilyRequestR
       const rows = open ? all.filter((r) => r.state === "open") : all;
       if (rows.length === 0) return { output: { none: open ? "No open conversations with the school." : "No conversations with the school yet." }, line: "No conversations" };
       const shown = rows.slice(0, FAMILY_MESSAGES_SHOWN);
-      const links: PageLink[] = shown.slice(0, LINKS_SHOWN).map((r) => ({ href: conversationHref(r.id), title: `Open the conversation: ${r.title}` }));
+      const links: PageLink[] = shown.slice(0, LINKS_SHOWN).map((r) => ({ href: conversationHref(r.id), title: `Conversation: ${r.title}` }));
       return {
         output: {
           conversations: shown.map((r) => {
@@ -137,7 +137,7 @@ export function parentMessageTools(ctx: ParentToolContext, reads: FamilyRequestR
           })),
         },
         line: `${messages.length} ${messages.length === 1 ? "message" : "messages"}`,
-        links: [{ href: conversationHref(r.id), title: `Open the conversation: ${r.title}` }],
+        links: [{ href: conversationHref(r.id), title: `Conversation: ${r.title}` }],
       };
     },
   };

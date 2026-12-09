@@ -9,7 +9,7 @@
  * words: "Ritu Sharma answered this for the parents of 4-A today: chapters
  * 4 to 7".
  *
- * Under the answer, "Not what you asked? Ask Ritu Sharma" opens the
+ * Under the answer, "Ask Ritu Sharma" opens the
  * parent's own New message with the child, Ritu and their question already
  * filled in, and the kept answer named (&kept=), so sending it counts on
  * Ritu's page as one parent it wasn't right for (app/api/parent/requests).
@@ -74,7 +74,7 @@ export function notWhatAskedLink(at: { childId: string; authorStaffId: string; a
   const base = `${FAMILY_NEW_MESSAGE_PATH}?child=${encodeURIComponent(at.childId)}&to=staff:${encodeURIComponent(at.authorStaffId)}&kept=${encodeURIComponent(at.keptId)}`;
   const withWords = `${base}&words=${encodeURIComponent(at.question)}`;
   // First: the kept answer's words say "the button below", and its check makes it the slowest of the reads beside it.
-  return { href: ownPath(withWords) ? withWords : base, title: `Not what you asked? Ask ${at.authorName}`, first: true };
+  return { href: ownPath(withWords) ? withWords : base, title: `Ask ${at.authorName}`, first: true };
 }
 
 const CHILD = z.string().max(120).nullable().describe("The child's name as the parent said it; null when they have one child here");

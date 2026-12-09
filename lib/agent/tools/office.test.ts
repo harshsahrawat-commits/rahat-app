@@ -187,7 +187,7 @@ describe("the office's reads", () => {
   it("name the application's button for the child, cut short on a long name", () => {
     expect(applicationButton("dev-school", VIHAAN)).toEqual({ href: `/dev-school/admissions/${VIHAAN.id}`, title: "Open Vihaan Mehta's application" });
     const long = applicationButton("dev-school", { id: uid(9), child: "Aarav Venkataraghavan Subramaniam Iyer Krishnamurthy" });
-    expect(long.title).toBe("Open Aarav Venkataraghavan Subramaniam Iyer Krishnamur…'s application");
+    expect(long.title).toBe("Aarav Venkataraghavan Subramaniam Iyer Krishnamur…'s application");
     expect(long.title.length).toBeLessThanOrEqual(80);
   });
 
