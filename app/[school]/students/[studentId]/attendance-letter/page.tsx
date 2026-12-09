@@ -18,7 +18,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
 import { todayInIndia } from "@/lib/attendance/register";
-import { draftLetter, STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
+import { draftLetter, familyWarnedLine, STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
 import { firstName } from "@/lib/notices/waiting-families";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isAdminRole } from "@/lib/roles";
@@ -125,7 +125,7 @@ export default async function AttendanceLetterPage({
             <p className="text-[18px] text-text">
               {name}, {section.label}: {W.child(child.standing, child.toldAhead)}
             </p>
-            {child.warned ? <p className="text-[15px] text-muted">{W.warned(child.warned.band, dayInWords(child.warned.on) ?? child.warned.on)}</p> : null}
+            {familyWarnedLine(child) ? <p className="text-[15px] text-muted">{familyWarnedLine(child)}</p> : null}
           </div>
           {child.standing.band !== "close" && child.standing.band !== "below" ? (
             <p className={`mt-6 text-[18px] text-text ${PROSE}`}>{PAGE.meets(first)}</p>

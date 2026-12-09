@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { standingOf, type Standing } from "./count";
 import type { ChildUnderRule, SectionRule } from "./section";
-import { attendanceRuleItems, draftLetter, letterHref, STAFF_RULE_WORDS } from "./staff";
+import { attendanceRuleItems, draftLetter, familyWarnedLine, letterHref, STAFF_RULE_WORDS } from "./staff";
 
 const TODAY = "2026-11-23";
 
@@ -26,6 +26,7 @@ const child = (over: Partial<ChildUnderRule> & { standing: Standing }): ChildUnd
   name: "Aarav Sharma",
   toldAhead: 0,
   warned: null,
+  warnedBeforeChange: null,
   needsWarning: false,
   ...over,
 });
@@ -104,8 +105,8 @@ describe("STAFF_RULE_WORDS.child", () => {
 
 describe("STAFF_RULE_WORDS.writeLabel", () => {
   it("names the rule, so a child under two rules has two letter links a screen reader tells apart (#997)", () => {
-    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "board")).toBe("Write to the family of Aarav Sharma about the Board's rule");
-    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "school")).toBe("Write to the family of Aarav Sharma about the school's own rule");
+    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "board")).toBe("Message family: Aarav Sharma, about the Board's rule");
+    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "school")).toBe("Message family: Aarav Sharma, about the school's own rule");
     // It starts with the button's own words, for a person who clicks by voice.
     expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "board").startsWith(STAFF_RULE_WORDS.write)).toBe(true);
   });
@@ -132,7 +133,7 @@ describe("attendanceRuleItems", () => {
       what: "Aarav Sharma is under the Board's 75%",
       detail: "10-A: 60.0%, can no longer reach it, up to 5 December 2026. The family has not been warned yet.",
       href: "/dev-school/students/aarav/attendance-letter?rule=r-board",
-      action: "Write to the family",
+      action: "Message family",
       arrivedOn: TODAY,
       dueOn: null,
       urgent: false,
@@ -153,6 +154,31 @@ describe("attendanceRuleItems", () => {
   it("names the school's own rule as the school's", () => {
     const own = { ...rule([child({ standing: standing({ band: "close", canMiss: 1 }), needsWarning: true })]), id: "r-own", setBy: "school" as const, minPercent: 85 };
     expect(attendanceRuleItems("dev-school", "4-A", [own], TODAY)[0]!.what).toBe("Aarav Sharma is close to the school's own 85%");
+  });
+
+  it("says when the family was warned before the rule changed, in the item that asks the Class teacher again (audit F-050)", () => {
+    const kabir = child({
+      studentId: "kabir",
+      name: "Kabir Rao",
+      standing: standing({ band: "below", percent: 74.6, canMiss: -2, meets: false }),
+      warnedBeforeChange: { band: "below", on: "2026-12-01" },
+      needsWarning: true,
+    });
+    const [item] = attendanceRuleItems("dev-school", "10-A", [rule([kabir])], TODAY);
+    expect(item!.detail).toBe("10-A: 74.6%, can no longer reach it, up to 5 December 2026. The family was warned on 1 December 2026, before the rule changed.");
+  });
+
+  it("says when the family was warned that the child was close, in the item that asks again now the child is below", () => {
+    // Kabir's family was told on 1 December that he was close to 75%; he has since gone under it.
+    const kabir = child({
+      studentId: "kabir",
+      name: "Kabir Rao",
+      standing: standing({ band: "below", percent: 74.6, canMiss: -2, meets: false }),
+      warned: { band: "close", on: "2026-12-01" },
+      needsWarning: true,
+    });
+    const [item] = attendanceRuleItems("dev-school", "10-A", [rule([kabir])], TODAY);
+    expect(item!.detail).toBe("10-A: 74.6%, can no longer reach it, up to 5 December 2026. The family was warned on 1 December 2026 that the child was close to the line.");
   });
 
   it("writes the letter's address from the school, the child and the rule", () => {
@@ -240,5 +266,20 @@ describe("draftLetter", () => {
     expect(after).toContain("Aarav was under it on 5 December 2026, the day it is counted up to. Please speak to me about it.");
     expect(after).not.toContain("can no longer reach");
     expect(after.endsWith("has to be away.")).toBe(true);
+  });
+});
+
+describe("the line under a child that says when the family was warned", () => {
+  const met = standing({ band: "below", meets: false });
+  it("says when the family was warned under the rule as it stands", () => {
+    expect(familyWarnedLine(child({ standing: met, warned: { band: "below", on: "2026-12-01" } }))).toBe("Family warned on 1 December 2026, below the line");
+  });
+  it("says a warning given before the rule last changed is from before the change (audit F-050)", () => {
+    expect(familyWarnedLine(child({ standing: met, warnedBeforeChange: { band: "below", on: "2026-12-01" } }))).toBe(
+      "Family warned on 1 December 2026, before the rule changed",
+    );
+  });
+  it("says nothing when the family was never warned", () => {
+    expect(familyWarnedLine(child({ standing: met }))).toBeNull();
   });
 });

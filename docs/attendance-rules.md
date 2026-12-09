@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-08 at 887f13a
+verified: 2026-12-09 at c0fe59f
 ---
 # Attendance rules for each Class
 
@@ -180,8 +180,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   it", or "83.3%, can no longer meet it, after 3 school days of leave already
   told" when a leave told ahead takes more days than the child has to
   spare), the warning already kept ("Family warned on 20 November 2026,
-  close"), and "Write to the family", whose name for a screen reader says
-  which rule the letter is about ("Write to the family of Aarav Sharma about
+  close", or "Family warned on 1 December 2026, before the rule changed" for
+  one given before the rule last changed), and "Message family", whose name for a screen reader says
+  which rule the letter is about ("Message family: Aarav Sharma, about
   the Board's rule", starting with the button's own words for a person who
   clicks by voice), since a child under two rules has one for each. The
   children's list marks a child close
@@ -193,11 +194,14 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   about that rule at that band or a worse one: "Aarav Sharma is close to the
   Board's 75%" (or "can no longer meet the Board's 75%" when a leave already
   told puts it out of reach), with the figure and "The family has not been
-  warned yet.",
+  warned yet." (or, for a family warned before the rule last changed, "The
+  family was warned on 1 December 2026, before the rule changed.", and for a
+  family warned "close" whose child is now below, "The family was warned on
+  20 November 2026 that the child was close to the line."),
   opening the letter. It leaves once the warning is kept or the child is no
   longer close; a family warned "close" is asked about again once the child
   falls below, and a family warned "below" is not asked about again for that
-  rule (`lib/attendance-rules/section.ts`, `attendanceRuleItems`, read in
+  rule until the rule changes (`lib/attendance-rules/section.ts`, `attendanceRuleItems`, read in
   `app/[school]/waiting.ts`).
 - **The letter** (`/[school]/students/[studentId]/attendance-letter?rule=`):
   Rahat drafts it from the register, by the child's first name and never a
@@ -231,14 +235,23 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   are in today: a child who moved Section after the rule's day is with their
   Class teacher today, who is the one who can warn the family, and a child
   who joined the Class after it is not counted under the rule.
-- **A warning outlives a saved rule.** Every save makes a new row, so a
-  warning kept under an earlier row of the same kind, for the same Class and
-  school year, still counts for the rule in force: correcting a rule's source
-  or making it stricter never asks again about a family already warned at
-  that band. A family warned "close" is still asked about again once the
-  child falls below. Decided by Harsh on 5 Dec 2026 (audit F-050): every change of
-  a rule asks again, so the Class teacher gets a fresh item for a family
-  already warned and may send a second letter. Not built yet.
+- **A warning counts until the rule changes.** Every save makes a new row,
+  so a warning kept under an earlier row of the same kind, for the same Class
+  and school year, still counts for the rule in force as long as no save in
+  between changed the rule: correcting only where a rule comes from (its
+  source) never asks again about a family already warned. Decided by Harsh on
+  5 Dec 2026 (audit F-050): every change of a rule asks again. A change is a
+  new line, a new day the rule is counted up to, or new "close" days (a rule
+  with no day of its own is counted to the school year's last day, so naming
+  that day is no change); raising a line and putting it back is two changes.
+  So when Mrs Rao raises Class 10's line from 75% to 80%, Ms Pillai gets a
+  fresh item for Kabir, whose family was warned under 75%, and may send a
+  second letter; the item says "The family was warned on 1 December 2026,
+  before the rule changed." and the line under Kabir's name "Family warned on
+  1 December 2026, before the rule changed". A family warned "close" is still
+  asked about again once the child falls below
+  (`warningsBelongTo()` in `lib/attendance-rules/section.ts`, used by both
+  readers).
 
 ## What the principal and the admin see
 
@@ -255,7 +268,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   Class with a rule in the school's order, each of its rules (the Board's
   first, with where it comes from), and each Section with its counts and its
   children below or close, as Your Class shows them: the figure, the warning
-  kept, and "Write to the family", which opens the same letter. Each Section
+  kept, and "Message family", which opens the same letter. Each Section
   links to its "Attendance this term". Only the Sections whose register the
   person reads are counted (the admin reads every one; a principal in charge
   of only some Classes reads theirs): each rule is counted once by
@@ -272,7 +285,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 - **On a Section's "Attendance this term"**, when the Class has a rule, a box
   under the term's dates with each rule's line and how the Section's children
   stand against it, "Counted over the school year up to each rule's day, not
-  over this term.", and "See every Class"; in the table, "Below, 69.2% this
+  over this term.", and "All Classes"; in the table, "Below, 69.2% this
   school year" or "Close, 86.0% this school year" beside a child's name, since a
   child with a full term can still be under a line the year's earlier
   absences decide. A read of the rules that fails is said in the box's
@@ -290,7 +303,7 @@ download. The Board's own form comes later, as its own small flow.
 
 - **Where.** `/[school]/classes/attendance-rules/[ruleId]`, for a Board rule
   only (a rule of the school's own, or a removed one, is not found), reached
-  from "See the shortage list" under the rule's counts on the list once its
+  from "Shortage list" under the rule's counts on the list once its
   day has passed, and from "For your information": "Shortage list for Class
   10: the children under the Board's 75% on 1 January 2027", with "See the
   list", from midnight in India on the day after the rule's day (the school
@@ -329,7 +342,7 @@ download. The Board's own form comes later, as its own small flow.
 - **Each day of the register stays open for seven days**, so until 7 January
   the page says the register for the last few days up to 1 January 2027 can
   still be corrected, and the list always follows the register as it stands.
-- **Download the list** saves "Shortage list, Class 10, 1 January 2027.csv":
+- **Download list** saves "Shortage list, Class 10, 1 January 2027.csv":
   one row a child with the page's columns, the days in school and the days
   marked in columns of their own, the leaves and the warnings each in one
   cell, the UTF-8 mark first so Excel on Windows reads Hindi names, and
