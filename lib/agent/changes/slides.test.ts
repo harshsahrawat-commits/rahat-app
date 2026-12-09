@@ -52,7 +52,7 @@ describe("a change to the slides on screen, on its card", () => {
       "and 1 more change",
       "Saved as a new version, on your page at once; the page's Undo takes it back too",
     ]);
-    expect(editSlidesChange.lines({ ...CHANGE, changes: [{ ...CHANGE.changes[0]!, title: null }], labels: [""] })[1]).toBe("New slide: Title and points");
+    expect(editSlidesChange.lines({ ...CHANGE, changes: [{ ...CHANGE.changes[0]!, title: null }], labels: [""] })[1]).toBe("New slide: Title & points");
     expect(slidesSummary(CHANGE)).toBe("Changed the slides of PTM, Class 4-A");
     expect(slidesSummary({ title: "x".repeat(400) }).length).toBeLessThanOrEqual(300);
   });
