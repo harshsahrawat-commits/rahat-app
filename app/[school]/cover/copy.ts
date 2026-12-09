@@ -422,8 +422,8 @@ export function coverCopy(t: Terms) {
       heading: "Substitution suggestions",
       intro:
         "How Rahat chooses whom to suggest when a teacher is away. It always suggests someone free in that period, and whoever arranges substitutions confirms every one.",
-      maxADay: "Most substitutions Rahat suggests for one teacher in a day",
-      maxADayHint: "A whole number from 1 to 8. Leave it empty for 2.",
+      maxADay: "Daily limit",
+      maxADayHint: "The most substitutions Rahat suggests for one teacher in a day. A whole number from 1 to 8. Leave it empty for 2.",
       principal: "The principal",
       principalNever: "Never offer the principal as a substitute",
       principalLast: "Offer the principal last, only when nobody else is free",

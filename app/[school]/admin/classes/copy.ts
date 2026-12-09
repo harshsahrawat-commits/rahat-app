@@ -74,9 +74,6 @@ export function classesCopy(t: Terms) {
   return {
     title: `${t.Classes} and ${t.Sections}`,
     intro: `Your ${t.Classes}, in the order your school runs them, and the ${t.Sections} of each ${t.Class} in each academic session. A ${t.Section}'s label, such as IV-B, is its ${t.Class}'s short name and its own name.`,
-    /** The name a screen reader gives a Class in "Recent". */
-    recentOpen: (name: string) => `Open ${name}`,
-
     switcher: {
       label: "Session",
       current: "(current)",

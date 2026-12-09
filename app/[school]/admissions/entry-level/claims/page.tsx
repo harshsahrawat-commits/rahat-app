@@ -5,6 +5,7 @@ import RememberChoice from "@/components/app/RememberChoice";
 import { DOCUMENTS_BUCKET } from "@/lib/admissions/documents";
 import { CLAIM_FILTERS, filterStatus, PAGE_SIZE, type ClaimFilter } from "@/lib/admissions/entry-claim-checks";
 import { readClaimsPage, readEntryScheme } from "@/lib/admissions/entry-scheme";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
@@ -66,12 +67,15 @@ export default async function ClaimsPage({
   }
 
   const { supabase, schoolId } = actor;
+  // The Class chosen last is kept and used, but never the admin's, whose screens Rahat does not arrange (audit
+  // F-254, lib/habits/adapts.ts).
+  const adapts = screensAdapt(actor.role);
   const [settings, schoolRow, sessionRows, classRows, remembered] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle(),
     supabase.from("academic_sessions").select("id, name, starts_on").eq("school_id", schoolId).is("archived_at", null).order("starts_on"),
     supabase.from("class_levels").select("id, name").eq("school_id", schoolId).order("sort_order").order("name"),
-    readChoice(supabase, schoolId, CONTROLS.claimsClass),
+    adapts ? readChoice(supabase, schoolId, CONTROLS.claimsClass) : null,
   ]);
   const terms = termsFor(settings);
   const copy = claimsCopy(terms);
@@ -180,7 +184,7 @@ export default async function ClaimsPage({
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
-      {chosenClass ? (
+      {chosenClass && adapts ? (
         <RememberChoice schoolId={schoolId} control={CONTROLS.claimsClass} value={chosenClass.id} remembered={remembered} />
       ) : null}
       <Link

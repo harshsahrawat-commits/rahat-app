@@ -69,7 +69,7 @@ describe("readQuickLinks", () => {
       "sections.select": { data: [{ id: id(70), name: "C", class_levels: { name: "Class 7", short_name: "7" } }], error: null },
       "students.select": { data: [{ id: id(80), full_name: "Asha Rao" }], error: null },
     });
-    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone, "teacher");
     expect(links.map((l) => [l.title, l.href, l.suggested, l.because])).toEqual([
       ["7-C register", `/sunrise/sections/${id(70)}/attendance`, false, null],
       ["Asha Rao", `/sunrise/students/${id(80)}`, false, null],
@@ -78,6 +78,40 @@ describe("readQuickLinks", () => {
     const rows = mock.callsFor("habit_arrangement");
     expect(rows).toContainEqual(expect.objectContaining({ method: "in", args: ["kind", ["pin", "change"]] }));
     expect(rows).toContainEqual(expect.objectContaining({ method: "is", args: ["ended_at", null] }));
+  });
+
+  // Harsh, 5 December 2026 (audit F-254): Rahat never arranges the admin's screens, but a pin is her own choice.
+  it("Mrs Rao (admin) is never suggested a Quick link, and the pages she pinned herself stay", async () => {
+    const { client } = db({
+      "habit_arrangement.select": {
+        data: [
+          { id: id(1), kind: "change", key: "link:/calendar", value: { slot: "link", screen: "/calendar", hour: 9 }, started_at: at(1) },
+          { id: id(2), kind: "pin", key: "x", value: { screen: "/students/[studentId]", subject_kind: "child", subject_id: id(80) }, started_at: at(2) },
+        ],
+        error: null,
+      },
+      "students.select": { data: [{ id: id(80), full_name: "Asha Rao" }], error: null },
+    });
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", { ...everyone, isAdmin: true }, "admin");
+    expect(links.map((l) => [l.title, l.suggested])).toEqual([["Asha Rao", false]]);
+  });
+
+  it("Mrs Sharma (teacher; Class teacher of 3-A) is still suggested a Quick link beside her pins", async () => {
+    const { client } = db({
+      "habit_arrangement.select": {
+        data: [
+          { id: id(1), kind: "change", key: "link:/calendar", value: { slot: "link", screen: "/calendar", hour: 9 }, started_at: at(1) },
+          { id: id(2), kind: "pin", key: "x", value: { screen: "/students/[studentId]", subject_kind: "child", subject_id: id(80) }, started_at: at(2) },
+        ],
+        error: null,
+      },
+      "students.select": { data: [{ id: id(80), full_name: "Asha Rao" }], error: null },
+    });
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone, "teacher");
+    expect(links.map((l) => [l.title, l.suggested])).toEqual([
+      ["Asha Rao", false],
+      ["Calendar", true],
+    ]);
   });
 
   it("sets aside a link to a record the person cannot read now, or to a place the menu does not show them", async () => {
@@ -93,7 +127,7 @@ describe("readQuickLinks", () => {
       // The child is no longer in the person's reach: the row rules return nothing.
       "students.select": { data: [], error: null },
     });
-    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone, "teacher");
     expect(links.map((l) => l.title)).toEqual(["Calendar"]);
   });
 
@@ -115,7 +149,7 @@ describe("readQuickLinks", () => {
       "habit_arrangement.select": { data: [notice(1, 90), notice(2, 91)], error: null },
       "notices.select": { data: [], error: null },
     });
-    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone, "teacher");
     // The one that reached them; one that neither reached them nor is theirs is set aside.
     expect(links.map((l) => [l.title, l.href])).toEqual([["Sports day on Friday", `/sunrise/notices/${id(90)}`]]);
     expect(mocks.staffNotices).toHaveBeenCalledWith("sunrise");
@@ -135,7 +169,7 @@ describe("readQuickLinks", () => {
       },
       "assessments.select": { data: [{ id: id(61), name: "Unit test 2", teaching_group_id: id(60) }], error: null },
     });
-    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone, "teacher");
     expect(links.map((l) => l.title)).toEqual(["Marks, Science, 8-B", "Unit test 2, Science, 8-B"]);
     expect(mockDescribeGroups).toHaveBeenCalledWith({ schoolId: SCHOOL, codes: [] }, [id(60)]);
   });
@@ -183,7 +217,7 @@ describe("readQuickLinks", () => {
     });
     const actor = { schoolId: SCHOOL, codes: ["remarks.write"], supabase: client };
     mockStaffForPage.mockResolvedValue(actor);
-    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", { ...everyone, writesRemarks: true });
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", { ...everyone, writesRemarks: true }, "teacher");
     expect(links.map((l) => l.title)).toEqual(["7-B register", "Remarks, English, 8-B"]);
     // One question for every register link (lib/attendance/takers.ts).
     expect(mocks.registersITakeToday).toHaveBeenCalledTimes(1);
@@ -195,14 +229,14 @@ describe("readQuickLinks", () => {
     const { client } = db({
       "habit_arrangement.select": { data: [{ id: id(1), kind: "pin", key: "x", value: { screen: "/calendar" }, started_at: at(1) }], error: null },
     });
-    expect((await readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).map((l) => l.title)).toEqual(["Calendar"]);
+    expect((await readQuickLinks(client as never, SCHOOL, "sunrise", everyone, "teacher")).map((l) => l.title)).toEqual(["Calendar"]);
     expect(mockStaffForPage).not.toHaveBeenCalled();
     expect(mocks.registersITakeToday).not.toHaveBeenCalled();
   });
 
   it("throws when a read fails, so the menu leaves Quick links out rather than showing them empty", async () => {
     const { client } = db({ "habit_arrangement.select": { data: null, error: { code: "42501", message: "permission denied" } } });
-    await expect(readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).rejects.toBeTruthy();
+    await expect(readQuickLinks(client as never, SCHOOL, "sunrise", everyone, "teacher")).rejects.toBeTruthy();
   });
 });
 
