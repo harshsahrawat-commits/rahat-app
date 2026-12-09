@@ -34,10 +34,10 @@ export const PASSWORD_SIGN_IN_COPY = {
   remember: SIGN_IN_COPY.remember,
   rememberHint: SIGN_IN_COPY.rememberHint,
   forgotten: "Forgotten your password?",
-  codeInstead: "Sign in with an emailed code",
+  codeInstead: "Use code",
   // The line under the code sign-in at TEAM_SIGN_IN that leads here.
   linkLead: "On the Rahat team?",
-  link: "Sign in with your password",
+  link: "Use password",
 } as const;
 
 type AuthErrorLike = { status?: number; code?: string; message?: string };

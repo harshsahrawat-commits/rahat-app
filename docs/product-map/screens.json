@@ -884,7 +884,7 @@
    "name": "This page doesn't exist",
    "leadsTo": [
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff",
      "at": "components/app/NotFoundView.tsx:31"
@@ -1512,7 +1512,7 @@
      "at": "app/actions/auth.ts:36"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Wrong school in the address (parent, staff of another school). /app then sends a parent to /parent and staff to their own school",
      "at": "app/[school]/layout.tsx:185"
@@ -3079,7 +3079,7 @@
     "'Your sign-in email': 'You sign in with <email>.' and 'Change email', which asks for the new address and sends a six-digit code to it, then asks for the code; after it, 'Your sign-in email is now <email>.' (and 'We have told your old address, and your school's admin.' when those emails went)",
     "'Your signature': what it is for ('A photo of your handwritten signature on plain white paper, cropped close. …'), the photo Rahat places when they choose it (or 'No photo of your signature yet.'), and 'Choose a photo' or 'Replace the photo' (a PNG or JPEG of up to 5 MB); 'Saving the photo…', then 'Saved. Rahat places this photo when you sign and choose it.'",
     "'Your pay': 'Your salary month by month, as your school's accounts office records it on Rahat, with each month's payslip to download.' and 'See my pay'",
-    "'Let Rahat work while I'm gone': what it does ('Rahat runs your scheduled tasks at their times, even when Rahat isn't open…'), then 'On since today at 9:10 am.' with Turn off, or 'Off. Your scheduled tasks run when you next open Rahat.' with Turn on on a device where they ticked 'Remember this device' (elsewhere 'To turn this on, sign in on this device with \"Remember this device\" ticked.'), that it turns itself off with their last remembered sign-in, and 'Your scheduled tasks'",
+    "'Let Rahat work while I'm gone': what it does ('Rahat runs your scheduled tasks at their times, even when Rahat isn't open…'), then 'On since today at 9:10 am.' with Turn off, or 'Off. Your scheduled tasks run when you next open Rahat.' with Turn on on a device where they ticked 'Remember device' (elsewhere 'To turn this on, sign in on this device with \"Remember device\" ticked.'), that it turns itself off with their last remembered sign-in, and 'Your scheduled tasks'",
     "'How Rahat arranges your screens': one line on what that page holds, and 'See how Rahat arranges your screens'"
    ],
    "actions": [
@@ -3302,7 +3302,7 @@
     "For staff: the side menu with their usual places",
     "The heading 'This page doesn't exist.'",
     "'The address may be mistyped, or the page may have been removed. Your work is safe.'",
-    "For staff, a 'Back to your home page' button. For a parent or staff of another school, the Rahat wordmark alone on top and a 'Go to your Rahat home' button"
+    "For staff, a 'Home' button. For a parent or staff of another school, the Rahat wordmark alone on top and a 'Home' button"
    ],
    "actions": [
     {
@@ -3320,13 +3320,13 @@
    ],
    "leadsTo": [
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff of this school. /app sends them to /[school], or the admin to /[school]/admin",
      "at": "components/app/NotFoundView.tsx:31"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Parent (then /parent) or staff of another school (then their own school)",
      "at": "app/[school]/layout.tsx:185"
@@ -3394,12 +3394,12 @@
       "custom"
      ],
      "result": "not-found",
-     "note": "Always says the page doesn't exist, beside the side menu, with 'Back to your home page'",
+     "note": "Always says the page doesn't exist, beside the side menu, with 'Home'",
      "at": "app/[school]/[...rest]/page.tsx:18",
      "text": "notFound();"
     }
    ],
-   "differences": "Staff keep the side menu with their own places (admin: School set-up and Students; everyone else on staff: Students) and get 'Back to your home page'. Parents and staff of another school get only the wordmark and 'Go to your Rahat home'. Both buttons go to /app, which sends staff to their school's home (the admin to School set-up) and a parent to /parent.",
+   "differences": "Staff keep the side menu with their own places (admin: School set-up and Students; everyone else on staff: Students) and get 'Home'. Parents and staff of another school get only the wordmark and 'Home'. Both buttons go to /app, which sends staff to their school's home (the admin to School set-up) and a parent to /parent.",
    "asBuilt": "Every real page under the school wins over this one. Because any first part of an address can be a school, it also catches longer addresses whose first part is not a school (such as /login/x); those get the layout's wordmark-only view. All not-found answers here come back as a normal page that search engines are told not to index, not as a 404 error."
   },
   {
@@ -9062,13 +9062,13 @@
      "at": "components/app/SideMenu.tsx:153"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:185"
@@ -9265,7 +9265,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -9466,7 +9466,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -9640,7 +9640,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -9837,7 +9837,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -9985,7 +9985,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -10134,7 +10134,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -10285,7 +10285,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -10426,7 +10426,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -10546,7 +10546,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -10666,7 +10666,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -10798,7 +10798,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -10900,7 +10900,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -11082,7 +11082,7 @@
      "at": "components/app/SideMenu.tsx:203"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:185"
@@ -11264,7 +11264,7 @@
      "at": "components/app/RefusalView.tsx:31"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -11358,7 +11358,7 @@
     "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write about Anika', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by …', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'",
     "Under 'Documents', 'From the family' when the child's family has uploaded a file a notice asked for and the person may read it: 'Files the family uploaded because a notice asked for them.', and each one as 'A photo of the child's Aadhaar card · Uploaded 13 November 2026' (the file's own name where the person may not read the notice), 'For the notice \"Class 4 trip\"' where they may, and 'Download'",
     "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 · Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download the signed copy' (the signing tail's S4c)",
-    "'Leave' (docs/children-leave.md), for whoever may read the child's leave (the child's Class teacher today, the principal, the office and the admin) once there is one, and always for whoever records one (the Class teacher, the office and the admin, for a child on the roll): 'Leave Aarav's family told the school about, and leave recorded here for a parent who phoned. Nobody approves it.' (for a reader who records none, 'Leave Aarav's family told the school about. Nobody approves it.'), then each leave not over, the soonest first: 'Away 20 to 22 November' ('Away now' once begun), 'Family matter · Told by Sunita Mehta' or 'Recorded by Meena Gupta' ('Recorded by you'), the teller's words in quotes, and for whoever records, 'Take it back' up to its first day or 'Aarav is back' once it has begun; with none, 'No leave told for Aarav.' 'Record a leave for Aarav' ('For a parent who phoned or sent word.') opens the same days, reason and words as the parent's form, the words 'Only the school reads it, never the family.', with 'Record the leave'; after it, 'Recorded: Aarav will be away 20 to 22 November.' 'Earlier leave' opens the ones over or taken back. Left out for everyone else"
+    "'Leave' (docs/children-leave.md), for whoever may read the child's leave (the child's Class teacher today, the principal, the office and the admin) once there is one, and always for whoever records one (the Class teacher, the office and the admin, for a child on the roll): 'Leave Aarav's family told the school about, and leave recorded here for a parent who phoned. Nobody approves it.' (for a reader who records none, 'Leave Aarav's family told the school about. Nobody approves it.'), then each leave not over, the soonest first: 'Away 20 to 22 November' ('Away now' once begun), 'Family matter · Told by Sunita Mehta' or 'Recorded by Meena Gupta' ('Recorded by you'), the teller's words in quotes, and for whoever records, 'Take back' up to its first day or 'Back today' once it has begun; with none, 'No leave told for Aarav.' 'Record leave' (spoken as 'Record leave for Aarav'; 'For a parent who phoned or sent word.') opens the same days, reason and words as the parent's form, the words 'Only the school reads it, never the family.', with 'Record leave'; after it, 'Recorded: Aarav will be away 20 to 22 November.' 'Earlier leave' opens the ones over or taken back. Left out for everyone else"
    ],
    "actions": [
     {
@@ -11428,13 +11428,13 @@
      "at": "app/[school]/students/[studentId]/EnteredInError.tsx:50"
     },
     {
-     "label": "Record a leave for Aarav, then Record the leave (in 'Leave')",
+     "label": "Record leave, then Record leave (in 'Leave')",
      "does": "For the child's Class teacher today, the office and the admin: records a leave a parent phoned in or sent word of, with the reason and the member of staff's own words, which the family never reads; the family sees that the school recorded it and who did. The same press records once, and the list shows it at once",
      "calls": "app/actions/child-leave.recordChildLeave",
      "at": "app/[school]/students/[studentId]/ChildLeaves.tsx:65"
     },
     {
-     "label": "Take it back / Aarav is back, then Yes (on a leave in 'Leave')",
+     "label": "Take back / Back today, then Take back / Back today (on a leave in 'Leave')",
      "does": "For the child's Class teacher today, the office and the admin, on a leave the family told or the school recorded: up to its first day, takes the whole leave back; once it has begun, records that the child is back from today. The family sees that the school did it",
      "calls": "app/actions/child-leave.takeBackChildLeave",
      "at": "app/[school]/students/[studentId]/ChildLeaves.tsx:72"
@@ -11490,13 +11490,13 @@
      "at": "components/app/SideMenu.tsx:203"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff whose school has no such child",
      "at": "components/app/NotFoundView.tsx:31"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:185"
@@ -11693,7 +11693,7 @@
      "at": "components/app/MenuFrame.tsx:146"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -11801,7 +11801,7 @@
      "at": "app/[school]/classes/page.tsx:70"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -12150,7 +12150,7 @@
      "at": "app/[school]/classes/[classId]/page.tsx:296"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -12317,7 +12317,7 @@
      "toNote": "each card opens its part: today's attendance, attendance this term, how the Section is doing, the remarks shared with its families, teachers, the notices its families were sent, what is coming up and the children inside the Section, the Section's report cards, its results under Marks"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -12420,7 +12420,7 @@
      "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:101"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -12530,7 +12530,7 @@
      "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:117"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -12650,7 +12650,7 @@
      "toNote": "the same page with ?term= and ?order=lowest"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -12755,7 +12755,7 @@
      "at": "app/[school]/classes/sections/[sectionId]/teachers/page.tsx:113"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -12859,7 +12859,7 @@
      "at": "app/[school]/classes/sections/[sectionId]/coming-up/page.tsx:98"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -12964,7 +12964,7 @@
      "toNote": "/[school]/notices/[noticeId]?section=<the Section>, which leads back here"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -13076,7 +13076,7 @@
      "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:150"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -13191,7 +13191,7 @@
      "toNote": "with the term chosen"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -13309,7 +13309,7 @@
      "at": "app/[school]/classes/ChildList.tsx:27"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -13435,7 +13435,7 @@
      "at": "app/[school]/classes/sections/[sectionId]/analytics/tests/[testId]/page.tsx:172"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -13589,7 +13589,7 @@
      "at": "app/[school]/marks/SectionResultsView.tsx:46"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -13712,7 +13712,7 @@
      "at": "app/[school]/your-class/report-cards/page.tsx:242"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -13807,7 +13807,7 @@
      "at": "app/[school]/report-cards/page.tsx:130"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -13942,7 +13942,7 @@
      "at": "app/[school]/report-cards/[sectionId]/page.tsx:231"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -14058,7 +14058,7 @@
      "at": "app/[school]/marks/page.tsx:57"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -14178,7 +14178,7 @@
      "at": "app/[school]/marks/TestDetailsForm.tsx:86"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -14328,7 +14328,7 @@
      "at": "app/[school]/marks/TestDetailsForm.tsx:86"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -14452,7 +14452,7 @@
      "at": "app/[school]/marks/SectionResultsView.tsx:60"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -14570,7 +14570,7 @@
      "at": "app/actions/auth.ts:36"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -14715,7 +14715,7 @@
      "at": "app/actions/auth.ts:36"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -14914,7 +14914,7 @@
      "toNote": "that person's newest submission's PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the sender"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -15133,7 +15133,7 @@
     "For a review Rahat could not read: why, and what follows it: the same pieces tomorrow, the older half of them, or for one piece that made the review fail on its own, 'Set aside' with that piece, 'Group' over every open group from any review with 'Place it', and 'Send back'; once placed or sent back, the page says so",
     "With no such review: 'Rahat has no such review.'",
     "With no school on Rahat: 'No school is on Rahat yet.'",
-    "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, with 'Go to your Rahat home'; the tab says 'Page not found — Rahat'",
+    "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, with 'Home'; the tab says 'Page not found — Rahat'",
     "If the list can't be read: 'Couldn't reach Rahat just now.' with 'Try again'"
    ],
    "actions": [
@@ -17389,7 +17389,7 @@
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test · For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm · For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) · Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks · Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar · For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 · Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 · Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'See the document', which opens this page at the documents (#documents). A meeting or class a member of staff invited this child to, and its changes and cancellations, as on Home, with 'See it on your calendar'",
     "Under today's absence in 'Waiting for you', 'Tell why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why absent' and 'Send'), and 'Was present' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Note' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'Open message', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
-    "'Leave', above the register (docs/children-leave.md; the owner's decision 6 of 17 November 2026): 'Tell the school ahead when Aarav will be away, or on the day itself. Nobody needs to approve it.', then each leave the school holds that is not over, the soonest first: 'Away 20 to 22 November' ('Away now' beside it once it has begun), 'Family matter · Told by you' (or 'Told by Sunita Mehta' for the other parent, or 'Recorded by the school (Ritu Sharma)' for one a member of staff recorded, whose words the parent never reads), the family's own words in quotes, and 'Take it back' up to its first day or 'Aarav is back' once it has begun; with none, 'No leave told for Aarav.' Then 'Tell the school Aarav will be away', which opens 'First day away' and 'Last day away' (date boxes, today to 60 days ahead and at most 30 days, each with its weekday; 'For one day, leave both on the same day.'), 'Reason' (Unwell, Family matter, Travelling, Other), 'Anything to add' ('Optional. The school reads it. Up to 500 characters.'; 'Why' for Other, which needs it), 'Tell the school' and 'Cancel'. After it: 'The school knows Aarav will be away 20 to 22 November.' Refusals beside their field, such as 'Choose days from today to 60 days ahead, and at most 30 days in one leave.', 'Say why, in up to 500 characters.' and 'The school already holds a leave for Aarav on some of those days. Take that one back first, or choose other days.' 'Earlier leave' opens the ones over or taken back ('Taken back by the school (Ritu Sharma)', 'Back from 22 November (first told to 24 November)'). If the leaves can't be read, the server's own words",
+    "'Leave', above the register (docs/children-leave.md; the owner's decision 6 of 17 November 2026): 'Tell the school ahead when Aarav will be away, or on the day itself. Nobody needs to approve it.', then each leave the school holds that is not over, the soonest first: 'Away 20 to 22 November' ('Away now' beside it once it has begun), 'Family matter · Told by you' (or 'Told by Sunita Mehta' for the other parent, or 'Recorded by the school (Ritu Sharma)' for one a member of staff recorded, whose words the parent never reads), the family's own words in quotes, and 'Take back' up to its first day or 'Back today' once it has begun; with none, 'No leave told for Aarav.' Then 'Tell school' (spoken as 'Tell school: Aarav will be away'), which opens 'First day' and 'Last day' (date boxes, today to 60 days ahead and at most 30 days, each with its weekday; 'For one day, leave both on the same day.'), 'Reason' (Unwell, Family matter, Travelling, Other), 'Note' ('Optional. The school reads it. Up to 500 characters.'; 'Why' for Other, which needs it), 'Tell school' and 'Cancel'. After it: 'The school knows Aarav will be away 20 to 22 November.' Refusals beside their field, such as 'Choose days from today to 60 days ahead, and at most 30 days in one leave.', 'Say why, in up to 500 characters.' and 'The school already holds a leave for Aarav on some of those days. Take that one back first, or choose other days.' 'Earlier leave' opens the ones over or taken back ('Taken back by the school (Ritu Sharma)', 'Back from 22 November (first told to 24 November)'). If the leaves can't be read, the server's own words",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo–Su",
     "'Earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -17433,13 +17433,13 @@
      "at": "app/parent/AbsenceAnswer.tsx:97"
     },
     {
-     "label": "Tell the school Aarav will be away, then Tell the school (in 'Leave')",
+     "label": "Tell school, then Tell school (in 'Leave')",
      "does": "Tells the school the child will be away on those days, with the reason and the parent's words; nobody approves it. The same press tells once. The child's Class teacher finds it in For your information, and the list on the page is read again",
      "calls": "app/api/parent/children/[studentId]/leaves",
      "at": "app/parent/LeaveSection.tsx:60"
     },
     {
-     "label": "Take it back / Aarav is back, then Yes (on a leave in 'Leave')",
+     "label": "Take back / Back today, then Take back / Back today (on a leave in 'Leave')",
      "does": "Up to the leave's first day, takes the whole leave back; once it has begun, tells the school the child is back from today, and the days already gone stay as they were told. A second press changes nothing. The list is read again",
      "calls": "app/api/parent/children/[studentId]/leaves/[leaveId]/back",
      "at": "app/parent/LeaveSection.tsx:62"
@@ -18735,14 +18735,14 @@
    "shows": [
     "Where sign-in is closed: only the heading 'Launching soon.' (app/sign-in/page.tsx:19). Everything below is the open page, as on the local stack and at /sign-in/team.",
     "Heading 'Sign in to Rahat.'",
-    "Step one: an 'Email' box (placeholder name@example.com), a 'Remember this device for 90 days' tick box with the hint 'Don't tick this on a shared computer.', and a 'Send code' button ('Sending…' while working, including while the robot check finishes)",
+    "Step one: an 'Email' box (placeholder name@example.com), a 'Remember device' tick box with the hint 'Stays signed in on this device for 90 days. Don't tick this on a shared computer.', and a 'Send code' button ('Sending…' while working, including while the robot check finishes)",
     "With phone sign-in off (the default), the instruction line reads: 'Enter the email your school has for you and we'll send you a six-digit code. School staff and parents both sign in with email.'",
     "With phone sign-in on: 'I am signing in as' with 'School staff' and 'Parent' choices. Staff see 'Enter your school email and we'll send you a six-digit code.' Parent switches the box to 'Mobile number' (placeholder 98765 43210).",
     "Step two: 'Enter your code.' and 'If [address] has a Rahat account, a six-digit code is on its way.' plus 'It works for 10 minutes. You can read the email on any phone or computer.' (for a text: 'It works for a few minutes.'). The same words whether or not the address has an account (#352). Below are a 'Six-digit code' box, the remember tick box and a 'Sign in' button ('Signing in…' while working).",
-    "'Didn't get it in two minutes? Check the spelling, or ask your school's office.' (for a number: 'Didn't get it in two minutes? Check the number, or ask your school's office which number they have for you.'), then either 'Send a new code' or the countdown 'You can ask for a new code in N seconds.'. After a resend: 'If there's a Rahat account, a new code is on its way. Only the newest one works.'",
-    "'Use a different email' or 'Use a different number'",
-    "The robot check: Cloudflare's 'I'm not a robot' check. On step one it runs as the page opens, above 'Send code'; on step two it runs only when 'Send a new code' is pressed, under the 'Didn't get it' line. Invisible unless Cloudflare is unsure about the visitor, when it shows a 'Verify you are human' box to tick. Only where a site key is set (always on the local stack; on production once TURNSTILE_SITE_KEY is set).",
-    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then send a new code.', 'Couldn't check the code. Check your connection and try again.' An address with no account, one never confirmed, or one asked for twice within a minute gets no problem sentence: it moves on to step two like any other (#352).",
+    "'Didn't get it in two minutes? Check the spelling, or ask your school's office.' (for a number: 'Didn't get it in two minutes? Check the number, or ask your school's office which number they have for you.'), then either 'Resend code' or the countdown 'You can ask for a new code in N seconds.'. After a resend: 'If there's a Rahat account, a new code is on its way. Only the newest one works.'",
+    "'Change email' or 'Change number'",
+    "The robot check: Cloudflare's 'I'm not a robot' check. On step one it runs as the page opens, above 'Send code'; on step two it runs only when 'Resend code' is pressed, under the 'Didn't get it' line. Invisible unless Cloudflare is unsure about the visitor, when it shows a 'Verify you are human' box to tick. Only where a site key is set (always on the local stack; on production once TURNSTILE_SITE_KEY is set).",
+    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then choose Resend code.', 'Couldn't check the code. Check your connection and try again.' An address with no account, one never confirmed, or one asked for twice within a minute gets no problem sentence: it moves on to step two like any other (#352).",
     "Messages carried in the address. For a failed emailed link: already used or expired, opened in a different window or device, or not accepted, each ending 'Enter your email and we'll send you a six-digit code to type here.' For an ended session: signed out because this device isn't remembered, or signed out after 90 days on this device."
    ],
    "actions": [
@@ -18759,7 +18759,7 @@
      "at": "components/auth/AuthForm.tsx:419"
     },
     {
-     "label": "Remember this device for 90 days",
+     "label": "Remember device",
      "does": "Keeps the sign-in for 90 days instead of 12 hours. Unticked at first.",
      "calls": null,
      "at": "components/auth/AuthForm.tsx:214"
@@ -18783,13 +18783,13 @@
      "at": "components/auth/AuthForm.tsx:314"
     },
     {
-     "label": "Send a new code",
+     "label": "Resend code",
      "does": "Sends a fresh code, with a fresh robot-check token. Only after a 60-second wait.",
      "calls": "Supabase Auth signInWithOtp, called from the browser",
      "at": "components/auth/AuthForm.tsx:331"
     },
     {
-     "label": "Use a different email / Use a different number",
+     "label": "Change email / Change number",
      "does": "Goes back to step one and keeps what was typed",
      "calls": null,
      "at": "components/auth/AuthForm.tsx:345"
@@ -18809,7 +18809,7 @@
      "at": "lib/supabase/middleware.ts:204"
     },
     {
-     "label": "Sign in with your password",
+     "label": "Use password",
      "to": "/sign-in/team/password",
      "when": "never here: the line under the form that leads to it is shown only at /sign-in/team",
      "at": "components/auth/SignInScreen.tsx:43"
@@ -18852,16 +18852,16 @@
    "purpose": "The Rahat team's own sign-in address while /sign-in shows the public 'Launching soon': the same sign-in page, everywhere and always. Linked from nowhere and kept out of search engines.",
    "shows": [
     "Heading 'Sign in to Rahat.'",
-    "Step one: an 'Email' box (placeholder name@example.com), a 'Remember this device for 90 days' tick box with the hint 'Don't tick this on a shared computer.', and a 'Send code' button ('Sending…' while working, including while the robot check finishes)",
+    "Step one: an 'Email' box (placeholder name@example.com), a 'Remember device' tick box with the hint 'Stays signed in on this device for 90 days. Don't tick this on a shared computer.', and a 'Send code' button ('Sending…' while working, including while the robot check finishes)",
     "With phone sign-in off (the default), the instruction line reads: 'Enter the email your school has for you and we'll send you a six-digit code. School staff and parents both sign in with email.'",
     "With phone sign-in on: 'I am signing in as' with 'School staff' and 'Parent' choices. Staff see 'Enter your school email and we'll send you a six-digit code.' Parent switches the box to 'Mobile number' (placeholder 98765 43210).",
     "Step two: 'Enter your code.' and 'If [address] has a Rahat account, a six-digit code is on its way.' plus 'It works for 10 minutes. You can read the email on any phone or computer.' (for a text: 'It works for a few minutes.'). The same words whether or not the address has an account (#352). Below are a 'Six-digit code' box, the remember tick box and a 'Sign in' button ('Signing in…' while working).",
-    "'Didn't get it in two minutes? Check the spelling, or ask your school's office.' (for a number: 'Didn't get it in two minutes? Check the number, or ask your school's office which number they have for you.'), then either 'Send a new code' or the countdown 'You can ask for a new code in N seconds.'. After a resend: 'If there's a Rahat account, a new code is on its way. Only the newest one works.'",
-    "'Use a different email' or 'Use a different number'",
-    "The robot check: Cloudflare's 'I'm not a robot' check. On step one it runs as the page opens, above 'Send code'; on step two it runs only when 'Send a new code' is pressed, under the 'Didn't get it' line. Invisible unless Cloudflare is unsure about the visitor, when it shows a 'Verify you are human' box to tick. Only where a site key is set (always on the local stack; on production once TURNSTILE_SITE_KEY is set).",
-    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then send a new code.', 'Couldn't check the code. Check your connection and try again.' An address with no account, one never confirmed, or one asked for twice within a minute gets no problem sentence: it moves on to step two like any other (#352).",
+    "'Didn't get it in two minutes? Check the spelling, or ask your school's office.' (for a number: 'Didn't get it in two minutes? Check the number, or ask your school's office which number they have for you.'), then either 'Resend code' or the countdown 'You can ask for a new code in N seconds.'. After a resend: 'If there's a Rahat account, a new code is on its way. Only the newest one works.'",
+    "'Change email' or 'Change number'",
+    "The robot check: Cloudflare's 'I'm not a robot' check. On step one it runs as the page opens, above 'Send code'; on step two it runs only when 'Resend code' is pressed, under the 'Didn't get it' line. Invisible unless Cloudflare is unsure about the visitor, when it shows a 'Verify you are human' box to tick. Only where a site key is set (always on the local stack; on production once TURNSTILE_SITE_KEY is set).",
+    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then choose Resend code.', 'Couldn't check the code. Check your connection and try again.' An address with no account, one never confirmed, or one asked for twice within a minute gets no problem sentence: it moves on to step two like any other (#352).",
     "Messages carried in the address. For a failed emailed link: already used or expired, opened in a different window or device, or not accepted, each ending 'Enter your email and we'll send you a six-digit code to type here.' For an ended session: signed out because this device isn't remembered, or signed out after 90 days on this device.",
-    "Under the form: 'On the Rahat team? Sign in with your password', the last words a link to the team's password sign-in"
+    "Under the form: 'On the Rahat team? Use password', the last words a link to the team's password sign-in"
    ],
    "actions": [
     {
@@ -18877,7 +18877,7 @@
      "at": "components/auth/AuthForm.tsx:419"
     },
     {
-     "label": "Remember this device for 90 days",
+     "label": "Remember device",
      "does": "Keeps the sign-in for 90 days instead of 12 hours. Unticked at first.",
      "calls": null,
      "at": "components/auth/AuthForm.tsx:214"
@@ -18901,13 +18901,13 @@
      "at": "components/auth/AuthForm.tsx:314"
     },
     {
-     "label": "Send a new code",
+     "label": "Resend code",
      "does": "Sends a fresh code, with a fresh robot-check token. Only after a 60-second wait.",
      "calls": "Supabase Auth signInWithOtp, called from the browser",
      "at": "components/auth/AuthForm.tsx:331"
     },
     {
-     "label": "Use a different email / Use a different number",
+     "label": "Change email / Change number",
      "does": "Goes back to step one and keeps what was typed",
      "calls": null,
      "at": "components/auth/AuthForm.tsx:345"
@@ -18927,7 +18927,7 @@
      "at": "lib/supabase/middleware.ts:204"
     },
     {
-     "label": "Sign in with your password",
+     "label": "Use password",
      "to": "/sign-in/team/password",
      "when": "pressed, by a member of the Rahat team; carries the remembered address",
      "at": "components/auth/SignInScreen.tsx:43"
@@ -18971,10 +18971,10 @@
    "shows": [
     "Heading 'Sign in to Rahat.'",
     "The line 'For the Rahat team. Enter your email and your password.'",
-    "An 'Email' box (placeholder name@example.com), a 'Password' box whose letters are hidden, a 'Remember this device for 90 days' tick box with the hint 'Don't tick this on a shared computer.', and a 'Sign in' button ('Signing in…' while working, including while the robot check finishes)",
+    "An 'Email' box (placeholder name@example.com), a 'Password' box whose letters are hidden, a 'Remember device' tick box with the hint 'Stays signed in on this device for 90 days. Don't tick this on a shared computer.', and a 'Sign in' button ('Signing in…' while working, including while the robot check finishes)",
     "The robot check: Cloudflare's 'I'm not a robot' check, above 'Sign in', running as the page opens. Invisible unless Cloudflare is unsure about the visitor, when it shows a 'Verify you are human' box to tick. Only where a site key is set (always on the local stack; on production once TURNSTILE_SITE_KEY is set).",
     "Problems: 'That doesn't look like an email. Try again?', 'Enter your password.', 'That email and password don't match. Check both and try again.' (also for an address with no account, so the page never says which addresses have one; the password box is emptied), 'Too many tries. Wait a few minutes, then try again.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Couldn't sign in. Check your connection and try again.'",
-    "Under the form: 'Forgotten your password? Sign in with an emailed code', the last words a link back to /sign-in/team"
+    "Under the form: 'Forgotten your password? Use code', the last words a link back to /sign-in/team"
    ],
    "actions": [
     {
@@ -18990,7 +18990,7 @@
      "at": "components/auth/PasswordForm.tsx:142"
     },
     {
-     "label": "Remember this device for 90 days",
+     "label": "Remember device",
      "does": "Keeps the sign-in for 90 days instead of 12 hours. Unticked at first.",
      "calls": null,
      "at": "components/auth/PasswordForm.tsx:170"
@@ -19016,7 +19016,7 @@
      "at": "lib/supabase/middleware.ts:204"
     },
     {
-     "label": "Sign in with an emailed code",
+     "label": "Use code",
      "to": "/sign-in/team",
      "when": "pressed; carries the remembered address",
      "at": "app/sign-in/team/password/page.tsx:37"
@@ -19378,7 +19378,7 @@
      "at": "app/[school]/remarks/page.tsx:48"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -19474,7 +19474,7 @@
      "at": "app/[school]/remarks/RosterTable.tsx:77"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -19579,7 +19579,7 @@
      "at": "app/[school]/remarks/RosterTable.tsx:77"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -19702,7 +19702,7 @@
      "toNote": "back to the list the teacher came from"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -19975,7 +19975,7 @@
      "at": "components/app/MenuFrame.tsx:146"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:185"
@@ -20352,7 +20352,7 @@
      "at": "components/app/MenuFrame.tsx:146"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:185"
@@ -20643,7 +20643,7 @@
      "toNote": "/[school]/workspace/<the new document's id>"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:10"
@@ -20655,7 +20655,7 @@
      "at": "components/app/MenuFrame.tsx:146"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:185"
@@ -20812,7 +20812,7 @@
      "toNote": "the PDF as it stands, saved under its number and title, through /api/signing/<id>/pdf?download=1, which reads the signing as the person"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:10"
@@ -20824,7 +20824,7 @@
      "at": "components/app/MenuFrame.tsx:146"
     },
     {
-     "label": "Go to your Rahat home",
+     "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:185"
@@ -21090,7 +21090,7 @@
     "Under a valid form that families sign, 'Signed copies': one line on what they are, then each 'Signed copy completed on 12 November 2026' with its 'Fingerprint (SHA-256)'; nothing about whose copy it is",
     "For a document sent for signing that has not completed: 'Being signed, not issued yet' with School, Kind, Number and Numbered on, and 'The school sent this document for signing. It is issued only once everyone has signed, so this paper is not valid yet. …'; for one withdrawn first: 'Withdrawn before it was issued' and '… so it was never valid. Ask the school for the current one.'",
     "'Rahat has no issued document with this code. Check that you typed it as printed.'; 'Rahat couldn't check it just now. Try again in a moment.' when the check fails",
-    "The box again, as 'Check another code', with the code filled in",
+    "The box again, as 'Another code', with the code filled in",
     "'Rahat', the heading 'Check a school document', the box 'Code' with 'Twelve letters and numbers, such as K7P2-9QXM-4DHT.' and 'Check', and 'This page shows only who issued the document and when. It never shows anything about the child.'",
     "A narrow column made for a phone first, since most people arrive by scanning the QR; no sign-in"
    ],
@@ -21526,7 +21526,7 @@
      "toNote": "/[school]/messages?view=waiting"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -21681,7 +21681,7 @@
      "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:56"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"
@@ -21845,7 +21845,7 @@
      "at": "app/[school]/messages/new/NewMessageForm.tsx:220"
     },
     {
-     "label": "Back to your home page",
+     "label": "Home",
      "to": "/app",
      "when": "Staff who get 'This page doesn't exist.' here",
      "at": "components/app/NotFoundView.tsx:31"

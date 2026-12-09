@@ -3,7 +3,7 @@ import { parse, serialize } from "cookie";
 import type { Database } from "./database.types";
 import { MARKER_COOKIE, applySessionPolicy, type CookieToSet } from "./session-cookies";
 
-// The "Remember this device" tick box, handed over by the sign-in form just
+// The "Remember device" tick box, handed over by the sign-in form just
 // before it checks the code, and used by the one cookie write that follows.
 let rememberChoice: boolean | undefined;
 

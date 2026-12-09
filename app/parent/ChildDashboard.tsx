@@ -57,7 +57,7 @@ import { useParentLists } from "./ParentLists";
  * his last day the page says so under his name, with the last day his family
  * reads it (90 days on), and "Leaving the school" goes, since his leaving is
  * already recorded. "Leave" keeps only the leaves still waiting for their
- * reason, with "Give the reason", so the family can still do what "Waiting
+ * reason, with "Give reason", so the family can still do what "Waiting
  * for you" asks of them; with none waiting it goes too, since there are no
  * school days left to tell the school about. Everything else stays to read,
  * and "Ask" offers the office and the principal, as his address book does now.

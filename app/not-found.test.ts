@@ -21,7 +21,7 @@ describe("the root not-found page", () => {
   });
 
   it("uses a label that is also true for a parent, who has no classes", () => {
-    expect(code).toMatch(/actionLabel="Go to your Rahat home"/);
+    expect(code).toMatch(/actionLabel="Home"/);
   });
 
   it("supplies the main landmark the skip link points at", () => {
