@@ -56,7 +56,7 @@ export function calendarCopy(t: Terms) {
         submit: "Save",
         saved: (name: string) => `${name} has its own Saturdays.`,
         remove: "Follow school",
-        removeAria: (name: string) => `Use the school's Saturdays for ${name}`,
+        removeAria: (name: string) => `Follow school's Saturdays: ${name}`,
         removeQuestion: (name: string) => `${name} will follow the school's Saturdays again.`,
         removeConfirm: "Follow school",
         removing: "Saving…",
