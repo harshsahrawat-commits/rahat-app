@@ -58,6 +58,13 @@ export type UploadLists = {
   day?: string;
   /** Every member of staff's name, for a lesson already set by someone who no longer teaches. */
   staffNames: ReadonlyMap<string, string>;
+  /**
+   * For the Timetable in Charge, the Sections whose week they enter (audit
+   * F-250): a row for any other Section is named as not theirs, and `lessons`
+   * holds only their groups' lessons, as replace_timetable() replaces only
+   * those. Absent for the admin, who enters every week.
+   */
+  mine?: ReadonlySet<string>;
 };
 
 export type UploadLesson = {
@@ -86,6 +93,8 @@ export type UploadProblem =
   | { row: number; kind: "twice"; other: number }
   /** The same teacher as an earlier row, in the same period of the same day. */
   | { row: number; kind: "teacherTwice"; other: number }
+  /** A Section outside the Classes the Timetable in Charge enters (audit F-250). */
+  | { row: number; kind: "notYours"; section: string }
   ;
 
 /**
@@ -321,6 +330,10 @@ export function readUploadedWeek(
     const section = one(sections.get(sectionKey(sectionWords))) ?? one(sections.get(sectionKey(words.section)));
     if (!section) {
       problems.push({ row: at, kind: "unknown", column: "section", words: sectionWords });
+      return;
+    }
+    if (lists.mine && !lists.mine.has(section[0]!.id)) {
+      problems.push({ row: at, kind: "notYours", section: section[0]!.label });
       return;
     }
     const taught = (subject: string) =>
