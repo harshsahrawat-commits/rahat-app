@@ -221,6 +221,7 @@ export default async function ConversationPage({
       {r.state === "open" && coverLabel && register && coverOf && opensRegister(coverOf) ? (
         <a
           href={register}
+          aria-label={`${COVER_WORDS.conversation.openRegister} of ${coverLabel}`}
           className="mt-4 inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
         >
           {COVER_WORDS.conversation.openRegister}
