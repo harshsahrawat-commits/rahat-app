@@ -1,6 +1,7 @@
 -- Reverse of 20261209050000_timetable_in_charge.sql: the timetable is the
--- admin's alone again. Refused while anyone holds Timetable in Charge, so no
--- school loses a job it gave without being told; the admin ends those first.
+-- admin's alone again. Refused while anyone holds Timetable in Charge today or
+-- from a later day, so no school loses a job it gave without being told; the
+-- admin ends those first, and the ended ones go with the preset.
 -- replace_timetable(), lessons_guard(), lessons_remove_guard() and
 -- seed_default_responsibilities() are put back as 20261209040000,
 -- 20261121160000, 20261115060000 and 20261209000000 made them, and every
@@ -10,7 +11,9 @@ set lock_timeout = '10s';
 
 do $$
 begin
-  if exists (select 1 from public.responsibility_assignments where code = 'timetable_in_charge') then
+  if exists (select 1 from public.responsibility_assignments
+             where code = 'timetable_in_charge'
+               and (valid_to is null or valid_to >= (now() at time zone 'Asia/Kolkata')::date)) then
     raise exception 'someone holds Timetable in Charge; end it before reversing 20261209050000';
   end if;
 end;
@@ -456,6 +459,12 @@ create or replace function public.seed_default_responsibilities(s uuid) returns 
 $$;
 revoke execute on function public.seed_default_responsibilities(uuid) from public, anon, authenticated, service_role;
 
+comment on table public.lessons is
+  'One lesson in the school''s week: a teaching group, its teacher and maybe a room, in one period of one weekday, with dates (docs/timetable.md). Every member of staff reads them; the admin writes them. No teacher or room is in two places at once, and no Section''s whole class is in two lessons at once (lessons_guard).';
+comment on function public.lessons_remove_guard() is
+  'A lesson is removed only before its first day and while no cover names it; after that the admin ends it, so the week as it was stays on record.';
+
+delete from public.responsibility_assignments where code = 'timetable_in_charge';
 delete from public.vocab where school_id is not null and domain = 'responsibility' and code = 'timetable_in_charge';
 
 reset lock_timeout;
