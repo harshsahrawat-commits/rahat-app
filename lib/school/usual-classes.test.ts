@@ -72,7 +72,7 @@ describe("numeralsInUse", () => {
   });
 });
 
-describe("levelOptions (Which year of school is this?)", () => {
+describe("levelOptions (Year)", () => {
   it("offers every level the database accepts, and none of these", () => {
     const opts = levelOptions("Class", "roman");
     const levels = opts.map((o) => o.level);

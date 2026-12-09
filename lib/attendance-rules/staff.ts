@@ -76,12 +76,12 @@ export const STAFF_RULE_WORDS = {
   warned: (band: "close" | "below", on: string) => (band === "below" ? `Family warned on ${on}, below the line` : `Family warned on ${on}, close`),
   /** A warning given before the rule last changed: it no longer counts, so the Class teacher is asked again (audit F-050). */
   warnedBefore: (on: string) => `Family warned on ${on}, before the rule changed`,
-  write: "Write to the family",
+  write: "Message family",
   /**
    * Names the child and the rule, since a child under two rules has a letter for each and a screen reader hears only
    * this; it starts with the button's own words, so a person who clicks by voice can say what they see.
    */
-  writeLabel: (name: string, kind: RuleKind) => `Write to the family of ${name} about ${STAFF_RULE_WORDS.kindsInline[kind]} rule`,
+  writeLabel: (name: string, kind: RuleKind) => `${STAFF_RULE_WORDS.write}: ${name}, about ${STAFF_RULE_WORDS.kindsInline[kind]} rule`,
   item: {
     close: (name: string, kind: string, percent: number) => `${name} is close to ${kind} ${percent}%`,
     below: (name: string, kind: string, percent: number) => `${name} is under ${kind} ${percent}%`,
@@ -98,7 +98,7 @@ export const STAFF_RULE_WORDS = {
       `The family was warned on ${on} that the child was ${band === "below" ? "below the line" : "close to the line"}.`,
     /** A warning given before the rule last changed no longer counts (audit F-050). */
     warnedBefore: (on: string) => `The family was warned on ${on}, before the rule changed.`,
-    action: "Write to the family",
+    action: "Message family",
   },
 };
 

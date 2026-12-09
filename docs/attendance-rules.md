@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-09 at fca44c0
+verified: 2026-12-09 at c0fe59f
 ---
 # Attendance rules for each Class
 
@@ -181,8 +181,8 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   told" when a leave told ahead takes more days than the child has to
   spare), the warning already kept ("Family warned on 20 November 2026,
   close", or "Family warned on 1 December 2026, before the rule changed" for
-  one given before the rule last changed), and "Write to the family", whose name for a screen reader says
-  which rule the letter is about ("Write to the family of Aarav Sharma about
+  one given before the rule last changed), and "Message family", whose name for a screen reader says
+  which rule the letter is about ("Message family: Aarav Sharma, about
   the Board's rule", starting with the button's own words for a person who
   clicks by voice), since a child under two rules has one for each. The
   children's list marks a child close
@@ -268,7 +268,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   Class with a rule in the school's order, each of its rules (the Board's
   first, with where it comes from), and each Section with its counts and its
   children below or close, as Your Class shows them: the figure, the warning
-  kept, and "Write to the family", which opens the same letter. Each Section
+  kept, and "Message family", which opens the same letter. Each Section
   links to its "Attendance this term". Only the Sections whose register the
   person reads are counted (the admin reads every one; a principal in charge
   of only some Classes reads theirs): each rule is counted once by
@@ -285,7 +285,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 - **On a Section's "Attendance this term"**, when the Class has a rule, a box
   under the term's dates with each rule's line and how the Section's children
   stand against it, "Counted over the school year up to each rule's day, not
-  over this term.", and "See every Class"; in the table, "Below, 69.2% this
+  over this term.", and "All Classes"; in the table, "Below, 69.2% this
   school year" or "Close, 86.0% this school year" beside a child's name, since a
   child with a full term can still be under a line the year's earlier
   absences decide. A read of the rules that fails is said in the box's
@@ -303,7 +303,7 @@ download. The Board's own form comes later, as its own small flow.
 
 - **Where.** `/[school]/classes/attendance-rules/[ruleId]`, for a Board rule
   only (a rule of the school's own, or a removed one, is not found), reached
-  from "See the shortage list" under the rule's counts on the list once its
+  from "Shortage list" under the rule's counts on the list once its
   day has passed, and from "For your information": "Shortage list for Class
   10: the children under the Board's 75% on 1 January 2027", with "See the
   list", from midnight in India on the day after the rule's day (the school
@@ -342,7 +342,7 @@ download. The Board's own form comes later, as its own small flow.
 - **Each day of the register stays open for seven days**, so until 7 January
   the page says the register for the last few days up to 1 January 2027 can
   still be corrected, and the list always follows the register as it stands.
-- **Download the list** saves "Shortage list, Class 10, 1 January 2027.csv":
+- **Download list** saves "Shortage list, Class 10, 1 January 2027.csv":
   one row a child with the page's columns, the days in school and the days
   marked in columns of their own, the leaves and the warnings each in one
   cell, the UTF-8 mark first so Excel on Windows reads Hindi names, and
