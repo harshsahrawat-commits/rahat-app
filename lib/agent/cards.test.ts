@@ -129,7 +129,7 @@ describe("What Rahat did for you", () => {
     ] as const;
     expect(thingsSinceYesterday(changes, now)).toBe(2);
     expect(thingsSinceYesterday([], now)).toBe(0);
-    expect(DONE_WORDS.opener(1)).toBe("Rahat did 1 thing for you");
-    expect(DONE_WORDS.opener(2)).toBe("Rahat did 2 things for you");
+    expect(DONE_WORDS.opener(1)).toBe("Rahat's changes (1)");
+    expect(DONE_WORDS.opener(2)).toBe("Rahat's changes (2)");
   });
 });

@@ -76,7 +76,7 @@ describe("a Class teacher's note that a test was published", () => {
       detail: "By Meera Iyer · Published 20 Nov 2026 · Class average 17.4 out of 25",
       arrivedAt: "2026-11-19T20:00:00Z",
       href: "/dev/marks/tests/t1",
-      action: "See the results",
+      action: "See results",
     });
   });
 

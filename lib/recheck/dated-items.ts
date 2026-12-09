@@ -58,7 +58,7 @@ export function testRecheckItem(slug: string, card: TestCard): WaitingItem {
 
 /**
  * `admin`: the admin's card opens the exam week in School set-up, where its
- * date can be changed (and Change the date goes there); anyone else's opens
+ * date can be changed (and Change date goes there); anyone else's opens
  * the School calendar, which shows the week and its date.
  */
 export function examRecheckItem(slug: string, card: ExamCard, admin: boolean): WaitingItem {

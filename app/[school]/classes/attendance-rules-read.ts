@@ -64,7 +64,7 @@ export async function registersRead(actor: RulesReader): Promise<"all" | Readonl
 /**
  * The Sections whose register the person reads today: registersRead()'s, and
  * the ones open to them today only (registers_i_cover(): named for the day,
- * a cover request taken on, or the day's first lesson), whose register the
+ * a substitution request taken on, or the day's first lesson), whose register the
  * attendance rule opens to them for that day. Today's views in Classes ask
  * this (#987), so an in-charge substituting in another Class's Section sees
  * its register on the day she takes it.

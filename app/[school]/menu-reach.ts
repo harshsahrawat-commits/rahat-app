@@ -1,7 +1,7 @@
 /**
  * Which of the side menu's places a member of staff has
  * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Remarks,
- * Notices, Cover, Admissions, Salaries and School set-up appear only to
+ * Notices, Substitution, Admissions, Salaries and School set-up appear only to
  * those who use them. Board circulars has no row yet (it is reached from
  * the items and the principal's home), but its place says who may pin it
  * and whom Rahat's bar may open it for.
@@ -73,7 +73,7 @@ export async function readMenuReach(
     // Section of this school today: the Arrangement in-charge of some Classes,
     // or the principal for any Class without one. sections_i_arrange() answers
     // for every school of theirs, so it is asked of this school's Sections, as
-    // the Cover page asks it (docs/timetable.md; the owner's 3a). The admin
+    // the Substitution page asks it (docs/timetable.md; the owner's 3a). The admin
     // is asked too: an admin who holds the Arrangement in-charge reaches the
     // page, so the menu shows it to them as well.
     arrangesCoverAt(supabase, schoolId).catch(() => false),

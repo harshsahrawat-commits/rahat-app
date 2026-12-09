@@ -178,7 +178,7 @@ export type ExamCard = {
  *
  * With no school day close enough to propose, the date can be changed only on
  * the school calendar, which the admin keeps: so that card goes to the admin
- * alone (`opensCalendar`), with Change the date.
+ * alone (`opensCalendar`), with Change date.
  */
 export function examCards(
   history: CalendarHistory,

@@ -105,7 +105,7 @@ export const keyName = (mac: boolean) => (mac ? "⌘K" : "Ctrl K");
  */
 export const BAR_VOICE_WORDS = {
   /** The microphone button's name, beside the box and in the bar. */
-  speak: "Speak to Rahat",
+  speak: "Speak",
   listening: "Listening. Your words appear here to check before you send them.",
   holding: (key: string) => `Listening while you hold ${key}. Let go, then check your words.`,
   writing: "Writing down what you said…",

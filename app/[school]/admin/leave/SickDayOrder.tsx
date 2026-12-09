@@ -2,7 +2,7 @@
 
 /**
  * School set-up › Leave, "A sick day" (docs/leave.md, decision 3): when
- * someone says "I can't come today", that day comes off their paid leave by
+ * someone presses "Can't come" today, that day comes off their paid leave by
  * itself, from the kinds chosen here in order (Casual first, then Medical,
  * as every school starts), and is leave without pay once those days are
  * used up. Only paid kinds with so many days a year may be chosen; the

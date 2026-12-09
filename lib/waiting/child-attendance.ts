@@ -58,7 +58,7 @@ export const CHILD_ATTENDANCE_COPY = {
   markedIn: (time: string | null, label: string) =>
     time ? `Marked at ${time} in ${label}'s register.` : `Marked in ${label}'s register.`,
   iKnow: "I know",
-  seeRegister: "See the register",
+  seeRegister: "Attendance register",
   status: {
     present: "Present",
     absent: "Absent",

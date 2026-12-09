@@ -27187,7 +27187,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level/draws?session=${chosen.id}&class=${klass.classLevelId}",
      "pattern": "/*/admissions/entry-level/draws",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:195",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:198",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level/draws"
@@ -27197,7 +27197,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level${chosen ?",
      "pattern": "/*/admissions/entry-level${chosen ",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:302",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:305",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]"
@@ -86147,7 +86147,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}/status",
      "pattern": "/apply/*/status",
-     "at": "app/apply/[school]/page.tsx:61",
+     "at": "app/apply/[school]/page.tsx:63",
      "from": "screen",
      "targets": [
       "/apply/[school]/status"

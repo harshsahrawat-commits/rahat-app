@@ -22,7 +22,7 @@ type Db = SupabaseClient<Database>;
 
 /** The controls that remember: one name each, as habit_arrangement.key holds it. */
 export const CONTROLS = {
-  /** The Section in "Take attendance for another class" on the home page. */
+  /** The Section in "Another {Section}" on the home page. */
   anotherClass: "home.another_class",
   /** The applications list's session, Class and status. */
   applicationsFilters: "admissions.filters",

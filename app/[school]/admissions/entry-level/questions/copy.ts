@@ -27,10 +27,10 @@ export function questionsCopy(t: Terms) {
     card: {
       asked: (when: string) => `Asked ${when}`,
       round: { first: "After the first list", second: "After the second list" } as Record<"first" | "second", string>,
-      open: "Open the application",
+      open: "Open application",
       answerLabel: "Your answer",
       answerHint: "Rahat emails it to the family as it is. Up to 2,000 characters.",
-      send: "Send the answer…",
+      send: "Send answer…",
       ask: "Send this answer to the family? It can't be changed once sent.",
       yes: "Send",
       cancel: "Cancel",

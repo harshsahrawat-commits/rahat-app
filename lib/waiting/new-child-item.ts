@@ -20,7 +20,7 @@ export const NEW_CHILD_COPY = {
   joinedOn: (date: string) => `Joined ${date}`,
   midSession: "mid-session",
   movedFrom: (from: string, date: string) => (from ? `From ${from} on ${date}` : `Moved on ${date}`),
-  action: "Open the record",
+  action: "Open record",
 } as const;
 
 /** The item for one new child, opening their record. */

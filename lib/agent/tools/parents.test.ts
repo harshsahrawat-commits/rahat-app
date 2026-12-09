@@ -519,7 +519,7 @@ describe("family_calendar", () => {
         for: "Aarav Mehta",
         setUpBy: "Sunita Sharma",
         repeats: "Every Saturday until Saturday, 27 March 2027",
-        join: "Join on Google Meet",
+        join: "Join Meet",
         familySaidCantCome: "Aarav Mehta",
       },
       {
@@ -529,7 +529,7 @@ describe("family_calendar", () => {
         for: "Aarav Mehta",
         setUpBy: "Sunita Sharma",
         repeats: "Every Saturday until Saturday, 27 March 2027",
-        join: "Join on Google Meet",
+        join: "Join Meet",
         cancelled: "this day only",
       },
     ]);

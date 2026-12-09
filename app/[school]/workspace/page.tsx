@@ -12,7 +12,7 @@
  * owner's answer 2a, 3 November 2026); New presentation likewise offers the
  * school's slide template when there is one (the slides plan, pull request
  * 7); Share opens the document with its sharing box;
- * Delete asks once; Put it back restores. Upload files, or files dropped on
+ * Delete asks once; Restore restores. Upload files, or files dropped on
  * the list, go into My documents (pull request 6).
  *
  * Row-level security decides what the person sees (document_access()); a
