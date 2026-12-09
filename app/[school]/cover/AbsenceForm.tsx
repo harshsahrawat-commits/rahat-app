@@ -14,7 +14,7 @@
  * arranges, the dates, and that the teacher is not already away then.
  *
  * Her own day ahead is leave (docs/leave.md, "Leave and absences"): once
- * "I can't come today" starts on a later day, the form asks the kind of
+ * "Can't come" starts on a later day, the form asks the kind of
  * leave, whole days or half of one day, and a note, and applies for it
  * (apply_leave(), migration 20261117060000). It goes to whoever approves her
  * leave, and her lessons come up for cover once it is approved. Training and

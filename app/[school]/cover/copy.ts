@@ -1,6 +1,6 @@
 /**
  * The words of cover (docs/timetable.md): the Cover page for whoever
- * arranges cover, "I can't come today" on a teacher's home page, the item in
+ * arranges cover, "Can't come" on a teacher's home page, the item in
  * "Waiting for you", and the cover suggestions in School set-up. Plain
  * apostrophes, sentence case, no exclamation marks. Rahat's own suggestion is
  * tagged "Rahat" with a one-line reason (the owner's product rule). The
