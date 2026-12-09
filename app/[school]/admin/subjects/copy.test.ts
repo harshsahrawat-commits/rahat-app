@@ -47,11 +47,10 @@ function allCopy(copy: ReturnType<typeof subjectsCopy>): string[] {
     c.title("Class IV"),
     c.formLabel("Class IV", "2026-27"),
     c.archivedLegend("Hindi"),
-    c.saveAndNext("Class V"),
     c.copyTo.hint("Class IV"),
-    c.copyTo.button([]),
-    c.copyTo.button(["Class V"]),
-    c.copyTo.button(["Class V", "Class VI"]),
+    c.copyTo.buttonAria([]),
+    c.copyTo.buttonAria(["Class V"]),
+    c.copyTo.buttonAria(["Class V", "Class VI"]),
     c.copyTo.question(["Class V", "Class VI"], "2026-27"),
     c.copyTo.done(["Class V"]),
     c.startFrom.question("Class IV", "Class III", "2026-27"),
@@ -124,7 +123,7 @@ describe("the sentences built from data", () => {
     );
     expect(copy.list.addResult({ added: ["English"], alreadyListed: [], noLongerOffered: [] })).toBe("Added English.");
     expect(copy.list.addResult({ added: [], alreadyListed: [], noLongerOffered: ["Sanskrit"] })).toBe(
-      "Sanskrit is under No longer offered. Offer it again from there.",
+      "Sanskrit is under Not offered. Offer it again from there.",
     );
   });
 
@@ -138,7 +137,8 @@ describe("the sentences built from data", () => {
     expect(copy.classPage.copyTo.question(["Class II", "Class III", "Class IV", "Class V"], "2026-27")).toBe(
       "This replaces the subjects set for Class II, Class III, Class IV and Class V in 2026-27.",
     );
-    expect(copy.classPage.copyTo.button(["Class II", "Class III", "Class IV", "Class V"])).toBe("Copy to 4 Classes");
+    expect(copy.classPage.copyTo.buttonAria(["Class II", "Class III", "Class IV", "Class V"])).toBe("Copy to 4 Classes");
+    expect(copy.classPage.copyTo.button).toBe("Copy");
     expect(copy.classPage.startFrom.question("Class IV", "Class III", "2026-27")).toBe(
       "This replaces the subjects set for Class IV in 2026-27 with those of Class III.",
     );

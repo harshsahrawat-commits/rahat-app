@@ -173,14 +173,14 @@ function CopyToOthers({
         {targets.length === 0 ? (
           // Looks like the confirm's first button, which it becomes once a
           // Class is ticked; pressed now, it says what is missing.
-          <TextButton type="button" onClick={() => setNothingChosen(true)}>
-            {words.button(names)}
+          <TextButton type="button" aria-label={words.buttonAria(names)} onClick={() => setNothingChosen(true)}>
+            {words.button}
           </TextButton>
         ) : (
           <ConfirmRemove
             key={round}
-            label={words.button(names)}
-            ariaLabel={words.button(names)}
+            label={words.button}
+            ariaLabel={words.buttonAria(names)}
             question={words.question(names, session.name)}
             confirmLabel={words.confirm}
             pendingLabel={words.copying}
