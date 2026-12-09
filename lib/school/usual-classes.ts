@@ -101,7 +101,7 @@ export type LevelOption = {
 };
 
 /**
- * The answers to "Which year of school is this?" when the admin adds or edits
+ * The answers to "Year" when the admin adds or edits
  * a Class by hand. The years before Class I are counted back from it, which
  * works whatever the school calls its pre-primary Classes. Asked as an
  * explicit choice (issue #79) so a level is never left blank by accident;
