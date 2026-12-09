@@ -41890,7 +41890,7 @@
      "kind": "link",
      "written": "/${school}/sections/${sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:108",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:109",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -42350,33 +42350,38 @@
      "from": "screen"
     },
     {
+     "gate": "registersIKeep",
+     "at": "app/[school]/classes/register-download-access.ts:20",
+     "from": "screen"
+    },
+    {
      "gate": "notFound",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:48",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:62",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:66",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:35",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:47",
      "from": "screen"
     },
     {
-     "gate": "notFound",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:61",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:65",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:34",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:46",
-     "from": "screen"
-    },
-    {
      "gate": "registersITakeToday",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:69",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:70",
      "from": "screen"
     },
     {
@@ -74286,7 +74291,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:308",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:309",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -74727,23 +74732,63 @@
    ],
    "gates": [
     {
-     "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:216",
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:53",
      "from": "screen"
     },
     {
-     "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:103",
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:56",
      "from": "screen"
     },
     {
-     "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:177",
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:236",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:238",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:376",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/classes/read.ts:31",
      "from": "screen"
     },
     {
      "gate": "registersIKeep",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:86",
+     "at": "app/[school]/classes/register-download-access.ts:20",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/leave/read.ts:479",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:217",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:178",
+     "from": "screen"
+    },
+    {
+     "gate": "registersIKeep",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:87",
      "from": "screen"
     },
     {
@@ -74763,6 +74808,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -74774,36 +74824,6 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/circulars-read.ts:23",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:53",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:56",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:236",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:238",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:376",
-     "from": "layout"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "app/[school]/classes/read.ts:31",
      "from": "layout"
     },
     {
@@ -74859,11 +74879,6 @@
     {
      "gate": "staffRoleIn",
      "at": "app/[school]/layout.tsx:196",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/leave/read.ts:479",
      "from": "layout"
     },
     {
@@ -74994,11 +75009,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:42",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],

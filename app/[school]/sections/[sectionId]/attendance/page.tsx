@@ -78,6 +78,7 @@ import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
 import ConversationRow from "../../../messages/ConversationRow";
 import { readNames } from "../../../messages/names";
+import RegisterDownload from "../../../classes/RegisterDownload";
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
 import NameATeacher from "./NameATeacher";
 import { ATTENDANCE_COPY as COPY } from "./copy";
@@ -408,6 +409,9 @@ export default async function AttendancePage({
           ) : null}
         </>
       )}
+
+      {/* The month's register for download is for whoever keeps or reads it, never for someone covering one day. */}
+      {!covering ? <RegisterDownload actor={actor} sectionId={sectionId} /> : null}
     </section>
   );
 }
