@@ -31,7 +31,7 @@
  * picture.ts) or from the person's Workspace; the deck keeps the file's id,
  * and the editor draws it from a short-lived link the page fetches for it
  * (SlidePictures). A chart is a copy of what one of the person's sheets'
- * charts shows, with Update from the sheet to copy it again (lib/slides/
+ * charts shows, with Update chart to copy it again (lib/slides/
  * chart.ts), drawn by the sheet's own chart drawing.
  *
  * Present (pull request 4), for whoever may open the deck, editing or not,
@@ -634,14 +634,14 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const [sheetList, setSheetList] = useState<null | "loading" | string | { documentId: string; title: string }[]>(null);
   const [sheetOpen, setSheetOpen] = useState<null | { documentId: string; title: string; charts: "loading" | string | SheetChartChoice[] }>(null);
   const [chartBusy, setChartBusy] = useState(false);
-  // What Update from the sheet said, with the deck it said it of: Undo, Redo or any other change hides it (#796).
+  // What Update chart said, with the deck it said it of: Undo, Redo or any other change hides it (#796).
   const [chartNote, setChartNoteFor] = useState<{ problem: boolean; words: string; deck: Deck } | null>(null);
   const setChartNote = useCallback((note: { problem: boolean; words: string } | null) => setChartNoteFor(note && { ...note, deck: deckNow.current }), []);
   const chartsApi = useRef(charts);
   chartsApi.current = charts;
   const mayAddCharts = Boolean(charts);
 
-  // What Update from the sheet said belongs to the chart it was about.
+  // What Update chart said belongs to the chart it was about.
   useEffect(() => setChartNote(null), [selected, currentId, setChartNote]);
 
   const openCharts = (boxId: string | null) => {
@@ -688,7 +688,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     focusStage();
   };
 
-  /** Update from the sheet: the chart's numbers copied again from the sheet's newest version, one step for Undo. */
+  /** Update chart: the chart's numbers copied again from the sheet's newest version, one step for Undo. */
   const updateChart = async (boxId: string) => {
     const api = chartsApi.current;
     const slideId = current.current;

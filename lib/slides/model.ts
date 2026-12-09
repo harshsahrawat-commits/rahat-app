@@ -132,7 +132,7 @@ const chartBox = z
     kind: z.literal("chart"),
     /** What the chart shows, copied from a sheet when it was added or last updated; none while the slide only has a place for one. */
     chart: chartData.optional(),
-    /** The sheet's chart it came from, for "Update from the sheet". */
+    /** The sheet's chart it came from, for "Update chart". */
     from: z
       .object({ document: z.string().regex(UUID), tab: z.string().regex(ID), chart: z.string().regex(ID) })
       .strict()
