@@ -93,7 +93,10 @@ For the first week "User journeys" only warns: it is not in `main`'s ruleset
 the builder still reads it and fixes what its change broke. After the trial
 week, on the owner's go, its last job, "User journeys", joins the ruleset;
 it passes only when every journey passed and is skipped exactly when the
-journeys are.
+journeys are. `journeys/when-the-check-runs.test.ts`, part of `npm test`,
+holds the workflow to that: it works out each job's condition for a public
+and a private pull request, the rules robot's copies, the morning run and a
+run started by hand, and runs the verdict's own script for each result.
 
 ## Running them
 
