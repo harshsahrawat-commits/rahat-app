@@ -276,7 +276,7 @@ function fill(start: Slide, c: Omit<SlideOutline, "layout">, newId: () => string
     const chart = slideChart(c.chart);
     if (!chart) return { ok: false, why: "chart" };
     const box = slide.boxes.find((b) => b.kind === "chart");
-    // New numbers are Rahat's copy, no longer the sheet's: Update from the sheet would put back the old ones.
+    // New numbers are Rahat's copy, no longer the sheet's: Update chart would put back the old ones.
     if (box) slide = { ...slide, boxes: slide.boxes.map((b) => (b === box ? { id: box.id, kind: "chart", x: box.x, y: box.y, w: box.w, h: box.h, chart } : b)) };
     else {
       const p = placeFor(slide, "chart");

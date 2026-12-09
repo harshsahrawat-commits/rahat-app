@@ -22,8 +22,8 @@
  *
  * Each slide goes onto the Rahat layout its content fits exactly: a title
  * slide's title and subtitle onto Title, a section heading onto Section
- * heading, a title with one set of points onto Title and points, two onto Two
- * columns, a picture with words onto Picture and words, a table onto Table,
+ * heading, a title with one set of points onto Title & points, two onto Two
+ * columns, a picture with words onto Picture & words, a table onto Table,
  * taking the layout's places, as PowerPoint does when a slide changes layout.
  * A slide that fits none, or that has a text box it placed itself, goes onto
  * Blank, every box where the file had it.
@@ -597,7 +597,7 @@ function sizeFor(item: TextItem | TableItem): number {
 
 const roleOf = (ph: string | null): TextRole => (ph !== null && TITLE_TYPES.has(ph) ? "title" : ph === "subTitle" ? "subtitle" : "body");
 
-/** Where a box goes when the file gives it no place: its kind's place on Title and points. */
+/** Where a box goes when the file gives it no place: its kind's place on Title & points. */
 function fallbackArea(item: Item): Area {
   const tp = LAYOUTS["title-points"].slots;
   if (item.kind === "picture") return NEW_PICTURE_AREA;
