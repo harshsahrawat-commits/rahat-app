@@ -8,7 +8,7 @@
 export const NOTES_COPY = {
   heading: "Notes",
   boxLabelChild: (first: string) => `A note about ${first}`,
-  boxLabelApplication: "A note about this application",
+  boxLabelApplication: "Note",
   who: "Who reads it",
   private: "Only I see this",
   record: "For the record",
