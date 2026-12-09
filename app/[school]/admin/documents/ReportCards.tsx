@@ -3,9 +3,9 @@
 /**
  * School set-up › Documents › Report cards (the documents' core, pull request
  * 7, part 2; the owner's answer 2 a): four cards, one per stage, each saying
- * which layout the stage's report cards are made from. Look at it opens the
+ * which layout the stage's report cards are made from. Preview opens the
  * stage's page (report-cards/[stage]), where the admin changes the card and
- * puts it in use; Use this card puts Rahat's card in use as it is, for a
+ * puts it in use; Use card puts Rahat's card in use as it is, for a
  * stage that has none yet.
  */
 

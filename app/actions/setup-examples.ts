@@ -26,7 +26,7 @@
  *    something else, and names. Rahat reads it with the document's own
  *    instructions into a new draft of that kind and name; a document of the
  *    same kind and name already in use is what the draft changes.
- *  - readSchoolLetterhead ("Read it from your paper", part 2 of the pull
+ *  - readSchoolLetterhead ("Read paper", part 2 of the pull
  *    request): the same upload, of a picture of a page that carries the
  *    school's letterhead, read for the letterhead's words, layout and font,
  *    with each logo cut out of it and stored like an uploaded logo. The look

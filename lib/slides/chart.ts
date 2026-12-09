@@ -3,7 +3,7 @@
  * pull request 3): a copy of what one of a Rahat sheet's charts shows, as
  * Google Slides copies a chart from Google Sheets. The deck keeps the numbers
  * it showed, so a colleague the deck is shared with sees the chart even when
- * the sheet is not shared with them, and "Update from the sheet" copies them
+ * the sheet is not shared with them, and "Update chart" copies them
  * again (the owner's choice of 11 November 2026).
  *
  * The numbers are worked out exactly as the sheet's own chart and its Excel
@@ -77,7 +77,7 @@ export function filledChart(box: ChartBox, from: { document: string; tab: string
   return { id: box.id, kind: "chart", x: box.x, y: box.y, w: box.w, h: box.h, chart, from };
 }
 
-/** Whether a chart box is still copied from the same sheet's chart: Update from the sheet keeps its numbers only for that box. */
+/** Whether a chart box is still copied from the same sheet's chart: Update chart keeps its numbers only for that box. */
 export function sameChartSource(a: ChartBox["from"], b: { document: string; tab: string; chart: string }): boolean {
   return !!a && a.document === b.document && a.tab === b.tab && a.chart === b.chart;
 }

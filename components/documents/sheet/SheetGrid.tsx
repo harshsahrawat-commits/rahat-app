@@ -14,7 +14,7 @@
  * and Ctrl+Y undo and redo. Copy and paste carry tab-separated text to and
  * from Excel and Google Sheets (lib/sheets/clipboard.ts), and keep formulas
  * as formulas within Rahat. Right-clicking the grid or its headings, or the
- * toolbar's Rows and columns, adds and deletes rows and columns with every
+ * toolbar's Rows & columns, adds and deletes rows and columns with every
  * formula following (lib/sheets/shift.ts); a heading's edge is dragged to
  * set a column's width. The toolbar sets the cells' look (bold, alignment,
  * a number format: per cent, decimals, dates written day first), keeps row

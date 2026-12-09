@@ -197,7 +197,7 @@ describe("fitting words into a box", () => {
   });
 
   it("shrinks a title of Hindi words until it fits on the lines it is drawn on", () => {
-    // Words with no vowel signs, as a Class 1 Hindi slide has them, in Title and points' title (90 by 14, 36 points). At 34 points
+    // Words with no vowel signs, as a Class 1 Hindi slide has them, in Title & points' title (90 by 14, 36 points). At 34 points
     // Noto Sans Devanagari Bold draws them on two lines, which the title's box has no room for (issue #808).
     const title = "कमल नमक महल सरल कलम शहर नगर पवन मगर गगन चमक भवन";
     const words = textParagraphs(textFromLines([title]));
