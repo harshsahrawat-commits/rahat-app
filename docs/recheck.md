@@ -293,7 +293,7 @@ still to begin, not cancelled and before the organiser's last day, that the
 calendar closed for the whole school, the closed day a meeting's card on My
 calendar names ([My calendar](my-calendar.md)). One card for each closure,
 with every day of the meeting it closes. Cancel that day calls each of those
-days off through `cancel_meeting_day()`, as Cancel this day only does, so
+days off through `cancel_meeting_day()`, as Cancel day does, so
 everyone invited is told. A day cancelled stays cancelled
 (`meeting_days_off` keeps a mark), so a closure taken back withdraws a card
 nobody answered and offers nothing back.

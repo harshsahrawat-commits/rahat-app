@@ -263,7 +263,7 @@ export function noticesCopy(terms: Terms) {
       classes: `Parents of some ${terms.Classes}`,
       section: `Parents of a ${terms.Section}`,
       group: "Parents of a teaching group",
-      child: "One child's parents",
+      child: "Child's parents",
       staff: "All staff",
       staff_classes: `Teachers of some ${terms.Classes}`,
       staff_subject: "Teachers of a subject",

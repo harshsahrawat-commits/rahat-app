@@ -107,7 +107,7 @@ describe("draft_notice", () => {
       notProposed: expect.stringContaining("can't send a notice"),
       mayWriteTo: [
         { audience: "section", means: "Parents of a Section", choices: ["3-A", "3-B"] },
-        { audience: "child", means: "One child's parents" },
+        { audience: "child", means: "Child's parents" },
         { audience: "staff_classes", means: "Teachers of some Classes", choices: ["Class 6", "Class 7"] },
       ],
     });

@@ -84,8 +84,8 @@ describe("the Add to calendar card", () => {
   });
 
   it("says Approve in the form's own words, and that it cannot be undone", () => {
-    expect(addMeetingChange.approve?.label(WEEKLY)).toBe("Add and invite 12 families and 1 colleague");
-    expect(addMeetingChange.approve?.label(ONCE)).toBe("Add and invite 18 colleagues");
+    expect(addMeetingChange.approve?.label(WEEKLY)).toBe("Add & invite");
+    expect(addMeetingChange.approve?.label(ONCE)).toBe("Add & invite");
     expect(addMeetingChange.approve?.cannotUndo).toContain("can't be undone");
   });
 
@@ -109,8 +109,8 @@ describe("the Cancel a meeting card", () => {
     expect(cancelMeetingChange.lines({ meetingId: MEETING, title: "Olympiad Maths class", on: null, when: cancelWhen(m, null) })[1]).toBe(
       "Every day still to come: every Saturday until Saturday, 27 March 2027, 4 pm to 5 pm",
     );
-    expect(cancelMeetingChange.approve?.label({ meetingId: MEETING, title: "x", on: "2026-11-14", when: "w" })).toBe("Cancel this day");
-    expect(cancelMeetingChange.approve?.label({ meetingId: MEETING, title: "x", on: null, when: "w" })).toBe("Cancel all of it");
+    expect(cancelMeetingChange.approve?.label({ meetingId: MEETING, title: "x", on: "2026-11-14", when: "w" })).toBe("Cancel day");
+    expect(cancelMeetingChange.approve?.label({ meetingId: MEETING, title: "x", on: null, when: "w" })).toBe("Cancel all");
     expect(meetingSummary.cancelled({ title: "Olympiad Maths class", on: "2026-11-14" })).toBe("Cancelled Olympiad Maths class on Saturday, 14 November 2026");
   });
 });
