@@ -55,7 +55,7 @@ describe("Rahat's School set-up, settings and the welcome guide", () => {
       wordForSection: "Section",
       passMark: "None set: no pass line is shown",
       school: { name: "Dev School (local only)", board: "CBSE", udise: "None written" },
-      welcomeGuide: { "School timings": "7:45 am to 2 pm.", "The first day": "Not written yet", Uniform: "Not written yet", "Whom to contact": "Not written yet" },
+      welcomeGuide: { "School timings": "7:45 am to 2 pm.", "First day": "Not written yet", Uniform: "Not written yet", Contacts: "Not written yet" },
     });
   });
 
@@ -100,6 +100,6 @@ describe("Rahat's School set-up, settings and the welcome guide", () => {
     expect(out.card).toMatchObject({ tool: "save_welcome_guide", title: "Write the welcome guide", cannotUndo: false, proposal: { timings: "7:45 am to 2 pm.", uniform: "Grey shirt, navy trousers; from the school shop.", before: GUIDE } });
     expect((await run(asAdmin(), "write_welcome_guide", { ...WRITE, timings: "" })).card?.proposal).toMatchObject({ timings: "" });
     expect((await run(asAdmin(), "write_welcome_guide", { ...WRITE, timings: "7:45 am to 2 pm." })).output).toMatchObject({ notProposed: "That is how the welcome guide reads already." });
-    expect((await run(asAdmin(), "write_welcome_guide", { ...WRITE, contacts: "x".repeat(2100) })).output).toMatchObject({ notProposed: expect.stringContaining("Whom to contact is longer") });
+    expect((await run(asAdmin(), "write_welcome_guide", { ...WRITE, contacts: "x".repeat(2100) })).output).toMatchObject({ notProposed: expect.stringContaining("Contacts is longer") });
   });
 });
