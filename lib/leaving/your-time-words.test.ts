@@ -32,7 +32,7 @@ describe("Mr Khan signs in only to Your time at the school, with his payslips, h
   it("offers each of his own files in a form he can keep: a Rahat document or presentation as a PDF, a sheet as an Excel file, an upload as it was", () => {
     expect(YOUR_TIME_DOWNLOADS.document).toEqual({ as: "pdf", label: "PDF" });
     expect(YOUR_TIME_DOWNLOADS.slides).toEqual({ as: "pdf", label: "PDF" });
-    expect(YOUR_TIME_DOWNLOADS.sheet).toEqual({ as: "xlsx", label: "Excel file" });
+    expect(YOUR_TIME_DOWNLOADS.sheet).toEqual({ as: "xlsx", label: "Excel" });
     expect(YOUR_TIME_DOWNLOADS.upload).toBeUndefined();
   });
 });

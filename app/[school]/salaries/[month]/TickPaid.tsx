@@ -5,7 +5,7 @@
  * flow, pull request 3; the owner's 2a of 15 November 2026): everyone on the
  * staff that month, each with a box to choose them, their status, their net
  * pay and the way to their payslip; under it, the pay day and "Tick paid" or
- * "Back to not paid yet" for everyone chosen. The rows come from the page,
+ * "Mark unpaid" for everyone chosen. The rows come from the page,
  * read and put into words on the server; this only holds the choice and
  * sends it to tickPay() (app/actions/pay.ts) with a key that names the save,
  * so the same save sent again after an answer that never came is recorded

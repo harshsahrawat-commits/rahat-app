@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Upload the month's sheet, on a month of Salaries (docs/pay.md, "Uploading
+ * Upload sheet, on a month of Salaries (docs/pay.md, "Uploading
  * the month's sheet"; group 2's salary flow, pull request 4; the owner's 2a
  * of 15 November 2026). Whoever looks after salaries uploads the sheet the
  * accounts office already keeps; checkPaySheet reads it and says what it

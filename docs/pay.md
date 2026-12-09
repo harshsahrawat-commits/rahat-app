@@ -1,8 +1,8 @@
 ---
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
-read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
+read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-09 at 861f7d7
 ---
 # Salaries
 
@@ -10,7 +10,7 @@ On the 3rd of the month Mrs Sharma wants to know whether October's salary
 has come. Today she checks her bank app and, if it is missing, walks to the
 accounts office. With Rahat she opens My pay and reads "October: paid on 1
 November, ₹42,000", downloads October's payslip, and, if the money has not
-come, presses "I have not received it", which reaches the accounts office as
+come, presses "Not received", which reaches the accounts office as
 a request it has to answer.
 
 Rahat does not run payroll. The accounts office keeps doing the month in
@@ -34,7 +34,7 @@ salary or not". His answers, "1. b 2. a 3. a 4. a 5. a":
 3. **3a.** Each employee sees only their own pay. Accounts sees everyone's.
    The principal sees one tile, "58 of 60 staff paid for October", with no
    amounts.
-4. **4a.** "I have not received it" reaches Accounts as a tracked request,
+4. **4a.** "Not received" reaches Accounts as a tracked request,
    the way other requests move ([communication.md](communication.md)).
    Since D6 it reaches Finance while someone there can see payslips. No school goes live without someone in
    Finance (the owner, 22 November 2026; decision 19 of
@@ -80,7 +80,7 @@ Admin kind is fixed and takes no ability, so nobody can tick it off her. She
 may do the work but is not asked to: a salary question goes to someone who
 looks after salaries by their kind, an ability or a place in Finance
 (`pay_office_today()`, `pay_finance_route()`), and to the admin only when
-nobody does ("I have not received it" below).
+nobody does ("Not received" below).
 
 ## The records
 
@@ -169,7 +169,7 @@ the accounts office recorded; with none at all the page says so.
 A month's payslip (`/pay/2026-10`, `app/[school]/pay/[month]/page.tsx`)
 shows the version in force: paid on, the employee code when the sheet gave
 one, the net pay, the earnings and the deductions side by side in the
-sheet's order with their totals, and Download as PDF. A total is the
+sheet's order with their totals, and Download PDF. A total is the
 sheet's own, or, where the sheet gave none, the sum of the lines it did
 give (`lib/pay/payslip.ts`); Rahat never makes up any other figure. A month
 only ticked paid, with no lines, says so.
@@ -208,7 +208,7 @@ The principal's view is one count with no amounts, on the home page (below).
 - **The months** (`app/[school]/salaries/page.tsx`): a card for this month,
   the one before, and every month with a save, the newest 24, newest first,
   each with "52 of 60 recorded, 50 paid" from `pay_month_counts()` and
-  "Open October 2026". "Open another month" opens any month up to this one,
+  "Open October 2026". "Other month" opens any month up to this one,
   and says in red when what it was given is not a month or is still to come.
 - **A month** (`/salaries/2026-10`, up to this month): the same three
   numbers, then everyone on the staff that month (`lib/pay/salaries.ts`,
@@ -216,7 +216,7 @@ The principal's view is one count with no amounts, on the home page (below).
   month's last day and not left before its first) by name, each with the
   employee code the sheet gave, "Paid on 1 November 2026", "Not paid yet" or
   "Nothing recorded", "Does not add up" where it applies, the net pay, and
-  "See the payslip" once something is recorded. The school's admin account
+  "See payslip" once something is recorded. The school's admin account
   is a staff row, so it is listed and counted like everyone, as
   `pay_month_counts()` counts it.
 - **Tick paid** (`app/[school]/salaries/[month]/TickPaid.tsx`,
@@ -238,23 +238,23 @@ The principal's view is one count with no amounts, on the home page (below).
   (`docs/leave.md`).
 - **A person's month** (`/salaries/2026-10/<staff id>`): the payslip in
   force, drawn as the person sees it on My pay
-  (`app/[school]/pay/PayslipBody.tsx`), with Download as PDF, and under it
+  (`app/[school]/pay/PayslipBody.tsx`), with Download PDF, and under it
   "Earlier records of this month": every earlier version with the day it was
   recorded, paid on, the net pay and its PDF, which says on the page that
   it was replaced.
 
 ### Uploading the month's sheet
 
-On a month of Salaries, "Upload the month's sheet"
+On a month of Salaries, "Upload sheet"
 (`app/[school]/salaries/[month]/UploadSheet.tsx`, the actions in
 `app/actions/pay-sheet.ts`) takes the salary sheet the accounts office
 already keeps, as Excel (.xlsx, its first visible sheet) or CSV, up to 2 MB
-and 2,000 people. "Download a template" gives a register with the headings
+and 2,000 people. "Download template" gives a register with the headings
 Rahat reads and a row for everyone on the staff that month, with their
 name, email and the employee code their last payslip gave, so every row
 matches as it is; the school's own sheet works as well.
 
-- **Check the sheet** reads the file and saves nothing
+- **Check sheet** reads the file and saves nothing
   (`lib/pay/sheet.ts`). The headings row is the first of the top 15 with a
   column naming who (a name, an email or an employee code) and one more
   heading Rahat knows, so a register's title lines above it are fine. No
@@ -298,7 +298,7 @@ matches as it is; the school's own sheet works as well.
   "Saved as the sheet gives them" for rows whose lines, totals and net
   disagree (as `pay_adds_up()` decides, to the rupee), and who on the staff
   that month is not on the sheet (ten by name and how many more).
-- **Save the sheet** appears once no row is left to fix. It reads the same
+- **Save** appears once no row is left to fix. It reads the same
   file again, against the school as it stands then, and hands every row to
   `record_pay_sheet()` in one go: all or nothing, a changed row the person's
   next version and an unchanged one left alone, then "12 payslips saved. 3
@@ -329,10 +329,10 @@ My pay and Salaries joined the side menu with migration
 menu's places that habits' nightly Quick links leave out
 (`habits_suggest_links()`; `MENU_PLACES` in `lib/habits/quick-links.ts`).
 
-## "I have not received it"
+## "Not received"
 
 Under the person's own payslip for a month (`/pay/2026-10`), "If this
-salary has not reached you" holds **I have not received it**
+salary has not reached you" holds **Not received**
 (`app/[school]/pay/[month]/NotReceived.tsx`, the actions in
 `app/actions/pay-ask.ts`). Pressing it works out where it would go and
 shows that before anything is sent:
@@ -398,7 +398,7 @@ month the person has a payslip for, checked by their own staff row
 
 - **For your information.** Once a month of the person's own pay is paid,
   their home page and the bell's list say "October salary paid on 1
-  November", with "Your payslip for October 2026" and "See the payslip",
+  November", with "Your payslip for October 2026" and "See payslip",
   for 30 days or until they clear it (`lib/waiting/pay-item.ts`, read by
   `readMyPaidNews()` in `lib/pay/reads.ts`, the person's own payslips by
   their own staff row). Never the amount, since staffroom screens are
@@ -429,14 +429,14 @@ where the database found they do not; with no month named, the six most
 recent months, newest first, as My pay lists them. A month with nothing
 recorded is said as nothing recorded, never as not paid. Every answer that
 names a recorded month says that "paid" is the accounts office's record,
-since Rahat does not see the bank, and that "I have not received it" on the
+since Rahat does not see the bank, and that "Not received" on the
 month's payslip is the way to say the money has not come, paid on the
 record or not paid yet; a button under the answer opens that payslip (or My
 pay). The bar points to the button and sends nothing itself. "Who handles
 payslips?" is the bar's departments answer (`school_departments`, D8 of
 [departments](departments.md)): Finance's Payslips holder and the rest of
 Finance, and where the person's own salary question would go, by the same
-`pay_finance_route()` that "I have not received it" acts on.
+`pay_finance_route()` that "Not received" acts on.
 
 It reads only the person's own pay, through `lib/pay/reads.ts` by their own
 staff row, found from their own sign-in, never a staff id the model names;
