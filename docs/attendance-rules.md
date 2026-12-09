@@ -256,7 +256,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   first, with where it comes from), and each Section with its counts and its
   children below or close, as Your Class shows them: the figure, the warning
   kept, and "Message family", which opens the same letter. Each Section
-  links to its "Term attendance". Only the Sections whose register the
+  links to its "Attendance this term". Only the Sections whose register the
   person reads are counted (the admin reads every one; a principal in charge
   of only some Classes reads theirs): each rule is counted once by
   `attendance_rule_counts()` and only those Sections' children are kept, so a

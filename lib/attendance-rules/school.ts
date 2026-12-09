@@ -195,8 +195,8 @@ export const SCHOOL_RULE_WORDS = {
   boardExam: "Sits the Board exams.",
   noSection: "No child is counted under it in a Section whose register you read.",
   movedSince: (label: string, until: string) => `No longer in ${label}: moved Section or left the school after ${until}.`,
-  term: "Term attendance",
-  termLabel: (label: string) => `Term attendance for ${label}`,
+  term: "Attendance this term",
+  termLabel: (label: string) => `Attendance this term for ${label}`,
   tile: {
     label: "Attendance rules",
     below: (n: number) => `${n} below`,

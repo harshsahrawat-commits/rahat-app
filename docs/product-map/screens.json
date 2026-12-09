@@ -11898,7 +11898,7 @@
    "shows": [
     "The trail 'Classes › Attendance rules', the heading 'Attendance rules' and 'Each Class's attendance rules this school year and, Section by Section, the children below the line or close to it. Counted from the register: every day away counts as away, leave included.'",
     "For each Class with a rule, in the school's order: its name ('Class 10'), 'Sits the Board exams.' for Classes 10 and 12, and a box for each of its rules, the Board's first: 'The Board's rule: at least 75%, counted up to 1 January 2027.', where it comes from when the admin said ('From CBSE circular of 4 August 2025.'), and the Class's counts, '3 below the line, 5 close to it, 70 meet it.' ('Every child meets it.'; 'No child is counted under it in a Section whose register you read.'); once a Board rule's day has passed, 'Shortage list' under its counts",
-    "In each rule's box, a card for each Section with a child counted, two abreast on a wide page: '10-A', 'Term attendance', the Section's counts, and each child below or close: the name, 'Below' in red or 'Close', their line ('68.0%, can still reach it by missing no more than 2 of 30 school days left', '76.0%, can miss 3 more school days', '72.0%, under the line' once the rule's day has passed), 'Family warned on 23 November 2026, close' when they were, and 'Message family' (read out as 'Message family: Aarav Sharma, about the Board's rule'); once the rule's day has passed, a child counted in a Section they have since left reads 'No longer in 10-B: moved Section or left the school after 1 January 2027.' with no letter there",
+    "In each rule's box, a card for each Section with a child counted, two abreast on a wide page: '10-A', 'Attendance this term', the Section's counts, and each child below or close: the name, 'Below' in red or 'Close', their line ('68.0%, can still reach it by missing no more than 2 of 30 school days left', '76.0%, can miss 3 more school days', '72.0%, under the line' once the rule's day has passed), 'Family warned on 23 November 2026, close' when they were, and 'Message family' (read out as 'Message family: Aarav Sharma, about the Board's rule'); once the rule's day has passed, a child counted in a Section they have since left reads 'No longer in 10-B: moved Section or left the school after 1 January 2027.' with no letter there",
     "No rule this school year: 'No Class has an attendance rule this school year.', and for the admin 'Set one in School set-up, under Attendance.'; no current school year: 'The school has no current school year set, so there are no attendance rules to show.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
     "The side menu, where 'Classes' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -11924,7 +11924,7 @@
      "at": "app/[school]/classes/attendance-rules/page.tsx:123"
     },
     {
-     "label": "Term attendance (a Section's card)",
+     "label": "Attendance this term (a Section's card)",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
      "at": "app/[school]/classes/attendance-rules/page.tsx:139"

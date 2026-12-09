@@ -212,7 +212,7 @@ export const SHORTAGE_WORDS = {
   downloadHint: "A CSV file of the same list, which opens in Excel or Google Sheets.",
   note: "Every day away counts as away, leave included. The medical-leave days, the leaves told and the warnings are listed as the evidence a shortage case to the Board needs; Rahat does not send this list to the Board or fill its form.",
   link: "Shortage list",
-  linkLabel: (className: string) => `See the shortage list for ${className}`,
+  linkLabel: (className: string) => `Shortage list for ${className}`,
   fileName: (className: string, until: string) => `Shortage list, ${className}, ${until}.csv`,
   info: {
     what: (className: string, percent: number, until: string) => `Shortage list for ${className}: the children under the Board's ${percent}% on ${until}`,

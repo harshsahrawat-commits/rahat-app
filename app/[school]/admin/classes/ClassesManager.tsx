@@ -896,11 +896,11 @@ function BulkSections({
           />
           <div className="flex flex-col gap-2">
             <div>
-              <PrimaryButton type="submit" busy={action.pending}>
+              <PrimaryButton type="submit" busy={action.pending} aria-describedby={summary ? "bulk-sections-summary" : undefined}>
                 {action.pending ? copy.bulk.adding : copy.bulk.submit}
               </PrimaryButton>
             </div>
-            {summary ? <p className="text-[15px] text-muted">{summary}</p> : null}
+            {summary ? <p id="bulk-sections-summary" className="text-[15px] text-muted">{summary}</p> : null}
             <p className="text-[15px] text-muted">{copy.bulk.note}</p>
           </div>
           <FormMessage error={namesInvalid ? null : action.error} done={action.done} />
