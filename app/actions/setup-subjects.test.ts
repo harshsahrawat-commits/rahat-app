@@ -203,7 +203,7 @@ describe("updateSubject", () => {
     });
     expect(await updateSubject("sunrise", HINDI, { name: "SANSKRIT", shortName: null })).toEqual({
       ok: false,
-      error: "There is already a subject called Sanskrit, under No longer offered.",
+      error: "There is already a subject called Sanskrit, under Not offered.",
       field: "name",
     });
     expect(callsOf(supabase, "subjects", "update")).toHaveLength(0);

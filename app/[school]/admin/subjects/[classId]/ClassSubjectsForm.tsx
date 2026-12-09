@@ -79,7 +79,7 @@ export default function ClassSubjectsForm({
   subjects: FormSubject[];
   /** What is saved for this Class in this session. */
   saved: SavedEntry[];
-  /** The next Class in the school's order, for "Save and go to Class V". */
+  /** The next Class in the school's order, for "Save & next". */
   next: { id: string; name: string } | null;
   /** The school's other Classes, in order. */
   others: { id: string; name: string }[];
@@ -322,7 +322,7 @@ export default function ClassSubjectsForm({
           </PrimaryButton>
           {next ? (
             <SecondaryButton type="button" busy={action.pending} onClick={() => save(true)}>
-              {words.saveAndNext(next.name)}
+              {words.saveAndNext}
             </SecondaryButton>
           ) : null}
         </div>
