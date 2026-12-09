@@ -9362,25 +9362,25 @@
      "label": "Offer seat… (then 'Offer & email')",
      "does": "For a waiting-list entry: asked once more, then marks a seat offered and emails the family's sign-in address that a seat has opened, asking them to contact the office with their reference",
      "calls": "admission-decisions.decideApplication",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:124"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:123"
     },
     {
      "label": "Decline… (then 'Family note', optional, and 'Decline & email')",
      "does": "Asked once more, then declines it and emails the family that the school can't offer a place, with the note if one is written (up to 500 characters)",
      "calls": "admission-decisions.decideApplication",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:108"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:107"
     },
     {
      "label": "Mark withdrawn… (then 'Mark withdrawn')",
      "does": "When the family has said they no longer want a place: asked once more, then marks it withdrawn. No email",
      "calls": "admission-decisions.decideApplication",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:124"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:123"
     },
     {
      "label": "Cancel",
      "does": "Closes the question without changing anything",
      "calls": null,
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:127"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:126"
     },
     {
      "label": "Test result, then Save",

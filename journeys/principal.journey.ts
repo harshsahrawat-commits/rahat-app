@@ -3,13 +3,18 @@
 // on the public "Check a school document" page. What each expects comes from
 // decisions already recorded (docs/documents.md, "The check page"), never from
 // what the code happens to do.
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { testLimit } from "../lib/test-time";
 import { SCHOOL, expect, step, test, today, walks } from "./kit";
 
 /** The check code printed along the bottom of an issued PDF ("K7P2-9QXM-4DHT"), read from the file's own text. */
 async function checkCodeIn(pdf: Buffer): Promise<string> {
   // pdfjs-dist comes with react-pdf, which Rahat uses to show PDFs; its build for Node reads a file's words.
-  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  // It is found from react-pdf's own place, so it keeps loading wherever npm puts react-pdf's copy.
+  const fromReactPdf = createRequire(createRequire(import.meta.url).resolve("react-pdf"));
+  const pdfjs: typeof import("pdfjs-dist/legacy/build/pdf.mjs") = await import(pathToFileURL(fromReactPdf.resolve("pdfjs-dist/legacy/build/pdf.mjs")).href);
+  const { getDocument } = pdfjs;
   const file = await getDocument({ data: new Uint8Array(pdf) }).promise;
   let words = "";
   for (let n = 1; n <= file.numPages; n++) {
