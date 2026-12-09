@@ -33,7 +33,8 @@ test("12. An attendance rule finds a child below it: Anita sets Class IV's least
     await priya.goto(`${SCHOOL}/classes/attendance-rules`);
     const classIV = priya.getByRole("region", { name: "Class IV" });
     await expect(classIV.getByText("The school's own rule: at least 98%", { exact: false })).toBeVisible();
-    const aarav = classIV.getByRole("listitem").filter({ has: priya.getByRole("link", { name: "Aarav Test", exact: true }) });
+    // Aarav's own row: the innermost list item with his name (the Class's and the Section's items hold it too).
+    const aarav = classIV.getByRole("listitem").filter({ has: priya.getByRole("link", { name: "Aarav Test", exact: true }), hasNot: priya.getByRole("listitem") });
     await expect(aarav.getByText("Below", { exact: true })).toBeVisible();
   });
 
