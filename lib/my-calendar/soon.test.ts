@@ -41,7 +41,7 @@ describe("today's slots", () => {
       key: "meeting-today:m1:2026-11-14",
       times: "4 pm to 5 pm",
       until: "5 pm",
-      join: "Join on Google Meet",
+      join: "Join Meet",
       startsAt: "2026-11-14T10:30:00.000Z",
       endsAt: "2026-11-14T11:30:00.000Z",
       whose: null,

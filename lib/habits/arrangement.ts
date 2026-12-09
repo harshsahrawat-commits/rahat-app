@@ -1,9 +1,9 @@
 /**
  * "How Rahat arranges your screens" (habits, capability 4; docs/habits.md,
  * decisions 10, 14 and 16; reached from My details): everything Rahat changed
- * on the person's screens, each with "Put it back"; every habit it noticed, in
+ * on the person's screens, each with "Undo"; every habit it noticed, in
  * words, each with "Forget this"; and the two exits kept apart, "Stop
- * changing my screens" and "Forget everything", with the way back from either.
+ * arranging" and "Forget everything", with the way back from either.
  * During the person's first month the page says only that Rahat is learning.
  *
  * The words and the rules the page draws them by, kept pure so they are
@@ -107,7 +107,7 @@ export function changeWords(target: ChangeTarget, title: string | null): { what:
 /** The page's words. Plain, English only, and nothing about anyone but the person. */
 export const HABITS_PAGE_COPY = {
   title: "How Rahat arranges your screens",
-  back: "Back to My details",
+  back: "My details",
   intro:
     "Rahat notices which pages you open and when, and puts your usual work within one tap. Nobody else sees this page: not the principal, not the admin.",
   learning: "Rahat is learning how you use it; nothing changes for about a month.",
@@ -117,8 +117,8 @@ export const HABITS_PAGE_COPY = {
   changes: {
     heading: "What Rahat changed for you",
     none: "Nothing yet.",
-    putBack: "Put it back",
-    putBackLabel: (what: string) => `Put it back: ${what}`,
+    putBack: "Undo",
+    putBackLabel: (what: string) => `Undo: ${what}`,
   },
   habits: {
     heading: "What Rahat has noticed",
@@ -131,7 +131,7 @@ export const HABITS_PAGE_COPY = {
   exits: {
     heading: "Turn it off",
     offHeading: "Turned off",
-    stop: "Stop changing my screens",
+    stop: "Stop arranging",
     stopHint: "Puts back everything Rahat changed and changes nothing more. Rahat keeps what it noticed, so you can turn it on again.",
     forget: "Forget everything",
     forgetHint: "Removes everything Rahat recorded about how you use it, and stops recording. The pages you pinned yourself stay.",
@@ -139,7 +139,7 @@ export const HABITS_PAGE_COPY = {
     cancel: "Cancel",
     stopped: "Rahat changes nothing on your screens. It still notices how you use it, so it can start again where it left off.",
     forgotAll: "Rahat has forgotten how you use it and records nothing. The pages you pinned yourself are still in your Quick links.",
-    again: "Let Rahat arrange my screens again",
+    again: "Start arranging",
     againHint: "Rahat starts again. After \"Forget everything\" it learns from your next visit, with a new month.",
   },
   /** A suggested page Rahat cannot name for the person now; the side menu leaves it out. */
@@ -150,12 +150,12 @@ export const HABITS_PAGE_COPY = {
   fromMyDetails: {
     heading: "How Rahat arranges your screens",
     hint: "What Rahat changed for you from how you use it, what it noticed, and how to turn it off.",
-    open: "See how Rahat arranges your screens",
+    open: "What changed",
   },
   /** The one-time notice, the first time Rahat changes something for the person. */
   notice: {
-    text: "Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Put it back\" beside it.",
-    open: "See what changed",
+    text: "Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Undo\" beside it.",
+    open: "What changed",
     ok: "OK",
   },
 } as const;

@@ -14,7 +14,7 @@
  *
  * Once the person's own month has switched the pre-fill by habit on, on a
  * weekday when they usually take another Section's register it opens on that
- * Section instead, with one line saying why and "Put it back" beside it
+ * Section instead, with one line saying why and "Undo" beside it
  * (lib/habits/guesses.ts); the line goes once they choose another.
  */
 
