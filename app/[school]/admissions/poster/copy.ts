@@ -14,7 +14,7 @@ export function posterCopy(t: Terms) {
       "Print this and put it up where parents will see it: at the gate, the office and reception. Parents scan it with their phone's camera to apply, or to join the waiting list. They don't need to sign in.",
     address: (address: string) => `The code opens ${address}. Your school's web address doesn't change, so a printed poster keeps working.`,
     follows: `What the form offers follows your admissions settings: when a ${t.Class} is full or on the waiting list, parents who choose it join the waiting list.`,
-    print: "Print the poster",
+    print: "Print poster",
     printHint: "A4, portrait. To send it to a print shop, choose “Save as PDF” in the print window.",
     previewLabel: "The poster, as it will print",
     poster: {
