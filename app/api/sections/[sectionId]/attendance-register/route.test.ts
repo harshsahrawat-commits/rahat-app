@@ -140,7 +140,7 @@ describe("what the download asks and says", () => {
     expect(mockReadRegister).not.toHaveBeenCalled();
   });
 
-  it("answers a Section that is not this school's, or a month outside its school year, as not there", async () => {
+  it("answers a Section that is not this school's as not there, and a month outside its school year by asking for a month that has begun", async () => {
     signedIn("office", OFFICE);
     mockReadRegister.mockResolvedValue({ ok: false, why: "gone" });
     expect((await ask()).status).toBe(404);
