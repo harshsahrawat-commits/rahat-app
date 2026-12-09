@@ -339,7 +339,7 @@ describe("addClass", () => {
     });
     expect(await addClass("sunrise", { ...INPUT, after: "start" })).toEqual({
       ok: false,
-      error: "Class VI was added, but not in the place you chose. Use Change the order to move it.",
+      error: "Class VI was added, but not in the place you chose. Use Reorder to move it.",
     });
     expect(mockRecordEvent).toHaveBeenCalled();
     expect(mockRevalidatePath).toHaveBeenCalled();
