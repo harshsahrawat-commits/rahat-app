@@ -314,11 +314,11 @@ const SEATS = admitCopy(DEFAULT_TERMS).admission.seats;
 /**
  * The button under an answer about one application, to its own page, where
  * the office's presses are (Accept, the next steps): as a parent's answer
- * carries "Open Aarav's results" (#623). The page's gate is the read's own.
+ * carries "Aarav's results" (#623). The page's gate is the read's own.
  */
 export function applicationButton(slug: string, app: Pick<OfficeApplication, "id" | "child">): PageLink {
   const name = app.child.length <= 50 ? app.child : `${app.child.slice(0, 49).trimEnd()}…`;
-  return { href: `/${slug}/admissions/${encodeURIComponent(app.id)}`, title: `Open ${name}'s application` };
+  return { href: `/${slug}/admissions/${encodeURIComponent(app.id)}`, title: `${name}'s application` };
 }
 
 /** One line per application, as the office's list shows it. */

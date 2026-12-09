@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-09 at a790d24
+verified: 2026-12-09 at 580c88a
 ---
 # Attendance rules for each Class
 
@@ -446,7 +446,19 @@ in the onboarding week Rahat's week-two plan lists the rules under "What
 Rahat will set up" and applies them through the same save (capability 6,
 A12).
 
-Decided by Harsh on 5 Dec 2026 (audit F-169): any month's attendance register
-downloads as Excel and as PDF, so the office can hand 4-A's November register
-to an inspector. Not built yet: only the shortage list downloads, as a CSV
-file.
+Decided by Harsh on 5 Dec 2026 (audit F-169), built: any month's attendance
+register of a Section downloads as a PDF or an Excel file, so the office can
+hand 4-A's November register to an inspector. Both of a Section's attendance
+pages (the one where the Class teacher takes it, and the read-only one under
+Classes) offer "Download a month", with "PDF" and "Excel", to its Class
+teacher, the principal, the admin and the office
+(`mayDownloadRegister`, `lib/attendance/register-download.ts`); never to
+another teacher, who reads every Section's marks but does not keep it, nor to
+someone covering it for a day. The file has a row for each child with their
+roll number and a column for each school day up to today (and any day that
+holds a mark), each cell P present, A absent, L leave, ML medical leave or
+– not marked (blank on a day the child was not placed in the Section; a mark
+wins over the place), and each child's totals at the end
+(`lib/attendance/month-register.ts`; the route is
+`app/api/sections/[sectionId]/attendance-register/route.ts`). The shortage
+list still downloads as a CSV file.

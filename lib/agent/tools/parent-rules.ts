@@ -98,8 +98,8 @@ export const PARENT_RULE_WORDS = {
 const W = PARENT_RULE_WORDS;
 
 const button = {
-  register: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#register`, title: `Open ${first(c.name)}'s attendance` }),
-  leave: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#leave`, title: `Open ${first(c.name)}'s leave` }),
+  register: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#register`, title: `${first(c.name)}'s attendance` }),
+  leave: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#leave`, title: `${first(c.name)}'s leave` }),
 };
 
 const CHILD = z.string().max(120).nullable().describe("The child's name as the parent said it; null when they have one child here");
