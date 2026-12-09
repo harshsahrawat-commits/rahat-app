@@ -96,7 +96,11 @@ async function codeFor(email: string, since: number): Promise<string> {
 
 /** Signs a person in on the sign-in page with the code from the test mailbox. */
 export async function signIn(page: Page, who: Person): Promise<void> {
-  const { email } = PEOPLE[who];
+  await signInByEmail(page, PEOPLE[who].email);
+}
+
+/** Signs in whoever owns `email`, also someone a journey has just added to the school, with the code from the test mailbox. */
+export async function signInByEmail(page: Page, email: string): Promise<void> {
   const since = Date.now() - 2_000;
   await page.goto("/sign-in");
   await page.locator('input[autocomplete="email"]').fill(email);
@@ -220,6 +224,16 @@ export class Cast {
   async as(who: Person): Promise<Page> {
     const page = await this.seat(PEOPLE[who].name);
     await signIn(page, who);
+    return page;
+  }
+
+  /**
+   * A browser with someone the journey itself added signed in (a new teacher),
+   * by the six-digit code sent to their email. `name` labels their proof.
+   */
+  async asNewcomer(name: string, email: string): Promise<Page> {
+    const page = await this.seat(name);
+    await signInByEmail(page, email);
     return page;
   }
 

@@ -187,12 +187,13 @@ export default async function ApplicationsPage({
                   {shown.map((r) => (
                     <tr key={r.id} className="border-t border-border align-top">
                       <td className="px-4 py-3">
-                        <Link
+                        {/* A plain link: Next.js 15.5 can stall its Link on this list, leaving the office on it after the press (#252; the admission journey met it on 9 December 2026). */}
+                        <a
                           href={`/${school}/admissions/${r.id}`}
                           className="text-text font-medium underline underline-offset-4 decoration-muted/50 hover:decoration-text"
                         >
                           {childName(r)}
-                        </Link>
+                        </a>
                         <span className="mt-1 flex flex-wrap gap-1.5">
                           {duplicates.has(r.id) ? (
                             <span title={copy.duplicateHint} className="rounded border border-primary/60 px-1.5 py-0.5 text-[15px] text-primary-hover">

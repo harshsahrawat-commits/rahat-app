@@ -1,0 +1,151 @@
+// User journeys of people joining the school (docs/user-journeys.md,
+// journeys 7 and 11): a new family applies on the public admission form and
+// the office admits the child, and the admin adds a new teacher who signs in.
+// What each expects comes from decisions already recorded (docs/admissions.md,
+// docs/staff-kinds.md), never from what the code happens to do.
+//
+// This file runs last of all (Playwright takes the files in the order of
+// their names, and "welcome" comes after every other): it adds a child to 4-A
+// and a teacher to 8-A, and the journeys before it count the children of 4-A
+// and the teachers free for a substitution as the sample school has them.
+// A new journey that adds people to the school goes here.
+import { SCHOOL, expect, step, test, walks } from "./kit";
+
+test("7. A new family applies and the office admits the child: Omkar opens admissions, the Guptas apply for Class IV, and Vihaan joins 4-A's attendance register", async ({ cast }) => {
+  walks(
+    "/[school]/admissions/settings",
+    "/apply/[school]",
+    "/apply/[school]/status",
+    "/[school]/admissions",
+    "/[school]/admissions/[applicationId]",
+    "/[school]/admissions/[applicationId]/accept",
+    "/[school]/sections/[sectionId]/attendance",
+  );
+  const child = "Vihaan Gupta";
+
+  // Omkar (office; admits children): the sample school takes no applications until the office opens them.
+  const omkar = await cast.as("omkar");
+  await step("Step 1: Omkar opens this session's admission form to parents", async () => {
+    await omkar.goto(`${SCHOOL}/admissions/settings`);
+    const session = omkar.getByRole("region", { name: /^Applications for / });
+    await session.getByRole("radio", { name: "Yes: parents can apply" }).check();
+    await session.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(session.getByText("Saved.")).toBeVisible();
+  });
+
+  // The Guptas, a new family, open the page the school's QR poster opens.
+  const guptas = await cast.visitor();
+  let reference = "";
+  let code = "";
+  await step("Step 2: the Guptas fill in the admission form for Vihaan, Class IV, and send it", async () => {
+    await guptas.goto("/apply/dev-school");
+    await guptas.getByRole("radio", { name: /^Class IV\b/ }).check();
+    await guptas.getByRole("button", { name: "Next" }).click();
+
+    await expect(guptas.getByRole("heading", { level: 2, name: "About your child" })).toBeVisible();
+    await guptas.getByRole("textbox", { name: /^First name/ }).fill("Vihaan");
+    await guptas.getByRole("textbox", { name: /^Last name/ }).fill("Gupta");
+    await guptas.getByLabel(/^Date of birth/).fill("2017-05-14");
+    await guptas.getByRole("radio", { name: "Boy", exact: true }).check();
+    await guptas.getByRole("button", { name: "Next" }).click();
+
+    await expect(guptas.getByRole("heading", { level: 2, name: "Parents or guardian" })).toBeVisible();
+    const father = guptas.getByRole("group", { name: "Father" });
+    await father.getByRole("textbox", { name: /^Full name/ }).fill("Rohit Gupta");
+    await father.getByRole("textbox", { name: /^Mobile number/ }).fill("9876543210");
+    await father.getByRole("textbox", { name: /^Email/ }).fill("rohit.gupta@guptas.test");
+    await guptas.getByRole("group", { name: /^Who should the school call first\?/ }).getByRole("radio", { name: /^Rohit Gupta \(father\)/ }).check();
+    await guptas.getByRole("group", { name: /^Whose email should the school use/ }).getByRole("radio", { name: /^Rohit Gupta \(father\)/ }).check();
+    await guptas.getByRole("button", { name: "Next" }).click();
+
+    await expect(guptas.getByRole("heading", { level: 2, name: "Where you live" })).toBeVisible();
+    await guptas.getByRole("textbox", { name: /^Address/ }).fill("14 Rose Lane, Model Town");
+    await guptas.getByRole("textbox", { name: /^Pincode/ }).fill("110009");
+    await guptas.getByRole("button", { name: "Next" }).click();
+
+    await expect(guptas.getByRole("heading", { level: 2, name: "Schooling so far" })).toBeVisible();
+    await guptas.getByRole("radio", { name: /^No, my child goes to a school now/ }).check();
+    await guptas.getByRole("textbox", { name: /^Current or last school/ }).fill("Little Stars School, Pitampura");
+    await guptas.getByRole("radio", { name: "Will come later" }).check();
+    await guptas.getByRole("button", { name: "Next" }).click();
+
+    // Every document is optional; the family will bring them.
+    await expect(guptas.getByRole("heading", { level: 2, name: "Documents" })).toBeVisible();
+    await guptas.getByRole("button", { name: "Next" }).click();
+
+    await expect(guptas.getByRole("heading", { level: 2, name: "Check and send" })).toBeVisible();
+    await guptas.getByRole("checkbox", { name: "The information in this form is true to the best of my knowledge." }).check();
+    await guptas.getByRole("button", { name: "Send the application" }).click();
+
+    await expect(guptas.getByRole("heading", { level: 2, name: "Application sent." })).toBeVisible();
+    reference = (await guptas.getByText("Your reference number").locator("xpath=following-sibling::p[1]").innerText()).trim();
+    code = (await guptas.getByText("Your private code").locator("xpath=following-sibling::p[1]").innerText()).trim();
+    expect(reference).not.toBe("");
+    expect(code).not.toBe("");
+  });
+
+  await step("Step 3: Omkar finds Vihaan's application under Applications and admits him into 4-A", async () => {
+    await omkar.goto(`${SCHOOL}/admissions`);
+    await omkar.getByRole("link", { name: child, exact: true }).click();
+    await expect(omkar.getByRole("heading", { level: 1, name: child })).toBeVisible();
+    await omkar.getByRole("link", { name: "Admit…" }).click();
+    await expect(omkar.getByRole("heading", { level: 1, name: `Accept ${child}` })).toBeVisible();
+    const number = omkar.getByRole("textbox", { name: /^Admission number/ });
+    if ((await number.inputValue()) === "") await number.fill("DS-2026-101");
+    await omkar.getByRole("button", { name: "Admit", exact: true }).click();
+    await expect(omkar.getByText("This child has been admitted.")).toBeVisible();
+  });
+
+  await step("Step 4: the Guptas open their application's own page with the reference and the private code, and it says Admitted", async () => {
+    await guptas.goto(`/apply/dev-school/status?reference=${encodeURIComponent(reference)}`);
+    const box = guptas.getByRole("textbox", { name: /^Reference number/ });
+    if ((await box.inputValue()) === "") await box.fill(reference);
+    await guptas.getByRole("textbox", { name: /^Private code/ }).fill(code);
+    await guptas.getByRole("button", { name: "Show my application" }).click();
+    await expect(guptas.getByText("Admitted. The school has given your family a Rahat sign-in.")).toBeVisible();
+  });
+
+  // Tarun (teacher; Class teacher of 4-A) takes 4-A's attendance register.
+  const tarun = await cast.as("tarun");
+  await step("Finish: Vihaan is on 4-A's class attendance page for Tarun", async () => {
+    await tarun.goto(SCHOOL);
+    await tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Attendance, 4-A" })).toBeVisible();
+    await expect(tarun.getByRole("group", { name: `Attendance for ${child}` })).toBeVisible();
+  });
+});
+
+test("11. A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who teaches Science in 8-A, and Ravi signs in with the code sent to his email", async ({ cast }) => {
+  walks("/[school]/admin/staff", "/sign-in", "/[school]", "/[school]/marks", "/[school]/admin");
+  const ravi = { name: "Ravi Kumar", email: "ravi.kumar@dev-school.test" };
+
+  // Anita (admin) adds him in one go: kind (Teacher, chosen to begin with), post title, then what he teaches (#225).
+  const anita = await cast.as("anita");
+  await step("Step 1: Anita adds Ravi Kumar as a TGT teacher who teaches Science in 8-A", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff`);
+    const add = anita.getByRole("region", { name: "Add person" });
+    await add.getByRole("combobox", { name: /^Post title/ }).selectOption({ label: "TGT" });
+    await add.getByRole("textbox", { name: /^Full name/ }).fill(ravi.name);
+    await add.getByRole("textbox", { name: /^Email address/ }).fill(ravi.email);
+    await add.getByRole("combobox", { name: "Class", exact: true }).selectOption({ label: "Class VIII" });
+    await add.getByRole("combobox", { name: "Subject", exact: true }).selectOption({ label: "Science" });
+    await add.getByRole("group", { name: "Sections, Science" }).getByRole("checkbox", { name: "8-A" }).check();
+    await add.getByRole("button", { name: "Add person" }).click();
+    await expect(add.getByText(new RegExp(`^Added ${ravi.name}\\. Their sign-in is ready.* Recorded 1 thing they do\\.`))).toBeVisible();
+  });
+
+  const teacher = await cast.asNewcomer(ravi.name, ravi.email);
+  await step("Step 2: Ravi signs in with the six-digit code and lands on Dev School's home", async () => {
+    await expect(teacher).toHaveURL(new RegExp(`${SCHOOL}/?$`));
+  });
+
+  await step("Step 3: under Marks, Ravi finds Science for 8-A, the subject he was added to teach", async () => {
+    await teacher.goto(`${SCHOOL}/marks`);
+    await expect(teacher.getByRole("heading", { level: 1, name: "Science, 8-A" })).toBeVisible();
+  });
+
+  await step("Finish: School set-up tells Ravi the page is for the school's admin", async () => {
+    await teacher.goto(`${SCHOOL}/admin`);
+    await expect(teacher.getByRole("heading", { level: 1, name: "This page is for the school's admin." })).toBeVisible();
+  });
+});

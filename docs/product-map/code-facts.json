@@ -23723,12 +23723,12 @@
    "actions": [
     {
      "action": "admission-decisions.decideApplication",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:20",
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:19",
      "from": "screen"
     },
     {
      "action": "admission-decisions.saveTestResult",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:20",
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:19",
      "from": "screen"
     },
     {
@@ -29722,7 +29722,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${r.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/page.tsx:191",
+     "at": "app/[school]/admissions/page.tsx:192",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
