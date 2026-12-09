@@ -111,6 +111,9 @@ export const HABITS_PAGE_COPY = {
   intro:
     "Rahat notices which pages you open and when, and puts your usual work within one tap. Nobody else sees this page: not the principal, not the admin.",
   learning: "Rahat is learning how you use it; nothing changes for about a month.",
+  /** In place of the introduction for the school's admin, whose screens never change by themselves (audit F-254). */
+  staysFixed:
+    "As the school's admin, your screens stay as they are: Rahat never changes them by itself. Nobody else sees this page.",
   changes: {
     heading: "What Rahat changed for you",
     none: "Nothing yet.",

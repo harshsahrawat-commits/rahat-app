@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-12-09 at 9e262bb
+verified: 2026-12-09 at b3e8aa3
 ---
 # Habits: screens that learn each person's usual work
 
@@ -101,6 +101,18 @@ counting by weekday and hour, recency and "your last choice" are enough
 (decision 5). Two of them guess nothing and work from the first day; the rest
 are guesses and wait for the person's own month (decision 7).
 
+**The admin's screens stay as they are** (decided by Harsh on 5 Dec 2026,
+audit F-254: "I don't want their screen to be adaptive"; `screensAdapt()` in
+`lib/habits/adapts.ts`). The school's admin can see everything in the school,
+so none of these places learns for them: no suggested Quick link, no Recent,
+no "Last opened" tag, no remembered choice, no guess and no one-time notice,
+on School set-up or anywhere else, and they always find everything in the
+same place. Their own pins work as for anyone, as does every place's by-hand
+version. Rahat still records which pages the admin opens, so "Forget
+everything" keeps its meaning, but shows and applies nothing from it.
+`app/[school]/screens-stay-fixed.test.ts` fails if a School set-up page reads
+a habit, or if another page reads one without asking `screensAdapt()` first.
+
 | Place | By hand | What Rahat adds | From when |
 | --- | --- | --- | --- |
 | Quick links, in the side menu | "Pin this page", up to four | A suggested page in a place the pins leave empty, marked "Suggested", with Keep and Remove | Pins from the first day; suggestions after the month, once a habit earns one |
@@ -139,8 +151,7 @@ six at most (five in the class chooser), above:
 
 - the Students page, under its search box (and not while searching);
 - "Take attendance for another class" on the home page, as the chooser's first
-  group, counting only a Section's register;
-- the admin's Staff and Classes in School set-up.
+  group, counting only a Section's register.
 
 Each item has "Remove", which hides it at once without moving the page; it
 stays out until the person opens that record again. A record the person can
@@ -149,14 +160,13 @@ heading "Recent" is explanation enough.
 
 **"Last opened"** (`readLastOpened` in `lib/habits/recent.ts`). One tag on the
 card of a picker the person opened last: the group or Section on the Marks and
-Remarks pages, and the Class on the admin's Subjects page.
+Remarks pages.
 
 **Remembered choices** (`lib/habits/choices.ts`, `lib/habits/remember.ts`,
 `app/api/habits/choice`). A picker or filter opens on the person's last choice,
 shown as the chosen value and reset in one step: the Section in "Take
 attendance for another class", the applications list's session, Class and
-status, the entry Class on the claims page, and the session the admin's
-Subjects page shows. The value is kept as the person's own arrangement row, and
+status, and the entry Class on the claims page. The value is kept as the person's own arrangement row, and
 the page checks it against what it offers today, so a removed Class or a
 session no longer offered is simply not applied. A choice that fails to save
 only means the control opens as it did before.
@@ -223,8 +233,8 @@ again.
 - A habit is a screen, about one record, opened in the same hour on at least
   60% of those days ("12 of 20 mornings"), or on at least 60% of one weekday's
   days in the window when it holds at least three of them ("3 of 4 Tuesdays").
-- The home page and the admin's School set-up are where everyone lands, never
-  habits themselves.
+- The home page and School set-up, where the admin lands, are where everyone
+  lands, never habits themselves.
 - Steadiness: a habit is found on 28 nights in a row before it shows, and
   missing on 28 nights in a row before it goes. On a whole-school holiday or
   exam day in the school calendar nothing is counted and nothing changes, so
@@ -308,13 +318,19 @@ details. Nobody else sees it, as its first line says. It lists:
   left off; after "Forget everything" it learns from the next visit, with a new
   month.
 
+For the admin the page says in place of its introduction that their screens
+stay as they are, and under "Turn it off" offers only "Forget everything",
+which still removes what Rahat records of their visits; once it is on, it says
+so, with no way back to arranging, since nothing is arranged for them (audit
+F-254).
+
 During the person's silent month the page says only "Rahat is learning how you
 use it; nothing changes for about a month." (decision 14). Nothing about the
 month appears on the home page.
 
 **The one-time notice** (`components/app/HabitsNotice.tsx`). The first time
 Rahat changes something for a person, one line under the greeting on the home
-page, or under the introduction on School set-up for the admin: "Rahat has
+page (never for the admin, whose screens stay as they are): "Rahat has
 started arranging a few things for you, from how you use it. Each one says
 why, with "Undo" beside it.", with "What changed" (the habits page)
 and "OK". Either press keeps it from showing again, kept as a remembered
@@ -397,11 +413,9 @@ it.
 | 15 | Default arrangement | Rahat's own home page, the same in every school, filled from what the person holds (26 October 2026); no admin-set default pins |
 | 16 | The page's name | "How Rahat arranges your screens" |
 | 17 | The way back from an exit | Yes: "Start arranging" turns either exit off; after "Stop" Rahat picks up where it left off, after "Forget everything" it starts a fresh month (the owner's "go", 1 November 2026, in the thread that built habits) |
+| 18 | The admin's screens | Fixed: nothing adapts for the school's admin, who can see everything, and Rahat arranges their School set-up so everything is easy to find (decided by Harsh on 5 Dec 2026, audit F-254). The fixed screens are built (section 2); the arranging of School set-up is not built yet |
 
-Applied without asking, and changeable later: the admin's own screens adapt
-like anyone's (decided by Harsh on 5 Dec 2026, audit F-254: the admin's
-screens do not adapt, and Rahat arranges the admin's home and School set-up so
-everything is easy to find; not built yet); habits follow the person, not the device; a habit never names
+Applied without asking, and changeable later: habits follow the person, not the device; a habit never names
 a record the person no longer reaches, and nothing about one passes to the
 next Class teacher (memory's decision 2, applied here); the first change is
 announced once; adaptation is on by default, with the two exits; nothing
