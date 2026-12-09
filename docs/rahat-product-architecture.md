@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-09 at db24a18
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -131,7 +131,7 @@ Two rules hold the layers together:
   Today there are two doors, and they share the operation: the screens, and a person's
   agent, the Rahat bar, which carries out an approved card by calling the same server
   action the screen calls, under the person's own sign-in
-  ([carry-out](../lib/agent/changes/carry-out.ts#L1)). The onboarding importer is not built.
+  ([carry-out](../lib/agent/changes/carry-out.ts#L1)). The Rahat team's importer (`school:import`, `scripts/school-import/`) is built; the onboarding access that lets an agent propose configuration is not.
 - **Memory never replaces a record.** Current marks, assignments and authority come from
   the school record and configuration; a remembered statement does not decide them
   ([rules](ai-execution-rules.md#memory-and-improvement)).
@@ -165,7 +165,7 @@ called Coordinator or a test called PT-3 are configuration
 
 | Who | Today | Planned |
 | --- | --- | --- |
-| The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `CLAUDE.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
+| The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `CLAUDE.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | The `school:create` command is built (`package.json`); a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
 | The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins; keeps the school calendar and the documents' layouts and letterhead; approves or declines a skill proposed for the school, and alone changes or stops the school's skills ([the Rahat bar](rahat-bar.md), section 7). Decided by Harsh on 5 Dec 2026 (audit F-039): the admin is an account of its own with its own sign-in, not a person; when the person using it leaves, the account stays and is handed to the next person the school names, and nothing stops that person leaving. Not built yet: the hand-over of the admin account | After go-live, approves Rahat's small set-up changes in one tap; during onboarding the school's heads give one go-ahead on the whole plan, with no approvals piece by piece ([the capability 6 plan](adapting-plan.md)); manages every configuration row in the catalogue |
 | Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)); each approves their own personal skills | None now: asking a colleague through Rahat is built ([requests](communication.md)) |
 | Parents | Read what the school has shared about their child (details, attendance, results, remarks and documents), the notices sent to them and the school's and their family's calendars; keep their own diary; confirm pending details; ask Rahat about their own children ([the Rahat bar](rahat-bar.md)) | Correct their child's details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)) |
