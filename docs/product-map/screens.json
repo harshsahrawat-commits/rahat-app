@@ -9256,7 +9256,7 @@
      "label": "A child's name",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Every application in the table",
-     "at": "app/[school]/admissions/page.tsx:191"
+     "at": "app/[school]/admissions/page.tsx:192"
     },
     {
      "label": "Home",
