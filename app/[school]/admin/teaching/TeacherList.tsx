@@ -4,7 +4,7 @@
  * The teachers of one teaching group: who teaches it now and since when, or
  * until when once a last day is set (#400), each with "Ends on". A last day
  * still ahead can be moved earlier, never later: a school's own files can end
- * every teacher on the session's last day (#647). "Assign a teacher" (a
+ * every teacher on the session's last day (#647). "Assign teacher" (a
  * group can have several); and the earlier
  * teachers, folded away. Used for Rahat's whole-Section groups and
  * for the admin's own. Every change goes through
