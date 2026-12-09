@@ -50,7 +50,7 @@ describe("the email after the admission form", () => {
   it("gives the private code for the application's own page, with no link (step 18)", () => {
     const { text } = buildApplicationReceived({ ...base, accessCode: "K7QM-2XDP" });
     expect(text).toContain("Your private code is K7QM-2XDP. With the reference number it opens your application's own page");
-    expect(text).toContain('scan the school\'s QR code and choose "Check your application". Keep the code to yourself.');
+    expect(text).toContain('scan the school\'s QR code and choose "Check status". Keep the code to yourself.');
     expect(text).not.toMatch(/https?:\/\//);
     expect(buildApplicationReceived(base).text).not.toContain("private code");
   });

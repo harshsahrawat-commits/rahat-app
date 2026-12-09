@@ -65,7 +65,7 @@ test("7. A new family applies and the office admits the child: Omkar opens admis
 
     await expect(guptas.getByRole("heading", { level: 2, name: "Schooling so far" })).toBeVisible();
     await guptas.getByRole("radio", { name: /^No, my child goes to a school now/ }).check();
-    await guptas.getByRole("textbox", { name: /^Current or last school/ }).fill("Little Stars School, Pitampura");
+    await guptas.getByRole("textbox", { name: /^Last school/ }).fill("Little Stars School, Pitampura");
     await guptas.getByRole("radio", { name: "Will come later" }).check();
     await guptas.getByRole("button", { name: "Next" }).click();
 
@@ -75,7 +75,7 @@ test("7. A new family applies and the office admits the child: Omkar opens admis
 
     await expect(guptas.getByRole("heading", { level: 2, name: "Check and send" })).toBeVisible();
     await guptas.getByRole("checkbox", { name: "The information in this form is true to the best of my knowledge." }).check();
-    await guptas.getByRole("button", { name: "Send the application" }).click();
+    await guptas.getByRole("button", { name: "Send", exact: true }).click();
 
     await expect(guptas.getByRole("heading", { level: 2, name: "Application sent." })).toBeVisible();
     reference = (await guptas.getByText("Your reference number").locator("xpath=following-sibling::p[1]").innerText()).trim();
@@ -101,7 +101,7 @@ test("7. A new family applies and the office admits the child: Omkar opens admis
     const box = guptas.getByRole("textbox", { name: /^Reference number/ });
     if ((await box.inputValue()) === "") await box.fill(reference);
     await guptas.getByRole("textbox", { name: /^Private code/ }).fill(code);
-    await guptas.getByRole("button", { name: "Show my application" }).click();
+    await guptas.getByRole("button", { name: "Show application" }).click();
     await expect(guptas.getByText("Admitted. The school has given your family a Rahat sign-in.")).toBeVisible();
   });
 
