@@ -21,9 +21,11 @@
 -- renewal of one that was (Supabase keeps "password" in the pass's amr list
 -- for the sign-in's whole life). The emailed code, the link in that email,
 -- the reset-password link, a change of address or any other way is refused
--- with exactly what Supabase answers a wrong or used code, 403 "Token has
--- expired or is invalid", so the page shows its usual sentence and nothing
--- tells the person the address belongs to the team. Everyone else,
+-- with the status and message Supabase gives a wrong or used code, 403
+-- "Token has expired or is invalid", so the page shows its usual sentence
+-- and nothing on it tells the person the address belongs to the team. (The
+-- raw answer's error_code reads "unknown", not "otp_expired": a hook can set
+-- only the status and the message.) Everyone else,
 -- including someone who has left the team (who may later work at a school,
 -- rahat_team_account_guard()), gets their pass exactly as Supabase made it.
 --
@@ -76,4 +78,4 @@ begin
 end
 $$;
 comment on function public.check_sign_in(jsonb) is
-  'Supabase''s custom access token hook: asked by the sign-in service before it hands out any sign-in pass. An account on the Rahat team today gets one only for a sign-in made with its password or a renewal of one (audit F-106, Harsh, 5 December 2026); any other way answers 403 "Token has expired or is invalid", as a wrong code does. Everyone else is let through unchanged. Only supabase_auth_admin may run it; it reads rahat_team_members as its owner.';
+  'Supabase''s custom access token hook: asked by the sign-in service before it hands out any sign-in pass. An account on the Rahat team today gets one only for a sign-in made with its password or a renewal of one (audit F-106, Harsh, 5 December 2026); any other way answers 403 "Token has expired or is invalid", the status and message a wrong code gets. Everyone else is let through unchanged. Only supabase_auth_admin may run it; it reads rahat_team_members as its owner.';

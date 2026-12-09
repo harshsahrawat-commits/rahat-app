@@ -39773,8 +39773,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("reset role");
       }
     };
-    // Exactly what Supabase answers a wrong or used code, so the page shows
-    // its usual sentence and nothing says the address is the team's.
+    // The status and message Supabase gives a wrong or used code, so the page
+    // shows its usual sentence and nothing on it says the address is the team's.
     const REFUSED = { error: { http_code: 403, message: "Token has expired or is invalid" } };
     const makeTeam = async (as: (uid: string | null) => Promise<void>) => {
       await as(null);

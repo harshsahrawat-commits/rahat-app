@@ -256,7 +256,7 @@ async function main() {
           : `${command.email} is on the Rahat team as ${command.name}.`,
       );
       console.log(
-        `They sign in at /sign-in/team with that address (the six-digit code arrives in this stack's Mailpit), or with a password at /sign-in/team/password once npm run team:password -- --email ${command.email} gives them one.`,
+        `They sign in with a password at /sign-in/team/password once npm run team:password -- --email ${command.email} gives them one. No emailed code opens a team account.`,
       );
     } else if (command.action === "password") {
       // Checked before anyone types a password for an address that is refused.
