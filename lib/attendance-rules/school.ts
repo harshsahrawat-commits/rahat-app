@@ -195,8 +195,8 @@ export const SCHOOL_RULE_WORDS = {
   boardExam: "Sits the Board exams.",
   noSection: "No child is counted under it in a Section whose register you read.",
   movedSince: (label: string, until: string) => `No longer in ${label}: moved Section or left the school after ${until}.`,
-  term: "Attendance this term",
-  termLabel: (label: string) => `Attendance this term for ${label}`,
+  term: "Term attendance",
+  termLabel: (label: string) => `Term attendance for ${label}`,
   tile: {
     label: "Attendance rules",
     below: (n: number) => `${n} below`,
@@ -214,7 +214,7 @@ export const SCHOOL_RULE_WORDS = {
     heading: "Attendance rules",
     note: "Counted over the school year up to each rule's day, not over this term.",
     failed: "Couldn't read the Class's attendance rules for this Section. Reload the page to try again.",
-    all: "See every Class",
+    all: "All Classes",
     /** Beside a child's name in the term's table: the band and the year's figure. */
     tag: (band: string, percent: number) => `${band}, ${shownPercent(percent)} this school year`,
   },

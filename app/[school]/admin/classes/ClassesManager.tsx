@@ -12,11 +12,11 @@
  * app/actions/setup-classes.ts, which the database checks again.
  *
  * PUTTING THE CLASSES IN ORDER (issue #129) is a draft, saved with one press,
- * as the owner's rule asks of the school's structure. "Change the order"
+ * as the owner's rule asks of the school's structure. "Reorder"
  * lets the admin drag a Class by its handle (useDragToOrder.ts), move it with
  * the arrows, or put the whole list in the usual order at once; the list
  * itself shows the new order, with where each moved Class was, before
- * "Save this order" writes it. "Put them in the usual order" is offered
+ * "Save" writes it. "Usual order" is offered
  * beside the list whenever the saved order is not the usual one.
  *
  * Keyboard and screen readers (see ui/buttons.tsx): the focus never falls to
@@ -88,7 +88,7 @@ export default function ClassesManager({
   const [focusList, setFocusList] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   // The order being arranged, as Class ids, or null when the list is not
-  // being put in order. Nothing is saved until "Save this order".
+  // being put in order. Nothing is saved until "Save".
   const [draft, setDraft] = useState<string[] | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   // The usual list stays within reach until the school has as many Classes as
@@ -97,7 +97,7 @@ export default function ClassesManager({
   const usualButton = useRef<HTMLButtonElement>(null);
   // The arrow to focus once the list shows the Class in its new place.
   const [pendingFocus, setPendingFocus] = useState<{ id: string; index: number; key: string } | null>(null);
-  // "Change the order" comes back when the ordering ends; focus it once it is on the page.
+  // "Reorder" comes back when the ordering ends; focus it once it is on the page.
   const [focusToggle, setFocusToggle] = useState(false);
   const saver = useSetupAction();
 
@@ -773,8 +773,7 @@ function BulkSections({
 
   const ticked = classes.filter((c) => !unticked.has(c.id));
   const parsed = parseSectionNames(names);
-  const label =
-    parsed.ok && ticked.length > 0 ? copy.bulk.submit(parsed.names.length, ticked.length) : copy.bulk.submitPlain;
+  const summary = parsed.ok && ticked.length > 0 ? copy.bulk.summary(parsed.names.length, ticked.length) : null;
 
   function toggle(id: string) {
     if (action.pending) return;
@@ -897,11 +896,11 @@ function BulkSections({
           />
           <div className="flex flex-col gap-2">
             <div>
-              {/* The label counts what will be added and can be long: let it wrap on a phone. */}
-              <PrimaryButton type="submit" busy={action.pending} className="whitespace-normal! py-2.5 text-left">
-                {action.pending ? copy.bulk.adding : label}
+              <PrimaryButton type="submit" busy={action.pending}>
+                {action.pending ? copy.bulk.adding : copy.bulk.submit}
               </PrimaryButton>
             </div>
+            {summary ? <p className="text-[15px] text-muted">{summary}</p> : null}
             <p className="text-[15px] text-muted">{copy.bulk.note}</p>
           </div>
           <FormMessage error={namesInvalid ? null : action.error} done={action.done} />
