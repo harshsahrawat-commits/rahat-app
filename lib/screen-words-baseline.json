@@ -54,25 +54,7 @@
     "app/[school]/marks/TestDetailsForm.tsx": [
       "Marks due by"
     ],
-    "app/[school]/me/GiveNotice.tsx": [
-      "A note for the admin",
-      "Your last day"
-    ],
-    "app/[school]/me/SignaturePhoto.tsx": [
-      "Choose a photo",
-      "Replace the photo",
-      "Saving the photo…"
-    ],
-    "app/[school]/me/habits/HabitsControls.tsx": [
-      "Let Rahat arrange my screens again",
-      "Put it back",
-      "Stop changing my screens"
-    ],
-    "app/[school]/me/habits/page.tsx": [
-      "← Back to My details"
-    ],
     "app/[school]/me/page.tsx": [
-      "See how Rahat arranges your screens",
       "See my pay",
       "Your scheduled tasks",
       "← Back to your home"
@@ -167,11 +149,6 @@
     "app/parent/ResultsSection.tsx": [
       "Session Every session"
     ],
-    "app/parent/me/SignaturePhotos.tsx": [
-      "Choose a photo",
-      "Replace the photo",
-      "Saving the photo…"
-    ],
     "app/parent/me/page.tsx": [
       "← Back to your home"
     ],
@@ -212,14 +189,8 @@
     "components/app/AskRahat.tsx": [
       "Continue in panel"
     ],
-    "components/app/HabitsNotice.tsx": [
-      "See what changed"
-    ],
     "components/app/PromiseDoneButton.tsx": [
       "Not a promise"
-    ],
-    "components/app/PutItBack.tsx": [
-      "Put it back"
     ],
     "components/app/QuickLinks.tsx": [
       "Pin this page"
