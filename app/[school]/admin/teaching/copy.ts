@@ -35,7 +35,7 @@ export function teachingCopy(t: Terms) {
       noClassesLink: `Go to ${t.Classes} and ${t.Sections}`,
       noSubjects: (session: string) =>
         `No subject is taught to a whole ${t.Section} in ${session} yet. Set the subjects taught in each ${t.Class} first.`,
-      noSubjectsLink: "Go to Subjects",
+      noSubjectsLink: "Subjects",
       noSections: (className: string) => `No ${t.Sections} of ${className} in this session.`,
       /** "Mathematics for 8-B" */
       groupLabel: (subject: string, section: string) => `${subject} for ${section}`,
