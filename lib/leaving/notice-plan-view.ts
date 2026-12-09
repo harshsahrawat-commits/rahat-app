@@ -4,7 +4,7 @@
  * words the admin reads from Rahat's plan for a leaving teacher's notice
  * period (./notice-plan.ts), with the swaps the admin has ticked so far.
  *
- *   - Share among colleagues: each class, who can take it in their free
+ *   - Share classes: each class, who can take it in their free
  *     periods, or who could if the admin approves a one- or two-lesson swap,
  *     each move in words; or that nobody can.
  *   - The next Class teacher of each Section she is Class teacher of.
@@ -26,12 +26,12 @@ export const NOTICE_VIEW_WORDS = {
   heading: (name: string) => `After ${name} leaves`,
   intro: (name: string, day: string, dayAfter: boolean) =>
     `Rahat's plan for ${name}'s classes from ${day}${dayAfter ? ", the day after the last day" : ""}. Rahat only proposes: nothing changes until you press Apply.`,
-  share: "Share among colleagues",
+  share: "Share classes",
   shareHint: "Each class goes to a colleague who teaches the subject and is free in all its periods.",
   takes: (name: string) => `${name} can take it in free periods`,
   withSwap: (name: string) => `${name} can take it if you approve a swap`,
   nobody: "Nobody is free: left for a new teacher",
-  approve: "Approve this swap",
+  approve: "Approve swap",
   periodsAWeek: (n: number) => (n === 1 ? "1 period a week" : `${n} periods a week`),
   move: (who: string, lesson: string, day: string, from: string, to: string, toDay: string, theirs: string) =>
     `Move ${who}'s ${lesson} on ${day} from ${from} to ${toDay === day ? "" : `${toDay}, `}${to}, so ${who} can take ${theirs}`,
