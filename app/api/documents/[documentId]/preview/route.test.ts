@@ -97,10 +97,10 @@ describe("GET /api/documents/[documentId]/preview", () => {
     signedIn();
     for (const [view, error] of [
       [{ ...upload(), kind: "document", file: null }, "This is a Rahat document. It opens on its own page."],
-      [upload("text/csv", { deletedAt: "2026-11-01T10:00:00Z" }), "This file is in the Deleted list. Put it back to read it."],
+      [upload("text/csv", { deletedAt: "2026-11-01T10:00:00Z" }), "This file is in the Deleted list. Restore it to read it."],
       [upload("application/pdf"), "This file is shown on its page as it is."],
       [upload("image/png"), null],
-      [upload("application/msword"), "Rahat can't show this older kind of file. Open the file to read it on your computer."],
+      [upload("application/msword"), "Rahat can't show this older kind of file. Press Open file to read it on your computer."],
     ] as const) {
       mockReadDocument.mockResolvedValue(view);
       const res = await call();
