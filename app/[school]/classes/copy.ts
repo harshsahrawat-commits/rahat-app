@@ -33,6 +33,8 @@ export function classesWords(terms: Terms) {
     intro: `Every ${terms.Class} in the school, in order. Open one to see its ${terms.Sections} and how each is doing today.`,
     notForYou: "This page is for the principal and the school's admin.",
     notForYouHint: "A Class teacher finds their own class in Your Class.",
+    /** A Section's read-only attendance page, which the office also opens by a link (F-035). */
+    attendanceNotForYou: "This page is for the principal, the school's admin and the office.",
     noSession: `The school's current session isn't set yet, so there are no ${terms.Sections} to show. The admin sets it in School set-up.`,
     noClasses: `No ${terms.Classes} are set up yet. The admin adds them in School set-up.`,
     tile: (sections: number, placed: number) =>
