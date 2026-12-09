@@ -603,9 +603,9 @@ export const SIGNATURE_PHOTO_WORDS = {
   none: "No photo of your signature yet.",
   current: "The photo Rahat places when you choose it:",
   alt: "Your handwritten signature",
-  choose: "Choose a photo",
-  replace: "Replace the photo",
-  saving: "Saving the photo…",
+  choose: "Choose photo",
+  replace: "Replace photo",
+  saving: "Saving…",
   saved: "Saved. Rahat places this photo when you sign and choose it.",
   errors: {
     type: "A signature photo is a PNG or JPEG.",

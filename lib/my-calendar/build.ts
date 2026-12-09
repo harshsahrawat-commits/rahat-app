@@ -194,7 +194,7 @@ export type CalendarEntry =
       /** "4 pm to 5 pm". */
       times: string;
       link: string | null;
-      /** "Join on Google Meet"; null with no link. */
+      /** "Join Meet"; null with no link. */
       join: string | null;
       place: string | null;
       note: string;

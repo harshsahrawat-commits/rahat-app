@@ -41,7 +41,7 @@ import { readSetupGaps } from "./setup-gaps";
 // from the same reads (./setup-gaps.ts), so the line and the list agree.
 // Once the admin's own month has switched habits' tie-break on, work equally
 // urgent and due the same day is in the order they usually open it, with its
-// line and "Put it back" under the list, as on the home page; and the first
+// line and "Undo" under the list, as on the home page; and the first
 // time Rahat changes anything for them, habits' one-time notice under the
 // introduction (components/app/HabitsNotice.tsx).
 export default async function AdminOverview({

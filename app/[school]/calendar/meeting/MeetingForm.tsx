@@ -33,7 +33,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { X } from "lucide-react";
 import { addMeeting, changeMeeting } from "@/app/actions/meetings";
 import { addDays } from "@/lib/calendar/days";
-import { isoWeekday, lengthWords, linkService } from "@/lib/my-calendar/meetings";
+import { isoWeekday, joinWords, lengthWords, linkService } from "@/lib/my-calendar/meetings";
 import { MEETING_FORM_WORDS as F, MEETING_LENGTHS, MEETING_LIMITS, daysAfterMove, firstWeeklyDay, tidyLink, type InviteInput, type MeetingField } from "@/lib/my-calendar/meeting-form";
 import { dayWithWeekday } from "@/lib/school/dates";
 import type { Colleague, InviteGroup } from "../meeting-reads";
@@ -408,7 +408,7 @@ export default function MeetingForm({
             readOnly={pending}
             width={WIDTH.wide}
             autoComplete="off"
-            after={tidied ? (service ? F.linkService(service) : F.linkOther) : null}
+            after={tidied ? (service ? F.linkService(service, joinWords(tidied)) : F.linkOther) : null}
           />
           {inPerson ? (
             <TextField

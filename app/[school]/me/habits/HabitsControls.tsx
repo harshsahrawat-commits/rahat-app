@@ -2,7 +2,7 @@
 
 /**
  * The presses on "How Rahat arranges your screens" (lib/habits/arrangement.ts):
- * "Put it back" on one change (app/api/habits/put-back), "Forget this" on one
+ * "Undo" on one change (app/api/habits/put-back), "Forget this" on one
  * habit, and the two exits with the way back (app/api/habits/arrangement).
  * Each goes at once from the list, and the page is read again; if the write
  * fails, it comes back with a message, since nothing changed.
@@ -61,7 +61,7 @@ function Failed({ show }: { show: boolean }) {
 }
 
 /**
- * One change Rahat made, with "Put it back". Each row stays on one line, the
+ * One change Rahat made, with "Undo". Each row stays on one line, the
  * words wrapping in their own column, so the button sits at the right end of
  * every row whatever the length of the reason (#482).
  */

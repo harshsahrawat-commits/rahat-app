@@ -244,8 +244,11 @@ export function linkService(link: string | null): LinkService | null {
   return null;
 }
 
-/** The Join button's words: "Join on Google Meet", or "Join" for a link of another service. */
+/** What the Join button calls each service, so it stays two words. */
+const JOIN_NAME: Record<LinkService, string> = { "Google Meet": "Meet", Zoom: "Zoom", "Microsoft Teams": "Teams" };
+
+/** The Join button's words: "Join Meet", "Join Zoom" or "Join Teams", or "Join" for a link of another service. */
 export function joinWords(link: string): string {
   const service = linkService(link);
-  return service ? `Join on ${service}` : "Join";
+  return service ? `Join ${JOIN_NAME[service]}` : "Join";
 }

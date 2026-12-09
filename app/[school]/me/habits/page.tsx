@@ -9,7 +9,7 @@ import { readHabitsPage } from "./read";
 
 // "How Rahat arranges your screens" (habits, capability 4; docs/habits.md,
 // decisions 10, 14 and 16), reached from My details and from the one-time
-// notice: everything Rahat changed for the person with "Put it back", every
+// notice: everything Rahat changed for the person with "Undo", every
 // habit it noticed with "Forget this", and the two exits kept apart. During
 // the person's first month it says only that Rahat is learning. The person's
 // own rows alone: nobody else sees this page, the admin included.

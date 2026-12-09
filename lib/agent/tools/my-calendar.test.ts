@@ -125,7 +125,7 @@ describe("my_calendar", () => {
       from: "Thursday, 12 November 2026",
       to: "Sunday, 15 November 2026",
       days: [
-        { date: "Thursday, 12 November 2026", items: [{ meeting: "Staff meeting", times: "4 pm to 5 pm", setUpBy: "Rakesh Rao", repeats: "Once, on Thursday, 12 November 2026", join: "Join on Google Meet" }] },
+        { date: "Thursday, 12 November 2026", items: [{ meeting: "Staff meeting", times: "4 pm to 5 pm", setUpBy: "Rakesh Rao", repeats: "Once, on Thursday, 12 November 2026", join: "Join Meet" }] },
         {
           date: "Saturday, 14 November 2026",
           schoolClosed: "Second Saturday",
@@ -136,7 +136,7 @@ describe("my_calendar", () => {
               times: "4 pm to 5 pm",
               setUpBy: "this person",
               repeats: "Every Saturday until Saturday, 27 March 2027",
-              join: "Join on Google Meet",
+              join: "Join Meet",
               heldThoughSchoolIsClosed: "Second Saturday",
               invites: ["Parents of Olympiad Maths"],
               cantComeThisDay: ["Aarav Sharma"],
