@@ -232,17 +232,24 @@ in one call, `replace_timetable()` (migration `20261209040000`), so the week
 takes all of it or none. From that day:
 
 - a lesson the file has exactly (group, period, day, teacher and room) stays
-  as it is;
-- an exam or event day's change, a lesson that starts after that day and has
-  a last day (`valid_to`), is a dated change for those days only and stays;
-  the file's lesson in that box is added around it, before and after;
+  as it is, and that row is already set: nothing is added for it, so a day
+  the school left that lesson out of the week stays without it;
+- a dated change stays: a lesson with a last day, started or not, that is not
+  the same lesson paused and starting again after it (an exam or event day's
+  lessons, a colleague's lessons for a teacher's long leave, a leaving
+  teacher's lessons up to her last day); a lesson paused around one is the
+  week's own lesson, and is replaced like any other;
 - every other lesson ends the day before (once taught) or is taken off (not
-  taught yet), and its substitutions from that day are called off
-  (`timetable_replaced`): the substitute reads "The new timetable no longer
-  has this lesson.";
-- each row of the file not already there is added; the guard checks each
-  against the week and the file's earlier rows, and its refusal is raised
-  again with the sheet's row ("Row 14: This teacher already teaches or
+  taught yet, a lesson set to start later with no last day included), and its
+  substitutions from that day are called off (`timetable_replaced`): the
+  substitute reads "The new timetable no longer has this lesson.";
+- each other row of the file is added, around the days a dated change holds
+  its box (the same teacher, the same group, the same room, or the same
+  Section beside a whole-Section lesson), and no later than its teacher's
+  last day, so a leaving teacher is still named in the file until she goes;
+  the guard checks each against the week and the file's earlier rows, a
+  lesson that stays because the file has it included, and its refusal is
+  raised again with the sheet's row ("Row 14: This teacher already teaches or
   substitutes in another lesson in this period. Nothing was saved."), the
   check's "ready to save" and its button then go, and the file stays chosen
   to be checked again;
@@ -251,6 +258,12 @@ takes all of it or none. From that day:
   record keeps it, as on the Section's week), so nothing is saved and the
   admin is told to upload again once its first day has passed
   (`timetable_cover_on_record`).
+
+The check works out the same counts in `lib/timetable/upload.ts`
+(`markDated`, `weighAgainstWeek`), and the tenant suite compares them with
+what `replace_timetable()` answers it did on a real database. The sheet is
+read once into a table of the call, so a whole week of 3,000 rows is matched
+in one pass.
 
 The button appears only once every row matches and the file changes
 something, and the server reads the file again before saving, so a school

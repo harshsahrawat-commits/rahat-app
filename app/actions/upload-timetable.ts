@@ -36,6 +36,7 @@ import { COULDNT_REACH } from "@/lib/supabase/access";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { DEFAULT_TERMS, termsFor, type Terms } from "@/lib/terms";
 import {
+  markDated,
   readUploadedWeek,
   UPLOAD_COLUMNS,
   UPLOAD_MAX_BYTES,
@@ -166,7 +167,8 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
     readGroups(supabase, schoolId, sessionId),
     readGroupSections(supabase, schoolId, sessionId),
     readAssignments(supabase, schoolId),
-    supabase.from("staff").select("id, full_name, email, kind_id, role, left_on").eq("school_id", schoolId).is("left_on", null),
+    // A leaving teacher is still named until her last day, so her rows match and her lessons stay to that day.
+    supabase.from("staff").select("id, full_name, email, kind_id, role, left_on").eq("school_id", schoolId).or(`left_on.is.null,left_on.gte.${day}`),
     supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
     supabase.from("rooms").select("id, name").eq("school_id", schoolId),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
@@ -201,9 +203,7 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
       .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
     rooms: roomsRes.data ?? [],
-    lessons: lessons
-      .filter((l) => l.valid_to === null || l.valid_to >= day)
-      .map((l) => ({ ...l, dated: l.valid_from > day && l.valid_to !== null })),
+    lessons: markDated(lessons.filter((l) => l.valid_to === null || l.valid_to >= day)),
     staffNames: names,
   };
 }
@@ -267,7 +267,7 @@ function clashWords(error: { code?: string; message?: string; hint?: string }): 
 }
 
 /** What replace_timetable() answers it did. */
-type ReplaceDone = { from: string; added: number; already_set: number; kept: number; ended: number; removed: number; called_off: number };
+type ReplaceDone = { from: string; added: number; already_set: number; held: number; kept: number; ended: number; removed: number; called_off: number };
 
 /** replace_timetable()'s refusal in the upload's words: a clash names the sheet's row ("... (row 14)"). */
 function replaceRefusal(error: { code?: string; message?: string; hint?: string }, w: Words): string {
@@ -329,6 +329,7 @@ export async function saveTimetableUpload(slug: string, sessionId: string, form:
       valid_from: done.from,
       added: done.added,
       already_set: done.already_set,
+      held: done.held,
       ended: done.ended,
       removed: done.removed,
       called_off: done.called_off,

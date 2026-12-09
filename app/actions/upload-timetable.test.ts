@@ -138,6 +138,13 @@ describe("checkTimetableUpload", () => {
     });
   });
 
+  it("still matches a leaving teacher by name until her last day, so her rows need not come out of the file", async () => {
+    const supabase = setup();
+    await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,Room 12"]));
+    const staffRead = supabase.callsFor("staff").find((c) => c.method === "or");
+    expect(staffRead?.args[0]).toBe("left_on.is.null,left_on.gte.2026-11-16");
+  });
+
   it("asks for a sheet, and refuses a session that has ended", async () => {
     setup();
     expect(await checkTimetableUpload("sunrise", SESSION, new FormData())).toEqual({ ok: false, error: "Choose a file first." });
