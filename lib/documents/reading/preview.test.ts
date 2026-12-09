@@ -9,7 +9,7 @@ import { TEXT_CHARS, browserShows, readOnServer, viewKindOf } from "./kinds";
 import { previewOf, readText } from "./preview";
 
 describe("viewKindOf", () => {
-  it("sends every upload kind to a reader, and the older formats to Open the file", () => {
+  it("sends every upload kind to a reader, and the older formats to Open file", () => {
     const kinds = Object.fromEntries(Object.keys(UPLOAD_TYPES).map((t) => [UPLOAD_TYPES[t as keyof typeof UPLOAD_TYPES], viewKindOf(t)]));
     expect(kinds).toEqual({ pdf: "pdf", jpg: "picture", png: "picture", webp: "picture", docx: "word", doc: "old", xlsx: "sheet", xls: "old", pptx: "slides", ppt: "old", txt: "text", csv: "sheet" });
     expect(viewKindOf("application/zip")).toBe("old");

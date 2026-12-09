@@ -3,7 +3,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 import { DOCUMENTS_WORDS, ISSUE_WORDS, REQUEST_WORDS } from "@/lib/documents/words";
 
 /**
- * Send to be issued, Take it back and Send back, as server actions, with
+ * Request issue, Take back and Send back, as server actions, with
  * Supabase and "who is asking" mocked: the address is checked first, the
  * person is read again before anything is done, each runs as the person
  * through its database function, a refusal arrives in words, and the
