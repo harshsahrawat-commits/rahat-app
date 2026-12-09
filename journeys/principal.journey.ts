@@ -51,8 +51,14 @@ test("9. An issued document can be checked by anyone: Priya issues a bonafide ce
     await priya.goto(`${SCHOOL}/workspace`);
     await priya.getByRole("button", { name: "New document" }).click();
     const page = priya.getByRole("textbox", { name: "Untitled document" });
+    // The page opens read-only and becomes editable once Rahat hands Priya the editing (DocumentPage's "opening" mode).
+    await expect(page).toBeEditable();
     await page.click();
-    await page.pressSequentially("This is to certify that Aarav Test is a bonafide student of Class IV, Section A, of Dev School.");
+    const words = "This is to certify that Aarav Test is a bonafide student of Class IV, Section A, of Dev School.";
+    await page.pressSequentially(words);
+    await expect(page).toContainText(words);
+    // "Saved at" shows from the start too, so it is read only once the typing's "Not saved yet" has gone.
+    await expect(priya.getByRole("status").filter({ hasText: /^(Not saved yet|Saving…)$/ })).toHaveCount(0);
     await expect(priya.getByRole("status").filter({ hasText: /^Saved at / })).toBeVisible();
   });
 
