@@ -85,7 +85,7 @@ export const NOTICE_ITEM_COPY = {
   replied: (who: string) => `${who} replied`,
   noReply: (who: string) => `No reply from ${who}`,
   closedOn: (day: string) => `Replies closed on ${day}`,
-  readReply: "Read the reply",
+  readReply: "Read reply",
   openNotice: "Open the notice",
 } as const;
 

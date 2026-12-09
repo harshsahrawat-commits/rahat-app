@@ -3,10 +3,10 @@
 /**
  * A member of staff's own copy of the template a notice carries, in place of
  * Done (the signing tail's S5; lib/documents/notice-templates.ts): a link to
- * their copy in their Workspace and "Submit your copy", which has Rahat make a
+ * their copy in their Workspace and "Submit", which has Rahat make a
  * PDF of it as last saved and give it to the notice's sender only
  * (app/actions/notice-copies.ts). Submitting is their Done. Once submitted,
- * the day, a download of what they submitted, and "Submit it again", whose
+ * the day, a download of what they submitted, and "Resubmit", whose
  * newest submission is the one that counts.
  */
 

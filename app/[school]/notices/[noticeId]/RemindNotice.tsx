@@ -2,7 +2,7 @@
 
 /**
  * The sender's one nudge on a notice with a deadline (requests, R10;
- * lib/notices/reminder.ts): "Remind the 5 who haven't" on a notice to staff,
+ * lib/notices/reminder.ts): "Remind staff (5)" on a notice to staff,
  * whose page never shows who the five are, or "Remind the 4 families who
  * haven't" on a notice to parents, whose page names them. Asked once in
  * plain words before anything happens, then the page redraws saying when
