@@ -163,6 +163,10 @@ describe("verifyErrorMessage", () => {
     expect(verifyErrorMessage({ status: 429 })).toBe(SIGN_IN_COPY.verifyRateLimited);
   });
 
+  it("tells a person who has guessed too often to press the button the code page shows, today 'Resend code'", () => {
+    expect(SIGN_IN_COPY.verifyRateLimited).toContain(SIGN_IN_COPY.resend);
+  });
+
   it("does not blame the code when the check never reached Supabase", () => {
     expect(verifyErrorMessage({ status: 0, message: "Failed to fetch" })).toBe(SIGN_IN_COPY.verifyFailed);
     expect(verifyErrorMessage({})).toBe(SIGN_IN_COPY.verifyFailed);

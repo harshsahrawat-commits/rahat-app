@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHILD_LEAVE_WORDS,
   awayOn,
   checkReason,
   checkTelling,
@@ -247,5 +248,24 @@ describe("a leave still waiting for its reason after the child's last day", () =
     const answered = { ...waiting, reason: "unwell" as const };
     expect(leavesAfterLastDay([given, answered, takenBack])).toEqual([]);
     expect(leaveReasonWaiting({ id: "aarav", fullName: "Aarav Sharma" }, [given, answered, takenBack])).toEqual([]);
+  });
+});
+
+describe("what a screen reader says for the leave buttons whose visible word lost the child's name", () => {
+  it("Aarav's family hears 'Tell school: Aarav will be away' and 'Back today: Aarav is back', and the school hears 'Record leave for Aarav' and 'Back today: Aarav is back', each starting with the word on the button and naming him", () => {
+    const { parent, staff } = CHILD_LEAVE_WORDS;
+    expect(parent.openAria("Aarav")).toBe("Tell school: Aarav will be away");
+    expect(staff.openAria("Aarav")).toBe("Record leave for Aarav");
+    expect(parent.isBackAria("Aarav")).toBe("Back today: Aarav is back");
+    expect(staff.isBackAria("Aarav")).toBe("Back today: Aarav is back");
+    for (const [spoken, shown] of [
+      [parent.openAria("Aarav"), parent.open],
+      [staff.openAria("Aarav"), staff.open],
+      [parent.isBackAria("Aarav"), parent.isBack],
+      [staff.isBackAria("Aarav"), staff.isBack],
+    ]) {
+      expect(spoken.startsWith(shown), spoken).toBe(true);
+      expect(spoken, spoken).toContain("Aarav");
+    }
   });
 });
