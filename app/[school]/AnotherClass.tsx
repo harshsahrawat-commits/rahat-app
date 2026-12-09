@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Take attendance for another class" on a teacher's home page: the classes
+ * "Another {Section}" on a teacher's home page: the classes
  * whose register the person takes today, as the database answers (audit
  * F-046, F-266; lib/attendance/takers.ts), such as 8-B for the teacher its
  * Class teacher named for the day. Choosing a class opens its register.

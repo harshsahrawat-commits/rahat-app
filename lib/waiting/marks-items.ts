@@ -36,7 +36,7 @@ export const MARKS_ITEM_COPY = {
   publishedBy: (name: string) => `By ${name}`,
   publishedOn: (day: string) => `Published ${day}`,
   average: (average: string, outOf: string) => `Class average ${average} out of ${outOf}`,
-  seeResults: "See the results",
+  seeResults: "See results",
   shared: (child: string, subject: string, test: string) => `${child}'s ${subject} result: ${test}`,
   corrected: (child: string, subject: string, test: string) => `${child}'s ${subject} mark was corrected: ${test}`,
   mark: (mark: string, outOf: string, percent: number) => `${mark} out of ${outOf} (${percent}%)`,

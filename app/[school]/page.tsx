@@ -9,7 +9,7 @@
  *     the owner's heading of 1 October 2026), until every child is marked,
  *     the admissions work, and for the admin the gaps in the school's
  *     set-up; notices and requests join it later;
- *   - "Take attendance for another class", a small action under it: the
+ *   - "Another {Section}", a small action under it: the
  *     registers the person takes today, as the database answers
  *     (lib/attendance/takers.ts), such as 8-B for the teacher its Class
  *     teacher named for the day, or for the teacher who has it first while

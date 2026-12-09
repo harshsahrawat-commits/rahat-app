@@ -17,7 +17,7 @@ import type { InfoItem } from "./information";
 export const RAHAT_TOLD_ITEM_COPY = {
   what: (child: string) => `Rahat told ${child}'s parents about your note`,
   wrong: (words: string) => `${words} (marked "shouldn't have gone")`,
-  action: "See the note",
+  action: "Read note",
 } as const;
 
 /** The key it keeps in cleared_items: one per telling. */

@@ -191,7 +191,7 @@ export default function DocumentPage({
   /** Whether it waits to be issued, or was sent back, and by whom. */
   request: RequestState;
   openShare: boolean;
-  /** "Open and issue" from Waiting for you: Issue opens at once for whoever may issue. */
+  /** "Issue" from Waiting for you: Issue opens at once for whoever may issue. */
   openIssue: boolean;
   /** The issued copy "Correct it" named (?correct=), while it can still be replaced. */
   correcting: Replaceable | null;
@@ -601,7 +601,7 @@ export default function DocumentPage({
     if (window.location.search) window.history.replaceState(null, "", `/${school}/workspace/${documentId}`);
   };
 
-  // "Open and issue" opened Issue at once: the address goes back to the plain
+  // "Issue" from Waiting for you opened Issue at once: the address goes back to the plain
   // page straight away. Not when Issue closes: changing the address while an
   // action's refreshed page is on its way kept the page from redrawing after
   // Send back and Issue.

@@ -48,7 +48,7 @@ export const LEAVE_COPY = {
      * sent as "I can't come today" is, with its reason and her words.
      */
     today: "Today is an emergency: you're away at once and whoever arranges substitutions for your classes sees it now. It comes off the kinds of leave your school takes sick days from, while one of them has a day left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
-    todayWhole: "Whole days only. If you teach, I can't come today on your home page also takes some periods of today.",
+    todayWhole: "Whole days only. If you teach, \"Can't come\" on your home page also takes some periods of today.",
     todayLongest: "An emergency that starts today lasts at most 31 days.",
     /** Shown only when her days at the school go on past those 31 (#1128). */
     todayRest: "For longer, apply for the rest from tomorrow.",
@@ -333,7 +333,7 @@ export const LEAVE_COPY = {
     lastDayWhich: "Choose the new last day.",
     stale: "This page is out of date. Reload it and try again.",
     atThatMoment: "Someone else was saving at the same moment. Press again.",
-    todayIsEmergency: "Today is an emergency, sent with its reason. Choose today on the Leave page or use I can't come today.",
+    todayIsEmergency: "Today is an emergency, sent with its reason. Choose today on the Leave page or use \"Can't come\".",
     emergencyNotYours: "You don't approve this person's leave today. Reload the page to see what waits for you.",
     emergencyDecided: "It has already been decided, and a decision isn't changed. Reload the page.",
     emergencyWhen: "The 14 days to decide have passed, so it stays paid leave.",

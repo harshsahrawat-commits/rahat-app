@@ -217,7 +217,7 @@ export const SHORTAGE_WORDS = {
   info: {
     what: (className: string, percent: number, until: string) => `Shortage list for ${className}: the children under the Board's ${percent}% on ${until}`,
     detail: "Attendance rules",
-    action: "See the list",
+    action: "See list",
   },
 };
 

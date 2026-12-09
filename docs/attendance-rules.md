@@ -260,7 +260,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   are below a line, large ("4 below"), how many are close ("9 close to the
   line"), and one line for each Class with either ("Class 10: 3 below, 5
   close"), each child counted once at the worst of their Class's rules, with
-  "See the list". The principal of the whole school has it beside the other
+  "See list". The principal of the whole school has it beside the other
   tiles; the admin has it too, the one tile on their home
   (`readRulesTile` in `app/[school]/classes/attendance-rules-read.ts`, words
   in `lib/attendance-rules/school.ts`).
@@ -305,8 +305,7 @@ download. The Board's own form comes later, as its own small flow.
   only (a rule of the school's own, or a removed one, is not found), reached
   from "Shortage list" under the rule's counts on the list once its
   day has passed, and from "For your information": "Shortage list for Class
-  10: the children under the Board's 75% on 1 January 2027", with "See the
-  list", from midnight in India on the day after the rule's day (the school
+  10: the children under the Board's 75% on 1 January 2027", with "See list", from midnight in India on the day after the rule's day (the school
   year's last, for a rule that names none), for 30 days, for the admin and
   the principal of the whole school, as the tile is; it is kept by the Class
   and the day, so a change to the rule that keeps its day does not bring a

@@ -43,7 +43,7 @@ describe("the Class teacher's news of a child's leave", () => {
         detail: "Family matter: A wedding in Jaipur",
         arrivedAt: "2026-11-19T13:00:00Z",
         href: "/sunrise/students/c1#leave",
-        action: "See the leave",
+        action: "See leave",
       },
     ]);
   });
@@ -100,7 +100,7 @@ describe("the Class teacher's news of a child's leave", () => {
         detail: "Unwell: Fever since last night",
         arrivedAt: "2026-11-19T06:00:00Z",
         href: "/sunrise/students/c1#leave",
-        action: "See the leave",
+        action: "See leave",
       },
     ]);
     // What she did herself is no news to her.
@@ -130,11 +130,11 @@ describe("the Class teacher's news of a child's leave", () => {
     const unmarked = childLeaveItems("sunrise", [leave({ toldAt: "2026-11-01T06:00:00Z" })], "2026-10-01T00:00:00Z", { today, absent, markedAt: new Map([["c1", null]]) })[0]!;
     expect(Date.parse(unmarked.arrivedAt)).toBe(Date.parse("2026-11-20T00:00:00+05:30"));
     // Not marked absent, a day before the leave, or a leave taken back: the item opens the leave as before.
-    const plain = { href: "/sunrise/students/c1#leave", action: "See the leave" };
+    const plain = { href: "/sunrise/students/c1#leave", action: "See leave" };
     expect(childLeaveItems("sunrise", [leave()], SINCE, { today, absent: new Map() })[0]).toMatchObject({ ...plain, key: "child-leave:l1:told" });
     expect(childLeaveItems("sunrise", [leave()], SINCE, { today: "2026-11-19", absent })[0]).toMatchObject(plain);
     const gone = leave({ withdrawnAt: "2026-11-20T04:00:00Z", takenBackSource: "family", takenBackByName: "Sunita Mehta" });
-    expect(childLeaveItems("sunrise", [gone], SINCE, { today, absent }).map((i) => i.action)).toEqual(["See the leave", "See the leave"]);
+    expect(childLeaveItems("sunrise", [gone], SINCE, { today, absent }).map((i) => i.action)).toEqual(["See leave", "See leave"]);
     // Told long before the 30 days began, the absence on a leave day still asks for the change.
     const early = leave({ toldAt: "2026-09-01T10:00:00Z" });
     expect(childLeaveItems("sunrise", [early], SINCE, { today, absent: new Map() })).toEqual([]);

@@ -20,7 +20,7 @@ describe("Rahat told the family about your note", () => {
       detail: "Aarav will sit in the front row from Monday so he can see the board.",
       arrivedAt: "2026-11-11T05:00:00Z",
       href: "/dev-school/students/stu-1#notes",
-      action: "See the note",
+      action: "Read note",
       fromRahat: true,
     });
   });

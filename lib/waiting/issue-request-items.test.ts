@@ -44,7 +44,7 @@ describe("a document waiting for the issuer", () => {
       arrived: "Sent",
       urgent: false,
       href: "/dev/workspace/d1?issue=1",
-      action: "Open and issue",
+      action: "Issue",
     });
     expect(inBell(item, TODAY)).toBe(true);
     expect(whenWords(item, TODAY)).toBe("Sent yesterday");
@@ -95,7 +95,7 @@ describe("what the sender hears back", () => {
         detail: "As DPS/CT/2026-27/0003, by Anita Rao",
         arrivedAt: "2026-11-03T07:00:00Z",
         href: "/dev/workspace/d1",
-        action: "Open the document",
+        action: "Open document",
       },
     ]);
     expect(myRequestNews("dev", [{ ...done, number: null }], TODAY).information[0]!.detail).toBe("By Anita Rao");
