@@ -3,7 +3,7 @@
 // test stack.
 import { describe, expect, it } from "vitest";
 import type { CalendarDay, SessionCalendar } from "../lib/calendar/days";
-import { closedClasses, isLocalDatabase, needsWeek } from "./school-day-rule";
+import { closedClasses, isLocalDatabase, needsWeek, nextOpenDay } from "./school-day-rule";
 
 const CLASS_IV = "class-iv";
 const CLASS_VIII = "class-viii";
@@ -43,6 +43,28 @@ describe("the journeys make today a school day for the test school", () => {
   it("on an ordinary Wednesday, 9 December 2026, nothing is closed and nothing needs adding", () => {
     expect(closedClasses(null, "2026-12-09", BOTH)).toEqual([]);
     expect(closedClasses(calendar("all"), "2026-12-09", BOTH)).toEqual([]);
+  });
+});
+
+describe("the next school day, for journeys that need a later day (leave, a notice's deadline)", () => {
+  it("after Saturday 12 December 2026 with no calendar yet, it is Monday 14 December: Sunday is closed", () => {
+    expect(nextOpenDay(null, "2026-12-12", "2027-03-31", BOTH)).toBe("2026-12-14");
+  });
+
+  it("after Friday 11 December 2026, in a school that takes the second Saturday off, it is Monday 14 December", () => {
+    expect(nextOpenDay(calendar("second_fourth_off"), "2026-12-11", "2027-03-31", BOTH)).toBe("2026-12-14");
+  });
+
+  it("a holiday for Class IV alone on Thursday 10 December 2026 skips that day, since a journey's day must suit every Class", () => {
+    expect(nextOpenDay(calendar("all", [day("closed", "2026-12-10", "2026-12-10", [CLASS_IV])]), "2026-12-09", "2027-03-31", BOTH)).toBe("2026-12-11");
+  });
+
+  it("on Wednesday 31 March 2027, the session's last day, there is none in the session", () => {
+    expect(nextOpenDay(calendar("all"), "2027-03-31", "2027-03-31", BOTH)).toBeNull();
+  });
+
+  it("on Saturday 27 March 2027, with only the Sunday and a closed Monday to 31 March left, there is none in the session", () => {
+    expect(nextOpenDay(calendar("all", [day("closed", "2027-03-29", "2027-03-31")]), "2027-03-27", "2027-03-31", BOTH)).toBeNull();
   });
 });
 
