@@ -250,7 +250,7 @@ export default async function SchoolLayout({
         name={me.data?.full_name || fallbackName}
         school={school}
         schoolId={found.id}
-        quickLinks={quickLinks}
+        quickLinks={quickLinks} reach={reach}
         isAdmin={isAdmin}
         runsAdmissions={runsAdmissions}
         isClassTeacher={isClassTeacher}

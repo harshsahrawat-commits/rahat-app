@@ -18,7 +18,7 @@ import type { QuickLinkReach } from "@/lib/habits/quick-links";
 import { isAdminRole } from "@/lib/roles";
 import { isCbse } from "@/lib/attendance-rules/setup";
 import type { createClient } from "@/lib/supabase/server";
-import { readsSectionAttendance as attendanceFor, seesClasses as classesFor } from "./classes/read";
+import { seesClasses as classesFor } from "./classes/read";
 import { arrangesCoverAt } from "./cover/read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -100,5 +100,5 @@ export async function readMenuReach(
   // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
   const followsBoard =
     Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, readsSectionAttendance: attendanceFor(role), usesMarks, writesRemarks, writesNotices, looksAfterSalaries, arrangesCover: arranging, followsBoard };
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, arrangesCover: arranging, followsBoard };
 }

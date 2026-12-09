@@ -24,7 +24,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Lightbulb, Pin, PinOff } from "lucide-react";
-import { canPin, pinKey, QUICK_LINKS_COPY, type QuickLink } from "@/lib/habits/quick-links";
+import { pinKey, pinnableFor, QUICK_LINKS_COPY, type QuickLink, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { visitFor } from "@/lib/habits/screens";
 import { useMenuCollapsed } from "./MenuFrame";
 import MenuRow from "./MenuRow";
@@ -33,7 +33,7 @@ import { rowClass } from "./side-menu";
 const SMALL_BUTTON =
   "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-[15px] font-medium transition-colors duration-150 hover:bg-text/[0.06] active:bg-text/[0.12] disabled:cursor-default disabled:opacity-60 cursor-pointer";
 
-export default function QuickLinks({ schoolId, links }: { schoolId: string; links: QuickLink[] }) {
+export default function QuickLinks({ schoolId, links, reach }: { schoolId: string; links: QuickLink[]; reach: QuickLinkReach }) {
   const collapsed = useMenuCollapsed();
   const pathname = usePathname() ?? "";
   const params = useParams() ?? {};
@@ -44,7 +44,7 @@ export default function QuickLinks({ schoolId, links }: { schoolId: string; link
 
   const here = visitFor(pathname, params as Record<string, string | string[] | undefined>);
   const herePin = here ? links.find((l) => !l.suggested && pinKey(l) === pinKey(here)) : undefined;
-  const pinnable = here !== null && canPin(here.screen, here.subjectId);
+  const pinnable = here !== null && pinnableFor(here.screen, here.subjectId, reach);
   const shown = links.filter((l) => !hidden.has(l.id));
 
   async function send(body: Record<string, unknown>, hide?: string) {
