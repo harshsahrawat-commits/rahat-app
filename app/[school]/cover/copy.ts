@@ -367,7 +367,10 @@ export function coverCopy(t: Terms) {
        * (audit F-177; the Substitution in Charge stays aware, F-281).
        */
       arrangedOff: (teacher: string, when: string) => `${teacher} is back ${when}`,
-      arrangedOffDetail: (substitute: string, period: string, lesson: string) => `${substitute}'s substitution for ${period}, ${lesson} is called off.`,
+      arrangedOffDetail: (off: readonly { substitute: string; period: string; lesson: string }[]) =>
+        off.length === 1
+          ? `${off[0]!.substitute}'s substitution for ${off[0]!.period}, ${off[0]!.lesson} is called off.`
+          : `${off.length} substitutions are called off: ${off.map((o) => `${o.substitute} for ${o.period}, ${o.lesson}`).join("; ")}.`,
       openSubstitution: "Open Substitution",
     },
     /**

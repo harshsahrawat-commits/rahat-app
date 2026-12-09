@@ -843,6 +843,10 @@ stands on it), still tells why.
   may be shortened (audit F-177; the Substitution in Charge stays aware,
   F-281): "Mrs Sharma is back tomorrow", "Ms Rao's substitution for Period 2,
   English, 3-A is called off.", opening the Substitution page on that day.
+  One line for each press, however many periods it freed ("2 substitutions
+  are called off: …"), and none once anyone is confirmed for that lesson and
+  day again. It goes to whoever pressed Confirm, which is the Substitution in
+  Charge of those Classes unless they changed since.
 
 Each item of "For your information" stays until its day has passed or the
 person clears it, and its key names its cover. The admin covers nothing,

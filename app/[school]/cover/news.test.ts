@@ -171,10 +171,24 @@ describe("whoever arranged it", () => {
     ]);
   });
 
+  it("reads one line for her whole day back, the earliest period first, however many substitutions it called off", () => {
+    const p1 = row({ id: "c9", lessonId: "eng-p1", onDate: "2026-11-18", period: "Period 1", startsAt: "08:00", staffId: "iyer", substitute: "Mr Iyer", cancelledAt: "2026-11-17T03:00:00Z", cancelledBy: "sharma", cancelledWhy: "absence_withdrawn" });
+    expect(news([back, p1], { me: "mehta" }).information).toEqual([
+      expect.objectContaining({
+        key: "cover-arranged-off:c1",
+        what: "Mrs Sharma is back tomorrow",
+        detail: "2 substitutions are called off: Mr Iyer for Period 1, English, 3-A; Ms Rao for Period 2, English, 3-A.",
+      }),
+    ]);
+  });
+
   it("is not told what they did themselves, nor anything but her being back, nor of a day that has passed", () => {
     expect(news([{ ...back, cancelledBy: "mehta" }], { me: "mehta" }).information).toEqual([]);
     expect(news([{ ...back, cancelledBy: "rao", cancelledWhy: "substitute_away" }], { me: "mehta" }).information).toEqual([]);
     expect(news([back], { me: "mehta", today: "2026-11-19" }).information).toEqual([]);
+    // Marked away again since, with a substitute confirmed again: the newer substitution speaks for it.
+    const again = row({ id: "c2", onDate: "2026-11-18", staffId: "iyer", substitute: "Mr Iyer", confirmedAt: "2026-11-17T04:00:00Z" });
+    expect(news([back, again], { me: "mehta" }).information.map((i) => i.key)).toEqual([]);
     // Someone who arranged their own substitute (they are the substitute too) reads the substitute's line only.
     expect(news([{ ...back, confirmedBy: "rao" }], { me: "rao" }).information.map((i) => i.key)).toEqual(["cover-off:c1"]);
   });
