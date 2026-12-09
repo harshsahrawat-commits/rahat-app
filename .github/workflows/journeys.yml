@@ -105,27 +105,33 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Only a help for whoever reads the morning run: if GitHub's API or the
+      # history cannot be read, the summary says so and the verdict below is
+      # still decided by the journeys alone.
       - name: List what merged since the last morning run that passed
         if: github.event_name == 'schedule'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           WALK_RESULT: ${{ needs.walk.result }}
         run: |
-          last=$(gh api "repos/$REPOSITORY/actions/workflows/journeys.yml/runs?branch=main&event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          last=$(gh api "repos/$REPOSITORY/actions/workflows/journeys.yml/runs?branch=main&event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || echo unknown)
           {
             echo "## Morning run on main, $(TZ=Asia/Kolkata date '+%-d %B %Y, %-I:%M %p IST')"
             echo
             if [ "$WALK_RESULT" = success ]; then echo "Every journey passed."; else echo "**A journey failed.** The two \"Walk the journeys\" jobs name it and its step; the artifacts keep each person's last screen and video."; fi
             echo
-            if [ -z "$last" ]; then
+            if [ "$last" = unknown ]; then
+              echo "GitHub did not say which morning run last passed, so the night's merges are not listed."
+            elif [ -z "$last" ]; then
               echo "No earlier morning run has passed yet, so there is nothing to compare with."
             elif [ "$last" = "$GITHUB_SHA" ]; then
               echo "Nothing merged since the last morning run that passed (${last:0:7})."
             else
               echo "Merged since the last morning run that passed (${last:0:7}):"
               echo
-              git log --format='- %h %s' "$last..$GITHUB_SHA"
+              git log --format='- %h %s' "$last..$GITHUB_SHA" || echo "(The commits could not be listed.)"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 

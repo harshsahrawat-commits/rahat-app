@@ -61,8 +61,8 @@ runs:
           sleep 5
         done
         if [ "$(cat "$RUNNER_TEMP/stack-start.exit" 2>/dev/null)" != "0" ]; then
-          echo "::error::The test stack did not start within 10 minutes. Its log, without key lines:"
-          grep -viE 'key|secret|jwt|password' "$RUNNER_TEMP/stack-start.log" | tail -40 || true
+          echo "::error::The test stack did not start within 10 minutes. Its log, without key lines or addresses that carry a password:"
+          grep -viE 'key|secret|jwt|password|://[^ ]*:[^ ]*@' "$RUNNER_TEMP/stack-start.log" | tail -40 || true
           exit 1
         fi
         env_file="$RUNNER_TEMP/stack.env"
