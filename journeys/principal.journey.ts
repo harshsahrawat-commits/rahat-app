@@ -3,6 +3,7 @@
 // on the public "Check a school document" page. What each expects comes from
 // decisions already recorded (docs/documents.md, "The check page"), never from
 // what the code happens to do.
+import { testLimit } from "../lib/test-time";
 import { SCHOOL, expect, step, test, today, walks } from "./kit";
 
 /** The check code printed along the bottom of an issued PDF ("K7P2-9QXM-4DHT"), read from the file's own text. */
@@ -55,7 +56,10 @@ test("9. An issued document can be checked by anyone: Priya issues a bonafide ce
     await panel.getByRole("textbox", { name: "Title" }).fill("Bonafide certificate");
     await panel.getByRole("button", { name: "Issue", exact: true }).click();
     await panel.getByRole("button", { name: "Issue", exact: true }).click();
-    await expect(priya.getByText(new RegExp(`^Issued as DEV/CT/\\S+ on ${issuedOn}`))).toBeVisible();
+    // Issuing prints the PDF once with Chromium on the server, which starts for the first print (up to 25 seconds, lib/documents/print/pdf.ts).
+    const issued = priya.getByText(new RegExp(`^Issued as DEV/CT/\\S+ on ${issuedOn}`));
+    await expect(issued.or(panel.getByRole("alert"))).toBeVisible({ timeout: testLimit(60_000) });
+    if (!(await issued.isVisible())) throw new Error(`Issue said: ${await panel.getByRole("alert").innerText()}`);
   });
 
   let code = "";
