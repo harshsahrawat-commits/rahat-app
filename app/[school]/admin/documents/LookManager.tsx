@@ -187,6 +187,7 @@ export default function LookManager({
                 key={i}
                 id={`letterhead-line-${i + 1}`}
                 label={words.lineLabel(i + 1)}
+                hint={words.lineHint(i + 1)}
                 value={line}
                 maxLength={LETTERHEAD_LIMITS.line}
                 width={WIDTH.wide}
