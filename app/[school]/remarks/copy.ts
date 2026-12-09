@@ -76,9 +76,9 @@ export const REMARKS_COPY = {
     cardsReady: (cards: number, term: string) =>
       `${count(cards, "report card", "report cards")} for ${term} issued and not yet shown to families.`,
     hint: "Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty. The term's issued report cards reach the families in the same tap.",
-    button: "Share this meeting's remarks with families",
-    buttonWithCards: "Share this meeting's remarks and report cards with families",
-    buttonCardsOnly: "Show the report cards to families",
+    button: "Share remarks",
+    buttonWithCards: "Share remarks & cards",
+    buttonCardsOnly: "Share cards",
     termLabel: "Report cards for",
     termOption: (term: string, cards: number) => `${term} (${count(cards, "card", "cards")})`,
     question: (remarks: number) =>
@@ -102,7 +102,7 @@ export const REMARKS_COPY = {
   writer: {
     tabTitle: (name: string) => `Remark about ${name} — Rahat`,
     title: (name: string) => `Remark about ${name}`,
-    whole: "As a whole",
+    whole: "Overall",
     which: "Which remark",
     label: (first: string, subject: string | null) => (subject ? `Your ${subject} remark about ${first}` : `Your remark about ${first} as a whole`),
     hint: "Strengths, what to work on, and how home can help.",
@@ -118,7 +118,7 @@ export const REMARKS_COPY = {
     cancel: "Cancel",
     notYours: "You don't write remarks about this child.",
     notYoursHint: "A teacher writes remarks about the children they teach or look after.",
-    backTo: { list: "Back to the list", child: "Back to the child's page", yourClass: "Your Class", remarks: "Remarks" },
+    backTo: { list: "List", child: "Child", yourClass: "Your Class", remarks: "Remarks" },
   },
 
   about: {

@@ -46,7 +46,7 @@ describe("Tell the school why Aarav is away", () => {
         arrived: null,
         urgent: false,
         href: `/parent/children/${uid(1)}#leave`,
-        action: "Give the reason",
+        action: "Give reason",
       },
     ]);
   });

@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-09 at a860baf
+verified: 2026-12-09 at f808c0c
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -395,7 +395,7 @@ merged by its thread):
 | R2 | Requests' records: the request, one row per person reached, the messages, standing answers, their states; read by the two sides only, the office's shared; the address book (a child's Class teacher and subject teachers, the office, the principal, the admin, one named colleague, a child's confirmed parents, dated, skipping leavers); who may write to whom; send, reply, done, decline, withdraw, claim; the clock's upkeep; the two settings; tenant-isolation tests and the reverse | Change 2 |
 | R3 | Operations with no screen: server actions and parent routes, quiet-hours arithmetic and the sender's warning, both sides' items in "Waiting for you" and the bell, the clock calling the upkeep, closing by the record, the ledger lines and the counters | No |
 | R4 | Messages for staff: the list, a conversation, New message with the picker, the buttons, the office's shared list with claim and warn | No |
-| R5 | Messages for parents, with "Ask Mrs Sharma" and "Ask the office" on each child's page, button replies first | No |
+| R5 | Messages for parents, with "Ask Mrs Sharma" and "Ask office" on each child's page, button replies first | No |
 | R6 | Conversations on the record's page: the child's page for staff, the register day, an application | No |
 | R7 | Absence reasons (decision 17) and the "he was present on the 3rd" correction | No |
 | R8 | Cover: "Ask a colleague to take 3-A's attendance", closed by the register; the teacher who presses "Accept" takes that register on that day only (#718; teachers only, Harsh, 8 December 2026) | The cover's one-day register (`registers_i_cover()`, migrations 20261111020000 and 20261208190000, #718) |

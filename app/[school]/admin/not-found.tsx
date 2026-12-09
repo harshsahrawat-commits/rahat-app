@@ -5,7 +5,7 @@ import { ADMIN_COPY } from "./copy";
 // A wrong address inside School set-up, for the school's admin: a mistyped
 // area, or a Class that has since been removed. It renders inside the set-up
 // area's layout, so the menu stays, and it offers the way back to School
-// set-up rather than the staff view's "Back to your home page". Anyone who is
+// set-up rather than the staff view's "Home". Anyone who is
 // not the admin never reaches it: the layout's own guard sends them to the
 // school's not-found view first, which reveals nothing about this area.
 export default function AdminNotFound() {
