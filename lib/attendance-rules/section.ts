@@ -8,7 +8,8 @@
  * A child needs a warning while they are close to a rule's line or below it
  * and the family has had no warning about that rule at that band or a worse
  * one: a family warned "close" is warned again once the child falls below,
- * and a family warned "below" is not asked about again for that rule.
+ * and a family warned "below" is not asked about again for that rule, until
+ * the rule changes (warningsBelongTo; audit F-050).
  *
  * Pure: no Supabase, no React.
  */
@@ -34,8 +35,49 @@ export type RuleCountRow = {
   medical_leave: number;
 };
 
-/** A warning a family was given, as attendance_warnings holds it. */
-export type WarningRow = { rule_id: string; student_id: string; band: string; sent_at: string };
+/**
+ * A warning a family was given, as attendance_warnings holds it, filed under the rule in force of its kind
+ * (warningsBelongTo). `before_change` marks one given before that rule last changed: it no longer counts as a
+ * warning about the rule as it stands.
+ */
+export type WarningRow = { rule_id: string; student_id: string; band: string; sent_at: string; before_change?: boolean };
+
+/** A row of a Class's attendance rules this school year, the replaced and removed ones too, as attendance_rules holds it. */
+export type KeptRuleRow = Pick<SectionRuleRow, "id" | "set_by" | "min_percent" | "counted_until" | "close_days"> & { removed_at: string | null };
+
+/** What the warnings kept under one row of the rules count for: the rule in force of its kind, and whether they came before its last change. */
+export type WarningsBelong = { ruleId: string; beforeChange: boolean };
+
+/**
+ * For every row of a Class's rules this school year whose kind has a rule in force, the rule its warnings are filed
+ * under. Harsh, 5 December 2026 (audit F-050): every change of a rule asks the Class teacher again. A change is a
+ * new line, a new day the rule is counted up to, or new "close" days; correcting only where it comes from is not
+ * (the coordinator's reading of 8 December 2026), so no family gets a second letter over a typo.
+ *
+ * Every save is a new row and the row it replaces is marked removed in the same step (save_attendance_rule()), and
+ * only one row of a kind is in force at a time, so a kind's removed rows, newest removal first, are its earlier
+ * saves, newest first. Walking back from the rule in force, the warnings under each save count for it until the
+ * first save whose rule was different; from there on they were given before the rule changed. A rule with no day
+ * of its own is counted to the school year's last day (`yearEnds`), so naming that day is no change.
+ */
+export function warningsBelongTo<R extends KeptRuleRow>(rows: readonly R[], kindOf: (r: R) => string, yearEnds: string): Map<string, WarningsBelong> {
+  const sameRule = (a: R, b: R) =>
+    a.min_percent === b.min_percent && (a.counted_until ?? yearEnds) === (b.counted_until ?? yearEnds) && a.close_days === b.close_days;
+  const belong = new Map<string, WarningsBelong>();
+  for (const now of rows.filter((r) => r.removed_at === null)) {
+    belong.set(now.id, { ruleId: now.id, beforeChange: false });
+    const earlier = rows
+      .filter((r) => r.removed_at !== null && kindOf(r) === kindOf(now))
+      .sort((a, b) => Date.parse(b.removed_at!) - Date.parse(a.removed_at!));
+    let changed = false;
+    for (const r of earlier) {
+      changed ||= !sameRule(r, now);
+      belong.set(r.id, { ruleId: now.id, beforeChange: changed });
+    }
+  }
+  // In the rows' own order, so the list of rules asked about reads the same as before.
+  return new Map(rows.filter((r) => belong.has(r.id)).map((r) => [r.id, belong.get(r.id)!]));
+}
 
 /** A leave told for a child: its days, and whether it was taken back. */
 export type LeaveRow = { student_id: string; starts_on: string; ends_on: string; withdrawn_at: string | null };
@@ -46,8 +88,10 @@ export type ChildUnderRule = SectionChild & {
   standing: Standing;
   /** School days still to come that a leave already told covers. */
   toldAhead: number;
-  /** The worst warning the family has had about this rule, and its day in India; null when none. */
+  /** The worst warning the family has had about this rule as it stands, and its day in India; null when none. */
   warned: { band: "close" | "below"; on: string } | null;
+  /** With no such warning, the latest the family had before the rule last changed (audit F-050); null when none. */
+  warnedBeforeChange: { band: "close" | "below"; on: string } | null;
   /** Close or below, and not yet warned at this band or a worse one. */
   needsWarning: boolean;
 };
@@ -136,13 +180,16 @@ export function sectionRules(input: {
           toCome,
           toldAhead,
         );
-        const given = input.warnings.filter((w) => w.rule_id === r.id && w.student_id === child.studentId && isWarnBand(w.band));
+        const kept = input.warnings.filter((w) => w.rule_id === r.id && w.student_id === child.studentId && isWarnBand(w.band));
+        const given = kept.filter((w) => !w.before_change);
         const worse = (w: WarningRow, m: WarningRow) => (w.band === "below" && m.band !== "below") || (w.band === m.band && w.sent_at > m.sent_at);
         const worst = given.reduce<WarningRow | null>((m, w) => (m === null || worse(w, m) ? w : m), null);
         const warned = worst && isWarnBand(worst.band) ? { band: worst.band, on: dayInIndia(worst.sent_at) } : null;
+        const latest = kept.filter((w) => w.before_change).reduce<WarningRow | null>((m, w) => (m === null || w.sent_at > m.sent_at ? w : m), null);
+        const warnedBeforeChange = warned === null && latest && isWarnBand(latest.band) ? { band: latest.band, on: dayInIndia(latest.sent_at) } : null;
         const needsWarning =
           (standing.band === "close" || standing.band === "below") && (warned === null || (standing.band === "below" && warned.band === "close"));
-        return { ...child, standing, toldAhead, warned, needsWarning };
+        return { ...child, standing, toldAhead, warned, warnedBeforeChange, needsWarning };
       });
       children.sort(
         (a, b) =>

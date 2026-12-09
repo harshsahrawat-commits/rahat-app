@@ -14,8 +14,10 @@
  * Sections are kept. A rule in a Class none of whose Sections the person
  * reads is still listed, with no child under it. Reads that could pass the
  * API's thousand rows are read in pieces and pages (forChildren). A warning
- * kept under an earlier save of a rule counts for the rule in force, as on
- * Your Class. A failed read throws (readData; #75).
+ * kept under an earlier save of a rule is filed under the rule in force, as on
+ * Your Class: it counts while the rule is unchanged, and is kept apart as given
+ * before the change once the rule changed (warningsBelongTo; audit F-050). A
+ * failed read throws (readData; #75).
  *
  * Also a Board rule's shortage list once its day has passed, with the leaves
  * and warnings behind it (lib/attendance-rules/shortage.ts).
@@ -26,7 +28,7 @@
 import type { DatedCalendar } from "@/lib/calendar/days";
 import { schoolDayIn } from "@/lib/calendar/days";
 import { forChildren } from "@/lib/documents/section-cards";
-import { ruleOf } from "@/lib/attendance-rules/section";
+import { ruleOf, warningsBelongTo } from "@/lib/attendance-rules/section";
 import { sitsBoardExam } from "@/lib/attendance-rules/setup";
 import { shortageList, type ShortageList } from "@/lib/attendance-rules/shortage";
 import { placeKey, schoolRules, type RulesTile, type SchoolCountRow, type SchoolRules, type SchoolSection } from "@/lib/attendance-rules/school";
@@ -91,7 +93,7 @@ export async function readSchoolRules(actor: RulesReader, today: string, calenda
 
   // Every row of the year's rules, the replaced and removed ones too: every save is a new row
   // (save_attendance_rule()), so a warning kept under an earlier row of the same kind, for the same Class,
-  // counts for that kind's rule in force. The rules in force are the ones not removed.
+  // is filed under that kind's rule in force (warningsBelongTo). The rules in force are the ones not removed.
   const allRows =
     readData(
       await supabase
@@ -103,8 +105,7 @@ export async function readSchoolRules(actor: RulesReader, today: string, calenda
   const rules = allRows.filter((r) => r.removed_at === null);
   if (rules.length === 0) return empty;
   const kindOf = (r: { class_level_id: string; set_by: string }) => `${r.class_level_id}:${r.set_by}`;
-  const inForce = new Map(rules.map((r) => [kindOf(r), r.id] as const));
-  const ruleNow = new Map(allRows.flatMap((r) => (inForce.has(kindOf(r)) ? [[r.id, inForce.get(kindOf(r))!] as const] : [])));
+  const belong = warningsBelongTo(allRows, kindOf, session.ends_on);
   const classIds = [...new Set(rules.map((r) => r.class_level_id))];
 
   const [levelsRead, { read: sections, perClass }] = await Promise.all([
@@ -158,7 +159,7 @@ export async function readSchoolRules(actor: RulesReader, today: string, calenda
         .range(from, to),
     ),
     forChildren(
-      [...ruleNow.keys()],
+      [...belong.keys()],
       (piece, from, to) =>
         supabase.from("attendance_warnings").select("id, rule_id, student_id, band, sent_at").eq("school_id", schoolId).in("rule_id", piece).order("id").range(from, to),
     ),
@@ -178,8 +179,8 @@ export async function readSchoolRules(actor: RulesReader, today: string, calenda
     placedToday: new Set(placedToday.map((p) => placeKey(p.student_id, p.section_id))),
     leaves,
     warnings: warnings.flatMap((w) => {
-      const now = ruleNow.get(w.rule_id);
-      return now ? [{ ...w, rule_id: now }] : [];
+      const to = belong.get(w.rule_id);
+      return to ? [{ ...w, rule_id: to.ruleId, before_change: to.beforeChange }] : [];
     }),
     today,
   });

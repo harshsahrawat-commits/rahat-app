@@ -50,7 +50,7 @@ import { readMyClassSections } from "./read";
 import { readMyClassLeaves } from "@/lib/children-leave/read";
 import { awayToday } from "@/lib/waiting/child-leave-item";
 import { worseBand, type Band } from "@/lib/attendance-rules/count";
-import { letterHref, STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
+import { familyWarnedLine, letterHref, STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
 import type { SectionRule } from "@/lib/attendance-rules/section";
 import { schoolCalendars } from "../calendar-reads";
 import { readSectionRules } from "./attendance-rules-read";
@@ -286,7 +286,7 @@ function AttendanceRules({ school, label, rules }: { school: string; label: stri
                           <span className={c.standing.band === "below" ? "text-error" : "text-primary-hover"}>{RULES.band[c.standing.band]}</span>
                         </p>
                         <p className="text-[15px] text-muted tabular-nums">{RULES.child(c.standing, c.toldAhead)}</p>
-                        {c.warned ? <p className="text-[15px] text-muted">{RULES.warned(c.warned.band, dayInWords(c.warned.on) ?? c.warned.on)}</p> : null}
+                        {familyWarnedLine(c) ? <p className="text-[15px] text-muted">{familyWarnedLine(c)}</p> : null}
                       </div>
                       <Link
                         href={letterHref(school, c.studentId, rule.id)}
