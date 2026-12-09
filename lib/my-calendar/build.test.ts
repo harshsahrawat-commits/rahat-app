@@ -251,7 +251,7 @@ describe("meetings and classes on the calendar", () => {
       at: "16:00",
       label: "4 pm to 5 pm",
       what: "Olympiad Maths class",
-      join: "Join on Google Meet",
+      join: "Join Meet",
       repeat: "Every Saturday until Saturday, 27 March 2027",
       invited: ["Parents of Olympiad Maths"],
       canChange: true,
