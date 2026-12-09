@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { boardGap, carriedProposal, cbseProposal, type RuleDraft } from "@/lib/attendance-rules/setup";
+import { carriedProposal, cbseProposal, classBoardGaps, type BoardGap, type RuleDraft } from "@/lib/attendance-rules/setup";
 import { PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { shownSession } from "@/lib/school/sessions";
@@ -116,7 +116,7 @@ export default async function AttendanceRulesPage({
   const ruleOf = (list: RuleRow[], classLevelId: string, kind: "board" | "school") =>
     list.find((r) => r.class_level_id === classLevelId && r.set_by === kind) ?? null;
   // A line below its board's saves, and is pointed out beside it (audit F-158).
-  const view = (r: RuleRow | null, standardLevel: number | null, boardPercent: number | null): RuleView | null =>
+  const view = (r: RuleRow | null, gap: BoardGap | null): RuleView | null =>
     r
       ? {
           id: r.id,
@@ -125,13 +125,9 @@ export default async function AttendanceRulesPage({
           untilWords: r.counted_until ? (dayInWords(r.counted_until) ?? r.counted_until) : null,
           closeDays: r.close_days,
           source: r.source,
-          belowBoard: boardGap({
-            setBy: r.set_by === "board" ? "board" : "school",
-            minPercent: r.min_percent,
-            standardLevel,
-            board,
-            boardPercent,
-          }),
+          // classBoardGaps() (lib/attendance-rules/setup.ts), which its tests
+          // hold to check 2: Class 10 at 70% at a CBSE school is pointed out.
+          belowBoard: gap,
         }
       : null;
   const carried = (r: RuleRow | null): RuleDraft | null =>
@@ -148,11 +144,12 @@ export default async function AttendanceRulesPage({
     const cbse = cbseProposal(c.standard_level, board, shown);
     const boardBefore = carried(ruleOf(lastYear, c.id, "board"));
     const schoolBefore = carried(ruleOf(lastYear, c.id, "school"));
+    const gaps = classBoardGaps({ standardLevel: c.standard_level, board, boardRule, schoolRule });
     return {
       classLevelId: c.id,
       name: c.name,
-      board: view(boardRule, c.standard_level, null),
-      school: view(schoolRule, c.standard_level, boardRule?.min_percent ?? null),
+      board: view(boardRule, gaps.board),
+      school: view(schoolRule, gaps.school),
       // Last year's rule first: it is what this school chose. CBSE's rule
       // where there is none.
       proposals: {

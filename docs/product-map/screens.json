@@ -4717,7 +4717,8 @@
     "One row for each Class in the school's order, with 'Board's rule' and 'School's own rule' side by side: '75%, counted up to 1 January 2027' (or 'the last day of the school year'), 'close at 5 school days left to miss' and 'From: CBSE circular of 4 August 2025', or 'None'",
     "At a school whose board says CBSE, for Classes numbered 10 and 12 with no Board's rule: 'CBSE asks for 75% in Classes 10 and 12, counted up to 1 January 2027. Nothing changes until you save it.' with 'Use CBSE's rule'; where last school year had a rule and this one has none: 'Last school year: 80%.' with 'Use it again'",
     "'Set the Board's rule' or 'Add a rule of your own' (or Change and Remove for a rule there) opens a form under the row: Least attendance (%), Counted up to (optional, inside the school year), Close (school days, 5 to start) and Where it comes from (optional), with 'Save rule' and Cancel",
-    "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters, 'The Board's rule for Classes 10 and 12 is never under 75%.', 'Your own rule adds to the Board's 75%, so make it higher than 75%.' and 'Your own rule for this Class is 80%, and it must stay higher than the Board's. Change or remove it first.'",
+    "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters",
+    "A line below its board's saves and is pointed out beside it: 'CBSE asks for 75% in Class 10, so this line is below the board's.' (Classes 10 and 12 at a CBSE school), or 'The Board's rule for this Class is 80%, so this line is below the board's.' (a school's own line under the Board's rule recorded beside it)",
     "Remove asks first: 'Remove the Board's rule for Class X? Rahat keeps it on record as removed.' with 'Remove rule' and Cancel; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
    ],
    "actions": [
@@ -4921,7 +4922,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Built in attendance rules' first pull request (docs/attendance-rules.md). The parent's, the school's and the Rahat bar's screens come in the next three. The board's rule for Classes 10 and 12 is never under 75%, and a school's own rule is stricter than the board's beside it, refused in the database too (save_attendance_rule)."
+   "asBuilt": "Built in attendance rules' first pull request (docs/attendance-rules.md). The parent's, the school's and the Rahat bar's screens come in the next three. A line below its board's (CBSE's 75% for Classes 10 and 12, or the Board's rule recorded beside a school's own) saves, and the page points it out beside the line; Rahat never refuses it (audit F-158)."
   },
   {
    "route": "/[school]/admin/calendar",

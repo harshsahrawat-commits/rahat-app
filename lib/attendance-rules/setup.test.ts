@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardGap, carriedProposal, cbseProposal, checkRule, EMPTY_DRAFT, isCbse, sameDayIn, sitsBoardExam } from "./setup";
+import { boardGap, carriedProposal, classBoardGaps, cbseProposal, checkRule, EMPTY_DRAFT, isCbse, sameDayIn, sitsBoardExam } from "./setup";
 
 const YEAR = { startsOn: "2026-04-01", endsOn: "2027-03-31" };
 const draft = (minPercent: string, countedUntil = "", closeDays = "5", source = "") => ({ minPercent, countedUntil, closeDays, source });
@@ -139,5 +139,32 @@ describe("where a line is below the board's (F-158: Rahat informs, never refuses
     expect(boardGap({ setBy: "school", minPercent: 60, standardLevel: 9, board: "CBSE", boardPercent: null })).toBeNull();
     // Rahat knows CBSE's line only: another board's Class 10 is compared with the line recorded for it.
     expect(boardGap({ setBy: "board", minPercent: 70, standardLevel: 10, board: "ICSE", boardPercent: null })).toBeNull();
+  });
+});
+
+describe("the rules page points out a line below its board's (D-1, audit F-158, check 2)", () => {
+  it("Class 10's own line at 70% at a CBSE school: CBSE asks for 75% in Class 10", () => {
+    expect(classBoardGaps({ standardLevel: 10, board: "CBSE", boardRule: null, schoolRule: { min_percent: 70 } })).toEqual({
+      board: null,
+      school: { kind: "board_asks", boardName: "CBSE", percent: 75, level: 10 },
+    });
+  });
+
+  it("the board's own line for Class 10 entered as 70% gets the same sentence, and so does the school's line beside it", () => {
+    const gaps = classBoardGaps({ standardLevel: 10, board: "CBSE", boardRule: { min_percent: 70 }, schoolRule: { min_percent: 70 } });
+    expect(gaps.board).toEqual({ kind: "board_asks", boardName: "CBSE", percent: 75, level: 10 });
+    expect(gaps.school).toEqual({ kind: "board_asks", boardName: "CBSE", percent: 75, level: 10 });
+  });
+
+  it("at a school with another board, a school's own 70% beside a recorded Board's rule of 80% is pointed out", () => {
+    expect(classBoardGaps({ standardLevel: 7, board: "ICSE", boardRule: { min_percent: 80 }, schoolRule: { min_percent: 70 } })).toEqual({
+      board: null,
+      school: { kind: "below_board_rule", percent: 80 },
+    });
+  });
+
+  it("lines at or above the board's, or not saved, carry nothing", () => {
+    expect(classBoardGaps({ standardLevel: 10, board: "CBSE", boardRule: { min_percent: 75 }, schoolRule: { min_percent: 80 } })).toEqual({ board: null, school: null });
+    expect(classBoardGaps({ standardLevel: 10, board: "CBSE", boardRule: null, schoolRule: null })).toEqual({ board: null, school: null });
   });
 });

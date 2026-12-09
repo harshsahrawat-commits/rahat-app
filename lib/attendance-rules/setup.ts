@@ -211,3 +211,22 @@ export function boardGap(rule: {
   }
   return null;
 }
+
+/**
+ * One Class's two lines beside its board's, as the rules page shows them
+ * (audit F-158, check 2): the board's own line against CBSE's, and the
+ * school's own line against the higher of CBSE's and the board's line
+ * recorded beside it. Null for a line not saved or at or above the board's.
+ */
+export function classBoardGaps(c: {
+  standardLevel: number | null;
+  board: string | null;
+  boardRule: { min_percent: number } | null;
+  schoolRule: { min_percent: number } | null;
+}): { board: BoardGap | null; school: BoardGap | null } {
+  const gap = (setBy: RuleKind, r: { min_percent: number } | null) =>
+    r
+      ? boardGap({ setBy, minPercent: r.min_percent, standardLevel: c.standardLevel, board: c.board, boardPercent: c.boardRule?.min_percent ?? null })
+      : null;
+  return { board: gap("board", c.boardRule), school: gap("school", c.schoolRule) };
+}
