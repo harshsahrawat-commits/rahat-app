@@ -59,7 +59,7 @@ export const SIGN_IN_COPY = {
   codeIncomplete: "Enter all six digits of the code.",
   verify: "Sign in",
   verifying: "Signing in…",
-  verifyRateLimited: "Too many tries. Wait a minute, then send a new code.",
+  verifyRateLimited: "Too many tries. Wait a minute, then choose Resend code.",
   verifyFailed: "Couldn't check the code. Check your connection and try again.",
   resend: "Resend code",
   resending: "Sending…",
