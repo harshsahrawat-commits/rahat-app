@@ -221,18 +221,19 @@ function BookListRow({ school, klass, copy }: { school: string; klass: GuideClas
               action.setError(null);
             }}
           >
-            {klass.current ? copy.uploadNew : copy.upload}
+            {copy.upload}
           </SecondaryButton>
         )}
       </div>
       {open ? (
         <div className="flex flex-col gap-3 rounded-md border border-border bg-bg p-4">
           <label className="flex flex-col gap-1 text-[15px] font-medium text-text" htmlFor={`book-list-${klass.id}`}>
-            {copy.choose(klass.name)}
+            {copy.choose}
             <span className="text-[15px] font-normal text-muted">{copy.chooseHint}</span>
           </label>
           <input
             id={`book-list-${klass.id}`}
+            aria-label={copy.chooseAria(klass.name)}
             type="file"
             accept={ACCEPT}
             multiple
