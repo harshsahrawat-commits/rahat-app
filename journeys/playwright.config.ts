@@ -13,6 +13,7 @@
 //   - a failure keeps a picture and a short video of the moment it broke
 //     (journeys/kit.ts records them for every person in the journey).
 import { defineConfig } from "@playwright/test";
+import { testLimit } from "../lib/test-time";
 
 const BASE_URL = process.env.JOURNEY_BASE_URL ?? "http://localhost:3000";
 
@@ -27,8 +28,8 @@ export default defineConfig({
   retries: 0,
   forbidOnly: !!process.env.CI,
   // A journey signs in several people, each with a code from the test mailbox.
-  timeout: 180_000,
-  expect: { timeout: 15_000 },
+  timeout: testLimit(180_000),
+  expect: { timeout: testLimit(15_000) },
   reporter: process.env.CI
     ? [["github"], ["list"], ["html", { outputFolder: "./report", open: "never" }]]
     : [["list"]],
@@ -37,8 +38,8 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     locale: "en-IN",
     timezoneId: "Asia/Kolkata",
-    actionTimeout: 15_000,
-    navigationTimeout: 30_000,
+    actionTimeout: testLimit(15_000),
+    navigationTimeout: testLimit(30_000),
     trace: "off",
   },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],

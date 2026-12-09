@@ -5,7 +5,7 @@
 import { SCHOOL, expect, step, test, walks } from "./kit";
 
 test("1. A child's sick day reaches the attendance register: Pooja tells the school Aarav is unwell, and Tarun saves 4-A's attendance register", async ({ cast }) => {
-  walks("/parent/children/[studentId]", "/[school]", "/[school]/sections/[sectionId]/attendance", "/[school]/classes", "/[school]/classes/[classId]");
+  walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/sections/[sectionId]/attendance", "/[school]/classes", "/[school]/classes/[classId]");
 
   // Pooja (parent; mother of Aarav in 4-A) tells the school; nobody has to approve it (docs/children-leave.md).
   const pooja = await cast.as("pooja");
@@ -56,7 +56,7 @@ test("1. A child's sick day reaches the attendance register: Pooja tells the sch
 });
 
 test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 for 4-A Maths, and Pooja sees Aarav's mark only after Share", async ({ cast }) => {
-  walks("/[school]/marks/groups/[groupId]", "/[school]/marks/tests/[testId]", "/parent/children/[studentId]", "/[school]/classes/sections/[sectionId]");
+  walks("/[school]/marks", "/[school]/marks/groups/[groupId]", "/[school]/marks/tests/[testId]", "/parent", "/parent/children/[studentId]", "/[school]/classes", "/[school]/classes/[classId]", "/[school]/classes/sections/[sectionId]");
 
   // Tarun (teacher; teaches Mathematics in 4-A) adds the test, held today.
   const tarun = await cast.as("tarun");
@@ -80,6 +80,8 @@ test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 
   const pooja = await cast.as("pooja");
   await step("Step 3: before Tarun shares, Pooja sees no mark for Unit test 3", async () => {
     await pooja.goto("/parent");
+    // Aarav's page loads in the browser: wait for his results (the shared Sample test 1) before checking what is missing.
+    await expect(pooja.getByRole("main").getByText(/Sample test 1/).first()).toBeVisible();
     await expect(pooja.getByRole("main").getByText("Unit test 3")).toHaveCount(0);
   });
 

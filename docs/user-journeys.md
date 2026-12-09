@@ -14,9 +14,12 @@ still add up for a person, so a change that quietly breaks an older journey
 shows up before it merges.
 
 The owner chose them on 9 December 2026 ("go as recommended" on the plan's
-three questions): the fourteen journeys below as the first set; the check
-warns for a trial week and then stops merges; at night, while the repository
-is private, pull requests skip it and one run each morning checks `main`.
+three questions): the fourteen journeys below as the first set; a check on
+GitHub's machines that warns for a trial week and then stops merges; at
+night, while the repository is private, pull requests skip it and one run
+each morning checks `main`. The journeys and their kit come first; the check
+that runs them on every pull request comes in the next pull request of the
+same plan, and until then they run by hand (below).
 
 ## The journeys
 
@@ -52,20 +55,26 @@ that fails only sometimes is a bug to find.
 
 ## Today is a school day
 
-Journeys take the attendance register today, so a run on a Sunday or a
-holiday would fail for the wrong reason. Before they start,
-`journeys/school-day.ts` gives Dev School a working day for today when the
-school would be closed, as an admin adds a working Sunday in the school
-calendar (and first the school's week, "every Saturday open", when the
-session has none, since the seed has none). It writes only to the local test
-stack's database and refuses any other address (`journeys/school-day-rule.ts`,
-tested in `school-day-rule.test.ts`).
+Journeys take the attendance register today, so a run on a Sunday, a
+Saturday the school takes off or a holiday would fail for the wrong reason.
+Before they start, `journeys/school-day.ts` asks Rahat's own calendar rule
+(`schoolDay()` in `lib/calendar/days.ts`) whether today is open for each
+Class of Dev School, and when it is not, adds what an admin would: the
+school's week ("every Saturday open", the old rule's own week) when the
+session has none, as the seed has none; a working day for today for the
+whole school; and one for any Class a holiday of its own still closes. It
+writes only to the local test stack's database and refuses any other
+address (`journeys/school-day-rule.ts`, tested in `school-day-rule.test.ts`).
 
 ## Running them
 
-On the local stack, with the captcha switched off in the stack's copy of
-`supabase/config.toml` (the kit stands in for the widget, not for Auth's own
-check), and a production build on port 3000:
+On the local stack and a production build on port 3000. The kit stands in
+for Cloudflare's robot check on the sign-in page; Auth accepts the stand-in's
+token through the always-pass test secret in `supabase/config.toml`, which
+needs the internet. On a machine that cannot reach Cloudflare (a cloud
+container), start the stack from a copy of `supabase/` whose
+`[auth.captcha]` has `enabled = false`, never by changing the repository's
+own file.
 
 ```sh
 supabase db reset          # a fresh Dev School: journeys change it as they go

@@ -14,15 +14,18 @@ test("14. The doors stay shut: Omar from another school, Pooja on another child'
   const omar = await cast.as("omar");
   await step("Step 1: Omar is told Dev School's pages are not for him, and sees none of its children", async () => {
     await omar.goto(`${SCHOOL}/students`);
+    // The honest refusal (#228) first, so the checks below read the finished page.
+    await expect(omar.getByRole("heading", { level: 1, name: "This page belongs to a school you don't work at." })).toBeVisible();
     await expect(omar.getByRole("main")).not.toContainText("Aarav Test");
     await expect(omar.getByRole("main")).not.toContainText("Diya Test");
-    await expect(omar.getByRole("main")).toContainText(/not for you|isn't for you|signed in as/i);
   });
 
   // Pooja (parent; mother of Aarav in 4-A) types the address of Diya's page.
   const pooja = await cast.as("pooja");
   await step("Step 2: Pooja sees nothing of Diya, a child who is not hers", async () => {
     await pooja.goto(`/parent/children/${DIYA}`);
+    // The child's page loads in the browser: wait for its answer before checking what it holds.
+    await expect(pooja.getByText("That child isn't on your list.")).toBeVisible();
     await expect(pooja.getByRole("main")).not.toContainText("Diya Test");
   });
 

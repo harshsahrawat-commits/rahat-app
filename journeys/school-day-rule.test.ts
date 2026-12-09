@@ -2,25 +2,47 @@
 // (journeys/school-day-rule.ts), and the guard that keeps them on the local
 // test stack.
 import { describe, expect, it } from "vitest";
-import { isLocalDatabase, isSunday, workingDayNeeded } from "./school-day-rule";
+import type { CalendarDay, SessionCalendar } from "../lib/calendar/days";
+import { closedClasses, isLocalDatabase, needsWeek } from "./school-day-rule";
+
+const CLASS_IV = "class-iv";
+const CLASS_VIII = "class-viii";
+const BOTH = [CLASS_IV, CLASS_VIII];
+
+function day(kind: CalendarDay["kind"], startsOn: string, endsOn: string, classLevelIds: string[] = [], createdAt = "2026-12-01T00:00:00.000000Z"): CalendarDay {
+  return { id: `${kind}-${startsOn}-${createdAt}`, kind, name: kind, startsOn, endsOn, wholeSchool: classLevelIds.length === 0, classLevelIds, marksDueOn: null, createdAt };
+}
+
+function calendar(saturdays: SessionCalendar["saturdays"], days: CalendarDay[] = []): SessionCalendar {
+  return { saturdays, classSaturdays: new Map(), days };
+}
 
 describe("the journeys make today a school day for the test school", () => {
-  it("on a run on Sunday 13 December 2026, adds the school's week and a working day for that Sunday", () => {
-    expect(isSunday("2026-12-13")).toBe(true);
-    expect(workingDayNeeded("2026-12-13", false, false)).toEqual({ addWeek: true, addWorkingDay: true });
+  it("on a run on Sunday 13 December 2026 with no calendar yet, both Classes are closed and the school's week comes first", () => {
+    expect(closedClasses(null, "2026-12-13", BOTH)).toEqual(BOTH);
+    expect(needsWeek(null)).toBe(true);
   });
 
-  it("on a Sunday when the school already has its week, adds only the working day", () => {
-    expect(workingDayNeeded("2026-12-13", false, true)).toEqual({ addWeek: false, addWorkingDay: true });
+  it("on Sunday 13 December 2026 a working day for the whole school opens both Classes", () => {
+    const open = calendar("all", [day("open", "2026-12-13", "2026-12-13", [], "2026-12-13T01:00:00.000000Z")]);
+    expect(closedClasses(open, "2026-12-13", BOTH)).toEqual([]);
   });
 
-  it("on a holiday on Friday 11 December 2026, adds a working day for that Friday", () => {
-    expect(workingDayNeeded("2026-12-11", true, true)).toEqual({ addWeek: false, addWorkingDay: true });
+  it("on Saturday 12 December 2026, the second Saturday, a school that takes it off is closed", () => {
+    expect(closedClasses(calendar("second_fourth_off"), "2026-12-12", BOTH)).toEqual(BOTH);
   });
 
-  it("on an ordinary Wednesday, 9 December 2026, changes nothing", () => {
-    expect(isSunday("2026-12-09")).toBe(false);
-    expect(workingDayNeeded("2026-12-09", false, false)).toEqual({ addWeek: false, addWorkingDay: false });
+  it("a holiday for Class IV alone on Friday 11 December 2026 closes Class IV only, even after a whole-school working day", () => {
+    const cal = calendar("all", [
+      day("closed", "2026-12-11", "2026-12-11", [CLASS_IV]),
+      day("open", "2026-12-11", "2026-12-11", [], "2026-12-11T01:00:00.000000Z"),
+    ]);
+    expect(closedClasses(cal, "2026-12-11", BOTH)).toEqual([CLASS_IV]);
+  });
+
+  it("on an ordinary Wednesday, 9 December 2026, nothing is closed and nothing needs adding", () => {
+    expect(closedClasses(null, "2026-12-09", BOTH)).toEqual([]);
+    expect(closedClasses(calendar("all"), "2026-12-09", BOTH)).toEqual([]);
   });
 });
 

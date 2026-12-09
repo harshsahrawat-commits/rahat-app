@@ -7,6 +7,7 @@
 import { mkdir, rm } from "node:fs/promises";
 import { test as base, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { todayInIndia } from "../lib/attendance/register";
+import { testLimit } from "../lib/test-time";
 
 export { expect };
 
@@ -26,7 +27,7 @@ export const PEOPLE = {
   omkar: { email: "office@dev-school.test", name: "Omkar Office Test", is: "office; admits children" },
   arun: { email: "accounts@dev-school.test", name: "Arun Accounts Test", is: "Accounts; looks after salaries" },
   pooja: { email: "parent@dev-school.test", name: "Pooja Parent Test", is: "parent; mother of Aarav in 4-A" },
-  omar: { email: "staff@other-school.test", name: "Omar Other School", is: "principal at Other School" },
+  omar: { email: "staff@other-school.test", name: "Omar Other Test", is: "principal at Other School" },
 } as const;
 
 export type Person = keyof typeof PEOPLE;
@@ -40,8 +41,11 @@ export function today(): string {
 }
 
 /**
- * Cloudflare's robot check, stood in for: the test stack has the check
- * switched off, so the widget only has to hand the sign-in form a token.
+ * Cloudflare's robot check, stood in for, so no run depends on the widget.
+ * Auth then either has its check switched off on the stack (on a machine that
+ * cannot reach Cloudflare, and on GitHub's machines, so a run never waits on
+ * Cloudflare), or accepts the stand-in's token through the test secret in
+ * supabase/config.toml, Cloudflare's published one that always passes.
  */
 const ROBOT_CHECK_STAND_IN = `window.turnstile = { _o: {}, _n: 0,
   render(el, o) { const id = "w" + (++this._n); this._o[id] = o; if (o.execution !== "execute") setTimeout(() => o.callback("XXXX.DUMMY.TOKEN.XXXX"), 20); return id; },
@@ -77,7 +81,7 @@ export async function signIn(page: Page, who: Person): Promise<void> {
   const code = await codeFor(email, since);
   await page.locator('input[autocomplete="one-time-code"]').fill(code);
   // The sixth digit signs in by itself.
-  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 30_000 });
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: testLimit(30_000) });
 }
 
 /**
