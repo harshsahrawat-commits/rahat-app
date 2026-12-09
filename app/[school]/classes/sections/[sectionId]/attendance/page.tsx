@@ -26,6 +26,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { schoolWords } from "../../../../admin/school-words";
 import { classesWords } from "../../../copy";
 import Crumbs from "../../../Crumbs";
+import RegisterDownload from "../../../RegisterDownload";
 import { readsRegister, todaysRegistersRead } from "../../../attendance-rules-read";
 import { readSectionView, readsSectionAttendance, seesClasses, type SectionChild } from "../../../read";
 
@@ -130,6 +131,7 @@ export default async function SectionAttendancePage({ params }: { params: Promis
           ))}
         </>
       )}
+      <RegisterDownload actor={actor} sectionId={sectionId} />
     </section>
   );
 }

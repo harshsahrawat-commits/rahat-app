@@ -119,7 +119,7 @@ export default function WaitingCard({
 
 /**
  * The same item in the bell's list: the whole row opens it, and "I know" sits beside an item that has one. A card
- * from Rahat's re-check has two longer answers ("Keep the substitution", "Call off"; "Keep it", "Cancel that day"),
+ * from Rahat's re-check has two longer answers ("Keep the substitution", "Call off"; "Keep it", "Cancel day"),
  * so they sit under its words:
  * beside them, the panel's width left the words one to a line.
  */

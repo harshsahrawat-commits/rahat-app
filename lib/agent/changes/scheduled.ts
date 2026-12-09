@@ -77,7 +77,7 @@ export const SCHEDULE_WORDS = {
 
 const scheduleFields = (p: ScheduleTask): readonly ChangeField[] => [
   { key: "title", label: "Its name", kind: "text", hint: "As it shows on your scheduled tasks, such as Friday marks." },
-  { key: "words", label: "What Rahat does each time", kind: "long" },
+  { key: "words", label: "Rahat does", kind: "long" },
   ...(p.days !== null
     ? TASK_DAYS.map((d): ChangeField => ({ key: `days.${d}`, label: DAY_NAMES[d], kind: "check" }))
     : [{ key: "onDate", label: "On", kind: "date" } satisfies ChangeField]),

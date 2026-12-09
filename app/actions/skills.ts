@@ -46,7 +46,7 @@ function done(r: { ok: true } | { ok: false; hint: string | null }): SkillPressR
   return { ok: false, error: refusedTap(r.hint).words };
 }
 
-/** Edit the steps: a new version, which the skill then uses; the one in use stays under Older versions. */
+/** Edit steps: a new version, which the skill then uses; the one in use stays under Older versions. */
 export async function changeSkillSteps(slug: string, skillId: string, steps: string): Promise<SkillPressResult> {
   const g = await gate(slug);
   if (!g.ok) return g;
