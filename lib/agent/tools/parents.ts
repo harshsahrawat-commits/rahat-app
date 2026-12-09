@@ -20,7 +20,7 @@
  * add_note_to_diary, ../changes/parent-diary.ts): their own presses (Done,
  * I know, a reply) stay on their pages, so a notice's read
  * says which press waits and where, and puts a button under Rahat's answer
- * that opens that notice ("Open the notice: Trip forms"); each read does the
+ * that opens that notice ("Notice: Trip forms"); each read does the
  * same for the part of the parent's pages it read (Aarav's results, the
  * school calendar), made from the record, never from the model's words
  * (./shape.ts, PageLink).
@@ -219,18 +219,18 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /** The buttons each read puts under Rahat's answer, to the part of the parent's own pages it read. */
 export const BUTTON = {
-  page: (c: ParentChild): PageLink => ({ href: childPath(c.id), title: `Open ${firstName(c.name)}'s page` }),
-  register: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#register`, title: `Open ${firstName(c.name)}'s attendance` }),
-  results: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#results`, title: `Open ${firstName(c.name)}'s results` }),
-  remarks: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#remarks`, title: `Open ${firstName(c.name)}'s remarks` }),
-  documents: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#documents`, title: `Open ${firstName(c.name)}'s documents` }),
-  leave: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#leave`, title: `Open ${firstName(c.name)}'s leave` }),
-  notice: (n: Pick<FamilyNotice, "id" | "title">): PageLink => ({ href: `${NOTICES_PATH}/${encodeURIComponent(n.id)}`, title: `Open the notice: ${cut(n.title, 50)}` }),
+  page: (c: ParentChild): PageLink => ({ href: childPath(c.id), title: `${firstName(c.name)}'s page` }),
+  register: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#register`, title: `${firstName(c.name)}'s attendance` }),
+  results: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#results`, title: `${firstName(c.name)}'s results` }),
+  remarks: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#remarks`, title: `${firstName(c.name)}'s remarks` }),
+  documents: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#documents`, title: `${firstName(c.name)}'s documents` }),
+  leave: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#leave`, title: `${firstName(c.name)}'s leave` }),
+  notice: (n: Pick<FamilyNotice, "id" | "title">): PageLink => ({ href: `${NOTICES_PATH}/${encodeURIComponent(n.id)}`, title: `Notice: ${cut(n.title, 50)}` }),
   notices: { href: NOTICES_PATH, title: "Open Notices" } satisfies PageLink,
   calendar: { href: SCHOOL_CALENDAR_PATH, title: "Open the school calendar" } satisfies PageLink,
   /** The family's own calendar on the week of a day, where Join and "can't come" are. */
   myCalendar: (on: string): PageLink => ({ href: `${CALENDAR_PATH}?on=${on}`, title: "Open your calendar" }),
-  guide: { href: GUIDE_PATH, title: "Open the welcome guide" } satisfies PageLink,
+  guide: { href: GUIDE_PATH, title: "Welcome guide" } satisfies PageLink,
   notes: { href: MEMORY_PATH, title: "Open My memory" } satisfies PageLink,
 };
 

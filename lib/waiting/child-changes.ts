@@ -38,7 +38,7 @@ export const CHILD_CHANGE_COPY = {
   classTeacherIs: (name: string) => `Class teacher: ${name}`,
   newClassTeacher: (teacher: string, child: string) => `${teacher} is ${child}'s Class teacher`,
   from: (section: string | null, date: string) => (section ? `${section}, from ${date}` : `From ${date}`),
-  action: "See the welcome guide",
+  action: "Welcome guide",
 } as const;
 
 const COPY = CHILD_CHANGE_COPY;

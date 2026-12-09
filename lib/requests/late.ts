@@ -167,7 +167,7 @@ export function withLateWork<T extends WaitingItem>(
 
 /** New message from a late item's "Ask …" (app/[school]/messages/new, ?late=). */
 export const LATE_COMPOSE_WORDS = {
-  back: "Back to Waiting for you",
+  back: "← Waiting for you",
   heading: (who: string) => `Ask ${who}`,
   intro: (title: string, daysLate: string, toDepartment: boolean) =>
     toDepartment
@@ -176,5 +176,5 @@ export const LATE_COMPOSE_WORDS = {
   toLegend: "To",
   toHint: "Whoever has the late work.",
   gone: (who: string) => `${who.charAt(0).toUpperCase()}${who.slice(1)} can't be written to on Rahat now.`,
-  other: "Write a new message instead",
+  other: "New message",
 } as const;

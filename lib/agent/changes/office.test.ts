@@ -88,7 +88,7 @@ describe("the office's cards", () => {
 
   it("open Edit on the note, the result or the email, and check the edit as the server does", () => {
     expect(fieldsOf(moveChange, MOVE).map((f) => [f.key, f.label])).toEqual([["note", "Note"]]);
-    expect(fieldsOf(moveChange, { ...MOVE, from: "submitted", to: "declined" }).map((f) => f.label)).toEqual(["A note for the family"]);
+    expect(fieldsOf(moveChange, { ...MOVE, from: "submitted", to: "declined" }).map((f) => f.label)).toEqual(["Family note"]);
     expect(editedVersion(moveChange, MOVE, { note: "Family called" })).toEqual({ ...MOVE, note: "Family called" });
     expect(editedVersion(moveChange, MOVE, { note: "" })).toEqual(MOVE);
     expect(editedVersion(moveChange, MOVE, { note: "x".repeat(501) })).toBeNull();

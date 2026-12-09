@@ -21,7 +21,7 @@ export function admitCopy(t: Terms) {
       firstNameHint: "As on the birth certificate. A middle name goes here too.",
       lastName: "Last name",
       lastNameHint: "Leave empty for a child with one name.",
-      dateOfBirth: "Date of birth",
+      dateOfBirth: "Birth date",
     },
     admission: {
       heading: "Admission",
@@ -44,7 +44,7 @@ export function admitCopy(t: Terms) {
         `${label} has ${children} ${children === 1 ? "child" : "children"} and room for ${capacity}. Admitting this child makes it ${children + 1}. You can still go ahead.`,
       rollNo: "Roll number",
       rollNoHint: `Rahat suggests the next roll number in the ${t.Section}.`,
-      admittedOn: "Date of admission",
+      admittedOn: "Admission date",
       admittedOnHint: `The child's place in the ${t.Section} starts on this day, or on the session's first day if that is later.`,
       sessionGroup: (name: string, current: boolean) => (current ? `${name} (this session)` : name),
     },
@@ -86,8 +86,8 @@ export function admitCopy(t: Terms) {
           : label
             ? label
             : `Not placed in a ${t.Section}`,
-      open: "Open their record",
-      different: "This is a different child: admit",
+      open: "Open record",
+      different: "Admit anyway",
       cancel: "Go back",
     },
     errors: {

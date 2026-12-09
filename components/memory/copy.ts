@@ -7,8 +7,8 @@
 
 export const NOTES_COPY = {
   heading: "Notes",
-  boxLabelChild: (first: string) => `A note about ${first}`,
-  boxLabelApplication: "A note about this application",
+  boxLabelChild: "Note",
+  boxLabelApplication: "Note",
   who: "Who reads it",
   private: "Only I see this",
   record: "For the record",
@@ -44,9 +44,9 @@ export const NOTES_COPY = {
   closedFrom: (when: string) => `No longer true from ${when}`,
 
   markDone: "Done",
-  notDone: "Not done after all",
+  notDone: "Not done",
   correct: "Correct",
-  correctLabel: "Correct this note",
+  correctLabel: "Correct note",
   saveCorrection: "Save correction",
   cancel: "Cancel",
   close: "No longer true",
@@ -54,12 +54,12 @@ export const NOTES_COPY = {
   delete: "Delete",
   deleteAria: "Delete this note",
   deleteQuestion: "Delete this note for good? Rahat keeps no copy, and it cannot be brought back.",
-  deleteConfirm: "Delete for good",
+  deleteConfirm: "Delete forever",
   deleting: "Deleting…",
   remove: "Remove",
   removeAria: "Remove this note from the record",
   removeQuestion: "Remove this note from the record for everyone? It cannot be brought back.",
-  removeConfirm: "Remove for good",
+  removeConfirm: "Remove forever",
   removing: "Removing…",
   /** Under a note the child's family was told about (memory's idea B): who told them and when. */
   toldByWriter: (who: string, when: string) => `${who} told the family on ${when}.`,
@@ -76,7 +76,7 @@ export const NOTES_COPY = {
     out_of_reach: "You can't read this child's notes any more.",
     not_direct: "Only what Rahat told a family on its own can be marked here.",
   },
-  showClosed: (n: number) => (n === 1 ? "1 note that is no longer true" : `${n} notes that are no longer true`),
+  showClosed: (n: number) => `Outdated (${n})`,
   /** "Related" under an entry on My memory (pull request 8): what Rahat found alike, read through the reader's rules. */
   related: "Related",
   relatedAria: "Show related notes",
@@ -86,14 +86,14 @@ export const NOTES_COPY = {
   relatedLead: "Notes like this one that you may read:",
 
   whatChanged: "What changed",
-  asOfLabel: (first: string) => `See ${first} as of`,
+  asOfLabel: "As of",
   asOfShow: "Show",
   asOfPlace: (when: string, first: string, section: string, teacher: string | null) =>
     teacher ? `On ${when} ${first} was in ${section}. ${first}'s Class teacher was ${teacher}.` : `On ${when} ${first} was in ${section}, with no Class teacher recorded.`,
   asOfNone: (when: string, first: string, sectionWord: string) => `On ${when} ${first} had no place in a ${sectionWord}.`,
   asOfBadDay: "That date doesn't look right. Pick it again.",
   nothingChanged: "Nothing recorded yet.",
-  earlier: (n: number) => (n === 1 ? "1 earlier line" : `${n} earlier lines`),
+  earlier: (n: number) => `Earlier (${n})`,
 } as const;
 
 /**
@@ -116,7 +116,7 @@ export const CARD_COPY = {
   /** A card whose notes are all no longer true: they are still kept, behind its link. */
   nothingTrue: "Nothing here is still true.",
   seeClosed: (n: number) => (n === 1 ? "See the 1 note that is no longer true" : `See the ${n} notes that are no longer true`),
-  back: "Back to all of My memory",
+  back: "My memory",
   nothingHere: "Nothing here now.",
 } as const;
 
@@ -131,8 +131,8 @@ export const MY_MEMORY_COPY = {
   aboutHint: "To note something about another child, open the child's page from Students.",
   aboutHintNoClass: "To note something about a child, open the child's page from Students.",
 
-  search: "Search your memory",
-  includeClosed: "Show what is no longer true",
+  search: "Search memory",
+  includeClosed: "Show outdated",
   find: "Search",
   clear: "Clear",
 
@@ -172,6 +172,6 @@ export const MY_MEMORY_COPY = {
   howIWork: "How I like to work",
   howIWorkLead: "Only you read these.",
   howIWorkNone: "Nothing here yet.",
-  addHowIWork: "Add how you like to work",
+  addHowIWork: "Add preference",
   addHowIWorkSave: "Add",
 } as const;

@@ -40,22 +40,22 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
     close: (n: number) => (n === 1 ? "close at 1 school day left to miss" : `close at ${n} school days left to miss`),
     source: (words: string) => `From: ${words}`,
     set: {
-      board: "Set the Board's rule",
-      school: "Add a rule of your own",
+      board: "Set rule",
+      school: "Add rule",
     },
     setLabel: (kind: "board" | "school", className: string) =>
-      kind === "board" ? `Set the Board's rule for ${className}` : `Add a rule of your own for ${className}`,
+      kind === "board" ? `Set rule for ${className}: ${kindName.board}` : `Add rule for ${className}: ${kindName.school}`,
     change: "Change",
     changeLabel: (kind: "board" | "school", className: string) => `Change the ${kindName[kind]} for ${className}`,
 
     proposals: {
       cbse: (until: string) => `CBSE asks for ${BOARD_FLOOR}% in ${t.Classes} 10 and 12, counted up to ${until}.`,
-      cbseUse: "Use CBSE's rule",
+      cbseUse: "Use CBSE",
       cbseUseLabel: (className: string) => `Use CBSE's rule for ${className}`,
       carried: (percent: number) => `Last school year: ${percent}%.`,
-      carriedUse: "Use it again",
+      carriedUse: "Use again",
       carriedUseLabel: (kind: "board" | "school", className: string) =>
-        `Use last school year's ${kindName[kind]} again for ${className}`,
+        `Use again for ${className}: last school year's ${kindName[kind]}`,
       note: "Nothing changes until you save it.",
     },
 
@@ -65,13 +65,13 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
       percent: "Least attendance",
       percentHint: "A whole percentage. A child under it is below the line.",
       percentSuffix: "%",
-      until: "Counted up to",
+      until: "Counted to",
       untilHint: (from: string, to: string) =>
         `The day attendance is counted up to, such as 1 January for CBSE, between ${from} and ${to}. Leave it empty to count the whole school year.`,
       close: "Close",
       closeHint: `A child who can miss only this many school days or fewer before that day, and still meet the rule, is close to it. From 0 to ${CLOSE_DAYS_MOST}.`,
       closeSuffix: "school days",
-      source: "Where it comes from",
+      source: "Source",
       sourceHint: "So anyone can check it: the Board's circular, or your school's rulebook.",
       optional: "Optional",
       save: "Save rule",

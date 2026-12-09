@@ -13,7 +13,7 @@
  *
  * Rahat does not see the bank: "paid" is the accounts office's record. If
  * the money has not come, paid on the record or not paid yet, the payslip's
- * own "I have not received it" tells whoever looks after salaries; the bar
+ * own "Not received" tells whoever looks after salaries; the bar
  * points to it and sends nothing.
  *
  * The reads are handed in, so the tests run without a database.
@@ -56,7 +56,7 @@ const NOT_RECEIVED = `If a month's salary has not reached this person, paid on t
 const lineWords = (lines: PayLine[]) => lines.map((l) => ({ label: l.label, amount: formatRupees(l.amount) }));
 
 export function payTools(ctx: StaffToolContext, reads: PayReads = REAL_PAY_READS): AnyRahatTool[] {
-  const payslipLink = (month: string): PageLink => ({ href: `/${ctx.slug}/pay/${monthSlug(month)}`, title: `Open your payslip for ${monthWords(month)}` });
+  const payslipLink = (month: string): PageLink => ({ href: `/${ctx.slug}/pay/${monthSlug(month)}`, title: `${monthWords(month)} payslip` });
   const myPayLink: PageLink = { href: `/${ctx.slug}/pay`, title: `Open ${PAY_WORDS.title}` };
 
   const myPay: RahatTool<{ month: string | null }> = {

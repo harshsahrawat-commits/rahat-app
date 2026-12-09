@@ -83,7 +83,7 @@ export async function issueWorkspaceDocument(
 }
 
 /**
- * "Show it to the family", for a printed document about a child that was not
+ * "Show family", for a printed document about a child that was not
  * shown as it was issued: from the document's page or the child's (pull
  * request 10, part c), and both are refreshed.
  */

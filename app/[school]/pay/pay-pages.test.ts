@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 // whoever looks after salaries read the whole school's payslips
 // (payslips_own_or_accounts_read), so a page that leaned on it alone would show
 // an accountant everyone's months as "My pay". vitest here cannot render a
-// page, so this reads the code: both pages, "I have not received it" and the
+// page, so this reads the code: both pages, "Not received" and the
 // Rahat bar's my_pay read payslips only through lib/pay/reads.ts, and every
 // read there names the person's own staff row and this school.
 
@@ -51,7 +51,7 @@ describe("My pay and the payslip read only the person's own pay", () => {
     });
   }
 
-  it('"I have not received it" checks the month is the person\'s own through lib/pay/reads.ts, never the database\'s rule alone', () => {
+  it('"Not received" checks the month is the person\'s own through lib/pay/reads.ts, never the database\'s rule alone', () => {
     const ask = stripComments(readFileSync(path.join(root, "app", "actions", "pay-ask.ts"), "utf8"));
     expect(ask).not.toMatch(/\.from\(\s*["']payslips["']\s*\)/);
     expect(ask).not.toMatch(/createAdminClient|service_role/);

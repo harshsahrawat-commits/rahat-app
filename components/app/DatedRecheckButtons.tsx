@@ -5,12 +5,12 @@
  * day a meeting, a test or an exam week's "Marks due by" was arranged for
  * (lib/recheck/dated-items.ts; docs/recheck.md), wherever it shows: "Waiting
  * for you" on the home page and the admin's page, and the bell. Keep, and
- * the step: "Cancel that day" for a meeting, "Move it" for a test or a
+ * the step: "Cancel day" for a meeting, "Move it" for a test or a
  * "Marks due by". Each asks answerDatedRecheck()
  * (app/actions/recheck-dated.ts) under the person's own sign-in, which works
  * the card out again before it acts, and the card leaves the list once the
  * page redraws. A card with no school day close enough to propose has
- * "Change the date" instead, which opens the test, or the exam week in School
+ * "Change date" instead, which opens the test, or the exam week in School
  * set-up. Nothing changes until one is pressed.
  */
 
@@ -35,7 +35,7 @@ export default function DatedRecheckButtons({
   school: string;
   card: NonNullable<WaitingItem["datedRecheck"]>;
   what: string;
-  /** Where "Change the date" goes, for a card that proposes no step. */
+  /** Where "Change date" goes, for a card that proposes no step. */
   href: string;
   /** "card" on the home page's card; "quiet" beside a row in the bell. */
   look?: "card" | "quiet";

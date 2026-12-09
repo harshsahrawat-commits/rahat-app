@@ -13,21 +13,21 @@ export const YOUR_TIME_WORDS = {
   payHeading: "Your payslips",
   payEmpty: "The accounts office has not recorded a payslip of yours.",
   seePayslip: "See payslip",
-  backToYourTime: "Back to Your time at the school",
+  backToYourTime: "Your time",
 
   filesHeading: "Your files",
   filesIntro: "The files you owned on your last day, to read and download. Nothing here can be changed now.",
   filesEmpty: "You had no files in the Workspace.",
-  download: (kind: string) => `Download as ${kind}`,
+  download: (kind: string) => `Download ${kind}`,
   downloadFile: "Download",
   kinds: { document: "Document", sheet: "Sheet", slides: "Presentation", upload: "File" } as Record<string, string>,
   fileFailed: "That file couldn't be opened. Try again.",
 
-  officeHeading: "Write to the office",
+  officeHeading: "Message office",
   officeIntro: "Questions about your pay, your papers or your last days go to the office. The office is the only one you can write to now.",
-  titleLabel: "What it is about",
+  titleLabel: "Subject",
   bodyLabel: "Your message",
-  send: "Send to the office",
+  send: "Send",
   sending: "Sending…",
   sent: (name: string) => `Sent to ${name}.`,
   yourQuestions: "Your messages to the office",
@@ -57,7 +57,7 @@ export const YOUR_TIME_WORDS = {
 /** What a Rahat file downloads as from the page (app/api/documents/[documentId]/download); an upload downloads as it was. */
 export const YOUR_TIME_DOWNLOADS: Record<string, { as: "pdf" | "xlsx"; label: string } | undefined> = {
   document: { as: "pdf", label: "PDF" },
-  sheet: { as: "xlsx", label: "Excel file" },
+  sheet: { as: "xlsx", label: "Excel" },
   slides: { as: "pdf", label: "PDF" },
 };
 

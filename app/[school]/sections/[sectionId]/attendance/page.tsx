@@ -27,7 +27,7 @@
  * "Name a teacher for a day" (audit F-046): below the register, for the
  * Section's Class teacher and for the admin, who name a colleague to take it
  * on one day, today or one of the next fourteen; the names still to come are
- * listed with "Take the name away" (NameATeacher.tsx, lib/attendance/naming.ts;
+ * listed with "Remove" (NameATeacher.tsx, lib/attendance/naming.ts;
  * the database decides who and which days).
  *
  * "Ask a colleague to take it" (requests, R8): today, while a child is not
@@ -71,13 +71,14 @@ import {
 } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
-import { NAMED_ROLES, colleaguesToName, namesToList, namingDays, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
+import { NAMED_ROLES, colleaguesToName, namesToList, namingDays, offeredDays, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
 import ConversationRow from "../../../messages/ConversationRow";
 import { readNames } from "../../../messages/names";
+import RegisterDownload from "../../../classes/RegisterDownload";
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
 import NameATeacher from "./NameATeacher";
 import { ATTENDANCE_COPY as COPY } from "./copy";
@@ -124,7 +125,8 @@ const registerSection = cache(async (school: string, sectionId: string) => {
 /**
  * What "Name a teacher for a day" needs: the teachers who can be named, the
  * names still to come for this Section, the days a name may be given for
- * (lib/attendance/naming.ts) and what decides who may take a name away: the
+ * (lib/attendance/naming.ts; a Class teacher's last day offered is the end of
+ * their own time as one) and what decides who may take a name away: the
  * person's own spans as this Section's Class teacher and whether they are
  * the admin. Whether a name is accepted is the database's to say.
  */
@@ -162,9 +164,11 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
     people.flatMap((p) => (p.kind === "staff" && p.staffId ? [{ staffId: p.staffId, name: p.name }] : [])),
     { meStaffId: actor.staffId, teacherStaffIds: new Set((readData(teachers) ?? []).map((t) => t.id)) },
   );
-  const { first, last } = namingDays(today, { startsOn: session.starts_on, endsOn: session.ends_on });
   const classTeacherSpans: ClassTeacherSpan[] = (readData(mine) ?? []).map((r) => ({ from: r.valid_from, to: r.valid_to }));
-  return { namings, colleagues, firstDay: first, lastDay: last, classTeacherSpans, iAmAdmin: adminIds.has(actor.staffId) };
+  const iAmAdmin = adminIds.has(actor.staffId);
+  // The Class teacher is offered days only up to the end of their own time as one (#1252).
+  const { first, last } = offeredDays(namingDays(today, { startsOn: session.starts_on, endsOn: session.ends_on }), { classTeacherSpans, iAmAdmin });
+  return { namings, colleagues, firstDay: first, lastDay: last, classTeacherSpans, iAmAdmin };
 }
 
 /**
@@ -408,6 +412,9 @@ export default async function AttendancePage({
           ) : null}
         </>
       )}
+
+      {/* The month's register for download is for whoever keeps or reads it, never for someone covering one day. */}
+      {!covering ? <RegisterDownload actor={actor} sectionId={sectionId} /> : null}
     </section>
   );
 }

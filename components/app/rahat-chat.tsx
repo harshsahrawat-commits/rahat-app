@@ -16,7 +16,7 @@
  * for you" and the bell's count at once. A question Rahat answers by opening
  * a page opens it with a plain navigation, never the router's, because
  * Next.js 15.5 stalls an in-app move on a long page (#252); so do the buttons
- * under an answer that open one of the person's own pages ("Open the notice:
+ * under an answer that open one of the person's own pages ("Notice:
  * Trip forms"), which a read made (lib/agent/tools/shape.ts, PageLink).
  * While Rahat reads, the line under its words says what it is doing
  * ("Reading 4-A's register for today…"), until its next words come: Rahat's

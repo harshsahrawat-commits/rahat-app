@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
+purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-09 at a69d431
+verified: 2026-12-09 at 04f99d08
 ---
 # Departments
 
@@ -280,7 +280,7 @@ decide and their hints come back as words (`writeRefusal`).
   it today: a holder whose place has ended (or not yet begun) is left out,
   so the job reads "nobody holds it" rather than naming someone who can no
   longer do it, while their row stays as the record (`jobHoldersOn()`).
-- **Add a department** of the school's own, which starts off.
+- The **Add department** form makes a department of the school's own, which starts off.
 - **Subject departments**, read from `subject_department_staff()`: each
   subject taught this session with its heads (a subject may have more than
   one Head of department, and each is named) and who teaches it, and links to
@@ -468,7 +468,7 @@ and to the admin:
   change" panel no longer shows: it is for a colleague's message to the
   admin themselves (#935).
 
-## What is built: the head's list, Hand to and Back to the others (D4, part two)
+## What is built: the head's list, Hand to and Hand back (D4, part two)
 
 It presses `hand_request()` and `release_request()` from 20261121180000.
 Migration 20261121211000 records a hand-over, so it can wait for the
@@ -512,7 +512,7 @@ person it went to (Hand to, below).
   someone writes. A head opening a message nobody is handling becomes the one
   handling it first, as anyone in the department does, and then hands it
   on.
-- **Back to the others** (`releaseRequest()`): whoever is handling it, its
+- **Hand back** (`releaseRequest()`): whoever is handling it, its
   head and the admin put it back under "Nobody handling yet". Someone who
   has just opened one nobody was handling sees it at once, since opening it
   makes them the one handling it. The browser
@@ -530,7 +530,7 @@ person it went to (Hand to, below).
 Migration `20261122050000_acceptance_follows_handler.sql`. Something to do
 sent to a department is said "I'll do it" to by whoever is handling it, and
 that promise is theirs alone. When the head hands it to someone else, or it
-goes back to the others (Back to the others, or the clock freeing it from
+goes back to the others (Hand back, or the clock freeing it from
 someone no longer in the department or away), the promise of the person who
 stopped handling it is cleared (`request_recipients_a_acceptance_follows_handler`,
 a trigger that runs before the row's guard), so the next person to handle it
@@ -668,7 +668,7 @@ who can sign in (22 November 2026; decision 19 of
 open with one person stay with them. `app/actions/pay-ask.ts` decides,
 through `pay_finance_route()`; the request names the job through `toJob` in
 `lib/requests/compose.ts` (`send_request()`'s `p_to_job`, migration
-`20261121180000`). [Salaries](pay.md), "I have not received it", has the
+`20261121180000`). [Salaries](pay.md), "Not received", has the
 screen's words. The tests are in `supabase/rls.integration.test.ts`, "a
 salary question goes to Finance only while someone there can see payslips
 (20261122080000)", and the way back is
@@ -707,7 +707,7 @@ sender is never their own recipient, as with every notice. Migration
 
 The app: `lib/notices/compose.ts` (the audience, its words and its label),
 the form (`app/[school]/notices/new/NoticeForm.tsx`), a sent notice's own
-page and "Withdraw and correct" (`app/[school]/notices/read.ts`, which reads
+page and "Withdraw & edit" (`app/[school]/notices/read.ts`, which reads
 the department back, so the corrected notice starts with it chosen), the reminder count (`lib/notices/reminder.ts`), a template
 (`lib/documents/notice-templates.ts`), and the Rahat bar's `draft_notice`
 (`lib/agent/tools/notices.ts`), which offers the departments the person may
@@ -743,8 +743,8 @@ message in Messages claims it, as it always did). The box lists the first
 eight; when more wait, a last line "and 4 more messages" opens Messages, so a
 term-end rush never turns the home page into a long list. The narrowed "Nobody
 handling yet" view of Messages
-(`?view=waiting&from=families&to=` the Office's id, with "Show every message
-nobody is handling" back to the whole view) is no longer linked from the home
+(`?view=waiting&from=families&to=` the Office's id, with "Show unhandled"
+back to the whole view) is no longer linked from the home
 page and stays at its address. After the messages come "2 applications to
 decide" for whoever admits children, as "Waiting for you" counts them, and
 "Riya Sharma joins 5-A on Monday 7
@@ -862,7 +862,7 @@ Harsh's answers in the audit of 5 December 2026 add two points:
   principal with a place in Finance gets it as one of Finance); once it is
   late it climbs to her as one item, like any late work (audit F-034;
   [communication](communication.md), "Late work moves up the line"). Not
-  built yet: "I have not received it" sends its question with no needed-by
+  built yet: "Not received" sends its question with no needed-by
   day, so it is never late, and it closes after seven days with nothing
   written.
 

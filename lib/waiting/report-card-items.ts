@@ -23,7 +23,7 @@ import type { WaitingItem } from "./items";
 export const REPORT_CARD_ITEM_COPY = {
   toIssue: (label: string, n: number) => `Report cards for ${label}: ${n} to issue`,
   sentBy: (name: string) => `Sent by ${name}`,
-  openAndIssue: "Open and issue",
+  openAndIssue: "Open cards",
   sentBack: (label: string, n: number) => (n === 1 ? `Sent back: 1 report card for ${label}` : `Sent back: ${n} report cards for ${label}`),
   open: "Open",
 } as const;

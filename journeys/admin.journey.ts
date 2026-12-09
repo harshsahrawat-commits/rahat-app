@@ -1,0 +1,48 @@
+// User journeys the school's admin starts (docs/user-journeys.md, journey 12):
+// a rule Anita sets in School set-up reaches the principal's list and the
+// Class teacher's letter to a family. What each expects comes from decisions
+// already recorded, never from what the code happens to do.
+import { SCHOOL, expect, step, test, today, walks } from "./kit";
+
+// The seed marks 4-A's attendance register from 1 April (or twelve weeks back) to today, and Rahat
+// gives no verdict until 10 days are marked (lib/attendance-rules/count.ts, EARLY_DAYS). Before
+// 14 April the school year holds fewer than that, so the journey has nothing to find.
+const tooEarlyInTheYear = /^\d{4}-04-(0\d|1[0-3])$/.test(today());
+
+test("12. An attendance rule finds a child below it: Anita sets Class IV's least attendance at 98%, Priya sees Aarav below it, and Tarun can write to Aarav's family", async ({ cast }) => {
+  test.skip(tooEarlyInTheYear, "Before 14 April the school year has fewer than 10 marked days, so Rahat gives no verdict yet.");
+  walks("/[school]/admin/attendance", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
+
+  // Anita (admin) sets the school's own rule for Class IV (docs/attendance-rules.md).
+  const anita = await cast.as("anita");
+  await step("Step 1: Anita sets the school's own rule for Class IV at 98% in School set-up", async () => {
+    await anita.goto(`${SCHOOL}/admin/attendance`);
+    await expect(anita.getByRole("heading", { level: 1, name: "Attendance rules" })).toBeVisible();
+    await anita.getByRole("button", { name: "Add rule for Class IV: school's own rule" }).click();
+    await anita.getByRole("textbox", { name: /^Least attendance/ }).fill("98");
+    await anita.getByRole("button", { name: "Save rule" }).click();
+    await expect(anita.getByRole("status").filter({ hasText: "Rule saved for Class IV." })).toBeVisible();
+    await expect(anita.getByText("98%, counted up to the last day of the school year")).toBeVisible();
+  });
+
+  // Priya (principal) reads every Class's rules under Classes. Aarav (child in
+  // 4-A) is away on the seed's 7th, 23rd, 24th, 41st and 50th school days, so
+  // once 10 days are marked he is at most 95.5% (21 of 22), always under 98%.
+  const priya = await cast.as("priya");
+  await step("Step 2: Priya's Attendance rules list shows Aarav below the line in 4-A", async () => {
+    await priya.goto(`${SCHOOL}/classes/attendance-rules`);
+    const classIV = priya.getByRole("region", { name: "Class IV" });
+    await expect(classIV.getByText("The school's own rule: at least 98%", { exact: false })).toBeVisible();
+    // Aarav's own row: the innermost list item with his name (the Class's and the Section's items hold it too).
+    const aarav = classIV.getByRole("listitem").filter({ has: priya.getByRole("link", { name: "Aarav Test", exact: true }), hasNot: priya.getByRole("listitem") });
+    await expect(aarav.getByText("Below", { exact: true })).toBeVisible();
+  });
+
+  // Tarun (teacher; Class teacher of 4-A) writes to the family from Your Class, where a child below a rule has the letter.
+  const tarun = await cast.as("tarun");
+  await step("Finish: from Your Class, Tarun opens the letter to Aarav's family about the rule", async () => {
+    await tarun.goto(`${SCHOOL}/your-class`);
+    await tarun.getByRole("link", { name: "Message family: Aarav Test, about the school's own rule" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Write to Aarav's family" })).toBeVisible();
+  });
+});

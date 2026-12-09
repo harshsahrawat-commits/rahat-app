@@ -44,7 +44,7 @@ describe("the worked-out re-check cards in Waiting for you", () => {
       // Raised the evening of 20 November in UTC, which is 21 November in India.
       arrivedOn: "2026-11-21",
       href: "/sunrise/calendar?on=2026-11-28",
-      action: "Cancel that day",
+      action: "Cancel day",
       datedRecheck: { flow: "meeting", ref: "m1", key: "recheck:meeting:m1:break", step: "cancel_days", many: false },
       fromRahat: true,
     });
@@ -55,7 +55,7 @@ describe("the worked-out re-check cards in Waiting for you", () => {
     const two = meetingRecheckItem("sunrise", { ...meeting, days: ["2026-11-28", "2026-12-05"] }, "2026-11-23");
     expect(two.what).toBe("Cancel Olympiad Maths class on Saturday 28 November and Saturday 5 December?");
     expect(two.detail).toContain("those days");
-    expect(two.action).toBe("Cancel those days");
+    expect(two.action).toBe("Cancel days");
     expect(two.datedRecheck?.many).toBe(true);
     const three = meetingRecheckItem("sunrise", { ...meeting, days: ["2026-11-28", "2026-12-05", "2026-12-12"] }, "2026-11-23");
     expect(three.what).toBe("Cancel Olympiad Maths class on 3 days from Saturday 28 November?");
@@ -74,7 +74,7 @@ describe("the worked-out re-check cards in Waiting for you", () => {
     });
     const open = testRecheckItem("sunrise", { ...test, moveTo: null });
     expect(open.what).toBe("Change the date of Unit test 2, Maths, 4-A?");
-    expect(open.action).toBe("Change the date");
+    expect(open.action).toBe("Change date");
     expect(open.datedRecheck?.step).toBe("open");
   });
 
@@ -92,7 +92,7 @@ describe("the worked-out re-check cards in Waiting for you", () => {
     });
     expect(answersInPlace(item)).toBe(true);
     const open = examRecheckItem("sunrise", { ...exam, moveTo: null }, true);
-    expect(open).toMatchObject({ what: "Change the date the marks of Half-yearly exams are due?", href: "/sunrise/admin/calendar?session=s1", action: "Change the date" });
+    expect(open).toMatchObject({ what: "Change the date the marks of Half-yearly exams are due?", href: "/sunrise/admin/calendar?session=s1", action: "Change date" });
     expect(open.datedRecheck?.step).toBe("open");
   });
 
@@ -101,10 +101,10 @@ describe("the worked-out re-check cards in Waiting for you", () => {
     expect(noticeNoteItem("sunrise", note)).toEqual({
       key: "recheck:notice:n1:break:1",
       what: "The calendar now closes Friday 27 November, the deadline of Science fair consent",
-      detail: "Winter break · Parents of 4-A still see that deadline. To give another, use Withdraw and correct on the notice.",
+      detail: "Winter break · Parents of 4-A still see that deadline. To give another, use Withdraw & edit on the notice.",
       arrivedAt: "2026-11-20T20:00:00Z",
       href: "/sunrise/notices/n1",
-      action: "Open the notice",
+      action: "Open notice",
       fromRahat: true,
     });
   });

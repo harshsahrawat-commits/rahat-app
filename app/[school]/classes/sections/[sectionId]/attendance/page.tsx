@@ -1,14 +1,16 @@
 /**
  * A Section's attendance today, read-only, opened from the "Today's
- * attendance" card on its page in Classes. Here the principal and the admin
- * read what the register holds (Harsh, 3 November 2026: "click on it and
+ * attendance" card on its page in Classes, and by a link for the office. Here
+ * the principal, the admin and the office read what the register holds (Harsh, 3 November 2026: "click on it and
  * view the entire thing inside"): who is absent, on leave, not yet marked
  * and present, and who took it, each name opening the child's page. Absent
  * comes first, as the children a principal asks about. The admin takes any
  * Section's register (#1051), so whoever may mark it gets a way into it.
  *
- * Only the principal and the admin reach it (seesClasses); a Section that
- * isn't the school's, or a mistyped address, is "not found". Every read goes
+ * Only the principal, the admin and the office reach it
+ * (readsSectionAttendance; the office by a link, with no Classes in its menu
+ * and no trail back, audit F-035); a Section that isn't the school's, or a
+ * mistyped address, is "not found". Every read goes
  * through the person's own sign-in, and one that fails reaches the "couldn't
  * load" screen (#75). Plain links (#252).
  */
@@ -24,15 +26,16 @@ import { isUuid } from "@/lib/school/sessions";
 import { schoolWords } from "../../../../admin/school-words";
 import { classesWords } from "../../../copy";
 import Crumbs from "../../../Crumbs";
+import RegisterDownload from "../../../RegisterDownload";
 import { readsRegister, todaysRegistersRead } from "../../../attendance-rules-read";
-import { readSectionView, seesClasses, type SectionChild } from "../../../read";
+import { readSectionView, readsSectionAttendance, seesClasses, type SectionChild } from "../../../read";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; sectionId: string }> }): Promise<Metadata> {
   const { school, sectionId } = await params;
   const actor = await staffForPage(school);
   if (!actor) return {};
   const COPY = classesWords((await schoolWords(actor.schoolId)).terms);
-  if (!seesClasses(actor.role) || !isUuid(sectionId)) return { title: COPY.tabTitle };
+  if (!readsSectionAttendance(actor.role) || !isUuid(sectionId)) return { title: COPY.tabTitle };
   const view = await readSectionView(actor, sectionId.toLowerCase(), todayInIndia());
   return { title: view ? COPY.attendanceTab(view.label) : COPY.tabTitle };
 }
@@ -45,12 +48,12 @@ export default async function SectionAttendancePage({ params }: { params: Promis
   if (!actor) notFound();
   const COPY = classesWords((await schoolWords(actor.schoolId)).terms);
 
-  if (!seesClasses(actor.role)) {
+  if (!readsSectionAttendance(actor.role)) {
     return (
       <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
         <h1 className={H1}>{COPY.heading}</h1>
         <div className={`mt-4 ${PROSE}`}>
-          <p className="text-text text-[18px] leading-[1.55]">{COPY.notForYou}</p>
+          <p className="text-text text-[18px] leading-[1.55]">{COPY.attendanceNotForYou}</p>
           <p className="mt-2 text-muted text-[18px] leading-[1.55]">{COPY.notForYouHint}</p>
         </div>
       </section>
@@ -80,14 +83,17 @@ export default async function SectionAttendancePage({ params }: { params: Promis
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
-      <Crumbs
-        trail={[
-          { label: COPY.heading, href: `/${school}/classes` },
-          { label: view.className, href: `/${school}/classes/${view.classId}` },
-          { label: view.label, href: `/${school}/classes/sections/${sectionId}` },
-          { label: COPY.attendanceCard },
-        ]}
-      />
+      {/* The office has no Classes to go back to: every page of the trail is the principal's and the admin's. */}
+      {seesClasses(actor.role) ? (
+        <Crumbs
+          trail={[
+            { label: COPY.heading, href: `/${school}/classes` },
+            { label: view.className, href: `/${school}/classes/${view.classId}` },
+            { label: view.label, href: `/${school}/classes/sections/${sectionId}` },
+            { label: COPY.attendanceCard },
+          ]}
+        />
+      ) : null}
       <h1 className={`mt-3 ${H1}`}>{COPY.attendanceTitle(view.label)}</h1>
       {!ownRegister ? (
         <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.notYourRegister(view.label)}</p>
@@ -125,6 +131,7 @@ export default async function SectionAttendancePage({ params }: { params: Promis
           ))}
         </>
       )}
+      <RegisterDownload actor={actor} sectionId={sectionId} />
     </section>
   );
 }

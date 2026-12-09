@@ -136,6 +136,10 @@ describe("saying stop", () => {
       "Please stop sending these emails.",
       "Kindly stop sending me these emails, thank you",
       "Stop emailing please",
+      "Kindly please stop sending these emails",
+      "Please kindly stop emailing me",
+      "Stop emailing me kindly",
+      "कृपया बंद करो",
     ]) {
       expect(readReply(said).stop, said).toBe(true);
     }

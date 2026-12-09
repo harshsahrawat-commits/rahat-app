@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Read this file", on a document or a photo of a school's case file
+ * "Read file", on a document or a photo of a school's case file
  * (docs/adapting-plan.md, section 5.2, step 1; pull request A3): the member
  * of the Rahat team says what the file is, and Rahat reads it the way School
  * set-up does (app/actions/case-reading.ts). Only the readers that take this

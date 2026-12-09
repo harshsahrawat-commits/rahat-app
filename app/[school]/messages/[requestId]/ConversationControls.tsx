@@ -4,8 +4,8 @@
  * What a side presses on an open conversation (R4; the owner's answers 20
  * and 21 of 9 November 2026): "Write again" ("Reply" for a side's first
  * answer, #765), which either side may do while it is open; Done, which closes it for both; and by side, "I'll do it" and
- * Decline with a reason for the recipient, "Take it back" for the asker.
- * Done and Take it back close the conversation for good, so each asks once,
+ * Decline with a reason for the recipient, "Take back" for the asker.
+ * Done and Take back close the conversation for good, so each asks once,
  * in plain words, before anything happens; Decline asks for its reason.
  *
  * Each press is one server action (app/actions/requests.ts), which checks
@@ -34,6 +34,7 @@ export default function ConversationControls({
   actions,
   afterAccept = null,
   replyLabel = talk.reply,
+  acceptLabel = talk.accept,
 }: {
   school: string;
   requestId: string;
@@ -41,6 +42,8 @@ export default function ConversationControls({
   afterAccept?: string | null;
   /** "Reply" for this side's first answer, "Write again" after (#765). */
   replyLabel?: string;
+  /** The button that takes the request on: "Accept" on a request to take a register (#1263), "I'll do it" on any other. */
+  acceptLabel?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const [body, setBody] = useState("");
@@ -120,7 +123,7 @@ export default function ConversationControls({
         <div className="flex flex-wrap items-center gap-3">
           {actions.accept ? (
             <PrimaryButton type="button" busy={pending} onClick={() => press(() => acceptRequest(school, requestId), afterAccept)} title={talk.acceptHint}>
-              {talk.accept}
+              {acceptLabel}
             </PrimaryButton>
           ) : null}
           {actions.done ? (

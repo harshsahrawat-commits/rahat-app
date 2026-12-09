@@ -13,7 +13,8 @@
 import { cache } from "react";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import { staffForPage } from "@/lib/school/staff-actor";
+import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { GUESS_KEYS, NO_GUESSES, parseHabits, type Guesses } from "@/lib/habits/guesses";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -45,9 +46,19 @@ export async function readGuesses(supabase: ServerSupabase, schoolId: string): P
   return { order, prefill, habits: parseHabits(latest?.habits) };
 }
 
+/**
+ * The person's guesses in force, or none for the admin, whose screens Rahat never arranges (audit F-254,
+ * lib/habits/adapts.ts): neither the class chooser by the day nor same-day work in their order, even if the night
+ * switched one on. A failed read throws.
+ */
+export async function guessesFor(actor: Pick<StaffActor, "supabase" | "schoolId" | "role">): Promise<Guesses> {
+  if (!screensAdapt(actor.role)) return NO_GUESSES;
+  return readGuesses(actor.supabase, actor.schoolId);
+}
+
 /** The guesses of the person at the school in the address; none for someone who is not its staff. */
 export const staffGuesses = cache(async (slug: string): Promise<Guesses> => {
   const actor = await staffForPage(slug);
   if (!actor) return NO_GUESSES;
-  return readGuesses(actor.supabase, actor.schoolId);
+  return guessesFor(actor);
 });

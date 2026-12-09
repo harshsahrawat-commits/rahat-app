@@ -19,6 +19,7 @@
  * the links are about, and one for each such page among them.
  */
 
+import { screensAdapt } from "@/lib/habits/adapts";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { hrefFor, type SubjectKind } from "@/lib/habits/screens";
@@ -48,6 +49,8 @@ export async function readQuickLinks(
   schoolId: string,
   slug: string,
   reach: QuickLinkReach,
+  /** staff.role: Rahat suggests no page to someone whose screens stay as they are (lib/habits/adapts.ts). */
+  role: string | null,
 ): Promise<QuickLink[]> {
   const rows =
     readData(
@@ -58,7 +61,9 @@ export async function readQuickLinks(
         .in("kind", ["pin", "change"])
         .is("ended_at", null),
     ) ?? [];
-  const candidates = linkCandidates(rows).filter((c) => reachesScreen(c.screen, reach));
+  // Rahat never suggests a page to the admin (audit F-254, lib/habits/adapts.ts); the admin's own pins stay.
+  const adapts = screensAdapt(role);
+  const candidates = linkCandidates(rows).filter((c) => reachesScreen(c.screen, reach) && (!c.suggested || adapts));
   if (candidates.length === 0) return [];
 
   const [names, opens] = await Promise.all([readNames(supabase, schoolId, slug, candidates), opensNow(slug, candidates)]);

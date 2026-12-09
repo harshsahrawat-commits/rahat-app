@@ -12,7 +12,7 @@
  * recorded for them (the address they sign in with until that is known, #446),
  * Your chats with Rahat and My memory once there is a child (their own notes; the memory plan, pull
  * request 5), Feedback and ideas once there is a child (what they tell the Rahat team; docs/adapting-plan.md,
- * section 5.8), My details, "Switch to staff side" for someone who is also on a school's
+ * section 5.8), My details, "Staff side" for someone who is also on a school's
  * staff (never shown otherwise), and Sign out. The bell sits beside the
  * Rahat name, as on the staff side, with every child's "Waiting for you" and
  * "For your information" (ParentLists.tsx); its "I know" and Clear go through

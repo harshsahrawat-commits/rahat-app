@@ -163,9 +163,9 @@ function ownLines(above: readonly string[]): string[] {
   return (sigAt >= 0 ? above.slice(0, sigAt) : above).filter(isOwn);
 }
 
-/** Whether words in STOP_WORDS' form say stop, also with a "please" or "kindly" before or a "please" after ("Please stop sending these emails"). */
+/** Whether words in STOP_WORDS' form say stop, also with courtesy words before or after, any number ("Kindly please stop sending these emails", "Stop emailing me kindly"). */
 function isStop(words: string): boolean {
-  return STOP_WORDS.has(words) || STOP_WORDS.has(words.replace(/^(please|kindly|pls|plz) /, "").replace(/ (please|pls|plz)$/, ""));
+  return STOP_WORDS.has(words) || STOP_WORDS.has(words.replace(/^((please|kindly|pls|plz|कृपया) )+/, "").replace(/( (please|kindly|pls|plz|कृपया))+$/, ""));
 }
 
 /** Text as STOP_WORDS holds it: small letters, no punctuation, one space between words. */

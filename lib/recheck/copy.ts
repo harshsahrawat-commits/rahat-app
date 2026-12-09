@@ -68,11 +68,11 @@ export const DATED_COPY = {
   /** A note in "For your information" for a notice's sender: notices are never changed, so nothing is asked. */
   notice: {
     what: (title: string, due: string) => `The calendar now closes ${dayNamed(due)}, the deadline of ${title}`,
-    detail: (audience: string, why: string) => `${why} · ${audience} still see that deadline. To give another, use Withdraw and correct on the notice.`,
-    action: "Open the notice",
+    detail: (audience: string, why: string) => `${why} · ${audience} still see that deadline. To give another, use Withdraw & edit on the notice.`,
+    action: "Open notice",
   },
-  action: { cancel_days: { one: "Cancel that day", many: "Cancel those days" }, move: "Move it", open: "Change the date" },
-  keep: { meeting: "Keep it", test: "Keep the date", exam: "Keep the date" },
+  action: { cancel_days: { one: "Cancel day", many: "Cancel days" }, move: "Move it", open: "Change date" },
+  keep: { meeting: "Keep it", test: "Keep date", exam: "Keep date" },
   label: (button: string, what: string) => `${button}: ${what}`,
   saving: "Saving…",
   /** The card no longer stands: the calendar or the arrangement changed since the page was drawn. */

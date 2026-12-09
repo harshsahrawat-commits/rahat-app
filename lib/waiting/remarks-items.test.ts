@@ -14,7 +14,7 @@ describe("a parent's note that remarks were shared", () => {
         detail: "2 remarks · Shared 21 Nov 2026",
         arrivedAt: "2026-11-20T20:00:00Z",
         href: "/parent/children/c1#remarks",
-        action: "Read the remarks",
+        action: "Read remarks",
       },
     ]);
   });

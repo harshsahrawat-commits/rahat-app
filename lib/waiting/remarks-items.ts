@@ -18,7 +18,7 @@ import { INFO_DAYS, type InfoItem } from "./information";
 export const REMARKS_ITEM_COPY = {
   shared: (child: string) => `${child}'s remarks from the parent-teacher meeting`,
   detail: (count: number, day: string) => `${count === 1 ? "1 remark" : `${count} remarks`} · Shared ${day}`,
-  read: "Read the remarks",
+  read: "Read remarks",
 } as const;
 
 const COPY = REMARKS_ITEM_COPY;

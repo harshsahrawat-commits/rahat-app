@@ -243,7 +243,7 @@ export function noticesCopy(terms: Terms) {
   return {
     title: "Notices",
     intro: "Notices you send reach the families and staff you choose, on their home page and in their bell.",
-    write: "Write a notice",
+    write: "Write notice",
     sent: {
       heading: "Notices you sent",
       none: "You haven't sent a notice yet.",
@@ -303,7 +303,7 @@ export function noticesCopy(terms: Terms) {
       /** Under the deadline when everyone the notice reaches is closed that day (#985); the teacher may keep it. */
       dueClosed: (day: string, why: string, next: string | null) =>
         `School is closed on ${day} (${why}).${next ? ` The next open day is ${next}.` : ""} You can still keep this date.`,
-      leadLabel: "About how many days does this take?",
+      leadLabel: "Days needed",
       leadHint: "Their bell shows it this many days before the deadline. Leave it empty for something quick.",
       leadUnit: "days",
       urgentLabel: "Urgent",
@@ -372,9 +372,9 @@ export function noticesCopy(terms: Terms) {
       withdrawAsk: "Withdraw this notice? It leaves everyone's lists, and anyone who opens it sees that it was withdrawn.",
       withdrawConfirm: "Withdraw it",
       withdrawing: "Withdrawing…",
-      correct: "Withdraw and correct",
+      correct: "Withdraw & edit",
       correctAsk: "Withdraw this notice and write it again? The new one is sent as a new notice.",
-      correctConfirm: "Withdraw and correct",
+      correctConfirm: "Withdraw & edit",
       keep: "Keep it",
       /** A notice that asked one child's parents for a reply (decision 6). */
       replyHeading: "Their reply",
@@ -416,7 +416,8 @@ export function noticesCopy(terms: Terms) {
       heading: "What's happening in school",
       hide: "Hide",
       hideLabel: "Hide What's happening in school",
-      show: "Show what's happening in school",
+      // button-words-allow: beside "Hide", a bare "Show" would not say what comes back; the section keeps its own name.
+      show: "Show what's happening",
       saving: "Saving…",
       /** A quiet section, for a screen reader; what is seen is the tick and `quiet`. */
       none: "Nothing new in school.",

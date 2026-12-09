@@ -6,11 +6,11 @@
  * Claude's, the mock-up "8 (a) A Chats page like Claude's"). The person's
  * chats with Rahat of the last 30 days, only theirs to read.
  *
- * On the left, a 320px column: "New chat", "Search your chats" and the
+ * On the left, a 320px column: "New chat", "Search chats" and the
  * chats under Today, Yesterday, Previous 7 days and Earlier
  * (lib/agent/chat-list.ts), each named from its first question, the open one
  * raised. In the middle, the chat: its name, when it started, the whole chat
- * as the panel draws it (./rahat-chat.tsx), and "Reply to Rahat" at the
+ * as the panel draws it (./rahat-chat.tsx), and "Reply" at the
  * foot. The same chat the panel beside a page holds, at a larger size.
  *
  * Which chat is open and what was searched for are in the address (?chat=,
@@ -34,7 +34,7 @@
  * the Rahat bar, pull request 8c): every change Rahat carried out for the
  * person in the last 30 days, the newest first, each with Undo for its 30
  * minutes (./rahat-done.tsx; GET <endpoint>/done). The home page's opening
- * line, "Rahat did 2 things for you", opens it. This view, Scheduled
+ * line, "Rahat's changes (2)", opens it. This view, Scheduled
  * tasks and Reminders (below) are lists, so they have no field at the foot:
  * the box across the top asks Rahat there (#623).
  *

@@ -36,6 +36,14 @@ const match = (question: string, reach: QuickLinkReach, opens: OpensPage = takes
   matchPage(question, { school: "dev-school", sections: SECTIONS, reach, opens });
 
 describe("going to a page with no model", () => {
+  it("opens a Section's read-only attendance page for the principal and the admin, and never for Mrs Das (office), who has it by a link only (audit F-035; Harsh, 5 December 2026)", async () => {
+    const readOnly = { screen: "/classes/sections/[sectionId]/attendance", href: "/dev-school/classes/sections/s-4a/attendance", title: "Attendance in 4-A" };
+    expect(await match("open 4-A attendance", PRINCIPAL, takes(false))).toEqual(readOnly);
+    expect(await match("open 4-A attendance", ADMIN, takes(false))).toEqual(readOnly);
+    const office: QuickLinkReach = { ...NONE, writesNotices: true };
+    expect(await match("open 4-A attendance", office, takes(false))).toBeNull();
+  });
+
   it("opens a Section's register, however the Section is written", async () => {
     const register = { screen: "/sections/[sectionId]/attendance", href: "/dev-school/sections/s-8b/attendance", title: "8-B register" };
     expect(await match("Open 8-B's register", TEACHER)).toEqual(register);
@@ -177,7 +185,7 @@ describe("going to a page with no model", () => {
       "request-9": "Applications",
       "request-11": "My details",
       "request-15": "Students",
-      "request-23": "Write a notice",
+      "request-23": "Write notice",
       "request-24": "Home",
     });
   });

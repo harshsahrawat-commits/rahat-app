@@ -39,17 +39,17 @@ export const PARENT_COPY = {
   school: {
     invited: "You've been invited as a parent at",
     question: "Is this your child's school?",
-    yes: "That's the school",
-    no: "This isn't right",
+    yes: "Correct",
+    no: "Not right",
   },
 
   /** Stage 2 — the children. Name and class only; never a date of birth. */
   children: {
-    heading: "Confirm your children",
+    heading: "Confirm children",
     body: "The school linked these children to your email address. Confirm each one that belongs to your family.",
-    confirm: "This is my child",
+    confirm: "My child",
     saving: "Saving…",
-    no: "These aren't my children",
+    no: "Not mine",
   },
 
   /**
@@ -62,7 +62,7 @@ export const PARENT_COPY = {
   dialog: {
     heading: "This isn't your family?",
     body: "You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.",
-    confirm: "Yes, this isn't my family",
+    confirm: "Not mine",
     cancel: "Go back",
   },
 
@@ -79,7 +79,7 @@ export const PARENT_COPY = {
   family: {
     heading: "Your children",
     /** The way out of a child's page that would not open. */
-    home: "Go to your children",
+    home: "Children",
     details: "Details",
     correction:
       "Something wrong here? Your school can fix it — corrections from this screen come in a later update.",
@@ -96,7 +96,7 @@ export const PARENT_COPY = {
     menu: "My memory",
     heading: "My memory",
     intro: "Notes for yourself about your children and the school, child by child. Only you read them: not the school, not the teachers.",
-    writeHeading: "Write a note",
+    writeHeading: "Write note",
     boxLabel: "Your note",
     privateHint: "Only you read it: not the school, not the teachers.",
     about: "About",
@@ -110,7 +110,7 @@ export const PARENT_COPY = {
     preferencesHeading: "What I prefer",
     preferencesLead: "Only you read these: the school doesn't.",
     preferencesNone: "Nothing here yet.",
-    addPreference: "Add something you prefer",
+    addPreference: "Add preference",
     addPreferenceSave: "Add",
   },
 
@@ -147,9 +147,9 @@ export const PARENT_COPY = {
     intro: "What your school wants every new family to know, and the books for your child's Class.",
     parts: {
       timings: "School timings",
-      firstDay: "The first day",
+      firstDay: "First day",
       uniform: "Uniform",
-      contacts: "Whom to contact",
+      contacts: "Contacts",
     },
     notWritten: "The school hasn't written its welcome guide yet. Its office can tell you the timings and where to buy the uniform.",
     classTeacher: "Class teacher",
@@ -160,8 +160,7 @@ export const PARENT_COPY = {
     openPage: "Open page",
     linksNote: "Each link works for ten minutes. Reload the page for new ones.",
     linksFailed: "Couldn't make the links to the book list just now. Reload the page.",
-    /** Joined around the child's name: "Go to Aarav's page". */
-    goTo: "Go to",
+    /** Joined after the child's name: "Aarav's page". */
     childsPage: "'s page",
   },
 
@@ -182,7 +181,7 @@ export const PARENT_COPY = {
     of: "of",
     daysInSchool: "days in school",
     year: "School year",
-    earlier: "Show earlier months",
+    earlier: "Earlier months",
     /** The register's key. Both kinds of leave share one mark; the list names which. */
     onLeave: "On leave",
     recent: "Recent absences",
@@ -271,6 +270,6 @@ export const PARENT_COPY = {
     replaces: (number: string) => `Corrects ${number}.`,
     replacedBy: (number: string) => `Replaced by ${number}. Use the newer copy.`,
     replacedTag: "Replaced",
-    download: "Download the PDF",
+    download: "Download PDF",
   },
 } as const;

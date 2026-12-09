@@ -40,7 +40,7 @@ describe("the Add to calendar card", () => {
     expect(addMeetingChange.lines(WEEKLY)).toEqual([
       '"Olympiad Maths class"',
       "Every Saturday, 4 pm to 5 pm, from Saturday, 14 November 2026 until Saturday, 27 March 2027",
-      "Join on Google Meet: https://meet.google.com/abc-defg-hij",
+      "Join Meet: https://meet.google.com/abc-defg-hij",
       "Invites Parents of 4-A and Rakesh Rao: reaches 12 families and 1 colleague",
       "2 families have no parent on Rahat yet.",
     ]);
@@ -52,7 +52,7 @@ describe("the Add to calendar card", () => {
       "Invites All staff: reaches 18 colleagues",
     ]);
     expect(addMeetingChange.lines({ ...ONCE, place: null })).toContain("No joining link or room yet. Edit to add one.");
-    expect(addMeetingChange.lines({ ...ONCE, link: "zoom.us/j/123", place: null })).toContain("Join on Zoom: https://zoom.us/j/123");
+    expect(addMeetingChange.lines({ ...ONCE, link: "zoom.us/j/123", place: null })).toContain("Join Zoom: https://zoom.us/j/123");
   });
 
   it("says what Rahat noticed about its days only while Edit leaves the times as they were", () => {
@@ -84,8 +84,8 @@ describe("the Add to calendar card", () => {
   });
 
   it("says Approve in the form's own words, and that it cannot be undone", () => {
-    expect(addMeetingChange.approve?.label(WEEKLY)).toBe("Add and invite 12 families and 1 colleague");
-    expect(addMeetingChange.approve?.label(ONCE)).toBe("Add and invite 18 colleagues");
+    expect(addMeetingChange.approve?.label(WEEKLY)).toBe("Add & invite");
+    expect(addMeetingChange.approve?.label(ONCE)).toBe("Add & invite");
     expect(addMeetingChange.approve?.cannotUndo).toContain("can't be undone");
   });
 
@@ -109,8 +109,8 @@ describe("the Cancel a meeting card", () => {
     expect(cancelMeetingChange.lines({ meetingId: MEETING, title: "Olympiad Maths class", on: null, when: cancelWhen(m, null) })[1]).toBe(
       "Every day still to come: every Saturday until Saturday, 27 March 2027, 4 pm to 5 pm",
     );
-    expect(cancelMeetingChange.approve?.label({ meetingId: MEETING, title: "x", on: "2026-11-14", when: "w" })).toBe("Cancel this day");
-    expect(cancelMeetingChange.approve?.label({ meetingId: MEETING, title: "x", on: null, when: "w" })).toBe("Cancel all of it");
+    expect(cancelMeetingChange.approve?.label({ meetingId: MEETING, title: "x", on: "2026-11-14", when: "w" })).toBe("Cancel day");
+    expect(cancelMeetingChange.approve?.label({ meetingId: MEETING, title: "x", on: null, when: "w" })).toBe("Cancel all");
     expect(meetingSummary.cancelled({ title: "Olympiad Maths class", on: "2026-11-14" })).toBe("Cancelled Olympiad Maths class on Saturday, 14 November 2026");
   });
 });

@@ -15,7 +15,7 @@ import NotReceived from "./NotReceived";
 // totals, the net pay, "Does not add up" where the database found the
 // lines, the totals and the net disagree, and Download as PDF: the body is
 // ../PayslipBody.tsx, which the accounts office's view of anyone's month
-// draws too. Under it, "I have not received it" (./NotReceived.tsx; the
+// draws too. Under it, "Not received" (./NotReceived.tsx; the
 // owner's 4a), which reaches whoever looks after salaries in Messages.
 //
 // The address names the month (/pay/2026-10), and the page shows the

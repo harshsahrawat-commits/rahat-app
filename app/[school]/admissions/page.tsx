@@ -13,6 +13,7 @@ import {
   statusCounts,
   type Status,
 } from "@/lib/admissions/applications";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { CONTROLS, readChoice } from "@/lib/habits/choices";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
@@ -70,12 +71,15 @@ export default async function ApplicationsPage({
   }
 
   const { supabase, schoolId } = actor;
+  // The person's last filters are kept and used, but never the admin's, whose screens Rahat does not arrange
+  // (audit F-254, lib/habits/adapts.ts).
+  const adapts = screensAdapt(actor.role);
   const [settings, applications, sessionRows, classRows, remembered] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readApplications(supabase, schoolId),
     supabase.from("academic_sessions").select("id, name, starts_on").eq("school_id", schoolId).order("starts_on", { ascending: false }),
     supabase.from("class_levels").select("id, name, sort_order").eq("school_id", schoolId).order("sort_order"),
-    readChoice(supabase, schoolId, CONTROLS.applicationsFilters),
+    adapts ? readChoice(supabase, schoolId, CONTROLS.applicationsFilters) : null,
   ]);
   const copy = applicationsCopy(termsFor(settings));
   const sessions = readData(sessionRows) ?? [];
@@ -107,7 +111,9 @@ export default async function ApplicationsPage({
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
-      <RememberChoice schoolId={schoolId} control={CONTROLS.applicationsFilters} value={filtersValue(filters)} remembered={remembered} />
+      {adapts ? (
+        <RememberChoice schoolId={schoolId} control={CONTROLS.applicationsFilters} value={filtersValue(filters)} remembered={remembered} />
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
@@ -181,12 +187,13 @@ export default async function ApplicationsPage({
                   {shown.map((r) => (
                     <tr key={r.id} className="border-t border-border align-top">
                       <td className="px-4 py-3">
-                        <Link
+                        {/* A plain link: Next.js 15.5 can stall its Link on this list, leaving the office on it after the press (#252; the admission journey met it on 9 December 2026). */}
+                        <a
                           href={`/${school}/admissions/${r.id}`}
                           className="text-text font-medium underline underline-offset-4 decoration-muted/50 hover:decoration-text"
                         >
                           {childName(r)}
-                        </Link>
+                        </a>
                         <span className="mt-1 flex flex-wrap gap-1.5">
                           {duplicates.has(r.id) ? (
                             <span title={copy.duplicateHint} className="rounded border border-primary/60 px-1.5 py-0.5 text-[15px] text-primary-hover">

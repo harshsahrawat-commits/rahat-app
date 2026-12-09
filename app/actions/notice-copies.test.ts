@@ -66,7 +66,7 @@ describe("submitNoticeCopy", () => {
     expect(await submitNoticeCopy("sunrise", NOTICE)).toEqual({ ok: false, error: "This notice asks no copy of you." });
     asStaff({ "notice_copies.select": { data: { document_id: DOC } } });
     mockReadDocument.mockResolvedValueOnce({ kind: "document", title: "x", body: null, deletedAt: "2026-11-12T05:00:00Z" });
-    expect(await submitNoticeCopy("sunrise", NOTICE)).toEqual({ ok: false, error: "Your copy is in Deleted. Put it back, then submit it." });
+    expect(await submitNoticeCopy("sunrise", NOTICE)).toEqual({ ok: false, error: "Your copy is in Deleted. Restore it, then submit it." });
     expect(await submitNoticeCopy("sunrise", "nope")).toMatchObject({ ok: false });
     expect(mockPrintPdf).not.toHaveBeenCalled();
     expect(mockFileServerPdf).not.toHaveBeenCalled();

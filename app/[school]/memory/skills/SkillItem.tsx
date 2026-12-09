@@ -3,7 +3,7 @@
 /**
  * One skill on "Your skills" (lib/agent/skills-page.ts, mock-up 4): its
  * name, its line, when it runs on a schedule and its steps, with the presses beside them. The owner's
- * own skill (or, for the admin, the school's) has Edit the steps, Older
+ * own skill (or, for the admin, the school's) has Edit steps, Older
  * versions (each with "Use this version again") and Stop using it, which
  * asks first because it cannot be undone (the two-step pattern of
  * ConfirmRemove). A skill waiting for the admin's answer has Approve for all

@@ -67,12 +67,12 @@ describe("my_pay", () => {
     const out = done.output as Record<string, string>;
     // "Paid" is the office's record, and the payslip's own button is the way to say it has not come.
     expect(out.note).toMatch(/does not see the bank/);
-    expect(out.ifNotReceived).toMatch(/"I have not received it"/);
+    expect(out.ifNotReceived).toMatch(/"Not received"/);
     expect(out.ifNotReceived).toMatch(/does not send it from here/);
     expect(out).not.toHaveProperty("doesNotAddUp");
     expect(out).not.toHaveProperty("noLines");
     expect(done.line).toBe("Paid");
-    expect(done.links).toEqual([{ href: "/dev-school/pay/2026-10", title: "Open your payslip for October 2026" }]);
+    expect(done.links).toEqual([{ href: "/dev-school/pay/2026-10", title: "October 2026 payslip" }]);
     // The month alone is read: never the list, never anyone else's.
     expect(r.months).not.toHaveBeenCalled();
   });
@@ -80,9 +80,9 @@ describe("my_pay", () => {
   it("says a month not paid yet as the page does, and the payslip's button is there for it too", async () => {
     const done = await myPay(reads({ month: vi.fn(async () => slip({ paid_on: null })) })).run({ month: "2026-10" }, undefined);
     expect(done.output).toMatchObject({ month: "October 2026", paid: "Not paid yet", netPay: "₹42,000" });
-    expect((done.output as Record<string, string>).ifNotReceived).toMatch(/not paid yet, "I have not received it" on that month's payslip/);
+    expect((done.output as Record<string, string>).ifNotReceived).toMatch(/not paid yet, "Not received" on that month's payslip/);
     expect(done.line).toBe("Not paid yet");
-    expect(done.links).toEqual([{ href: "/dev-school/pay/2026-10", title: "Open your payslip for October 2026" }]);
+    expect(done.links).toEqual([{ href: "/dev-school/pay/2026-10", title: "October 2026 payslip" }]);
   });
 
   it("says when the figures don't add up, and when the month was only ticked paid with no lines", async () => {
@@ -122,10 +122,10 @@ describe("my_pay", () => {
     ]);
     expect(out.olderNotListed).toBe(2);
     expect(out.note).toMatch(/does not see the bank/);
-    expect(out.ifNotReceived).toMatch(/"I have not received it"/);
+    expect(out.ifNotReceived).toMatch(/"Not received"/);
     expect(done.line).toBe("8 months recorded");
     expect(done.links).toEqual([
-      { href: "/dev-school/pay/2026-10", title: "Open your payslip for October 2026" },
+      { href: "/dev-school/pay/2026-10", title: "October 2026 payslip" },
       { href: "/dev-school/pay", title: "Open My pay" },
     ]);
     expect(r.month).not.toHaveBeenCalled();
@@ -136,7 +136,7 @@ describe("my_pay", () => {
     expect(done.output).toEqual({ none: "Nothing here yet. When your school's accounts office records a month's salary on Rahat, it appears here." });
     expect(done.line).toBe("No months recorded");
     const unpaid = await myPay(reads({ months: vi.fn(async () => [monthRow("2026-10-01")]) })).run({ month: null }, undefined);
-    expect((unpaid.output as Record<string, string>).ifNotReceived).toMatch(/"I have not received it"/);
+    expect((unpaid.output as Record<string, string>).ifNotReceived).toMatch(/"Not received"/);
     expect(unpaid.output).not.toHaveProperty("olderNotListed");
   });
 

@@ -6,7 +6,7 @@
 // summary runs over them. On the first day of filming the people already
 // have their habits, suggested Quick links, the class chooser opening on the
 // day's Section and same-day work in their usual order, each saying why with
-// "Put it back".
+// "Undo".
 //
 // Long enough for all of that by the rules of migration
 // 20261101120000_habits_nightly.sql: a month (20 days with a visit) before

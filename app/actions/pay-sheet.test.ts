@@ -4,7 +4,7 @@ import { SALARIES_WORDS as S } from "@/lib/pay/salaries-words";
 import { SHEET_WORDS as W } from "@/lib/pay/sheet-words";
 
 /**
- * Upload the month's sheet on Salaries (docs/pay.md, "Uploading the month's
+ * Upload sheet on Salaries (docs/pay.md, "Uploading the month's
  * sheet"; pull request 4), with Supabase and "who is asking" mocked. Who may
  * record pay, the month, each row someone on the staff named once, the day
  * paid, the amounts and the repeated key are record_pay_sheet()'s rules,

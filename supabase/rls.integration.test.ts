@@ -23,12 +23,15 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, aroundEach, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
+import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
-import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, type Naming } from "../lib/attendance/naming";
+import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
+import { readsSectionAttendance } from "../app/[school]/classes/read";
+import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import {
@@ -254,7 +257,16 @@ type Seeded = {
   scS2: string;
 };
 
-let client: Client;
+// The suite's one database connection (#1268). Each test runs on the connection that was current when it started,
+// and after a test fails a fresh one takes over, so a test that ran past its time limit cannot end the next test's
+// transaction or write into it. Every connection is checked to be local before it connects.
+const db = sharedConnection(async () => {
+  const c = new Client({ connectionString: DB_URL });
+  assertLocalDatabase(c); // before connect(): a remote host is never contacted
+  await c.connect();
+  return c;
+}, endAtTheDatabase);
+const client: Client = db.client;
 let s: Seeded;
 
 // SAFETY GUARD. applySchema() DROPS the auth, storage and public schemas, so
@@ -1034,15 +1046,39 @@ async function hintFrom(sql: string, params: unknown[] = []): Promise<string> {
 
 rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () => {
   beforeAll(async () => {
-    client = new Client({ connectionString: DB_URL });
-    assertLocalDatabase(client); // before connect(): a remote host is never contacted
-    await client.connect();
+    await db.open();
     await applySchema();
     s = await seedAll();
   }, testLimit(30000));
 
+  aroundEach((runTest, context) => db.around(runTest, context));
+
   afterAll(async () => {
-    await client?.end();
+    await db.close();
+  });
+
+  // A test that ran past its time limit keeps running on its own connection, which is then ended at the database
+  // (lib/test-utils/shared-connection.ts; Vitest itself is checked in shared-connection.test.ts).
+  describe("a database test that runs past its time limit fails alone (#1268)", () => {
+    it("its connection is ended at the database, so a lock it still held is free for the next test", async () => {
+      const late = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(late);
+      await late.connect();
+      late.on("error", () => {}); // the database ends it below
+      try {
+        await late.query("begin");
+        await late.query("select pg_advisory_xact_lock(1268)");
+        const held = await client.query<{ got: boolean }>("select pg_try_advisory_lock(1268) as got");
+        await endAtTheDatabase(client, late);
+        const free = await client.query<{ got: boolean }>("select pg_try_advisory_lock(1268) as got");
+        await client.query("select pg_advisory_unlock_all()");
+        const lateAfter = await late.query("select 1").then(() => "still open", () => "ended");
+        expect([held.rows[0].got, free.rows[0].got, lateAfter]).toEqual([false, true, "ended"]);
+      } finally {
+        // Also when a step above fails, so no session is left holding the lock.
+        await late.end().catch(() => {});
+      }
+    });
   });
 
   // ── Storage wall: the documents bucket ───────────────────────────────────────
@@ -12550,7 +12586,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       // The class attendance page works three of these rules out again for its
       // screen (lib/attendance/naming.ts): whom it offers, which days, and
-      // whose name it offers "Take the name away" for. Each is compared with
+      // whose name it offers "Remove" for. Each is compared with
       // what the database accepts, so the two cannot drift apart (#1055, #1056).
       it("3-A's attendance page offers exactly the colleagues the database accepts: Mr Dev and the principal, and not Mrs Rao the admin, the office, the counsellor, Mrs Sharma herself, a teacher with no sign-in or one who left yesterday", async () => {
         await inTx(async (as) => {
@@ -12636,6 +12672,118 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("3-A's read-only attendance page opens for the office by a link and reads what the principal reads there: 3-A's register today, each child by name, who marked it and 3-A's Class teacher (F-035)", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          await as(TPRI);
+          expect(await hintFrom(markSql(0), [S1, s.secPriA, s.stuPriA])).toBe("no error");
+          // The same four reads the page makes (readSectionView, registersRead), asked as the person.
+          const pageReads = async (uid: string) => {
+            await as(uid);
+            const reach = (await client.query<{ id: string }>("select public.sections_in_scope('attendance.see') as id")).rows.map((r) => r.id);
+            const placed = await client.query(
+              `select e.student_id, e.roll_no, stu.full_name from enrollments e join students stu on stu.id = e.student_id
+                where e.section_id = $1 and e.valid_from <= ${TODAY} and (e.valid_to is null or e.valid_to >= ${TODAY}) order by e.student_id`,
+              [s.secPriA],
+            );
+            const marks = await client.query(
+              `select a.student_id, a.status, mk.full_name as marker from attendance a left join staff mk on mk.id = a.marked_by
+                where a.section_id = $1 and a.day = ${TODAY} order by a.student_id`,
+              [s.secPriA],
+            );
+            const classTeacher = await client.query(
+              `select stf.full_name from responsibility_assignments ra join staff stf on stf.id = ra.staff_id
+                where ra.section_id = $1 and ra.code = 'class_teacher' and ra.valid_from <= ${TODAY} and (ra.valid_to is null or ra.valid_to >= ${TODAY})`,
+              [s.secPriA],
+            );
+            return { reaches: reach.includes(s.secPriA), placed: placed.rows, marks: marks.rows, classTeacher: classTeacher.rows };
+          };
+          const principal = await pageReads(P1);
+          const office = await pageReads(OFF);
+          expect(office.reaches).toBe(true);
+          expect(office.placed.map((r) => r.student_id)).toContain(s.stuPriA);
+          expect(office.marks).toHaveLength(1);
+          expect(office.marks[0]).toMatchObject({ student_id: s.stuPriA, status: "present" });
+          expect(office.marks[0].marker).toBeTruthy();
+          expect(office.classTeacher).toHaveLength(1);
+          expect(office).toEqual(principal);
+        });
+      });
+
+      it("3-A's month attendance register downloads for its Class teacher, the principal, the admin and the office from the same rows, and not for Mr Dev (teacher; Maths, Class 6) or the counsellor, whom the rule turns away although his sign-in reads the same marks (F-169)", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          await as(TPRI);
+          expect(await hintFrom(markSql(0), [S1, s.secPriA, s.stuPriA])).toBe("no error");
+          const FROM = "date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date";
+          const TO = `(${FROM} + interval '1 month' - interval '1 day')::date`;
+          // The month's reads that readMonthRegister makes, asked as the person.
+          const monthReads = async (uid: string) => {
+            await as(uid);
+            const section = await client.query(
+              "select se.name, cl.name as class_name, cl.short_name from sections se join class_levels cl on cl.id = se.class_level_id where se.school_id = $1 and se.id = $2",
+              [S1, s.secPriA],
+            );
+            const year = await client.query(
+              "select ay.starts_on::text, ay.ends_on::text from academic_sessions ay join sections se on se.session_id = ay.id where se.id = $1",
+              [s.secPriA],
+            );
+            const placed = await client.query(
+              `select e.student_id, e.roll_no, stu.full_name from enrollments e join students stu on stu.id = e.student_id
+                where e.school_id = $1 and e.section_id = $2 and e.valid_from <= ${TO} and (e.valid_to is null or e.valid_to >= ${FROM}) order by e.student_id`,
+              [S1, s.secPriA],
+            );
+            const marks = await client.query(
+              `select a.student_id, a.day::text, a.status from attendance a
+                where a.school_id = $1 and a.section_id = $2 and a.day >= ${FROM} and a.day <= ${TO} order by a.day, a.student_id`,
+              [S1, s.secPriA],
+            );
+            const teachers = await client.query(
+              `select stf.full_name from responsibility_assignments ra join staff stf on stf.id = ra.staff_id
+                where ra.school_id = $1 and ra.section_id = $2 and ra.code = 'class_teacher' and ra.valid_from <= ${TO} and (ra.valid_to is null or ra.valid_to >= ${FROM})`,
+              [S1, s.secPriA],
+            );
+            const school = await client.query("select name from schools where id = $1", [S1]);
+            return { section: section.rows, year: year.rows, placed: placed.rows, marks: marks.rows, teachers: teachers.rows, school: school.rows };
+          };
+          // What the route asks about the person (registersIKeep, registersRead and the kind of account), answered by the database as registersRead does.
+          const accessOf = async (uid: string) => {
+            await as(uid);
+            const role = (await client.query<{ role: string }>("select role from staff where school_id = $1 and user_id = $2", [S1, uid])).rows[0].role;
+            const ids = async (sql: string) => (await client.query<{ id: string }>(sql)).rows.map((r) => r.id);
+            const keeps = new Set(await ids("select public.registers_i_keep() as id"));
+            const readsPage = readsSectionAttendance(role);
+            const admin = (await ids("select public.schools_i_admin() as id")).includes(S1);
+            const reads: "all" | Set<string> = admin
+              ? "all"
+              : new Set([...(await ids("select public.sections_in_scope('attendance.see') as id")), ...(await ids("select public.sections_in_scope('attendance.mark') as id")), ...keeps]);
+            return { readsPage, reads: readsPage ? reads : null, keeps };
+          };
+
+          const classTeacher = await monthReads(TPRI);
+          expect(classTeacher.placed.map((r) => r.student_id)).toContain(s.stuPriA);
+          expect(classTeacher.marks).toHaveLength(1);
+          expect(classTeacher.marks[0]).toMatchObject({ student_id: s.stuPriA, status: "present" });
+          expect(classTeacher.teachers).toHaveLength(1);
+          expect(classTeacher.year).toHaveLength(1);
+          for (const uid of [P1, ADM, OFF]) expect(await monthReads(uid), uid).toEqual(classTeacher);
+
+          // Mr Dev's sign-in reads the same marks, so only the rule keeps him out.
+          expect((await monthReads(TSEC)).marks).toEqual(classTeacher.marks);
+          const may = async (uid: string) => mayDownloadRegister(await accessOf(uid), s.secPriA);
+          expect(await may(TPRI)).toBe(true);
+          expect(await may(P1)).toBe(true);
+          expect(await may(ADM)).toBe(true);
+          expect(await may(OFF)).toBe(true);
+          expect(await may(TSEC)).toBe(false);
+          expect(await may(CNS)).toBe(false);
+          // A Section is kept only by its own Class teacher and the admin: the office and the principal download by reading it.
+          expect((await accessOf(TPRI)).keeps.has(s.secPriA)).toBe(true);
+          expect((await accessOf(TSEC)).keeps.has(s.secPriA)).toBe(false);
+          expect((await accessOf(OFF)).keeps.has(s.secPriA)).toBe(false);
+        });
+      });
+
       it("3-A's attendance page offers the days the database accepts: today to the fourteenth day after it, never past the school year's last day or before its first", async () => {
         const today = (await client.query<{ d: string }>(`select ${TODAY}::text as d`)).rows[0].d;
         const sessionOf = "(select session_id from sections where id = $1)";
@@ -12667,7 +12815,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("3-A's attendance page offers Take the name away exactly where the database lets it go: Mrs Sharma for any name while she is Class teacher, Mrs Rao only for a name an admin gave", async () => {
+      it("3-A's attendance page offers a Class teacher only the days the database lets them name for, up to the end of their own time as Class teacher, and Mrs Rao the admin all of them (#1252)", async () => {
+        const today = (await client.query<{ d: string }>(`select ${TODAY}::text as d`)).rows[0].d;
+        const variants = [
+          { label: "Mrs Sharma stays 3-A's Class teacher", endsSharma: null, viewer: TPRI },
+          { label: "Mrs Sharma stops being 3-A's Class teacher in five days", endsSharma: 5, viewer: TPRI },
+          { label: "Mrs Sharma stops being 3-A's Class teacher today", endsSharma: 0, viewer: TPRI },
+          { label: "Mrs Rao the admin, while Mrs Sharma stops in five days", endsSharma: 5, viewer: ADM },
+        ];
+        for (const v of variants) {
+          await inTx(async (as) => {
+            await makeClassTeacher(TPRI, s.secPriA);
+            const [tsec, tpri, viewerStaff] = await Promise.all([TSEC, TPRI, v.viewer].map((uid) => staffIdOf(uid)));
+            if (v.endsSharma !== null) {
+              await client.query(
+                `update responsibility_assignments set valid_to = ${TODAY} + ${v.endsSharma} where code = 'class_teacher' and section_id = $1 and staff_id = $2`,
+                [s.secPriA, tpri],
+              );
+            }
+            await as(v.viewer);
+            // What the page reads: the school year's dates, the person's own spans as Class teacher that have not ended, and whether they are the admin.
+            const year = await rowOf<{ starts_on: string; ends_on: string }>(
+              "select starts_on::text, ends_on::text from academic_sessions where id = (select session_id from sections where id = $1)",
+              [s.secPriA],
+            );
+            const spans = (
+              await client.query<{ from: string; to: string | null }>(
+                `select valid_from::text as "from", valid_to::text as "to" from responsibility_assignments
+                  where section_id = $1 and code = 'class_teacher' and staff_id = $2 and (valid_to is null or valid_to >= ${TODAY})`,
+                [s.secPriA, viewerStaff],
+              )
+            ).rows;
+            const iAmAdmin = (await client.query<{ role: string }>("select role from staff where id = $1", [viewerStaff])).rows[0]?.role === "admin";
+            const { first, last } = offeredDays(namingDays(today, { startsOn: year.starts_on, endsOn: year.ends_on }), { classTeacherSpans: spans, iAmAdmin });
+            for (let d = -1; d <= 16; d++) {
+              const day = addDays(today, d);
+              expect((await name(s.secPriA, `'${day}'::date`, tsec)) === "no error", `${v.label}: ${day}`).toBe(day >= first && day <= last);
+            }
+          });
+        }
+      });
+
+      it("3-A's attendance page offers Remove exactly where the database lets it go: Mrs Sharma for any name while she is Class teacher, Mrs Rao only for a name an admin gave", async () => {
         const variants = [
           { label: "Mrs Sharma stays 3-A's Class teacher", endsSharma: false },
           { label: "Mrs Sharma stops being 3-A's Class teacher after tomorrow", endsSharma: true },

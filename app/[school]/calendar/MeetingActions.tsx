@@ -3,7 +3,7 @@
 /**
  * What the organiser can do from a meeting's card on My calendar (the My
  * calendar plan, pull request 3): Change, which opens the form filled in;
- * "Cancel this day only" for a weekly one ("Cancel Sat 14 Nov only"); and
+ * "Cancel day" for a weekly one ("Cancel Sat 14 Nov only"); and
  * cancelling the whole of it. Each cancel asks once, in the card, since
  * everyone invited is told and it can't be undone; then the page is read
  * again (a full load, as a router move could stall, #252), so the calendar,

@@ -81,7 +81,7 @@ export const DEPARTMENT_LINES = {
   switchBack: (department: string, on: boolean) =>
     on ? `To switch ${department} off again, ask Rahat or use the Departments page.` : `To switch ${department} on again, ask Rahat or use the Departments page.`,
   endedStays: "If it was a mistake, put them in it again from the next day.",
-  headStays: "If it was a mistake, ask Rahat, or press No longer head on the Departments page.",
+  headStays: "If it was a mistake, ask Rahat, or press Remove head on the Departments page.",
   jobNeverDeleted: "A named job is never deleted, so this can't be undone from here: if it was a mistake, stop using it.",
   jobStops: "This can't be undone from here: if it was a mistake, add a job of that name again and give it to them.",
   takeBackStays: "If it was a mistake, give it to them again.",
@@ -152,7 +152,7 @@ export const switchDepartmentOnChange: ChangeSpec<DepartmentSwitchOn> = {
     `Switch ${d.name} on`,
     COPY.work.reads(d.name, d.office),
     ...(d.access ? [`Being in ${d.name} also lets a person ${ACCESS_LETS[d.access]}, unless you untick it for them.`] : []),
-    ...(d.finance ? [`A salary question ("I have not received it" on a payslip) goes to ${d.name} while someone in it looks after salaries.`] : []),
+    ...(d.finance ? [`A salary question ("Not received" on a payslip) goes to ${d.name} while someone in it looks after salaries.`] : []),
     DEPARTMENT_LINES.switchBack(d.name, true),
   ],
   fields: [],
