@@ -339,7 +339,7 @@ export async function resendParentWelcome(actor: StaffActor, input: { studentId:
 }
 
 /**
- * Take a parent's sign-in off their record (step 9a, "Take the sign-in away";
+ * Take a parent's sign-in off their record (step 9a, "Remove sign-in";
  * app/actions/guardians.ts). The record and the family stay, and the sign-in
  * itself is not deleted: it may be a parent's at another Rahat school.
  */

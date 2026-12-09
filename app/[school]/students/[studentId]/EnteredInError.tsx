@@ -5,7 +5,7 @@
  * (the office by default) takes back an admission entered in error, within
  * seven days of entering it or before the child's first day
  * (lib/admissions/entered-in-error.ts): the page shows the part only while
- * that holds. "Entered in error…" says what it does and asks once, with an
+ * that holds. "Take back…" says what it does and asks once, with an
  * optional note on what went wrong, because it cannot be undone
  * (app/actions/entered-in-error.ts). Done, the office lands on the
  * application the child was accepted from, to decide it again, or stays on

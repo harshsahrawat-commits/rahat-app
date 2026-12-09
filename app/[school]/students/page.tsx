@@ -56,7 +56,7 @@ export const metadata = { title: "Students — Rahat" };
  * children under its own address (#209).
  *
  * Whoever holds "admit children" (pupils.admit; the office by default) has
- * an "Admit a child" button here (docs/admissions.md, step 1).
+ * an "Admit child" button here (docs/admissions.md, step 1).
  */
 
 type View = { q: string; section: string | null; others: boolean; from: number };

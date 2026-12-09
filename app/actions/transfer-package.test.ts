@@ -3,7 +3,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 import { TRANSFER_WORDS } from "@/lib/leaving/transfer-package";
 
 /**
- * "Marked in UDISE+" on a leaving child's school transfer package (L8b), as
+ * "UDISE+ done" on a leaving child's school transfer package (L8b), as
  * a server action with Supabase and "who is asking" mocked. Who may mark,
  * and that the leaving must be recorded, is the database's
  * (mark_udise_released(), migration 20261202120000, the tenant-isolation
@@ -69,7 +69,7 @@ describe("the office marks Aarav released in UDISE+ from his school transfer pac
   });
 });
 
-// ── "Send to the new school" (L9; check 6) ────────────────────────────────
+// ── "Send" (L9; check 6) ────────────────────────────────
 
 const { mockSendTrackedEmail, mockSendEmail, mockAdminRpc, mockDownload } = vi.hoisted(() => ({
   mockSendTrackedEmail: vi.fn(),
@@ -135,7 +135,7 @@ function setupWithUser(responses: MockResponses, codes: string[]) {
   return supabase;
 }
 
-describe("Aarav's parents give the new school's email address and ask, and the office presses Send to the new school", () => {
+describe("Aarav's parents give the new school's email address and ask, and the office presses Send", () => {
   beforeEach(() => {
     mockDownload.mockImplementation(async (path: string) => ({ data: new Blob([`%PDF ${path}`]), error: null }));
     mockSendTrackedEmail.mockResolvedValue({ ok: true, id: "re_1" });

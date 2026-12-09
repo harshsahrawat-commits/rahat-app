@@ -125,7 +125,7 @@ export const metadata = { title: "Student — Rahat" };
  * from the school's own format (Leaving.tsx). The part shows the day and the
  * reason to everyone who may read the child's admission. Then the school
  * transfer package shows the office and the admin which documents stand and
- * which still wait, and from the last day takes "Marked in UDISE+"
+ * which still wait, and from the last day takes "UDISE+ done"
  * (TransferPackage.tsx, L8b).
  */
 
@@ -307,7 +307,7 @@ export default async function StudentRecordPage({
   const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
   const terms = termsFor(settings);
   // The school transfer package (L8b): for the office and the admin (who holds pupils.admit) once the last day is
-  // recorded, with "Marked in UDISE+" from that day until marked (migration 20261202120000).
+  // recorded, with "UDISE+ done" from that day until marked (migration 20261202120000).
   const packageRows: PackageRow[] =
     canChange && leaving?.leftOn && !takenBack
       ? ((readData(await supabase.rpc("transfer_package", { p_school: schoolId, p_student: studentId })) ?? []) as PackageRow[])
@@ -415,7 +415,7 @@ export default async function StudentRecordPage({
       ])
     : [[], [], null, new Map()];
   const askedWords = asked ? (dayWithWeekday(asked) ?? asked) : "";
-  // "Write about Aarav" for whoever the details rule reaches for the child,
+  // "Write" for whoever the details rule reaches for the child,
   // as send_request() checks; the part shows when there is that or a
   // conversation (lib/requests/on-record.ts).
   const mayWriteAbout = writes && !student.archived_at;
