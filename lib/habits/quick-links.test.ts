@@ -9,6 +9,7 @@ import {
   MAX_QUICK_LINKS,
   MENU_PLACES,
   pinKey,
+  pinnableFor,
   reachesScreen,
   SCREEN_TITLES,
   screenNeeds,
@@ -143,6 +144,41 @@ describe("reachesScreen", () => {
     expect(reachesScreen("/marks/tests/[testId]", { ...nobody, seesClasses: true })).toBe(false);
     expect(reachesScreen("/marks/tests/[testId]", { ...nobody, usesMarks: true })).toBe(true);
     expect(reachesScreen("/calendar", nobody)).toBe(true);
+  });
+});
+
+describe("who is offered Pin this page (audit F-035; Harsh, 5 December 2026: the office reaches a Section's attendance page by a link only)", () => {
+  const office = {
+    isAdmin: false,
+    runsAdmissions: false,
+    isClassTeacher: false,
+    seesClasses: false,
+    usesMarks: false,
+    writesRemarks: false,
+    writesNotices: true,
+    looksAfterSalaries: false,
+    arrangesCover: false,
+    followsBoard: false,
+  };
+  const SECTION_ATTENDANCE = "/classes/sections/[sectionId]/attendance";
+
+  it("is not offered to Mrs Das (office) on 4-A's read-only attendance page, which she opens by a link and which her Quick links could never show", () => {
+    expect(canPin(SECTION_ATTENDANCE, id(1))).toBe(true);
+    expect(pinnableFor(SECTION_ATTENDANCE, id(1), office)).toBe(false);
+  });
+
+  it("is offered to the principal and the admin there, and to the office on the pages her menu has", () => {
+    expect(pinnableFor(SECTION_ATTENDANCE, id(1), { ...office, seesClasses: true })).toBe(true);
+    expect(pinnableFor("/calendar", null, office)).toBe(true);
+    expect(pinnableFor("/", null, office)).toBe(false);
+  });
+
+  it("is asked by the menu's own Quick links, with the person's reach, where the button is drawn", () => {
+    const menu = readFileSync(join(process.cwd(), "components/app/QuickLinks.tsx"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+    expect(menu).toMatch(/const pinnable = here !== null && pinnableFor\(here\.screen, here\.subjectId, reach\);/);
+    expect(menu).not.toMatch(/\bcanPin\(/);
   });
 });
 
