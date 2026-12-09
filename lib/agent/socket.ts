@@ -50,7 +50,7 @@
  * sign-in as their Approve would be, and its card shows it done, with Undo.
  *
  * A read may also hand the person buttons to their own pages, where their
- * own presses are ("Open the notice: Trip forms"; tools/shape.ts,
+ * own presses are ("Notice: Trip forms"; tools/shape.ts,
  * PageLink): made from the record the read found, never from the model's
  * words, kept to a path on Rahat's own site and to a few an answer, and
  * shown under the answer once Rahat has answered. They are kept with the
@@ -573,7 +573,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
     const body = notice === null ? text : outcome === "stopped" && !silent ? `${text.trimEnd()}\n\n${STOPPED}` : notice;
     // The buttons go with words Rahat wrote, never with a line in their place.
     // Reads run side by side, so a button the words point to (a kept
-    // answer's "Not what you asked?", behind its own check) can arrive after
+    // answer's "Ask Ritu Sharma", behind its own check) can arrive after
     // three quicker reads' buttons: it goes first rather than last.
     shownLinks = !silent && (outcome === "done" || outcome === "stopped") ? buttonsShown(links) : [];
     const parts: StoredPart[] = [

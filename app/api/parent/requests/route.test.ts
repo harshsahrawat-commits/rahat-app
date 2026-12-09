@@ -153,7 +153,7 @@ describe("POST /api/parent/requests", () => {
     expect(supabase.callsFor("rpc.send_request")).toEqual([]);
   });
 
-  it("counts a message sent from \"Not what you asked?\" on the teacher's kept answer, once, and sends it even if the count fails", async () => {
+  it("counts a message sent from \"Ask <author>\" on the teacher's kept answer, once, and sends it even if the count fails", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T05:30:00Z") });
     const KEPT = "00000000-0000-4000-8000-0000000000d1";
     const SENT = { "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] } };
