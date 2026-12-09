@@ -23,8 +23,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, aroundEach, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
+import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, type Naming } from "../lib/attendance/naming";
@@ -256,7 +257,16 @@ type Seeded = {
   scS2: string;
 };
 
-let client: Client;
+// The suite's one database connection (#1268). Each test runs on the connection that was current when it started,
+// and after a test fails a fresh one takes over, so a test that ran past its time limit cannot end the next test's
+// transaction or write into it. Every connection is checked to be local before it connects.
+const db = sharedConnection(async () => {
+  const c = new Client({ connectionString: DB_URL });
+  assertLocalDatabase(c); // before connect(): a remote host is never contacted
+  await c.connect();
+  return c;
+}, endAtTheDatabase);
+const client: Client = db.client;
 let s: Seeded;
 
 // SAFETY GUARD. applySchema() DROPS the auth, storage and public schemas, so
@@ -1036,15 +1046,39 @@ async function hintFrom(sql: string, params: unknown[] = []): Promise<string> {
 
 rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () => {
   beforeAll(async () => {
-    client = new Client({ connectionString: DB_URL });
-    assertLocalDatabase(client); // before connect(): a remote host is never contacted
-    await client.connect();
+    await db.open();
     await applySchema();
     s = await seedAll();
   }, testLimit(30000));
 
+  aroundEach((runTest, context) => db.around(runTest, context));
+
   afterAll(async () => {
-    await client?.end();
+    await db.close();
+  });
+
+  // A test that ran past its time limit keeps running on its own connection, which is then ended at the database
+  // (lib/test-utils/shared-connection.ts; Vitest itself is checked in shared-connection.test.ts).
+  describe("a database test that runs past its time limit fails alone (#1268)", () => {
+    it("its connection is ended at the database, so a lock it still held is free for the next test", async () => {
+      const late = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(late);
+      await late.connect();
+      late.on("error", () => {}); // the database ends it below
+      try {
+        await late.query("begin");
+        await late.query("select pg_advisory_xact_lock(1268)");
+        const held = await client.query<{ got: boolean }>("select pg_try_advisory_lock(1268) as got");
+        await endAtTheDatabase(client, late);
+        const free = await client.query<{ got: boolean }>("select pg_try_advisory_lock(1268) as got");
+        await client.query("select pg_advisory_unlock_all()");
+        const lateAfter = await late.query("select 1").then(() => "still open", () => "ended");
+        expect([held.rows[0].got, free.rows[0].got, lateAfter]).toEqual([false, true, "ended"]);
+      } finally {
+        // Also when a step above fails, so no session is left holding the lock.
+        await late.end().catch(() => {});
+      }
+    });
   });
 
   // ── Storage wall: the documents bucket ───────────────────────────────────────
