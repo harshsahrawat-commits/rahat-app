@@ -38,7 +38,7 @@ export type Colleague = { id: string; name: string };
 export type MeetingFormFacts = {
   /** The groups, in meeting_audiences()'s order: families first, then staff. */
   groups: InviteGroup[];
-  /** "Child's parents" is offered: the person may send notices to some parents. */
+  /** "One child's parents" is offered: the person may send notices to some parents. */
   findsChild: boolean;
   colleagues: Colleague[];
 };

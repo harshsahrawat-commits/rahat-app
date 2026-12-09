@@ -78,7 +78,7 @@ export default function WelcomeGuide() {
         href={onlyChild ? childPath(onlyChild.id) : "/parent"}
         className="mt-12 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[48px] px-6 text-[18px]"
       >
-        {onlyChild ? `${PARENT_COPY.guide.goTo} ${onlyChild.fullName}${PARENT_COPY.guide.childsPage}` : PARENT_COPY.family.home}
+        {onlyChild ? `${onlyChild.fullName}${PARENT_COPY.guide.childsPage}` : PARENT_COPY.family.home}
       </Link>
     </section>
   );

@@ -19,7 +19,9 @@ import { REQUEST_LIMITS } from "./compose";
 export const NOTICE_REPLY_WORDS = {
   /** On the notice's page. */
   notice: {
-    reply: (sender: string) => `Reply to ${sender}`,
+    reply: "Reply",
+    /** Said aloud only: the visible word is short because the hint beside it names the sender. */
+    replyAria: (sender: string) => `Reply to ${sender}`,
     hint: (sender: string) => `Only ${sender} reads your reply. Nobody else this notice reached sees it.`,
   },
   /** On New message. */

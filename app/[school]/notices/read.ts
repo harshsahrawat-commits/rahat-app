@@ -16,7 +16,7 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
 /**
- * What the person may write to, as the form offers it. "Child's parents"
+ * What the person may write to, as the form offers it. "One child's parents"
  * is offered to whoever holds "Send notices to parents" and writes to some
  * parents already: a child within their reach is always among those.
  */
@@ -105,7 +105,7 @@ export type OneNotice = SentNotice & {
   mine: boolean;
   /** It is the person's only because its sender left and they hold it now (L7a): it still says she sent it. */
   takenOver: boolean;
-  /** What it was sent to, so "Withdraw and correct" can fill the form in again. */
+  /** What it was sent to, so "Withdraw & edit" can fill the form in again. */
   targets: string[];
   /** The family's reply to a notice that asked for one, or null. */
   reply: { text: string; at: string } | null;

@@ -33,7 +33,7 @@ export const NOTICE_ASK_WORDS = {
     hint: (child: string) =>
       `A notice can't be answered. Ask ${child}'s parents in Messages instead: every parent of ${child} on Rahat can read it and answer, and you can write back.`,
     corrected: "The notice you withdrew asked the family for a reply. To ask them now, write to them in Messages.",
-    button: "Ask in Messages",
+    button: "Ask family",
     noParent: (child: string) => `${child}'s parents aren't on Rahat yet, so they can't answer in Messages.`,
     carried: "What you've written here goes with you.",
   },

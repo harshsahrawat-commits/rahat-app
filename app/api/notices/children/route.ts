@@ -17,7 +17,7 @@ const CHILDREN_LIMIT = 20;
 /**
  * GET /api/notices/children?school=<id>&q=<name or admission number> — the
  * children whose parents the signed-in member of staff may write a notice
- * to, for "Child's parents" on "Write a notice": at most twenty, by name,
+ * to, for "One child's parents" on "Write a notice": at most twenty, by name,
  * each with their Section today.
  *
  * A read for the staff side's form, so a route and not a server action (as
