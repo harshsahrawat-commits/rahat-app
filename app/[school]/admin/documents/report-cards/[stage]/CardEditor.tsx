@@ -5,12 +5,12 @@
  * 7, part 2): the A4 page beside a panel of what can be done with it.
  *
  * - Rahat's card, or the card in use: Make changes opens a draft of it;
- *   Use this card puts Rahat's card in use as it is.
+ *   Use card puts Rahat's card in use as it is.
  * - A draft: the page can be changed and is saved as the admin types; Put a
  *   record here, in the editor's toolbar, puts one of Rahat's records where
- *   the cursor is (RecordPicker); Put these changes in use asks once, then
- *   makes it the card in use; Start again from Rahat's card asks once.
- * - An earlier version: Use this version again.
+ *   the cursor is (RecordPicker); Use changes asks once, then
+ *   makes it the card in use; Reset card asks once.
+ * - An earlier version: Use again.
  *
  * - Any of these: Show Rahat your card reads the school's own card into a
  *   new draft (pull request 8, SchoolCardUpload). On such a draft, For you
@@ -32,7 +32,7 @@
  * here the same way (target "document"): its versions, its draft, its own
  * document beside the page, and the page filled in for a child, or with the
  * school's records alone when it names no child. It has no Rahat-made
- * version, so neither Use this card nor Start again from Rahat's card.
+ * version, so neither Use card nor Reset card.
  *
  * The admin can also tell the Rahat bar what to change (lib/agent/tools/
  * layouts.ts): Rahat changes only the draft, made from the version in use

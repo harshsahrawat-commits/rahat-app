@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Put a record here, in the editor's toolbar on a stage's report card page
+ * Add record, in the editor's toolbar on a stage's report card page
  * (the documents' core, pull request 7, part 2). The toolbar stays at the top
  * of the screen as the page scrolls, so the records are in reach wherever the
  * admin is working on the card: the button opens Rahat's records, by group,

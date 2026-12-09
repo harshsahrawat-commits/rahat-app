@@ -222,7 +222,7 @@ describe("the head's list and handing on (D4, part two)", () => {
     expect(mayRelease(finance(ME, { state: "done" }), ME, admin)).toBe(false);
   });
 
-  it("says Hand to and Back to the others in plain words, never take", () => {
+  it("says Hand to and Hand back in plain words, never take", () => {
     const talk = MESSAGES_WORDS.conversation;
     expect(talk.handToHint("Finance")).toBe("Someone else in Finance today. It shows in their Waiting for you.");
     expect(talk.backHint("Finance", true)).toBe("Not one for you after all? It goes back under Nobody handling yet, for everyone in Finance.");

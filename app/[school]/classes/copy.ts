@@ -225,6 +225,8 @@ export function classesWords(terms: Terms) {
     // The notices a Section's families were sent, opened from its card. The
     // principal and the admin read them; only their sender withdraws one.
     noticesTitle: (label: string) => `Notices to ${label}'s families`,
+    /** The link back to it from one notice. */
+    noticesBack: (label: string) => `${label} notices`,
     noticesTab: (label: string) => `Notices to ${label}'s families — Rahat`,
     noticesIntro: (label: string) =>
       `Every notice that reached the families of the children in ${label} this session, whoever sent it, newest first. Each opens the notice and how it's going.`,

@@ -41,7 +41,8 @@ describe("readChoice", () => {
 describe("the controls and their values", () => {
   it("knows only its own controls", () => {
     expect(isControl("home.another_class")).toBe(true);
-    expect(isControl("admin.subjects_session")).toBe(true);
+    // The admin's Subjects page no longer remembers its session: the admin's screens stay as they are (audit F-254).
+    expect(isControl("admin.subjects_session")).toBe(false);
     expect(isControl("anything.else")).toBe(false);
     expect(isControl(null)).toBe(false);
   });

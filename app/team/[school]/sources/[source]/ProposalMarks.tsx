@@ -2,8 +2,8 @@
 
 /**
  * The marks a member of the Rahat team puts on a reading (docs/adapting-plan.md,
- * section 5.2; pull request A3): "I checked this against the file", which
- * can be taken back, and "This is wrong: set it aside", which asks first. A
+ * section 5.2; pull request A3): "Mark checked", which
+ * can be taken back ("Uncheck"), and "Set aside", which asks first. A
  * reading set aside is kept and can be put back as the one in use. The
  * database stamps who made each mark (app/actions/case-reading.ts).
  */

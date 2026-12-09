@@ -29,7 +29,7 @@ export default function RefusalView({ words, signOutInstead = false }: { words: 
           </form>
         ) : (
           <Link href="/app" prefetch={false} className={button}>
-            Go to your home
+            Home
           </Link>
         )}
       </div>

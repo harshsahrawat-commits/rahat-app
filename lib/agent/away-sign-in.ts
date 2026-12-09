@@ -19,7 +19,7 @@ import type { ServerSupabase } from "./tools/context";
 
 export type RememberedNote = "recorded" | "not_remembered" | "refused" | "failed";
 
-/** Whether this device's marker says the person ticked "Remember this device" and its 90 days have not run out. */
+/** Whether this device's marker says the person ticked "Remember device" and its 90 days have not run out. */
 export function markerRemembered(marker: string | undefined, now: Date): boolean {
   const policy = sessionPolicy({ marker, now: Math.floor(now.getTime() / 1000) });
   return policy.known && policy.remembered && !policy.expired;

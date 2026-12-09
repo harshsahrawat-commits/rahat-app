@@ -12,10 +12,10 @@
  *
  * BUTTONS FIRST. When the school asked the family a question and it is the
  * family's turn, the parent answers with one tap ("Yes", "No", "Thank you"),
- * each written as their own words beside the button's code; "Write a reply"
- * is the "Other". When the family asked and the school replied, "Thank you,
- * that's all" thanks them and closes it in one press. Something to do takes
- * "I'll do it", then Done, or "Can't do it" with a reason. No model runs at
+ * each written as their own words beside the button's code; "Reply"
+ * is the "Other". When the family asked and the school replied, "Thanks &
+ * close" thanks them and closes it in one press. Something to do takes
+ * "I'll do it", then Done, or "Decline" with a reason. No model runs at
  * the parent's end for any of it.
  *
  * WRITING. A parent writes only questions, about one of their children, to
@@ -41,7 +41,7 @@ export type FamilyMessage = RequestMessage & { mine: boolean };
 /** One tap that answers: its code (kept beside the words), its label and the words it writes. */
 export type QuickReply = { code: string; label: string; body: string; closes: boolean };
 
-/** The reasons a family may give for "Can't do it": the staff side's office and "not mine" reasons are not theirs. */
+/** The reasons a family may give for "Decline": the staff side's office and "not mine" reasons are not theirs. */
 export const FAMILY_DECLINE_REASONS = ["cant_today", "later_this_week", "other"] as const satisfies readonly DeclineReason[];
 
 /** The longest title a parent's first line becomes, before it is cut at a word with "…". */
@@ -57,15 +57,16 @@ export const FAMILY_MESSAGES_WORDS = {
   about: (child: string) => `About ${child}`,
   ask: {
     person: (name: string) => `Ask ${name}`,
-    office: "Ask the office",
-    label: (child: string) => `Write to ${child}'s school`,
+    office: "Ask office",
+    label: "Message school",
+    labelAria: (child: string) => `Message school about ${child}`,
   },
   conversation: {
     back: "Messages",
     sent: (to: string) => `Sent to ${to}.`,
     closes: (day: string) => `If nobody writes, Rahat closes it on ${day}.`,
     quickLegend: "Answer with one tap",
-    writeReply: "Write a reply",
+    writeReply: "Reply",
     writeAgain: "Write again",
     replyLabel: "Your reply",
     replyHint: "The school sees it in their Messages.",
@@ -75,11 +76,11 @@ export const FAMILY_MESSAGES_WORDS = {
     acceptHint: "Tell the school you'll do it. It stays in your Waiting for you until you press Done.",
     done: "Done",
     doneAsk: "Mark this done? The conversation closes, and nobody can write on it again.",
-    doneConfirm: "Mark it done",
-    withdraw: "Take it back",
+    doneConfirm: "Mark done",
+    withdraw: "Take back",
     withdrawAsk: "Take this back? It closes, and the school no longer needs to answer. Your words stay.",
-    withdrawConfirm: "Take it back",
-    decline: "Can't do it",
+    withdrawConfirm: "Take back",
+    decline: "Decline",
     declineLegend: "Why not?",
     declineWords: "Say why",
     declineWordsHint: "The school sees it with the reason. Up to 500 characters.",
@@ -94,7 +95,7 @@ export const FAMILY_MESSAGES_WORDS = {
     back: "Messages",
     childLegend: "About which child",
     toLegend: "To",
-    toFilter: "Find someone at the school",
+    toFilter: "Find someone",
     toFilterHint: "Type a name or a subject.",
     toNone: "Nobody matches that.",
     toEmpty: "There's nobody to write to at this child's school on Rahat yet. Ask the office when you next visit.",
@@ -138,7 +139,7 @@ export function isFamilyTurn(r: RequestSummary, today: string): boolean {
 /**
  * What the family may press on a conversation, by side, while it is open: the
  * staff side's rule (lib/requests/messages.ts), except that a family says
- * "Can't do it" only to something to do; a question they simply answer.
+ * "Decline" only to something to do; a question they simply answer.
  */
 export function familyActions(r: RequestSummary): ConversationActions {
   const actions = actionsFor(r);
@@ -149,13 +150,13 @@ const QUICK = {
   yes: { code: "yes", label: "Yes", body: "Yes.", closes: false },
   no: { code: "no", label: "No", body: "No.", closes: false },
   thanks: { code: "thanks", label: "Thank you", body: "Thank you.", closes: false },
-  thanksDone: { code: "thanks_done", label: "Thank you, that's all", body: "Thank you.", closes: true },
+  thanksDone: { code: "thanks_done", label: "Thanks & close", body: "Thank you.", closes: true },
 } as const satisfies Record<string, QuickReply>;
 
 /**
  * The one-tap answers a conversation offers the family now: "Yes", "No" and
- * "Thank you" to the school's question while it is their turn; "Thank you,
- * that's all" once the school has answered the family's own question. None
+ * "Thank you" to the school's question while it is their turn; "Thanks &
+ * close" once the school has answered the family's own question. None
  * once it is closed, or while the other side's answer is awaited, or on
  * something to do, which has its own buttons.
  */
@@ -210,7 +211,7 @@ export function conversationHref(requestId: string, sent = false): string {
 export type AskLink = { label: string; to: string };
 
 /**
- * "Ask Ritu Sharma" and "Ask the office" for a child's page: the child's
+ * "Ask Ritu Sharma" and "Ask office" for a child's page: the child's
  * Class teacher (not a co-Class teacher, while there is one), and the office
  * when someone admits children today, from the address book the child's
  * people route answered. Either is left out when the school has nobody there.

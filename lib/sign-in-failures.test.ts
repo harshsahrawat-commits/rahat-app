@@ -55,7 +55,7 @@ describe("signInFailureMessage — what the person reads", () => {
 
   it("says why Rahat signed someone out, and what to do about it", () => {
     expect(signInFailureMessage("session_ended")).toMatch(/this device isn't remembered/);
-    expect(signInFailureMessage("session_ended")).toMatch(/tick "Remember this device" if this phone or computer is your own\.$/);
+    expect(signInFailureMessage("session_ended")).toMatch(/tick "Remember device" if this phone or computer is your own\.$/);
     expect(signInFailureMessage("remember_ended")).toMatch(/^It has been 90 days/);
     for (const ending of SESSION_ENDINGS) {
       expect(signInFailureMessage(ending), ending).toMatch(/Sign in again/);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ABSENCE_WORDS,
   absenceBody,
   absenceRecipient,
   absenceTitle,
@@ -167,6 +168,14 @@ describe("the Class teacher's register note", () => {
     expect(registerOffer(note({ aboutOn: "2026-11-03" }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "locked" });
     expect(registerOffer(note({ side: "asker" }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "none" });
     expect(registerOffer(note({ aboutOn: null }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "none" });
+  });
+
+  it("says the child and the day above the register buttons, which only say Add to note and Mark present", () => {
+    const staff = ABSENCE_WORDS.staff;
+    expect([staff.addButton, staff.markPresent]).toEqual(["Add to note", "Mark present"]);
+    expect(staff.addsTo("today")).toBe("Adds to today's register note.");
+    expect(staff.addsTo("3 November")).toBe("Adds to 3 November's register note.");
+    expect(staff.willMark("Aarav", "3 November")).toBe("Marks Aarav present on 3 November.");
   });
 
   it("names the day beside today", () => {

@@ -177,7 +177,7 @@ describe("GET /api/documents/[documentId]/download", () => {
     mockReadDocument.mockResolvedValue(view({ deletedAt: "2026-11-01T10:00:00Z" }));
     const deleted = await call(`school=${SCHOOL}&as=docx`);
     expect(deleted.status).toBe(409);
-    expect((await deleted.json()).error).toBe("This document is in the Deleted list. Put it back to download it.");
+    expect((await deleted.json()).error).toBe("This document is in the Deleted list. Restore it to download it.");
     expect(mockPrintPdf).not.toHaveBeenCalled();
   });
 
