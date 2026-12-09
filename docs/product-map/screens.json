@@ -20620,7 +20620,7 @@
      "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:530"
     },
     {
-     "label": "Send back, then Send it back",
+     "label": "Send back, then Send back (to confirm)",
      "does": "Whoever may issue it returns a waiting document to its sender with a note saying what to change; it can be changed again",
      "calls": "app/actions/issue-requests.sendBackIssueRequest",
      "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:543"
