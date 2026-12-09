@@ -150,6 +150,20 @@ describe("warning again after an attendance rule changes (audit F-050)", () => {
     }
   });
 
+  it("a rule saved with no day of its own, then saved again naming the school year's last day, is no change: Ms Pillai gets no new item for Kabir", async () => {
+    const { actor } = tenA(
+      [
+        { ...LINE_75, counted_until: null, removed_at: "2026-12-10T05:00:00Z" },
+        { ...LINE_75, id: "line-75-to-year-end", counted_until: SECTION_ROW.academic_sessions.ends_on },
+      ],
+      [WARNED_1_DEC],
+    );
+    const read = await readSectionRules(actor, SECTION, "2026-12-10", []);
+
+    expect(read?.rules[0].children[0]).toMatchObject({ needsWarning: false, warned: { band: "below", on: "2026-12-01" }, warnedBeforeChange: null });
+    expect(attendanceRuleItems("dps", "10-A", read?.rules ?? [], "2026-12-10")).toEqual([]);
+  });
+
   it("a family warned under an earlier line is asked about again even when the line later went back to it", async () => {
     const { actor } = tenA(
       [

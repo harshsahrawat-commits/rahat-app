@@ -66,6 +66,18 @@ describe("readSchoolRules", () => {
     expect(aarav?.warned).toBeNull();
     expect(aarav?.warnedBeforeChange).toEqual({ band: "close", on: "2026-11-20" });
   });
+
+  it("a rule saved with no day of its own, then saved again naming the school year's last day, is no change: Aarav's warning still counts", async () => {
+    const { actor } = admin([
+      { ...BOARD, id: "board-before", counted_until: null, removed_at: "2026-12-01T05:00:00Z" },
+      { ...BOARD, counted_until: "2027-03-31" },
+    ]);
+    const read = await readSchoolRules(actor, "2026-12-02", []);
+
+    const aarav = read?.classes[0].rules[0].sections[0].children[0];
+    expect(aarav?.warned).toEqual({ band: "close", on: "2026-11-20" });
+    expect(aarav?.warnedBeforeChange).toBeNull();
+  });
 });
 
 describe("registersRead", () => {

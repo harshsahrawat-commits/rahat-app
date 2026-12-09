@@ -246,8 +246,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   that day is no change); raising a line and putting it back is two changes.
   So when Mrs Rao raises Class 10's line from 75% to 80%, Ms Pillai gets a
   fresh item for Kabir, whose family was warned under 75%, and may send a
-  second letter; the item and the child's line say "The family was warned on
-  1 December 2026, before the rule changed." A family warned "close" is still
+  second letter; the item says "The family was warned on 1 December 2026,
+  before the rule changed." and the line under Kabir's name "Family warned on
+  1 December 2026, before the rule changed". A family warned "close" is still
   asked about again once the child falls below
   (`warningsBelongTo()` in `lib/attendance-rules/section.ts`, used by both
   readers).
