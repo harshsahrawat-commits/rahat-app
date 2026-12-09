@@ -44,7 +44,7 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
       school: "Add rule",
     },
     setLabel: (kind: "board" | "school", className: string) =>
-      kind === "board" ? `Set rule: ${kindName.board} for ${className}` : `Add rule: ${kindName.school} for ${className}`,
+      kind === "board" ? `Set rule for ${className}: ${kindName.board}` : `Add rule for ${className}: ${kindName.school}`,
     change: "Change",
     changeLabel: (kind: "board" | "school", className: string) => `Change the ${kindName[kind]} for ${className}`,
 
@@ -55,7 +55,7 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
       carried: (percent: number) => `Last school year: ${percent}%.`,
       carriedUse: "Use again",
       carriedUseLabel: (kind: "board" | "school", className: string) =>
-        `Use again: last school year's ${kindName[kind]} for ${className}`,
+        `Use again for ${className}: last school year's ${kindName[kind]}`,
       note: "Nothing changes until you save it.",
     },
 
