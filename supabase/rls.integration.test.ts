@@ -28865,6 +28865,141 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
     });
+
+    // C-4 (audit F-281, 20261209140000): parents see a substitution in their child's Section as a quiet line, on the day.
+    describe("parents see a substitution as a quiet line (C-4, audit F-281)", () => {
+      const READ =
+        "select ref_id, on_day::text, section_label, subject, period, kind, substitute from parent_child_substitutions($1)";
+      const nameOf = async (id: string) => one(await client.query<{ n: string }>("select full_name as n from staff where id = $1", [id])).n;
+      const absent = (staff: string, from: string, to: string, by: string) =>
+        insId(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, source, reported_by, request_key)
+           values ($1, $2, $3::date, $4::date, 'personal', 'in_charge', $5, gen_random_uuid()) returning id`,
+          [S1, staff, from, to, by],
+        );
+      const substitution = (lesson: string, day: string, absence: string, kind: string, staff: string, by: string) =>
+        insId(
+          `insert into substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by)
+           values ($1, $2, $3::date, $4, $5, $6, $7) returning id`,
+          [S1, lesson, day, absence, kind, staff, by],
+        );
+
+      it("check 1: on the day, the mother of a child in 3-A reads that Mr Arun takes 3-A's Period 2 as substitute, and a substitution on another day is not read today", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, wk.d, wk.arr);
+          const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await substitution(wk.lTpri1, wk.d, away, "substitute", wk.sub, wk.arr);
+          const subName = await nameOf(wk.sub);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows).toEqual([
+            { ref_id: sub, on_day: today, section_label: "3-A", subject: "English", period: "Period 2", kind: "substitute", substitute: subName },
+          ]);
+          // It reached the family on the day, not before.
+          const arrived = one(
+            await client.query<{ onTheDay: boolean }>(
+              "select arrived_at >= (on_day::timestamp at time zone 'Asia/Kolkata') as \"onTheDay\" from parent_child_substitutions($1)",
+              [s.stuPriA],
+            ),
+          );
+          expect(arrived.onTheDay).toBe(true);
+        });
+      });
+
+      it("check 2: the line never says why Mrs Sharma is away, nor who is away", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          const tpriName = await nameOf(wk.tpri);
+          await as(GPAR);
+          const rows = (await client.query<{ row: Record<string, unknown> }>("select to_jsonb(x) as row from parent_child_substitutions($1) x", [s.stuPriA])).rows;
+          expect(rows).toHaveLength(1);
+          expect(Object.keys(rows[0]!.row).sort()).toEqual(
+            ["arrived_at", "kind", "on_day", "period", "ref_id", "section_label", "starts_at", "subject", "substitute"],
+          );
+          const text = JSON.stringify(rows);
+          expect(text).not.toContain("personal");
+          expect(text).not.toContain(away);
+          expect(text).not.toContain(tpriName);
+        });
+      });
+
+      it("check 3: parents of 3-B, whose lessons did not change, read nothing of 3-A's substitution, and only their own child's; nobody else reads it", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR2);
+          expect((await client.query(READ, [s.stuPriB])).rowCount).toBe(0);
+          // 3-B's own supervision today is 3-B's family's alone.
+          await as(null);
+          const awayB = await absent(wk.t3, today, today, wk.arr);
+          const supB = await substitution(wk.lT31, today, awayB, "supervision", wk.tsec, wk.arr);
+          await as(GPAR2);
+          expect((await client.query(READ, [s.stuPriB])).rows.map((r) => [r.ref_id, r.kind])).toEqual([[supB, "supervision"]]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows.map((r) => r.section_label)).toEqual(["3-A"]);
+          // Another family, staff, the admin and another school's principal read nothing of 3-A's child.
+          for (const uid of [GPAR2, GPAR3, TPRI, ARR, ADM, OFF, P2]) {
+            await as(uid);
+            expect((await client.query(READ, [s.stuPriA])).rowCount, uid).toBe(0);
+          }
+          // A no takes it away again.
+          await as(null);
+          await client.query("update student_guardians set denied_at = now(), denied_by = $1 where student_id = $2", [GPAR, s.stuPriA]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("check 4: a substitution called off before the day, or a lesson of a custom group, is not read", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await client.query(
+            "update substitutions set cancelled_at = now(), cancelled_by = $2, cancelled_why = 'absence_withdrawn' where id = $1",
+            [sub, wk.tpri],
+          );
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+          // A custom group's lesson (a batch of some of 3-A): Rahat cannot tell which families it reaches, so none reads it.
+          await as(null);
+          const p3 = await insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 3', '09:20', '10:00') returning id",
+            [S1, s.sess1],
+          );
+          const batch = await insId(
+            "insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', 'English batch 2') returning id",
+            [S1, s.sess1, s.subjS1],
+          );
+          await client.query(
+            "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+            [S1, batch, s.sess1, s.secPriA],
+          );
+          const lBatch = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, '2026-04-01') returning id`,
+            [S1, s.sess1, p3, wk.w, batch, wk.tpri],
+          );
+          await substitution(lBatch, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("parent_child_substitutions is for signed-in people only", async () => {
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.parent_child_substitutions(uuid)', 'execute') as ok", [role])).ok;
+        expect(await can("authenticated")).toBe(true);
+        expect(await can("anon")).toBe(false);
+      });
+    });
   });
 
   describe("salaries: each employee's own payslips, Accounts' month, the principal's count (20261115220000)", () => {

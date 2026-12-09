@@ -95,7 +95,9 @@ under the same kind of row rules as marks and health:
 `memory_copy_made`, `rahat_promise` and `not_a_promise`. Reading:
 `my_memory_list`, `memory_about`, `application_notes`, `place_as_of`,
 `child_timeline` (the last two made faster by `20261101140000_memory_reads_once.sql`)
-and, for parents, `parent_child_changes` (`20261101160000`).
+and, for parents, `parent_child_changes` (`20261101160000`); today's
+substitutions in a child's Section come from `parent_child_substitutions`
+(`20261209140000`, `docs/timetable.md`).
 
 **Who reads what: the database answers**, as for every record.
 

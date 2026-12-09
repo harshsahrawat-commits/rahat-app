@@ -63,13 +63,13 @@ all the recommendations for the eight questions"):
 5. Rahat suggests in this order: free that period, then already teaches that
    Section or that subject, then fewest substitutions this month. At most two substitutions a
    day, and never the principal. The school can change these.
-6. The substitute, the absent teacher and the Section's Class teacher are told.
-   Parents are not. Decided by Harsh on 5 Dec 2026 (audit F-281), in place of
-   "Parents are not": the child's parents are told too, as one line under "For
-   your information" with no alert ("Maths, Period 2: taken today by Mr Arun
-   as substitute"), never the reason the teacher is away; and whoever holds
-   Substitution in Charge is kept aware of every substitution Rahat suggests.
-   Not built yet: parents are not told ([Telling people](#telling-people)).
+6. The substitute, the absent teacher and the Section's Class teacher are told,
+   and so are the child's parents, on the day, as one line under "For your
+   information" with no alert ("Maths, Period 2: taken today by Mr Arun as
+   substitute"), never the reason the teacher is away nor who is away; and
+   whoever holds Substitution in Charge is kept aware of every substitution
+   Rahat suggests (Harsh, 5 Dec 2026, audit F-281; built since
+   20261209140000, [Telling people](#telling-people)).
 7. A cover is a substitute, or supervision (someone sits with the class).
    Merging, cancelling and swapping periods come later.
 8. Rahat counts covers per teacher each month for the principal. Pay stays
@@ -800,10 +800,19 @@ database change: covers, lessons, bell times and names are read by all staff.
 `readCoverNews()` in `app/[school]/cover/read.ts` reads the school's covers of
 today and the next 14 days, standing or called off, and keeps those that
 concern the person; `coverNews()` in `app/[school]/cover/news.ts` makes the
-items, read once per request for both lists (`news-reads.ts`). Parents are not
-told yet. Decided by Harsh on 5 Dec 2026 (audit F-281): the child's parents get
-one line under "For your information", with no alert and never the reason
-("Maths, Period 2: taken today by Mr Arun as substitute"). Not built yet.
+items, read once per request for both lists (`news-reads.ts`).
+Parents read through their own function, since a parent reads no staff rows
+(Harsh, 5 Dec 2026, audit F-281; migration 20261209140000):
+`parent_child_substitutions()` carries the confirmation gate and answers, for
+today in India only, the substitutions still standing for the lessons of the
+child's own Section; `lib/waiting/substitution-items.ts` makes one line each
+under "For your information", with no alert, and GET `/api/parent/waiting`
+reads it. On Monday 14 December Aarav's mother reads "Maths, Period 2: taken
+today by Mr Arun as substitute" ("…: Mr Arun sits with the class today" for
+supervision); parents of 3-B read nothing of it, and a substitution called off
+before the day is gone. It never says why or who is away. Reading: a custom
+group's lesson (a batch of some children) is left out, because Rahat records
+no list of which children are in a custom group.
 Nobody is told of a cover they confirmed or called off themselves.
 A cover still standing on a day the school calendar closed after it was
 confirmed makes no item, as on My calendar, until whoever arranges it
@@ -859,9 +868,11 @@ separate bell times for a wing or shift. Leave writes its own absences
 
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
-telling parents of a substitution (audit F-281); a new upload replacing the
+a new upload replacing the
 year's timetable (audit F-157); and
 making the timetable as a responsibility any employee can hold (audit F-250).
+Built since 20261209140000: telling parents of a substitution, as a quiet
+line on the day (audit F-281).
 Built since 20261209130000: a teacher always able to end her own leave or
 absence herself once a substitution is confirmed (audit F-177).
 Built since 20261209110000: the name "Substitution in Charge" (audit F-260).
