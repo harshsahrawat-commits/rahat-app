@@ -41,7 +41,7 @@ export const ON_RECORD_WORDS = {
     heading: "Questions from the family",
     intro: "Asked from the application's own page in the days after each list. Each answer is emailed to the family as it is written.",
     none: "The family hasn't asked anything.",
-    all: "All questions from parents",
+    all: "All questions",
   },
 } as const;
 
