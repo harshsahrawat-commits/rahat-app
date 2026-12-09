@@ -183,7 +183,7 @@ export default async function ListsPage({
           {isPublished && page.next && nextOn ? (
             <p className="text-[18px]">
               <Link href={href({ round: page.next })} className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
-                {copy.nextList(page.next, formatDate(nextOn))}
+                {copy.nextList}
               </Link>
             </p>
           ) : isPublished && !page.next && page.round === page.rounds.at(-1)?.round ? (

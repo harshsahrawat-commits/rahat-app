@@ -30,7 +30,7 @@ export function questionsCopy(t: Terms) {
       open: "Open the application",
       answerLabel: "Your answer",
       answerHint: "Rahat emails it to the family as it is. Up to 2,000 characters.",
-      send: "Send the answer…",
+      send: "Send answer…",
       ask: "Send this answer to the family? It can't be changed once sent.",
       yes: "Send",
       cancel: "Cancel",
