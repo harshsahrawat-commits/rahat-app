@@ -207,14 +207,14 @@ export const SCHOOL_RULE_WORDS = {
     tooEarly: "Too few days are marked to say yet.",
     noChildren: "No child is counted under them yet.",
     failed: "Couldn't count the children under the attendance rules. Reload the page to try again.",
-    see: "See the list",
+    see: "See list",
   },
   /** The line on a Section's "Attendance this term". */
   termPage: {
     heading: "Attendance rules",
     note: "Counted over the school year up to each rule's day, not over this term.",
     failed: "Couldn't read the Class's attendance rules for this Section. Reload the page to try again.",
-    all: "See every Class",
+    all: "All Classes",
     /** Beside a child's name in the term's table: the band and the year's figure. */
     tag: (band: string, percent: number) => `${band}, ${shownPercent(percent)} this school year`,
   },

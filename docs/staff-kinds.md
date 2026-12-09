@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-08 at 4803d4b
+verified: 2026-12-09 at 9d05d22
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -128,7 +128,7 @@ whatever the admin's kind says.
 | `marks.see_published` | See marks once the teacher has published them | by reach |
 | `health.manage` | See and record children's health information | by reach; also every child for anyone in Medical today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`). Decided by Harsh on 5 Dec 2026: a child's standing health facts (blood group, an allergy such as Aarav's asthma, a past injury) are entered by the parents and kept up to date by them and the medical room's teacher, nurse or doctor (audit F-002, F-003, F-025); staff may add dated notes, such as the nurse's "inhaler used at 10:40 on 3 December", and the Class teacher sees both (audit F-002); the admin sees a child's health but does not record it (audit F-003). Not built yet: no screen records health, and the database lets every holder of this tick, and the admin, write it |
 | `remarks.write` | Write remarks about children for their parent-teacher meetings | by reach: the children a teacher teaches or looks after, every child for a `school` kind; a subject remark names only a subject the writer teaches the child. The child's Class teacher shares her Section's remarks after the meeting, and only then do parents read them. In the catalogue since 30 October 2026 (migration `20261030130000`); the Principal, Teacher and Counsellor kinds hold it since migration `20261030150000`, which came after an app that knows the tick, so the app deployed before never met a tick it could not save. Written from Remarks in the side menu (for a Class teacher or a teacher with a group), Your Class and a child's page (`app/[school]/remarks`) |
-| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), and the school's admin for the whole school since #1051 (below), written on "Write a notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`), and since D7 of the departments whoever leads all staff can also write to a department, and a department's head to their own (`docs/departments.md`) |
+| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), and the school's admin for the whole school since #1051 (below), written on "Write notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`), and since D7 of the departments whoever leads all staff can also write to a department, and a department's head to their own (`docs/departments.md`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210). The owner confirmed on 5 December 2026 that the pipeline for a school's onboarding week stays on hold, and that it is separate from the everyday upload that lets any member of staff put an image, a PDF, a Word or an Excel file into Rahat for it to read, which needs no tick ([documents.md](documents.md), "Uploads and reading files"; audit F-095); there is no Tasks queue of documents Rahat could not read until the pilot (audit F-171) |
 | `reports.issue` | Prepare and issue report cards and certificates | by reach: the Principal kind by default; whoever holds it for a child (or the school's admin) issues a Workspace document about that child and shows it to the family; holding it anywhere in the school is enough for a document about no child (the documents' core, pull request 10; `documents_may_issue()`, migrations `20261101200000` and `20261103120000`). Everyone else who may edit a Rahat document sends it to them to be issued, and they find it in Waiting for you, issue it or send it back with a note (`20261103140000`). A Section's report cards come with pull request 11. Decided by Harsh on 5 Dec 2026: who issues each kind of document depends on the person's kind and responsibilities, and is asked of each school during its onboarding week: a report card needs only the Class teacher's approval, a transfer certificate is issued by the office or HR (audit F-123), and a relieving letter by whoever the school gives that responsibility, most often someone in the office, HR or legal (audit F-062). Not built yet: today the Principal kind by default and the admin issue, and a relieving letter is the admin's alone (`docs/leaving.md`) |
 | `pay.manage` | Look after salaries: see every employee's pay and record each month's | the Accounts kind's by default (the owner, 15 November 2026; migration `20261115220000`, which taught the database the tick and gave it to every school's Accounts kind at once, as production held no school); about staff, not children, so reach does not apply, and given to one person or taken from one for the whole school only (the admin's form asks no "Where" for it, and the database refuses some Classes or one Section). Also anyone in Finance today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`), and the school's admin as the admin since #1051 (below). Without it, every employee reads only their own pay, and the principal a count with no amounts (`docs/pay.md`). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week; today the admin gives it to her alone with this tick or a place in Finance |
@@ -167,7 +167,7 @@ The Kinds screen shows "No screen moves children yet." or
 
 Shipped to every school. The admin changes any kind's ticks and reach, Rahat's defaults
 included, renames, describes and retires them; a default kind changed from Rahat's says so
-and offers "Back to Rahat's default", which writes Rahat's ticks and reach back and keeps the
+and offers "Restore default", which writes Rahat's ticks and reach back and keeps the
 school's name and description. `setup.manage` and `staff.manage` stay the Admin's alone (the
 owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)).
 
@@ -225,7 +225,7 @@ no tick (there is no "see names" code any more).
 
 ## 5. How a school adds a kind
 
-In School set-up, Staff, Kinds: "Add a kind". The admin gives it a name and a description in
+In School set-up, Staff, Kinds: "Add kind". The admin gives it a name and a description in
 plain words, for example "looks after the buses and needs to know which children ride which
 route and their parents' numbers". Rahat proposes a set of catalogue entries with a one-line
 reason for each. This is a bounded model call, as the [AI execution rules](ai-execution-rules.md#choose-the-execution-method)
@@ -442,7 +442,7 @@ below into every school, new and existing, and lays down the Classes an in-charg
 abilities given to or taken from one person (`staff_abilities`) and a person's own phone.
 The Staff screen shows the post titles under their kinds, each teacher title with the
 Classes it usually teaches, and stops a preset responsibility instead of removing it. The
-Staff page opens with **Add a person** (`app/[school]/admin/staff/AddPersonForm.tsx`) in
+Staff page opens with **Add person** (`app/[school]/admin/staff/AddPersonForm.tsx`) in
 the order below, and every person has **their own page**
 (`app/[school]/admin/staff/[staffId]/`): details, teaching, Class teacher, responsibilities
 and abilities. What they do is recorded through the same actions as Who teaches what and the

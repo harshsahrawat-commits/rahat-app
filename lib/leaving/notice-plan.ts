@@ -3,7 +3,7 @@
  * answers 2 and A (a) of 29 November 2026): once Mrs Gupta's last day is
  * saved, the admin sees how her classes carry on from the day after it.
  *
- *   - Share among colleagues: each of her teaching groups goes to a
+ *   - Share classes: each of her teaching groups goes to a
  *     colleague who already teaches its subject and is free in all its
  *     periods, by the long-leave plan's rules with no end date
  *     (lib/leave/long-leave-plan.ts): the school's cover order, at most the

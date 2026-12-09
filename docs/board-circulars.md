@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-12-08 at 5b6c206
+verified: 2026-12-09 at 40ffd5f
 ---
 # The board's circulars
 
@@ -171,7 +171,7 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   first reading's time (a correction does not make it New again), the day after the reading days for one never read, its finding for one with no copy.
 - **The Board circulars page**, `/[school]/circulars`: every circular of the year with its
   standing (Act by a day, asks to act with no date, or For information), "Source: CBSE", its
-  date, its Classes, the two lines, and **Open the circular**, which shows Rahat's own copy
+  date, its Classes, the two lines, and **Open**, which shows Rahat's own copy
   (`/api/circulars/<id>/pdf`: the row is read through the person's own client, then the file is
   fetched from the private bucket with the secret key). A search finds every word in the titles
   and the lines (`?q=`). When the watcher's check failed today, the page says "Rahat couldn't check CBSE's site
@@ -204,7 +204,7 @@ the circulars in their "For your information" that ask the school to act with no
 the tile and the lists always agree ("1 needs action by 15 Dec 2026", "2 need action, the first
 by 10 Dec 2026", "1 needs action, no last date given", or "Nothing to act on"); "Rahat couldn't check CBSE's site today" when this morning's check
 failed; the "From Rahat" tag with one line on why ("Rahat reads CBSE's site each morning and says
-which circulars ask your school to act."); and **See every circular**, the way to the page.
+which circulars ask your school to act."); and **All circulars**, the way to the page.
 
 Only the principal as the database knows them (`schools_i_principal()`), holding the tick, whom
 `boards_i_follow()` sends the circulars today, at a school whose own board is CBSE, has the tile; the vice principal and the admin have the

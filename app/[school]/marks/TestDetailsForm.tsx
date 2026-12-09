@@ -12,6 +12,12 @@
  *
  * While saving, the fields stay as they are and the button ignores presses
  * (busy) instead of being disabled, so the keyboard keeps its place (#121).
+ *
+ * A new test's page opens by a plain page load: Next.js 15.5 can stall an
+ * in-app move after a save (#252), and in a user journey run on 9 December
+ * 2026 a new test was added and listed but its page never opened. The form
+ * stays busy until the page has gone, so a second press cannot add the test
+ * twice. Go back to an in-app move with Next.js 16 (#252).
  */
 
 import { useId, useState, useTransition } from "react";
@@ -62,6 +68,9 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
   const [also, setAlso] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // A new test was added and its page is loading: the form stays busy until it has gone.
+  const [leaving, setLeaving] = useState(false);
+  const busy = pending || leaving;
 
   function set<K extends keyof TestDetails>(key: K, value: TestDetails[K]) {
     setDetails((d) => {
@@ -74,7 +83,7 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
   }
 
   function submit() {
-    if (pending) return;
+    if (busy) return;
     setError(null);
     startTransition(async () => {
       if (props.mode === "add") {
@@ -83,7 +92,9 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
           setError(result.error);
           return;
         }
-        router.push(`/${props.slug}/marks/tests/${result.testId}${props.keep ?? ""}`);
+        // A plain move: Next.js 15.5 stalls an in-app move from a long page (#252).
+        setLeaving(true);
+        window.location.assign(`/${props.slug}/marks/tests/${result.testId}${props.keep ?? ""}`);
       } else {
         const result = await changeTest(props.slug, { ...details, testId: props.testId });
         if (!result.ok) {
@@ -112,7 +123,7 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
           placeholder={COPY.namePlaceholder}
           value={details.name}
           maxLength={80}
-          readOnly={pending}
+          readOnly={busy}
           onChange={(e) => set("name", e.target.value)}
           required
         />
@@ -122,7 +133,7 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
           inputMode="decimal"
           value={details.outOf}
           width={WIDTH.number}
-          readOnly={pending}
+          readOnly={busy}
           onChange={(e) => set("outOf", e.target.value)}
           required
         />
@@ -134,7 +145,7 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
           label={COPY.heldOn}
           value={details.conductedOn}
           width={WIDTH.date}
-          readOnly={pending}
+          readOnly={busy}
           onChange={(e) => set("conductedOn", e.target.value)}
           required
         />
@@ -146,7 +157,7 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
           value={details.marksDueOn}
           min={details.conductedOn || undefined}
           width={WIDTH.date}
-          readOnly={pending}
+          readOnly={busy}
           onChange={(e) => {
             setOwnDue(true);
             set("marksDueOn", e.target.value);
@@ -225,8 +236,8 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
-        <PrimaryButton type="submit" busy={pending}>
-          {props.mode === "add" ? (pending ? COPY.adding : COPY.add) : pending ? COPY.saving : COPY.save}
+        <PrimaryButton type="submit" busy={busy}>
+          {props.mode === "add" ? (busy ? COPY.adding : COPY.add) : busy ? COPY.saving : COPY.save}
         </PrimaryButton>
         {props.mode === "change" ? (
           <TextButton type="button" onClick={props.onDone}>

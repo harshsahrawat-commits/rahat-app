@@ -78,7 +78,7 @@ line, but it does need the internet. The sign-in page answers every address the
 same way, so a mistyped address also moves on to the code step and simply gets no
 email. See `docs/operations.md`, "The robot check on sign-in".
 
-**Remember this device.** Ticking "Remember this device for 90 days" keeps a person
+**Remember this device.** Ticking "Remember device" keeps a person
 signed in on that browser for 90 days. Unticked (the default, right for a shared
 staff-room computer), the session ends when the browser closes, and after 12 hours
 at the latest. Sign out always forgets the device. To see the 12-hour limit, sign in, move

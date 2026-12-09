@@ -125,7 +125,7 @@ describe("my_calendar", () => {
       from: "Thursday, 12 November 2026",
       to: "Sunday, 15 November 2026",
       days: [
-        { date: "Thursday, 12 November 2026", items: [{ meeting: "Staff meeting", times: "4 pm to 5 pm", setUpBy: "Rakesh Rao", repeats: "Once, on Thursday, 12 November 2026", join: "Join on Google Meet" }] },
+        { date: "Thursday, 12 November 2026", items: [{ meeting: "Staff meeting", times: "4 pm to 5 pm", setUpBy: "Rakesh Rao", repeats: "Once, on Thursday, 12 November 2026", join: "Join Meet" }] },
         {
           date: "Saturday, 14 November 2026",
           schoolClosed: "Second Saturday",
@@ -136,7 +136,7 @@ describe("my_calendar", () => {
               times: "4 pm to 5 pm",
               setUpBy: "this person",
               repeats: "Every Saturday until Saturday, 27 March 2027",
-              join: "Join on Google Meet",
+              join: "Join Meet",
               heldThoughSchoolIsClosed: "Second Saturday",
               invites: ["Parents of Olympiad Maths"],
               cantComeThisDay: ["Aarav Sharma"],
@@ -336,8 +336,8 @@ describe("cancel_meeting", () => {
     expect(theirs.line).toBe("Not theirs to cancel");
     expect(JSON.stringify(theirs.output)).toContain("set up by Rakesh Rao");
     // #664: Rahat said "she can say she can't make it on the meeting's card" without naming the button.
-    expect((theirs.output as { notProposed: string }).notProposed).toContain('press "I can\'t come" on it in My calendar, and Rakesh Rao will see it.');
-    expect(tool("cancel_meeting", r).description).toContain('presses "I can\'t come" on it in My calendar');
+    expect((theirs.output as { notProposed: string }).notProposed).toContain('press "Can\'t come" on it in My calendar, and Rakesh Rao will see it.');
+    expect(tool("cancel_meeting", r).description).toContain('presses "Can\'t come" on it in My calendar');
     const none = await tool("cancel_meeting", r).run({ meeting: "PTM", on: null }, undefined);
     expect(none.output).toEqual({ notProposed: 'No meeting or class of this person\'s still to come is called "PTM".', theirs: ["Olympiad Maths class"] });
   });

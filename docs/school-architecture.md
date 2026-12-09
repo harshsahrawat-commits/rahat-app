@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-08 at a69d431
+verified: 2026-12-09 at 40ffd5f
 ---
 
 # How Rahat understands a school
@@ -292,7 +292,7 @@ not know what "Class VIII" means beyond its place in that order.
   does not rename it, unless the admin asks Settings to.
 - Each Class also has a hidden level number: Class I is 1 and Class XII is 12,
   and the pre-primary Classes sit below that. The usual list fills it in. For a
-  Class added by hand, the admin answers "Which year of school is this?",
+  Class added by hand, the admin answers "Year",
   counted from Class I, and must answer it; "None of these" is an answer, and
   it counted as primary for the hidden split until that was retired (open
   question 8, [part 14](#14-the-internal-division)). Rahat uses the number to
@@ -304,7 +304,7 @@ not know what "Class VIII" means beyond its place in that order.
   usual order": pre-primary first, then each year of school in turn, by the
   number above. Classes of the same year keep their order, and a Class that is
   "None of these" goes last. Whichever way it is done, the list shows the new
-  order, and where each moved Class was, before one "Save this order" keeps
+  order, and where each moved Class was, before one "Save" keeps
   it (issue #129).
 
 ### Sections
@@ -663,7 +663,7 @@ can sign in. A request reaches one as a whole and whoever opens it first is
 handling it; a place in Finance carries "Look after salaries" and a place in
 Medical "See and record children's health information", for the whole school,
 while the department is switched on, unless the admin unticks it for that
-person or took the ability away on the Staff page; "I have not received it"
+person or took the ability away on the Staff page; "Not received"
 on a payslip goes to Finance; a staff notice can go to one; and the principal
 sees how many messages each has open. All of it is in `docs/departments.md`.
 "Head of department" above stays a responsibility for a subject, and a
@@ -749,10 +749,13 @@ after its onboarding week. Not built yet.
   can see attendance. The Class teacher, and the admin when the Class
   teacher named nobody, name a teacher on the class attendance page, below
   the register ("Name a teacher for a day": today or one of the next
-  fourteen days, each name listed with "Take the name away";
+  fourteen days, though a Class teacher is offered days only up to the end of
+  their own time as Class teacher, each name listed with "Remove"; the Name
+  button and each row's Remove save on their own;
   `app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx`,
-  `lib/attendance/naming.ts`, `app/actions/attendance-naming.ts`); the
-  database decides who may and which days.
+  `lib/attendance/naming.ts`, `lib/attendance/naming-box.ts`,
+  `app/actions/attendance-naming.ts`); the database decides who may and
+  which days.
 - **The principal sees the whole school's attendance today** on her home
   page, under "Your school at a glance": the "Attendance today" tile counts
   the children marked present across every Section open today, says how many
@@ -808,8 +811,7 @@ after its onboarding week. Not built yet.
 - Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
   `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" in
-  "Waiting for you" on the home page, or from the bell, or from "Take
-  attendance for another class".
+  "Waiting for you" on the home page, or from the bell, or from "Another Section".
 
 ### Tests
 
@@ -827,7 +829,7 @@ after its onboarding week. Not built yet.
 
 - A test's marks are its teacher's own until the teacher **publishes** it; a
   published test and its marks are frozen, and the teacher **unpublishes** to
-  correct one. **Share with parents** comes after publishing, and unpublishing
+  correct one. **Share marks** comes after publishing, and unpublishing
   withdraws it ([the access rule](#the-access-rule-as-decided-on-3-october-2026);
   #64). Teachers add tests and enter marks under Marks in the side menu
   (`app/[school]/marks/`), publish and share them from the test's page, and a
@@ -1011,7 +1013,7 @@ own place in the school (`my_own_codes()`; `ownCodes()` in
 `lib/school/staff-actor.ts`) and the groups they keep by teaching
 (`groups_i_mark()`), so the admissions work stays the office's there, no
 register or test to mark is put to the admin, the home page offers the admin
-no "Take attendance for another class", and Marks stays out of the admin's
+no "Another Section", and Marks stays out of the admin's
 side menu. This is what the owner chose on 5 December 2026 (audit F-151): the
 admin's "Waiting for you" and "For your information" show her own jobs, gaps in
 the school's set-up and what she should know, and a department's work only
@@ -1134,7 +1136,7 @@ The owner decided on 23 September 2026 (issue #125):
 
 - **The school's settings and structure are saved with a deliberate press.**
   Every form in School set-up has its own Save, and putting the Classes in
-  order is saved in one "Save this order", after the new order has been
+  order is saved in one "Save", after the new order has been
   shown.
 - **Daily work where one tap is one decision saves as it goes:** attendance
   and marks entry.
@@ -1328,7 +1330,7 @@ from, where the history and the code references are kept.
   staff sign-ins out of the rebuild (#95). A school's first admin is still
   made by the Rahat team ([part 10](#how-a-school-gets-its-first-admin)).
 - **Signing a staff member out.** Built in 4a. On a staff member's row the
-  admin can "Sign out of all their devices", for a lost phone or a person who
+  admin can "Sign out", for a lost phone or a person who
   has left (the owner's decision, 23 September 2026). The server checks again
   that the person asking is an admin of that same school and the staff member
   belongs to it, so an admin of another school is refused. Removing a staff
@@ -1458,7 +1460,7 @@ Who reaches what:
   attendance, tests, marks and health from a kind's ticks and reach, a
   person's abilities and their responsibilities, and the pages ask it the
   same (`my_codes`, `codes_for_child`, `codes_for_section`). The admin changes
-  any kind's ticks, Rahat's defaults included, with "Back to Rahat's default"
+  any kind's ticks, Rahat's defaults included, with "Restore default"
   ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)). The attendance codes
   became "take any Section's attendance" and "see any Section's attendance".
 
@@ -1504,7 +1506,7 @@ Screens (5b, except where a line says otherwise):
   (#80). 5a: the home page says what the person holds today, as plain text,
   and the tour and "Add your first class" are gone. 5b's first page (PR #199):
   "Your class: 8-B" (the owner's heading) with today's attendance so far and
-  "Take attendance"; for every teacher, "Take attendance for another class";
+  "Take attendance"; for every teacher, "Another Section";
   no co-class teacher. "What you teach" stays plain text until the
   teaching-group pages (which left the build plan on 20 November 2026,
   `docs/build-plan.md`, decision 13). On 26 October 2026 it became part of "Your
@@ -1512,7 +1514,7 @@ Screens (5b, except where a line says otherwise):
   with the Sections taught, beside "Class teacher of 8-B" and the person's
   other responsibilities (`app/[school]/my-responsibilities.ts`). On 27
   October 2026 "Your class: 8-B" became an item of "Waiting for you", until
-  every child is marked, and "Take attendance for another class" a small
+  every child is marked, and "Another Section" a small
   action under it (`lib/waiting/register-item.ts`; the build plan, decision 3).
 - **The old class screens go**, with their untrue sentences and the old
   new-class form that let a Class number be left blank (#85, #79). Done in
@@ -1593,7 +1595,7 @@ and news chosen for the child's Class.
 | Build | What it adds | Status |
 |---|---|---|
 | 1 | A page for each child: attendance, drawn as the class register, and the child's details, using the whole screen | Done (PRs #68 and #69, 21 September 2026) |
-| 2 | "Share with parents" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
+| 2 | "Share marks" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
 | 3 | The performance chart | Done in step 1's marks flow (October 2026): one chart per subject, the child's percentage in each test with the class average beside it, the latest mark and its trend in words, and a switch from one session to every session |
 | 4 | Remarks, permanent once shared | Done in step 1's remarks flow (30 October 2026): the database (migration `20261030130000`: `remarks`, `parent_child_remarks`), the staff screens (`app/[school]/remarks`: Remarks in the side menu, the write box beside "About the child", the Class teacher's Share), and on each child's page every meeting's shared remarks, the newest first, each under its subject with its teacher's name (`app/parent/RemarksSection.tsx`, `/api/parent/children/<child>/remarks`), with a line in "For your information" when a meeting's remarks are shared. Parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026; again on 5 December 2026, audit F-074: Rahat keeps the teacher's own words and may only tidy their grammar and language, keeping the meaning; the tidy is not built yet). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
 | 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; once its key is in, JEV answers four yes-or-no questions about the words and Rahat's own code sets the level from them (the owner, 5 December 2026, audit F-136) |
@@ -1606,7 +1608,7 @@ model, and so is build 4.
 The owner's decisions:
 
 - **Attendance shows at once. A test reaches parents only when its teacher
-  presses "Share with parents".**
+  presses "Share marks".**
 - **The only comparison is the class average.** Parents never see a rank or a
   child's place in the class (#96).
 - **Remarks are permanent once shared.** Every teacher writes a remark about
@@ -1725,7 +1727,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   can change marks. To correct a published mark, the teacher unpublishes
   (everyone else, parents included, stops seeing it), corrects it and
   publishes again. Parents see marks only when the teacher also presses
-  **Share with parents**, a separate step after Publish. "Above the teacher"
+  **Share marks**, a separate step after Publish. "Above the teacher"
   follows the research in [staff-kinds.md](staff-kinds.md#1-what-a-cbse-schools-staff-looks-like).
 - **Health information.** The child's Class teacher, the subject teachers who
   teach the child, the counsellor, medical staff and the principal see it and
@@ -1772,7 +1774,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   laboratory, and Transport** get a minimal honest home until their features
   exist.
 - **Kinds of account.** The admin can change the ticks of any kind, Rahat's
-  defaults included, with a "Back to Rahat's default" button; school set-up and
+  defaults included, with a "Restore default" button; school set-up and
   managing staff stay the Admin's alone
   ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)).
 - **Someone in charge of part of the school** (a Vice Principal or In-charge
@@ -1863,7 +1865,7 @@ decision list are not substitutes for checking the relevant curriculum version.
 **Asked with step 3, each with the default the build follows until then:**
 
 8. **A Class that matches none of the usual Classes** (the admin's answer
-   "None of these" to "Which year of school is this?"). It counted as primary
+   "None of these" to "Year"). It counted as primary
    for the hidden split ([part 14](#14-the-internal-division)), as the plan
    said, until the split was retired on 4 October 2026; the answer is always a
    deliberate choice, never a blank left by accident (issue #79). Default: yes.

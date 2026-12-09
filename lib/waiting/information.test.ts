@@ -56,7 +56,7 @@ describe("a child new to the person's classes", () => {
       detail: "Your class · Joined 6 Oct 2026, mid-session",
       arrivedAt: "2026-10-06T05:00:00.000Z",
       href: "/dev-school/students/s1",
-      action: "Open the record",
+      action: "Open record",
     });
   });
 

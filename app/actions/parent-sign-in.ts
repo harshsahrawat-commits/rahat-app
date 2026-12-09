@@ -7,12 +7,12 @@
  * lib/admissions/parent-sign-in.ts.
  *
  *  - giveSignInAgain: an accepted application's parent, when it could not be
- *    given on accepting ("Give the sign-in" on the application's page).
+ *    given on accepting ("Give sign-in" on the application's page).
  *  - changeParentSignIn: from the child's record, give one of the child's
  *    parents the sign-in for an email: correcting the email they sign in with,
  *    or moving it to them from the child's other parent.
  *  - sendWelcomeAgain: from a conversation about the child, the welcome
- *    email again to a sign-in never used ("Send it again?", requests, R9).
+ *    email again to a sign-in never used ("Send again?", requests, R9).
  *
  * Taking a sign-in away is app/actions/guardians.ts. The school comes from the
  * address (#34).

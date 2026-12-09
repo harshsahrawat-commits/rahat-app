@@ -217,7 +217,7 @@ describe("for your information", () => {
       expect.objectContaining({
         key: "request:r1:done",
         what: "Sunita Mehta says: Aarav was unwell on 9 November",
-        action: "Add to the register note",
+        action: "Add to note",
         studentId: "child-aarav",
       }),
     ]);
@@ -273,7 +273,7 @@ describe("for your information", () => {
       aboutOn: TODAY,
       title: "Aarav was unwell on 9 November",
     };
-    expect(info(reasonToOffice, inFinance)[0]).toMatchObject({ what: "Sunita Mehta says: Aarav was unwell on 9 November", action: "Add to the register note" });
+    expect(info(reasonToOffice, inFinance)[0]).toMatchObject({ what: "Sunita Mehta says: Aarav was unwell on 9 November", action: "Add to note" });
     expect(info(reasonToOffice, outside)).toHaveLength(1);
   });
 

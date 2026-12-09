@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
- * POST /api/habits/put-back: "Put it back" on a change Rahat made inside a
+ * POST /api/habits/put-back: "Undo" on a change Rahat made inside a
  * page (habits, capability 4; lib/habits/guesses.ts): the class the chooser
  * chose by the day, and the order of work due the same day. Sent by
  * components/app/PutItBack.tsx. A suggested Quick link has its own "Remove"

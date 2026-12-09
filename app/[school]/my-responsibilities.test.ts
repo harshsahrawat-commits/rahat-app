@@ -223,7 +223,7 @@ describe("the home page", () => {
   it("always tells the person how to put right what is missing: asking the admin opens a message to them (requests, R9)", () => {
     expect(page).toMatch(/href=\{askAdminHref\(school\)\}/);
     expect(`${ASK_ADMIN_WORDS.home.before}${ASK_ADMIN_WORDS.home.link}${ASK_ADMIN_WORDS.home.after}`).toBe(
-      "Something missing or wrong? Ask the admin to update it in School set-up.",
+      "Something missing or wrong? Ask admin. The admin updates it in School set-up.",
     );
     expect(askAdminHref("dev-school")).toBe("/dev-school/messages/new?setup=1");
   });

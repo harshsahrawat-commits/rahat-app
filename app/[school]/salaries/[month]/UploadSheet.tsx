@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Upload the month's sheet" on a month of Salaries (docs/pay.md; group 2's
+ * "Upload sheet" on a month of Salaries (docs/pay.md; group 2's
  * salary flow, pull request 4; the owner's 2a of 15 November 2026): the
  * template to download, the sheet to choose, an optional day paid, "Check
  * the sheet", what Rahat read (each column, which the accounts office can

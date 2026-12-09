@@ -29,8 +29,8 @@ export const metadata = { title: "Write a notice — Rahat" };
  * October 2026): who it is for, chosen from the groups Rahat records that the
  * person may write to, with how many it reaches today; a title and the text;
  * an optional deadline, with "About how many days does this take?" once
- * there is one; and Urgent. A notice is never edited after it is sent: "Withdraw
- * and correct" on a notice's page withdraws it and opens this form filled in
+ * there is one; and Urgent. A notice is never edited after it is sent:
+ * "Withdraw & edit" on a notice's page withdraws it and opens this form filled in
  * again (?from=<the withdrawn notice>). A notice to parents can carry one of
  * the school's issued documents, which each family signs once or twice, or
  * only reads (the signing tail's S4c); a notice to staff can carry one of the

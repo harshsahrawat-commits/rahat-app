@@ -74,6 +74,7 @@ export function notWhatAskedLink(at: { childId: string; authorStaffId: string; a
   const base = `${FAMILY_NEW_MESSAGE_PATH}?child=${encodeURIComponent(at.childId)}&to=staff:${encodeURIComponent(at.authorStaffId)}&kept=${encodeURIComponent(at.keptId)}`;
   const withWords = `${base}&words=${encodeURIComponent(at.question)}`;
   // First: the kept answer's words say "the button below", and its check makes it the slowest of the reads beside it.
+  // button-words-allow: pressing it tells the teacher the kept answer missed what was asked (it counts on her answer), so "Not what you asked?" stays.
   return { href: ownPath(withWords) ? withWords : base, title: `Not what you asked? Ask ${at.authorName}`, first: true };
 }
 

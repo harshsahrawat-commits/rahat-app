@@ -1687,7 +1687,7 @@ function openRemoveScreen(route, existing) {
 }
 function openArrowForm(from, to, existing) {
   formPanel("A new arrow", `${nameOf(from)} → ${nameOf(to)}`, [
-    field("f-label", "What does the person tap or do?", el("input", { id: "f-label", required: true, value: existing?.label ?? "", placeholder: "For example: Switch to parent side" })),
+    field("f-label", "What does the person tap or do?", el("input", { id: "f-label", required: true, value: existing?.label ?? "", placeholder: "For example: Parent side" })),
     field("f-when", "When, or for whom (optional)", el("input", { id: "f-when", value: existing?.when ?? "", placeholder: "For example: only staff who are also parents" })),
   ], existing ? "Save" : "Add the arrow", async (f) => {
     const data = { kind: "add-link", from, to, label: $("#f-label", f).value.trim(), when: $("#f-when", f).value.trim(), updatedAt: now() };

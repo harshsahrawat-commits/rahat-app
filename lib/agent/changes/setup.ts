@@ -179,7 +179,7 @@ export const levelWords = (level: number | null) => LEVELS.find((o) => o.level =
 
 const LEVEL_FIELD: ChangeField = {
   key: "level",
-  label: "Year of school",
+  label: "Year",
   kind: "choice",
   options: LEVELS.filter((o) => o.level !== null).map((o) => ({ value: String(o.level), label: o.label })),
   optional: true,

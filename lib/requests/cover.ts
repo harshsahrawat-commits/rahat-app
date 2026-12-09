@@ -63,7 +63,7 @@ export const COVER_WORDS = {
   conversation: {
     /** The recipient's button that takes the request on: one word (Harsh, 8 December 2026). */
     accept: "Accept",
-    openRegister: (section: string) => `Open ${section}'s register`,
+    openRegister: "Attendance register",
     closesByRegister: (section: string, day: string, today: string) =>
       `Rahat closes this by itself once ${section}'s register for ${registerDay(day, today)} is taken.`,
     /** To the teacher who pressed Accept on a cover for a later day, who doesn't normally take that register. */

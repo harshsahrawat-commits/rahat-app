@@ -18,8 +18,8 @@ const words = CHILD_LEAVE_WORDS.parent;
  * "Leave" on a child's page, above the register: a parent tells the school
  * ahead that their child will be away, or on the day itself, and nobody
  * approves it (docs/children-leave.md; the owner's decision 6 of 17 November
- * 2026). The leaves the school holds follow, each with "Take it back" before
- * it begins and "Aarav is back" once it has, and "Give the reason" on one
+ * 2026). The leaves the school holds follow, each with "Take back" before
+ * it begins and "Back today" once it has, and "Give reason" on one
  * told on its first day without it; a leave the school recorded for a parent
  * who phoned says who recorded it, never their words.
  *
@@ -30,7 +30,7 @@ const words = CHILD_LEAVE_WORDS.parent;
  * leave's reason.
  *
  * After the child's last day (`left`) it shows only the leaves still waiting
- * for their reason, each with "Give the reason", and nothing at all when none
+ * for their reason, each with "Give reason", and nothing at all when none
  * waits: the family tells no new leave and takes none back, but what Waiting
  * for you asks of them can still be done (leavesAfterLastDay).
  */
@@ -43,7 +43,7 @@ export default function LeaveSection({
 }: {
   studentId: string;
   childName: string;
-  /** The child's last day has passed: only leaves still waiting for a reason, with "Give the reason". */
+  /** The child's last day has passed: only leaves still waiting for a reason, with "Give reason". */
   left?: boolean;
   /** The child's attendance rules, read once for the page (ChildDashboard.tsx): what the form counts a leave against. */
   rules: Loaded<ChildRules> | null;

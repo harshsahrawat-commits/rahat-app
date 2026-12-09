@@ -289,7 +289,7 @@ export type ResendOutcome = { ok: true; email: string; emailed: boolean } | { ok
 
 /**
  * The welcome email again, to the address a parent of the child signs in with
- * (requests, R9: the office's "Send it again?" when a family says the sign-in
+ * (requests, R9: the office's "Send again?" when a family says the sign-in
  * never arrived). Nothing about the sign-in changes; the email says the
  * school has given them a Rahat sign-in for the child and how to sign in. The
  * ledger gets ids and whether it went, never the address.
@@ -339,7 +339,7 @@ export async function resendParentWelcome(actor: StaffActor, input: { studentId:
 }
 
 /**
- * Take a parent's sign-in off their record (step 9a, "Take the sign-in away";
+ * Take a parent's sign-in off their record (step 9a, "Remove sign-in";
  * app/actions/guardians.ts). The record and the family stay, and the sign-in
  * itself is not deleted: it may be a parent's at another Rahat school.
  */

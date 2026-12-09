@@ -219,7 +219,7 @@ export const DONE_WORDS = {
   none: "Rahat hasn't changed anything for you yet. When you approve one of its cards, what it did is listed here.",
   loading: "Reading what Rahat did…",
   /** The home page's opening line. */
-  opener: (n: number) => (n === 1 ? "Rahat did 1 thing for you" : `Rahat did ${n} things for you`),
+  opener: (n: number) => `Rahat's changes (${n})`,
 } as const;
 
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

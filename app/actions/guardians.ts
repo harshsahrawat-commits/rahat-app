@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Taking a parent's sign-in off a guardian record: "Take the sign-in away" on
+ * Taking a parent's sign-in off a guardian record: "Remove sign-in" on
  * the child's record (docs/admissions.md, step 9a), the undo for a sign-in
  * given to the wrong person, or one a family no longer wants.
  *

@@ -1,8 +1,8 @@
 "use server";
 
 /**
- * "I have not received it", under a month's payslip on My pay (docs/pay.md,
- * "I have not received it"; the owner's decision 4a of 15 November 2026):
+ * "Not received", under a month's payslip on My pay (docs/pay.md,
+ * "Not received"; the owner's decision 4a of 15 November 2026):
  * the person tells whoever looks after salaries that a month's salary has
  * not reached them, and it reaches that person as something to do in
  * Messages, tracked like any other request (docs/communication.md).
@@ -63,7 +63,7 @@ const words = PAY_WORDS.notReceived;
 const NOTE_MOST = 1500;
 
 /**
- * Where "I have not received it" goes: Finance, by the school's name for it
+ * Where "Not received" goes: Finance, by the school's name for it
  * (D6), or one person who looks after salaries while Finance is off.
  */
 export type PayContact = { kind: "department" | "staff"; id: string; name: string };
@@ -135,7 +135,7 @@ async function contactFor(
   return { ok: true, contact: { kind: "staff", id: row.staff_id, name: row.full_name?.trim() || words.someone }, toPayslips: false };
 }
 
-/** Whom "I have not received it" would reach for this month, before anything is sent. */
+/** Whom "Not received" would reach for this month, before anything is sent. */
 export async function whomToAskAboutPay(slug: string, monthSlugWord: string): Promise<WhomResult> {
   const own = await ownMonth(slug, monthSlugWord);
   if (!own.ok) return own;
@@ -157,7 +157,7 @@ function shownRoute(shownTo: string): { kind: PayContact["kind"]; id: string } |
 }
 
 /**
- * Sends "I have not received it" for the month to Finance or to whoever
+ * Sends "Not received" for the month to Finance or to whoever
  * looks after salaries, as something to do, when that is still where the
  * screen showed it would go (`shownTo`, "department:<id>" or "staff:<id>").
  */

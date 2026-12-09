@@ -2,7 +2,7 @@
 
 /**
  * The presses on "How Rahat arranges your screens" (lib/habits/arrangement.ts):
- * "Put it back" on one change (app/api/habits/put-back), "Forget this" on one
+ * "Undo" on one change (app/api/habits/put-back), "Forget this" on one
  * habit, and the two exits with the way back (app/api/habits/arrangement).
  * Each goes at once from the list, and the page is read again; if the write
  * fails, it comes back with a message, since nothing changed.
@@ -61,7 +61,7 @@ function Failed({ show }: { show: boolean }) {
 }
 
 /**
- * One change Rahat made, with "Put it back". Each row stays on one line, the
+ * One change Rahat made, with "Undo". Each row stays on one line, the
  * words wrapping in their own column, so the button sits at the right end of
  * every row whatever the length of the reason (#482).
  */
@@ -157,6 +157,46 @@ export function Exits({ schoolId, exit }: { schoolId: string; exit: Exit | null 
       <div className="lg:col-span-2">
         <Failed show={failed} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * The exits for the school's admin, whose screens Rahat never changes (audit F-254, lib/habits/adapts.ts): only
+ * "Forget everything", which still removes what Rahat records of their visits, and once it is on, what that means.
+ * There is no "Stop arranging" and no way back to arranging, since nothing is ever arranged for them.
+ */
+export function AdminExits({ schoolId, forgotten }: { schoolId: string; forgotten: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function forget() {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    const ok = await send("/api/habits/arrangement", { action: "forget_everything", schoolId });
+    setBusy(false);
+    if (ok) router.refresh();
+    else setFailed(true);
+  }
+
+  if (forgotten) return <p className="mt-4 max-w-[60ch] text-text text-[18px] leading-[1.55]">{COPY.exits.forgotAll}</p>;
+
+  return (
+    <div className="mt-4 max-w-[60ch] rounded-md border border-border bg-surface p-4">
+      <ConfirmRemove
+        label={COPY.exits.forget}
+        ariaLabel={COPY.exits.forget}
+        question={COPY.exits.forgetConfirm}
+        confirmLabel={COPY.exits.forget}
+        pendingLabel={COPY.exits.forget}
+        cancelLabel={COPY.exits.cancel}
+        pending={busy}
+        onConfirm={() => void forget()}
+      />
+      <p className="mt-2 text-muted text-[15px] leading-[1.5]">{COPY.exits.forgetHint}</p>
+      <Failed show={failed} />
     </div>
   );
 }

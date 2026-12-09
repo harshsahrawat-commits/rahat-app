@@ -251,7 +251,7 @@ describe("meetings and classes on the calendar", () => {
       at: "16:00",
       label: "4 pm to 5 pm",
       what: "Olympiad Maths class",
-      join: "Join on Google Meet",
+      join: "Join Meet",
       repeat: "Every Saturday until Saturday, 27 March 2027",
       invited: ["Parents of Olympiad Maths"],
       canChange: true,
@@ -282,7 +282,7 @@ describe("meetings and classes on the calendar", () => {
     expect(on(myCalendarDays(week, later), "2026-11-14").timed[0]).toMatchObject({ over: true, canCancelDay: false, canChange: true });
   });
 
-  it("gives someone invited I can't come for a day still on, and shows the organiser who can't come that day", () => {
+  it("gives someone invited Can't come for a day still on, and shows the organiser who can't come that day", () => {
     const theirs = meeting({ mine: false, invited: null, myCantCome: ["2026-11-14"] });
     const e = on(myCalendarDays(week, facts({ meetings: [theirs] })), "2026-11-14").timed[0];
     expect(e).toMatchObject({ iCantCome: true, canAnswer: true, cantCome: [] });

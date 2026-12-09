@@ -18,7 +18,7 @@ describe("the admin's Apply on the plan for a leaver's classes: why it was refus
     for (const hint of [...NOTICE_PLAN_HINTS, ...guards]) expect(noticePlanRefusal({ hint }), hint).not.toBe(NOTICE_PLAN_WORDS.tryAgain);
   });
 
-  it("when Mrs Gupta's classes are given to Mr Arora in one go (Give her the rest) and he already teaches in one of those periods, the admin is told to choose someone else and no swap is mentioned", () => {
+  it("when Mrs Gupta's classes are given to Mr Arora in one go (Give remaining) and he already teaches in one of those periods, the admin is told to choose someone else and no swap is mentioned", () => {
     const words = noticePlanRefusal({ hint: "lesson_teacher_busy" }, "rest");
     expect(words).toBe(NOTICE_PLAN_WORDS.restBusy);
     expect(words).toContain("Choose someone else");
@@ -30,7 +30,7 @@ describe("the admin's Apply on the plan for a leaver's classes: why it was refus
     expect(noticePlanRefusal({ hint: "lesson_teacher_busy" }, "apply")).toBe(NOTICE_PLAN_WORDS.busy);
   });
 
-  it("Give her the rest puts every other refusal into the same words as Apply does", () => {
+  it("Give remaining puts every other refusal into the same words as Apply does", () => {
     for (const hint of ["notice_plan_items", "lesson_room_busy", "lesson_has_cover", "class_teacher_taken", "lesson_teacher_left"]) {
       expect(noticePlanRefusal({ hint }, "rest"), hint).toBe(noticePlanRefusal({ hint }));
     }

@@ -26,12 +26,12 @@ import type { WaitingItem } from "./items";
 export const ISSUE_REQUEST_ITEM_COPY = {
   toIssue: (title: string) => `Issue: ${title}`,
   sentBy: (name: string) => `Sent by ${name}`,
-  openAndIssue: "Open and issue",
+  openAndIssue: "Issue",
   sentBack: (title: string) => `Sent back: ${title}`,
   open: "Open",
   issued: (title: string) => `Issued: ${title}`,
   issuedAs: (number: string | null, by: string) => (number ? `As ${number}, by ${by}` : `By ${by}`),
-  openDocument: "Open the document",
+  openDocument: "Open document",
 } as const;
 
 /** How much of a note or a reply the card shows. */

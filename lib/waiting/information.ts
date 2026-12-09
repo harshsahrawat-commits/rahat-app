@@ -36,7 +36,7 @@ export type InfoItem = {
   arrivedAt: string;
   /** Where to see more. */
   href: string;
-  /** The link's words: "Open the record". */
+  /** The link's words, such as "Open record". */
   action: string;
   /** Rahat's own work for the person, such as a scheduled task's answer: tagged "From Rahat" (./rahat-task-items.ts). */
   fromRahat?: boolean;

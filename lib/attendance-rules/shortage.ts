@@ -208,16 +208,16 @@ export const SHORTAGE_WORDS = {
   warning: (w: ShortageWarning) =>
     `${inWords(w.on)}, ${w.band === "below" ? `under ${w.percent}%` : `close to ${w.percent}%`}, ${w.byMessage ? "a letter in Rahat" : `told another way: ${w.words ?? ""}`} (${w.by})`,
   noDays: (children: string) => `No day is marked for ${children}, so Rahat can't say whether they meet it.`,
-  download: "Download the list",
+  download: "Download list",
   downloadHint: "A CSV file of the same list, which opens in Excel or Google Sheets.",
   note: "Every day away counts as away, leave included. The medical-leave days, the leaves told and the warnings are listed as the evidence a shortage case to the Board needs; Rahat does not send this list to the Board or fill its form.",
-  link: "See the shortage list",
-  linkLabel: (className: string) => `See the shortage list for ${className}`,
+  link: "Shortage list",
+  linkLabel: (className: string) => `Shortage list for ${className}`,
   fileName: (className: string, until: string) => `Shortage list, ${className}, ${until}.csv`,
   info: {
     what: (className: string, percent: number, until: string) => `Shortage list for ${className}: the children under the Board's ${percent}% on ${until}`,
     detail: "Attendance rules",
-    action: "See the list",
+    action: "See list",
   },
 };
 

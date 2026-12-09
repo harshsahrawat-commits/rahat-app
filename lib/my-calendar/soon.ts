@@ -40,7 +40,7 @@ export type MeetingSlot = {
   /** "5 pm", for "has started, until 5 pm". */
   until: string;
   link: string | null;
-  /** "Join on Google Meet"; null with no link. */
+  /** "Join Meet"; null with no link. */
   join: string | null;
   place: string | null;
   /** For a family: "For Aarav Sharma"; null on the staff side. */

@@ -223,7 +223,7 @@ describe("updateSession — a signed-in person elsewhere", () => {
   });
 });
 
-// ── "Remember this device" (session-cookies.ts) ──────────────────────────────
+// ── "Remember device" (session-cookies.ts) ──────────────────────────────
 describe("updateSession — how long a device keeps its sign-in", () => {
   const NOW = 1_800_000_000;
   const HOUR = 3600;

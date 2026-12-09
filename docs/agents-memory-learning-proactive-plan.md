@@ -3,7 +3,7 @@ purpose: What the industry does for agents' memory, self-improvement and proacti
 read_when: Planning or building capability 2 (an agent for every user) or capability 3 (agents acting ahead of time), or combining the five capability plans
 kind: plan
 delete_when: The agents are built and a living document describes their memory, learning and proactive behaviour as they are
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-09 at db24a18
 ---
 # Capabilities 2 and 3: the agents' memory, learning and proactive behaviour
 
@@ -18,7 +18,7 @@ capabilities 2 and 3 are one system, and asked for proper research on three
 things before fixing the agents' memory arrangement: what the industry does
 about an agent's memory, what "self-improvement" should mean, and what
 "proactive" should mean inside a school. This document is that research and
-the decisions it led to. **Nothing here is built.** The full capability 2
+the decisions it led to. **Parts of it are built since** (the Rahat bar, memory, the clock; see the documents named below), and what is built is described in those living documents, not here. The full capability 2
 specification (the Rahat bar, the tools, the log of what Rahat did) is described in
 [the Rahat bar](rahat-bar.md), and the [build plan](build-plan.md) puts it
 together with the memory plan and the other three (#325).
@@ -143,9 +143,8 @@ child without one; nothing changes a record.
   release, the pause button (held by the Rahat team only), the step stop,
   the evaluation task bank and acceptance statistics, and the clock (a
   scheduled job in the database or on Vercel, with a heartbeat).
-- **The models:** rented directly from Anthropic and OpenAI through their own
-  adapters; the bank of real tasks picks which one leads; zero data retention
-  applied at both right after the demo video; Amazon Bedrock's India routes
+- **The models:** rented directly from Anthropic alone, with no backup model for now (the owner, 10 November 2026; `CLAUDE.md`, "Application code"; this line once said "Anthropic and OpenAI"); the bank of real tasks picks which Claude model leads; zero data retention
+  applied right after the demo video; Amazon Bedrock's India routes
   stay one adapter away.
 - **Claude Managed Agents:** nothing in the first version; later, only a
   background job that needs a hosted sandbox.
@@ -236,10 +235,10 @@ overnight in IST.
 | # | Question | Decision |
 | --- | --- | --- |
 | 1 | Who runs the loop? | Rahat, on Vercel's AI SDK, behind Rahat's own socket with one adapter per model vendor. The toolkit version is pinned and upgraded only overnight; conversations are kept in Rahat's own format, not the toolkit's. Claude Managed Agents waits for a later background job that needs a hosted sandbox |
-| 2 | Where do the models come from? | Rented directly from Anthropic and OpenAI. The bank of real tasks picks which one leads; the owner is not set on either. No India-only processing is promised (Indian law allows processing abroad; a lawyer confirms before the pilot); Amazon Bedrock's India routes stay one adapter away |
-| 3 | Zero data retention? | Applied at both labs, with their data agreements, right after the demo video is finished |
+| 2 | Where do the models come from? | Rented directly from Anthropic alone, with no backup model for now (the owner, 10 November 2026; this once said "Anthropic and OpenAI"). The bank of real tasks picks which Claude model leads. No India-only processing is promised (Indian law allows processing abroad; a lawyer confirms before the pilot); Amazon Bedrock's India routes stay one adapter away |
+| 3 | Zero data retention? | Applied with Anthropic's data agreement (it once said "both labs"), right after the demo video is finished |
 | 4 | A second route to the same model? | Not now; settled by 1 and 2 |
-| 5 | How does switching work? | Automatically between the models per request, plus hand switches that need no release. A backup's answer is noted only in the agent log. The pause button for the agent is held by the Rahat team only, never by a school's admin |
+| 5 | How does switching work? | Between Claude models per request, plus hand switches that need no release; there is no backup vendor for now (the owner, 10 November 2026). The pause button for the agent is held by the Rahat team only, never by a school's admin |
 | 6 | What is a one-tap card? | As in Claude and ChatGPT: the card is the final version and the agent pauses there; Approve, Edit or Decline; the agent carries out exactly the approved card under the person's sign-in and continues the task; a card can wait and resume later |
 | 7 | A hosted harness in the first version? | No; settled by 1 |
 | 8 | Waiting and long work | A waiting task is saved and woken by a tap, a reply or Rahat's clock. Long work runs in small saved pieces; Vercel Workflow is adopted at the first genuinely long job, likely report-card remarks |

@@ -21,7 +21,7 @@ describe("a scheduled task's answer on the home page", () => {
       detail: null,
       arrivedAt: RESULT.endedAt,
       href: "/dev-school/chats?chat=chat-1",
-      action: "Open the chat",
+      action: "Open chat",
       fromRahat: true,
     });
   });

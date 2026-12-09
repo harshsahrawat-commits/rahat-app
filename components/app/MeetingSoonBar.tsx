@@ -4,7 +4,7 @@
  * The bar across the top of any open Rahat page from ten minutes before a
  * meeting or class until it ends (the My calendar plan, pull request 5: "At
  * 3:52 pm on Thursday, wherever she is in Rahat, the top bar says 'Staff
- * meeting starts in 8 minutes' with Join on Google Meet, the same bar her
+ * meeting starts in 8 minutes' with Join Meet, the same bar her
  * reminders use"). Staff and parents both see it: the school layout hands it
  * the person's slots for today (app/[school]/meeting-slots.ts), the parent's
  * frame the family's, from the lists it already reads

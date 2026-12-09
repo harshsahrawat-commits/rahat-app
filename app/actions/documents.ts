@@ -237,7 +237,7 @@ export async function createWorkspaceDeck(slug: string, input: { title: string }
  * A copy of the school's slide template keeps its charts' numbers but not
  * which sheet each came from: that sheet is the admin's or the principal's
  * own, which the member of staff starting from the template usually cannot
- * open, so "Update from the sheet" would only ever refuse them.
+ * open, so "Update chart" would only ever refuse them.
  */
 function withoutChartLinks(deck: Deck): Deck {
   return {
@@ -1070,7 +1070,7 @@ export async function sheetsForSlides(slug: string): Promise<{ ok: true; value: 
 /**
  * What each chart of one sheet shows now, from its newest saved version, for
  * a slide to keep a copy of (lib/slides/chart.ts): to add one, or for
- * "Update from the sheet". Only a sheet the person may open answers.
+ * "Update chart". Only a sheet the person may open answers.
  */
 export async function sheetChartsForSlides(
   slug: string,
