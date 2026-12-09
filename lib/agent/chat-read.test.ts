@@ -142,7 +142,7 @@ describe("readChat", () => {
             run_id: "run-1",
             parts: [
               { type: "step", callId: "c1", tool: "family_notices", input: {}, output: { notices: [] } },
-              { type: "link", href: "/parent/notices/n-1", title: "Open the notice: Trip forms" },
+              { type: "link", href: "/parent/notices/n-1", title: "Notice: Trip forms" },
               { type: "link", href: "https://evil.example", title: "Another site" },
             ],
           },
@@ -152,7 +152,7 @@ describe("readChat", () => {
       "rahat_runs.select": { data: [{ id: "run-1", outcome: "done" }], error: null },
     });
     const chat = await readChat(supabase as never, { schoolId: SCHOOL, side: "parent" }, CHAT);
-    expect(chat?.messages[1]).toEqual({ author: "rahat", body: "The trip form needs your Done.", stopped: false, links: [{ href: "/parent/notices/n-1", title: "Open the notice: Trip forms" }] });
+    expect(chat?.messages[1]).toEqual({ author: "rahat", body: "The trip form needs your Done.", stopped: false, links: [{ href: "/parent/notices/n-1", title: "Notice: Trip forms" }] });
     expect(JSON.stringify(chat)).not.toContain("family_notices");
     expect(linksIn(null)).toEqual([]);
     expect(linksIn([{ type: "link", href: 5, title: "x" }])).toEqual([]);

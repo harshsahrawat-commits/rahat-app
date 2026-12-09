@@ -69,7 +69,7 @@ describe("child_attendance_rules", () => {
       ],
       onTheirPage: W.onPage("Aarav"),
     });
-    expect(answer.links).toEqual([{ href: "/parent/children/s-aarav#register", title: "Open Aarav's attendance" }]);
+    expect(answer.links).toEqual([{ href: "/parent/children/s-aarav#register", title: "Aarav's attendance" }]);
     // The tests are read only for a leave.
     expect(r.tests).not.toHaveBeenCalled();
   });
@@ -95,8 +95,8 @@ describe("child_attendance_rules", () => {
       note: W.only,
     });
     expect(answer.links).toEqual([
-      { href: "/parent/children/s-aarav#register", title: "Open Aarav's attendance" },
-      { href: "/parent/children/s-aarav#leave", title: "Open Aarav's leave" },
+      { href: "/parent/children/s-aarav#register", title: "Aarav's attendance" },
+      { href: "/parent/children/s-aarav#leave", title: "Aarav's leave" },
     ]);
   });
 
