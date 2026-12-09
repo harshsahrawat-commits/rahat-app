@@ -109,8 +109,8 @@ export const metadata = { title: "Student — Rahat" };
  *
  * Conversations (requests, capability 3, R6): the person's own conversations
  * about the child, as asker or recipient, and the office's for its clerks,
- * never anyone else's (row-level security; decision 9), with "Write about
- * Aarav" for whoever the details rule reaches for the child, which opens New
+ * never anyone else's (row-level security; decision 9), with "Write"
+ * for whoever the details rule reaches for the child, which opens New
  * message about the child (ChildConversations.tsx).
  *
  * Leave (docs/children-leave.md): the leaves the child's family told the
@@ -494,7 +494,6 @@ export default async function StudentRecordPage({
             {writes ? (
               <WhatChanged
                 action={`/${school}/students/${studentId}`}
-                first={first}
                 lines={timelineLines(events)}
                 asOf={asked}
                 answer={asOfAnswer}

@@ -13,7 +13,7 @@
  * marked, the part says when. Waiting for you's reminder opens this part
  * (#transfer-package).
  *
- * "Send" (L9, the owner's answer B (a); check 6): once a
+ * "Email school" (L9, the owner's answer B (a); check 6): once a
  * document is ready, the office types the address the family gave and
  * confirms, and Rahat emails every ready document there
  * (sendTransferPackage()). Each send is listed below it: to which address,
@@ -125,7 +125,7 @@ export default function TransferPackage({
   );
 }
 
-/** "Send": the address the family gave, a confirm, and each send so far. */
+/** "Email school": the address the family gave, a confirm, and each send so far. */
 function SendToNewSchool({
   school,
   studentId,

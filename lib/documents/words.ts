@@ -405,9 +405,9 @@ export const ISSUE_WORDS = {
   filedSchool: "Filed with the school's documents.",
   shown: "Shown to the family on Rahat.",
   notShown: "Not shown to the family.",
-  showFamily: "Share",
+  showFamily: "Show family",
   showFamilySure: "Show it to the family on Rahat? Once shown, it can't be hidden again.",
-  showFamilyYes: "Share",
+  showFamilyYes: "Show family",
   download: "Download PDF",
   /** A correction (the tenth pull request, part c; the owner's answer of 3 November 2026, "Yes, it replaces it"). */
   replaces: (number: string, date: string) => `This replaces ${number}, issued ${date}`,
@@ -432,7 +432,7 @@ export const ISSUE_WORDS = {
     notSaved: "Your newest changes couldn't be saved, so nothing was issued. Once they are saved, press Issue again.",
     notPrinted: (number: string) =>
       `Rahat numbered it ${number} but couldn't print it, so nothing was issued. Try Issue again: it will get the next number.`,
-    notShown: (number: string) => `Issued as ${number}, but Rahat couldn't show it to the family just now. Press Share on its line above.`,
+    notShown: (number: string) => `Issued as ${number}, but Rahat couldn't show it to the family just now. Press Show family on its line above.`,
     gone: "This document is not there any more, or you cannot open it.",
     cantShow: "This one can't be shown to the family from here: it is shown already, or it is a report card, which families see after the parent-teacher meeting.",
     replaced: (number: string) =>

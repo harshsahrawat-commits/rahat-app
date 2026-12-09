@@ -10,7 +10,7 @@
  * decides who may and whether the leaving is recorded (migration
  * 20261202120000); a second press keeps the first mark.
  *
- * "Send" (L9, the owner's answer B (a); check 6): when the
+ * "Email school" (L9, the owner's answer B (a); check 6): when the
  * family gives the new school's email address and asks for it, the office
  * emails the package there, each ready document attached as the PDF filed
  * on Issue, with its check line: the cover page and exactly what it lists
@@ -59,7 +59,7 @@ export async function markUdiseReleased(slug: string, studentId: string): Promis
 
 const SEND_ERRORS = SEND_WORDS.errors;
 
-/** "Send": the package's ready documents, by email, to the address the family gave. */
+/** "Email school": the package's ready documents, by email, to the address the family gave. */
 export async function sendTransferPackage(
   slug: string,
   studentId: string,

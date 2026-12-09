@@ -18,7 +18,6 @@ const SHOWN = 12;
 type Props = {
   /** The page's own address, for the form. */
   action: string;
-  first: string;
   lines: TimelineLine[];
   /** The day asked about, as YYYY-MM-DD, or "" when none. */
   asOf: string;

@@ -69,7 +69,7 @@ describe("the office marks Aarav released in UDISE+ from his school transfer pac
   });
 });
 
-// ── "Send" (L9; check 6) ────────────────────────────────
+// ── "Email school" (L9; check 6) ────────────────────────────────
 
 const { mockSendTrackedEmail, mockSendEmail, mockAdminRpc, mockDownload } = vi.hoisted(() => ({
   mockSendTrackedEmail: vi.fn(),
@@ -135,7 +135,7 @@ function setupWithUser(responses: MockResponses, codes: string[]) {
   return supabase;
 }
 
-describe("Aarav's parents give the new school's email address and ask, and the office presses Send", () => {
+describe("Aarav's parents give the new school's email address and ask, and the office presses Email school", () => {
   beforeEach(() => {
     mockDownload.mockImplementation(async (path: string) => ({ data: new Blob([`%PDF ${path}`]), error: null }));
     mockSendTrackedEmail.mockResolvedValue({ ok: true, id: "re_1" });

@@ -183,7 +183,7 @@ export type UdiseWaiting = { studentId: string; name: string; lastDay: string; t
  * The office's reminder, from the last day, to mark the child "Left School
  * with TC" in UDISE+ with the TC's number and date, because otherwise the new
  * school cannot import the child (Part 7). It opens the package on the
- * child's page, where "Marked in UDISE+" clears it.
+ * child's page, where "UDISE+ done" clears it.
  */
 export function udiseItem(w: UdiseWaiting, slug: string): WaitingItem {
   const words = TRANSFER_WORDS.udise;
