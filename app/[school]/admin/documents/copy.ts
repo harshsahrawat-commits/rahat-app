@@ -296,7 +296,7 @@ export function documentsCopy() {
       remove: "Remove",
       uploading: "Uploading…",
       uploaded: "Uploaded. Press Save to keep it.",
-      // "Read it from your paper" (pull request 8, part 2): the letterhead read from the school's own paper.
+      // "Read paper" (pull request 8, part 2): the letterhead read from the school's own paper.
       read: {
         intro: "Rahat can read your letterhead from a page that carries it, such as a letter or a report card, and fill in the layout, name, lines, logo and font below for you to check.",
         open: "Read paper",

@@ -8,7 +8,7 @@
  *   - The letterhead: one of three layouts (lib/documents/look.ts), the name
  *     as it prints, up to three lines under it, and the logos. A logo is sent
  *     as soon as it is chosen, made ready on the server and shown at once;
- *     it is kept only when the admin presses Save. "Read it from your paper"
+ *     it is kept only when the admin presses Save. "Read paper"
  *     (LetterheadRead.tsx, pull request 8) fills all of it, and the font,
  *     from a page of the school's own paper, kept the same way.
  *   - The font, on four cards, each card set in its own font.

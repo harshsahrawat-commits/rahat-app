@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Read it from your paper", in the Letterhead card of School set-up ›
+ * "Read paper", in the Letterhead card of School set-up ›
  * Documents (the documents' core, pull request 8, part 2): the admin chooses
  * a page that carries the school's letterhead, and Rahat fills in the form
  * below it (the layout, the name, the lines, the logos and the font) for the
