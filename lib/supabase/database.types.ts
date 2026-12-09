@@ -14174,6 +14174,10 @@ export type Database = {
       }
       remove_record_note: { Args: { p_note: string }; Returns: string[] }
       rename_document: { Args: { p_document: string; p_title: string }; Returns: undefined }
+      replace_timetable: {
+        Args: { p_lessons: Json; p_school: string; p_session: string }
+        Returns: Json
+      }
       reply_to_notice: {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined

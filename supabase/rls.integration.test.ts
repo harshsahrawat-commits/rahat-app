@@ -28868,6 +28868,169 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // C-5 (audit F-157, 20261209040000): a new timetable upload replaces the year's timetable from the day it is saved.
+    describe("a new timetable upload replaces the year's timetable (C-5, audit F-157)", () => {
+      type Row = { row: number; group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null };
+      const REPLACE = "select replace_timetable($1, $2, $3::jsonb) as done";
+      const replace = async (sheet: Row[]) =>
+        one(await client.query<{ done: Record<string, unknown> }>(REPLACE, [S1, s.sess1, JSON.stringify(sheet)])).done;
+      const dayOf = async (sql: string, params: unknown[] = []) => one(await client.query<{ d: string }>(sql, params)).d;
+      /** 3-A's lessons of one box in force on one day: who teaches. */
+      const taughtBy = async (period: string, weekday: number, day: string) =>
+        (
+          await client.query<{ staff_id: string }>(
+            `select staff_id from lessons where teaching_group_id = $1 and period_id = $2 and weekday = $3
+               and valid_from <= $4::date and (valid_to is null or valid_to >= $4::date) order by staff_id`,
+            [s.grpPriA, period, weekday, day],
+          )
+        ).rows.map((r) => r.staff_id);
+
+      /** The week, with an exam day's change set for 3-A's Period 2 a week after wk.d, and the sheet as it was but 3-A's Period 2 given to ARR. */
+      async function setUp() {
+        const wk = await week();
+        const today = await dayOf(`select (${TODAY})::text as d`);
+        const exam = await dayOf("select ($1::date + 7)::text as d", [wk.d]);
+        // The exam day's change, as the week already holds it: TPRI's Period 2 stops the day before, TSEC
+        // invigilates that day only, and TPRI's Period 2 starts again the day after.
+        await client.query("update lessons set valid_to = $2::date - 1 where id = $1", [wk.lTpri2, exam]);
+        const examLesson = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+           values ($1, $2, $3, $4, $5, $6, $7::date, $7::date) returning id`,
+          [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.tsec, exam],
+        );
+        const afterExam = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, $4, $5, $6, $7::date + 1) returning id`,
+          [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.tpri, exam],
+        );
+        const sheet: Row[] = [
+          { row: 2, group_id: s.grpPriA, period_id: wk.p1, weekday: wk.w, staff_id: wk.tpri, room_id: wk.room },
+          { row: 3, group_id: s.grpPriA, period_id: wk.p2, weekday: wk.w, staff_id: wk.arr, room_id: null },
+          { row: 4, group_id: s.grpSec, period_id: wk.p1, weekday: wk.w, staff_id: wk.tsec, room_id: null },
+          { row: 5, group_id: s.grpPriB, period_id: wk.p2, weekday: wk.w, staff_id: wk.sub, room_id: null },
+          { row: 6, group_id: s.grpPriB, period_id: wk.p1, weekday: wk.w, staff_id: wk.t3, room_id: null },
+        ];
+        return { wk, today, exam, examLesson, afterExam, sheet };
+      }
+
+      it("check 1: from the day Mrs Rao uploads, 3-A's week is exactly the new sheet: a lesson the sheet no longer has is gone, and no period shows two lessons", async () => {
+        await inTx(async (as) => {
+          const { wk, today, sheet } = await setUp();
+          await as(ADM);
+          const done = await replace(sheet);
+          expect(done).toMatchObject({ from: today, added: 1, already_set: 4, ended: 1, removed: 1 });
+          await as(null);
+          // TPRI's Period 2 is gone from today; ARR's is the only lesson in that box, and Period 1 stays TPRI's.
+          expect(await taughtBy(wk.p2, wk.w, wk.d)).toEqual([wk.arr]);
+          expect(await taughtBy(wk.p1, wk.w, wk.d)).toEqual([wk.tpri]);
+          const lessons = (await client.query("select 1 from lessons where valid_to is null or valid_to >= $1::date", [today])).rowCount;
+          // Five rows of the sheet, ARR's in two parts around the exam day, and the exam day's change.
+          expect(lessons).toBe(7);
+          // Uploading the same sheet again changes nothing.
+          await as(ADM);
+          expect(await replace(sheet)).toMatchObject({ added: 0, already_set: 5, ended: 0, removed: 0, called_off: 0 });
+        });
+      });
+
+      it("check 2: 3-A's lessons before the upload stay as they were", async () => {
+        await inTx(async (as) => {
+          const { wk, today, sheet } = await setUp();
+          await as(ADM);
+          await replace(sheet);
+          await as(null);
+          const yesterday = await dayOf("select ($1::date - 1)::text as d", [today]);
+          const old = one(
+            await client.query<{ from: string; to: string; staff: string }>(
+              "select valid_from::text as from, valid_to::text as to, staff_id as staff from lessons where id = $1",
+              [wk.lTpri2],
+            ),
+          );
+          expect(old).toEqual({ from: "2026-04-01", to: yesterday, staff: wk.tpri });
+          expect(await taughtBy(wk.p2, wk.w, "2026-04-06")).toEqual([wk.tpri]);
+        });
+      });
+
+      it("check 3: an exam day's change already set for a later day stays after the upload, and the new lesson resumes after it", async () => {
+        await inTx(async (as) => {
+          const { wk, exam, examLesson, afterExam, sheet } = await setUp();
+          await as(ADM);
+          await replace(sheet);
+          await as(null);
+          expect(await taughtBy(wk.p2, wk.w, exam)).toEqual([wk.tsec]);
+          expect((await client.query("select 1 from lessons where id = $1", [examLesson])).rowCount).toBe(1);
+          // TPRI's lesson after the exam, never taught, comes off; ARR teaches the week after.
+          expect((await client.query("select 1 from lessons where id = $1", [afterExam])).rowCount).toBe(0);
+          expect(await taughtBy(wk.p2, wk.w, await dayOf("select ($1::date + 7)::text as d", [exam]))).toEqual([wk.arr]);
+        });
+      });
+
+      it("a substitution for a lesson the new sheet drops is called off, so its substitute is told; one for a lesson the sheet keeps stands", async () => {
+        await inTx(async (as) => {
+          const { wk, sheet } = await setUp();
+          const away = await insId(
+            `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+             values ($1, $2, $3::date, $3::date, 'in_charge', $4, gen_random_uuid()) returning id`,
+            [S1, wk.tpri, wk.d, wk.arr],
+          );
+          const cover = (lesson: string, staff: string) =>
+            insId(
+              `insert into substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by)
+               values ($1, $2, $3::date, $4, 'substitute', $5, $6) returning id`,
+              [S1, lesson, wk.d, away, staff, wk.arr],
+            );
+          const dropped = await cover(wk.lTpri2, wk.t3);
+          const kept = await cover(wk.lTpri1, wk.sub);
+          const admin = await staffOf(ADM);
+          await as(ADM);
+          expect(await replace(sheet)).toMatchObject({ called_off: 1 });
+          await as(null);
+          const why = (await client.query<{ id: string; why: string | null; by: string | null }>(
+            "select id, cancelled_why as why, cancelled_by as by from substitutions order by id",
+          )).rows;
+          expect(why).toEqual(
+            expect.arrayContaining([
+              { id: dropped, why: "timetable_replaced", by: admin },
+              { id: kept, why: null, by: null },
+            ]),
+          );
+        });
+      });
+
+      it("only the admin replaces the week; a refused row names its row in the sheet and changes nothing; a lesson not taught yet that a substitution names is not dropped quietly", async () => {
+        await inTx(async (as) => {
+          const { wk, afterExam, sheet } = await setUp();
+          for (const uid of [TPRI, P1, ARR]) {
+            await as(uid);
+            expect(await hintFrom(REPLACE, [S1, s.sess1, JSON.stringify(sheet)]), uid).toBe("not_admin");
+          }
+          // ARR in two places at once: the sheet's row 7 is named, and the week is as it was.
+          await as(ADM);
+          const clash = await attempt(REPLACE, [
+            S1,
+            s.sess1,
+            JSON.stringify([...sheet, { row: 7, group_id: s.grpSec, period_id: wk.p2, weekday: wk.w, staff_id: wk.arr, room_id: null }]),
+          ]);
+          expect(clash?.hint).toBe("lesson_teacher_busy");
+          expect(clash?.message).toContain("(row 7)");
+          await as(null);
+          expect(await taughtBy(wk.p2, wk.w, wk.d)).toEqual([wk.tpri]);
+          // A substitution on record for TPRI's lesson after the exam, which has not started: the upload is refused.
+          const away = await insId(
+            `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+             values ($1, $2, $3::date + 1, $3::date + 1, 'in_charge', $4, gen_random_uuid()) returning id`,
+            [S1, wk.tpri, (await client.query<{ v: string }>("select valid_from::text as v from lessons where id = $1", [afterExam])).rows[0]!.v, wk.arr],
+          );
+          await client.query(
+            `insert into substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by)
+             select $1, l.id, l.valid_from, $2, 'substitute', $3, $4 from lessons l where l.id = $5`,
+            [S1, away, wk.t3, wk.arr, afterExam],
+          );
+          await as(ADM);
+          expect(await hintFrom(REPLACE, [S1, s.sess1, JSON.stringify(sheet)])).toBe("timetable_cover_on_record");
+        });
+      });
+    });
+
     // C-4 (audit F-281, 20261209140000): parents see a substitution in their child's Section as a quiet line, on the day.
     describe("parents see a substitution as a quiet line (C-4, audit F-281)", () => {
       const READ =
