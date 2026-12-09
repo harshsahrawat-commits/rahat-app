@@ -177,12 +177,12 @@ export const ADMIN_COPY = {
     notReadyTitle: "Not ready yet.",
     notReadyBody:
       "This part of School set-up is being built. It will appear here when it is ready, and nothing you do in Rahat today needs it.",
-    back: "← Back to the overview",
+    back: "← Overview",
   },
   notFound: {
     title: "This page doesn't exist.",
     body: "The address may be mistyped, or the page may have been removed. Your work is safe.",
-    action: "Back to School set-up",
+    action: "School set-up",
   },
   error: {
     title: "Couldn't load this.",
