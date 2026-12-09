@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-09 at c301689
+verified: 2026-12-09 at a860baf
 ---
 # Requests: people reach each other through Rahat
 
@@ -55,7 +55,7 @@ sent nothing until she approved; and when Meera next opened Rahat, her reply
 would have been waiting, prepared, for her to send (section 4, "Replies
 prepared on arrival"). The principal's "PT-2 marks in by Friday" is a notice
 to the teachers: each has a private reply to the principal alone, and the
-principal sees "18 of 23 done" and one "Remind the 5 who haven't", never who
+principal sees "18 of 23 done" and one "Remind staff (5)", never who
 (section 3, "Instructions through notices").
 
 **The rule that shapes everything.** A request goes to a person, never to a
@@ -478,8 +478,7 @@ another member of staff reached has "Reply to <sender>" on its page, which
 opens New message to that sender only, a question titled "Re: <the notice's
 title>" (`lib/requests/notice-reply.ts`); it is an ordinary conversation, so
 nobody else the notice reached reads it, and the sender's page keeps its
-counts. The sender of a notice to staff with a deadline has one "Remind the 5
-who haven't" under "18 of 23 done" (`lib/notices/reminder.ts`): asked once, it
+counts. The sender of a notice to staff with a deadline has one "Remind staff (5)" under "18 of 23 done" (`lib/notices/reminder.ts`): asked once, it
 brings the notice back into the bell and "Waiting for you" of everyone not yet
 done, from that day, in its usual place by its deadline, with "Reminded on 12
 Nov 2026" on their card, and the sender sees only when they reminded, never
@@ -499,12 +498,12 @@ submits as a PDF, which is their Done ([documents](documents.md), section 4,
 A sent notice is never changed, its deadline included. When the calendar
 later closes the day of a deadline still to come, for every Class the notice
 reached, its sender gets one line in "For your information" saying so, and
-uses Withdraw and correct to give another day ([the re-check](recheck.md),
+uses Withdraw & edit to give another day ([the re-check](recheck.md),
 "Everything else dated").
 
 ### Asking one family
 
-A notice is one-way, so "Ask for a reply" has left "Write a notice". Once one
+A notice is one-way, so "Ask for a reply" has left "Write notice". Once one
 child is chosen there, the form offers "Need an answer from the family? Ask in
 Messages" (`lib/requests/notice-ask.ts`), which opens New message about that
 child (`?child=<id>&from=notice`) with the family chosen: a conversation every
@@ -529,8 +528,8 @@ names on its page, for its sender, the principal and the admin, the families
 who haven't pressed Done, by the child's name and Section, with "No parent on
 Rahat yet" where none is (decision 11: the sender "sees who is waiting"; names
 for families only, as decision 19 keeps counts for staff). Its sender writes
-to each family from there ("Message Aarav's family", a new message about the
-child) and has one "Remind the 4 families who haven't", which reaches the
+to each family from there ("Message family", a new message about the
+child) and has one "Remind families (4)", which reaches the
 families not done that have a parent on Rahat; the family's card comes back
 into "Waiting for you" and the bell from that day with "Reminded on 12 Nov
 2026", and their notice page says who reminded them and when
@@ -1121,7 +1120,7 @@ locked; nothing crosses schools.
 | --- | --- | --- |
 | 17 | When a child is marked absent, how the Class teacher learns why | The parent answers on the absence item they already get: under "Aarav Mehta was marked absent today", "Tell Mrs Sharma why" with Unwell, Family matter, Travelling and Other. The Class teacher gets "Aarav's mother says he is unwell" in "For your information" with "Add to today's register note" while the register can still change; a reply after the register locks is shown and proposes nothing. No card per absent child, and no tap from the teacher to ask |
 | 18 | What Rahat prepares ahead of time by itself | Three things, each timed by a rule and never sent without a tap: a reply draft for every request that reaches a person, ready when they open it or earlier under "Let Rahat work while I'm gone"; the office's draft answers to families' admissions questions, two school days before the question window closes; and, the day before a new child joins, a short note for the Class teacher in "For your information". Each lands as one item, never a stream of cards |
-| 19 | How an instruction to staff is sent, and what its sender sees | Through Notices, as today, with a private "Reply to <sender>" on each staff notice. The sender's page keeps counts only ("18 of 23 done") and one "Remind the 5 who haven't" press, the one nudge, never names (the owner, 3 November 2026: "I don't want to enable the principal to monitor a teacher's work"); on 11 November 2026 the owner held the principal and the admin to counts too, in the records as on the page (#743). For families' deadline items, such as a trip consent, the Class teacher sees which families have not answered, because the Class teacher follows up with each |
+| 19 | How an instruction to staff is sent, and what its sender sees | Through Notices, as today, with a private "Reply to <sender>" on each staff notice. The sender's page keeps counts only ("18 of 23 done") and one "Remind staff (5)" press, the one nudge, never names (the owner, 3 November 2026: "I don't want to enable the principal to monitor a teacher's work"); on 11 November 2026 the owner held the principal and the admin to counts too, in the records as on the page (#743). For families' deadline items, such as a trip consent, the Class teacher sees which families have not answered, because the Class teacher follows up with each |
 | 20 | Where a person finds their conversations | A "Messages" row in the side menu, for staff and for parents: every conversation they sent or received, open ones first, then newest; each opens the whole conversation; "New message" picks from the people they may write to (for a parent: the child's Class teacher and subject teachers, the office, the principal). The office sees a shared list with "Not taken" and "Mine" (since 21 November 2026, every department's inbox, with "Nobody handling yet" and "You're handling", as the owner asked that nobody "takes" an item). Open items still show in "Waiting for you" and the bell |
 | 21 | Whether two people can go back and forth on one request | Yes, a short conversation: after the first answer either side can write again on the same request, each message the writer's own tap, Rahat drafting if asked. It closes when either side marks it done, or seven days after the last message. Every other rule (quiet hours, no reminders, two sides only, kept for good) still holds |
 | 22 | Telling the parent about a note: which notes go to the parent with no tap (memory's idea B, the owner's direction of 31 October 2026) | Directly, as "From Rahat", only something the school is doing for the child that a parent would want to know, in plain facts ("Aarav will sit in the front row because he finds the board hard to read"). The writer first, as "Tell the parent?", for how the child is doing or behaving. Never, not even as a card: a counsellor's note, anything about home or family, a concern still being looked into, health beyond what the school will do, and anything naming another child. When unsure, Rahat asks the writer. Tested first on a bank of about 60 notes; one wrong direct send to a parent cuts direct sending, and the "Tell the parent?" card stays |

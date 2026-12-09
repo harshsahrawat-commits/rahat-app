@@ -85,7 +85,7 @@ export const SPOKEN_BANK: readonly SpokenTask[] = [
   task({ id: "spoken-9", who: "teacher", words: "Okay, umm, Rahat, open my calendar.", from: null, heard: "a sound and Rahat's name said before the request", opens: "Calendar" }),
   task({ id: "spoken-10", who: "principal", words: "Open the register for 4A.", from: "request-2", heard: DASHLESS, opens: "4-A register" }),
   task({ id: "spoken-11", who: "principal", words: "Umm, open admissions.", from: "request-9", heard: SOUND, opens: "Applications" }),
-  task({ id: "spoken-12", who: "principal", words: "Write a notice.", from: "request-23", heard: STOP, opens: "Write a notice" }),
+  task({ id: "spoken-12", who: "principal", words: "Write a notice.", from: "request-23", heard: STOP, opens: "Write notice" }),
   task({ id: "spoken-13", who: "principal", words: "Show me eight A.", from: "request-22", heard: AS_WORDS, opens: "8-A" }),
 
   // ── Answered by the model ───────────────────────────────────────────────

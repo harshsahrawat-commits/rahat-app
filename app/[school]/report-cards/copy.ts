@@ -59,34 +59,34 @@ export const ISSUER_CARDS_COPY = {
   notThenCard: (name: string) => `${name} wasn't in this class during the term, so there's no card for it.`,
 
   // Issuing and sending back.
-  issue: "Issue this card",
-  issueAgain: (number: string) => `Issue again, replacing ${number}`,
+  issue: "Issue",
+  issueAgain: (number: string) => `Reissue ${number}`,
   issueNotSent: "The Class teacher hasn't sent this card yet. You can still issue it as it stands.",
   issuing: "Issuing…",
   issued: (number: string, replaced: string | null) => (replaced ? `Issued as ${number}, replacing ${replaced}.` : `Issued as ${number}.`),
   issuedHint: "Families see report cards after the parent-teacher meeting, when the Class teacher shares the remarks.",
   issuedShown: "The family sees it now: this class's cards for the term were already shared after the parent-teacher meeting.",
   sendBack: "Send back",
-  sendBackLabel: "What should the Class teacher change?",
+  sendBackLabel: "Changes needed",
   sendBackHint: "She sees your note above the card, changes it and sends it again.",
-  sendBackYes: "Send it back",
+  sendBackYes: "Send back",
   sendingBack: "Sending back…",
   sentBack: "Sent back to the Class teacher.",
   cancel: "Cancel",
-  issueAll: (n: number) => (n === 1 ? "Issue the 1 card waiting" : `Issue all ${n} cards waiting`),
+  issueAll: (n: number) => `Issue all (${n})`,
   issueAllSure: (n: number) =>
     `Issue ${n === 1 ? "this card" : `these ${n} cards`} now? Each gets its own number and is printed once. Rahat issues them one by one; keep this page open until it's done.`,
-  issueAllYes: "Yes, issue them",
-  issuingAll: (done: number, n: number) => `Issuing ${done + 1} of ${n}…`,
+  issueAllYes: "Issue all",
+  issuingAll: (done: number, n: number) => `Issuing ${done + 1}/${n}…`,
   issuedAll: (done: number, failed: number) =>
     [done === 1 ? "Issued 1 card." : `Issued ${done} cards.`, failed === 0 ? null : failed === 1 ? "1 couldn't be issued; it is still waiting." : `${failed} couldn't be issued; they are still waiting.`]
       .filter(Boolean)
       .join(" "),
 
-  // Download all for printing.
+  // Download all.
   printHeading: "For the meeting",
   printHint: (label: string) => `One PDF with every issued card of ${label}, in roll-number order, to print and hand over at the parent-teacher meeting.`,
-  print: "Download all for printing",
+  print: "Download all",
   finding: "Finding the cards…",
   joining: (done: number, n: number) => `Putting the cards together… ${done} of ${n}`,
   printed: (n: number) => (n === 1 ? "Downloaded 1 card." : `Downloaded ${n} cards in one PDF, in roll-number order.`),
