@@ -9011,16 +9011,16 @@
      "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:486"
     },
     {
-     "label": "Name this teacher",
-     "does": "For the Section's Class teacher and the admin: names the chosen colleague to take this attendance on the chosen day, today or one of the next fourteen, replacing an earlier name for that day. The colleague finds it in their Waiting for you that day. The database decides who may name and says why when it refuses",
+     "label": "Name",
+     "does": "For the Section's Class teacher and the admin: names the chosen colleague to take this attendance on the chosen day, today or one of the next fourteen (a Class teacher is offered days only up to the end of their own time as Class teacher), replacing an earlier name for that day. Reads Saving… while it works, on its own. The colleague finds it in their Waiting for you that day. The database decides who may name and says why when it refuses",
      "calls": "app/actions/attendance-naming.nameRegisterTeacher",
-     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:148"
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:135"
     },
     {
-     "label": "Take the name away",
-     "does": "Asks first, then takes away the name for that day. The Class teacher can for any name while she is the Class teacher on that day; the admin only for one an admin gave",
+     "label": "Remove",
+     "does": "Asks first, then takes away the name for that day; only that row reads Saving… while it works. The Class teacher can for any name while they are the Class teacher on that day; the admin only for one an admin gave",
      "calls": "app/actions/attendance-naming.nameRegisterTeacher",
-     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:174"
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:161"
     },
     {
      "label": "Speak the register / Stop listening, and a child's name when asked which child",
@@ -9052,20 +9052,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:308"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:311"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:335",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:338",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:356",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:359",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -9182,7 +9182,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:215",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:218",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -9195,7 +9195,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:182",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:185",
      "text": "if (!section) return null;"
     }
    ],
