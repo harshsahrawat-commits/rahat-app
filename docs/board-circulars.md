@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-12-08 at 5b6c206
+verified: 2026-12-09 at 861f7d7
 ---
 # The board's circulars
 
@@ -171,7 +171,7 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   first reading's time (a correction does not make it New again), the day after the reading days for one never read, its finding for one with no copy.
 - **The Board circulars page**, `/[school]/circulars`: every circular of the year with its
   standing (Act by a day, asks to act with no date, or For information), "Source: CBSE", its
-  date, its Classes, the two lines, and **Open the circular**, which shows Rahat's own copy
+  date, its Classes, the two lines, and **Open**, which shows Rahat's own copy
   (`/api/circulars/<id>/pdf`: the row is read through the person's own client, then the file is
   fetched from the private bucket with the secret key). A search finds every word in the titles
   and the lines (`?q=`). When the watcher's check failed today, the page says "Rahat couldn't check CBSE's site

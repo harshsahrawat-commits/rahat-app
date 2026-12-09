@@ -5,17 +5,19 @@
  * Class teacher and for the admin (audit F-046; lib/attendance/naming.ts).
  * A colleague and a day (today or one of the next fourteen) go to the
  * database's name_register_teacher(), which decides and answers in words
- * when it refuses; the names still to come are listed beneath with "Take the
- * name away" (a two-step, like every removal). Naming again for the same day
- * replaces the name. The named teacher finds the attendance in their Waiting
- * for you that day (lib/waiting/register-item.ts).
+ * when it refuses; the names still to come are listed beneath with "Remove"
+ * (a two-step, like every removal). Naming again for the same day replaces
+ * the name. The named teacher finds the attendance in their Waiting for you
+ * that day (lib/waiting/register-item.ts). The Name button and each row's
+ * Remove save on their own (lib/attendance/naming-box.ts; #1252).
  */
 
-import { useId, useState, useTransition } from "react";
+import { useId, useReducer, useState } from "react";
 import { nameRegisterTeacher } from "@/app/actions/attendance-naming";
 import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { NAMING_WORDS as W, canTakeNameAway, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
+import { initialNameBox, nameBoxReducer, nameButtonSaving, removeButtonSaving } from "@/lib/attendance/naming-box";
 
 export type Colleague = { staffId: string; name: string };
 
@@ -35,9 +37,9 @@ export default function NameATeacher({
   sectionId: string;
   label: string;
   today: string;
-  /** The first day a name may be given for: today, or the session's first day when it has not begun. */
+  /** The first day offered: today, or the session's first day when it has not begun. */
   firstDay: string;
-  /** The last day a name may be given for: two weeks ahead, or the session's last day. */
+  /** The last day offered: two weeks ahead, the session's last day, or the end of the Class teacher's own time as one, whichever comes first (offeredDays). */
   lastDay: string;
   colleagues: Colleague[];
   namings: Naming[];
@@ -48,51 +50,36 @@ export default function NameATeacher({
   const id = useId();
   const [teacher, setTeacher] = useState("");
   const [day, setDay] = useState(firstDay);
-  const [pending, start] = useTransition();
-  const [removing, setRemoving] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const [removed, setRemoved] = useState<string | null>(null);
-  // The failure belongs to the one day whose name did not go, so no other row shows it.
-  const [removeError, setRemoveError] = useState<{ day: string; text: string } | null>(null);
+  const [box, dispatch] = useReducer(nameBoxReducer, initialNameBox);
   const canName = colleagues.length > 0 && firstDay <= lastDay;
 
-  function name() {
+  // A call that could not reach Rahat at all (the connection dropped) is a plain failure, not a broken page.
+  const reachFailed = () => ({ ok: false as const, error: W.refusals.tryAgain });
+
+  async function name() {
     if (!teacher || !day) {
-      setError(W.refusals.badChoice);
+      dispatch({ type: "name-refused", text: W.refusals.badChoice });
       return;
     }
     const chosen = colleagues.find((c) => c.staffId === teacher);
-    setError(null);
-    setDone(null);
-    setRemoved(null);
-    start(async () => {
-      const r = await nameRegisterTeacher(slug, { sectionId, day, staffId: teacher });
-      if (!r.ok) {
-        setError(r.error);
-        return;
-      }
-      setDone(W.done(chosen?.name ?? "", day));
-      setTeacher("");
-    });
+    dispatch({ type: "name-started" });
+    const r = await nameRegisterTeacher(slug, { sectionId, day, staffId: teacher }).catch(reachFailed);
+    if (!r.ok) {
+      dispatch({ type: "name-failed", text: r.error });
+      return;
+    }
+    dispatch({ type: "name-succeeded", text: W.done(chosen?.name ?? "", day) });
+    setTeacher("");
   }
 
-  function takeAway(n: Naming) {
-    const key = `${n.day}`;
-    setRemoving(key);
-    setRemoveError(null);
-    setRemoved(null);
-    setDone(null);
-    setError(null);
-    start(async () => {
-      const r = await nameRegisterTeacher(slug, { sectionId, day: n.day, staffId: null });
-      setRemoving(null);
-      if (!r.ok) {
-        setRemoveError({ day: n.day, text: r.error });
-        return;
-      }
-      setRemoved(W.takenAway(n.day));
-    });
+  async function takeAway(n: Naming) {
+    dispatch({ type: "remove-started", day: n.day });
+    const r = await nameRegisterTeacher(slug, { sectionId, day: n.day, staffId: null }).catch(reachFailed);
+    if (!r.ok) {
+      dispatch({ type: "remove-failed", day: n.day, text: r.error });
+      return;
+    }
+    dispatch({ type: "remove-succeeded", day: n.day, text: W.takenAway(n.day) });
   }
 
   return (
@@ -109,7 +96,7 @@ export default function NameATeacher({
           className="mt-4 space-y-5"
           onSubmit={(e) => {
             e.preventDefault();
-            name();
+            void name();
           }}
         >
           <div className="flex flex-wrap items-end gap-4">
@@ -119,7 +106,7 @@ export default function NameATeacher({
               value={teacher}
               onChange={(e) => {
                 setTeacher(e.target.value);
-                setDone(null);
+                dispatch({ type: "choice-changed" });
               }}
             >
               <option value="">{W.chooseTeacher}</option>
@@ -139,23 +126,23 @@ export default function NameATeacher({
               width={WIDTH.date}
               onChange={(e) => {
                 setDay(e.target.value);
-                setDone(null);
+                dispatch({ type: "choice-changed" });
               }}
               required
             />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <PrimaryButton type="submit" busy={pending}>
-              {pending && removing === null ? W.pending : W.submit}
+            <PrimaryButton type="submit" busy={nameButtonSaving(box)}>
+              {nameButtonSaving(box) ? W.pending : W.submit}
             </PrimaryButton>
-            <FormMessage error={error} done={done} />
+            <FormMessage error={box.error} done={box.done} />
           </div>
         </form>
       )}
 
       <h3 className="mt-8 font-heading font-semibold text-text text-[20px] leading-[1.25]">{W.listHeading}</h3>
       <div className="mt-2">
-        <FormMessage error={null} done={removed} />
+        <FormMessage error={null} done={box.removed} />
       </div>
       {namings.length === 0 ? (
         <p className="mt-2 text-muted text-[15px]">{W.none}</p>
@@ -174,14 +161,14 @@ export default function NameATeacher({
                 <ConfirmRemove
                   label={W.takeAwayLabel}
                   ariaLabel={W.takeAway(n.staffName)}
-                  question={W.takeAway(n.staffName) + "?"}
+                  question={W.takeAwayQuestion(n.staffName, n.day)}
                   confirmLabel={W.takeAwayLabel}
                   pendingLabel={W.pending}
                   cancelLabel="Cancel"
-                  pending={pending && removing === n.day}
-                  error={removeError?.day === n.day ? removeError.text : null}
-                  onConfirm={() => takeAway(n)}
-                  onCancel={() => setRemoveError(null)}
+                  pending={removeButtonSaving(box, n.day)}
+                  error={box.removeError?.day === n.day ? box.removeError.text : null}
+                  onConfirm={() => void takeAway(n)}
+                  onCancel={() => dispatch({ type: "remove-cancelled" })}
                 />
               ) : null}
             </li>
