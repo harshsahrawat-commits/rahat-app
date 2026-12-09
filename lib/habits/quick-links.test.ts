@@ -147,7 +147,7 @@ describe("reachesScreen", () => {
   });
 });
 
-describe("who is offered Pin this page (audit F-035; Harsh, 5 December 2026: the office reaches a Section's attendance page by a link only)", () => {
+describe("who is offered Pin (audit F-035; Harsh, 5 December 2026: the office reaches a Section's attendance page by a link only)", () => {
   const office = {
     isAdmin: false,
     runsAdmissions: false,

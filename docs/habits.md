@@ -114,7 +114,7 @@ a habit, or if another page reads one without asking `screensAdapt()` first.
 
 | Place | By hand | What Rahat adds | From when |
 | --- | --- | --- | --- |
-| Quick links, in the side menu | "Pin this page", up to four | A suggested page in a place the pins leave empty, marked "Suggested", with Keep and Remove | Pins from the first day; suggestions after the month, once a habit earns one |
+| Quick links, in the side menu | "Pin", up to four | A suggested page in a place the pins leave empty, marked "Suggested", with Keep and Remove | Pins from the first day; suggestions after the month, once a habit earns one |
 | Recent, above long lists | Nothing needed | The records of one kind the person opened last, each removable; the list below keeps the school's order | The first day |
 | "Last opened", on pickers | Nothing needed | A tag on the one card of a picker the person opened last | The first day |
 | Remembered choices | Nothing needed | A picker or filter opens on the person's last choice, shown as chosen, reset in one step | The first day |
@@ -587,7 +587,7 @@ the owner's answers Q1 to Q5). Built on 1 November 2026, in this order:
 | #462 | The nightly summary on the clock, held to the plain rule on the simulated school year (migration `20261101120000`) |
 | #463 | Recent and "Last opened" |
 | #464 | Remembered choices |
-| #465 | Quick links in the side menu, with "Pin this page", Keep and Remove |
+| #465 | Quick links in the side menu, with "Pin", Keep and Remove |
 | #469 | The class chooser by the day and same-day work in the person's order, each with "Put it back" |
 | #471 | "How Rahat arranges your screens", with undo, forget and the two exits, and the one-time notice |
 | #481 | NextGen's demo months |

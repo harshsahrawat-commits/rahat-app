@@ -72,7 +72,7 @@ describe("my_pay", () => {
     expect(out).not.toHaveProperty("doesNotAddUp");
     expect(out).not.toHaveProperty("noLines");
     expect(done.line).toBe("Paid");
-    expect(done.links).toEqual([{ href: "/dev-school/pay/2026-10", title: "Open your payslip for October 2026" }]);
+    expect(done.links).toEqual([{ href: "/dev-school/pay/2026-10", title: "October 2026 payslip" }]);
     // The month alone is read: never the list, never anyone else's.
     expect(r.months).not.toHaveBeenCalled();
   });
@@ -82,7 +82,7 @@ describe("my_pay", () => {
     expect(done.output).toMatchObject({ month: "October 2026", paid: "Not paid yet", netPay: "₹42,000" });
     expect((done.output as Record<string, string>).ifNotReceived).toMatch(/not paid yet, "Not received" on that month's payslip/);
     expect(done.line).toBe("Not paid yet");
-    expect(done.links).toEqual([{ href: "/dev-school/pay/2026-10", title: "Open your payslip for October 2026" }]);
+    expect(done.links).toEqual([{ href: "/dev-school/pay/2026-10", title: "October 2026 payslip" }]);
   });
 
   it("says when the figures don't add up, and when the month was only ticked paid with no lines", async () => {
@@ -125,7 +125,7 @@ describe("my_pay", () => {
     expect(out.ifNotReceived).toMatch(/"Not received"/);
     expect(done.line).toBe("8 months recorded");
     expect(done.links).toEqual([
-      { href: "/dev-school/pay/2026-10", title: "Open your payslip for October 2026" },
+      { href: "/dev-school/pay/2026-10", title: "October 2026 payslip" },
       { href: "/dev-school/pay", title: "Open My pay" },
     ]);
     expect(r.month).not.toHaveBeenCalled();

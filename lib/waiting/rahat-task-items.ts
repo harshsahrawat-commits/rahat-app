@@ -22,9 +22,9 @@ import type { InfoItem } from "./information";
 export const TASK_RESULT_DAYS = 7;
 
 export const RAHAT_TASK_ITEM_COPY = {
-  action: "Open the chat",
+  action: "Open chat",
   /** When the chat holds no words to show: the answer was only a card, or the run ended before writing. */
-  noWords: "Rahat ran this task. Open the chat to see it.",
+  noWords: "Rahat ran this task. Press Open chat to see it.",
 } as const;
 
 /** One of the person's scheduled runs that ended, as lib/agent/scheduled-read.ts reads it. */

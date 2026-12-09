@@ -37,7 +37,7 @@ export type StaffToolContext = {
   schoolId: string;
   /**
    * The school's part of every staff page's address ("dev-school"), for a
-   * read's button to one of the person's own pages ("Open Vihaan Mehta's
+   * read's button to one of the person's own pages ("Vihaan Mehta's
    * application", #623).
    */
   slug: string;
