@@ -10,7 +10,7 @@
  *
  * "I can't come" (`report_absence`): a teacher tells Rahat they can't come
  * tomorrow, or for Period 3 today, and Rahat proposes the absence their home
- * page's "I can't come today" sends (lib/agent/changes/cover.ts). Nothing is
+ * page's "Can't come" sends (lib/agent/changes/cover.ts). Nothing is
  * sent until they press Approve.
  *
  * A later day away is leave, as on the home page's form, when the school
@@ -79,7 +79,7 @@ export type CoverToolReads = {
   /** The person's own staff id at the school, or null when they have none there. */
   me(ctx: StaffToolContext): Promise<string | null>;
   calendars(ctx: StaffToolContext): Promise<DatedCalendar[]>;
-  /** What their home page's "I can't come today" is built from (readMyAbsences()). */
+  /** What their home page's "Can't come" is built from (readMyAbsences()). */
   absences(ctx: StaffToolContext, staffId: string, calendars: readonly DatedCalendar[]): Promise<MyAbsences>;
   /** Their lessons and covers on the days, as My calendar draws them (readMyLessons()). */
   lessons(ctx: StaffToolContext, staffId: string, from: string, to: string, calendars: readonly DatedCalendar[]): Promise<TeachingSlot[]>;

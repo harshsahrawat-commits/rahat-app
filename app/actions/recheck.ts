@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Answering a card Rahat raised because the calendar changed under a cover
+ * Answering a card Rahat raised because the calendar changed under a substitution
  * (docs/recheck.md): Call off or Keep while the day is closed, Put back or
  * Leave it off once the closure is taken back.
  *
