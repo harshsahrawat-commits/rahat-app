@@ -80995,17 +80995,17 @@
      ]
     },
     {
-     "kind": "push",
+     "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:120",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:119",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
      ]
     },
     {
-     "kind": "push",
+     "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
      "at": "app/[school]/workspace/WorkspaceList.tsx:138",
@@ -81736,42 +81736,42 @@
     },
     {
      "action": "documents.createWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:27",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:26",
      "from": "screen"
     },
     {
      "action": "documents.createWorkspaceDocumentFromFormat",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:27",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:26",
      "from": "screen"
     },
     {
      "action": "documents.createWorkspaceDocumentFromTemplate",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:27",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:26",
      "from": "screen"
     },
     {
      "action": "documents.createWorkspaceDeck",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:27",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:26",
      "from": "screen"
     },
     {
      "action": "documents.createWorkspaceDeckFromSchoolTemplate",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:27",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:26",
      "from": "screen"
     },
     {
      "action": "documents.createWorkspaceSheet",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:27",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:26",
      "from": "screen"
     },
     {
      "action": "documents.deleteWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:27",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:26",
      "from": "screen"
     },
     {
      "action": "documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:27",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:26",
      "from": "screen"
     },
     {

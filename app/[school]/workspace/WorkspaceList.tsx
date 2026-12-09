@@ -21,7 +21,6 @@
  */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent } from "react";
 import { File, FileImage, FileSpreadsheet, FileText, Pencil, Plus, Presentation, Search, Upload } from "lucide-react";
 import {
@@ -75,7 +74,6 @@ export default function WorkspaceList({
   /** Whether the school has a slide template, which New presentation then offers. */
   slidesTemplate?: boolean;
 }) {
-  const router = useRouter();
   const [typed, setTyped] = useState("");
   const [making, setMaking] = useState<string | false>(false);
   const [choosing, setChoosing] = useState(false);
@@ -117,7 +115,8 @@ export default function WorkspaceList({
         ? await createWorkspaceDocumentFromTemplate(school, { templateId })
         : await createWorkspaceDocument(school, { title: w.untitled });
     if (made.ok) {
-      router.push(`/${school}/workspace/${made.value}`);
+      // A full load, not router.push: after a server action Next.js 15.5 can leave the list on screen (#252).
+      window.location.assign(`/${school}/workspace/${made.value}`);
       return;
     }
     setMaking(false);
@@ -135,7 +134,8 @@ export default function WorkspaceList({
           ? await createWorkspaceDeck(school, { title: w.untitledPresentation })
           : await createWorkspaceSheet(school, { title: w.untitledSheet });
     if (made.ok) {
-      router.push(`/${school}/workspace/${made.value}`);
+      // A full load, not router.push: after a server action Next.js 15.5 can leave the list on screen (#252).
+      window.location.assign(`/${school}/workspace/${made.value}`);
       return;
     }
     setMaking(false);

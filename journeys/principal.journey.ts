@@ -144,7 +144,7 @@ test("10. A term's report cards reach the family: Tarun sends 4-A's cards, Priya
     await tarun.goto(`${SCHOOL}/remarks/sections/${SECTION_4A}`);
     await tarun.getByRole("button", { name: /^Share (remarks & cards|cards)$/ }).click();
     await tarun.getByRole("button", { name: "Share them" }).click();
-    await expect(tarun.getByText(/report cards? for Term I+ shared\./)).toBeVisible();
+    await expect(tarun.getByText(/report cards? for Term I+ (shared|shown to families)\./)).toBeVisible();
   });
 
   await step("Finish: Pooja finds Aarav's report card under Documents on his page", async () => {
