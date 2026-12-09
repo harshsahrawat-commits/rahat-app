@@ -28,8 +28,10 @@ test("9. An issued document can be checked by anyone: Priya issues a bonafide ce
   const anita = await cast.as("anita");
   await step("Step 1: Anita sets the prefix of the school's document numbers to DEV", async () => {
     await anita.goto(`${SCHOOL}/admin/documents`);
-    await anita.getByRole("textbox", { name: /^Prefix/ }).fill("DEV");
-    await anita.getByRole("button", { name: "Save", exact: true }).click();
+    // The letterhead, font and prefix are one form, saved by its own Save (the page has another Save button).
+    const look = anita.locator("form").filter({ has: anita.getByRole("textbox", { name: /^Prefix/ }) });
+    await look.getByRole("textbox", { name: /^Prefix/ }).fill("DEV");
+    await look.getByRole("button", { name: "Save", exact: true }).click();
     await expect(anita.getByText("Saved. Documents show it the next time they are opened.")).toBeVisible();
   });
 
