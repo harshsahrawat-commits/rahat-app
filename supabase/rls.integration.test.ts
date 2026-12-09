@@ -47,6 +47,8 @@ import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
 import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
+import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
+import { todayInIndia } from "../lib/attendance/register";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -28884,6 +28886,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, lesson, day, absence, kind, staff, by],
         );
 
+      // The substitutions here are written straight into the table, dated today, so the cases run on
+      // every day of the week, Sunday included; in use only confirm_cover() writes one, and it
+      // refuses a date that is not its lesson's weekday (cover_lesson_not_that_day).
       it("check 1: on the day, the mother of a child in 3-A reads that Mr Arun takes 3-A's Period 2 as substitute, and a substitution on another day is not read today", async () => {
         await inTx(async (as) => {
           const wk = await week();
@@ -28904,6 +28909,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ),
           );
           expect(arrived.onTheDay).toBe(true);
+          // The parent's screen keeps today's lines by the app's own India day: it agrees with the database's.
+          const rows = (
+            await client.query(
+              `select ref_id, on_day::text, section_label, subject, period, starts_at::text, kind, substitute,
+                      to_char(arrived_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as arrived_at
+                 from parent_child_substitutions($1)`,
+              [s.stuPriA],
+            )
+          ).rows;
+          expect(todayInIndia(new Date())).toBe(today);
+          const lines = substitutionItems({ id: s.stuPriA, fullName: "Aarav Sharma" }, toChildSubstitutions(rows), todayInIndia(new Date()));
+          expect(lines.map((l) => l.what)).toEqual([`English, Period 2: taken today by ${subName} as substitute`]);
         });
       });
 
