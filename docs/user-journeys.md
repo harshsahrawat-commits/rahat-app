@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-09 at 7c90a67
+verified: 2026-12-09 at 6fdfce9
 ---
 # The user journeys
 
@@ -37,10 +37,21 @@ the product map (`walks()` in `journeys/kit.ts`).
 | 4 | A test's marks reach families only when shared: Tarun adds "Unit test 3" out of 25 for 4-A Mathematics; Pooja sees no mark until Publish and Share, then Aarav's; Priya sees the test on 4-A's page | `journeys/teachers.journey.ts` | Yes |
 | 5 | A notice reaches the right families: Tarun sends 4-A's parents a notice with a deadline; Pooja finds it under Waiting for you and opens it; 8-A's notices under Classes do not show it | `journeys/families.journey.ts` | Yes |
 | 6 | A parent's message and the teacher's reply: Pooja asks Tarun for another worksheet; Tarun replies under Messages; Pooja sees the reply; Sunita does not see the conversation | `journeys/families.journey.ts` | Yes |
+| 7 | A new family applies and the office admits the child: Omkar (office; admits children) opens this session's admission form to parents; the Guptas apply on the public form for Vihaan, Class IV, and get a reference and a private code; Omkar admits him into 4-A from Applications; the Guptas' application page says Admitted; Vihaan is on 4-A's class attendance page for Tarun | `journeys/welcome.journey.ts` | Yes |
+| 8 | Salaries reach each person's own payslip: Sunita's My pay says last month is not paid yet; Arun (Accounts; looks after salaries) ticks her paid; her My pay says paid and her payslip opens; Tarun cannot open hers | `journeys/accounts.journey.ts` | Yes |
+| 9 | An issued document can be checked by anyone: Anita (admin) sets the number prefix; Priya writes a bonafide certificate for Aarav (child in 4-A) in her Workspace and issues it; the PDF carries its check code; a visitor types the code on Check a school document and reads that it is genuine, issued by Dev School today, with nothing about the child | `journeys/principal.journey.ts` | Yes |
+| 11 | A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who teaches Science in 8-A; Ravi signs in with the six-digit code sent to his email and lands on Dev School's home; under Marks he finds Science, 8-A; School set-up tells him it is for the school's admin | `journeys/welcome.journey.ts` | Yes |
+| 12 | An attendance rule finds a child below it: Anita sets the school's own rule for Class IV at 95%; Priya's Attendance rules list shows Aarav (about 93%) below it; from Your Class, Tarun opens the letter to Aarav's family | `journeys/admin.journey.ts` | Yes |
 | 13 | Feedback reaches the Rahat team: Tarun sends an idea under Feedback and ideas; Tara (Rahat team; on no school's staff) signs in with her password, finds it in Dev School's case file, and cannot open Dev School's Students page | `journeys/team.journey.ts` | Yes |
 | 14 | The doors stay shut: Omar (principal at Other School) on Dev School's Students page, Pooja on Diya's page, a visitor not signed in on Dev School's home | `journeys/doors.journey.ts` | Yes |
 
-Journeys 7 to 12 follow in the next pull requests of the same plan.
+Journey 10 (report cards) follows in the next pull request of the same plan.
+
+Journeys that add people to the school (7 and 11) live in
+`journeys/welcome.journey.ts`, which runs last: Playwright takes the files in
+the order of their names, and the journeys before it count the children of
+4-A and the teachers free for a substitution as the sample school has them.
+A new journey that adds people goes there too.
 
 ## The kit
 
@@ -48,7 +59,9 @@ Journeys 7 to 12 follow in the next pull requests of the same plan.
 single change, uses the running app: `cast.as("tarun")` opens a browser at
 1440 px with that person signed in by the six-digit code from the test
 mailbox, behind a stand-in for Cloudflare's robot check; `cast.asTeam("tara")`
-signs in a member of the Rahat team by password; `cast.visitor()` opens one
+signs in a member of the Rahat team by password; `cast.asNewcomer(name, email)`
+signs in someone the journey itself added, such as a new teacher, by the
+code sent to their email; `cast.visitor()` opens one
 with nobody signed in; `step()` names each step. Every run keeps a picture of
 each person's last screen, and a failed journey keeps a short video of each
 person's screen too.
