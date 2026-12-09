@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-09 at 861f7d7
+verified: 2026-12-09 at fe21f14
 ---
 
 # How Rahat understands a school
@@ -292,7 +292,7 @@ not know what "Class VIII" means beyond its place in that order.
   does not rename it, unless the admin asks Settings to.
 - Each Class also has a hidden level number: Class I is 1 and Class XII is 12,
   and the pre-primary Classes sit below that. The usual list fills it in. For a
-  Class added by hand, the admin answers "Which year of school is this?",
+  Class added by hand, the admin answers "Year",
   counted from Class I, and must answer it; "None of these" is an answer, and
   it counted as primary for the hidden split until that was retired (open
   question 8, [part 14](#14-the-internal-division)). Rahat uses the number to
@@ -304,7 +304,7 @@ not know what "Class VIII" means beyond its place in that order.
   usual order": pre-primary first, then each year of school in turn, by the
   number above. Classes of the same year keep their order, and a Class that is
   "None of these" goes last. Whichever way it is done, the list shows the new
-  order, and where each moved Class was, before one "Save this order" keeps
+  order, and where each moved Class was, before one "Save" keeps
   it (issue #129).
 
 ### Sections
@@ -749,10 +749,13 @@ after its onboarding week. Not built yet.
   can see attendance. The Class teacher, and the admin when the Class
   teacher named nobody, name a teacher on the class attendance page, below
   the register ("Name a teacher for a day": today or one of the next
-  fourteen days, each name listed with "Take the name away";
+  fourteen days, though a Class teacher is offered days only up to the end of
+  their own time as Class teacher, each name listed with "Remove"; the Name
+  button and each row's Remove save on their own;
   `app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx`,
-  `lib/attendance/naming.ts`, `app/actions/attendance-naming.ts`); the
-  database decides who may and which days.
+  `lib/attendance/naming.ts`, `lib/attendance/naming-box.ts`,
+  `app/actions/attendance-naming.ts`); the database decides who may and
+  which days.
 - **The principal sees the whole school's attendance today** on her home
   page, under "Your school at a glance": the "Attendance today" tile counts
   the children marked present across every Section open today, says how many
@@ -1134,7 +1137,7 @@ The owner decided on 23 September 2026 (issue #125):
 
 - **The school's settings and structure are saved with a deliberate press.**
   Every form in School set-up has its own Save, and putting the Classes in
-  order is saved in one "Save this order", after the new order has been
+  order is saved in one "Save", after the new order has been
   shown.
 - **Daily work where one tap is one decision saves as it goes:** attendance
   and marks entry.
@@ -1863,7 +1866,7 @@ decision list are not substitutes for checking the relevant curriculum version.
 **Asked with step 3, each with the default the build follows until then:**
 
 8. **A Class that matches none of the usual Classes** (the admin's answer
-   "None of these" to "Which year of school is this?"). It counted as primary
+   "None of these" to "Year"). It counted as primary
    for the hidden split ([part 14](#14-the-internal-division)), as the plan
    said, until the split was retired on 4 October 2026; the answer is always a
    deliberate choice, never a blank left by accident (issue #79). Default: yes.

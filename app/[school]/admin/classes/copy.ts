@@ -39,7 +39,7 @@ export function classesCopy(t: Terms) {
     gone: `That ${t.Class} no longer exists.`,
     placeGone: `The ${t.Class} you chose to put it after no longer exists. Choose again.`,
     notPlaced: (name: string) =>
-      `${name} was added, but not in the place you chose. Use Change the order to move it.`,
+      `${name} was added, but not in the place you chose. Use Reorder to move it.`,
     orderNotSaved: "The new order was not fully saved. Check the list, and save the order again.",
     listChanged: `Your ${t.Classes} changed somewhere else while you were putting them in order, so nothing was saved. The list now includes that change, with any new ${t.Class} at the end. Check the order, then save it again.`,
     hasSections: (name: string) => `${name} has ${t.Sections}. Remove them first.`,
@@ -110,20 +110,20 @@ export function classesCopy(t: Terms) {
       to: "To",
       previewLabel: (w: Terms) => `The ${w.Classes} Rahat will add`,
       example: (w: Terms, label: string) => `Their ${w.Sections} will be written like ${label}.`,
-      submit: (n: number, w: Terms) => (n === 1 ? `Add this ${w.Class}` : `Add these ${n} ${w.Classes}`),
+      submit: (n: number, w: Terms) => (n === 1 ? `Add ${w.Class}` : `Add ${n} ${w.Classes}`),
       adding: "Adding…",
       added: (n: number, w: Terms) => `Added ${counted(n, w.Class, w.Classes)}.`,
       addedSome: (n: number, already: number, w: Terms) =>
         `Added ${counted(n, w.Class, w.Classes)}. You already had the other ${counted(already, w.Class, w.Classes)}.`,
       /** The shortcut, once the school has some Classes of its own. */
-      again: (w: Terms) => `Add the usual ${w.Classes}`,
+      again: (w: Terms) => `Add usual ${w.Classes}`,
     },
 
     /** Adding one Class by hand. */
     add: {
       besideUsual: `Or add a ${t.Class} yourself`,
       besideUsualNote: `For ${t.Classes} with other names, such as Pre-Nursery or Balvatika 1.`,
-      open: `Add a ${t.Class}`,
+      open: `Add ${t.Class}`,
       heading: `Add a ${t.Class}`,
       submit: `Add ${t.Class}`,
       adding: "Adding…",
@@ -134,7 +134,7 @@ export function classesCopy(t: Terms) {
       name: "Name",
       shortName: "Short name",
       shortNameHint: `Starts each ${t.Section}'s label, such as IV in IV-A.`,
-      level: "Which year of school is this?",
+      level: "Year",
       levelHint: (first: string) =>
         `Counted from ${first}, whatever your school calls it. Rahat never uses this to decide a child's next ${t.Class}.`,
       levelChoose: "Choose one",
@@ -157,9 +157,9 @@ export function classesCopy(t: Terms) {
       // school's structure). So every message below ends "Not saved yet"
       // until it is.
       order: {
-        toggle: "Change the order",
+        toggle: "Reorder",
         hint: `Drag a ${t.Class} by its handle, or move it with the arrows. Nothing changes until you save.`,
-        usual: "Put them in the usual order",
+        usual: "Usual order",
         /** `others`: the Classes that are none of the usual years, which go last. */
         usualDone: (others: readonly string[]) =>
           `The list is now in the usual order: pre-primary first, then each year of school in turn.${
@@ -179,7 +179,7 @@ export function classesCopy(t: Terms) {
         was: (position: number) => `Was ${ordinal(position)}`,
         pending: (count: number) =>
           count === 0 ? "No changes yet." : `${counted(count, t.Class, t.Classes)} in a new place. Not saved yet.`,
-        save: "Save this order",
+        save: "Save",
         saving: "Saving…",
         cancel: "Cancel",
         saved: `Saved. Your ${t.Classes} are in their new order.`,
@@ -187,29 +187,30 @@ export function classesCopy(t: Terms) {
     },
 
     bulk: {
-      heading: `Add ${t.Sections} to several ${t.Classes} at once`,
+      heading: `Add many ${t.Sections}`,
       classesLegend: (session: string) => `${t.Classes} with no ${t.Sections} in ${session}`,
       selectAll: "Select all",
       selectNone: "Select none",
-      names: `Names of the ${t.Sections}`,
+      names: "Names",
       namesPlaceholder: "A, B, C",
       namesHint: `Separate with commas, such as A, B, C. Leave it empty for one ${t.Section} with no name.`,
-      submit: (names: number, classCount: number) =>
+      submit: `Add ${t.Sections}`,
+      /** The line under the button: what pressing it adds, since the button's own words are short. */
+      summary: (names: number, classCount: number) =>
         names === 0
           ? classCount === 1
-            ? `Add one ${t.Section}, with no name, to 1 ${t.Class}`
-            : `Add one ${t.Section}, with no name, to each of ${classCount} ${t.Classes}`
+            ? `Adds one ${t.Section}, with no name, to 1 ${t.Class}.`
+            : `Adds one ${t.Section}, with no name, to each of ${classCount} ${t.Classes}.`
           : classCount === 1
-            ? `Add ${sections(names)} to 1 ${t.Class}`
-            : `Add ${sections(names)} to each of ${classCount} ${t.Classes} (${names * classCount} in all)`,
-      submitPlain: `Add ${t.Sections}`,
+            ? `Adds ${sections(names)} to 1 ${t.Class}.`
+            : `Adds ${sections(names)} to each of ${classCount} ${t.Classes} (${names * classCount} in all).`,
       adding: "Adding…",
       note: `Do this again for ${t.Classes} with a different number of ${t.Sections}.`,
       added: (n: number) => `Added ${sections(n)}.`,
     },
 
     detail: {
-      back: `← ${t.Classes} and ${t.Sections}`,
+      back: `← ${t.Classes}`,
       about: `About this ${t.Class}`,
       name: "Name",
       shortName: "Short name",
@@ -255,7 +256,7 @@ export function classesCopy(t: Terms) {
             : `A, B, C, or 1, 2, 3, or names such as Rose or Science.`,
         capacity: "Capacity",
         capacityHint: `Optional. Rahat never turns a child away because a ${t.Section} is full.`,
-        existingName: `Name for the ${t.Section} you have`,
+        existingName: `Name existing ${t.Section}`,
         existingHint: (name: string) => `Your ${t.Section} is shown as ${name}. Give it a name first, such as A.`,
         submit: `Add ${t.Section}`,
         adding: "Adding…",

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Give the sign-in" on an accepted application's page (docs/admissions.md,
+ * "Give sign-in" on an accepted application's page (docs/admissions.md,
  * step 9), for whoever holds "admit children": when the parent's sign-in
  * could not be given on accepting, this gives it again, with the welcome
  * email. It stays on the page after succeeding so its message stays too; the

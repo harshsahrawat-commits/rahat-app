@@ -23655,7 +23655,7 @@
     },
     {
      "action": "entry-offers.endOffer",
-     "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:19",
+     "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:18",
      "from": "screen"
     },
     {
@@ -74286,7 +74286,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:308",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:311",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -74728,7 +74728,7 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:216",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:219",
      "from": "screen"
     },
     {
@@ -74738,7 +74738,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:177",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:180",
      "from": "screen"
     },
     {
@@ -75020,7 +75020,7 @@
     },
     {
      "action": "attendance-naming.nameRegisterTeacher",
-     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:15",
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:16",
      "from": "screen"
     },
     {
