@@ -167,7 +167,7 @@ The Kinds screen shows "No screen moves children yet." or
 
 Shipped to every school. The admin changes any kind's ticks and reach, Rahat's defaults
 included, renames, describes and retires them; a default kind changed from Rahat's says so
-and offers "Reset", which writes Rahat's ticks and reach back and keeps the
+and offers "Restore default", which writes Rahat's ticks and reach back and keeps the
 school's name and description. `setup.manage` and `staff.manage` stay the Admin's alone (the
 owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)).
 

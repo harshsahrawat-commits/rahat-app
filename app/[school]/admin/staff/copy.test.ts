@@ -239,7 +239,7 @@ describe("the Kinds screen (#186, #64)", () => {
     expect(source).toMatch(/<ReachChoice copy=\{copy\}/);
   });
 
-  it("offers Reset only for a default kind that was changed, never the Admin", () => {
+  it("offers Restore default only for a default kind that was changed, never the Admin", () => {
     expect(source).toMatch(/const changed = kind\.builtInKey !== null && !kind\.isAdmin && !isRahatsDefault\(kind\);/);
     expect(source).toMatch(/\{changed \? \(\s*<TextButton[\s\S]*?resetKindToDefault\(school, kind\.id\)/);
   });

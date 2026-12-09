@@ -4,7 +4,8 @@
  * The actions in app/actions/setup-staff.ts and setup-kinds.ts return these
  * too, so a refusal reads the same wherever it is shown.
  *
- * "Kind of account" is the phrase on screen; "role" never appears, because
+ * "Kind of account" is the phrase on screen (its field label is shortened to
+ * "Account kind"); "role" never appears, because
  * a school's Head of Department is a responsibility, not a kind of account
  * (docs/school-architecture.md, part 7).
  */
@@ -52,7 +53,7 @@ export function staffCopy(t: Terms) {
       removing: "Removing…",
       removed: (name: string) => `Removed ${name}.`,
       signOut: "Sign out",
-      signOutAria: (name: string) => `Sign ${name} out of all their devices`,
+      signOutAria: (name: string) => `Sign out ${name} from all their devices`,
       signOutQuestion: (name: string) =>
         `Sign ${name} out everywhere? They will need a new code to sign in again. Use this for a lost phone or a person who has left.`,
       signOutConfirm: "Sign out",
@@ -261,8 +262,8 @@ export function staffCopy(t: Terms) {
           ? `For the children they teach or look after; attendance for every ${t.Section}.`
           : "For every child in the school.",
       /** One of Rahat's default kinds, put back to Rahat's ticks and reach. */
-      backToDefault: "Reset",
-      backToDefaultAria: (name: string) => `Put ${name} back to Rahat's default ticks`,
+      backToDefault: "Restore default",
+      backToDefaultAria: (name: string) => `Restore default ticks for ${name}`,
       puttingBack: "Putting back…",
       backToDefaultDone: (name: string) => `${name} has Rahat's default ticks again.`,
       changedFromDefault: "Changed from Rahat's default",
