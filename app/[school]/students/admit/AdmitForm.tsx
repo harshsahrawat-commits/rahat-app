@@ -15,7 +15,7 @@
  * the office confirms this one is different before it is admitted. Then for
  * the family among the school's parents (step 9b): a parent with the same
  * email or mobile as one the school already has is shown under their name,
- * with "Use the record the school already has" ticked, as accepting does.
+ * with "Existing record" ticked, as accepting does.
  *
  * "Rahat sign-in" picks whose email gets the parent's sign-in (the main
  * contact's by default, or no sign-in for now). On success the child's record

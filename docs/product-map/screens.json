@@ -9365,32 +9365,32 @@
     "'← Applications', the child's name as the heading, the status ('New', 'Under review', 'Waiting list', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn'), the Class and session ('Class VIII, 2026-27'), the reference ('ADM-5EED-0001') and 'Received 5 Oct, 10:42 am'; 'Joined the waiting list from the form' for a waiting-list entry",
     "'Possible duplicate' with the references of other applications that have the same name and date of birth, and 'Outside the Class's age rule: 3 years 2 months on the day it is counted. The form warned the family.' when it was",
     "On the left: 'The child' (name, date of birth, the age on the counting day when the Class has an age rule, gender); 'Parents or guardian', a card for each person with their relation, mobile and email, marked 'Main contact' and 'Sign-in email'; 'Home' (address, locality, pincode); 'Schooling so far' (the first school, or the current or last school, board, last Class, last result, Transfer Certificate and latest results, with 'Class X' details and the parent's transfer when given); 'Identity numbers' (APAAR ID, PEN, and Aadhaar showing only its last four digits, or 'Not given', or 'The parent chose not to give it')",
-    "For an entry-level application, 'Points claimed': 'Applying in: Seats for brothers and sisters', then a row per claim with what the family said ('Pitampura, Up to 2 km'; 'name: Kabir Kapoor; Section: 2-A'; a typed locality 'not in your list, so it has no band yet' until it is placed), its points ('For the group' when it earns none), its proof ('Proof of address: uploaded', 'not uploaded', 'Your own records', or for a girl child 'The form (the birth certificate is seen at admission)') and its check ('To check', 'Accepted', 'Accepted (Rahat's records)', 'Accepted, placed in 2 to 5 km', 'Refused: no proof', with any note); 'Claimed: 90 of 95 points, if every claim is proved.', 'Points so far: 75, with 2 claims still to check.' or 'Points after checking: 85 of 95.', and 'A claim's points count once it is accepted.' with 'Check the claims'",
-    "On the right: 'Decide', with 'Accept and admit…' while the application is new, under review, on the waiting list or offered a seat, then the next steps open from the status; 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
+    "For an entry-level application, 'Points claimed': 'Applying in: Seats for brothers and sisters', then a row per claim with what the family said ('Pitampura, Up to 2 km'; 'name: Kabir Kapoor; Section: 2-A'; a typed locality 'not in your list, so it has no band yet' until it is placed), its points ('For the group' when it earns none), its proof ('Proof of address: uploaded', 'not uploaded', 'Your own records', or for a girl child 'The form (the birth certificate is seen at admission)') and its check ('To check', 'Accepted', 'Accepted (Rahat's records)', 'Accepted, placed in 2 to 5 km', 'Refused: no proof', with any note); 'Claimed: 90 of 95 points, if every claim is proved.', 'Points so far: 75, with 2 claims still to check.' or 'Points after checking: 85 of 95.', and 'A claim's points count once it is accepted.' with 'Check claims'",
+    "On the right: 'Decide', with 'Admit…' while the application is new, under review, on the waiting list or offered a seat, then the next steps open from the status; 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
     "After a decision: 'Done.', 'Done. Email sent to ritika.kapoor@example.test.', or 'Done, but the email couldn't be sent: tell the family yourself.', and the page shows the new status and history",
-    "Once accepted: 'This child has been admitted.' with 'Open the child's record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open the child's record'",
-    "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give the sign-in'",
+    "Once accepted: 'This child has been admitted.' with 'Open record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open record'",
+    "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give sign-in'",
     "Arriving from accepting into a Section (?teacher=), a line under the heading saying whether the Class teacher was emailed about the new child, or asking the office to tell them another way when the email failed (#324)",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
-    "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Accept and admit…' shows only while the offer is open, and 'Offer a seat…' and 'Move to the waiting list' not at all: the lists decide",
+    "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Admit…' shows only while the offer is open, and 'Offer seat…' and 'Waiting list' not at all: the lists decide",
     "For an entry-level application, the child's latest list that is up (step 21b): 'Second list: offered a seat in the general seats. The family has until 4 Mar 2027 to complete the admission, with the originals of its claims.', 'Second list: waiting list 1 for the general seats. The next list may offer a seat.', 'Later list: …', 'Admitted from the second list.'; on the last list, '… It was the scheme's last list.'",
-    "For an entry-level application, 'Questions from the family': 'Asked from the application's own page in the days after each list. Each answer is emailed to the family as it is written.' with 'All questions from parents', then each question oldest first ('After the first list · Asked 12 Oct, 4:05 pm'), its answer with 'Answered 13 Oct, 9:30 am by Meera Iyer.' and 'Emailed to the family.' or that the email couldn't go, or, for whoever admits children, the answer box; or 'The family hasn't asked anything.'"
+    "For an entry-level application, 'Questions from the family': 'Asked from the application's own page in the days after each list. Each answer is emailed to the family as it is written.' with 'All questions', then each question oldest first ('After the first list · Asked 12 Oct, 4:05 pm'), its answer with 'Answered 13 Oct, 9:30 am by Meera Iyer.' and 'Emailed to the family.' or that the email couldn't go, or, for whoever admits children, the answer box; or 'The family hasn't asked anything.'"
    ],
    "actions": [
     {
-     "label": "Mark under review / Move to the waiting list / Reopen / Back to the waiting list",
+     "label": "Under review / Waiting list / Reopen",
      "does": "Moves the application one step, from the status the page was read at (someone else's change first is refused with 'Someone changed this application a moment ago. Reload the page to see it.'), and records it in the history. No email",
      "calls": "admission-decisions.decideApplication",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:146"
     },
     {
-     "label": "Offer a seat… (then 'Offer the seat and email the family')",
+     "label": "Offer seat… (then 'Offer & email')",
      "does": "For a waiting-list entry: asked once more, then marks a seat offered and emails the family's sign-in address that a seat has opened, asking them to contact the office with their reference",
      "calls": "admission-decisions.decideApplication",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:124"
     },
     {
-     "label": "Decline… (then 'A note for the family', optional, and 'Decline and email the family')",
+     "label": "Decline… (then 'Note for family', optional, and 'Decline & email')",
      "does": "Asked once more, then declines it and emails the family that the school can't offer a place, with the note if one is written (up to 500 characters)",
      "calls": "admission-decisions.decideApplication",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:108"
@@ -9408,25 +9408,25 @@
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:127"
     },
     {
-     "label": "Admission test result, then Save",
+     "label": "Test result, then Save",
      "does": "Classes IX and XI only: sets the result (such as '62/100', up to 200 characters), or clears it when left empty; recorded in the history",
      "calls": "admission-decisions.saveTestResult",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:173"
     },
     {
-     "label": "Give the sign-in",
+     "label": "Give sign-in",
      "does": "Shown to whoever admits children while the parent's sign-in hasn't been given: gives it again, with the welcome email, and says what happened ('Done. The sign-in is ready, and a welcome email went to …', or why not)",
      "calls": "parent-sign-in.giveSignInAgain",
      "at": "app/[school]/admissions/[applicationId]/GiveSignIn.tsx:28"
     },
     {
-     "label": "The family turned it down… (then 'Record it')",
+     "label": "Turned down… (then 'Record it')",
      "does": "For an entry-level child offered a seat on a list that is up: asked once more, then records it; the application is withdrawn (twins together) and the seat passes down the waiting list in the next list; no email",
      "calls": "app/actions/entry-offers.endOffer",
      "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:73"
     },
     {
-     "label": "Mark it lapsed… (then 'Mark it lapsed')",
+     "label": "Mark lapsed… (then 'Mark lapsed')",
      "does": "After the family's last day (the day before the next list): asked once more, then withdraws the application and Rahat emails the family that the seat passed on",
      "calls": "app/actions/entry-offers.endOffer",
      "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:73"
@@ -9453,13 +9453,13 @@
      "toNote": "that application's own page"
     },
     {
-     "label": "Accept and admit…",
+     "label": "Admit…",
      "to": "/[school]/admissions/[applicationId]/accept",
      "when": "Whoever holds 'admit children', while the application is new, under review, on the waiting list or offered a seat",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:135"
     },
     {
-     "label": "Open the child's record",
+     "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
      "at": "app/[school]/admissions/[applicationId]/page.tsx:373"
@@ -9471,7 +9471,7 @@
      "at": "app/[school]/admissions/[applicationId]/page.tsx:454"
     },
     {
-     "label": "Check the claims",
+     "label": "Check claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
      "at": "app/[school]/admissions/[applicationId]/page.tsx:630",
@@ -9580,7 +9580,7 @@
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "Whoever holds 'admit children' sees the application and decides: the office by default, and the admin by being the admin (#1025, in place of the owner's rule of 5 October 2026 that the admin only sees it); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Accept and admit…' (whoever admits children only).",
+   "differences": "Whoever holds 'admit children' sees the application and decides: the office by default, and the admin by being the admin (#1025, in place of the owner's rule of 5 October 2026 that the admin only sees it); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Admit…' (whoever admits children only).",
    "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); they are checked on the claims page (step 15). An entry-level application's offer is read from entry_lists, entry_list_entries and entry_offer_ends (step 21a, migration 20261008160000); ending one is end_entry_offer. The offer is the latest list that is up (step 21b, migration 20261008180000)."
   },
   {
@@ -9590,44 +9590,44 @@
    "purpose": "Lets whoever holds 'admit children' (the office by default) accept an application: Rahat admits the child into the Class and Section chosen, records the family from the application, links a parent the school already has, and marks the application accepted, in one step. Then the parent the family chose gets a Rahat sign-in and a welcome email, and the application's page opens and says what happened.",
    "shows": [
     "'← [child's name]'s application', 'Accept [child's name]', and 'Rahat admits the child into the Class you choose, places them in a Section, records the family from the application and marks the application accepted, all in one step.'",
-    "'The child': 'Name on the school's record' (the name from the form, which the office can correct), 'Date of birth' (from the form, editable), and 'Applied for Class VIII, 2026-27.'",
-    "'Admission': 'Admission number' (Rahat suggests the next number in the school's sequence, such as DEV-007), 'Date of admission' (today), the Class (the one applied for), the Section (the Class's Sections in the application's session, with how full each is: '8-A · 2 of 40 (suggested)', and 'Not placed in a Section yet'), 'Roll number' (the next in the Section, optional). A full Section is said plainly and can still be chosen. With no Section in that session: 'This Class has no Sections in 2026-27 yet. The child is admitted into the Class and placed later.'",
-    "'Family': a card for each person on the application (name and relation, mobile, email, 'Main contact', 'Sign-in email'). A person with the same email or mobile as a parent the school already has shows 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and a ticked 'Use the record the school already has, so this parent isn't recorded twice'",
-    "'Accept and admit' ('Admitting…' while saving) and 'Pooja Parent Test then gets a Rahat sign-in for parent@dev-school.test, as the family chose on the form, and an email saying how to sign in.', or, when that parent is linked to a record that already signs in, 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
+    "'The child': 'Name' (the name from the form, which the office can correct), 'Birth date' (from the form, editable), and 'Applied for Class VIII, 2026-27.'",
+    "'Admission': 'Admission number' (Rahat suggests the next number in the school's sequence, such as DEV-007), 'Admission date' (today), the Class (the one applied for), the Section (the Class's Sections in the application's session, with how full each is: '8-A · 2 of 40 (suggested)', and 'Not placed in a Section yet'), 'Roll number' (the next in the Section, optional). A full Section is said plainly and can still be chosen. With no Section in that session: 'This Class has no Sections in 2026-27 yet. The child is admitted into the Class and placed later.'",
+    "'Family': a card for each person on the application (name and relation, mobile, email, 'Main contact', 'Sign-in email'). A person with the same email or mobile as a parent the school already has shows 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and a ticked 'Use existing record'",
+    "'Admit' ('Admitting…' while saving) and 'Pooja Parent Test then gets a Rahat sign-in for parent@dev-school.test, as the family chose on the form, and an email saying how to sign in.', or, when that parent is linked to a record that already signs in, 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
     "After saving, the application's page opens (a full page load), saying the child has been admitted, linking to their record, and saying what happened to the parent's sign-in",
-    "With a child of the same name and date of birth already in the school: 'This child may already be on the register', each such child with 'Open their record', 'This is a different child: accept' and 'Go back'",
+    "With a child of the same name and date of birth already in the school: 'This child may already be on the register', each such child with 'Open record', 'Admit anyway' and 'Go back'",
     "Refusals in words, such as 'That admission number already belongs to Diya Test.', 'Someone changed this application a moment ago. Go back to it and reload.' or 'That Section is in another session than the application.'",
-    "An application already accepted: '[name] has been admitted from this application.' with 'Open the child's record'. One declined or withdrawn: 'This application is declined. To accept it, reopen it on its page first.'",
+    "An application already accepted: '[name] has been admitted from this application.' with 'Open record'. One declined or withdrawn: 'This application is declined. To accept it, reopen it on its page first.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "For a child offered a seat on an entry-level list (step 21a): 'The originals', each claim that earned points and is proved by a paper ('Distance from home · 70 points', 'Proof uploaded with the form'; 'Girl child · 5 points', 'The birth certificate'), each with its tick and 'Doesn't match…'; 'Every original is ticked.' Without an open offer on a list that is up, the page says 'A child for the entry Classes is admitted only when offered a seat on a list that is up.' instead of the form"
    ],
    "actions": [
     {
-     "label": "Accept and admit",
+     "label": "Admit",
      "does": "Checks the form, looks for the same child among the school's children, then admits the child, places them, records the family (or links the parents ticked), and marks the application accepted with the child, in one step; then gives the parent the family chose their sign-in and welcome email, and opens the application's page, which says what happened",
      "calls": "accept-application.acceptApplication",
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:143"
     },
     {
-     "label": "Use the record the school already has… (tick box)",
+     "label": "Existing record (tick box)",
      "does": "Links the new child to the parent the school already records instead of adding them again; untick to add them as a new person",
      "calls": null,
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:340"
     },
     {
-     "label": "This is a different child: accept",
+     "label": "Admit anyway",
      "does": "Accepts after the office confirms the child with the same name and date of birth is someone else",
      "calls": "accept-application.acceptApplication",
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:382"
     },
     {
      "label": "Seen the original; it matches the upload (a tick box per claim)",
-     "does": "For a child offered a seat on an entry-level list: ticks the original of each claim that earned points and is proved by a paper (the birth certificate for a girl child); 'Accept and admit' waits until every one is ticked, and the ticks are recorded when admitting",
+     "does": "For a child offered a seat on an entry-level list: ticks the original of each claim that earned points and is proved by a paper (the birth certificate for a girl child); 'Admit' waits until every one is ticked, and the ticks are recorded when admitting",
      "calls": null,
      "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:71"
     },
     {
-     "label": "Doesn't match… (then 'What didn't match', optional, and 'Withdraw the offer')",
+     "label": "Doesn't match… (then 'Mismatch note', optional, and 'Withdraw offer')",
      "does": "Asked once more, then withdraws the offer, for twins together: that claim counts no points and the child stays on the waiting list for the next list; Rahat emails the family",
      "calls": "app/actions/entry-offers.endOffer",
      "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:48"
@@ -9647,13 +9647,13 @@
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:148"
     },
     {
-     "label": "Open the child's record",
+     "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is already accepted",
      "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:89"
     },
     {
-     "label": "Open their record",
+     "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "A child with the same name and date of birth is shown; opens in a new tab",
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:375"
@@ -9679,7 +9679,7 @@
     {
      "label": "Offer withdrawn: the application's page",
      "to": "/[school]/admissions/[applicationId]",
-     "when": "After 'Withdraw the offer', by a full page load",
+     "when": "After 'Withdraw offer', by a full page load",
      "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:53"
     }
    ],
@@ -9763,12 +9763,12 @@
    "area": "Staff",
    "purpose": "Lets the school's admin and whoever holds 'admit children' (the office by default) choose which session takes applications from the school's QR form, and for each Class whether parents get the admission form or the waiting list, its new seats, streams and age rule.",
    "shows": [
-    "A '← Applications' link, the heading 'Admissions settings' and a line saying what it is for, and 'Print the QR poster for parents →'",
+    "A '← Applications' link, the heading 'Admissions settings' and a line saying what it is for, and 'QR poster →'",
     "When there is more than one: the session buttons, this session and any later one, the chosen one dark",
-    "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'A note for parents' and 'Save' ('Saved.')",
+    "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'Note for parents' and 'Save' ('Saved.')",
     "'Classes': one row per Class with its state ('Open: admission form', 'Full: waiting list', 'Waiting list only', 'Not offered', 'Not taking applications' or 'Waiting list until seats are set') and what it means, its seats ('3 of 80 seats taken', '2 children · seats not recorded for every Section', 'No Sections in this session', or '0 of 30 new seats taken'), seats free when open, 'Transfer only', the streams and the age rule ('Age: 3 years to under 4 years'), and 'Change'; a Class in the session's published entry-level scheme adds 'On the QR form, its published entry-level scheme decides until 14 Jan 2027: forms from 5 Oct 2026 to 26 Oct 2026, dates only outside them.'",
-    "Change opens the Class's choices in place: Offered, Waiting list only, Transfer only; New seats offered; Streams (Class XI); the age rule (from, to under, the day it is counted on, the days the head may relax it); Save, Cancel and 'Remove the age rule'",
-    "'Fill in Delhi's ages': Delhi's 2026-27 ages for Nursery, KG and Class I with the circular named, three choices of the school's own Classes (first guessed from their names), and 'Fill in these ages' ('Ages filled in.')",
+    "Change opens the Class's choices in place: Offered, Waiting list only, Transfer only; New seats; Streams (Class XI); the age rule (from, to under, the day it is counted on, the days the head may relax it); Save, Cancel and 'Remove rule'",
+    "'Fill in Delhi's ages': Delhi's 2026-27 ages for Nursery, KG and Class I with the circular named, three choices of the school's own Classes (first guessed from their names), and 'Set ages' ('Ages filled in.')",
     "When the school has no session: 'Your school has no session yet. The admin adds one in School set-up.'",
     "Refusals beside the field at fault, such as 'Enter a number of seats from 0 to 999, or leave it empty.', 'The upper age must be above the lower one.', 'Keep the note to 300 characters.'; and 'Couldn't save. Try again in a moment.' or 'Couldn't reach Rahat just now. Try again in a moment.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -9799,13 +9799,13 @@
      "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:420"
     },
     {
-     "label": "Remove the age rule",
+     "label": "Remove rule",
      "does": "Removes the Class's age rule for the session",
      "calls": "app/actions/admissions-settings.removeAgeRule",
      "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:427"
     },
     {
-     "label": "Fill in these ages",
+     "label": "Set ages",
      "does": "Fills in Delhi's 2026-27 ages for the Classes chosen as Nursery, KG and Class I",
      "calls": "app/actions/admissions-settings.fillDelhiAges",
      "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:498"
@@ -9837,7 +9837,7 @@
      "at": "app/[school]/admissions/settings/page.tsx:139"
     },
     {
-     "label": "Print the QR poster for parents →",
+     "label": "QR poster →",
      "to": "/[school]/admissions/poster",
      "when": null,
      "at": "app/[school]/admissions/settings/page.tsx:150"
@@ -10278,7 +10278,7 @@
      "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:65"
     },
     {
-     "label": "Mark it lapsed… / Mark the N lapsed… (then 'Mark them lapsed')",
+     "label": "Mark lapsed… / Mark lapsed (N)… (then 'Mark lapsed')",
      "does": "Before a later list, once the families' last day has passed: asked once more, then marks those offers lapsed (twins together), withdrawing the applications, and Rahat emails each family; the page says how many couldn't be emailed",
      "calls": "app/actions/entry-offers.lapseOffers",
      "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:61"
@@ -10898,14 +10898,14 @@
     "A '← Admissions settings' link and the heading 'QR poster'",
     "What it is for: print it and put it up where parents will see it; parents scan it with their phone's camera to apply, or to join the waiting list, without signing in",
     "'The code opens app.userahat.com/apply/<school>. Your school's web address doesn't change, so a printed poster keeps working.' and that what the form offers follows the admissions settings",
-    "'Print the poster', with 'A4, portrait. To send it to a print shop, choose “Save as PDF” in the print window.'",
+    "'Print poster', with 'A4, portrait. To send it to a print shop, choose “Save as PDF” in the print window.'",
     "The poster as it will print, beside them on a wide screen and below on a narrow one: the school's name, 'Apply for admission', 'Scan with your phone's camera', the QR code, 'Or type this address' with the address, 'No sign-in needed. It takes about ten minutes. If a Class is full, you can join its waiting list.', and 'Rahat' at the foot; black on white whatever the screen's theme",
     "Printing leaves only the poster, filling one A4 page",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
     {
-     "label": "Print the poster",
+     "label": "Print poster",
      "does": "Opens the browser's print window; the page's print style leaves only the poster, on one A4 page",
      "calls": null,
      "at": "app/[school]/admissions/poster/page.tsx:75"
@@ -11166,14 +11166,14 @@
    "purpose": "Lets whoever holds 'admit children' (the office by default) admit a child without an application: a child allotted a seat by the Directorate of Education, a walk-in, or a child already at the school. The child, their admission, their place in a Section and the family's contacts are saved together. It recognises a parent the school already has (a brother's or sister's parent) and links their record, and gives the parent whose email the office picks a Rahat sign-in with a welcome email (docs/admissions.md, step 9b).",
    "shows": [
     "A '← Students' link, the heading 'Admit a child' and a line saying what it is for",
-    "'The child': First name (as on the birth certificate), Last name (optional), Date of birth with the day in words",
-    "'Admission': Admission number, filled in with Rahat's suggestion of the next number in the school's sequence (the hint names it); Date of admission (today to begin with); the Class; the Section, listed by session with how full each is ('8-B · 32 of 35', or '30 children' when no seats are recorded), the one with most free seats marked '(suggested)', and 'Not placed in a Section yet'; Roll number (optional), filled in with the next one in that Section",
+    "'The child': First name (as on the birth certificate), Last name (optional), Birth date with the day in words",
+    "'Admission': Admission number, filled in with Rahat's suggestion of the next number in the school's sequence (the hint names it); Admission date (today to begin with); the Class; the Section, listed by session with how full each is ('8-B · 32 of 35', or '30 children' when no seats are recorded), the one with most free seats marked '(suggested)', and 'Not placed in a Section yet'; Roll number (optional), filled in with the next one in that Section",
     "When the chosen Section is full: '8-B has 35 children and room for 35. Admitting this child makes it 36. You can still go ahead.'",
     "When the Class has no Sections in this session or a later one: 'This Class has no Sections yet. The child is admitted into the Class and placed later.'",
     "'Family': Father, Mother and Guardian (a guardian only if the child lives with someone other than their parents), each with name, phone and email, all optional; then 'Main contact' among those named, or 'Choose later'",
     "'Rahat sign-in': each parent with an email ('Father: rakesh@example.com'), and 'No sign-in for now', with 'This parent gets a Rahat sign-in for their email, and an email saying how to sign in, with no link in it. They see the child only after confirming the child is theirs.'; the main contact's email is chosen at first. With no parent's email yet: 'To give a parent a Rahat sign-in, enter their email.'",
-    "Under a parent with the same email or mobile as one the school already has, after Admit is pressed: 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and 'Use the record the school already has, so this parent isn't recorded twice', ticked; 'Some of this family is already on the school's records. Check them above, then admit again.'; and when that parent signs in and is picked: 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
-    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section, or 'Leaves the school on …' up to and including their last day and 'Left the school on …' from the day after) with 'Open their record', and 'This is a different child: admit' or 'Go back'",
+    "Under a parent with the same email or mobile as one the school already has, after Admit is pressed: 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and 'Use existing record', ticked; 'Some of this family is already on the school's records. Check them above, then admit again.'; and when that parent signs in and is picked: 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
+    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section, or 'Leaves the school on …' up to and including their last day and 'Left the school on …' from the day after) with 'Open record', and 'Admit anyway' or 'Go back'",
     "Refusals beside the field at fault, such as 'Enter the child's first name.', 'The date of birth can't be in the future.', 'That admission number already belongs to Diya Test.', 'Choose the Class the child joins.', 'Enter a 10-digit mobile number.', 'The date of admission is after that Section's session ends. …'; and below the button 'Check the family's names, phones and emails.', 'Only staff who admit children can do this.', 'Couldn't reach Rahat just now. Try again in a moment.', 'Couldn't save. Try again in a moment.' or 'Enter the mother's email to give them the Rahat sign-in, or choose no sign-in for now.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
@@ -11203,7 +11203,7 @@
      "at": "app/[school]/students/admit/AdmitForm.tsx:458"
     },
     {
-     "label": "Use the record the school already has, so this parent isn't recorded twice (tick box)",
+     "label": "Existing record (tick box)",
      "does": "Shown under a parent with the same email or mobile as one the school already has, ticked: the child is linked to that parent's record instead of a new one, and joins their sign-in if they have one",
      "calls": null,
      "at": "app/[school]/students/admit/AdmitForm.tsx:424"
@@ -11215,7 +11215,7 @@
      "at": "app/[school]/students/admit/AdmitForm.tsx:519"
     },
     {
-     "label": "This is a different child: admit",
+     "label": "Admit anyway",
      "does": "Admits after the office confirms the child shown is someone else",
      "calls": "app/actions/admit.admitChild",
      "at": "app/[school]/students/admit/AdmitForm.tsx:509"
@@ -11259,7 +11259,7 @@
      "at": "app/[school]/students/admit/AdmitForm.tsx:160"
     },
     {
-     "label": "Open their record",
+     "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "A possible match, in a new tab",
      "at": "app/[school]/students/admit/AdmitForm.tsx:499"

@@ -40,7 +40,7 @@ export function applicationCopy(t: Terms) {
     },
     fields: {
       name: "Name",
-      dateOfBirth: "Date of birth",
+      dateOfBirth: "Birth date",
       age: "Age on the counting day",
       gender: "Gender",
       relation: "Relation to the child",
@@ -142,7 +142,7 @@ export function applicationCopy(t: Terms) {
       checkedSoFar: (n: number, left: number) => `Points so far: ${n}, with ${left === 1 ? "1 claim" : `${left} claims`} still to check.`,
       checkedTotal: (n: number, max: number) => `Points after checking: ${n} of ${max}.`,
       check: "A claim's points count once it is accepted.",
-      checkLink: "Check the claims",
+      checkLink: "Check claims",
       lotteryOnly: "This scheme gives no points: the seats are filled by lottery.",
     },
     history: {
@@ -155,26 +155,26 @@ export function applicationCopy(t: Terms) {
     decide: {
       adminNote: "The office decides on applications; as the admin you can see them.",
       accepted: "This child has been admitted.",
-      openRecord: "Open the child's record",
-      accept: "Accept and admit…",
+      openRecord: "Open record",
+      accept: "Admit…",
       actions: {
-        under_review: "Mark under review",
-        waiting_list: "Move to the waiting list",
-        offered: "Offer a seat…",
+        under_review: "Under review",
+        waiting_list: "Waiting list",
+        offered: "Offer seat…",
         declined: "Decline…",
         withdrawn: "Mark withdrawn…",
       },
       reopen: "Reopen",
-      backToWaitingList: "Back to the waiting list",
+      backToWaitingList: "Waiting list",
       decline: {
         hint: "The family gets a plain email saying the school can't offer a place, with your note if you write one.",
-        reason: "A note for the family",
+        reason: "Note for family",
         optional: "Optional",
-        send: "Decline and email the family",
+        send: "Decline & email",
       },
       offer: {
         hint: "The family gets an email that a seat has opened, asking them to contact the office with their reference. You admit the child when they do.",
-        send: "Offer the seat and email the family",
+        send: "Offer & email",
       },
       withdraw: {
         hint: "When the family has told you they no longer want a place. No email is sent.",
@@ -197,7 +197,7 @@ export function applicationCopy(t: Terms) {
       denied: (name: string, child: string, when: string) =>
         `${name} said on ${when} that ${child} isn't their child. Check the email with the family.`,
       onRecord: "To correct the email, give the sign-in to the other parent or take it away, use the child's record.",
-      give: "Give the sign-in",
+      give: "Give sign-in",
       done: {
         created: (email: string) => `Done. The sign-in is ready, and a welcome email went to ${email}.`,
         existing: (email: string) => `Done. ${email} already had a Rahat sign-in, so the child was added to it and an email went to them.`,
@@ -243,13 +243,13 @@ export function applicationCopy(t: Terms) {
         original_mismatch: (when: string, claim: string, next: boolean) =>
           `The offer was withdrawn on ${when}: the original for "${claim}" didn't match its upload. That claim counts no points; the child stays ${next ? "for the next list" : "on the waiting list"}.`,
       },
-      turnDown: "The family turned it down…",
+      turnDown: "Turned down…",
       turnDownAsk: "Record that the family turned the seat down? The application is withdrawn and the seat passes down the waiting list. No email goes: the family told you.",
       turnDownYes: "Record it",
-      lapse: "Mark it lapsed…",
+      lapse: "Mark lapsed…",
       lapseAsk: (deadline: string) =>
         `The time to complete the admission ended on ${deadline}. Mark the seat lapsed? The application is withdrawn, the seat passes down, and Rahat emails the family.`,
-      lapseYes: "Mark it lapsed",
+      lapseYes: "Mark lapsed",
       noteLabel: "A note",
       noteHint: "Optional, for the school's own record.",
       cancel: "Cancel",
@@ -258,7 +258,7 @@ export function applicationCopy(t: Terms) {
       notEmailed: "The email couldn't go, so tell the family another way.",
     },
     test: {
-      label: "Admission test result",
+      label: "Test result",
       hint: "Such as 62/100. Leave it empty to clear it.",
       save: "Save",
       saved: "Saved.",
