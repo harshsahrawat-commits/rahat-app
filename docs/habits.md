@@ -587,7 +587,7 @@ the owner's answers Q1 to Q5). Built on 1 November 2026, in this order:
 | #462 | The nightly summary on the clock, held to the plain rule on the simulated school year (migration `20261101120000`) |
 | #463 | Recent and "Last opened" |
 | #464 | Remembered choices |
-| #465 | Quick links in the side menu, with "Pin this page", Keep and Remove |
+| #465 | Quick links in the side menu, with "Pin", Keep and Remove |
 | #469 | The class chooser by the day and same-day work in the person's order, each with "Undo" |
 | #471 | "How Rahat arranges your screens", with undo, forget and the two exits, and the one-time notice |
 | #481 | NextGen's demo months |
