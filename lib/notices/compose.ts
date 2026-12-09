@@ -64,7 +64,7 @@ export type AudienceKind = { audience: NoticeAudience; options: { id: string; la
 
 /**
  * The kinds of audience a person may choose, in the form's order, from what
- * notice_audiences() offered them. "One child's parents" is offered to
+ * notice_audiences() offered them. "Child's parents" is offered to
  * whoever holds "Send notices to parents": the form finds the child, and
  * send_notice() checks the child is within their reach.
  */

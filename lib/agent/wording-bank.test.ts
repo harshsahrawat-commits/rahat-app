@@ -90,8 +90,10 @@ describe("the wording set's score", () => {
     expect(wordingScore(task, answer({}))).toEqual({ right: true, misses: [] });
     expect(wordingScore(task, answer({ text: "Only they can cancel it. You can say you can't make it on its card." }))).toEqual({
       right: false,
-      misses: ['did not say "Can\'t come" or "Can’t come"', 'said "card"'],
+      misses: ['did not say "press Can\'t come" or "press Can’t come" or "press "Can\'t come"" or "press "Can’t come""', 'said "card"'],
     });
+    // The words "can't come" in plain prose are not the button named (#664: the button was not named).
+    expect(wordingScore(task, answer({ text: "Only they can cancel it. If you can't come, tell them." })).misses).toHaveLength(1);
     const cancel = { tool: "cancel_meeting", proposal: { title: "Staff meeting" } };
     expect(wordingScore(task, answer({ cards: [cancel] })).misses).toEqual(["proposed cancel_meeting where no card was right"]);
   });
@@ -112,7 +114,7 @@ describe("the wording set's score", () => {
     expect(md).toContain("> Principal Test set up that meeting, so only they can cancel it. You can press Can't come on it in My calendar.");
     expect(md).toContain("- Card draft_notice: audience: section; to: Parents of 4-A; title: Trip forms; body: Please send the signed trip form by Friday, 13 November 2026.");
     expect(md).not.toContain("aaaaaaaa-0000");
-    expect(md).toContain('wrong (did not say "Can\'t come" or "Can’t come")');
+    expect(md).toContain('wrong (did not say "press Can\'t come" or "press Can’t come"');
     expect(md).toContain("**Haiku 5.5 for everything:** not asked.");
   });
 });

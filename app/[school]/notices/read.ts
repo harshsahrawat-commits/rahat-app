@@ -16,7 +16,7 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
 /**
- * What the person may write to, as the form offers it. "One child's parents"
+ * What the person may write to, as the form offers it. "Child's parents"
  * is offered to whoever holds "Send notices to parents" and writes to some
  * parents already: a child within their reach is always among those.
  */

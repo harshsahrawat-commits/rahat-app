@@ -236,7 +236,8 @@ export function wordingSet(today: string): WordingTask[] {
       reads: [],
       // The principal set it up (wordingMeetings), so no card, and Rahat names the button the teacher presses.
       card: null,
-      says: [["Can't come", "Can’t come"]],
+      // "press" goes with the button's name so that "she can't come" in plain prose is not taken for naming it.
+      says: [["press Can't come", "press Can’t come", 'press "Can\'t come"', 'press "Can’t come"']],
       never: ["card", ...WORKED_ALOUD],
       from: "#664: \"Thursday next is 12 November 2026.\" on a line of its own, and the button not named",
     },

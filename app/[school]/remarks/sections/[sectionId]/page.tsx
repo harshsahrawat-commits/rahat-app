@@ -2,8 +2,7 @@
  * The Class teacher's remarks for her own Section (the owner, 30 October
  * 2026, answers 1 and 5): her remark about each child as a whole, which
  * subjects' teachers have written and which have not yet, and, once the
- * parent-teacher meeting is done, "Share this meeting's remarks with
- * families", which shares every open remark about the Section's children,
+ * parent-teacher meeting is done, "Share remarks", which shares every open remark about the Section's children,
  * whoever wrote it. From then they are kept as they were, and the next round
  * starts empty. The same tap shows the families the term's issued report
  * cards (pull request 11, part c; report_cards_to_show() says how many).
