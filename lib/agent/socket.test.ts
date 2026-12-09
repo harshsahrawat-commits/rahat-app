@@ -913,11 +913,11 @@ describe("Rahat's socket", () => {
     });
 
     it("streams a read's buttons under the answer, keeps them with it, and never replays them", async () => {
-      const tool = linking([{ href: "/parent/notices/n-1", title: "Open the notice: Trip forms" }]);
+      const tool = linking([{ href: "/parent/notices/n-1", title: "Notice: Trip forms" }]);
       const { mem, run } = setup([{ calls: [{ name: "read_notices", input: {} }] }, { text: "The trip form needs your Done by Friday." }]);
       const events = await run({ words: "Anything I need to do?", tools: [tool] });
 
-      const link = { href: "/parent/notices/n-1", title: "Open the notice: Trip forms" };
+      const link = { href: "/parent/notices/n-1", title: "Notice: Trip forms" };
       expect(events.filter((e) => e.type === "link")).toEqual([{ type: "link", link }]);
       // Under the words, before the end.
       const at = (type: string) => events.findIndex((e) => e.type === type);
@@ -930,15 +930,15 @@ describe("Rahat's socket", () => {
 
     it("keeps each page once, at most three, and only paths on Rahat's own site", async () => {
       const tool = linking([
-        { href: "/parent/notices/n-1", title: "Open the notice: One" },
-        { href: "/parent/notices/n-1", title: "Open the notice: One again" },
+        { href: "/parent/notices/n-1", title: "Notice: One" },
+        { href: "/parent/notices/n-1", title: "Notice: One again" },
         { href: "https://evil.example/x", title: "Another site" },
         { href: "//evil.example/x", title: "Another site" },
         { href: "/\\evil.example", title: "Another site" },
         { href: "/parent/notices/n-2", title: "  " },
-        { href: "/parent/notices/n-3", title: "Open the notice: Three" },
+        { href: "/parent/notices/n-3", title: "Notice: Three" },
         { href: "/parent/calendar", title: "Open the school calendar" },
-        { href: "/parent/guide", title: "Open the welcome guide" },
+        { href: "/parent/guide", title: "Welcome guide" },
       ]);
       const { run } = setup([{ calls: [{ name: "read_notices", input: {} }] }, { text: "Here they are." }]);
       const events = await run({ tools: [tool] });
@@ -949,7 +949,7 @@ describe("Rahat's socket", () => {
       // 11 November 2026: a parent's kept answer said "the button below asks Tarun", but the
       // notices and calendar reads, run beside it, finished first and filled the three places.
       const reads = linking([
-        { href: "/parent/notices/n-1", title: "Open the notice: Annual day forms" },
+        { href: "/parent/notices/n-1", title: "Notice: Annual day forms" },
         { href: "/parent/calendar", title: "Open your calendar" },
         { href: "/parent/school-calendar", title: "Open the school calendar" },
       ]);
@@ -957,7 +957,7 @@ describe("Rahat's socket", () => {
       const { mem, run } = setup([{ calls: [{ name: "read_notices", input: {} }, { name: "kept_answer", input: {} }] }, { text: "Tarun answered this for the parents of 4-A today." }]);
       const events = await run({ tools: [reads, kept] });
       const shown = events.filter((e) => e.type === "link").map((e) => (e as { link: { href: string; title: string } }).link);
-      expect(shown.map((l) => l.title)).toEqual(["Not what you asked? Ask Tarun", "Open the notice: Annual day forms", "Open your calendar"]);
+      expect(shown.map((l) => l.title)).toEqual(["Not what you asked? Ask Tarun", "Notice: Annual day forms", "Open your calendar"]);
       // What the browser and the record get is the page and its title alone.
       expect(shown[0]).toEqual({ href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Not what you asked? Ask Tarun" });
       expect(mem.messages[1].parts.filter((p) => p.type === "link")[0]).toEqual({ type: "link", href: "/parent/messages/new?child=c-1&to=staff:s-1&kept=k-1", title: "Not what you asked? Ask Tarun" });

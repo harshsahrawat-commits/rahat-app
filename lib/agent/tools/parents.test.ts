@@ -519,7 +519,7 @@ describe("family_calendar", () => {
         for: "Aarav Mehta",
         setUpBy: "Sunita Sharma",
         repeats: "Every Saturday until Saturday, 27 March 2027",
-        join: "Join on Google Meet",
+        join: "Join Meet",
         familySaidCantCome: "Aarav Mehta",
       },
       {
@@ -529,7 +529,7 @@ describe("family_calendar", () => {
         for: "Aarav Mehta",
         setUpBy: "Sunita Sharma",
         repeats: "Every Saturday until Saturday, 27 March 2027",
-        join: "Join on Google Meet",
+        join: "Join Meet",
         cancelled: "this day only",
       },
     ]);
@@ -572,13 +572,13 @@ describe("welcome_guide and my_notes", () => {
 describe("the buttons under Rahat's answer", () => {
   it("open the part of the parent's own pages each read read", async () => {
     const r = reads({ results: vi.fn(async () => [test()]) });
-    expect((await run(tool("child_results", r), { child: null, subject: null })).links).toEqual([{ href: "/parent/children/s-aarav#results", title: "Open Aarav's results" }]);
-    expect((await run(tool("child_attendance"), { child: null, from: "2026-11-04", to: "2026-11-04" })).links).toEqual([{ href: "/parent/children/s-aarav#register", title: "Open Aarav's attendance" }]);
+    expect((await run(tool("child_results", r), { child: null, subject: null })).links).toEqual([{ href: "/parent/children/s-aarav#results", title: "Aarav's results" }]);
+    expect((await run(tool("child_attendance"), { child: null, from: "2026-11-04", to: "2026-11-04" })).links).toEqual([{ href: "/parent/children/s-aarav#register", title: "Aarav's attendance" }]);
     expect((await run(tool("child_remarks"), { child: null })).links).toEqual([BUTTON.remarks(AARAV)]);
     expect((await run(tool("child_documents"), { child: null })).links).toEqual([BUTTON.documents(AARAV)]);
-    expect((await run(tool("child_details"), { child: null })).links).toEqual([{ href: "/parent/children/s-aarav", title: "Open Aarav's page" }]);
+    expect((await run(tool("child_details"), { child: null })).links).toEqual([{ href: "/parent/children/s-aarav", title: "Aarav's page" }]);
     expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2026-11-07" })).links).toEqual([{ href: "/parent/calendar?tab=school", title: "Open the school calendar" }]);
-    expect((await run(tool("welcome_guide"), {})).links).toEqual([{ href: "/parent/guide", title: "Open the welcome guide" }]);
+    expect((await run(tool("welcome_guide"), {})).links).toEqual([{ href: "/parent/guide", title: "Welcome guide" }]);
     expect((await run(tool("my_notes"), { child: null })).links).toEqual([{ href: "/parent/memory", title: "Open My memory" }]);
   });
 
@@ -589,11 +589,11 @@ describe("the buttons under Rahat's answer", () => {
   it(`open each notice that waits for the family's own press, at most ${NOTICE_BUTTONS}, else the one notice read, else Notices`, async () => {
     const waiting = Array.from({ length: NOTICE_BUTTONS + 1 }, (_, i) => notice({ id: `n${i}`, title: `Form ${i}` }));
     const many = await run(tool("family_notices", reads({ notices: vi.fn(async () => [notice({ id: "info", level: "information" }), ...waiting]) })), { child: null, waiting: false });
-    expect(many.links).toEqual(waiting.slice(0, NOTICE_BUTTONS).map((n) => ({ href: `/parent/notices/${n.id}`, title: `Open the notice: ${n.title}` })));
+    expect(many.links).toEqual(waiting.slice(0, NOTICE_BUTTONS).map((n) => ({ href: `/parent/notices/${n.id}`, title: `Notice: ${n.title}` })));
     expect(JSON.stringify(many.output)).toContain("a button under your answer opens it");
 
     const one = await run(tool("family_notices", reads({ notices: vi.fn(async () => [notice({ level: "information", title: "Holiday on Monday" })]) })), { child: null, waiting: false });
-    expect(one.links).toEqual([{ href: "/parent/notices/n1", title: "Open the notice: Holiday on Monday" }]);
+    expect(one.links).toEqual([{ href: "/parent/notices/n1", title: "Notice: Holiday on Monday" }]);
 
     const none = await run(tool("family_notices"), { child: null, waiting: true });
     expect(none.links).toEqual([{ href: "/parent/notices", title: "Open Notices" }]);

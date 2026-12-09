@@ -53,7 +53,7 @@ export function titleFrom(words: string): string {
 
 /**
  * Whether a button under an answer leaves the person on the page they are
- * on, only moving to a spot on it ("Open Aarav's results" asked on Aarav's
+ * on, only moving to a spot on it ("Aarav's results" asked on Aarav's
  * own page, /parent/children/…#results): the bar, over the page, then
  * closes, so the spot is not left under it. A button to another page needs
  * nothing, since the page goes.

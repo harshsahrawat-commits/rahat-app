@@ -283,14 +283,14 @@
    "name": "The bell beside the Rahat name on both side menus, staff and parent: its count and the panel it opens beside the menu, with what is waiting and, under it, For your information",
    "leadsTo": [
     {
-     "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, in the bell's panel)",
+     "label": "Change date (a card from Rahat for a test with no school day within a month to propose, in the bell's panel)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Every page of the staff side, a teacher whose test falls on a day the calendar closed after it was added",
      "at": "components/app/Bell.tsx:102",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, in the bell's panel)",
+     "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, in the bell's panel)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "components/app/Bell.tsx:102",
@@ -315,7 +315,7 @@
    "name": "The bar across the top of every staff page with the person's reminders whose time has come, each with In an hour and Done, until one is pressed",
    "leadsTo": [
     {
-     "label": "N more reminders in Waiting for you (under the bar)",
+     "label": "N more reminders (under the bar)",
      "to": "/[school]",
      "when": "Every page of the staff side, someone with more than three reminders due at once",
      "at": "components/app/ReminderBar.tsx:104",
@@ -328,7 +328,7 @@
    "name": "The bar across the top of every staff and parent page from ten minutes before a meeting or class until it ends ('Staff meeting starts in 8 minutes', then 'has started, until 5 pm'), with Hide and Join",
    "leadsTo": [
     {
-     "label": "Join on Google Meet / Zoom / Microsoft Teams, or Join (in the bar)",
+     "label": "Join Meet / Join Zoom / Join Teams, or Join (in the bar)",
      "to": null,
      "when": "Every page of the staff and parent sides, from ten minutes before a meeting or class with a joining link until it ends; opens in a new tab",
      "at": "components/app/MeetingSoonBar.tsx:118",
@@ -338,17 +338,17 @@
   },
   {
    "file": "components/app/DatedRecheckButtons.tsx",
-   "name": "The two answers on a card Rahat worked out because the calendar closed the day of a meeting or a test, wherever Waiting for you is drawn: Keep, and Cancel that day or Move it, or Change the date when no school day is close enough to propose",
+   "name": "The two answers on a card Rahat worked out because the calendar closed the day of a meeting or a test, wherever Waiting for you is drawn: Keep, and Cancel day or Move it, or Change date when no school day is close enough to propose",
    "leadsTo": [
     {
-     "label": "Change the date (a card from Rahat for a test with no school day within a month to propose)",
+     "label": "Change date (a card from Rahat for a test with no school day within a month to propose)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Every page of the staff side, in the bell's panel, and the home page and School set-up's Waiting for you: a teacher whose test falls on a day the calendar closed after it was added",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose)",
+     "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "components/app/DatedRecheckButtons.tsx:68",
@@ -1068,7 +1068,7 @@
    "purpose": "A staff member's start page, the same for every member of staff. It shows what is waiting for them, led by today's register for a Class teacher and the admissions work for the staff who admit children, what is new for them, and what they hold today.",
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
-    "Once Rahat has changed something for them from how they use it, one line under the greeting, once: 'Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Put it back\" beside it.', with 'See what changed' and 'OK'. Never for the admin, whose screens stay as they are (audit F-254).",
+    "Once Rahat has changed something for them from how they use it, one line under the greeting, once: 'Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Undo\" beside it.', with 'What changed' and 'OK'. Never for the admin, whose screens stay as they are (audit F-254).",
     "For someone in the Office department, above 'Waiting for you': 'The office today', one box of lines, each a link: one line for each family's open message to the office, 'Fee receipt for Aarav · From Sunita Mehta', opening the message, with 'Mrs Das is handling it' (or 'You're handling it') beside one that someone is handling and nothing beside one nobody is, the ones nobody is handling first, the first eight, then 'and 4 more messages' opening Messages, 'N applications to decide' for whoever admits children, and 'Riya Sharma joins 5-A tomorrow' or 'on Monday 7 December' for each child whose first day at the school is in the next seven days; with none, 'Nothing is waiting for the office right now.'; a failed read, 'Couldn't read what is waiting for the office. Reload the page to try again.'",
     "For the principal, above 'Waiting for you': 'Your school at a glance', the whole school as tiles, numbers only. First 'Attendance today' (below), then 'Salaries': '58 of 60' large and 'staff paid for October 2026', with '1 recorded, not paid yet' when any are; numbers only, never a name or an amount. It counts this month once anything is recorded for it, else the month before; with nothing recorded, 'No salaries recorded on Rahat for October 2026 yet.' and 'The accounts office records them on Rahat.' A count that could not be read: 'Couldn't count this month's salaries just now. Reload the page to try again.'",
     "'Attendance today', the first tile: the children marked present across the school large ('412'), 'present, of 430 children marked so far (450 in school)' (or 'present, of all 450 children' once every register is in, with 'Every attendance register is in.'), and, once a Section's register is late, '2 attendance registers are late:' with one link each, such as '8-B: not taken (due by 8:40 am)' or '5-A: 12 of 35 marked (due by 10:00 am)', six named and 'and 3 more'. A register is late once the Section's first lesson of the day has ended, or at 10:00 am when it has no lesson that day; before then it is the Class teacher's alone, in their 'Waiting for you'. Before any register is taken, 'No attendance register is taken yet today.'; on a day no Section has school, 'No Section has school today.'; a count that could not be read, 'Couldn't count today's attendance just now. Reload the page to try again.' in red",
@@ -1086,8 +1086,8 @@
     "The sixth kind, for everyone: each of the person's own promises from My memory that has a By date, is not yet done and is still true ('Send the PTM slips', 'Your promise, from My memory', 'Due in 2 days' or 'Overdue: due 6 Nov 2026'), with 'Done' in place of a link. It enters the bell two school days before its date, like every dated item, and leaves the list once they press Done, here, in the bell's panel or on My memory. A promise Rahat picked up from one of their notes reads 'Rahat picked this up from your note' and has 'Not a promise' beside Done, which takes it off for good. Nobody else's promises are ever listed",
     "For whoever admits children, with the admissions work: 'A parent says Aarav Mehta isn't their child' (one card per parent's sign-in, naming every child it said no to), 'The sign-in given for Sunita Mehta sees nothing of the family until the email is put right. Check the email with the family.', counted in the bell from the day of the no, with 'Check the email', which opens the child's record at 'Parent's sign-in'; it goes once the office corrects the email or moves the sign-in (requests, R9; #3)",
     "For a Class teacher, in 'Waiting for you' among the later work (it does not ring the bell), each child of their Sections close to an attendance rule's line or under it whose family has not been warned at that band: 'Aarav Sharma is close to the Board's 75%' or 'Aarav Sharma is under the school's own 85%', '10-A: 74.0%, can still reach it by missing no more than 2 of 30 school days left, up to 1 January 2027. The family has not been warned yet.', with 'Message family', which opens the letter. It leaves once the warning is kept or the child is no longer close; a family warned 'close' is asked about again once the child falls below (docs/attendance-rules.md)",
-    "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'. Never for the admin, whose screens stay as they are (audit F-254).",
-    "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen. None of 'Recent', the last choice or the pre-fill is ever there for the admin, whose screens stay as they are (audit F-254).",
+    "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Undo'. Never for the admin, whose screens stay as they are (audit F-254).",
+    "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Undo' under it; the line goes while another Section is chosen. None of 'Recent', the last choice or the pre-fill is ever there for the admin, whose screens stay as they are (audit F-254).",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves A Class teacher is told of a child's leave: 'Sunita Mehta says Aarav will be away 20 to 22 November', 'Family matter: His cousin's wedding', with 'See the leave', which opens 'Leave' on the child's record; 'Meena Gupta recorded that Aarav will be away…' when the office or the admin recorded it; and then a leave taken back or a child back sooner, for 30 days; never what the Class teacher did herself (docs/children-leave.md). When the register has already marked the child absent on a day of the leave, the telling's button is 'Change today's mark to Approved leave' instead, which opens that register, where the press is, when she takes that register; a leave she recorded herself is shown that one time too, as 'You recorded that Aarav will be away 20 to 22 November', 'Aarav is marked absent today.' The admin and the principal of the whole school get each Board rule's shortage list from the day after its day (the school year's last, for a rule that names none): 'Shortage list for Class 10: the children under the Board's 75% on 1 January 2027', with 'Attendance rules' under it and 'See the list', for 30 days or until cleared. A notice the person sent whose deadline the admin later closes on the calendar for everyone it reached: 'The calendar now closes Friday 27 November, the deadline of Science fair consent', tagged 'From Rahat', with 'Diwali break · Parents of 4-A still see that deadline. To give another, use Withdraw & edit on the notice.' and 'Open notice', for 30 days from the closure while the deadline is still to come, or until cleared (docs/recheck.md, \"Everything else dated\")",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break · Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week · Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place Colleagues on approved leave today or in the next 7 days join it, names and dates only ('Ritu Sharma is on leave today', 'Amit Verma is on leave until 19 November 2026', 'Neha Gupta will be on leave, 20 November to 21 November 2026', 'Staff leave'), never the person's own leave or its kind.",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', with 'Ask the admin' a link to New message to the school's admin (requests, R9), and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
@@ -1129,7 +1129,7 @@
     },
     {
      "label": "Done (one of the person's own promises in Waiting for you, on the home page and in the bell's panel)",
-     "does": "Marks the promise done in the person's diary: it leaves the list and the bell, and the page redraws. 'Not done after all' on My memory puts it back. Says why if it couldn't",
+     "does": "Marks the promise done in the person's diary: it leaves the list and the bell, and the page redraws. 'Not done' on My memory puts it back. Says why if it couldn't",
      "calls": "app/actions/memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:46"
     },
@@ -1158,8 +1158,8 @@
      "at": "app/[school]/AnotherClass.tsx:112"
     },
     {
-     "label": "Put it back (under 'Waiting for you', or under the class chosen by the day)",
-     "does": "Ends that change of Rahat's for this person: the list goes back to the order of its words, or the class menu to the person's last choice, and the page redraws. Rahat keeps it away for four weeks, and after two the bar for it rises. Says 'Couldn't put it back. Try again.' if it couldn't",
+     "label": "Undo (under 'Waiting for you', or under the class chosen by the day)",
+     "does": "Ends that change of Rahat's for this person: the list goes back to the order of its words, or the class menu to the person's last choice, and the page redraws. Rahat keeps it away for four weeks, and after two the bar for it rises. Says 'Couldn't undo that. Try again.' if it couldn't",
      "calls": "app/api/habits/put-back",
      "at": "components/app/PutItBack.tsx:71"
     },
@@ -1224,8 +1224,8 @@
      "at": "components/app/RecheckButtons.tsx:64"
     },
     {
-     "label": "Cancel that day / Move it / Keep it (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
-     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel that day (Cancel those days) cancels each of those days, as Cancel day does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep the date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep the date (with no school day close enough, the admin alone gets Change the date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
+     "label": "Cancel day / Move it / Keep it (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
+     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel day (Cancel days) cancels each of those days, as Cancel day on the meeting's own card does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep date (with no school day close enough, the admin alone gets Change date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
      "calls": "app/actions/recheck-dated.answerDatedRecheck",
      "at": "components/app/DatedRecheckButtons.tsx:76"
     },
@@ -1244,28 +1244,28 @@
      "at": "components/app/WaitingCard.tsx:99"
     },
     {
-     "label": "Change the date (the button of that card, on the home page)",
+     "label": "Change date (the button of that card, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added, with no school day within a month",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (the button of an exam week's card, on the home page)",
+     "label": "Change date (the button of an exam week's card, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
-     "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
+     "label": "Change date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
      "at": "app/[school]/page.tsx:420",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
+     "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "app/[school]/page.tsx:411",
@@ -1542,7 +1542,7 @@
      "at": "components/app/InformationCard.tsx:111"
     },
     {
-     "label": "See what changed (the one-time notice)",
+     "label": "What changed (the one-time notice)",
      "to": "/[school]/me/habits",
      "when": "Once Rahat has changed something for the person, until they press it or OK",
      "at": "components/app/HabitsNotice.tsx:30"
@@ -1747,13 +1747,13 @@
    "purpose": "Everything a member of staff noted in Rahat, a card per child (layout B, the owner's choice of 1 November 2026): their own notes and promises (read by them alone) and the notes they put on the record, the promises still to keep, and how they like to work.",
    "shows": [
     "The heading 'My memory' and 'What you noted in Rahat, child by child', with who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
-    "'Write note': the note box, about 'Nothing in particular' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
-    "'Search your memory' (the words looked for by meaning; only the words matched when Supermemory cannot answer), 'Show what is no longer true', Search, and Clear once something is searched",
+    "'Write a note': the note box, about 'Nothing in particular' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
+    "'Search memory' (the words looked for by meaning; only the words matched when Supermemory cannot answer), 'Show outdated', Search, and Clear once something is searched",
     "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due …' and Done; one Rahat picked up from a note also says 'Rahat picked this up from your note' and has 'Not a promise'; each also waits in 'Waiting for you' on the home page and in the bell",
     "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, …', 'Only you, promise, by …') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
-    "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
+    "A card's whole list (?about=): '← My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under 'Outdated (1)'; for 'How I like to work', 'Only you read these.' and 'Add preference'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
     "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'",
-    "'Your skills', after 'By child': how many skills the person can use ('2 skills in use.'), for the admin how many wait for their answer, and 'Open your skills'"
+    "'Your skills', after 'By child': how many skills the person can use ('2 skills in use.'), for the admin how many wait for their answer, and 'Skills'"
    ],
    "actions": [
     {
@@ -1769,7 +1769,7 @@
      "at": "components/memory/NoteBox.tsx:100"
     },
     {
-     "label": "Done / Not done after all",
+     "label": "Done / Not done",
      "does": "Marks a promise done, or not done, in a card's whole list or the search results",
      "calls": "app/actions/memory.markCommitmentDone",
      "at": "components/memory/NoteItem.tsx:163"
@@ -1799,7 +1799,7 @@
      "at": "components/memory/NoteItem.tsx:173"
     },
     {
-     "label": "Delete (then 'Delete for good')",
+     "label": "Delete (then 'Delete forever')",
      "does": "Deletes one of the person's own notes for good, every version, in Rahat and in Supermemory",
      "calls": "app/actions/memory.forgetMemoryEntry",
      "at": "components/memory/NoteItem.tsx:186"
@@ -1828,13 +1828,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:340"
+     "at": "app/[school]/memory/page.tsx:341"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:402"
+     "at": "app/[school]/memory/page.tsx:403"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1849,7 +1849,7 @@
      "at": "components/memory/MemoryCards.tsx:40"
     },
     {
-     "label": "Open your skills",
+     "label": "Open skills",
      "to": "/[school]/memory/skills",
      "when": "The cards show (nothing searched, no card opened)",
      "at": "app/[school]/memory/page.tsx:269"
@@ -2973,19 +2973,19 @@
    "route": "/[school]/memory/skills",
    "name": "Your skills",
    "area": "Staff",
-   "purpose": "The steps Rahat follows when a member of staff says a skill's name in the Rahat bar: their own skills and the school's, each with its steps, its version and how often they used it, with Edit the steps, Older versions and Stop using it where they may change it; and, for the admin, the skills a member of staff proposed for the whole school, with Approve and Decline.",
+   "purpose": "The steps Rahat follows when a member of staff says a skill's name in the Rahat bar: their own skills and the school's, each with its steps, its version and how often they used it, with Edit steps, Older versions and Stop using it where they may change it; and, for the admin, the skills a member of staff proposed for the whole school, with Approve and Decline.",
    "shows": [
     "'← My memory', the heading 'Your skills' and one line: steps Rahat follows when you say a skill's name in the Rahat bar, and a skill never sends or changes anything without your tap",
     "With no skills: how to keep one ('keep this as a skill' in the Rahat bar)",
-    "For the admin, first 'Waiting for your answer': each skill a member of staff proposed for the school, 'Proposed by Mrs Sunita Sharma on 4 November. Version 1', its steps, 'Approve for all staff' and Decline",
-    "'Yours': each of the person's own skills, 'Version 2, written on 30 October. Used 6 times, last on 6 November', its numbered steps, 'Edit the steps', 'Older versions' (when it has more than one) and 'Stop using it'",
-    "'From the school': each school skill in use, 'Approved by Ms Anita Bose on 20 October. Version 1. Used twice, last on 3 November', its steps; the admin also has 'Edit the steps', 'Older versions' and 'Stop using it'",
+    "For the admin, first 'Waiting for your answer': each skill a member of staff proposed for the school, 'Proposed by Mrs Sunita Sharma on 4 November. Version 1', its steps, 'Approve' and Decline",
+    "'Yours': each of the person's own skills, 'Version 2, written on 30 October. Used 6 times, last on 6 November', its numbered steps, 'Edit steps', 'Older versions' (when it has more than one) and 'Stop using it'",
+    "'From the school': each school skill in use, 'Approved by Ms Anita Bose on 20 October. Version 1. Used twice, last on 3 November', its steps; the admin also has 'Edit steps', 'Older versions' and 'Stop using it'",
     "'Waiting for the admin', for whoever proposed a school skill: 'Proposed by you on 4 November. Version 1' and its steps"
    ],
    "actions": [
     {
-     "label": "Edit the steps",
-     "does": "Opens the steps, one a line; 'Save the steps' writes a new version, which the skill then uses, and keeps the one in use under Older versions",
+     "label": "Edit steps",
+     "does": "Opens the steps, one a line; 'Save steps' writes a new version, which the skill then uses, and keeps the one in use under Older versions",
      "calls": "app/actions/skills.ts changeSkillSteps (rahat_skill_new_version)",
      "at": "app/[school]/memory/skills/SkillItem.tsx:68"
     },
@@ -3002,7 +3002,7 @@
      "at": "app/[school]/memory/skills/SkillItem.tsx:151"
     },
     {
-     "label": "Approve for all staff",
+     "label": "Approve",
      "does": "The admin's answer: every member of staff can use the skill",
      "calls": "app/actions/skills.ts answerSchoolSkill (rahat_decide_school_skill)",
      "at": "app/[school]/memory/skills/SkillItem.tsx:158"
@@ -3077,10 +3077,10 @@
     "'← Back to your home', the heading 'My details' and one line on what it holds",
     "'You': Your name and Your phone (optional, an Indian mobile), with Save; 'Saved.' after",
     "'Your sign-in email': 'You sign in with <email>.' and 'Change email', which asks for the new address and sends a six-digit code to it, then asks for the code; after it, 'Your sign-in email is now <email>.' (and 'We have told your old address, and your school's admin.' when those emails went)",
-    "'Your signature': what it is for ('A photo of your handwritten signature on plain white paper, cropped close. …'), the photo Rahat places when they choose it (or 'No photo of your signature yet.'), and 'Choose a photo' or 'Replace the photo' (a PNG or JPEG of up to 5 MB); 'Saving the photo…', then 'Saved. Rahat places this photo when you sign and choose it.'",
+    "'Your signature': what it is for ('A photo of your handwritten signature on plain white paper, cropped close. …'), the photo Rahat places when they choose it (or 'No photo of your signature yet.'), and 'Choose photo' or 'Replace photo' (a PNG or JPEG of up to 5 MB); 'Saving…', then 'Saved. Rahat places this photo when you sign and choose it.'",
     "'Your pay': 'Your salary month by month, as your school's accounts office records it on Rahat, with each month's payslip to download.' and 'See my pay'",
     "'Let Rahat work while I'm gone': what it does ('Rahat runs your scheduled tasks at their times, even when Rahat isn't open…'), then 'On since today at 9:10 am.' with Turn off, or 'Off. Your scheduled tasks run when you next open Rahat.' with Turn on on a device where they ticked 'Remember device' (elsewhere 'To turn this on, sign in on this device with \"Remember device\" ticked.'), that it turns itself off with their last remembered sign-in, and 'Your scheduled tasks'",
-    "'How Rahat arranges your screens': one line on what that page holds, and 'See how Rahat arranges your screens'"
+    "'How Rahat arranges your screens': one line on what that page holds, and 'What changed'"
    ],
    "actions": [
     {
@@ -3114,7 +3114,7 @@
      "at": "components/app/AwaySwitch.tsx:36"
     },
     {
-     "label": "Choose a photo, Replace the photo (Your signature)",
+     "label": "Choose photo, Replace photo (Your signature)",
      "does": "Sends the photo straight to the person's own folder through a one-time link; Rahat's server reads it back, checks it is a PNG or JPEG of up to 5 MB, fingerprints it and keeps it as their signature at this school, the newest placed from then on",
      "calls": "app/actions/signing.saveSignaturePhoto",
      "at": "app/[school]/me/SignaturePhoto.tsx:50"
@@ -3128,7 +3128,7 @@
      "at": "app/[school]/me/page.tsx:69"
     },
     {
-     "label": "See how Rahat arranges your screens",
+     "label": "What changed",
      "to": "/[school]/me/habits",
      "when": null,
      "at": "app/[school]/me/page.tsx:119"
@@ -3197,19 +3197,19 @@
    "route": "/[school]/me/habits",
    "name": "How Rahat arranges your screens",
    "area": "Staff",
-   "purpose": "Everything Rahat changed on a member of staff's screens from how they use it, each with why and 'Put it back'; every habit it noticed, in words, each with 'Forget this'; and the two ways to turn it off, kept apart. Nobody else sees it.",
+   "purpose": "Everything Rahat changed on a member of staff's screens from how they use it, each with why and 'Undo'; every habit it noticed, in words, each with 'Forget this'; and the two ways to turn it off, kept apart. Nobody else sees it.",
    "shows": [
-    "'← Back to My details', the heading 'How Rahat arranges your screens' and one line: Rahat notices which pages you open and when, and nobody else sees this page, not the principal, not the admin",
+    "'← My details', the heading 'How Rahat arranges your screens' and one line: Rahat notices which pages you open and when, and nobody else sees this page, not the principal, not the admin",
     "For the school's admin, in place of that line: 'As the school's admin, your screens stay as they are: Rahat never changes them by itself. Nobody else sees this page.', and under 'Turn it off' only 'Forget everything', or once it is on, 'Turned off' and what it means, with no way back to arranging (audit F-254)",
     "During the person's first month (fewer than 20 days on which they opened Rahat) with nothing noticed yet: only 'Rahat is learning how you use it; nothing changes for about a month.'",
-    "'What Rahat changed for you': each change in force, oldest first, with why, such as '8-B register in your Quick links' and 'You open it most mornings', each with 'Put it back'; 'Nothing yet.' when there are none",
+    "'What Rahat changed for you': each change in force, oldest first, with why, such as '8-B register in your Quick links' and 'You open it most mornings', each with 'Undo'; 'Nothing yet.' when there are none",
     "'What Rahat has noticed': one line on what Rahat records (which page, when, and which class, child or application; never what you typed), then each habit in words, such as 'Most Tuesdays around 9 am, you open 7-C register', each with 'Forget this'",
-    "'Turn it off': 'Stop changing my screens' (puts everything back and keeps what was noticed) and 'Forget everything' (asks first: 'Forget everything Rahat noticed? This can't be undone.'), each with what it does",
-    "Once either is on, 'Turned off' with what it means, and 'Let Rahat arrange my screens again'"
+    "'Turn it off': 'Stop arranging' (puts everything back and keeps what was noticed) and 'Forget everything' (asks first: 'Forget everything Rahat noticed? This can't be undone.'), each with what it does",
+    "Once either is on, 'Turned off' with what it means, and 'Start arranging'"
    ],
    "actions": [
     {
-     "label": "Put it back",
+     "label": "Undo",
      "does": "Ends that one change; a suggested page stays away four weeks",
      "calls": "app/api/habits/put-back (put_it_back)",
      "at": "app/[school]/me/habits/HabitsControls.tsx:78"
@@ -3221,7 +3221,7 @@
      "at": "app/[school]/me/habits/HabitsControls.tsx:99"
     },
     {
-     "label": "Stop changing my screens",
+     "label": "Stop arranging",
      "does": "Puts back everything Rahat changed and changes nothing more; Rahat keeps what it noticed",
      "calls": "app/api/habits/arrangement (stop_changing_my_screens)",
      "at": "app/[school]/me/habits/HabitsControls.tsx:139"
@@ -3233,7 +3233,7 @@
      "at": "app/[school]/me/habits/HabitsControls.tsx:153"
     },
     {
-     "label": "Let Rahat arrange my screens again",
+     "label": "Start arranging",
      "does": "Ends either exit; after 'Forget everything' Rahat learns again from the next visit, with a new month",
      "calls": "app/api/habits/arrangement (start_arranging_again)",
      "at": "app/[school]/me/habits/HabitsControls.tsx:127"
@@ -3241,7 +3241,7 @@
    ],
    "leadsTo": [
     {
-     "label": "← Back to My details",
+     "label": "← My details",
      "to": "/[school]/me",
      "when": null,
      "at": "app/[school]/me/habits/page.tsx:40"
@@ -3291,7 +3291,7 @@
     }
    ],
    "differences": "Every member of staff sees only their own: their own changes, habits and exits, by the row rules of habit_arrangement and habit_summaries. The school's admin, whose screens never change by themselves (audit F-254), sees only the line saying so and the exits. Parents have no such page.",
-   "asBuilt": "The changes and exits are the person's habit_arrangement rows in force; the habits are those of their latest habit_summaries row, each page named as Quick links name it (a record they can no longer read is said without its name). The first month is read from that summary's school_days. 'Let Rahat arrange my screens again' turns either exit off, as the owner agreed on 1 November 2026 (docs/habits.md, decision 17)."
+   "asBuilt": "The changes and exits are the person's habit_arrangement rows in force; the habits are those of their latest habit_summaries row, each page named as Quick links name it (a record they can no longer read is said without its name). The first month is read from that summary's school_days. 'Start arranging' turns either exit off, as the owner agreed on 1 November 2026 (docs/habits.md, decision 17)."
   },
   {
    "route": "/[school]/[...rest]",
@@ -3409,7 +3409,7 @@
    "purpose": "The admin's starting point: what in the set-up needs them, what a school sets up in Rahat, in order, and how far each part has got.",
    "shows": [
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
-    "Once Rahat has changed something for the admin from how they use it, the same one-time line under the introduction as on the home page, with 'See what changed' and 'OK'",
+    "Once Rahat has changed something for the admin from how they use it, the same one-time line under the introduction as on the home page, with 'What changed' and 'OK'",
     "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words, never the admin's usual order: the admin's screens stay as they are (audit F-254).",
     "'What to set up': thirteen cards, Step 1 to Step 13, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Departments, Who teaches what, Timetable, Leave, Attendance rules, Settings, Documents, Welcome guide",
@@ -3435,8 +3435,8 @@
      "at": "components/app/RecheckButtons.tsx:64"
     },
     {
-     "label": "Cancel that day / Move it / Keep it (a card from Rahat in Waiting for you, at the top of School set-up)",
-     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel that day (Cancel those days) cancels each of those days, as Cancel day does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep the date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep the date (with no school day close enough, the admin alone gets Change the date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
+     "label": "Cancel day / Move it / Keep it (a card from Rahat in Waiting for you, at the top of School set-up)",
+     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel day (Cancel days) cancels each of those days, as Cancel day on the meeting's own card does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep date (with no school day close enough, the admin alone gets Change date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
      "calls": "app/actions/recheck-dated.answerDatedRecheck",
      "at": "components/app/DatedRecheckButtons.tsx:76"
     },
@@ -3461,28 +3461,28 @@
      "at": "components/app/WaitingCard.tsx:99"
     },
     {
-     "label": "Change the date (the button of that card, at the top of School set-up)",
+     "label": "Change date (the button of that card, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Never here in practice since audit F-073: the admin keeps no test's marks, so only the test's teacher gets such a card, in their own Waiting for you",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (the button of an exam week's card, at the top of School set-up)",
+     "label": "Change date (the button of an exam week's card, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
-     "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
+     "label": "Change date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Never here in practice since audit F-073: the admin keeps no test's marks, so only the teacher of a test on a day the calendar closed after it was added gets such a card, in their own Waiting for you",
      "at": "app/[school]/admin/page.tsx:275",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
+     "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "app/[school]/admin/page.tsx:275",
@@ -8946,7 +8946,8 @@
     "A refusal beside the child when a save fails, such as 'Only teachers take attendance.', 'Attendance older than 7 days can't be changed.', 'Attendance can't be taken for a day that hasn't come yet.', 'That child wasn't in this class on that day.', 'Couldn't save. Try again.', 'Couldn't reach Rahat just now. Try again.' or 'Sign in again.'. When that happens the mark goes back to what it was",
     "Note messages: 'Note saved.', 'Note removed.', 'Mark the child first, then add a note.' and 'Keep the note under 500 characters.'",
     "Below the register, only when there is one: 'Conversations about this day', 'Your conversations about 4-A's register on Monday, 9 November 2026, or about one of its children that day.', and each conversation as on Messages",
-    "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "A 'Download a month' block, for the Section's Class teacher, the principal, the admin and the office (never Mr Dev, a teacher who does not keep 3-A, and never someone covering the register for a day): a 'Month' choice of the school year's months that have begun, newest first, then the buttons 'PDF' and 'Excel'. Each gives that month's attendance register of the Section, one row for each child and one column for each school day with that day's mark (P present, A absent, L leave, ML medical leave, – not marked), and each child's totals (audit F-169; Harsh, 5 December 2026)"
    ],
    "actions": [
     {
@@ -9020,6 +9021,18 @@
      "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
      "calls": null,
      "at": "app/[school]/error.tsx:45"
+    },
+    {
+     "label": "PDF",
+     "does": "Downloads the chosen month's attendance register of this Section as a PDF, made afresh from the register through the person's own sign-in; a refusal shows as the browser's plain answer, such as 'Choose a month of the school year that has begun.'",
+     "calls": "app/api/sections/[sectionId]/attendance-register/route.GET",
+     "at": "app/[school]/classes/RegisterDownload.tsx:43"
+    },
+    {
+     "label": "Excel",
+     "does": "Downloads the chosen month's attendance register of this Section as an Excel file, made afresh from the register through the person's own sign-in; a refusal shows as the browser's plain answer, such as 'Choose a month of the school year that has begun.'",
+     "calls": "app/api/sections/[sectionId]/attendance-register/route.GET",
+     "at": "app/[school]/classes/RegisterDownload.tsx:46"
     }
    ],
    "leadsTo": [
@@ -9027,20 +9040,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:311"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:312"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:338",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:339",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:359",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:360",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -9114,7 +9127,7 @@
      ],
      "result": "opens",
      "note": "The Class teacher of the Section opens it on any day it can still change (registers_i_keep(); audit F-046, migration 20261208100000); any other teacher only today, by one of the ways below",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:115",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
      "text": "const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);"
     },
     {
@@ -9123,7 +9136,7 @@
      ],
      "result": "opens",
      "note": "The school's admin opens every class's register and takes it, under the same seven-day rule (registers_i_keep(), #1051, audit F-046); they reach it from the Section's attendance in Classes. The admin can also name a teacher for the day, below the register (\"Name a teacher for a day\", name_register_teacher(), audit F-046)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:115",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
      "text": "const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);"
     },
     {
@@ -9132,7 +9145,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:113",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:114",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -9145,7 +9158,7 @@
      ],
      "result": "opens",
      "note": "Today's day only, for a teacher named for the day by the Class teacher or the admin, whoever pressed \"Accept\" on the Class teacher's or the admin's substitution request, and, while nobody else has marked a child there today, the first teacher to teach the Section today from the start of her lesson (registers_i_cover(), migration 20261208100000; audit F-046, F-266). The principal only by one of these ways; the tick 'Take attendance' opens nothing",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:117",
      "text": "if (covering === null && !(await takesHere(actor, sectionId))) return null;"
     },
     {
@@ -9157,7 +9170,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:218",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:219",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -9170,7 +9183,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:185",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:186",
      "text": "if (!section) return null;"
     }
    ],
@@ -12496,11 +12509,25 @@
     "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "The trail 'Classes › Class 4 › 4-A › Today's attendance' only for the principal and the admin: the office, who open this one page by a link, see no trail, since every page it leads back to is theirs to refuse",
     "Anyone but the principal, the admin and the office: 'This page is for the principal, the school's admin and the office.' and 'A Class teacher finds their own class in Your Class.'",
-    "No 'Pin this page' for the office: this page is theirs by a link only, so their Quick links could never show it, and the Rahat bar does not open it for them (audit F-035; whether it should is #1275, still open)",
+    "No 'Pin' for the office: this page is theirs by a link only, so their Quick links could never show it, and the Rahat bar does not open it for them (audit F-035; whether it should is #1275, still open)",
     "The office can pin this one page as a Quick link, and the Rahat bar opens it for them, as it does for the principal and the admin; no other page of Classes opens for the office (#1275)",
-    "The side menu, where 'Classes' is marked as the current place for the principal and the admin (the office's menu has no Classes row). 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The side menu, where 'Classes' is marked as the current place for the principal and the admin (the office's menu has no Classes row). 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "A 'Download a month' block, for the Section's Class teacher, the principal, the admin and the office (never Mr Dev, a teacher who does not keep 3-A, and never someone covering the register for a day): a 'Month' choice of the school year's months that have begun, newest first, then the buttons 'PDF' and 'Excel'. Each gives that month's attendance register of the Section, one row for each child and one column for each school day with that day's mark (P present, A absent, L leave, ML medical leave, – not marked), and each child's totals (audit F-169; Harsh, 5 December 2026)"
    ],
-   "actions": [],
+   "actions": [
+    {
+     "label": "PDF",
+     "does": "Downloads the chosen month's attendance register of this Section as a PDF, made afresh from the register through the person's own sign-in; a refusal shows as the browser's plain answer, such as 'Choose a month of the school year that has begun.'",
+     "calls": "app/api/sections/[sectionId]/attendance-register/route.GET",
+     "at": "app/[school]/classes/RegisterDownload.tsx:43"
+    },
+    {
+     "label": "Excel",
+     "does": "Downloads the chosen month's attendance register of this Section as an Excel file, made afresh from the register through the person's own sign-in; a refusal shows as the browser's plain answer, such as 'Choose a month of the school year that has begun.'",
+     "calls": "app/api/sections/[sectionId]/attendance-register/route.GET",
+     "at": "app/[school]/classes/RegisterDownload.tsx:46"
+    }
+   ],
    "leadsTo": [
     {
      "label": "Classes, Class 4, 4-A (the trail)",
@@ -12524,13 +12551,13 @@
      "label": "Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Whoever may mark the Section's register: the admin (#1051), or a principal given its register",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:108"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:109"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:122"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:123"
     },
     {
      "label": "Home",
@@ -12580,7 +12607,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses, and readsSectionAttendance), for any Section of the school, read through their own sign-in; for a Section whose register an in-charge doesn't read, only 'You don't read 4-A's register, so its attendance isn't shown here.', unless she covers it today (#987)",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:64",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:65",
      "text": "const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);"
     },
     {
@@ -12589,7 +12616,7 @@
      ],
      "result": "opens",
      "note": "The office's kind of account (readsSectionAttendance), by a link someone sends them: the page opens read-only, with no trail back to Classes, which stays out of their menu. What it shows is what the office reads through its own sign-in (attendance.see, school-wide), and for a Section whose register their kind does not read, only 'You don't read 4-A's register, so its attendance isn't shown here.'",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:50",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:51",
      "text": "if (!readsSectionAttendance(actor.role)) {"
     },
     {
@@ -12600,7 +12627,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal, the school's admin and the office.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to the principal and the admin",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:50",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:51",
      "text": "if (!readsSectionAttendance(actor.role)) {"
     }
    ]
@@ -17315,7 +17342,7 @@
     "'← Back to your home', the heading 'My details' and one line on what it holds",
     "'Your school keeps your name and phone number. To change them, ask the school.'",
     "'Your sign-in email', as on the staff side",
-    "'Your signature' (with more than one school, 'Your signature at Sunrise School' for each), 'A photo of your handwritten signature on plain white paper, cropped close. When you sign a form the school sends on a notice, you can choose to place it, with the time printed under it; without it, your typed name stands in.', then 'No photo of your signature yet.' or 'The photo Rahat places when you choose it:' with the photo, and 'Choose a photo' or 'Replace the photo' ('Saving the photo…'); once kept, 'Saved. Rahat places this photo when you sign and choose it.' Refusals in words, such as 'A signature photo is up to 5 MB.'"
+    "'Your signature' (with more than one school, 'Your signature at Sunrise School' for each), 'A photo of your handwritten signature on plain white paper, cropped close. When you sign a form the school sends on a notice, you can choose to place it, with the time printed under it; without it, your typed name stands in.', then 'No photo of your signature yet.' or 'The photo Rahat places when you choose it:' with the photo, and 'Choose photo' or 'Replace photo' ('Saving…'); once kept, 'Saved. Rahat places this photo when you sign and choose it.' Refusals in words, such as 'A signature photo is up to 5 MB.'"
    ],
    "actions": [
     {
@@ -17337,7 +17364,7 @@
      "at": "app/parent/me/SignaturePhotos.tsx:42"
     },
     {
-     "label": "Choose a photo / Replace the photo",
+     "label": "Choose photo / Replace photo",
      "does": "Asks for a one-time upload address at that school, sends the PNG or JPEG (up to 5 MB) straight to the parent's own folder with it, then keeps it: Rahat's server checks the bytes are a photo and fingerprints them, and the newest is the one placed from then on",
      "calls": "app/api/parent/signature/link",
      "at": "app/parent/me/SignaturePhotos.tsx:102"
@@ -17905,7 +17932,7 @@
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the diary can't be read",
     "For each school (under its name when there is more than one): 'Write note', with About (Nothing in particular, or one of their children there) and It is about",
     "'By child': a card for each of their children there ('Riya Sharma', '4-A, 3 notes'), even with 'Nothing noted yet.'; then 'Children no longer linked to you', 'Not about a child' and 'What I prefer'; each card shows its two newest notes with the day noted, and 'See it', 'See all 3' or 'See all 2, or add one'",
-    "A card's whole list, opened in place: 'Back to all of My memory', the card's heading, each note with Correct, No longer true and Delete; what is no longer true under '1 note that is no longer true'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add preference'",
+    "A card's whole list, opened in place: '← My memory', the card's heading, each note with Correct, No longer true and Delete; what is no longer true under 'Outdated (1)'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add preference'",
     "The parent side menu, with 'My memory' marked"
    ],
    "actions": [
@@ -17928,7 +17955,7 @@
      "at": "app/parent/MemoryNote.tsx:126"
     },
     {
-     "label": "Delete (then 'Delete for good')",
+     "label": "Delete (then 'Delete forever')",
      "does": "Deletes the note for good, every version, in Rahat and in Supermemory",
      "calls": "DELETE /api/parent/memory/[entryId]",
      "at": "app/parent/MemoryNote.tsx:137"
@@ -19805,8 +19832,8 @@
     "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', '4 pm to 5 pm' on a meeting or class (with a coloured edge), '4 pm, cancelled' on a day of one that was cancelled (dashed, its name struck through), 'Promise', 'Due', 'Urgent, due'; a teacher's lesson on white, '8:40 am, Period 2' over 'English, 3-A'; one they are away for dashed, '8:40 am, Period 2, you're away', with 'Ms Rao substitutes' once a substitution stands; one they take as a substitute with a coloured edge, '10:20 am, Period 4, substitution', with 'For Mr Mehta'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
     "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey with their month ('26 Oct', '1 Dec'); each day's number opens its week, up to three items in up to two lines each, the whole name on hover ('4 pm Staff meeting', 'Cancelled: Olympiad Maths', '8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed', '10:20 am Substitution: Maths, 4-A', '8:40 am Away: English, 3-A') and '2 more', which opens that week. The month leaves out the lessons a teacher simply teaches and keeps their substitutions and the lessons they are away for",
     "With nothing of the person's own in the days shown: 'Nothing of yours this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
-    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See your reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
-    "A meeting or class's card: when ('4 pm to 5 pm'), how often ('Once, on Thursday, 12 November 2026' or 'Every Saturday until Saturday, 27 March 2027'), 'In Room 12.', 'From Mr Rao.' (for the person's own: 'You set this up.' and 'Invited: Parents of 8-B, Ms Iyer.'), its note, 'School is closed this day (Diwali break). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', and 'Join on Google Meet' (or Zoom, Microsoft Teams, or 'Join' for another link), which opens the pasted link in a new tab. The one who set it up also sees 'Change', 'Cancel day' on a weekly one, and 'Cancel all' ('Cancel it' for a one-off), each asked again in the card ('Cancel it on Thursday, 12 November 2026 only? Everyone invited is told; the other days stay.', 'Cancel every day still to come? Everyone invited is told. This can't be undone.') with 'Keep it'; 'Couldn't cancel it just now. Try again.' if it fails. The one who set it up sees who can't come that day ('Aarav Sharma can't come this day.' or '2 can't come this day: Aarav Sharma and Ms Iyer.'), and in the week '2 can't come' under its name. Anyone else it invites has 'Can't come' for that day; once pressed, 'You said you can't come this day. Mr Rao can see it.' with 'Can come' ('Saving…'), none on a day cancelled or over",
+    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
+    "A meeting or class's card: when ('4 pm to 5 pm'), how often ('Once, on Thursday, 12 November 2026' or 'Every Saturday until Saturday, 27 March 2027'), 'In Room 12.', 'From Mr Rao.' (for the person's own: 'You set this up.' and 'Invited: Parents of 8-B, Ms Iyer.'), its note, 'School is closed this day (Diwali break). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', and 'Join Meet' (or Zoom, Microsoft Teams, or 'Join' for another link), which opens the pasted link in a new tab. The one who set it up also sees 'Change', 'Cancel day' on a weekly one, and 'Cancel all' ('Cancel it' for a one-off), each asked again in the card ('Cancel it on Thursday, 12 November 2026 only? Everyone invited is told; the other days stay.', 'Cancel every day still to come? Everyone invited is told. This can't be undone.') with 'Keep it'; 'Couldn't cancel it just now. Try again.' if it fails. The one who set it up sees who can't come that day ('Aarav Sharma can't come this day.' or '2 can't come this day: Aarav Sharma and Ms Iyer.'), and in the week '2 can't come' under its name. Anyone else it invites has 'Can't come' for that day; once pressed, 'You said you can't come this day. Mr Rao can see it.' with 'Can come' ('Saving…'), none on a day cancelled or over",
     "The School calendar tab: 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.' and 'Only the school's admin changes it, in School set-up.', and for the admin 'Change it in School set-up', a link to School set-up's Calendar for the same session",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the tab shows the current session unless another is chosen",
     "With no session: 'Your school has no academic session yet, so there is no calendar to show.'; before the admin starts the session's calendar: 'The calendar for 2026-27 isn't set up yet. Until it is, every day but Sunday counts as a school day.'",
@@ -19830,7 +19857,7 @@
     },
     {
      "label": "Done (a promise, in its card)",
-     "does": "Marks the promise done in the person's diary: it leaves the calendar, Waiting for you and the bell, and the page redraws. 'Not done after all' on My memory puts it back",
+     "does": "Marks the promise done in the person's diary: it leaves the calendar, Waiting for you and the bell, and the page redraws. 'Not done' on My memory puts it back",
      "calls": "app/actions/memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:46"
     },
@@ -19892,7 +19919,7 @@
      "toNote": "/[school]/calendar, or ?tab=school"
     },
     {
-     "label": "See your reminders (in a reminder's card)",
+     "label": "See reminders (in a reminder's card)",
      "to": "/[school]/chats",
      "when": "A reminder's card",
      "at": "app/[school]/calendar/EntryButton.tsx:68",
@@ -19946,7 +19973,7 @@
      "at": "app/[school]/calendar/MeetingActions.tsx:77"
     },
     {
-     "label": "Join on Google Meet / Zoom / Microsoft Teams, or Join (in a meeting's card)",
+     "label": "Join Meet / Join Zoom / Join Teams, or Join (in a meeting's card)",
      "to": null,
      "when": "A meeting or class with a joining link, on a day not cancelled; opens in a new tab",
      "at": "app/[school]/calendar/EntryButton.tsx:183",
@@ -20046,7 +20073,7 @@
    "shows": [
     "'Calendar' (back), the heading 'New meeting or class', and 'An online meeting or class with a joining link, or one in a room, held once or every week. Everyone you invite sees it on their calendar, with Join.' The day starts as the one My calendar showed, or today",
     "'What and when': 'Name' ('Such as Olympiad Maths class, or Meeting with Aarav's parents.'), 'Day' ('First day' for a weekly one), 'Starts', 'How long' (30 minutes, 45 minutes, 1 hour, 1½ hours, or 'Another length' in minutes, from 5 to 480), and 'How often': 'Once', or 'Weekly on' with the days of the week and 'Until' (the session's last day unless changed: 'The last day it is held. The session ends on …')",
-    "'Joining link' ('Paste the Google Meet, Zoom or Teams link. Rahat doesn't make links.'), and as it is typed 'A Google Meet link. Everyone invited sees \"Join on Google Meet\".' or 'A web link. Everyone invited sees \"Join\".'; 'Add room' opens 'Room/place'; 'Invite note (if you like)'",
+    "'Joining link' ('Paste the Google Meet, Zoom or Teams link. Rahat doesn't make links.'), and as it is typed 'A Google Meet link. Everyone invited sees \"Join Meet\".' or 'A web link. Everyone invited sees \"Join\".'; 'Add room' opens 'Room/place'; 'Invite note (if you like)'",
     "On a day the school is closed: 'School is closed on Saturday, 14 November 2026 (Second Saturday). It is still held that day; you can cancel just that one later.', or for a weekly one 'N of its days fall when school is closed. They are still held; you can cancel any one of them later.'",
     "'Who is invited': 'Colleagues' ('Find a colleague by name', colleagues who sign in to Rahat, each chosen one a chip with its 'Remove'), 'Staff groups' ('All staff', 'Teachers of a Class', 'Teachers of a subject') and 'Families' ('Children join through their parent's Rahat. Each family sees it on their calendar, with Join.': 'Parents of the whole school', 'Parents of a Class', 'Parents of a Section', 'Parents of a teaching group', and 'Child's parents' with 'Find a child by name or admission number'), the families only as the person may send them a notice; a long list folds away, with '3 of 12 chosen'",
     "'Reaches 12 families and 1 colleague.' as the choice changes, with '2 families have no parent on Rahat yet.'; 'Counting who it reaches…' while counting, 'Choose who is invited.' before any, and 'It reaches nobody today.'",
@@ -20149,7 +20176,7 @@
    "purpose": "Lets the member of staff who set up a meeting or class change its name, times, link, room, note or who is invited. Everyone invited sees the new times at once and is told in For your information; anyone newly invited gets an invitation.",
    "shows": [
     "'Calendar' (back), the heading 'Change Staff meeting' (its name), and 'Change anything and save. Everyone invited sees the new times at once.'",
-    "The New meeting or class form filled in with the meeting as it is: 'What and when': 'Name' ('Such as Olympiad Maths class, or Meeting with Aarav's parents.'), 'Day' ('First day' for a weekly one), 'Starts', 'How long' (30 minutes, 45 minutes, 1 hour, 1½ hours, or 'Another length' in minutes, from 5 to 480), and 'How often': 'Once', or 'Weekly on' with the days of the week and 'Until' (the session's last day unless changed: 'The last day it is held. The session ends on …'); 'Joining link' ('Paste the Google Meet, Zoom or Teams link. Rahat doesn't make links.'), and as it is typed 'A Google Meet link. Everyone invited sees \"Join on Google Meet\".' or 'A web link. Everyone invited sees \"Join\".'; 'Add room' opens 'Room/place'; 'Invite note (if you like)'; 'Who is invited': 'Colleagues' ('Find a colleague by name', colleagues who sign in to Rahat, each chosen one a chip with its 'Remove'), 'Staff groups' ('All staff', 'Teachers of a Class', 'Teachers of a subject') and 'Families' ('Children join through their parent's Rahat. Each family sees it on their calendar, with Join.': 'Parents of the whole school', 'Parents of a Class', 'Parents of a Section', 'Parents of a teaching group', and 'Child's parents' with 'Find a child by name or admission number'), the families only as the person may send them a notice; a long list folds away, with '3 of 12 chosen'; 'Reaches 12 families and 1 colleague.' as the choice changes, with '2 families have no parent on Rahat yet.'; 'Counting who it reaches…' while counting, 'Choose who is invited.' before any, and 'It reaches nobody today.'",
+    "The New meeting or class form filled in with the meeting as it is: 'What and when': 'Name' ('Such as Olympiad Maths class, or Meeting with Aarav's parents.'), 'Day' ('First day' for a weekly one), 'Starts', 'How long' (30 minutes, 45 minutes, 1 hour, 1½ hours, or 'Another length' in minutes, from 5 to 480), and 'How often': 'Once', or 'Weekly on' with the days of the week and 'Until' (the session's last day unless changed: 'The last day it is held. The session ends on …'); 'Joining link' ('Paste the Google Meet, Zoom or Teams link. Rahat doesn't make links.'), and as it is typed 'A Google Meet link. Everyone invited sees \"Join Meet\".' or 'A web link. Everyone invited sees \"Join\".'; 'Add room' opens 'Room/place'; 'Invite note (if you like)'; 'Who is invited': 'Colleagues' ('Find a colleague by name', colleagues who sign in to Rahat, each chosen one a chip with its 'Remove'), 'Staff groups' ('All staff', 'Teachers of a Class', 'Teachers of a subject') and 'Families' ('Children join through their parent's Rahat. Each family sees it on their calendar, with Join.': 'Parents of the whole school', 'Parents of a Class', 'Parents of a Section', 'Parents of a teaching group', and 'Child's parents' with 'Find a child by name or admission number'), the families only as the person may send them a notice; a long list folds away, with '3 of 12 chosen'; 'Reaches 12 families and 1 colleague.' as the choice changes, with '2 families have no parent on Rahat yet.'; 'Counting who it reaches…' while counting, 'Choose who is invited.' before any, and 'It reaches nobody today.'",
     "'Save changes' ('Saving…') and 'Cancel'; errors in words beside their field, as on New meeting or class. A first day already passed may stay as it is",
     "Instead of the form, for one cancelled: 'It has been cancelled, so it can't be changed.'; for one over: 'It is over, so it can't be changed.'",
     "The side menu, where 'Calendar' is marked as the current place"
@@ -20910,7 +20937,7 @@
     "The heading 'Calendar' and two tabs, 'My calendar' and 'School calendar', the open one underlined; My calendar opens first, ?tab=school opens the School calendar. The browser tab reads 'My calendar — Rahat' or 'School calendar — Rahat'",
     "My calendar: 'Today', the previous and next arrows, the week or month in words ('9 to 15 November 2026') and Week or Month; the view and the day travel in the address (?view=month, ?on=2026-11-12), plain links. The grid is the staff calendar's own: the week's seven columns with 'All day' and the hours, the month's whole weeks with up to three items a day and '2 more'",
     "Each item with its first line and words, and whose it is when the family has more than one child ('For Aarav Sharma'): a day off ('School closed' with 'Diwali break' or 'Second Saturday'), an exam week, a PTM or an event of a child's Class; 'Due' or 'Urgent, due' on the deadline of a notice still waiting for the family; and a meeting or class at its time ('4 pm to 5 pm', always naming the child), a cancelled day dashed and struck through. A day is shaded only when school is closed for every child",
-    "A meeting or class's card: when, how often ('Every Saturday until Saturday, 27 March 2027'), the room, 'From Mrs Sharma.', 'Aarav Sharma is invited.', its note, 'School is closed this day (Second Saturday). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', 'Join on Google Meet' (or Zoom, Microsoft Teams, or 'Join'), which opens the link in a new tab, and for each child invited 'Aarav Sharma can't come'; once pressed, 'You said Aarav Sharma can't come this day. Mrs Sharma can see it.' with 'Aarav Sharma can come after all'",
+    "A meeting or class's card: when, how often ('Every Saturday until Saturday, 27 March 2027'), the room, 'From Mrs Sharma.', 'Aarav Sharma is invited.', its note, 'School is closed this day (Second Saturday). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', 'Join Meet' (or Zoom, Microsoft Teams, or 'Join'), which opens the link in a new tab, and for each child invited 'Aarav Sharma can't come'; once pressed, 'You said Aarav Sharma can't come this day. Mrs Sharma can see it.' with 'Aarav Sharma can come after all'",
     "A deadline's card: 'A notice from the school that still needs you, due this day.', who sent it and for whom, and the notice's own button ('Open'). A school day's card: its dates and 'Open the School calendar'",
     "With nothing of the family's own in the days shown: 'Nothing for your family this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
     "The School calendar tab: 'The holidays, exams, PTMs and events of your children's Classes, as the school has set them.'",
@@ -20943,7 +20970,7 @@
      "toNote": "/parent/calendar, or ?tab=school"
     },
     {
-     "label": "Join on Google Meet / Zoom / Microsoft Teams, or Join (in a meeting's card)",
+     "label": "Join Meet / Join Zoom / Join Teams, or Join (in a meeting's card)",
      "to": null,
      "when": "A meeting or class with a joining link, on a day neither cancelled nor over; opens in a new tab",
      "at": "app/parent/FamilyEntryButton.tsx:92",
@@ -21141,7 +21168,7 @@
     "With no chat open (New chat): 'New chat', 'Ask Rahat anything below. The chat is kept here for 30 days.' and the box's own words in the field; the new chat joins the top of the list once Rahat starts it",
     "A chat that has gone: 'This chat has gone. Chats are kept for 30 days after their last message.'",
     "The side menu, with 'Your chats' marked; the Ask Rahat box across the top, whose 'Continue here' opens the chat here",
-    "Scheduled tasks (?view=scheduled): 'What Rahat does for you by itself, at the times you asked…', then each task's name, when it runs ('Every Friday at 3 pm'), what Rahat does each time, 'Next: Friday, 6 November 2026 at 3 pm', 'Last run: …' with 'Open the chat', and Stop; a stopped one says 'Stopped on …'; 'You have no scheduled tasks yet…' with none",
+    "Scheduled tasks (?view=scheduled): 'What Rahat does for you by itself, at the times you asked…', then each task's name, when it runs ('Every Friday at 3 pm'), what Rahat does each time, 'Next: Friday, 6 November 2026 at 3 pm', 'Last run: …' with 'Open chat', and Stop; a stopped one says 'Stopped on …'; 'You have no scheduled tasks yet…' with none",
     "Reminders (?view=reminders): 'What Rahat reminds you of, at the times you asked…', then each reminder's words, when it goes off ('Every Friday at 4 pm', or the one time), 'Next: …' or 'Showing now.', and Stop; a one-off that was done says 'Done on …', a stopped one 'Stopped on …'; 'You have no reminders yet…' with none"
    ],
    "actions": [
@@ -21269,7 +21296,7 @@
      "toNote": "?view=reminders: what Rahat reminds the person of, each with when it goes off, when it shows next and Stop"
     },
     {
-     "label": "Open the chat (beside a scheduled task's last run)",
+     "label": "Open chat (beside a scheduled task's last run)",
      "to": "/[school]/chats",
      "when": "A task that has run, while the chat its run wrote in is kept",
      "at": "components/app/rahat-scheduled.tsx:75",
@@ -21283,7 +21310,7 @@
      "toNote": "?view=scheduled"
     },
     {
-     "label": "See your reminders (on a Set a reminder card once done)",
+     "label": "See reminders (on a Set a reminder card once done)",
      "to": "/[school]/chats",
      "when": "A reminder Rahat set, at once or once approved, and not undone; also in the panel and the bar",
      "at": "components/app/rahat-card.tsx:316",

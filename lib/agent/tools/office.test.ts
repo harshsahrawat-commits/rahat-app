@@ -175,7 +175,7 @@ describe("the office's reads", () => {
     expect(JSON.stringify(one.output)).not.toMatch(/"(step|nextSteps)"/);
     expect(one.output).not.toHaveProperty("testResult");
     // A button to the application's own page, where Accept and the next steps are (#623).
-    expect(one.links).toEqual([{ href: `/dev-school/admissions/${ANAYA.id}`, title: "Open Anaya Kapoor's application" }]);
+    expect(one.links).toEqual([{ href: `/dev-school/admissions/${ANAYA.id}`, title: "Anaya Kapoor's application" }]);
     const two = await tool("application").run({ application: "an" }, undefined);
     expect(two.output).toEqual({ several: expect.stringContaining("Ask the person which"), applications: ["Anika Test, Class VIII, 2026-27, New (ADM-5EED-0003)", "Anaya Kapoor, Class VIII, 2026-27, New (ADM-5EED-0001)"] });
     // Which one is still being asked, so there is no page to open yet.
@@ -185,9 +185,9 @@ describe("the office's reads", () => {
   });
 
   it("name the application's button for the child, cut short on a long name", () => {
-    expect(applicationButton("dev-school", VIHAAN)).toEqual({ href: `/dev-school/admissions/${VIHAAN.id}`, title: "Open Vihaan Mehta's application" });
+    expect(applicationButton("dev-school", VIHAAN)).toEqual({ href: `/dev-school/admissions/${VIHAAN.id}`, title: "Vihaan Mehta's application" });
     const long = applicationButton("dev-school", { id: uid(9), child: "Aarav Venkataraghavan Subramaniam Iyer Krishnamurthy" });
-    expect(long.title).toBe("Open Aarav Venkataraghavan Subramaniam Iyer Krishnamur…'s application");
+    expect(long.title).toBe("Aarav Venkataraghavan Subramaniam Iyer Krishnamur…'s application");
     expect(long.title.length).toBeLessThanOrEqual(80);
   });
 

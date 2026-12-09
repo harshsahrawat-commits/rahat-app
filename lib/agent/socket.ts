@@ -50,7 +50,7 @@
  * sign-in as their Approve would be, and its card shows it done, with Undo.
  *
  * A read may also hand the person buttons to their own pages, where their
- * own presses are ("Open the notice: Trip forms"; tools/shape.ts,
+ * own presses are ("Notice: Trip forms"; tools/shape.ts,
  * PageLink): made from the record the read found, never from the model's
  * words, kept to a path on Rahat's own site and to a few an answer, and
  * shown under the answer once Rahat has answered. They are kept with the

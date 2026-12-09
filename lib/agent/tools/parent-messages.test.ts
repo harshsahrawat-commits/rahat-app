@@ -113,7 +113,7 @@ describe("family_messages", () => {
       ],
     });
     expect(done.line).toBe("3 conversations");
-    expect(done.links?.[0]).toEqual({ href: `/parent/messages/${REQ}`, title: "Open the conversation: Hindi test chapters?" });
+    expect(done.links?.[0]).toEqual({ href: `/parent/messages/${REQ}`, title: "Conversation: Hindi test chapters?" });
   });
 
   it("keeps to the open ones when asked, says when there are none, and caps a long list", async () => {
@@ -142,7 +142,7 @@ describe("family_conversation", () => {
         { from: "Meera Iyer", words: "Chapters 4 to 6.", at: "2026-11-10T05:00:00Z" },
       ],
     });
-    expect(done.links).toEqual([{ href: `/parent/messages/${REQ}`, title: "Open the conversation: Hindi test chapters?" }]);
+    expect(done.links).toEqual([{ href: `/parent/messages/${REQ}`, title: "Conversation: Hindi test chapters?" }]);
   });
 
   it("finds nothing the parent may not read, nor one at another school", async () => {

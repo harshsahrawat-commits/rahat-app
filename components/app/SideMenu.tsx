@@ -58,7 +58,7 @@ type SideMenuProps = {
   school: string;
   /** The school's id, for the Quick links' changes. */
   schoolId: string;
-  /** The person's Quick links (app/[school]/quick-links.ts); null when they could not be read, and the menu goes without. Beside them, what the person's menu reaches (app/[school]/menu-reach.ts): "Pin this page" is offered only on a page their Quick links can show. */
+  /** The person's Quick links (app/[school]/quick-links.ts); null when they could not be read, and the menu goes without. Beside them, what the person's menu reaches (app/[school]/menu-reach.ts): "Pin" is offered only on a page their Quick links can show. */
   quickLinks: QuickLink[] | null; reach: QuickLinkReach;
   /** The school's admin: School set-up appears. */
   isAdmin: boolean;
