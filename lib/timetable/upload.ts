@@ -94,20 +94,36 @@ export function asItStands(l: { teaching_group_id: string; period_id: string; we
 }
 
 /**
- * Which of the week's lessons in force from the change day are dated changes
- * a new upload leaves as it is: a last day, and not the same lesson starting
- * again after it (then it is the week's own lesson, paused around one).
- * replace_timetable() decides the same in the database.
+ * The session's lessons in force from the change day (`day`), each marked
+ * whether it is a dated change a new upload leaves as it is: a lesson with a
+ * last day that the same lesson does not take up again after (an exam day's,
+ * a colleague's for a long leave, a leaver's last weeks), or one starting
+ * after that day that does not take up the same lesson stopped before it (a
+ * leaver's class handed on from her last day). The same lesson stopped and
+ * taken up again is the week's own lesson, paused, and not a dated change.
+ * `lessons` is every lesson of the session, ended ones included.
+ * replace_timetable() (migration 20261209040000) decides the same.
  */
 export function markDated<L extends { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from: string; valid_to: string | null }>(
   lessons: readonly L[],
+  day: string,
 ): (L & { dated: boolean })[] {
-  return lessons.map((l) => ({
-    ...l,
-    dated:
-      l.valid_to !== null &&
-      !lessons.some((a) => asItStands(a) === asItStands(l) && a.valid_from > (l.valid_to as string)),
-  }));
+  // For each lesson as it stands: the latest first day, and the earliest last day, of all its copies.
+  const latestStart = new Map<string, string>();
+  const earliestEnd = new Map<string, string>();
+  for (const l of lessons) {
+    const key = asItStands(l);
+    if (!latestStart.has(key) || l.valid_from > latestStart.get(key)!) latestStart.set(key, l.valid_from);
+    if (l.valid_to !== null && (!earliestEnd.has(key) || l.valid_to < earliestEnd.get(key)!)) earliestEnd.set(key, l.valid_to);
+  }
+  return lessons
+    .filter((l) => l.valid_to === null || l.valid_to >= day)
+    .map((l) => {
+      const key = asItStands(l);
+      const takenUpAfter = l.valid_to !== null && latestStart.get(key)! > l.valid_to;
+      const takesUp = earliestEnd.has(key) && earliestEnd.get(key)! < l.valid_from;
+      return { ...l, dated: (l.valid_to !== null && !takenUpAfter) || (l.valid_from > day && !takesUp) };
+    });
 }
 
 export type UploadReading =

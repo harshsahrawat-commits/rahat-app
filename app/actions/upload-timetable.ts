@@ -173,7 +173,8 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
     supabase.from("rooms").select("id, name").eq("school_id", schoolId),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
     readStaffNames(supabase, schoolId),
-    readLessons(supabase, schoolId, sessionId, day),
+    // Every lesson of the session, ended ones too: a lesson taken up again after a pause is told apart by them.
+    readLessons(supabase, schoolId, sessionId, "0001-01-01"),
   ]);
   if (staffRes.error || kindsRes.error || roomsRes.error || subjectsRes.error) throw new Error("timetable upload lists");
 
@@ -203,7 +204,7 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
       .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
     rooms: roomsRes.data ?? [],
-    lessons: markDated(lessons.filter((l) => l.valid_to === null || l.valid_to >= day)),
+    lessons: markDated(lessons, day),
     staffNames: names,
   };
 }

@@ -232,15 +232,21 @@ in one call, `replace_timetable()` (migration `20261209040000`), so the week
 takes all of it or none. From that day:
 
 - a lesson the file has exactly (group, period, day, teacher and room) stays
-  as it is, and that row is already set: nothing is added for it, so a day
-  the school left that lesson out of the week stays without it;
-- a dated change stays: a lesson with a last day, started or not, that is not
-  the same lesson paused and starting again after it (an exam or event day's
-  lessons, a colleague's lessons for a teacher's long leave, a leaving
-  teacher's lessons up to her last day); a lesson paused around one is the
-  week's own lesson, and is replaced like any other;
+  as it is, and that row is already set: nothing is added beside it, so a day
+  the school left that lesson out of the week stays without it; only when
+  every copy of it has a last day does the row go on after the last one, as
+  the file says it continues (up to its teacher's last day);
+- a dated change stays: a lesson with a last day that the same lesson does
+  not take up again after (an exam or event day's lessons, a colleague's
+  lessons for a teacher's long leave, a leaving teacher's lessons up to her
+  last day), or one starting after that day that does not take up the same
+  lesson stopped before it (a leaver's class handed to a colleague from the
+  day after her last day). Only leave plans, notice plans and leaving set
+  such days, since the Section's week changes from today; a lesson stopped
+  and taken up again is the week's own lesson, paused around a dated change,
+  and is replaced like any other;
 - every other lesson ends the day before (once taught) or is taken off (not
-  taught yet, a lesson set to start later with no last day included), and its
+  taught yet), and its
   substitutions from that day are called off (`timetable_replaced`): the
   substitute reads "The new timetable no longer has this lesson.";
 - each other row of the file is added, around the days a dated change holds

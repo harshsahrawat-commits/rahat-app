@@ -251,21 +251,35 @@ describe("which of the week's lessons a new upload leaves as dated changes (audi
 
   it("keeps Mr Iyer's lessons for Mrs Sharma's long leave, already under way, as a dated change, and her own lesson after it as part of the week", () => {
     // Mrs Sharma (teacher; Maths, 3-A) is on leave 1 to 31 December; Mr Iyer (teacher) takes her Period 2 for it.
-    const marked = markDated([lesson("iyer", "2026-12-01", "2026-12-31"), lesson("sharma", "2027-01-01", null)]);
-    expect(marked.map((l) => l.dated)).toEqual([true, false]);
+    const marked = markDated(
+      [lesson("sharma", "2026-04-01", "2026-11-30"), lesson("iyer", "2026-12-01", "2026-12-31"), lesson("sharma", "2027-01-01", null)],
+      "2026-12-10",
+    );
+    expect(marked.map((l) => [l.staff_id, l.dated])).toEqual([
+      ["iyer", true],
+      ["sharma", false],
+    ]);
   });
 
   it("takes a lesson paused around an exam day and starting again after it for the week's own lesson, not a dated change", () => {
-    const marked = markDated([
-      lesson("sharma", "2026-04-01", "2026-12-14"),
-      { ...lesson("dev", "2026-12-15", "2026-12-15") },
-      lesson("sharma", "2026-12-16", null),
-    ]);
+    const marked = markDated(
+      [lesson("sharma", "2026-04-01", "2026-12-14"), lesson("dev", "2026-12-15", "2026-12-15"), lesson("sharma", "2026-12-16", null)],
+      "2026-12-10",
+    );
     expect(marked.map((l) => l.dated)).toEqual([false, true, false]);
   });
 
+  it("keeps Mr Dev's lessons from the day after Mrs Rao leaves, which her notice plan set, as a dated change, and says nothing of a lesson that ended before the change day", () => {
+    // Mrs Rao (teacher; leaving 31 December) hands 3-A's Period 2 to Mr Dev (teacher) from 1 January.
+    const marked = markDated([lesson("rao", "2026-04-01", "2026-12-31"), lesson("dev", "2027-01-01", null), lesson("old", "2026-04-01", "2026-06-30")], "2026-12-10");
+    expect(marked.map((l) => [l.staff_id, l.dated])).toEqual([
+      ["rao", true],
+      ["dev", true],
+    ]);
+  });
+
   it("counts a row the week has as a dated change as already set, and never counts a dated change as coming off", () => {
-    const week = markDated([lesson("rao", "2026-04-01", "2026-12-31"), lesson("dev", "2026-04-01", null)]);
+    const week = markDated([lesson("rao", "2026-04-01", "2026-12-31"), lesson("dev", "2026-04-01", null)], "2026-12-10");
     const row = (staff: string) => ({ groupId: "g3a", periodId: "p2", weekday: 2 as const, staffId: staff, roomId: null });
     // Mrs Rao (teacher; leaving on 31 December) is still in the file: already set. Mr Dev's lesson is not: it comes off.
     expect(weighAgainstWeek([row("rao")], week)).toEqual({ ready: [], alreadySet: 1, ending: 1 });

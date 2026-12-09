@@ -18,12 +18,18 @@
 -- lesson in force that day or later:
 --   * a lesson the sheet has as it stands (the same group, period, day,
 --     teacher and room) stays as it is, with its substitutions, and that row
---     of the sheet is already set: nothing is added for it, so a box the
---     school left empty on some day stays empty;
---   * a dated change stays: a lesson with a last day, whether it has started
---     or not, that is not the same lesson paused and starting again later
---     (an exam day's or an event's lessons, a colleague's lessons for a
---     teacher's long leave, a leaving teacher's lessons up to her last day);
+--     of the sheet is already set: nothing is added beside it, so a day the
+--     school left that lesson out of the week stays empty; only when every
+--     copy of it has a last day does the row carry on after the last one, as
+--     the sheet says it goes on (up to its teacher's last day);
+--   * a dated change stays: a lesson with a last day that the same lesson
+--     does not take up again after (an exam day's or an event's lessons, a
+--     colleague's lessons for a teacher's long leave, a leaving teacher's
+--     lessons up to her last day), or one starting after that day that does
+--     not take up the same lesson stopped before it (a leaver's class handed
+--     to a colleague from the day after her last day). The same lesson
+--     stopped and taken up again is the week's own lesson, paused around a
+--     dated change, and is replaced like any other;
 --   * every other lesson is replaced: one already taught ends the day
 --     before, one not taught yet comes off. Its substitutions still standing
 --     from that day are called off first, as 'timetable_replaced', so the
@@ -32,9 +38,9 @@
 --     it, as the Section's week refuses removing it;
 --   * each other row of the sheet is then added from that day, around the
 --     days a dated change holds its box (the same teacher, the same group,
---     the same room for another group, or the same Section beside a
---     whole-Section lesson), so the exam day keeps its change and the week
---     resumes after it; and no later than its teacher's last day.
+--     the same room, or the same Section beside a whole-Section lesson), so
+--     the exam day keeps its change and the week resumes after it; and no
+--     later than its teacher's last day.
 -- Lessons that stay because the sheet has them hold no box against another
 -- row, so a row that clashes with one meets lessons_guard(), whose refusal is
 -- raised again with the sheet's row ("… (row 14)"), so the screen names it.
@@ -45,12 +51,10 @@
 -- Readings: a substitution earlier today on a lesson the new sheet drops is
 -- called off too, since the change takes effect from today, as on the
 -- Section's week (lessons_guard refuses ending a lesson under a standing
--- substitution). A lesson with a last day is a dated change whatever its
--- length, unless the same lesson starts again after it: then it is the
--- week's own lesson paused around a dated change, and is replaced. A lesson
--- that starts after the change day with no last day is part of the week and
--- is replaced when the sheet does not have it (a planned new teacher from
--- January the sheet does not name comes off; the check counts it).
+-- substitution). Only leave plans, notice plans and leaving end a lesson on a
+-- later day or start one after the change day (the Section's week changes
+-- from today), so those are the dated changes a sheet cannot see; a plan's
+-- lesson stays even where the sheet names someone else for that box.
 
 -- Safe for the app deployed before it: a new function, and one more reason a
 -- substitution may be called off, which no row carries until the new upload
@@ -96,6 +100,7 @@ declare
   v_added int := 0;
   v_already int := 0;
   v_held int := 0;
+  v_carried int := 0;
 begin
   if not public.is_admin(p_school) then
     raise exception 'only the admin replaces the timetable'
@@ -139,7 +144,13 @@ begin
     on pg_temp.replace_timetable_sheet (group_id, period_id, weekday, staff_id);
 
   -- The lessons in force that day or later, each marked: as the sheet has it,
-  -- a dated change, or to be replaced.
+  -- a dated change, or to be replaced. A dated change is a lesson with a last
+  -- day that the same lesson does not take up again after (an exam day, a
+  -- colleague's lessons for a long leave, a leaver's last weeks), or one that
+  -- starts after that day without taking up the same lesson that stopped
+  -- before it (a leaver's class handed to a colleague from her last day).
+  -- The same lesson stopped and taken up again is the week's own lesson,
+  -- paused around a dated change, and is replaced like any other.
   create temporary table if not exists replace_timetable_week (
     id uuid primary key, valid_from date, valid_to date, as_sheet boolean, dated boolean
   ) on commit drop;
@@ -149,13 +160,18 @@ begin
          exists (select 1 from pg_temp.replace_timetable_sheet x
                  where x.group_id = l.teaching_group_id and x.period_id = l.period_id and x.weekday = l.weekday
                    and x.staff_id = l.staff_id and coalesce(x.room_id, v_none) = coalesce(l.room_id, v_none)),
-         l.valid_to is not null and not exists (
-           -- The same lesson starting again after it: the week's own lesson, paused.
-           select 1 from public.lessons a
-           where a.school_id = l.school_id and a.session_id = l.session_id
-             and a.teaching_group_id = l.teaching_group_id and a.period_id = l.period_id and a.weekday = l.weekday
-             and a.staff_id = l.staff_id and coalesce(a.room_id, v_none) = coalesce(l.room_id, v_none)
-             and a.valid_from > l.valid_to)
+         (l.valid_to is not null and not exists (
+            select 1 from public.lessons a
+            where a.school_id = l.school_id and a.session_id = l.session_id
+              and a.teaching_group_id = l.teaching_group_id and a.period_id = l.period_id and a.weekday = l.weekday
+              and a.staff_id = l.staff_id and coalesce(a.room_id, v_none) = coalesce(l.room_id, v_none)
+              and a.valid_from > l.valid_to))
+         or (l.valid_from > v_from and not exists (
+            select 1 from public.lessons a
+            where a.school_id = l.school_id and a.session_id = l.session_id
+              and a.teaching_group_id = l.teaching_group_id and a.period_id = l.period_id and a.weekday = l.weekday
+              and a.staff_id = l.staff_id and coalesce(a.room_id, v_none) = coalesce(l.room_id, v_none)
+              and a.valid_to < l.valid_from))
   from public.lessons l
   where l.school_id = p_school and l.session_id = p_session
     and (l.valid_to is null or l.valid_to >= v_from);
@@ -189,26 +205,32 @@ begin
     end if;
   end loop;
 
-  -- A row the week already has as it stands is set.
-  select count(*) into v_already
-  from pg_temp.replace_timetable_sheet x
-  where exists (select 1 from pg_temp.replace_timetable_week w join public.lessons l on l.id = w.id
-                where w.as_sheet and x.group_id = l.teaching_group_id and x.period_id = l.period_id and x.weekday = l.weekday
-                  and x.staff_id = l.staff_id and coalesce(x.room_id, v_none) = coalesce(l.room_id, v_none));
-
-  -- Each other row, from that day, around the days a dated change holds its
-  -- box, and no later than its teacher's last day.
+  -- Each row: one the week has as it stands is already set, and goes on
+  -- after that lesson only when every copy of it has a last day (the week
+  -- carries it on, as the sheet says); any other row is added from that day.
+  -- Either way around the days a dated change holds its box, and no later
+  -- than its teacher's last day.
   for v_row in
-    select x.*, st.left_on
+    select x.*, st.left_on, m.matched, m.all_end
     from pg_temp.replace_timetable_sheet x
     left join public.staff st on st.id = x.staff_id and st.school_id = p_school
-    where not exists (select 1 from pg_temp.replace_timetable_week w join public.lessons l on l.id = w.id
-                      where w.as_sheet and x.group_id = l.teaching_group_id and x.period_id = l.period_id and x.weekday = l.weekday
-                        and x.staff_id = l.staff_id and coalesce(x.room_id, v_none) = coalesce(l.room_id, v_none))
+    cross join lateral (
+      select count(*) > 0 as matched,
+             case when bool_and(l.valid_to is not null) then max(l.valid_to) end as all_end
+      from pg_temp.replace_timetable_week w join public.lessons l on l.id = w.id
+      where w.as_sheet and x.group_id = l.teaching_group_id and x.period_id = l.period_id and x.weekday = l.weekday
+        and x.staff_id = l.staff_id and coalesce(x.room_id, v_none) = coalesce(l.room_id, v_none)
+    ) m
     order by x."row"
   loop
+    if v_row.matched then
+      v_already := v_already + 1;
+      continue when v_row.all_end is null;
+      v_start := v_row.all_end + 1;
+    else
+      v_start := v_from;
+    end if;
     v_last := least(v_session.ends_on, v_row.left_on);
-    v_start := v_from;
     v_any := false;
     for v_hole in
       select l.valid_from, l.valid_to
@@ -216,6 +238,7 @@ begin
       join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
       where l.id = any(v_dated)
         and l.weekday = v_row.weekday and l.period_id = v_row.period_id
+        and (l.valid_to is null or l.valid_to >= v_start)
         and (
           l.staff_id = v_row.staff_id
           or l.teaching_group_id = v_row.group_id
@@ -245,7 +268,11 @@ begin
                                            case when v_row.left_on is not null and v_row.left_on <= v_session.ends_on then v_row.left_on end);
       v_any := true;
     end if;
-    if v_any then
+    if v_row.matched then
+      if v_any then
+        v_carried := v_carried + 1;
+      end if;
+    elsif v_any then
       v_added := v_added + 1;
     else
       v_held := v_held + 1;
@@ -257,6 +284,7 @@ begin
     'added', v_added,
     'already_set', v_already,
     'held', v_held,
+    'carried_on', v_carried,
     'kept', v_kept,
     'ended', v_ended,
     'removed', v_removed,
