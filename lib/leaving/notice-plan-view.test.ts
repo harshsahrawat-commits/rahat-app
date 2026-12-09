@@ -92,7 +92,7 @@ describe("the admin reads Rahat's plan for Mrs Gupta's classes from the day afte
   });
 });
 
-describe("Give her the rest: when the new Hindi teacher joins, she gets what nobody has taken (check 11)", () => {
+describe("Give remaining: when the new Hindi teacher joins, she gets what nobody has taken (check 11)", () => {
   it("Mr Verma takes 6-A and, with his swap approved, 6-C, and Mrs Iyer 7-A: the new teacher gets 6-B and 7-B and the Class teacher post of 6-B", () => {
     expect(theRest(PLAN, new Set(["g6c"]))).toEqual({ groups: ["g6b", "g7b"], sections: ["s6b"] });
   });

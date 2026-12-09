@@ -167,7 +167,7 @@ The Kinds screen shows "No screen moves children yet." or
 
 Shipped to every school. The admin changes any kind's ticks and reach, Rahat's defaults
 included, renames, describes and retires them; a default kind changed from Rahat's says so
-and offers "Back to Rahat's default", which writes Rahat's ticks and reach back and keeps the
+and offers "Reset", which writes Rahat's ticks and reach back and keeps the
 school's name and description. `setup.manage` and `staff.manage` stay the Admin's alone (the
 owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)).
 
@@ -225,7 +225,7 @@ no tick (there is no "see names" code any more).
 
 ## 5. How a school adds a kind
 
-In School set-up, Staff, Kinds: "Add a kind". The admin gives it a name and a description in
+In School set-up, Staff, Kinds: "Add kind". The admin gives it a name and a description in
 plain words, for example "looks after the buses and needs to know which children ride which
 route and their parents' numbers". Rahat proposes a set of catalogue entries with a one-line
 reason for each. This is a bounded model call, as the [AI execution rules](ai-execution-rules.md#choose-the-execution-method)

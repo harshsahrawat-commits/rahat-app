@@ -3,7 +3,7 @@ import { RELIEVING_WORDS } from "@/lib/leaving/relieving-letter";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
- * "Make the relieving letter" on a leaver's page in School set-up (L11b), as
+ * "Make letter" on a leaver's page in School set-up (L11b), as
  * a server action with Supabase and "who is asking" mocked: only the admin
  * asks, the letter is filled from the person's staff record and the
  * school's name, and create_staff_letter() makes it in the admin's own
@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-describe("Make the relieving letter on Mr Khan's page in School set-up", () => {
+describe("Make letter on Mr Khan's page in School set-up", () => {
   it("check 1: makes a letter in the school's letterhead, filled with his name, post, the day he joined and his last day, in the admin's Workspace", async () => {
     const db = admin();
     const result = await makeRelievingLetter("nextgen", { staffId: KHAN });

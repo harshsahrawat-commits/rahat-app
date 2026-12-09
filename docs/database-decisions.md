@@ -244,7 +244,7 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    reaches it for (every family, with `pupils.admit`), and a child's date of
    birth and parents' names only through the rule; no one reads uploaded forms
    since they were parked (#210). Built protections: "Sign out of all my other devices" (#61)
-   and, since step 4a, the admin's "Sign out of all their devices" on the Staff
+   and, since step 4a, the admin's "Sign out" on the Staff
    screen. There is no list of sessions, no record of who viewed what, and no
    switch to tighten reads.
 
