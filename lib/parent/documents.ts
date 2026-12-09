@@ -5,8 +5,8 @@
  * and, later, the phone apps read.
  *
  * The family sees what the school issued for the child and showed them: a
- * certificate or a letter once the issuer leaves "Show it to the family"
- * ticked, a report card after the parent-teacher meeting. A corrected
+ * certificate or a letter once the issuer presses "Show family", a report
+ * card after the parent-teacher meeting. A corrected
  * document keeps its earlier copy, right below it, marked "Replaced by" its
  * correction's number and still there to download (the owner's answer of
  * 3 November 2026, "Both, old one marked replaced").
