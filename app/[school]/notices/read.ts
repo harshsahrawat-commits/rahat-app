@@ -105,7 +105,7 @@ export type OneNotice = SentNotice & {
   mine: boolean;
   /** It is the person's only because its sender left and they hold it now (L7a): it still says she sent it. */
   takenOver: boolean;
-  /** What it was sent to, so "Withdraw and correct" can fill the form in again. */
+  /** What it was sent to, so "Withdraw & edit" can fill the form in again. */
   targets: string[];
   /** The family's reply to a notice that asked for one, or null. */
   reply: { text: string; at: string } | null;

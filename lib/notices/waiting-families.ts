@@ -81,8 +81,10 @@ export const WAITING_FAMILIES_WORDS = {
   count: (n: number) => (n === 1 ? "1 family hasn't done it yet." : `${families(n)} haven't done it yet.`),
   allDone: "Every family it reached has done it.",
   offRahat: "No parent on Rahat yet",
-  /** "Message Aarav's family": a new message about the child, the family chosen. */
-  message: (name: string) => `Message ${firstName(name)}'s family`,
+  /** "Message family": a new message about the child, the family chosen. */
+  message: "Message family",
+  /** Said aloud only: the visible words are short because the child's name stands beside the link. */
+  messageAria: (name: string) => `Message family of ${firstName(name)}`,
   hint: "Rahat shows who hasn't done a notice to families so you can follow up. Notices to staff show counts only.",
   /** A Section's heading in the list: "3-A · 2 families". */
   section: (label: string, n: number) => `${label} · ${families(n)}`,
@@ -104,7 +106,7 @@ export const WAITING_FAMILIES_WORDS = {
   },
 } as const;
 
-/** A child's first name, for "Message Aarav's family". */
+/** A child's first name, for the spoken "Message family of Aarav". */
 export function firstName(full: string): string {
   return full.trim().split(/\s+/)[0] ?? full;
 }

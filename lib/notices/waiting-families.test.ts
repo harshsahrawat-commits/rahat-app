@@ -99,7 +99,8 @@ describe("Your Class: notices waiting on the Section's families", () => {
 describe("the words", () => {
   it("names a family by the child's first name, and counts families as a teacher would", () => {
     expect(firstName("Aarav Kumar Sharma")).toBe("Aarav");
-    expect(WAITING_FAMILIES_WORDS.message("Aarav Sharma")).toBe("Message Aarav's family");
+    expect(WAITING_FAMILIES_WORDS.message).toBe("Message family");
+    expect(WAITING_FAMILIES_WORDS.messageAria("Aarav Sharma")).toBe("Message family of Aarav");
     expect(WAITING_FAMILIES_WORDS.count(1)).toBe("1 family hasn't done it yet.");
     expect(WAITING_FAMILIES_WORDS.count(4)).toBe("4 families haven't done it yet.");
     expect(WAITING_FAMILIES_WORDS.section("III-A", 1)).toBe("III-A · 1 family");
