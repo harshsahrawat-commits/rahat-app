@@ -74,12 +74,12 @@ export const STAFF_RULE_WORDS = {
     return s.canMiss === 0 ? `${p}, can miss no more school days${after}` : `${p}, can miss ${more(s.canMiss ?? 0)}${after}`;
   },
   warned: (band: "close" | "below", on: string) => (band === "below" ? `Family warned on ${on}, below the line` : `Family warned on ${on}, close`),
-  write: "Write to the family",
+  write: "Message family",
   /**
    * Names the child and the rule, since a child under two rules has a letter for each and a screen reader hears only
    * this; it starts with the button's own words, so a person who clicks by voice can say what they see.
    */
-  writeLabel: (name: string, kind: RuleKind) => `Write to the family of ${name} about ${STAFF_RULE_WORDS.kindsInline[kind]} rule`,
+  writeLabel: (name: string, kind: RuleKind) => `${STAFF_RULE_WORDS.write}: ${name}, about ${STAFF_RULE_WORDS.kindsInline[kind]} rule`,
   item: {
     close: (name: string, kind: string, percent: number) => `${name} is close to ${kind} ${percent}%`,
     below: (name: string, kind: string, percent: number) => `${name} is under ${kind} ${percent}%`,
@@ -87,7 +87,7 @@ export const STAFF_RULE_WORDS = {
     cannot: (name: string, kind: string, percent: number) => `${name} can no longer meet ${kind} ${percent}%`,
     detail: (label: string, s: Standing, told: number, until: string) =>
       `${label}: ${STAFF_RULE_WORDS.child(s, told)}, up to ${until}. The family has not been warned yet.`,
-    action: "Write to the family",
+    action: "Message family",
   },
 };
 
