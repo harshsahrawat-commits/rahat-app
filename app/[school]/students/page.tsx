@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { todayInIndia } from "@/lib/attendance/register";
 import { RECENT_COPY } from "@/lib/habits/copy";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
@@ -128,7 +129,8 @@ export default async function StudentsPage({
     readSchoolSettings(supabase, schoolId),
     readOverview(actor, today),
     view.q ? searchChildren(actor, view.q, today) : null,
-    view.q ? [] : readRecent(supabase, schoolId, "child"),
+    // No Recent while searching, nor ever for the admin, whose screens Rahat does not arrange (audit F-254).
+    view.q || !screensAdapt(actor.role) ? [] : readRecent(supabase, schoolId, "child"),
   ]);
   const copy = studentsCopy(termsFor(settings));
   const admits = can(actor, "pupils.admit");

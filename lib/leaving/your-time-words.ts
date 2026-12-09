@@ -23,7 +23,7 @@ export const YOUR_TIME_WORDS = {
   kinds: { document: "Document", sheet: "Sheet", slides: "Presentation", upload: "File" } as Record<string, string>,
   fileFailed: "That file couldn't be opened. Try again.",
 
-  officeHeading: "Write to the office",
+  officeHeading: "Message office",
   officeIntro: "Questions about your pay, your papers or your last days go to the office. The office is the only one you can write to now.",
   titleLabel: "Subject",
   bodyLabel: "Your message",

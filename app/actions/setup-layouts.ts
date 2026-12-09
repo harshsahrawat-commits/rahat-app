@@ -150,7 +150,7 @@ export async function startReportCardChanges(slug: string, input: { stage: strin
   return made;
 }
 
-/** Use this card: Rahat's card for the stage, put in use as it is. */
+/** Use card: Rahat's card for the stage, put in use as it is. */
 export async function chooseRahatsReportCard(slug: string, input: { stage: string }): Promise<LayoutResult> {
   if (!isHpcStage(input?.stage)) return { ok: false, error: words.errors.gone };
   const a = await admin(slug);
@@ -200,7 +200,7 @@ export async function saveReportCardDraft(slug: string, input: { layoutId: strin
 }
 
 /**
- * Start again from Rahat's card: the draft's page replaced by Rahat's card
+ * Reset card: the draft's page replaced by Rahat's card
  * for its stage. Anything still to place from the school's own card goes
  * with the page it was on (change_layout_draft() is given no list).
  */

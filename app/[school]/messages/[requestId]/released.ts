@@ -1,6 +1,6 @@
 /**
  * A note, in the tab's session storage, that the person has just put a
- * department's message back for the others ("Back to the others",
+ * department's message back for the others ("Hand back",
  * HandingControls). The conversation page makes whoever in the department
  * opens a message nobody is handling the one handling it (ClaimOnOpen), so
  * the page must not do that again in the moment between letting it go and

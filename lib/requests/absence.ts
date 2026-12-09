@@ -10,11 +10,11 @@
  * sends it to the child's Class teacher (the office when the Class has none)
  * and closes it at once: it tells, it asks nothing. The Class teacher finds
  * "Sunita Mehta says: Aarav was unwell on 10 November" under "For your
- * information", and on the conversation "Add to today's register note"
+ * information", and on the conversation "Add to note"
  * while the register can still change; after that it is shown and proposes
  * nothing. No card per absent child, and no tap from the teacher to ask.
  *
- * WAS AT SCHOOL. "Aarav was at school" asks the Class teacher to check the
+ * WAS AT SCHOOL. "Was present" asks the Class teacher to check the
  * register: a question, needed by the last day the register can change, with
  * "Mark Aarav present on 3 November" on the conversation while it can.
  *
@@ -43,7 +43,7 @@ export function isAbsenceAnswer(value: unknown): value is AbsenceAnswer {
   return value === "present" || (typeof value === "string" && (ABSENCE_REASONS as readonly string[]).includes(value));
 }
 
-/** The longest "Other" or "Anything to add" a parent writes: what a register note holds. */
+/** The longest "Why absent" or "Note" a parent writes: what a register note holds. */
 export const ABSENCE_WORDS_MAX = 500;
 
 /** The first word of a child's name, as the screens call a child. */
@@ -51,20 +51,22 @@ export const firstNameOf = (fullName: string) => fullName.trim().split(/\s+/)[0]
 
 export const ABSENCE_WORDS = {
   parent: {
-    tell: (to: string) => `Tell ${to} why`,
-    tellSchool: "Tell the school why",
+    tell: "Tell why",
+    /** Said aloud only: it starts with the visible words and names the child and who gets the note. */
+    tellAria: (to: string, child: string) => `Tell why ${child} was absent, to ${to}`,
     reasons: { unwell: "Unwell", family: "Family matter", travelling: "Travelling", other: "Other" } satisfies Record<AbsenceReason, string>,
-    otherLabel: (child: string) => `Why ${child} was absent`,
+    otherLabel: "Why absent",
     otherHint: (to: string) => `${to} sees it in their Messages. Up to ${ABSENCE_WORDS_MAX} characters.`,
-    atSchool: (child: string) => `${child} was at school`,
+    atSchool: "Was present",
+    atSchoolAria: (child: string) => `${child} was present`,
     atSchoolAsk: (to: string, child: string, day: string) => `Ask ${to} to check the register? You're saying ${child} was at school on ${day}.`,
-    atSchoolWords: "Anything to add",
+    atSchoolWords: "Note",
     optional: "Optional",
     send: "Send",
     sending: "Sending…",
     goBack: "Go back",
     sent: (to: string) => `Sent to ${to}.`,
-    seeIt: "See it in Messages",
+    seeIt: "Open message",
     toldClosing: (to: string) => `You told ${to}. Nothing more is needed.`,
     theSchool: "the school",
   },
@@ -92,13 +94,17 @@ export const ABSENCE_WORDS = {
   },
   staff: {
     says: (who: string, title: string) => `${who} says: ${title}`,
-    addToNote: "Add to the register note",
-    addButton: (day: string) => `Add to ${day}'s register note`,
+    addToNote: "Add to note",
+    addButton: "Add to note",
+    /** The day the button works on, said above it, now that the button says only "Add to note". */
+    addsTo: (day: string) => `Adds to ${day}'s register note.`,
     noteWillRead: (note: string) => `The note will read: ${note}`,
     added: "Added to the register note.",
     inNote: (day: string) => `It's in ${day}'s register note.`,
     noRoom: (day: string) => `There's no room for this in the register note for ${day}: a note keeps up to ${FIELD_LIMITS.notes} characters. You can shorten the note on the register.`,
-    markPresent: (child: string, day: string) => `Mark ${child} present on ${day}`,
+    markPresent: "Mark present",
+    /** Said above "Mark present", which no longer names the child or the day. */
+    willMark: (child: string, day: string) => `Marks ${child} present on ${day}.`,
     marked: (child: string, who: string) => `Marked ${child} present. Write to ${who} below to say so.`,
     isPresent: (child: string, day: string) => `${child} is marked present on ${day}.`,
     locked: (day: string) => `The register for ${day} can't be changed any more, so there's nothing to change.`,
@@ -224,7 +230,7 @@ export type RegisterOffer =
 
 /**
  * The register offer on an absence note, for its recipient while the day can
- * still change: a reason's "Add to the register note" (or that it's there
+ * still change: a reason's "Add to note" (or that it's there
  * already), a correction's "Mark present" while it is open (or that the mark
  * is present already). After the register locks it says so and proposes
  * nothing.

@@ -43,11 +43,11 @@ const talk = FAMILY_MESSAGES_WORDS.conversation;
  * family may press.
  *
  * BUTTONS FIRST (lib/requests/family-messages.ts): the school's question is
- * answered with one tap, "Yes", "No" or "Thank you", and "Write a reply"
+ * answered with one tap, "Yes", "No" or "Thank you", and "Reply"
  * opens a box for anything else; once the school has answered the family's
- * own question, "Thank you, that's all" thanks them and closes it. Something
- * to do takes "I'll do it", then Done, or "Can't do it" with a reason. Done
- * and "Take it back" close it for good, so each asks once first. A closed
+ * own question, "Thanks & close" thanks them and closes it. Something
+ * to do takes "I'll do it", then Done, or "Decline" with a reason. Done
+ * and "Take back" close it for good, so each asks once first. A closed
  * conversation says how it closed.
  *
  * Just after sending (?sent=1) the page says whom it went to and, inside the
@@ -204,8 +204,8 @@ type FamilyReason = (typeof FAMILY_DECLINE_REASONS)[number];
 
 /**
  * What the family presses on an open conversation: the one-tap answers
- * first, then "Write a reply" (or the box itself when there is no button to
- * offer), and by side "I'll do it", Done, "Can't do it" and "Take it back".
+ * first, then "Reply" (or the box itself when there is no button to
+ * offer), and by side "I'll do it", Done, "Decline" and "Take back".
  * A message's key is made once per message, so a second press, or a retry
  * after a dropped answer, writes it once.
  */

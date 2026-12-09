@@ -26,7 +26,7 @@ import SignaturePhoto from "./SignaturePhoto";
 // arranges your screens" (habits, capability 4: reached from here, not from a
 // row of the side menu, so its foot stays short); and "Let Rahat work while
 // I'm gone" (the Rahat bar, step 18a, lib/agent/away-switch.ts), whose
-// switch is offered only on a device where they ticked "Remember this device";
+// switch is offered only on a device where they ticked "Remember device";
 // and "Your signature", the photo of their handwritten signature Rahat places
 // on a document they sign in Rahat (the signing tail's S2); and "Your pay",
 // the way to My pay, their own salary a month at a time (docs/pay.md); and

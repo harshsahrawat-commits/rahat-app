@@ -362,7 +362,7 @@ describe("child_leave", () => {
     const out = await run(tool("child_leave", reads({ leaves: vi.fn(async () => [waiting, given]) })), { child: null });
     const [first, second] = (out.output as { leaves: Record<string, unknown>[] }).leaves;
     expect(first).toMatchObject({ away: "4 to 5 November", reason: "Reason not given yet" });
-    expect(first.waitingFor).toContain("Give the reason");
+    expect(first.waitingFor).toContain("Give reason");
     expect(second).toMatchObject({ reason: "Unwell", reasonGivenOn: "Wednesday, 21 October 2026", wordsWithTheReason: "A fever since Sunday" });
     expect(second.reasonGivenBy).toContain("Neha Mehta");
     expect(second).not.toHaveProperty("waitingFor");

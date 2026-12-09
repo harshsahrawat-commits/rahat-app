@@ -237,7 +237,7 @@ export async function handRequest(slug: string, requestId: string, toStaffId: st
 }
 
 /**
- * "Back to the others": whoever is handling a department's open request, its
+ * "Hand back": whoever is handling a department's open request, its
  * head or the admin lets it go for anyone in the department to pick up
  * (release_request()). It does not redraw the page it was pressed on: that
  * page opens the request, and opening one nobody is handling would make the

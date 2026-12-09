@@ -1,7 +1,7 @@
 import type { SerializeOptions } from "cookie";
 
 /**
- * "Remember this device": how long a sign-in lasts on one browser.
+ * "Remember device": how long a sign-in lasts on one browser.
  *
  * @supabase/ssr writes every session cookie with a 400-day life and ignores
  * `cookieOptions.maxAge` (it sets the default back after spreading ours), so

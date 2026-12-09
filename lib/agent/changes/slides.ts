@@ -41,7 +41,7 @@ const lines = z.array(z.string().max(BOX_CHARS)).max(60);
 export const SLIDE_PARTS = {
   title: z.string().max(BOX_CHARS).nullable().describe("The slide's title; null to leave it (on a new slide, empty)"),
   subtitle: z.string().max(BOX_CHARS).nullable().describe("A subtitle, for a Title or Section heading slide; null to leave it"),
-  points: lines.nullable().describe('The slide\'s words, a line each: a point on a points layout, a paragraph on Picture and words; a line set in by two spaces is a sub-point. On Two columns, the left column. Empty list to empty it; null to leave it'),
+  points: lines.nullable().describe('The slide\'s words, a line each: a point on a points layout, a paragraph on Picture & words; a line set in by two spaces is a sub-point. On Two columns, the left column. Empty list to empty it; null to leave it'),
   points2: lines.nullable().describe("On Two columns only, the right column's points; null to leave it"),
   table: z
     .array(z.array(z.string().max(MAX_TABLE_CELL_CHARS)).max(MAX_TABLE_COLS))
