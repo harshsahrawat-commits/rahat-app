@@ -3,7 +3,7 @@
 /**
  * "Done" on a promise of My memory's "Promises" (layout B): marks the promise
  * done in the person's diary (app/actions/memory.ts, markCommitmentDone), and
- * it leaves the list once the page redraws. "Not done after all" is on the
+ * it leaves the list once the page redraws. "Not done" is on the
  * promise itself, in its card's whole list.
  *
  * A promise Rahat picked up from the person's note (the memory plan, pull

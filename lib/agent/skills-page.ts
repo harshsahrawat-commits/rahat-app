@@ -5,7 +5,7 @@
  *
  * - Yours: the person's own skills in use, each with its steps, the line
  *   "Version 2, changed on 30 October. Used 6 times, last on 6 November",
- *   and Edit the steps, Older versions and Stop using it. A skill the person
+ *   and Edit steps, Older versions and Stop using it. A skill the person
  *   has on a schedule says when ("On a schedule: every Friday at 3 pm"), here
  *   and under From the school.
  * - From the school: the school's skills in use, read by all its staff; the
@@ -86,17 +86,17 @@ export const SKILLS_PAGE_COPY = {
   proposed: "Waiting for the admin",
   proposedHint: "You asked for these to be the school's skills. The admin approves one before all staff can use it.",
 
-  edit: "Edit the steps",
-  editLabel: (name: string) => `Edit the steps of ${name}`,
-  stepsLabel: "Its steps, one a line",
+  edit: "Edit steps",
+  editLabel: (name: string) => `Edit steps of ${name}`,
+  stepsLabel: "Steps",
   stepsHint: "At most 12 steps. The steps in use now stay under Older versions.",
-  save: "Save the steps",
+  save: "Save steps",
   saving: "Saving…",
   cancel: "Cancel",
 
   older: "Older versions",
   olderLabel: (name: string) => `Older versions of ${name}`,
-  hideOlder: "Hide older versions",
+  hideOlder: "Hide older",
   again: "Use this version again",
   againLabel: (name: string, n: number) => `Use version ${n} of ${name} again`,
 
@@ -112,8 +112,8 @@ export const SKILLS_PAGE_COPY = {
   stopConfirm: "Stop using it",
   stopping: "Stopping…",
 
-  approve: "Approve for all staff",
-  approveLabel: (name: string) => `Approve ${name} for all staff`,
+  approve: "Approve",
+  approveLabel: (name: string) => `Approve ${name}`,
   decline: "Decline",
   declineLabel: (name: string) => `Decline ${name}`,
   declineQuestion: (name: string) => `Decline "${name}"? Nobody uses it, and it can't be approved later.`,
@@ -128,7 +128,7 @@ export const SKILLS_PAGE_COPY = {
     const used = inUse === 0 ? 'None in use yet. Say "keep this as a skill" in the Rahat bar.' : inUse === 1 ? "1 skill in use." : `${inUse} skills in use.`;
     return toAnswer === 0 ? used : `${used} ${toAnswer === 1 ? "1 is" : `${toAnswer} are`} waiting for your answer.`;
   },
-  onMemoryLink: "Open your skills",
+  onMemoryLink: "Skills",
 } as const;
 
 /** A moment's day in India, as YYYY-MM-DD. */
