@@ -35,7 +35,7 @@ describe("the words of a child's parent sign-in", () => {
     expect(SIGN_IN_COPY.signsIn(null)).toBe("Signs in to Rahat.");
     // On a record whose admission was taken back, a sign-in is only taken away (#894).
     expect(SIGN_IN_COPY.takenBack("Anaya")).toBe(
-      "Anaya's admission was taken back, so no sign-in is given or changed here. A parent who signs in for Anaya sees no child on this record; take the sign-in away if they have no other child at the school.",
+      "Anaya's admission was taken back, so no sign-in is given or changed here. A parent who signs in for Anaya sees no child on this record; remove the sign-in if they have no other child at the school.",
     );
     expect(SIGN_IN_COPY.pending("Anika")).toBe("Hasn't confirmed that Anika is their child yet.");
     expect(SIGN_IN_COPY.denied("Anika", "6 Oct, 9:10 am")).toBe("Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.");

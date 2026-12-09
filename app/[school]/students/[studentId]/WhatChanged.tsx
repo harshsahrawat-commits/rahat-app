@@ -39,7 +39,7 @@ function Lines({ lines }: { lines: TimelineLine[] }) {
   );
 }
 
-export default function WhatChanged({ action, first, lines, asOf, answer }: Props) {
+export default function WhatChanged({ action, lines, asOf, answer }: Props) {
   const shown = lines.slice(0, SHOWN);
   const rest = lines.slice(SHOWN);
   return (
