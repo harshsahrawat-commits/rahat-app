@@ -2,7 +2,7 @@
  * The layouts a slide starts from (the slides plan, section 9 of
  * docs/documents-plan.md: the owner's answer of 11 November 2026, layouts and
  * then free dragging and resizing, as in PowerPoint and Google Slides): Title;
- * Title and points; Two columns; Picture and words; Table; Chart; Section
+ * Title & points; Two columns; Picture & words; Table; Chart; Section
  * heading; Blank. A layout only places a slide's first boxes; each can then be
  * moved, resized or deleted, and more added.
  *

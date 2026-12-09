@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides and the Rahat bar's document tools are built, the gate's checks have run, and a living document describes them
-verified: 2026-12-09 at b054219
+verified: 2026-12-09 at c301689
 ---
 # Capability 5: documents inside Rahat
 
