@@ -25,7 +25,7 @@ const PAGES = [
 ] as const;
 
 describe("what the family was told, on every page that shows a child under a rule (audit F-050)", () => {
-  it.each(PAGES)("%s shows the line under the child as familyWarnedLine() gives it, a warning given before the rule changed included", (_page, file, child) => {
+  it.each(PAGES)("%s shows when the family was warned, a warning given before the rule changed included", (_page, file, child) => {
     const src = code(file);
     // Shown whenever there is a line, with nothing else deciding: a warning given before the rule changed has no
     // `warned` of its own, so a check such as `c.warned && ...` would hide it.
