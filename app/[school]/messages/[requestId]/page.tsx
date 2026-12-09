@@ -82,7 +82,7 @@ const QUIET_LINE_MINUTES = 15;
  * inside the school's quiet hours, when they are likely to see it.
  *
  * The office's side of an open conversation about a child carries what Rahat
- * found wrong with the child's parent's sign-in, with "Send it again" for a
+ * found wrong with the child's parent's sign-in, with "Send again" for a
  * sign-in never used (R9; lib/requests/sign-in-fix.ts). A colleague's open
  * conversation addressed to the admin offers them the School set-up pages and
  * the Rahat bar, where the change is made (R9; lib/requests/ask-admin.ts);
@@ -150,7 +150,7 @@ export default async function ConversationPage({
   const admin = isAdminRole(actor.role);
   const runs = (departmentId: string) => admin || names.myDepartments.get(departmentId)?.head === true;
   // Opening it makes the person handle it (ClaimOnOpen), and the claim redraws the page; until it
-  // does, "Back to the others" already shows for them, and the database refuses it if the claim lost.
+  // does, "Hand back" already shows for them, and the database refuses it if the claim lost.
   const claimsOnOpen = shared !== null && isDepartmentRequest(r) && shared.claimedBy === null && inDepartment && r.askerStaffId !== actor.staffId;
   const canHand = mayHand(r, runs);
   const canRelease = mayRelease(r, actor.staffId, runs) || claimsOnOpen;
@@ -221,9 +221,10 @@ export default async function ConversationPage({
       {r.state === "open" && coverLabel && register && coverOf && opensRegister(coverOf) ? (
         <a
           href={register}
+          aria-label={`${COVER_WORDS.conversation.openRegister} of ${coverLabel}`}
           className="mt-4 inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
         >
-          {COVER_WORDS.conversation.openRegister(coverLabel)}
+          {COVER_WORDS.conversation.openRegister}
         </a>
       ) : null}
       {notForThem && coverLabel ? <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.notATeacher(coverLabel)}</p> : null}

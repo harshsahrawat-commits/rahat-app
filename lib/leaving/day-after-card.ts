@@ -52,7 +52,7 @@ export const DAY_AFTER_WORDS = {
     "Their last day has passed and nobody has taken these on. Until someone does, they stay here and on the admin's Waiting for you, and the principal is told too after a while, as with late work.",
   /** "Ask admin" from the principal's card (app/[school]/messages/new, ?leaver=). */
   compose: {
-    back: "Back to Waiting for you",
+    back: "← Waiting for you",
     heading: (name: string) => `Ask the admin about ${name}`,
     intro: (name: string, leftOn: string, count: number) =>
       `${opening(name)} left on ${day(leftOn)}, and ${things(count)} at them that nobody has taken on. The admin gives each to someone in School set-up.`,
@@ -60,7 +60,7 @@ export const DAY_AFTER_WORDS = {
     toLegend: "Which admin?",
     toHint: "Whoever keeps your school's set-up in Rahat.",
     none: "Your school has no admin on Rahat yet, and only an admin can give these to someone in School set-up.",
-    other: "Write a new message instead",
+    other: "New message",
   },
 } as const;
 
