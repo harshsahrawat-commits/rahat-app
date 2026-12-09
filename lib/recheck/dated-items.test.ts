@@ -104,7 +104,7 @@ describe("the worked-out re-check cards in Waiting for you", () => {
       detail: "Winter break · Parents of 4-A still see that deadline. To give another, use Withdraw & edit on the notice.",
       arrivedAt: "2026-11-20T20:00:00Z",
       href: "/sunrise/notices/n1",
-      action: "Open the notice",
+      action: "Open notice",
       fromRahat: true,
     });
   });
