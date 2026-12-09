@@ -10998,9 +10998,9 @@
    "purpose": "The school's children, so staff can find a child and open their record: a search, this session's Sections with their children, and the children who have left or are not in a Section yet; for whoever admits children, the way to admit a new one.",
    "shows": [
     "The heading 'Students'",
-    "For whoever holds 'admit children' (the office by default): an 'Admit a child' button beside the heading",
+    "For whoever holds 'admit children' (the office by default): an 'Admit child' button beside the heading",
     "A count from the database: 'No students on the register yet.', or 'N students on the register, M of them in this session's Sections.' ('N students on the register.' when no session is current). The school's own words for Class and Section throughout",
-    "'Find a child by name or admission number', a search box with 'Find'. After a search: 'N children match \"<words>\".', 'No child on the register matches \"<words>\".' or, past 50, 'More than 50 children match. Type more of the name to find fewer.', with 'Clear', and each child found with where they are today (their Section, 'Joins 8-B on <date>', 'Withdrawn from 8-B on <date>', 'Completed 12-A on <date>', 'Last in 7-B, until <date>' or 'Not placed in a Section yet') and 'Adm <number>'",
+    "'Find child', a search box ('Name or admission number' in it) with 'Find'. After a search: 'N children match \"<words>\".', 'No child on the register matches \"<words>\".' or, past 50, 'More than 50 children match. Type more of the name to find fewer.', with 'Clear', and each child found with where they are today (their Section, 'Joins 8-B on <date>', 'Withdrawn from 8-B on <date>', 'Completed 12-A on <date>', 'Last in 7-B, until <date>' or 'Not placed in a Section yet') and 'Adm <number>'",
     "'Recent', under the search box while nothing is searched: the children the person opened last, newest first, up to six, each card with the child's name, where they are and their admission number, and 'Remove', which takes the child out of the list at once until the person opens them again. Hidden until the person has opened a child",
     "'This session's Sections': 'Open a Section to see its children.', then each Class of the current session in the school's order, with its Sections as buttons showing how many children each has today. An opened Section shows '<8-B>: N children today' with 'Fold' and its children in roll order, each with 'Roll <n>' and 'Adm <number>'. 'No Sections are set up in this session yet.' or 'No session is current yet, so there are no Sections to show.' when there are none",
     "'Children who have left, or are not in a Section yet': 'N children on the register are in no Section today.' with 'Show them' (or 'Every child on the register is in a Section today.'). Shown, they come 100 at a time in name order, each with where they are today as in the search, with '1 to 100 of N' and 'Previous 100' / 'Next 100'",
@@ -11009,7 +11009,7 @@
    ],
    "actions": [
     {
-     "label": "Admit a child",
+     "label": "Admit child",
      "does": "Opens the 'Admit a child' page. Shown only to whoever holds 'admit children'",
      "calls": null,
      "at": "app/[school]/students/page.tsx:158"
@@ -11077,7 +11077,7 @@
    ],
    "leadsTo": [
     {
-     "label": "Admit a child",
+     "label": "Admit child",
      "to": "/[school]/students/admit",
      "when": "Whoever holds 'admit children' (the office by default; anyone the admin gives it to)",
      "at": "app/[school]/students/page.tsx:158"
@@ -11375,31 +11375,31 @@
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write a remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma · About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
-    "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day at school' (a date box, today to two months ahead, with its weekday), 'Reason for leaving' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Which of the school's certificates' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make the transfer certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
-    "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 · Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download the issued PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show it to the family in a red line under the part",
+    "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
+    "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 · Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Share in a red line under the part",
     "'—' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write about Anika', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by …', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'",
     "Under 'Documents', 'From the family' when the child's family has uploaded a file a notice asked for and the person may read it: 'Files the family uploaded because a notice asked for them.', and each one as 'A photo of the child's Aadhaar card · Uploaded 13 November 2026' (the file's own name where the person may not read the notice), 'For the notice \"Class 4 trip\"' where they may, and 'Download'",
-    "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 · Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download the signed copy' (the signing tail's S4c)",
+    "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 · Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download copy' (the signing tail's S4c)",
     "'Leave' (docs/children-leave.md), for whoever may read the child's leave (the child's Class teacher today, the principal, the office and the admin) once there is one, and always for whoever records one (the Class teacher, the office and the admin, for a child on the roll): 'Leave Aarav's family told the school about, and leave recorded here for a parent who phoned. Nobody approves it.' (for a reader who records none, 'Leave Aarav's family told the school about. Nobody approves it.'), then each leave not over, the soonest first: 'Away 20 to 22 November' ('Away now' once begun), 'Family matter · Told by Sunita Mehta' or 'Recorded by Meena Gupta' ('Recorded by you'), the teller's words in quotes, and for whoever records, 'Take it back' up to its first day or 'Aarav is back' once it has begun; with none, 'No leave told for Aarav.' 'Record a leave for Aarav' ('For a parent who phoned or sent word.') opens the same days, reason and words as the parent's form, the words 'Only the school reads it, never the family.', with 'Record the leave'; after it, 'Recorded: Aarav will be away 20 to 22 November.' 'Earlier leave' opens the ones over or taken back. Left out for everyone else"
    ],
    "actions": [
     {
-     "label": "Change the email (then 'Save and send the welcome email')",
+     "label": "Change email (then 'Save & email')",
      "does": "For the parent who signs in, whoever admits children only: Rahat gives that parent the sign-in for the email typed (found or made ready to use), records it as their email, clears the answers the old one gave, and emails the new address how to sign in. The old address no longer sees the child, nor the parent's other children",
      "calls": "parent-sign-in.changeParentSignIn",
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:166"
     },
     {
-     "label": "Give [first name] the sign-in / Give it to [first name] instead (then 'Give the sign-in and send the welcome email')",
+     "label": "Give sign-in / Move sign-in (then 'Give & email')",
      "does": "For a parent who doesn't sign in: gives them the sign-in for the email typed, with the welcome email, and takes it from the child's other parent who had it (one parent signs in for a child)",
      "calls": "parent-sign-in.changeParentSignIn",
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:174"
     },
     {
-     "label": "Take the sign-in away (then 'Take it away')",
+     "label": "Remove sign-in (then 'Remove sign-in')",
      "does": "Takes the sign-in off the parent's record and clears the answers it gave; the record, and the sign-in itself, stay",
      "calls": "guardians.unlinkParentAccount",
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:169"
@@ -11429,7 +11429,7 @@
      "at": "app/[school]/error.tsx:45"
     },
     {
-     "label": "Show it to the family, then Yes, show it (in 'Documents')",
+     "label": "Share, then Share (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
      "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:138"
@@ -11441,13 +11441,13 @@
      "at": "app/[school]/students/[studentId]/Leaving.tsx:98"
     },
     {
-     "label": "Make the transfer certificate (in 'Leaving the school')",
+     "label": "Make certificate (in 'Leaving the school')",
      "does": "For the office and whoever may issue for the child, once the child has left: makes a new document in the person's own Workspace from the school certificate chosen, filled in from the child's record as the person may see it, and opens it. Its Issue panel starts with 'It needs signatures' ticked and the Class teacher, the person who prepared it ('Checked by') and the principal as signers",
      "calls": "app/actions/documents.createWorkspaceDocumentFromFormat",
      "at": "app/[school]/students/[studentId]/Leaving.tsx:117"
     },
     {
-     "label": "Entered in error… (then 'Take the admission back', in 'Admitted by mistake?')",
+     "label": "Take back… (then 'Take back', in 'Admitted by mistake?')",
      "does": "For whoever admits children, within seven days of entering the admission or before the child's first day, while no register or mark holds the child: takes the admission back as a mistake (#575). The place never stood, the record is hidden and gives its admission number back, an accepted application returns to the step it was accepted from, the family's records stay, and the ledger keeps who did it, when and their note. The page then says the admission was entered in error",
      "calls": "app/actions/entered-in-error.enterAdmissionInError",
      "at": "app/[school]/students/[studentId]/EnteredInError.tsx:50"
@@ -11473,13 +11473,13 @@
      "at": "app/[school]/students/[studentId]/page.tsx:343"
     },
     {
-     "label": "Take the admission back",
+     "label": "Take back",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Once an admission that came from an application is entered in error: the application, back at its earlier step",
      "at": "app/[school]/students/[studentId]/EnteredInError.tsx:56"
     },
     {
-     "label": "Take the admission back (no application)",
+     "label": "Take back (no application)",
      "to": "/[school]/students/[studentId]",
      "when": "Once an admission entered straight from 'Admit a child' is entered in error: the same record opens again, now saying so",
      "at": "app/[school]/students/[studentId]/EnteredInError.tsx:57"
@@ -11527,7 +11527,7 @@
      "at": "app/[school]/layout.tsx:185"
     },
     {
-     "label": "Download the issued PDF (in 'Documents')",
+     "label": "Download PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
      "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:117",
@@ -11541,14 +11541,14 @@
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
     },
     {
-     "label": "Download the signed copy (in 'Signed forms')",
+     "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
      "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:168",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
-     "label": "Write about [first name] (in 'Conversations')",
+     "label": "Write (in 'Conversations')",
      "to": "/[school]/messages/new",
      "when": "Whoever the details rule reaches for the child (what sending about a child checks), on a child not archived",
      "at": "app/[school]/students/[studentId]/ChildConversations.tsx:45",
@@ -11639,7 +11639,7 @@
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show it to the family only to whoever may issue for the child (the principal and the admin).",
+   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Share only to whoever may issue for the child (the principal and the admin).",
    "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
@@ -11648,27 +11648,27 @@
    "area": "Staff",
    "purpose": "The letter to a child's family about an attendance rule of the child's Class (the owner's answer 2a of 22 November 2026; docs/attendance-rules.md): where the child stands under the rule, the warning the family already had, and the letter Rahat drafted from the register, which the child's Class teacher, the principal or the admin edits and sends with one press; it reaches the family in Messages and is kept as the school's record of the warning. A family told another way (a phone call, a meeting) is kept in a few words instead. Opened from the Class teacher's 'Waiting for you' item and from 'Attendance rules' on Your Class.",
    "shows": [
-    "'Back to Aarav Sharma', opening the child's page",
+    "'← Aarav Sharma', opening the child's page",
     "The heading 'Write to Aarav's family'",
     "The rule ('The Board's rule: at least 75%, counted up to 1 January 2027.'), the child's line ('Aarav Sharma, 10-A: 74.0%, can still reach it by missing no more than 2 of 30 school days left') and, when a warning is kept, 'Family warned on 20 November 2026, close'",
-    "For a child close to the line or under it, the letter: 'Subject' ('Aarav's attendance') and 'Letter', drafted by first name and never a pronoun: 'Dear parent,', the figure ('Aarav's attendance this school year is 74.0%: in school on 74 of the 100 days the register was taken, up to 23 November 2026.'), the rule ('The Board's rule for Class X asks for at least 75% attendance, counted up to 1 January 2027.', with 'A child under it may not be allowed to sit the Board exams.' for the Board's rule of Class 10 or 12), where the child stands ('Aarav can miss only 3 more school days up to then and still meet it.', 'Aarav is under it now. Being in school on all but 2 of the 30 school days left up to then brings Aarav back to it.' or 'Aarav is under it now and can no longer reach it by 1 January 2027. Please speak to me about it.', and once the rule's day has passed for a child under it 'Aarav was under it on 1 January 2027, the day it is counted up to. Please speak to me about it.'), the leave already told and the medical leave ('This counts the 2 school days of leave already told.', 'Of the days away, 3 were medical leave.'), the ask ('Please make sure Aarav comes to school on every school day, and tell us through Rahat if Aarav has to be away.') and the sender's name, with 'Class teacher, 10-A' for the Class teacher; under it 'Rahat drafted it from the register. Change anything before it goes: it reaches the family in Messages, and Rahat keeps it as the school's record of the warning.' and 'Send to the family'",
-    "'Told the family another way?' with 'How the family was told' ('A phone call, a meeting or a letter by post, in a few words: who, when and how. Up to 300 letters.') and 'Keep it as the warning'",
-    "After sending: 'Sent to Aarav's family, and kept as the school's record of the warning.' with 'Open the conversation'; after keeping words: 'Kept as the school's record of the warning.'",
+    "For a child close to the line or under it, the letter: 'Subject' ('Aarav's attendance') and 'Letter', drafted by first name and never a pronoun: 'Dear parent,', the figure ('Aarav's attendance this school year is 74.0%: in school on 74 of the 100 days the register was taken, up to 23 November 2026.'), the rule ('The Board's rule for Class X asks for at least 75% attendance, counted up to 1 January 2027.', with 'A child under it may not be allowed to sit the Board exams.' for the Board's rule of Class 10 or 12), where the child stands ('Aarav can miss only 3 more school days up to then and still meet it.', 'Aarav is under it now. Being in school on all but 2 of the 30 school days left up to then brings Aarav back to it.' or 'Aarav is under it now and can no longer reach it by 1 January 2027. Please speak to me about it.', and once the rule's day has passed for a child under it 'Aarav was under it on 1 January 2027, the day it is counted up to. Please speak to me about it.'), the leave already told and the medical leave ('This counts the 2 school days of leave already told.', 'Of the days away, 3 were medical leave.'), the ask ('Please make sure Aarav comes to school on every school day, and tell us through Rahat if Aarav has to be away.') and the sender's name, with 'Class teacher, 10-A' for the Class teacher; under it 'Rahat drafted it from the register. Change anything before it goes: it reaches the family in Messages, and Rahat keeps it as the school's record of the warning.' and 'Send'",
+    "'Told the family another way?' with 'How told' ('A phone call, a meeting or a letter by post, in a few words: who, when and how. Up to 300 letters.') and 'Keep warning'",
+    "After sending: 'Sent to Aarav's family, and kept as the school's record of the warning.' with 'Open conversation'; after keeping words: 'Kept as the school's record of the warning.'",
     "Refusals in a red line, such as 'Write how the family was told, in a few words.', 'Keep it to 300 letters or fewer.', 'There is nothing to warn about: the child meets the rule.', 'Nobody in the child's family signs in to Rahat yet, so the letter can't reach them here. Tell the family another way (by phone, in person or with the letter on paper) and keep it below as the warning.', 'This rule or the child's place changed since the page opened. Reload the page and look again.', 'The letter went to the family, but Rahat couldn't keep it as the warning. Press Send again: it won't send twice.' or 'Couldn't reach Rahat just now. Press Send again: the letter won't go twice.'",
-    "When the letter reached the family but the warning could not be kept: 'The letter went to the family, but Rahat couldn't keep it as the warning.' with why, and 'Open the conversation'",
+    "When the letter reached the family but the warning could not be kept: 'The letter went to the family, but Rahat couldn't keep it as the warning.' with why, and 'Open conversation'",
     "For a child who meets the rule or is too early to say: 'Aarav is not close to the line or under it: there is nothing to warn the family about.'",
     "When the rule in the address is not one of the child's Class this year, or the child moved: 'This rule, or the child's place in its Class, changed since the link was made. Open the child's page to see where things stand now.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
     {
-     "label": "Send to the family",
+     "label": "Send",
      "does": "Sends the letter, as edited, to the child's family in Messages as a message about the child, then keeps it as the school's record of the warning at the child's band. A second press after a dropped answer returns the letter already sent instead of sending another",
      "calls": "app/actions/attendance-warning.sendAttendanceLetter",
      "at": "app/[school]/students/[studentId]/attendance-letter/LetterForm.tsx:142"
     },
     {
-     "label": "Keep it as the warning",
+     "label": "Keep warning",
      "does": "Keeps the words on how the family was told as the school's record of the warning, with no message",
      "calls": "app/actions/attendance-warning.recordToldAnotherWay",
      "at": "app/[school]/students/[studentId]/attendance-letter/LetterForm.tsx:163"
@@ -11694,19 +11694,19 @@
    ],
    "leadsTo": [
     {
-     "label": "Back to Aarav Sharma",
+     "label": "← Aarav Sharma",
      "to": "/[school]/students/[studentId]",
      "when": null,
      "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:115"
     },
     {
-     "label": "Open the conversation",
+     "label": "Open conversation",
      "to": "/[school]/messages/[requestId]",
      "when": "Once the letter is sent",
      "at": "app/[school]/students/[studentId]/attendance-letter/LetterForm.tsx:135"
     },
     {
-     "label": "Open the conversation (beside 'The letter went to the family, but…')",
+     "label": "Open conversation (beside 'The letter went to the family, but…')",
      "to": "/[school]/messages/[requestId]",
      "when": "When the letter reached the family but the warning could not be kept",
      "at": "app/[school]/students/[studentId]/attendance-letter/LetterForm.tsx:101"
@@ -20449,7 +20449,7 @@
     "On the person's own uploaded Word file: 'Make a Rahat document', which makes an editable Rahat document from it and opens it; that document says 'Made from the Word file \"PTM letter.docx\", kept beside it.' with 'Open the original', which goes to the upload's own page ('Save the original', saving the file under its own name, for a colleague who may open only the document)",
     "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add a colleague by name' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. …'",
     "For the principal (anyone given 'Prepare and issue report cards and certificates') and the school's admin, 'Issue' beside Download on a Rahat document (pull request 10, the owner's answers 1a and 2b of 3 November 2026): the panel beside the page becomes 'Issue this document', with Kind (Certificate, Letter, Circular, Form, Something else; already chosen for a document started from one of the school's documents), About (the child it was made for; or a child to find by name; or 'No child. It is the school's own.' for a circular), Title, 'Show it to <child>'s family on Rahat' (ticked, with 'They see it on the child's page. Once shown, it can't be hidden again.'), what happens, and 'Issue', which asks 'Issue it now? Once issued, it can't be changed.' with 'Yes, issue it'",
-    "Each issued copy above the page: 'Issued as NGPS/CT/2026-27/0001 on 3 November 2026 by you.', 'Filed on Aarav Test's record.' (or 'Filed with the school's documents.') with 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Replaced by NGPS/CT/2026-27/0002.' on a copy a printed correction replaced, 'Download the issued PDF', and for the issuer 'Correct it' on a copy not replaced yet, and 'Show it to the family' (asking 'Show it to the family on Rahat? Once shown, it can't be hidden again.') when it is about a child and not shown yet. Refusals in words: no number prefix ('You can issue once it is set in School set-up › Documents, the school admin's page.'), no current session, newest changes that couldn't be saved, someone else editing, nothing on the page, or 'Rahat numbered it … but couldn't print it, so nothing was issued.'",
+    "Each issued copy above the page: 'Issued as NGPS/CT/2026-27/0001 on 3 November 2026 by you.', 'Filed on Aarav Test's record.' (or 'Filed with the school's documents.') with 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Replaced by NGPS/CT/2026-27/0002.' on a copy a printed correction replaced, 'Download PDF', and for the issuer 'Correct it' on a copy not replaced yet, and 'Share' (asking 'Show it to the family on Rahat? Once shown, it can't be hidden again.') when it is about a child and not shown yet. Refusals in words: no number prefix ('You can issue once it is set in School set-up › Documents, the school admin's page.'), no current session, newest changes that couldn't be saved, someone else editing, nothing on the page, or 'Rahat numbered it … but couldn't print it, so nothing was issued.'",
     "Correcting an issued copy (pull request 10, part c; the owner's answers of 3 November 2026, 'Yes, it replaces it' and 'Both, old one marked replaced'): after 'Correct it', here or on the child's page, a tinted line above the page says 'You're correcting NGPS/CT/2026-27/0001. Change what's wrong, then press Issue: the new copy replaces NGPS/CT/2026-27/0001.' with Issue and Cancel, and editing starts for whoever may edit; someone who may only read it gets 'You're correcting …, but you can only read this document. Save a copy, change it in your own Workspace and issue it from there: it will replace ….' with 'Save a copy to correct', and the copy opens with the same line. In the Issue panel, when an issued copy of the same kind and child is still standing, 'This replaces NGPS/CT/2026-27/0001, issued 3 November 2026', already ticked, with 'NGPS/CT/2026-27/0001 then reads \"Replaced by\" the new number, for staff, for the family and on the check page. Untick to issue it as a separate document.'; when the family has the copy it replaces, the family box stays ticked with 'Aarav Test's family has NGPS/CT/2026-27/0001, so they get the correction too.' A copy corrected meanwhile is refused in words: '… can't be replaced by this: it was corrected already, or it is of another kind or child. …'",
     "Everyone else who may edit a Rahat document (pull request 10, part b; the owner's answer of 3 November 2026) has 'Send to be issued' in place of Issue: the same panel, headed 'Send to be issued', with Kind, About and Title, 'A note for whoever issues it' ('What it is for, or by when it is needed. You can leave it empty.'), what happens ('It goes to the principal and the school's admin, under Waiting for you. While it waits, nobody can change it; take it back to change something. …') and 'Send it', which saves the newest words and ends editing first. While it waits the document stays exactly as sent: no editing and no Rename, and a line above the page says 'You sent this to be issued, today, 10:42 am. It waits as sent until the principal or the school's admin issues it or sends it back.' (or 'Priya Sharma sent this to be issued, …' for its owner and editors) with the note quoted and, for the sender and the owner, 'Take it back' ('Take it back? It leaves the principal's and the admin's Waiting for you, and it can be changed again.', 'Yes, take it back'), after which editing starts again. Whoever may issue it reads 'Priya Sharma sent this to be issued, today, 10:42 am.' with the note, Issue (already open when they came from 'Open and issue', with the sender's kind, child and title) and 'Send back', which asks 'What should be changed?' ('The sender sees this note on the document and in their Waiting for you.') with 'Send it back'. Once sent back, the page says 'Anita Rao sent this back, today, 11:05 am:' with the note quoted and 'Change it, then send it to be issued again.', until it is sent again or issued",
     "For whoever may issue, 'It needs signatures before it is issued' in the Issue panel (the signing tail's S2): ticked, 'Who signs, in order' with 'Signer 1', 'Signer 2'… (a person from the school's current staff and 'Signs as', such as Class teacher or Checked by), 'Add a signer' up to ten and Remove, then 'How it is completed': 'I sign last' (with 'You sign as') or 'I tap Complete once everyone has signed', what happens, and 'Send for signing', which asks 'Send it for signing now? Once sent, it can't be changed.' with 'Yes, send it'",
@@ -20590,7 +20590,7 @@
      "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:215"
     },
     {
-     "label": "Show it to the family, then Yes, show it",
+     "label": "Share, then Share",
      "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
      "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:563"
@@ -20686,7 +20686,7 @@
      "at": "app/[school]/layout.tsx:185"
     },
     {
-     "label": "Download the issued PDF",
+     "label": "Download PDF",
      "to": null,
      "when": "On each issued copy",
      "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:968",

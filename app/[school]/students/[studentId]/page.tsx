@@ -482,7 +482,7 @@ export default async function StudentRecordPage({
               rows={noteRows}
               studentId={studentId}
               applicationId={null}
-              boxLabel={NOTES_COPY.boxLabelChild(first)}
+              boxLabel={NOTES_COPY.boxLabelChild}
               recordHint={NOTES_COPY.recordHintChild(first)}
               recordLead={NOTES_COPY.onRecordLeadChild(first)}
               sourcePlace="child page"

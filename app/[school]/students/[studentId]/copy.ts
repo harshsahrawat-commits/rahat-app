@@ -34,20 +34,20 @@ export const SIGN_IN_COPY = {
   arrivedFailed: "Rahat couldn't give the sign-in when the child was admitted. Give it below.",
   /** On a record whose admission was taken back (#894): a sign-in is only taken away here. */
   takenBack: (child: string) =>
-    `${child}'s admission was taken back, so no sign-in is given or changed here. A parent who signs in for ${child} sees no child on this record; take the sign-in away if they have no other child at the school.`,
+    `${child}'s admission was taken back, so no sign-in is given or changed here. A parent who signs in for ${child} sees no child on this record; remove the sign-in if they have no other child at the school.`,
   actions: {
-    change: "Change the email",
-    give: (name: string) => `Give ${name} the sign-in`,
-    giveInstead: (name: string) => `Give it to ${name} instead`,
-    take: "Take the sign-in away",
+    change: "Change email",
+    give: "Give sign-in",
+    giveInstead: "Move sign-in",
+    take: "Remove sign-in",
     cancel: "Cancel",
   },
   form: {
-    email: (name: string) => `The email ${name} signs in with`,
+    email: "Sign-in email",
     emailHint: "Rahat sends it a welcome email saying how to sign in. There is no link in it.",
-    saveChange: "Save and send the welcome email",
-    saveGive: "Give the sign-in and send the welcome email",
-    saveTake: "Take it away",
+    saveChange: "Save & email",
+    saveGive: "Give & email",
+    saveTake: "Remove sign-in",
     saving: "Saving…",
   },
   notes: {
@@ -75,8 +75,8 @@ export const LEAVING_COPY = {
   intro: (child: string) =>
     `When ${child} leaves, record the last day and why. ${child}'s place ends that day; nothing is deleted, and the family still sees ${child} on Rahat.`,
   record: "Record leaving",
-  lastDay: "Last day at school",
-  reason: "Reason for leaving",
+  lastDay: "Last day",
+  reason: "Reason",
   reasonHint: "As the transfer certificate should say it, for example \"Family moving to Pune\".",
   sure: (child: string) => `This ends ${child}'s place and admission on that day. It can't be undone from this page.`,
   recordYes: "Record it",
@@ -91,9 +91,9 @@ export const LEAVING_COPY = {
     heading: "Transfer certificate",
     intro: (child: string) =>
       `Rahat fills in the school's transfer certificate from ${child}'s record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.`,
-    which: "Which of the school's certificates",
+    which: "Certificate",
     term: "Attendance for",
-    make: "Make the transfer certificate",
+    make: "Make certificate",
     makeNamed: (name: string) => `Make "${name}"`,
     making: "Making…",
     none: "The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.",
@@ -122,8 +122,8 @@ export const ERROR_COPY = {
   heading: "Admitted by mistake?",
   intro: (child: string, days: number) =>
     `If ${child} was admitted by mistake, such as the wrong child or the wrong Class, take the admission back here. You can for ${days} days after admitting, or any time before ${child}'s first day, while no register or mark has been recorded for ${child}.`,
-  open: "Entered in error…",
-  note: "What went wrong",
+  open: "Take back…",
+  note: "What happened",
   noteHint: "Optional, for example \"Meant her twin, Kavya\". It is kept with the record.",
   does: (child: string, place: string | null) => [
     place ? `${child} comes off ${place} at once and is on no register.` : `${child} comes off the school's lists at once.`,
@@ -134,8 +134,8 @@ export const ERROR_COPY = {
       : `The family's details stay on record, but the family no longer sees ${child} on Rahat. Rahat does not write to the family: please tell them yourself.`,
   ],
   sure: "This can't be undone. To admit the child after it, admit them again.",
-  yes: "Take the admission back",
-  working: "Taking it back…",
+  yes: "Take back",
+  working: "Taking back…",
   cancel: "Cancel",
   tag: "admission entered in error",
   was: (child: string, day: string, by: string | null) =>

@@ -211,7 +211,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   rule's day has passed, "Aarav was under it on 1 January 2027, the day it is
   counted up to."), the leave
   already told and the medical days, the ask, and the sender's name with
-  "Class teacher, 10-A". She edits it and presses "Send to the family": it
+  "Class teacher, 10-A". She edits it and presses "Send": it
   goes to the family in Messages as a message about the child
   (`send_request()`), and `record_attendance_warning()` keeps it as the
   warning against that message. One key is kept for the letter across edits,

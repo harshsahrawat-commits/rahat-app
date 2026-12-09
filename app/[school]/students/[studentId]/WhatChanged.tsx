@@ -49,7 +49,7 @@ export default function WhatChanged({ action, first, lines, asOf, answer }: Prop
       </h2>
       <form method="get" action={`${action}#what-changed`} className="mt-4 rounded-xl border border-border bg-surface p-5 sm:p-6">
         <label htmlFor="as-of" className="block text-[15px] font-medium text-text">
-          {COPY.asOfLabel(first)}
+          {COPY.asOfLabel}
         </label>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <input

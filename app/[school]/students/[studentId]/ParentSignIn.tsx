@@ -192,7 +192,7 @@ export default function ParentSignIn({
                         </>
                       ) : takenBack ? null : (
                         <SecondaryButton type="button" busy={action.pending} onClick={() => start("give", p)}>
-                          {holders.length > 0 ? words.actions.giveInstead(firstName(p.name)) : words.actions.give(firstName(p.name))}
+                          {holders.length > 0 ? words.actions.giveInstead : words.actions.give}
                         </SecondaryButton>
                       )}
                     </div>
@@ -204,7 +204,7 @@ export default function ParentSignIn({
                       <TextField
                         id={`sign-in-email-${p.guardianId}`}
                         type="email"
-                        label={words.form.email(firstName(p.name))}
+                        label={words.form.email}
                         hint={words.form.emailHint}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}

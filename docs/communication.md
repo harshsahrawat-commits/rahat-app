@@ -324,7 +324,7 @@ Three pages show the conversation beside what it is about, each row opening in
 Messages and read through the person's own sign-in, so only the two sides see
 one (`readRequestsAbout()` in `lib/requests/read.ts`; words and rules in
 `lib/requests/on-record.ts`). The child's page for staff lists the person's
-conversations about the child under "Conversations", with "Write about Aarav"
+conversations about the child under "Conversations", with "Write"
 for whoever the details rule reaches for the child (what sending checks),
 which opens New message about the child; the part is left out for anyone with
 neither. The register lists, under the day shown, the person's conversations

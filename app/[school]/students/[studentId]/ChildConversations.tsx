@@ -45,7 +45,7 @@ export default function ChildConversations({
             href={`/${school}/messages/new?child=${studentId}`}
             className={`inline-flex items-center justify-center rounded-md border border-edge bg-bg px-5 py-2.5 min-h-[44px] text-[18px] font-medium text-text transition-colors duration-150 hover:border-muted ${FOCUS}`}
           >
-            {words.write(first)}
+            {words.write}
           </a>
         ) : null}
       </div>

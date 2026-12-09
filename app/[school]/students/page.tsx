@@ -175,7 +175,7 @@ export default async function StudentsPage({
               {copy.search.label}
             </label>
             <div className="mt-2 flex gap-3">
-              <Input id="find-a-child" name="q" type="search" defaultValue={view.q} autoComplete="off" className="flex-1" />
+              <Input id="find-a-child" name="q" type="search" defaultValue={view.q} placeholder={copy.search.placeholder} autoComplete="off" className="flex-1" />
               <Button type="submit">{copy.search.button}</Button>
             </div>
           </form>

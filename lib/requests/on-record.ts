@@ -31,7 +31,7 @@ export const ON_RECORD_WORDS = {
     heading: "Conversations",
     intro: (first: string) => `Your conversations about ${first} with colleagues, the office or the family. Only the two sides of each conversation see it.`,
     none: (first: string) => `You have no conversations about ${first} yet.`,
-    write: (first: string) => `Write about ${first}`,
+    write: "Write",
   },
   day: {
     heading: "Conversations about this day",

@@ -37,7 +37,7 @@ export const metadata: Metadata = { title: "Attendance letter" };
 
 const PAGE = {
   heading: (first: string) => `Write to ${first}'s family`,
-  back: (name: string) => `Back to ${name}`,
+  back: (name: string) => `← ${name}`,
   gone: "This rule, or the child's place in its Class, changed since the link was made. Open the child's page to see where things stand now.",
   meets: (first: string) => `${first} is not close to the line or under it: there is nothing to warn the family about.`,
   classTeacher: (label: string) => `Class teacher, ${label}`,

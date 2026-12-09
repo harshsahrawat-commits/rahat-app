@@ -15,7 +15,7 @@ describe("the child's page", () => {
   });
 
   it("names the child by first name and says only the two sides see a conversation", () => {
-    expect(ON_RECORD_WORDS.child.write("Aarav")).toBe("Write about Aarav");
+    expect(ON_RECORD_WORDS.child.write).toBe("Write");
     expect(ON_RECORD_WORDS.child.none("Aarav")).toBe("You have no conversations about Aarav yet.");
     expect(ON_RECORD_WORDS.child.intro("Aarav")).toMatch(/Only the two sides of each conversation see it\./);
   });

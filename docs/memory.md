@@ -181,7 +181,7 @@ want of credit but cannot warn before it (#452).
   ([the Rahat bar](rahat-bar.md), section 7).
 - **A child's page**: "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
-  record", "What changed" and "See … as of" a date. The admin sees all of it
+  record", "What changed" and "As of" a date. The admin sees all of it
   for every child, and "Remove" on each note for the record (#1051).
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the
   same note box, for notes read by everyone who handles admissions.

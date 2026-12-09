@@ -45,14 +45,14 @@ export const SEND_WORDS = {
   heading: "Send to the new school",
   explain: (first: string) =>
     `When ${first}'s family gives you the new school's email address and asks for it, Rahat emails the package there, each document attached with its check line. The family still has it in Documents.`,
-  email: "The new school's email address",
-  send: "Send to the new school",
+  email: "School email",
+  send: "Send",
   sending: "Sending…",
   confirm: (email: string) =>
     `Email the cover page and every document it lists to ${email}? A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.`,
   confirmNoCover: (email: string, cover: CoverComing) =>
     `Email every document ready so far to ${email}? ${NO_COVER[cover]} A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.`,
-  yes: "Yes, send it",
+  yes: "Send",
   no: "Not yet",
   nothingReady: "Nothing in the package is ready to send yet.",
   sent: (email: string, n: number) => `Sent ${n === 1 ? "1 document" : `${n} documents`} to ${email}.`,
