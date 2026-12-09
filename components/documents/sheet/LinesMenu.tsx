@@ -7,7 +7,7 @@
  * them. While the filter hides some of the rows selected, the rows counted,
  * added and deleted are those in view only. It opens where the person
  * right-clicks the grid or its headings, or
- * under the toolbar's Rows and columns button, and works with the keyboard:
+ * under the toolbar's Rows & columns button, and works with the keyboard:
  * the arrows move through it, Escape closes it. Whole rows selected offer
  * only the row actions, and whole columns only the column actions (#688).
  */

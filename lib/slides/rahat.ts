@@ -14,7 +14,7 @@
  * writes, its layout (lib/slides/layouts.ts) and the words for its places: a
  * title, a subtitle, points (two columns of them on a Two columns slide), a
  * table's rows, a chart's numbers, and notes. Rahat never puts a picture on a
- * slide: a Picture and words slide keeps its place for the person to fill.
+ * slide: a Picture & words slide keeps its place for the person to fill.
  *
  * Changing (changeDeck): slides added after one, changed (their layout,
  * title, subtitle, points, table, chart or notes, each left as it is when not
@@ -276,7 +276,7 @@ function fill(start: Slide, c: Omit<SlideOutline, "layout">, newId: () => string
     const chart = slideChart(c.chart);
     if (!chart) return { ok: false, why: "chart" };
     const box = slide.boxes.find((b) => b.kind === "chart");
-    // New numbers are Rahat's copy, no longer the sheet's: Update from the sheet would put back the old ones.
+    // New numbers are Rahat's copy, no longer the sheet's: Update chart would put back the old ones.
     if (box) slide = { ...slide, boxes: slide.boxes.map((b) => (b === box ? { id: box.id, kind: "chart", x: box.x, y: box.y, w: box.w, h: box.h, chart } : b)) };
     else {
       const p = placeFor(slide, "chart");

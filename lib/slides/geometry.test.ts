@@ -77,7 +77,7 @@ describe("a picture put into a place", () => {
     expect(placedPicture(NEW_PICTURE_AREA, 1000, 1000)).toEqual({ x: 33.13, y: 20, w: 33.75, h: 60 });
     // A 16:9 photo fills the width of a 16:9 place.
     expect(placedPicture({ x: 0, y: 0, w: 100, h: 100 }, 1920, 1080)).toEqual({ x: 0, y: 0, w: 100, h: 100 });
-    // A wide banner in "Picture and words"'s place keeps its shape.
+    // A wide banner in "Picture & words"'s place keeps its shape.
     const a = placedPicture({ x: 5, y: 22, w: 43.5, h: 67 }, 1200, 200);
     expect(a.w).toBe(43.5);
     expect(a.x + a.w).toBeLessThanOrEqual(100);

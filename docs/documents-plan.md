@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides and the Rahat bar's document tools are built, the gate's checks have run, and a living document describes them
-verified: 2026-12-09 at b054219
+verified: 2026-12-09 at 4c0b92e
 ---
 # Capability 5: documents inside Rahat
 
@@ -602,8 +602,8 @@ requests and one database change.
 day, each answered with the recommended choice):
 
 - **Every slide starts from a layout, and any box can then be dragged and
-  resized**, as in PowerPoint and Google Slides: Title; Title and points; Two
-  columns; Picture and words; Table; Chart; Section heading; Blank. No shapes,
+  resized**, as in PowerPoint and Google Slides: Title; Title & points; Two
+  columns; Picture & words; Table; Chart; Section heading; Blank. No shapes,
   arrows or rotating in version 1.
 - **A deck wears the school's own theme by default**: the logo, the school's
   name and the font from the letterhead the admin set up for documents, on
