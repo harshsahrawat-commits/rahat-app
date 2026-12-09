@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-08 at 4803d4b
+verified: 2026-12-08 at a69d431
 ---
 # Requests: people reach each other through Rahat
 
@@ -40,7 +40,7 @@ school's parents and staff stop using WhatsApp for school matters altogether.
 **The same day, in Rahat.** Wednesday, 7:50: Ritu Sharma, Class teacher of
 4-A, is at home with fever. On today's register she presses "Ask a colleague
 to take it", and Mr Verma finds "Take 4-A's attendance today" in his Messages.
-He presses "I'll do it", 4-A's register opens to him for that day only, and
+He presses "Accept", 4-A's register opens to him for that day only, and
 once every child is marked Rahat's clock closes the request (section 3,
 "Cover"). At 9:40 Aarav is marked absent. His mother already gets "Aarav Mehta
 was marked absent today"; under it she presses "Tell Ritu Sharma why", then
@@ -383,17 +383,19 @@ by that day, about that Section and day, and it closes by the register
 (`closes_by = 'register'`): Rahat's clock marks it done within the hour once
 every child placed in the Section that day has a mark, and either side may
 still press Done. On the conversation, its recipient gets "Open 4-A's
-register", and "I'll do it" opens the register. The picker offers teachers
+register", and "Accept" opens the register (one word on this button, Harsh,
+8 December 2026; any other request keeps "I'll do it"). The picker offers teachers
 only, the Teacher and Principal kinds of account who may also be named for the
 day, and never the office, accounts, the counsellor or the admin; sending to
 anyone else from a page left open is refused beside "Who takes it?" with "Only
-a teacher can take a register. Choose a teacher." The teacher who says "I'll
-do it" can take that register on that day only, even if she doesn't normally
+a teacher can take a register. Choose a teacher." The teacher who presses Accept
+can take that register on that day only, even if she doesn't normally
 take it (#718, the owner's decision of 10 November 2026, migration
 20261111020000; teachers only, Harsh, 8 December 2026, migration
-20261208190000). An office colleague who says "I'll do it" to a request that
-reached them anyway takes nothing, and neither does a teacher moved to the
-office's kind of account since.
+20261208190000). An office colleague a request reached
+anyway takes nothing, and neither does a teacher moved to the office's kind of
+account since; neither is offered Accept or Done, only Reply and Decline, so
+no one closes it as if the register were taken (#1263).
 The request itself is the permission: the database's `registers_i_cover()`
 lists the Sections and days the signed-in person covers today, from a cover
 request about today that reached them, a teacher, and that they took on, still open or
@@ -407,7 +409,7 @@ register then offers them today's day only, and says "You said you'd take
 day." A declined, withdrawn or expired request gives nothing. On the
 conversation, "Open 4-A's register" shows only when it would open: for someone
 who takes it anyway, or on its day once they took it on. A cover for a later
-day, taken on, says "4-A's register opens to you on …", and "I'll do it" opens
+day, taken on, says "4-A's register opens to you on …", and "Accept" opens
 the register at once only when it can. Rahat's bar agrees with the register
 (#735): someone covering 4-A today can ask it "Mark Riya absent in 4-A" and
 get today's register card, and can ask who in 4-A is not marked yet today; for
@@ -429,7 +431,7 @@ migration 20261208100000: only the Class teacher and the admin take the
 register on any day, so only they are offered "Ask a colleague to take it",
 and a request anyone else sent opens nothing. Built since: the screen to name
 a teacher for the day (#1251), and teachers only for both ways in, a name and
-an "I'll do it", which Harsh confirmed on 8 December 2026 (migration
+an "Accept", which Harsh confirmed on 8 December 2026 (migration
 20261208190000; [timetable](timetable.md), "The owner's decisions").
 
 The first teacher to teach the Section that day takes the register too, from
@@ -1056,7 +1058,7 @@ of them wrote to production:
     - the teacher marking an absence (two taps; nothing goes to the parent by
       itself);
     - the parent's reason added to the register note (three taps);
-    - cover (three taps to ask; "I'll do it" opens that register for that
+    - cover (three taps to ask; "Accept" opens that register for that
       day);
     - a parent's message to the office ("Not taken", then "Mine"; the parent
       sees the reply);
