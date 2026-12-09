@@ -187,7 +187,7 @@ none, and after a change the focus returns to the lesson's Edit.
 one teacher, read only, with each lesson's Sections linking to their weeks and
 the load in periods a week.
 
-**Upload from Excel**, under "The week" while the session's week can still
+**Upload Excel**, under "The week" while the session's week can still
 change, enters the week a school already keeps in a spreadsheet. The template
 (`timetableTemplate` in `app/actions/upload-timetable.ts`) is a "Week" sheet
 with six headings, Day, Period, Section (in the school's own word), Subject,
@@ -197,7 +197,7 @@ each is taught to, teachers with their emails, and rooms. The admin fills in
 one row a lesson and chooses the file (Excel `.xlsx`, its first visible sheet,
 or CSV; at most 2 MB, which the browser checks before sending, since a server
 action's body stops at 3 MB, and 3,000 lessons; blank rows between them are
-fine). "Check the file" reads it and matches each row with
+fine). "Check file" reads it and matches each row with
 `lib/timetable/upload.ts`:
 
 - the headings may sit below a title, in any order, among the first ten rows;
