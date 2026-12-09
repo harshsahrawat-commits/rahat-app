@@ -364,7 +364,7 @@ The read-only connection cannot see these, so the owner read them in the Supabas
 | Cloudflare Turnstile widget | "Rahat", in the owner's Cloudflare account, made on 25 October 2026: hostnames `app.userahat.com` and `userahat.com`, mode Managed, no pre-clearance. Its site key is `TURNSTILE_SITE_KEY` in Vercel; its secret key is in Supabase (above) and is `TURNSTILE_SECRET_KEY` in Vercel |
 | Site URL and redirect list | Never recorded (#4) |
 
-Every sign-in sends one email, so the limit that applies first is Resend's 100 a day. That is enough for the demo and for staff, most of whom stay signed in through "Remember this device". It is not enough for a real school's parents or for a first morning when every teacher signs in at once, so Resend's paid plan (or another provider) is on the first-school checklist, #135.
+Every sign-in sends one email, so the limit that applies first is Resend's 100 a day. That is enough for the demo and for staff, most of whom stay signed in through "Remember device". It is not enough for a real school's parents or for a first morning when every teacher signs in at once, so Resend's paid plan (or another provider) is on the first-school checklist, #135.
 
 **Adding a person by hand.** With sign-ups off, Supabase also refuses a code to an account that exists but has never confirmed its address. So when adding someone in the dashboard, always tick **Auto Confirm User** (in code: `email_confirm` or `phone_confirm` true). The symptom of forgetting: the sign-in page moves on to the code step, as it does for every address (#352), but no email ever arrives. The fix is to confirm the user in the dashboard. Invitations and "Add user" are not affected by the sign-up switch.
 

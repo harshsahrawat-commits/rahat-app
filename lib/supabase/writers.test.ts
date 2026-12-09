@@ -1,4 +1,4 @@
-// "Remember this device" holds only if EVERY writer of Supabase's session
+// "Remember device" holds only if EVERY writer of Supabase's session
 // cookies gives them the life the device was allowed (session-cookies.ts). One
 // writer left on the library's default would, at the next token refresh, hand a
 // shared staff-room computer a 400-day session and nobody would notice. So the

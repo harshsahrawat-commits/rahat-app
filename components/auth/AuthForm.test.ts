@@ -69,7 +69,7 @@ describe("the robot check (issue #352)", () => {
   it("is on both steps, and only where the server gave a site key", () => {
     expect(code).toMatch(/robotCheckSiteKey = null/);
     expect(code.match(/\{robotCheckSiteKey \? <RobotCheck ref=\{robotCheck\} siteKey=\{robotCheckSiteKey\}( onDemand)? \/> : null\}/g)).toHaveLength(2);
-    // On the code step it waits for "Send a new code", so no box appears under "Sign in".
+    // On the code step it waits for "Resend code", so no box appears under "Sign in".
     expect(code.match(/<RobotCheck [^>]*onDemand/g)).toHaveLength(1);
     expect(code).toMatch(/if \(robotCheckSiteKey\) \{\s*try \{\s*captchaToken = /);
   });
@@ -79,7 +79,7 @@ describe("the robot check (issue #352)", () => {
   });
 });
 
-describe("Remember this device", () => {
+describe("Remember device", () => {
   it("tells the cookie writer the choice BEFORE the code is checked — the session is written inside that call", () => {
     const told = code.indexOf("rememberNextSignIn(state.remember)");
     const checked = code.indexOf("verifyOtp(");

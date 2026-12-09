@@ -61,13 +61,13 @@ export const SIGN_IN_COPY = {
   verifying: "Signing in…",
   verifyRateLimited: "Too many tries. Wait a minute, then send a new code.",
   verifyFailed: "Couldn't check the code. Check your connection and try again.",
-  resend: "Send a new code",
+  resend: "Resend code",
   resending: "Sending…",
   resent: "If there's a Rahat account, a new code is on its way. Only the newest one works.",
   // Unticked by default (owner's decision, 21 Sept 2026): the safe answer on the
   // shared computer in the staff room is the one nobody has to remember to give.
-  remember: `Remember this device for ${REMEMBER_DAYS} days`,
-  rememberHint: "Don't tick this on a shared computer.",
+  remember: "Remember device",
+  rememberHint: `Stays signed in on this device for ${REMEMBER_DAYS} days. Don't tick this on a shared computer.`,
   email: {
     // While phone sign-in is off, parents sign in by email too (owner's decision,
     // 21 Sept 2026), so the one line on the page has to fit both (issue #93).
@@ -86,7 +86,7 @@ export const SIGN_IN_COPY = {
     // the page no longer says "no account". Nobody can make their own account
     // (issue #59), so it says who to ask, never "Create an account" (#132).
     notArrived: "Didn't get it in two minutes? Check the spelling, or ask your school's office.",
-    different: "Use a different email",
+    different: "Change email",
   },
   sms: {
     intro: "Enter the mobile number your school has for you and we'll send you a six-digit code.",
@@ -98,7 +98,7 @@ export const SIGN_IN_COPY = {
     howLong: "It works for a few minutes.",
     codeRejected: "That code didn't work. Check the digits, and make sure it's from the newest message.",
     notArrived: "Didn't get it in two minutes? Check the number, or ask your school's office which number they have for you.",
-    different: "Use a different number",
+    different: "Change number",
   },
 } as const;
 
@@ -158,7 +158,7 @@ export function initialChannel(next: string | undefined, phoneSignIn: boolean): 
   return /^\/parent([/?]|$)/.test(next) ? "sms" : "email";
 }
 
-/** Shown in place of "Send a new code" while the person must wait. */
+/** Shown in place of "Resend code" while the person must wait. */
 export function resendWaitSentence(seconds: number): string {
   return `You can ask for a new code in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
 }
@@ -263,7 +263,7 @@ export type FlowState = {
   error: string | null;
   notice: string | null;
   sentAt: number | null;
-  // The "Remember this device" box. It belongs to the person, not to a step, so
+  // The "Remember device" box. It belongs to the person, not to a step, so
   // it survives a new code, a different address and a reload.
   remember: boolean;
 };

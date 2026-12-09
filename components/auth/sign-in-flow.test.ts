@@ -194,7 +194,7 @@ describe("the pending code remembered across a reload", () => {
     expect(parsePending(JSON.stringify({ channel: "email", identifier: "priya@school.in" }), NOW)).toBeNull();
   });
 
-  it("carries the Remember this device choice, and reads anything but true as not remembered", () => {
+  it("carries the Remember device choice, and reads anything but true as not remembered", () => {
     expect(parsePending(serialisePending({ ...pending, remember: true }), NOW)?.remember).toBe(true);
     expect(parsePending(JSON.stringify({ channel: "email", identifier: "priya@school.in", sentAt: NOW }), NOW)?.remember).toBe(false);
     expect(parsePending(JSON.stringify({ channel: "email", identifier: "priya@school.in", sentAt: NOW, remember: "yes" }), NOW)?.remember).toBe(false);
@@ -259,7 +259,7 @@ describe("reduce", () => {
     expect(back).toEqual({ ...initialState(null), identifier: "priya@school.in" });
   });
 
-  it("starts with Remember this device unticked, and keeps the choice through every step", () => {
+  it("starts with Remember device unticked, and keeps the choice through every step", () => {
     expect(initialState(null).remember).toBe(false);
     const ticked = reduce(initialState(null), { type: "remember_changed", value: true });
     expect(ticked.remember).toBe(true);
@@ -425,7 +425,8 @@ describe("the microcopy", () => {
   });
 
   it("promises exactly as long as a device is really remembered, and warns about shared computers", () => {
-    expect(SIGN_IN_COPY.remember).toBe(`Remember this device for ${REMEMBER_DAYS} days`);
+    expect(SIGN_IN_COPY.remember).toBe("Remember device");
+    expect(SIGN_IN_COPY.rememberHint).toContain(`${REMEMBER_DAYS} days`);
     expect(SIGN_IN_COPY.rememberHint).toMatch(/shared computer/);
   });
 

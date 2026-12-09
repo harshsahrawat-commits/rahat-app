@@ -147,23 +147,23 @@ The refusals carry hints the screens put into words: `child_leave_not_yours`,
 
 `schools_i_read_child_leaves()` and `children_i_read_leave_of()` are the
 table's read rule. `child_leave_i_record(school, child)` tells a screen whether
-to offer a member of staff "Record a leave" for a child: the child's Class
+to offer a member of staff "Record leave" for a child: the child's Class
 teacher today, the office or the admin. The principal reads but does not
 record.
 
 ## The screens
 
 **The parent.** On the child's page, "Leave" sits above the register
-(`app/parent/LeaveSection.tsx`): "Tell the school Aarav will be away" opens
+(`app/parent/LeaveSection.tsx`): "Tell school" opens
 the first and last day, the reason and the words. The days run from today
 with no limit of Rahat's own; a day past the school year comes back as
 "Choose days inside this school year". While the first day is today the form
 says "Not sure yet? Leave it for now and tell the school why later", and the
 reason may be left; told ahead, it is needed. The leaves the school holds
 follow ("Away 20 to 22 November", "Family matter · Told by you"), each with
-"Take it back" up to its first day and "Aarav is back" once it has begun, and
+"Take back" up to its first day and "Back today" once it has begun, and
 the ones over or taken back under "Earlier leave". A leave with no reason yet
-reads "Reason not given yet" and offers "Give the reason", and stays in the
+reads "Reason not given yet" and offers "Give reason", and stays in the
 list, over or not, until it is given; the parent's Waiting for you holds "Tell
 the school why Aarav is away" until then (`lib/waiting/leave-reason-items.ts`),
 not Urgent, and nothing to clear. A leave the school recorded reads "Recorded
@@ -177,15 +177,15 @@ attendance rule and names any test inside it, only words that never stop the
 telling ([attendance rules](attendance-rules.md), "What the family sees").
 After the child's last day "Leave" keeps only the leaves still waiting for
 their reason, with "Aarav's last day has passed. Give the reason for the days
-Aarav was away." and "Give the reason" on each, and nothing to tell or take
+Aarav was away." and "Give reason" on each, and nothing to tell or take
 back; with none waiting it is not shown (`leavesAfterLastDay()`,
 [leaving](leaving.md)).
 
 **The school.** On the child's record, "Leave"
 (`app/[school]/students/[studentId]/ChildLeaves.tsx`) shows the same list to
 whoever may read the child's leave, with the family's words; the Class
-teacher, the office and the admin also get "Record a leave for Aarav", for a
-parent who phoned or sent word, the same "Give the reason" and the same
+teacher, the office and the admin also get "Record leave", for a
+parent who phoned or sent word, the same "Give reason" and the same
 taking back (`app/actions/child-leave.ts`). A member of staff who is also the child's
 parent tells as the family from either page, as `tell_child_leave()` checks
 the parent first: the school's form then says "You're Aarav's parent, so this
@@ -288,6 +288,6 @@ section 4):
   whether each is coming up, on now, over or taken back, with a button to
   Leave on the child's page. A leave told on its first day without a reason
   reads "Reason not given yet" and says the school is waiting for it, which
-  the parent gives with "Give the reason" there; a reason that came later says
+  the parent gives with "Give reason" there; a reason that came later says
   who gave it, when, and the family's words with it. Telling, giving the
   reason and taking back stay the parent's own presses there.
