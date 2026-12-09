@@ -23655,7 +23655,7 @@
     },
     {
      "action": "entry-offers.endOffer",
-     "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:19",
+     "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:18",
      "from": "screen"
     },
     {
