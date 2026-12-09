@@ -339,8 +339,7 @@ teaching group whose Sections all lie in those Classes (`lessons`'
 file for them (`replace_timetable()`): the upload replaces only those groups'
 lessons, a row for any other group refuses the whole file
 (`timetable_not_yours`), and a dated change of another Class still keeps its
-box. A group drawing on Sections of two Classes needs the job for both, or
-the admin. The admin still enters every week, and only the admin changes the
+box (a group always draws from one Class's Sections). The admin still enters every week, and only the admin changes the
 bell times and the rooms. Mr Dev (teacher; Maths, Class 6), given the job for
 Classes 9 to 12, enters 9-A's week but not 3-A's; Ms Pillai (teacher; Class
 teacher of 10-A), not holding it, enters none.

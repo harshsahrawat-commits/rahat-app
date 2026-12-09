@@ -29302,6 +29302,61 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("delete from lessons where id = $1", [wk.lTsec1])).toBe("lesson_started");
         });
       });
+
+      it("a change set for a few days in 3-A keeps its period when Mr Dev uploads 7-A's week: his new lesson starts the day after it", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await giveT3Class7();
+          // Mr Arun (SUB) teaches 3-B's Period 2 only until the coming day wk.d: a dated change in a Class not Mr Dev's.
+          await client.query("update lessons set valid_to = $2::date where id = $1", [wk.lSub2, wk.d]);
+          await as(T3);
+          const done = one(
+            await client.query<{ done: Record<string, unknown> }>(REPLACE, [
+              S1,
+              s.sess1,
+              JSON.stringify([
+                { row: 2, group_id: s.grpSec, period_id: wk.p1, weekday: wk.w, staff_id: wk.tsec, room_id: null },
+                { row: 3, group_id: s.grpSec, period_id: wk.p2, weekday: wk.w, staff_id: wk.sub, room_id: null },
+              ]),
+            ]),
+          ).done;
+          expect(done).toMatchObject({ added: 1, already_set: 1, ended: 0, removed: 0 });
+          await as(null);
+          const added = one(
+            await client.query<{ starts: boolean }>(
+              "select valid_from = $3::date + 1 as starts from lessons where teaching_group_id = $1 and period_id = $2 and staff_id = $4 and weekday = $5",
+              [s.grpSec, wk.p2, wk.d, wk.sub, wk.w],
+            ),
+          );
+          expect(added.starts).toBe(true);
+          // 3-B's change itself is untouched.
+          const kept = one(await client.query<{ to: boolean }>("select valid_to = $2::date as to from lessons where id = $1", [wk.lSub2, wk.d]));
+          expect(kept.to).toBe(true);
+        });
+      });
+
+      it("the job counts only between its own dates: once Mr Dev's Timetable in Charge has ended, or before it starts, he enters no week", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const job = await insId(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from, valid_to)
+             values ($1, (select id from staff where user_id = $2 and school_id = $1), 'timetable_in_charge', $3, '2026-04-01', (${TODAY}) - 1) returning id`,
+            [S1, T3, [s.lvl7]],
+          );
+          await as(T3);
+          expect((await addLesson(wk, s.grpSec, wk.p2, wk.tsec))?.code).toBe("42501");
+          expect(await hintFrom(REPLACE, [S1, s.sess1, "[]"])).toBe("not_admin");
+          await as(null);
+          await client.query("delete from responsibility_assignments where id = $1", [job]);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+             values ($1, (select id from staff where user_id = $2 and school_id = $1), 'timetable_in_charge', $3, (${TODAY}) + 1)`,
+            [S1, T3, [s.lvl7]],
+          );
+          await as(T3);
+          expect((await addLesson(wk, s.grpSec, wk.p2, wk.tsec))?.code).toBe("42501");
+        });
+      });
     });
 
     // C-4 (audit F-281, 20261209140000): parents see a substitution in their child's Section as a quiet line, on the day.

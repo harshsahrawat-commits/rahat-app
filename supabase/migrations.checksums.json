@@ -199,6 +199,6 @@
     "20261209020000_she_cancels_her_own_absence_or_leave_at_any_time.sql": "sha256:a4b181d144ac55d94412a484cee46ce4c82359ff014703bf8de3200ff8f0055f",
     "20261209030000_parents_see_a_substitution_as_a_quiet_line.sql": "sha256:d193a3437ef4da4c7a5a140d349891f035829571fadf84e077304dfb2e9b7891",
     "20261209040000_a_new_timetable_upload_replaces_the_year.sql": "sha256:6c15b21c3bd0deb2bb3cc1faaf5ef7b2888bae087dcf1c672e05d8130bfc9c99",
-    "20261209050000_timetable_in_charge.sql": "sha256:4cefef339dc28f6bbcd336559ec6e88062592b479cc7f65116e385dbcb6986fb"
+    "20261209050000_timetable_in_charge.sql": "sha256:dcf67f6052de8c9c53094a625c838f2bdd47cce706f1bfc5da37f3f4b932b2b4"
   }
 }

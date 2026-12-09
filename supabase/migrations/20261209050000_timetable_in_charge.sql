@@ -304,6 +304,11 @@ begin
 end;
 $$;
 
+comment on table public.lessons is
+  'One lesson in the school''s week: a teaching group, its teacher and maybe a room, in one period of one weekday, with dates (docs/timetable.md). Every member of staff reads them; the admin writes them, and the Timetable in Charge writes those of their Classes'' groups (writes_timetable_for_group). No teacher or room is in two places at once, and no Section''s whole class is in two lessons at once (lessons_guard).';
+comment on function public.lessons_remove_guard() is
+  'A lesson is removed only before its first day and while no cover names it; after that the admin, or the Timetable in Charge of its Classes, ends it, so the week as it was stays on record.';
+
 -- ─── §4 the upload, for the holder's Classes ────────────────────────────────
 
 create or replace function public.replace_timetable(p_school uuid, p_session uuid, p_lessons jsonb)

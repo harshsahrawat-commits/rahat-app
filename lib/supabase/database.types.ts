@@ -14375,6 +14375,7 @@ export type Database = {
         Returns: string
       }
       sections_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
+      sections_i_timetable: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_in_scope: { Args: { p_code: string }; Returns: string[] }
       seed_default_departments: { Args: { s: string }; Returns: undefined }
       seed_default_leave_types: { Args: { s: string }; Returns: undefined }
@@ -15074,6 +15075,10 @@ export type Database = {
       write_report_card_entry: {
         Args: { p_body: string; p_field: string; p_student: string; p_term: string }
         Returns: undefined
+      }
+      writes_timetable_for_group: {
+        Args: { p_group: string; p_school: string }
+        Returns: boolean
       }
     }
     Enums: {
