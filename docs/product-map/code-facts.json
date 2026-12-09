@@ -59211,7 +59211,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/messages/[requestId]/page.tsx:270",
+     "at": "app/[school]/messages/[requestId]/page.tsx:271",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -59221,7 +59221,7 @@
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/messages/[requestId]/page.tsx:273",
+     "at": "app/[school]/messages/[requestId]/page.tsx:274",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
