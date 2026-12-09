@@ -30,6 +30,8 @@ import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
+import { readsSectionAttendance } from "../app/[school]/classes/read";
+import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import {
@@ -12705,6 +12707,80 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(office.marks[0].marker).toBeTruthy();
           expect(office.classTeacher).toHaveLength(1);
           expect(office).toEqual(principal);
+        });
+      });
+
+      it("3-A's month attendance register downloads for its Class teacher, the principal, the admin and the office from the same rows, and not for Mr Dev (teacher; Maths, Class 6) or the counsellor, whom the rule turns away although his sign-in reads the same marks (F-169)", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          await as(TPRI);
+          expect(await hintFrom(markSql(0), [S1, s.secPriA, s.stuPriA])).toBe("no error");
+          const FROM = "date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date";
+          const TO = `(${FROM} + interval '1 month' - interval '1 day')::date`;
+          // The month's reads that readMonthRegister makes, asked as the person.
+          const monthReads = async (uid: string) => {
+            await as(uid);
+            const section = await client.query(
+              "select se.name, cl.name as class_name, cl.short_name from sections se join class_levels cl on cl.id = se.class_level_id where se.school_id = $1 and se.id = $2",
+              [S1, s.secPriA],
+            );
+            const year = await client.query(
+              "select ay.starts_on::text, ay.ends_on::text from academic_sessions ay join sections se on se.session_id = ay.id where se.id = $1",
+              [s.secPriA],
+            );
+            const placed = await client.query(
+              `select e.student_id, e.roll_no, stu.full_name from enrollments e join students stu on stu.id = e.student_id
+                where e.school_id = $1 and e.section_id = $2 and e.valid_from <= ${TO} and (e.valid_to is null or e.valid_to >= ${FROM}) order by e.student_id`,
+              [S1, s.secPriA],
+            );
+            const marks = await client.query(
+              `select a.student_id, a.day::text, a.status from attendance a
+                where a.school_id = $1 and a.section_id = $2 and a.day >= ${FROM} and a.day <= ${TO} order by a.day, a.student_id`,
+              [S1, s.secPriA],
+            );
+            const teachers = await client.query(
+              `select stf.full_name from responsibility_assignments ra join staff stf on stf.id = ra.staff_id
+                where ra.school_id = $1 and ra.section_id = $2 and ra.code = 'class_teacher' and ra.valid_from <= ${TO} and (ra.valid_to is null or ra.valid_to >= ${FROM})`,
+              [S1, s.secPriA],
+            );
+            const school = await client.query("select name from schools where id = $1", [S1]);
+            return { section: section.rows, year: year.rows, placed: placed.rows, marks: marks.rows, teachers: teachers.rows, school: school.rows };
+          };
+          // What the route asks about the person (registersIKeep, registersRead and the kind of account), answered by the database as registersRead does.
+          const accessOf = async (uid: string) => {
+            await as(uid);
+            const role = (await client.query<{ role: string }>("select role from staff where school_id = $1 and user_id = $2", [S1, uid])).rows[0].role;
+            const ids = async (sql: string) => (await client.query<{ id: string }>(sql)).rows.map((r) => r.id);
+            const keeps = new Set(await ids("select public.registers_i_keep() as id"));
+            const readsPage = readsSectionAttendance(role);
+            const admin = (await ids("select public.schools_i_admin() as id")).includes(S1);
+            const reads: "all" | Set<string> = admin
+              ? "all"
+              : new Set([...(await ids("select public.sections_in_scope('attendance.see') as id")), ...(await ids("select public.sections_in_scope('attendance.mark') as id")), ...keeps]);
+            return { readsPage, reads: readsPage ? reads : null, keeps };
+          };
+
+          const classTeacher = await monthReads(TPRI);
+          expect(classTeacher.placed.map((r) => r.student_id)).toContain(s.stuPriA);
+          expect(classTeacher.marks).toHaveLength(1);
+          expect(classTeacher.marks[0]).toMatchObject({ student_id: s.stuPriA, status: "present" });
+          expect(classTeacher.teachers).toHaveLength(1);
+          expect(classTeacher.year).toHaveLength(1);
+          for (const uid of [P1, ADM, OFF]) expect(await monthReads(uid), uid).toEqual(classTeacher);
+
+          // Mr Dev's sign-in reads the same marks, so only the rule keeps him out.
+          expect((await monthReads(TSEC)).marks).toEqual(classTeacher.marks);
+          const may = async (uid: string) => mayDownloadRegister(await accessOf(uid), s.secPriA);
+          expect(await may(TPRI)).toBe(true);
+          expect(await may(P1)).toBe(true);
+          expect(await may(ADM)).toBe(true);
+          expect(await may(OFF)).toBe(true);
+          expect(await may(TSEC)).toBe(false);
+          expect(await may(CNS)).toBe(false);
+          // A Section is kept only by its own Class teacher and the admin: the office and the principal download by reading it.
+          expect((await accessOf(TPRI)).keeps.has(s.secPriA)).toBe(true);
+          expect((await accessOf(TSEC)).keeps.has(s.secPriA)).toBe(false);
+          expect((await accessOf(OFF)).keeps.has(s.secPriA)).toBe(false);
         });
       });
 
