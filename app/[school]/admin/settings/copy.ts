@@ -109,7 +109,7 @@ export function settingsCopy(t: Terms) {
       /** Beside the box; hidden from screen readers, as the hint says it. */
       suffix: "%",
       note: `The principal and you see it as the pass line on each ${t.Section}'s "How it is doing" page in ${t.Classes}. While none is set, no pass line is shown.`,
-      remove: "Remove the pass mark",
+      remove: "Remove",
       removing: "Removing…",
       removed: "Pass mark removed.",
     },
@@ -164,12 +164,12 @@ export function settingsCopy(t: Terms) {
       heading: "Notice period",
       current: (staff: number, family: number, leaver: number) =>
         `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}.`,
-      staffLabel: "Days' notice from a member of staff",
-      staffHint: "A whole number from 0 to 180. Leave it empty for Rahat's 30 days.",
-      familyLabel: "Days' notice from a family",
-      familyHint: "A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
-      leaverLabel: "Days a member of staff keeps after their last day",
-      leaverHint: "A whole number from 0 to 14. Leave it empty for Rahat's 2 days.",
+      staffLabel: "Staff notice",
+      staffHint: "Days' notice a member of staff gives. A whole number from 0 to 180. Leave it empty for Rahat's 30 days.",
+      familyLabel: "Family notice",
+      familyHint: "Days' notice a family gives. A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
+      leaverLabel: "After leaving",
+      leaverHint: "Days a member of staff keeps signing in after their last day. A whole number from 0 to 14. Leave it empty for Rahat's 2 days.",
       /** Beside each box; hidden from screen readers, as the hint says it. */
       suffix: "days",
       note:

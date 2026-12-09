@@ -16,7 +16,7 @@ export function sessionCopy(t: Terms) {
       note: "Your first session becomes the current one.",
     },
     another: {
-      open: "Add another session",
+      open: "Add session",
       heading: "Add another session.",
       note: "It is added beside your current session. You choose which one is current.",
     },
@@ -33,7 +33,7 @@ export function sessionCopy(t: Terms) {
     list: {
       heading: "Your sessions",
       current: "Current session",
-      makeCurrent: "Make this the current session",
+      makeCurrent: "Make current",
       makeCurrentAria: (name: string) => `Make ${name} the current session`,
       makingCurrent: "Changing…",
       madeCurrent: (name: string) => `${name} is now the current session.`,
@@ -54,7 +54,7 @@ export function sessionCopy(t: Terms) {
       heading: "Terms",
       headingFor: (session: string) => `Terms of ${session}`,
       empty: "No terms yet. A session does not need terms; add them if your school uses them.",
-      add: "Add a term",
+      add: "Add term",
       addFor: (session: string) => `Add a term to ${session}`,
       namePlaceholder: "Term I",
       submit: "Add term",

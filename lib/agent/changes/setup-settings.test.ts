@@ -79,7 +79,7 @@ describe("School set-up's cards for settings and the welcome guide", () => {
     expect(detailsChange.lines(DETAILS)).toEqual(["The school's name becomes Dev Public School", "Parents see the school's name.", "The UDISE code becomes 09140100105"]);
     expect(guideChange.lines(GUIDE)).toEqual([
       "School timings: 7:45 am to 2 pm.",
-      "Whom to contact: The office: 011 2345 6789, 8 am to 3 pm.",
+      "Contacts: The office: 011 2345 6789, 8 am to 3 pm.",
       "New families read the guide after their first sign-in, as it is once saved.",
     ]);
   });

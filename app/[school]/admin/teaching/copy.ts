@@ -45,8 +45,8 @@ export function teachingCopy(t: Terms) {
     groups: {
       heading: "Groups for chosen subjects and other groups",
       intro: `For a subject chosen by each child, a practical taught in batches, or extra lessons: make a group, say which ${t.Sections} its children come from, choose its teachers and tick its children.`,
-      make: "Make a group",
-      makeHeading: "Make a group",
+      make: "Add group",
+      makeHeading: "Add group",
       making: "Making…",
       made: (name: string) => `Made ${name}.`,
       fields: {
@@ -66,7 +66,7 @@ export function teachingCopy(t: Terms) {
       addSectionLabel: t.Section,
       addingSection: "Adding…",
       sectionAdded: (label: string, name: string) => `${label} is now part of ${name}.`,
-      close: "Close this group",
+      close: "Close group",
       closeAria: (name: string) => `Close the group ${name}`,
       closeQuestion: (name: string) =>
         `Close ${name}? Its teachers' assignments end today, and the group is kept under Earlier. Nothing is deleted.`,
@@ -107,7 +107,7 @@ export function teachingCopy(t: Terms) {
       /** A teacher whose last day is set and still ahead, or today (#400). */
       until: (from: string, to: string) => `from ${from} until ${to}`,
       between: (from: string, to: string) => `${from} to ${to}`,
-      assign: "Assign a teacher",
+      assign: "Assign teacher",
       assignAria: (what: string) => `Assign a teacher to ${what}`,
       assignHeading: (what: string) => `Assign a teacher to ${what}`,
       assignConfirm: "Assign",
