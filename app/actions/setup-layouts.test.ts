@@ -153,7 +153,7 @@ describe("saveReportCardDraft", () => {
     const unknown = { type: "doc", content: [{ type: "paragraph", content: [{ type: "field", attrs: { key: "child.shoe_size", label: "Shoe" } }] }] };
     expect(await saveReportCardDraft("sunrise", { layoutId: DRAFT, body: unknown })).toEqual({
       ok: false,
-      error: "The page names a record Rahat doesn't know. Remove it and choose one from Put a record here.",
+      error: "The page names a record Rahat doesn't know. Remove it and choose one from Add record.",
     });
     expect(await saveReportCardDraft("sunrise", { layoutId: "../x", body: page })).toMatchObject({ ok: false });
     expect(rpc(s, "change_layout_draft")).toEqual([]);

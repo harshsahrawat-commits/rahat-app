@@ -17,7 +17,7 @@ import CardEditor, { type CardVersion, type Shown } from "../../report-cards/[st
 // shows the document's draft, else the version in use, else the version
 // named; ?version= shows another. It is the report card's page (CardEditor)
 // with the document's words: the school's own document beside Rahat's page,
-// Make changes, Put these changes in use, Versions, and the page filled in
+// Make changes, Use changes, Versions, and the page filled in
 // for a child, or with the school's records alone when it names no child.
 // This server page only reads; CardEditor saves through
 // app/actions/setup-layouts.ts and app/actions/setup-school-documents.ts,
