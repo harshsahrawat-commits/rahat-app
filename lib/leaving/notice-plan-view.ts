@@ -12,7 +12,7 @@
  *   - Hire: what is left, in a line to copy into an advertisement.
  *   - What Apply hands over (noticeItems()), so the page sends exactly what
  *     the admin saw, and nothing of a colleague's moves unless approved.
- *   - "Give her the rest": what a new teacher would be given.
+ *   - "Give remaining": what a new teacher would be given.
  *
  * Pure: no Supabase, no React. The screen is
  * app/[school]/admin/staff/[staffId]/NoticePlan.tsx.
@@ -49,22 +49,22 @@ export const NOTICE_VIEW_WORDS = {
   apply: "Apply",
   applyAsk: (classes: number, posts: number, day: string) =>
     `Hand over ${[classes > 0 ? (classes === 1 ? "1 class" : `${classes} classes`) : "", posts > 0 ? (posts === 1 ? "1 Class teacher post" : `${posts} Class teacher posts`) : ""].filter(Boolean).join(" and ")} from ${day}?`,
-  applyYes: "Yes, hand them over",
+  applyYes: "Hand over",
   applyNo: "Not yet",
   applyNothing: "Nothing here can be handed over to a colleague yet.",
   applied: (n: number) => (n === 1 ? "Handed over 1 class or post." : `Handed over ${n} classes and posts.`),
   handedOver: "Handed over",
   handed: (label: string, name: string, day: string) => `${label}: ${name} from ${day}`,
   kept: "The last day moved, but this could not follow it: change it in the timetable.",
-  rest: "Give her the rest",
+  rest: "Give remaining",
   restHint: "When a new teacher joins, give everything nobody has taken yet in one go.",
-  restWho: "The new teacher",
+  restWho: "New teacher",
   restChoose: "Choose a person",
   restNobody: "Nobody on the staff can take it yet. Add the new teacher on the Staff page first.",
   restTooLate: (name: string) => `${name} joins after this session's timetable ends, so nothing would be left to give by then.`,
   restAsk: (name: string, classes: number, posts: number, day: string) =>
     `Give ${name} ${[classes > 0 ? (classes === 1 ? "1 class" : `${classes} classes`) : "", posts > 0 ? (posts === 1 ? "1 Class teacher post" : `${posts} Class teacher posts`) : ""].filter(Boolean).join(" and ")} from ${day}, or from the day ${name} joins if later?`,
-  restYes: "Yes, give them",
+  restYes: "Give",
   restDone: (name: string) => `Given to ${name}.`,
 } as const;
 
@@ -132,7 +132,7 @@ export function noticePlanView(plan: NoticePlan, approved: ReadonlySet<string>, 
 }
 
 /**
- * "Give her the rest": what is left for a new teacher (check 11), the same
+ * "Give remaining": what is left for a new teacher (check 11), the same
  * as the Hire line counts it: each class nobody can take in free periods and
  * whose swap the admin has not approved, and each Class teacher post with no
  * next holder. Once Apply has handed the rest over, the plan holds only these.

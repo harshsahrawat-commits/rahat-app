@@ -509,7 +509,7 @@ function TeacherPart({
     <>
       {titleUsual && titleName ? (
         <>
-          <optgroup label={words.usualClasses(titleName)}>
+          <optgroup label={words.usualClasses}>
             {usual.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -580,8 +580,8 @@ function TeacherPart({
                     ))}
                   </SelectField>
                   {rows.length > 1 ? (
-                    <TextButton type="button" aria-label={words.removeSubject(i + 1)} onClick={() => onRemove(r.key)}>
-                      {words.removeSubject(i + 1)}
+                    <TextButton type="button" aria-label={words.removeSubjectAria(i + 1)} onClick={() => onRemove(r.key)}>
+                      {words.removeSubject}
                     </TextButton>
                   ) : null}
                 </div>
