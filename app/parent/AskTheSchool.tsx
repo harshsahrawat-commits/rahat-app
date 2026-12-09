@@ -8,7 +8,7 @@ const BUTTON =
   "inline-flex items-center justify-center min-h-[44px] rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text transition-colors duration-150 hover:border-muted hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 /**
- * "Ask Ritu Sharma" and "Ask the office" on a child's page (requests,
+ * "Ask Ritu Sharma" and "Ask office" on a child's page (requests,
  * capability 3, R5; the plan's picture of Aarav's mother): each opens New
  * message about this child with that person already chosen. The Class
  * teacher's name comes from the child's address book (GET

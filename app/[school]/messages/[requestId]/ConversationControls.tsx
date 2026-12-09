@@ -4,8 +4,8 @@
  * What a side presses on an open conversation (R4; the owner's answers 20
  * and 21 of 9 November 2026): "Write again" ("Reply" for a side's first
  * answer, #765), which either side may do while it is open; Done, which closes it for both; and by side, "I'll do it" and
- * Decline with a reason for the recipient, "Take it back" for the asker.
- * Done and Take it back close the conversation for good, so each asks once,
+ * Decline with a reason for the recipient, "Take back" for the asker.
+ * Done and Take back close the conversation for good, so each asks once,
  * in plain words, before anything happens; Decline asks for its reason.
  *
  * Each press is one server action (app/actions/requests.ts), which checks
