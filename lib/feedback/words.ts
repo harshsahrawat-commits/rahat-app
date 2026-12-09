@@ -41,7 +41,7 @@ export const FEEDBACK_WORDS = {
 /** The Rahat team's list of a school's feedback (app/team/[school]/feedback). */
 export const TEAM_FEEDBACK_WORDS = {
   heading: "Feedback and ideas",
-  back: "Back to the case file",
+  back: "Case file",
   toFeedback: "Feedback and ideas",
   toFeedbackLead: "Read everything this school's staff and parents sent the Rahat team.",
   lead:
