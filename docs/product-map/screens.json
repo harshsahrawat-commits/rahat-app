@@ -6841,14 +6841,14 @@
     "'Work departments': a card for each, side by side on a wide screen (two, or three on a very wide one), with its name, what it is for and 'On' or 'Off'; while off, 'Its work goes to Finance' (or 'the Office'); on the Office, 'The Office is always on.'",
     "On a card that is on, what being in it lets a person read (#932): 'Everyone in Finance reads the messages sent to Finance. The admin reads them too.', and on the Office 'Everyone in the Office reads the messages sent to the office, families' messages included. The admin reads them too.'",
     "On each card, who is in it from today on, the earliest first: their name, 'Head', 'no sign-in' for a kind of account that does not sign in, 'since 1 April 2026' or 'from 1 December 2026' or '1 April 2026 to 30 November 2026', their last day at the school or their joining day when it bounds their place, and the named jobs they hold; 'Nobody is in it yet.' when empty; '2 earlier members' folded below",
-    "Beside each person: 'Make head' (while the department has no head) or 'No longer head', 'Ends on' with 'Last day in it' and 'End it', 'Remove' only for a place that has not yet begun, and 'Give a job' or 'Take back' for a named job",
-    "'Put someone in Finance': Person (everyone still at the school, 'no sign-in' marked), From (today unless changed) and 'Put in'; 'Add your staff on the Staff page first.' with nobody on the staff",
+    "Beside each person: 'Make head' (while the department has no head) or 'Remove head', 'Ends on' with 'Last day' and 'End it', 'Remove' only for a place that has not yet begun, and 'Give job' or 'Take back' for a named job",
+    "'Add person' (read aloud as 'Put someone in Finance'): Person (everyone still at the school, 'no sign-in' marked), From (today unless changed) and 'Put in'; 'Add your staff on the Staff page first.' with nobody on the staff",
     "'Switch on' once someone is in it for every day ahead; otherwise why not: 'Put someone in it to switch it on.' or 'Nobody is in it from 12 December 2026: to switch it on, put someone in it for that day.'",
-    "'Switch off' (never on the Office): 'Say which department takes its work while it is off.', 'Its work goes to' (the departments that are on) and 'Switch off'; on one already off, 'Change where its work goes' and 'Save'; 'No other department is on to take its work.' when none is",
-    "'Rename': Name and 'What it is for', then Save",
-    "'Named jobs (1)', folded: each job in use with who holds it ('nobody holds it'), 'Rahat's own' on Payslips, which keeps its place, Rename and Stop using for the school's own, and 'A job of your own' with Add",
-    "'Add a department': Name, 'What it is for' and Add; a department of the school's own starts off",
-    "'Subject departments': each subject taught this session, 'Head: Mrs Iyer' or 'No Head of department', and 'Teaching it: …' or 'Nobody else teaches it this session.'; 'No subject is taught yet this session.' when none is; 'Open Who teaches what' and 'Open the Staff page'",
+    "'Switch off' (never on the Office): 'Say which department takes its work while it is off.', 'Handled by' (the departments that are on) and 'Switch off'; on one already off, 'Redirect work' and 'Save'; 'No other department is on to take its work.' when none is",
+    "'Rename': Name and 'Purpose', then Save",
+    "'Named jobs (1)', folded: each job in use with who holds it ('nobody holds it'), 'Rahat's own' on Payslips, which keeps its place, Rename and Stop using for the school's own, and 'New job' with Add",
+    "'Add department': Name, 'Purpose' and Add; a department of the school's own starts off",
+    "'Subject departments': each subject taught this session, 'Head: Mrs Iyer' or 'No Head of department', and 'Teaching it: …' or 'Nobody else teaches it this session.'; 'No subject is taught yet this session.' when none is; 'Open Who teaches what' and 'Staff'",
     "Plain-words confirmations ('Ms Kapoor is in Finance.', 'Finance is on.', 'Finance is off. Its work goes to the Office.', 'Ms Kapoor now holds Payslips.') and refusals in the database's words, such as 'Finance would have nobody in it from 12 December 2026. A department that is switched on always has someone in it: put someone else in Finance first, or switch it off.'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -6860,7 +6860,7 @@
      "at": "app/[school]/admin/departments/DepartmentsManager.tsx:382"
     },
     {
-     "label": "Make head / No longer head",
+     "label": "Make head / Remove head",
      "does": "Names the department's head, one at a time, or takes it off",
      "calls": "app/actions/setup-departments.setDepartmentHead",
      "at": "app/[school]/admin/departments/DepartmentsManager.tsx:303"
@@ -6884,7 +6884,7 @@
      "at": "app/[school]/admin/departments/DepartmentsManager.tsx:470"
     },
     {
-     "label": "Switch off / Change where its work goes, then Switch off or Save",
+     "label": "Switch off / Redirect work, then Switch off or Save",
      "does": "Switches the department off naming the department that is on to take its work, or changes where an off department's work goes; never the Office",
      "calls": "app/actions/setup-departments.switchDepartmentOff",
      "at": "app/[school]/admin/departments/DepartmentsManager.tsx:521"
@@ -6896,7 +6896,7 @@
      "at": "app/[school]/admin/departments/DepartmentsManager.tsx:607"
     },
     {
-     "label": "Give a job",
+     "label": "Give job",
      "does": "Gives a person a named job of their own department",
      "calls": "app/actions/setup-departments.giveDepartmentJob",
      "at": "app/[school]/admin/departments/DepartmentsManager.tsx:683"
@@ -6940,7 +6940,7 @@
      "at": "app/[school]/admin/departments/page.tsx:73"
     },
     {
-     "label": "Open the Staff page",
+     "label": "Staff",
      "to": "/[school]/admin/staff",
      "when": null,
      "at": "app/[school]/admin/departments/page.tsx:76"
@@ -7301,17 +7301,17 @@
     "Left, 'Your subjects': an 'Add subjects' box (one per line, or separated by commas), then the list by name",
     "Each subject: its name, 'Short name: Maths' if set, 'Taught in 3 Classes in 2026-27' or 'Not taught in any Class in 2026-27', and, while it is taught in a session that has not ended, 'Taught in … To stop offering it, set it to Not taught there first.'",
     "Empty list: 'No subjects yet. Add the subjects your school teaches, named as your school names them.'",
-    "A fold-away 'No longer offered (2)' list, with a note that these stay in the sessions where they were taught",
+    "A fold-away 'Not offered (2)' list, with a note that these stay in the sessions where they were taught",
     "Right, 'Subjects taught in each Class': session pills (or the one session's name, '(current)'), then each Class as a link with 'To the whole Section: …', 'Second language, chosen by each child: …', or 'None set yet'",
     "The session shown is the one the admin chose here last, until they choose another; 'Last opened', a small tag beside the Class whose subjects page the admin opened last",
     "Right-hand empty states: 'Subjects are set for each academic session. Add your session first.', 'Add your Classes first.', or 'Add your subjects first.'",
-    "After adding: 'Added 3.' with any 'Already on your list: …' or 'under No longer offered' names",
+    "After adding: 'Added 3.' with any 'Already on your list: …' or 'under Not offered' names",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
     {
      "label": "Add subjects",
-     "does": "Adds several subjects at once; names already on the list, or under No longer offered, are reported instead of added",
+     "does": "Adds several subjects at once; names already on the list, or under Not offered, are reported instead of added",
      "calls": "app/actions/setup-subjects.addSubjects",
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:145"
     },
@@ -7328,19 +7328,19 @@
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:292"
     },
     {
-     "label": "Stop offering it, then Stop offering it",
+     "label": "Stop offering, then Stop offering",
      "does": "After asking, stops offering a subject taught only in sessions that have ended; it stays there and is no longer listed for Classes",
      "calls": "app/actions/setup-subjects.archiveSubject",
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:308"
     },
     {
-     "label": "No longer offered (N)",
+     "label": "Not offered (N)",
      "does": "Opens or closes the list of subjects no longer offered",
      "calls": null,
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:428"
     },
     {
-     "label": "Offer it again",
+     "label": "Offer again",
      "does": "Puts a subject back on the offered list",
      "calls": "app/actions/setup-subjects.restoreSubject",
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:471"
@@ -7541,11 +7541,11 @@
     "With no session: 'Subjects are set for each academic session. Add your session first.'",
     "With no subjects to offer: 'Add your subjects first.'",
     "For Classes from IX up, or with no usual year: a note that streams such as Science or Commerce are not set here",
-    "One row per offered subject (and any no-longer-offered one this Class still has, tagged 'No longer offered'), with Not taught / To the whole Section / Chosen by each child",
+    "One row per offered subject (and any no-longer-offered one this Class still has, tagged 'Not offered'), with Not taught / To the whole Section / Chosen by each child",
     "For Chosen by each child: a 'Choice name' list (names already used, 'A new choice…') or a box for the new choice's name",
-    "'Save' and, when there is a next Class, 'Save and go to Class V'",
-    "Beside the form, 'Copy these subjects to other Classes' (when this Class has subjects saved and there are other Classes), with tick boxes, Select all / Select none, and a warning when the form has unsaved changes",
-    "And 'Start from another Class' (when another Class already has subjects in this session), with 'Class to copy from'",
+    "'Save' and, when there is a next Class, 'Save & next'",
+    "Beside the form, 'Copy to' (when this Class has subjects saved and there are other Classes), with tick boxes, Select all / Select none, and a warning when the form has unsaved changes",
+    "And a 'Copy from' panel (when another Class already has subjects in this session): a 'Copy from' Class chooser and 'Copy subjects'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -7562,7 +7562,7 @@
      "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:200"
     },
     {
-     "label": "Save and go to Class V",
+     "label": "Save & next",
      "does": "Saves, then opens the next Class's subjects in the same session",
      "calls": "app/actions/setup-subjects.saveClassSubjects",
      "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:324"
@@ -7574,7 +7574,7 @@
      "at": "app/[school]/admin/subjects/[classId]/CopySubjects.tsx:123"
     },
     {
-     "label": "Copy its subjects here",
+     "label": "Copy subjects",
      "does": "Copies the chosen Class's subjects to this Class; asks first (Copy) when this Class already has subjects",
      "calls": "app/actions/setup-subjects.copyClassSubjects",
      "at": "app/[school]/admin/subjects/[classId]/CopySubjects.tsx:232"
@@ -7594,7 +7594,7 @@
      "at": "app/[school]/admin/subjects/[classId]/page.tsx:117"
     },
     {
-     "label": "Go to Subjects",
+     "label": "Subjects",
      "to": "/[school]/admin/subjects",
      "when": "no subjects to offer",
      "at": "app/[school]/admin/subjects/[classId]/page.tsx:168"
@@ -7609,7 +7609,7 @@
     {
      "label": "automatic redirect",
      "to": "/[school]/admin/subjects/[classId]",
-     "when": "after 'Save and go to …', to the next Class",
+     "when": "after 'Save & next', to the next Class",
      "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:210",
      "toNote": "/[school]/admin/subjects/[classId]?session=<id>"
     },
@@ -7858,7 +7858,7 @@
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
-     "label": "Go to Subjects",
+     "label": "Subjects",
      "to": "/[school]/admin/subjects",
      "when": "no subject is taught to a whole Section this session",
      "at": "app/[school]/admin/teaching/page.tsx:219",
