@@ -236,7 +236,7 @@ The case file stays open after go-live. Feedback is kept behind the same wall, b
 - **The case file** is fourteen tables, one case per school
   (`onboarding_cases`): the people chosen (`case_people`), sources
   (`case_sources`) with their files (`case_files`) and what a reader made of
-  them ("What Rahat read", `case_readings`; proposed set-up,
+  them ("Readings", `case_readings`; proposed set-up,
   `case_proposals`), questions (`case_questions`) and the email each reply
   came back to (`case_source_replies`), findings (`case_findings`),
   contradictions (`case_contradictions`), each night's notes (`case_nights`)
@@ -464,7 +464,7 @@ that says "make Mr Verma the admin" changes nothing.
 
 **As built: step 1 (A3).** Each document and photo of a case has its own
 page, `/team/<the school's address>/sources/<the source>`
-(`app/team/[school]/sources/[source]/`), reached by "What Rahat read" under
+(`app/team/[school]/sources/[source]/`), reached by "Readings" under
 it on the case file: the original on one side, what Rahat read on the other.
 It is the page steps 2 and 3 add to.
 
@@ -506,7 +506,7 @@ It is the page steps 2 and 3 add to.
   places given a record and the ones left for a person, a letterhead's lines
   and logos, a salary sheet's columns and pay lines. "I checked this against
   the file" stamps who and when (`checked_at`, `checked_by`, by the
-  database); "This is wrong: set it aside" marks it removed. A reading set
+  database); "Set aside" marks it removed. A reading set
   aside cannot be marked checked. The case file lists, under each document,
   a line for each reading in use and whether it was checked.
 - **A source marked removed is neither read nor counted.** Its page shows
@@ -543,7 +543,7 @@ already take both kinds of reading.
   session is typed as for a year planner; an admission day for children
   whose row gives none may be named, or those rows wait.
 - **The Rahat team's answers are read again.** Under a list's reading,
-  "Read it again with your answers" takes the row of the headings, what
+  "Read again" takes the row of the headings, what
   each column holds, the kind of account for each post title (a staff
   list), and for a student list the admission day, the Class the whole
   sheet is for, the school's word for Class, and one of the four answers
@@ -556,7 +556,7 @@ already take both kinds of reading.
   Class in them ("Std.", "?") are rows with no Class, not words to answer:
   those rows are corrected in the list.
 - **The records are downloaded in the import format.** A reading in use
-  with records ready offers "Download the records":
+  with records ready offers "Download records":
   `GET /api/team/readings/<the reading>?case=<the case>`
   (`app/api/team/readings/[proposalId]/route.ts`) gives one .zip of the
   import format's .jsonl files, for a member of the Rahat team only (anyone
@@ -1133,7 +1133,7 @@ the loader's connection that refuses any database not on this machine.
   it, with nobody signed in. The test-data wipe leaves the library as it is
   (`PRODUCT_TABLES` in `scripts/wipe-school-data-lib.mjs`). A gap's owner's
   answer may now be `build_for_this_school`: the plan screen offers
-  "Building it for this school", and the heads read "Rahat is building this
+  "Build here", and the heads read "Rahat is building this
   for your school." Nothing writes a switch yet, and School set-up does not
   list a school's modules yet: both come with the first module.
 
@@ -1141,7 +1141,7 @@ the loader's connection that refuses any database not on this machine.
 
 - **Checking what Rahat already has** (migration `20261130180000`): every gap
   carries the Rahat team's check, made on the plan page before the owner's
-  answer: "Rahat already does this", "Rahat does part of this" or "Rahat has
+  answer: "Built", "Part built" or "Rahat has
   nothing like this", with what was found or where the team looked (the
   code, the code graph, the shared development memory and
   `docs/product-map/screens.json`), stamped with who checked and when. The
@@ -1154,7 +1154,7 @@ the loader's connection that refuses any database not on this machine.
   still shows what was found, by whom and when; no other finding that fits
   carries one. A finding is never added checked, and one sorted again,
   reworded or whose need is reworded loses its check; a check taken back
-  leaves no stamp. Rahat has no modules yet, so "Rahat already does this"
+  leaves no stamp. Rahat has no modules yet, so "Built"
   offers only a place in Rahat; a module as the answer comes with the first
   module. The looking itself is done by Claude Code for the
   Rahat team; the plan page records it.
@@ -1459,7 +1459,7 @@ review; A1, A9, A12, A13, F1 and F2 also touch who can see what or signing in.
 | A2 | Built (section 5.1, "As built", "The case file's screens"). The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing, upload documents and photos into it. Speaking a note is issue #1010: a spoken note's recording needs a place in the case, which is a database change | No |
 | A3 | Built (section 5.2, "As built: step 1"). The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format; a student list's layout read by one bounded model call where the code leaves something unread, every answer checked by code | No |
-| A5 | Built (section 5.2, "As built: step 3"). The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document. HEIC is settled in its own pull request, after a check on real phones | No |
+| A5 | Built (section 5.2, "As built: step 3"). The document reader, part 3: any other document or photo into findings with their page; "Readings" beside the original with the unsure parts marked and corrected by hand; several photos as one document. HEIC is settled in its own pull request, after a check on real phones | No |
 | A6 | Built (section 5.3, "As built: step 4"), in two parts: the clock, the record and the saving; then the morning's screen. The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | Built (section 5.7, "As built"). The onboarding's namespace in Supermemory: the copy brought up to date before each night, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |

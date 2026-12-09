@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Add documents and photos", on a school's case file (docs/adapting-plan.md,
+ * "Add files", on a school's case file (docs/adapting-plan.md,
  * sections 5.1 and 5.2): what the school handed over, up to ten files at a
  * time, each up to 25 MB, of the kinds Rahat takes. Each file goes from the
  * browser straight to the private bucket with a one-time link, so a 25 MB

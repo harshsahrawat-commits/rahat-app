@@ -15151,11 +15151,11 @@
     "Heading 'Schools' and the line 'Every school on Rahat, and whether its case file is open. Choose a school to open its case file. A case file is the Rahat team's alone: nobody at the school reads it.'",
     "A table across the page, one row for each school in order of name: 'School' (its name, a link to its case file), 'Web address' (/dev-school) and 'Case file' ('Open since 12 Nov 2026', by the date in India, or 'Not opened yet')",
     "Under the schools, heading 'Feedback and ideas, every two weeks' and a line saying nobody at a school reads any of it; a table, newest first: 'Review' ('Review of 30 Nov 2026', a link to that review), 'Where it stands' ('Rahat is reading it now', 'Ready to read' or 'Rahat could not read it: ' and why), 'Pieces read', 'Groups' and 'Waiting for an answer'; with none yet: 'No review yet. The first comes two weeks after the first piece of feedback arrives.'",
-    "One review (/team?review=<id>): '← Back to the schools', heading 'Feedback review of 30 Nov 2026', where it stands, what it cost ('Sent once at the batch price; … tokens read and … written.'), what Rahat's checks left out, and 'What stands out' ('Look at first' and 'Patterns')",
-    "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read the pieces (N)' with each piece's sender, school and day and 'Take it out of this group', and 'The team's answer' with 'Save the answer'",
-    "A group the team chose to build: 'GitHub issue', 'Open a new issue on GitHub with this group filled in', 'The issue's address' with 'Keep the address'; a group no longer built that kept an address shows it with 'Clear it'",
-    "'Pieces in no group': each with its sender and words and 'Place in a group' over the open groups, with 'Place it'; or 'Every piece this review read is in a group.'",
-    "For a review Rahat could not read: why, and what follows it: the same pieces tomorrow, the older half of them, or for one piece that made the review fail on its own, 'Set aside' with that piece, 'Place in a group' over every open group from any review with 'Place it', and 'Send it back to the next review'; once placed or sent back, the page says so",
+    "One review (/team?review=<id>): '← Schools', heading 'Feedback review of 30 Nov 2026', where it stands, what it cost ('Sent once at the batch price; … tokens read and … written.'), what Rahat's checks left out, and 'What stands out' ('Look at first' and 'Patterns')",
+    "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read the pieces (N)' with each piece's sender, school and day and 'Ungroup', and 'Answer' with 'Save'",
+    "A group the team chose to build: 'GitHub issue', 'New issue', 'Issue link' with 'Save link'; a group no longer built that kept an address shows it with 'Clear it'",
+    "'Pieces in no group': each with its sender and words and 'Group' over the open groups, with 'Place it'; or 'Every piece this review read is in a group.'",
+    "For a review Rahat could not read: why, and what follows it: the same pieces tomorrow, the older half of them, or for one piece that made the review fail on its own, 'Set aside' with that piece, 'Group' over every open group from any review with 'Place it', and 'Send back'; once placed or sent back, the page says so",
     "With no such review: 'Rahat has no such review.'",
     "With no school on Rahat: 'No school is on Rahat yet.'",
     "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, with 'Go to your Rahat home'; the tab says 'Page not found — Rahat'",
@@ -15169,13 +15169,13 @@
      "at": "app/team/layout.tsx:78"
     },
     {
-     "label": "Save the answer",
-     "does": "Keeps the team's answer for a group (Rahat already does this, It is a setting, Build it for one school with the school, Build it for every school, About the school, not Rahat, Not planned), or takes it back with 'Not answered yet'.",
+     "label": "Save",
+     "does": "Keeps the team's answer for a group (Already built, A setting, Build for one with the school, Build for all, School matter, Not planned), or takes it back with 'Not answered yet'.",
      "calls": "app/actions/feedback-review.answerFeedbackGroup",
      "at": "app/team/ReviewForms.tsx:42"
     },
     {
-     "label": "Keep the address",
+     "label": "Save link",
      "does": "Keeps the address of the GitHub issue a group the team chose to build became, or clears it when empty.",
      "calls": "app/actions/feedback-review.keepFeedbackIssue",
      "at": "app/team/ReviewForms.tsx:100"
@@ -15193,13 +15193,13 @@
      "at": "app/team/ReviewForms.tsx:151"
     },
     {
-     "label": "Take it out of this group",
+     "label": "Ungroup",
      "does": "Takes a piece out of its group, so the next review reads it again.",
      "calls": "app/actions/feedback-review.placeFeedbackPiece",
      "at": "app/team/ReviewForms.tsx:182"
     },
     {
-     "label": "Send it back to the next review",
+     "label": "Send back",
      "does": "On a failed review's page, sends back the piece Rahat set aside, so the next review reads it again (the same call as taking a piece out of its group).",
      "calls": "app/actions/feedback-review.placeFeedbackPiece",
      "at": "app/team/ReviewForms.tsx:182"
@@ -15220,13 +15220,13 @@
      "toNote": "the same page with ?review=<the review's id>, which shows that review"
     },
     {
-     "label": "← Back to the schools",
+     "label": "← Schools",
      "to": "/team",
      "when": "On one review",
      "at": "app/team/FeedbackReview.tsx:75"
     },
     {
-     "label": "Open a new issue on GitHub with this group filled in",
+     "label": "New issue",
      "to": null,
      "when": "A group the team chose to build; opens in a new tab",
      "at": "app/team/ReviewForms.tsx:91",
@@ -15284,19 +15284,19 @@
    "purpose": "A school's onboarding case file, for the Rahat team: the one private place that holds everything learned about the school while it is being set up. A member opens the case, names the people the owner and the school's heads chose to be asked, types a note of what was said on a visit, and uploads the documents and photos the school handed over. Nobody at the school, its admin and principal included, can open it or learn that it exists.",
    "shows": [
     "The team's bar, then '← Schools', the school's name as the heading and 'Case file, open since 12 Nov 2026' (just 'Case file' before one is opened)",
-    "Before a case is opened: 'No case file is open for this school yet.', 'Opening one makes the private place where the people you chose, your notes and the school's documents are kept. Nothing at the school changes, and nobody there is told.' and the button 'Open the case file'",
+    "Before a case is opened: 'No case file is open for this school yet.', 'Opening one makes the private place where the people you chose, your notes and the school's documents are kept. Nothing at the school changes, and nobody there is told.' and the button 'Open case'",
     "Once open: 'Everything Rahat learns about this school while it is being set up: who you chose to ask, what was said on your visits, and what the school handed over. Only the Rahat team reads it; nobody at the school does.'",
     "Once open, under the lead, the link 'The week-two plan' with ': Make the plan the heads read from this case, check it, and record their go-ahead.'",
     "Once open, above the two columns, 'Last night' ('Each night from 8 PM, Rahat reads what came into the case that day beside everything it already holds: it sorts what it learned, lists where the school says two things, and writes the questions it would ask next. Nothing is sent to anyone.'): before the first night 'Rahat has not read this case at night yet. It does so on the first evening after something comes in.'; while a night is read 'Rahat is reading what came in for the night of 26 Nov 2026.'; a night that did not finish says why ('The reading for the night of 26 Nov 2026 did not finish: Rahat's reader is not switched on here.'). The latest night saved in a box: 'What Rahat learned on the night of 25 Nov 2026', how the case's findings are sorted ('Of the case's 4 findings: 1 fits Rahat, 1 is written down, 1 is a gap, and 1 not sorted yet.'), then on the left 'What Rahat learned', 'Where the school says two things', 'Still open' and 'What Rahat cannot do yet' (each a list, or 'Nothing.') and 'To look at' (a finding with what Rahat was unsure of), and on the right 'Questions for this morning' ('What Rahat would ask next. You see each one before it goes.'), each with 'To Mrs Sharma, Class teacher, by email' (or 'in person' where the case has no address), the question, 'Why: …' and 'Look closely: …', or 'No questions this morning.', and 'Contradictions still open', each with the findings it sets against each other, or 'None open.'. Both lists hold every question still to ask and every contradiction nobody has chosen between yet, whichever night wrote it, since no later night writes them again. Read only: approving and sending the questions comes with the emailed questions",
     "Across a wide screen, two columns: 'Notes and documents' in the wider one and 'People chosen' beside it",
-    "'Add note' ('What you learned on a visit or a call, typed as you would tell it.'): 'What you learned', 'Heading' (optional), 'Who told you' ('My own observation', each person chosen, or 'Someone else at the school'), 'On' (a day: today, which follows the real day on a page left open overnight, or an earlier one, up to five years back) and 'Save the note'. A note's words stay as saved: one saved by mistake is removed and written again",
-    "'Add documents and photos' ('What the school handed over: a staff list, the timetable sheet, the handbook, a photo of a notice board. Each file is kept as it is.'): 'Files' (PDF, pictures, Word, Excel, PowerPoint, text and CSV; up to 10 at a time, 25 MB each), with two or more photos chosen a tick for 'These photos are the pages of one document' (kept as one document, its pages in their files' name order, all or none), 'Who gave them' ('Nobody in particular' or a person chosen), 'Received on' and 'Upload'; 'Uploading 2 of 3…', then 'Keeping them in the case file…', then '3 files added.', with a line for each file that was not added and why",
+    "'Add note' ('What you learned on a visit or a call, typed as you would tell it.'): 'Note', 'Heading' (optional), 'Told by' ('My own observation', each person chosen, or 'Someone else at the school'), 'On' (a day: today, which follows the real day on a page left open overnight, or an earlier one, up to five years back) and 'Save'. A note's words stay as saved: one saved by mistake is removed and written again",
+    "'Add files' ('What the school handed over: a staff list, the timetable sheet, the handbook, a photo of a notice board. Each file is kept as it is.'): 'Files' (PDF, pictures, Word, Excel, PowerPoint, text and CSV; up to 10 at a time, 25 MB each), with two or more photos chosen a tick for 'These photos are the pages of one document' (kept as one document, its pages in their files' name order, all or none), 'Given by' ('Nobody in particular' or a person chosen), 'Received on' and 'Upload'; 'Uploading 2 of 3…', then 'Keeping them in the case file…', then '3 files added.', with a line for each file that was not added and why",
     "The list, newest first by the day it was said or received: each with its kind ('Note', 'Document', 'Photo', 'Emailed answer'), its day and who it came from ('Mrs Kapoor told you', 'Your own observation', 'Handed over by Mr Verma', 'Handed over'), its title (a note with none is 'Note of 12 Nov 2026'; a document with none takes its file's name), a note's words whole, and a document's or photo's files by name and size ('340 KB'), each a link that opens the file in a new tab; 'Rename' and 'Remove' on each",
-    "Under each document and photo, what Rahat has read in it so far, a line for each reading in use ('Year planner for 2026-27: 212 days, 5 to look at, not checked yet', 'Timetable: 480 lessons for 24 Sections, 41 teachers, checked'), and for one read into findings 'Findings: 12, 2 to look at' (or 'Findings: none', or 'Findings: the last reading did not finish' when nothing stands) or 'Rahat has not read this yet.', and the link 'What Rahat read' to the page where the file is read and checked",
+    "Under each document and photo, what Rahat has read in it so far, a line for each reading in use ('Year planner for 2026-27: 212 days, 5 to look at, not checked yet', 'Timetable: 480 lessons for 24 Sections, 41 teachers, checked'), and for one read into findings 'Findings: 12, 2 to look at' (or 'Findings: none', or 'Findings: the last reading did not finish' when nothing stands) or 'Rahat has not read this yet.', and the link 'Readings' to the page where the file is read and checked",
     "'Remove' asks 'Remove this from the case file? It is kept and marked removed, and any question it had answered is open again.' with an optional 'Why'; what was removed is listed under 'Removed' ('Removed on 12 Nov 2026', 'Why: …') with 'Put back'",
     "With nothing yet: 'Nothing is in the case file yet. Add a note or a document above.' With more than 500: 'The newest 500 of 512 are shown.'",
-    "'People chosen' ('The people you and the school's heads agreed Rahat may ask how the school works. Never a parent.'): each person's name, 'One of the heads' on a head, their role and email address (or 'Asked in person only'), and 'Said stop on 12 Nov 2026: no more emailed questions' on one who said stop; the heads first, then by name; 'Change', 'They said stop' (or 'May be asked again') and 'Take off the list' on each. With nobody: 'Nobody is named yet.'",
-    "'Add person': 'Full name', 'Role' ('As you would say it: Class teacher, PGT (Maths), Accountant.'), 'Role, for several of them' (optional), 'Email address' (optional: 'Leave empty for someone you ask in person only.'), a tick for 'One of the school's heads', and 'Add'",
+    "'People chosen' ('The people you and the school's heads agreed Rahat may ask how the school works. Never a parent.'): each person's name, 'One of the heads' on a head, their role and email address (or 'Asked in person only'), and 'Said stop on 12 Nov 2026: no more emailed questions' on one who said stop; the heads first, then by name; 'Change', 'Said stop' (or 'Ask again') and 'Remove' on each. With nobody: 'Nobody is named yet.'",
+    "'Add a person': 'Full name', 'Role' ('As you would say it: Class teacher, PGT (Maths), Accountant.'), 'Plural role' (optional), 'Email address' (optional: 'Leave empty for someone you ask in person only.'), a tick for 'One of the school's heads', and 'Add'",
     "'Taken off the list': those taken off, each with 'Put back'. What they already said stays in the case file",
     "For an address no school has: '← Schools' and 'No school on Rahat has that address.'",
     "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, as on /team",
@@ -15304,7 +15304,7 @@
    ],
    "actions": [
     {
-     "label": "Open the case file",
+     "label": "Open case",
      "does": "Opens the school's one case file. Nothing at the school changes and nobody there is told. Opening one that is already open changes nothing.",
      "calls": "app/actions/case-file.openCase",
      "at": "app/team/[school]/OpenCaseButton.tsx:19"
@@ -15316,7 +15316,7 @@
      "at": "app/team/[school]/PeopleChosen.tsx:53"
     },
     {
-     "label": "They said stop / May be asked again / Take off the list",
+     "label": "Said stop / Ask again / Remove",
      "does": "Records that a person asked for no more emailed questions, or takes that back; or takes a person off the list after asking. Nobody is deleted: what they said stays in the case file.",
      "calls": "app/actions/case-file.markCasePerson",
      "at": "app/team/[school]/PeopleChosen.tsx:146"
@@ -15328,7 +15328,7 @@
      "at": "app/team/[school]/PeopleChosen.tsx:210"
     },
     {
-     "label": "Save the note",
+     "label": "Save",
      "does": "Keeps what the member typed as a note in the case file, with its day and who said it. The words never change afterwards.",
      "calls": "app/actions/case-file.addCaseNote",
      "at": "app/team/[school]/AddNote.tsx:41"
@@ -15379,7 +15379,7 @@
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
-     "label": "What Rahat read (under a document or a photo)",
+     "label": "Readings (under a document or a photo)",
      "to": "/team/[school]/sources/[source]",
      "when": null,
      "at": "app/team/[school]/SourceList.tsx:71"
@@ -15439,18 +15439,18 @@
    "area": "Getting in",
    "purpose": "One document or photo of a school's case file, for the Rahat team: the original as the school handed it over on one side, and on the other what Rahat read in it. A member says what the file is (a year planner, a timetable sheet, a report card, a certificate or a letter, a letterhead, a salary sheet, a staff list, a student list) and Rahat reads it the way School set-up does, kept as proposed set-up; anything else (a handbook, a circular, a notice, a rota, a register's page, photos of one paper) is read into findings, one plain sentence each about how the school works with the page it is on, which the member corrects or strikes out. Nothing is saved to the school: a reading is applied only with the week-two plan, after the heads' go-ahead.",
    "shows": [
-    "The team's bar, then '← Demo Public School, case file', the source's kind, day and who it came from ('Document · 12 Nov 2026 · Handed over by Mr Verma') and its title as the heading",
-    "Across a wide screen, two columns: 'The original' ('Kept as it was handed over.') and, wider, 'What Rahat read'",
+    "The team's bar, then '← Demo Public School's case file', the source's kind, day and who it came from ('Document · 12 Nov 2026 · Handed over by Mr Verma') and its title as the heading",
+    "Across a wide screen, two columns: 'The original' ('Kept as it was handed over.') and, wider, 'Readings'",
     "'The original': each file by name and size, a link that opens it in a new tab ('Page 1: planner.jpg' when there are several), and a picture shown whole under its name",
-    "'What Rahat read' ('What Rahat made of this file, kept here for you to check against the original: proposed set-up from one of its set-up readers, or findings about how the school works. Nothing is saved to the school: it is applied only with the week-two plan, after the heads' go-ahead.'); with none yet, 'Rahat has not read this yet.'",
+    "'Readings' ('What Rahat made of this file, kept here for you to check against the original: proposed set-up from one of its set-up readers, or findings about how the school works. Nothing is saved to the school: it is applied only with the week-two plan, after the heads' go-ahead.'); with none yet, 'Rahat has not read this yet.'",
     "Once the file has been read into findings, a box 'Findings': 'Rahat read this as Fee notice 2026-27', then 'Read on 24 Nov 2026 · 12 findings · 2 to look at' (or 'none to look at'), the lead ('What Rahat read in this file about how the school works, one plain sentence each. …'), and the findings numbered in the document's order: each with its page ('Page 3', or 'No page' last), its kind ('Written policy', 'What people do today', 'One person's preference', 'Something the school wishes for') and 'Corrected on 24 Nov 2026' once corrected, the sentence, the document's own words quoted under 'The document's words', a marked panel 'To look at' with what Rahat was unsure of until a member corrects it, and on a corrected one 'Rahat read: \"…\" (Written policy)'. Each has 'Correct' (the finding and its kind, then 'Save' or 'Cancel') and 'Strike out'",
     "Under the findings, 'Struck out (3)' folded away ('Kept, and in nothing from here on: struck out by hand, or when the file was read again. Put one back if it was right.'): each with its page, 'Struck out on 24 Nov 2026' and 'Put back'",
     "Notes in the box when they apply: 'Rahat found nothing in this file about how the school works.'; 'Rahat read this as something other than a school's document (a photo of a person or a place, a page from a book), so it found nothing. …'; 'This file says more than one reading holds, so Rahat read its first 60 findings. …'; and 'The last reading did not finish: Rahat couldn't read it this time. Try again. The findings below are from before it.'",
     "Each reading in use in its own box: its name ('Year planner, 2026-27', 'Timetable', 'Report card', 'Transfer Certificate', 'Letterhead', 'Salary sheet', 'Staff list', 'Student list, 2026-27'), 'Read on 24 Nov 2026' and 'Not checked against the file yet' or 'Checked against the file on 24 Nov 2026', then what was read under plain headings: a year planner's session and its days in a table (the day, what it is, who it is for, what to look at); a timetable's periods, Sections, subjects, rooms, teachers and lessons, with the rows it left out and why; a report card's or a document's layout as words, how many places were given a record and the ones left for a person to settle; a letterhead's name, lines, layout, font and the logos cut from the picture, shown; a salary sheet's columns with what each holds, its pay lines and anything to fix; a staff list's columns by Excel's letters, each post title with its kind of account, the rows that don't fit and why, what to look at and the people ready to load in a table; a student list's session and answers, columns, Classes and Sections, the words Rahat could not read as a Class, the rows that don't fit, what to look at and how many records of each kind are ready, with no child's record shown. A long table shows its first 400 rows and says so ('The first 400 of 512 are shown.')",
-    "Under each reading: 'I checked this against the file' (then 'Not checked after all') and 'This is wrong: set it aside', which asks 'Set this reading aside? It is kept and marked, and you can put it back or read the file again.' with 'Cancel' and 'Set aside'",
-    "Under a salary sheet's reading, 'Read the columns your way' ('Change any column Rahat read wrongly and read the sheet again. Only headings are read: no person's name or pay is copied.'): a choice for each column by its letter and heading, and 'Read it again with these'",
-    "Under a staff list's or a student list's reading with records ready: 'Download the records' and 'In Rahat's import format: one .jsonl file for each kind of record, for the school's package.' (a student list's: 'Made again from the file, which the case keeps whole, in Rahat's import format: …'). Then 'Read it again with your answers' ('Change what Rahat read wrongly and read the list again. The new reading is kept and this one set aside.'): 'Headings on row', a choice for each column by its letter and heading under 'What each column holds', and for a staff list each post title's kind of account ('As Rahat reads it', or one of Admin, Principal, Teacher and the rest); for a student list also 'Admission day', 'The whole sheet is for', 'The school's word for Class' and, under 'Words Rahat could not read as a Class', for each of them 'Is' a Class from I to XII, 'A Class of the school's own' (with 'Comes before Class I as' and a short name), 'A Class with its Section' or 'Not a Class: a remark or a page's number'; and 'Read it again with these'",
-    "'Read this file' ('Read it again' once there is a reading): 'Choose what this file is. Rahat reads a set-up paper the way School set-up does, and anything else into findings, and keeps what it read here.', then 'This is a' with only the readers that take this kind of file, 'Read it' and, while it runs, 'Reading… this can take a minute or two.' A year planner also asks 'Session' ('As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.'), 'First day' and 'Last day'; a certificate, letter, circular or form asks 'Kind of document'; a staff list asks 'Headings on row' (optional), and a student list also the session ('The session the children are in now: each child's place in a Section starts on its first day.') and 'Admission day for children whose row gives none' (optional). When a reading of that kind is already in use: 'Reading it again keeps the new reading and sets the one above aside.'. 'Something else: a handbook, a circular, a notice, a rota or a register's page' is offered for a PDF, a Word file, a text file or photos, with 'Rahat reads it into findings: one plain sentence each about how the school works, with the page it is on and the document's own words. …' and, when findings stand, 'Reading it again strikes out the findings below that you have not corrected, and keeps the ones you have.'; once read, 'Read. What Rahat found is above.', with '2 findings said again what you had corrected, so they were left out.' when some were.",
+    "Under each reading: 'Mark checked' (then 'Uncheck') and 'Set aside', which asks 'Set this reading aside? It is kept and marked, and you can put it back or read the file again.' with 'Cancel' and 'Set aside'",
+    "Under a salary sheet's reading, 'Your columns' ('Change any column Rahat read wrongly and read the sheet again. Only headings are read: no person's name or pay is copied.'): a choice for each column by its letter and heading, and 'Read again'",
+    "Under a staff list's or a student list's reading with records ready: 'Download records' and 'In Rahat's import format: one .jsonl file for each kind of record, for the school's package.' (a student list's: 'Made again from the file, which the case keeps whole, in Rahat's import format: …'). Then 'Read again' ('Change what Rahat read wrongly and read the list again. The new reading is kept and this one set aside.'): 'Heading row', a choice for each column by its letter and heading under 'What each column holds', and for a staff list each post title's kind of account ('As Rahat reads it', or one of Admin, Principal, Teacher and the rest); for a student list also 'Admission day', 'Whole sheet', 'Word for Class' and, under 'Words Rahat could not read as a Class', for each of them 'Is' a Class from I to XII, 'A Class of the school's own' (with 'Before Class I' and a short name), 'A Class with its Section' or 'Not a Class: a remark or a page's number'; and 'Read again'",
+    "'Read file' ('Read again' once there is a reading): 'Choose what this file is. Rahat reads a set-up paper the way School set-up does, and anything else into findings, and keeps what it read here.', then 'File kind' with only the readers that take this kind of file, 'Read it' and, while it runs, 'Reading… this can take a minute or two.' A year planner also asks 'Session' ('As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.'), 'First day' and 'Last day'; a certificate, letter, circular or form asks 'Document kind'; a staff list asks 'Heading row' (optional), and a student list also the session ('The session the children are in now: each child's place in a Section starts on its first day.') and 'Admission day' (optional). When a reading of that kind is already in use: 'Reading it again keeps the new reading and sets the one above aside.'. 'Something else: a handbook, a circular, a notice, a rota or a register's page' is offered for a PDF, a Word file, a text file or photos, with 'Rahat reads it into findings: one plain sentence each about how the school works, with the page it is on and the document's own words. …' and, when findings stand, 'Reading it again strikes out the findings below that you have not corrected, and keeps the ones you have.'; once read, 'Read. What Rahat found is above.', with '2 findings said again what you had corrected, so they were left out.' when some were.",
     "A file no reader takes says why in place of the choice: 'Rahat can't read this kind of file: a PowerPoint deck, or a Word or Excel file in the old format (.doc, .xls). Save it as a PDF, a Word file (.docx) or an Excel file (.xlsx) and upload that.'; for a file that is only too large, 'This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate, a letter, a staff list or a student list, and 2 MB for a timetable sheet or a salary sheet.'; and for several files that are not all photos, 'These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.'",
     "'Earlier readings' ('Kept, and no longer the reading in use.'): each reading set aside, by its line, the day it was read and 'Set aside on 24 Nov 2026', with 'Put back'",
     "For a note: its words under 'The original' and 'A note is your own words, kept whole. There is no file for Rahat to read.' For a source marked removed: 'This was removed from the case file, so nothing is read from it. Put it back on the case file's page to read it.', with its readings shown and no buttons",
@@ -15472,19 +15472,19 @@
      "at": "app/team/[school]/sources/[source]/ReadFile.tsx:64"
     },
     {
-     "label": "Read it again with these",
+     "label": "Read again",
      "does": "Reads a salary sheet again with the member's own choice of what each column holds, and keeps that reading in place of the last.",
      "calls": "app/actions/case-reading.readCaseSource",
      "at": "app/team/[school]/sources/[source]/SalaryColumns.tsx:34"
     },
     {
-     "label": "Read it again with these (a list)",
+     "label": "Read again (a list)",
      "does": "Reads a staff list or a student list again with the member's answers: the headings' row, what each column holds, each post title's kind of account, and for a student list the admission day, the Class the whole sheet is for, the school's word for Class and what each of the words Rahat could not read as a Class is. The answers are checked on the server and kept in the new reading, which takes the last one's place.",
      "calls": "app/actions/case-reading.readCaseSource",
      "at": "app/team/[school]/sources/[source]/ListAnswers.tsx:103"
     },
     {
-     "label": "I checked this against the file / Not checked after all / Set aside / Put back",
+     "label": "Mark checked / Uncheck / Set aside / Put back",
      "does": "Records that the member checked a reading against the original, or takes that back; sets a wrong reading aside, or puts one back as the reading in use, which sets aside the one that had taken its place. A reading set aside cannot be marked checked, nothing read from a source marked removed is marked at all, and a letterhead set aside because its logo could not be kept is read again, never put back.",
      "calls": "app/actions/case-reading.markCaseProposal",
      "at": "app/team/[school]/sources/[source]/ProposalMarks.tsx:22"
@@ -15523,7 +15523,7 @@
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
-     "label": "Download the records",
+     "label": "Download records",
      "to": null,
      "when": "under a staff list's or a student list's reading in use with records ready; opens in a new tab, where a refusal is read in plain words",
      "at": "app/team/[school]/sources/[source]/page.tsx:178",
@@ -15566,15 +15566,15 @@
    "area": "Getting in",
    "purpose": "The week-two plan of a school's case file, for the Rahat team: the one document the school's heads read at the start of week two, saying what Rahat will set up, how the school does things, where it said two things for the heads to choose, and what Rahat does not do yet. Rahat makes each version from the case by plain rules, with no model, and it never says who said what: a line names who backs it only by a role at least three of the chosen people hold, with a count. The owner checks the newest version before the heads see it and then records their go-ahead. Nothing at the school changes here.",
    "shows": [
-    "The team's bar, then '← Back to the case file', 'The week-two plan' as the heading, the school's name, and the lead ('The one document the school's heads read at the start of week two: … You check it before the heads see it, then record their go-ahead.')",
+    "The team's bar, then '← Case file', 'The week-two plan' as the heading, the school's name, and the lead ('The one document the school's heads read at the start of week two: … You check it before the heads see it, then record their go-ahead.')",
     "Across a wide screen, two columns: the newest version in the wider one, the owner's forms beside it",
     "Before any version: 'No version of the plan has been made yet.' and under 'What keeps this version from the heads' what the case lacks now ('Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.', 'One finding is not sorted yet.', 'Your answer is needed on something Rahat does not do yet: \"…\"')",
     "The newest version: 'Version 2, made on 28 November 2026', 'The heads gave their go-ahead on 29 November 2026: Mrs Kapoor and Mr Verma.' once recorded, 'You checked it on 28 November 2026.' (or 'Ready for your check.' when nothing keeps it from the heads), 'What keeps this version from the heads' as a list, and 'Lines that hold the name of someone chosen' ('A name in a line can be set-up … Read each before the heads do, in case a line was written as who said it.'), each as 'Mrs Kapoor: \"…\"'",
     "In a box, 'The plan as the heads read it': 'The plan for Sunrise School', 'Made on 28 November 2026.', then 'What Rahat will set up' with a heading for each place in Rahat ('Staff', 'The timetable', 'The salary sheet', …, 'Settings' last), 'Who handles finance' (the names, or 'Nobody yet.') and 'Who will be able to see what'; 'How this school does things'; 'Where the school said two things' ('For each, please choose the one Rahat should follow.') with each thing and what was said; and 'What Rahat does not do yet', each with 'Rahat would need: …' and 'Rahat is building this for every school.' or 'This is not planned.'. A line backed by a role reads 'The leave form is not used (three Class teachers say so).'",
     "'Earlier versions': each folded away under its heading, with where it stood and its document",
-    "'Make a new version' ('Rahat makes the plan from the case as it stands now, with the lines below. A version never changes once made: a change is the next version.'), 'The case has changed since version 2 was made.' or 'Version 2 is still what the case makes.', then 'Who will be in Finance and can sign in' ('One name a line. The plan does not go to the heads without at least one.'), 'Who will be able to see what' (one change a line), both filled from the newest version, and 'Make version 3'",
-    "'Your answer on what Rahat does not do yet': each such finding with 'Rahat would need: …' and 'Building it for every school' and 'Not planned', or the answer given ('Your answer: this is not planned.') with 'Change the answer'; unanswered first; or 'Nothing in the case needs this answer.'",
-    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'The heads chose this' under each, or 'The heads chose this, recorded on 28 November 2026.' with 'Take back the choice'; or 'The school has not said two things anywhere in the case.'"
+    "'New version' ('Rahat makes the plan from the case as it stands now, with the lines below. A version never changes once made: a change is the next version.'), 'The case has changed since version 2 was made.' or 'Version 2 is still what the case makes.', then 'Finance people' ('Who will be in Finance and can sign in. One name a line. The plan does not go to the heads without at least one.'), 'Access' ('Who will be able to see what. One change a line, in plain words.'), both filled from the newest version, and 'Make version 3'",
+    "'Your answer on what Rahat does not do yet': each such finding with 'Rahat would need: …' and 'Build here', 'Build for all' and 'Not planned', or the answer given ('Your answer: this is not planned.') with 'Edit answer'; unanswered first; or 'Nothing in the case needs this answer.'",
+    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'Heads chose' under each, or 'The heads chose this, recorded on 28 November 2026.' with 'Withdraw choice'; or 'The school has not said two things anywhere in the case.'"
    ],
    "actions": [
     {
@@ -15584,25 +15584,25 @@
      "at": "app/team/[school]/plan/PlanForms.tsx:33"
     },
     {
-     "label": "I have checked it / Take back my check",
+     "label": "Mark checked / Uncheck",
      "does": "Records the owner's check of the newest version, only when nothing keeps it from the heads, or takes it back while no go-ahead stands on it. A check that lands just as another member makes a newer version is taken off again.",
      "calls": "app/actions/case-plan.checkCasePlan",
      "at": "app/team/[school]/plan/PlanForms.tsx:78"
     },
     {
-     "label": "Record the heads' go-ahead / Take back the go-ahead",
+     "label": "Record go-ahead / Withdraw go-ahead",
      "does": "Records the heads' go-ahead on the newest version the owner checked, with who gave it in his words, when the heads have no choice left open in it and no other version carries one; or takes it back.",
      "calls": "app/actions/case-plan.recordCasePlanGoAhead",
      "at": "app/team/[school]/plan/PlanForms.tsx:100"
     },
     {
-     "label": "Building it for every school / Not planned",
+     "label": "Build here / Build for all / Not planned",
      "does": "Saves the owner's answer on something Rahat does not do yet, for the finding that speaks for its group.",
      "calls": "app/actions/case-plan.answerCaseGap",
      "at": "app/team/[school]/plan/PlanForms.tsx:130"
     },
     {
-     "label": "The heads chose this / Take back the choice",
+     "label": "Heads chose / Withdraw choice",
      "does": "Records which of the things the school said the heads chose, or takes the choice back. Rahat never chooses one itself.",
      "calls": "app/actions/case-plan.chooseCaseAccount",
      "at": "app/team/[school]/plan/PlanForms.tsx:191"
@@ -15610,7 +15610,7 @@
    ],
    "leadsTo": [
     {
-     "label": "← Back to the case file",
+     "label": "← Case file",
      "to": "/team/[school]",
      "when": null,
      "at": "app/team/[school]/plan/page.tsx:41"
@@ -15658,14 +15658,14 @@
    "area": "Getting in",
    "purpose": "A school's Feedback and ideas, for the Rahat team: everything the school's staff and parents sent from their own Feedback and ideas page, newest first, with who sent it. The team reads it all together every two weeks and proposes to the school only what it chooses to (the owner, 28 November 2026). Read whether or not a case file is open, since feedback arrives after go-live. Nothing at the school changes here.",
    "shows": [
-    "The team's bar, then '← Back to the case file', 'Feedback and ideas' as the heading, the school's name, and 'Everything this school's staff and parents sent the Rahat team, newest first. Nobody at the school reads it, the admin and the principal included. Nothing here goes to the school unless the team proposes it.'",
+    "The team's bar, then '← Case file', 'Feedback and ideas' as the heading, the school's name, and 'Everything this school's staff and parents sent the Rahat team, newest first. Nobody at the school reads it, the admin and the principal included. Nothing here goes to the school unless the team proposes it.'",
     "Across a wide screen, two cards a row: each piece with who sent it and their kind of account ('Mrs Sharma, Class teacher', 'Mr Gupta, Parent') and the day ('28 Nov 2026'), then their words",
     "'Nobody at this school has sent anything yet.' when there is nothing; 'Rahat has no school at this address.' with '← Schools' when the address names no school"
    ],
    "actions": [],
    "leadsTo": [
     {
-     "label": "← Back to the case file",
+     "label": "← Case file",
      "to": "/team/[school]",
      "when": null,
      "at": "app/team/[school]/feedback/page.tsx:52"
