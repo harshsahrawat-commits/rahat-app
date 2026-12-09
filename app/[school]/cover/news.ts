@@ -20,7 +20,11 @@
  *     cover's news; one called off because she is back is no news to her;
  *   - the Class teacher of the Section, in "For your information": "Ms Rao
  *     covers Period 2 in 3-A on Thursday 19 November", opening Your Class,
- *     until the day has passed, and gone once called off.
+ *     until the day has passed, and gone once called off;
+ *   - whoever confirmed it, once it is called off because the teacher is
+ *     back by someone else's press (she may say so herself at any time,
+ *     audit F-177): "Mrs Sharma is back tomorrow", opening the Substitution
+ *     page on that day, until the day has passed.
  * Nobody is told what they did themselves: a cover they confirmed, or one
  * they called off; nor that a cover was called off once it was given to the
  * same person again. A cover's news arrives when it was confirmed or called
@@ -203,6 +207,17 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
         arrivedAt: r.cancelledAt,
         href: calendarDay(slug, r.onDate),
         action: w.seeCalendar,
+      });
+    } else if (r.confirmedBy === f.me && r.cancelledWhy === "absence_withdrawn" && r.teacherId !== f.me) {
+      // She said she is back herself, or someone ended her leave early, since a teacher may at any time (audit F-177):
+      // whoever arranged the substitution is told, so they are not left planning around it (F-281).
+      information.push({
+        key: `cover-arranged-off:${r.id}`,
+        what: w.arrangedOff(r.teacher, when),
+        detail: w.arrangedOffDetail(r.substitute, r.period, r.lesson),
+        arrivedAt: r.cancelledAt,
+        href: r.onDate === f.today ? `/${slug}/cover` : `/${slug}/cover?on=${r.onDate}`,
+        action: w.openSubstitution,
       });
     }
   }

@@ -60,6 +60,24 @@ describe("readCoverNews", () => {
       ["s2", "Mr Iyer", false],
     ]);
   });
+
+
+  it("reads for Mr Mehta, who confirmed them, only the substitutions called off because the teacher is back (F-177)", async () => {
+    const back = { ...cover("s1", "l2", "a2"), cancelled_at: "2026-11-23T05:00:00+00:00", cancelled_by: "iyer", cancelled_why: "absence_withdrawn" };
+    const off = { ...cover("s2", "l2", "a2"), cancelled_at: "2026-11-23T05:00:00+00:00", cancelled_by: "mehta", cancelled_why: "cancelled" };
+    const standing = cover("s3", "l2", "a2");
+    const supabase = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "substitutions.select": { data: [back, off, standing] },
+        "lessons.select": { data: [{ id: "l2", period_id: "p5", weekday: 5, teaching_group_id: "eng3b", staff_id: "iyer", room_id: null, valid_from: "2026-04-01", valid_to: null }] },
+        "timetable_periods.select": { data: [{ id: "p5", name: "Period 5", starts_at: "11:20:00", ends_at: "12:00:00" }] },
+        "staff.select": { data: [{ id: "rao", full_name: "Ms Rao", email: null }, { id: "iyer", full_name: "Mr Iyer", email: null }] },
+      },
+    });
+    const { rows } = await readCoverNews({ supabase: supabase as never, schoolId: SCHOOL, staffId: "mehta" } as never, TODAY, []);
+    expect(rows.map((r) => r.id)).toEqual(["s1"]);
+  });
 });
 
 describe("readMyAbsences", () => {
