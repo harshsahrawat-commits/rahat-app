@@ -14,10 +14,12 @@
  * Class teacher today can warn the family, and a child who joined the Class
  * after it is not counted at all.
  *
- * A warning stays a warning when the admin saves the rule again: every save
- * is a new row (save_attendance_rule()), so the warnings kept under the
- * earlier rows of the same kind for the same Class and school year count for
- * the rule in force. The leaves told, the warnings given and the school
+ * Every save of a rule is a new row (save_attendance_rule()), so the warnings
+ * kept under the earlier rows of the same kind for the same Class and school
+ * year are filed under the rule in force: they count for it while the rule is
+ * unchanged, and once its line, its day or its "close" days changed they are
+ * kept apart as given before the change, so the Class teacher is asked again
+ * (warningsBelongTo; audit F-050). The leaves told, the warnings given and the school
  * calendar complete the count in lib/attendance-rules/section.ts. A failed
  * read throws (readData; #75).
  *
@@ -27,7 +29,7 @@
 import type { DatedCalendar } from "@/lib/calendar/days";
 import { schoolDayIn } from "@/lib/calendar/days";
 import { sitsBoardExam } from "@/lib/attendance-rules/setup";
-import { sectionRules, type SectionRule } from "@/lib/attendance-rules/section";
+import { sectionRules, warningsBelongTo, type SectionRule } from "@/lib/attendance-rules/section";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -74,9 +76,8 @@ export async function readSectionRules(
     ) ?? [];
   const rules = allRows.filter((r) => r.removed_at === null);
   if (rules.length === 0) return { ...base, rules: [] };
-  // A warning kept under any row of a kind counts for that kind's rule in force.
-  const inForce = new Map(rules.map((r) => [r.set_by, r.id] as const));
-  const ruleNow = new Map(allRows.flatMap((r) => (inForce.has(r.set_by) ? [[r.id, inForce.get(r.set_by)!] as const] : [])));
+  // The warnings kept under any row of a kind are filed under that kind's rule in force.
+  const belong = warningsBelongTo(allRows, (r) => r.set_by, section.academic_sessions.ends_on);
 
   const places =
     readData(
@@ -121,7 +122,7 @@ export async function readSectionRules(
       .from("attendance_warnings")
       .select("rule_id, student_id, band, sent_at")
       .eq("school_id", schoolId)
-      .in("rule_id", [...ruleNow.keys()])
+      .in("rule_id", [...belong.keys()])
       .in("student_id", ids),
   ]);
 
@@ -133,8 +134,8 @@ export async function readSectionRules(
       markedToday: new Set((readData(marks) ?? []).map((m) => m.student_id)),
       leaves: readData(leaves) ?? [],
       warnings: (readData(warnings) ?? []).flatMap((w) => {
-        const now = ruleNow.get(w.rule_id);
-        return now ? [{ ...w, rule_id: now }] : [];
+        const to = belong.get(w.rule_id);
+        return to ? [{ ...w, rule_id: to.ruleId, before_change: to.beforeChange }] : [];
       }),
     }),
   };
