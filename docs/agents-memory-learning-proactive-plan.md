@@ -236,9 +236,9 @@ overnight in IST.
 | --- | --- | --- |
 | 1 | Who runs the loop? | Rahat, on Vercel's AI SDK, behind Rahat's own socket with one adapter per model vendor. The toolkit version is pinned and upgraded only overnight; conversations are kept in Rahat's own format, not the toolkit's. Claude Managed Agents waits for a later background job that needs a hosted sandbox |
 | 2 | Where do the models come from? | Rented directly from Anthropic alone, with no backup model for now (the owner, 10 November 2026; this once said "Anthropic and OpenAI"). The bank of real tasks picks which Claude model leads. No India-only processing is promised (Indian law allows processing abroad; a lawyer confirms before the pilot); Amazon Bedrock's India routes stay one adapter away |
-| 3 | Zero data retention? | Applied at both labs, with their data agreements, right after the demo video is finished |
+| 3 | Zero data retention? | Applied with Anthropic's data agreement (it once said "both labs"), right after the demo video is finished |
 | 4 | A second route to the same model? | Not now; settled by 1 and 2 |
-| 5 | How does switching work? | Automatically between the models per request, plus hand switches that need no release. A backup's answer is noted only in the agent log. The pause button for the agent is held by the Rahat team only, never by a school's admin |
+| 5 | How does switching work? | Between Claude models per request, plus hand switches that need no release; there is no backup vendor for now (the owner, 10 November 2026). The pause button for the agent is held by the Rahat team only, never by a school's admin |
 | 6 | What is a one-tap card? | As in Claude and ChatGPT: the card is the final version and the agent pauses there; Approve, Edit or Decline; the agent carries out exactly the approved card under the person's sign-in and continues the task; a card can wait and resume later |
 | 7 | A hosted harness in the first version? | No; settled by 1 |
 | 8 | Waiting and long work | A waiting task is saved and woken by a tap, a reply or Rahat's clock. Long work runs in small saved pieces; Vercel Workflow is adopted at the first genuinely long job, likely report-card remarks |
