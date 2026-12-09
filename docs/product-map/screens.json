@@ -8946,7 +8946,8 @@
     "A refusal beside the child when a save fails, such as 'Only teachers take attendance.', 'Attendance older than 7 days can't be changed.', 'Attendance can't be taken for a day that hasn't come yet.', 'That child wasn't in this class on that day.', 'Couldn't save. Try again.', 'Couldn't reach Rahat just now. Try again.' or 'Sign in again.'. When that happens the mark goes back to what it was",
     "Note messages: 'Note saved.', 'Note removed.', 'Mark the child first, then add a note.' and 'Keep the note under 500 characters.'",
     "Below the register, only when there is one: 'Conversations about this day', 'Your conversations about 4-A's register on Monday, 9 November 2026, or about one of its children that day.', and each conversation as on Messages",
-    "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "A 'Download a month' block, for the Section's Class teacher, the principal, the admin and the office (never Mr Dev, a teacher who does not keep 3-A, and never someone covering the register for a day): a 'Month' choice of the school year's months that have begun, newest first, then the buttons 'PDF' and 'Excel'. Each gives that month's attendance register of the Section, one row for each child and one column for each school day with that day's mark (P present, A absent, L leave, ML medical leave, – not marked), and each child's totals (audit F-169; Harsh, 5 December 2026)"
    ],
    "actions": [
     {
@@ -9020,6 +9021,18 @@
      "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
      "calls": null,
      "at": "app/[school]/error.tsx:45"
+    },
+    {
+     "label": "PDF",
+     "does": "Downloads the chosen month's attendance register of this Section as a PDF, made afresh from the register through the person's own sign-in; a refusal shows as the browser's plain answer, such as 'Choose a month of the school year that has begun.'",
+     "calls": "app/api/sections/[sectionId]/attendance-register/route.GET",
+     "at": "app/[school]/classes/RegisterDownload.tsx:43"
+    },
+    {
+     "label": "Excel",
+     "does": "Downloads the chosen month's attendance register of this Section as an Excel file, made afresh from the register through the person's own sign-in; a refusal shows as the browser's plain answer, such as 'Choose a month of the school year that has begun.'",
+     "calls": "app/api/sections/[sectionId]/attendance-register/route.GET",
+     "at": "app/[school]/classes/RegisterDownload.tsx:46"
     }
    ],
    "leadsTo": [
@@ -9027,20 +9040,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:311"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:312"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:338",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:339",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:359",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:360",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -9114,7 +9127,7 @@
      ],
      "result": "opens",
      "note": "The Class teacher of the Section opens it on any day it can still change (registers_i_keep(); audit F-046, migration 20261208100000); any other teacher only today, by one of the ways below",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:115",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
      "text": "const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);"
     },
     {
@@ -9123,7 +9136,7 @@
      ],
      "result": "opens",
      "note": "The school's admin opens every class's register and takes it, under the same seven-day rule (registers_i_keep(), #1051, audit F-046); they reach it from the Section's attendance in Classes. The admin can also name a teacher for the day, below the register (\"Name a teacher for a day\", name_register_teacher(), audit F-046)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:115",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
      "text": "const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);"
     },
     {
@@ -9132,7 +9145,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:113",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:114",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -9145,7 +9158,7 @@
      ],
      "result": "opens",
      "note": "Today's day only, for a teacher named for the day by the Class teacher or the admin, whoever pressed \"Accept\" on the Class teacher's or the admin's substitution request, and, while nobody else has marked a child there today, the first teacher to teach the Section today from the start of her lesson (registers_i_cover(), migration 20261208100000; audit F-046, F-266). The principal only by one of these ways; the tick 'Take attendance' opens nothing",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:117",
      "text": "if (covering === null && !(await takesHere(actor, sectionId))) return null;"
     },
     {
@@ -9157,7 +9170,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:218",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:219",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -9170,7 +9183,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:185",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:186",
      "text": "if (!section) return null;"
     }
    ],
@@ -12498,9 +12511,23 @@
     "Anyone but the principal, the admin and the office: 'This page is for the principal, the school's admin and the office.' and 'A Class teacher finds their own class in Your Class.'",
     "No 'Pin this page' for the office: this page is theirs by a link only, so their Quick links could never show it, and the Rahat bar does not open it for them (audit F-035; whether it should is #1275, still open)",
     "The office can pin this one page as a Quick link, and the Rahat bar opens it for them, as it does for the principal and the admin; no other page of Classes opens for the office (#1275)",
-    "The side menu, where 'Classes' is marked as the current place for the principal and the admin (the office's menu has no Classes row). 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The side menu, where 'Classes' is marked as the current place for the principal and the admin (the office's menu has no Classes row). 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "A 'Download a month' block, for the Section's Class teacher, the principal, the admin and the office (never Mr Dev, a teacher who does not keep 3-A, and never someone covering the register for a day): a 'Month' choice of the school year's months that have begun, newest first, then the buttons 'PDF' and 'Excel'. Each gives that month's attendance register of the Section, one row for each child and one column for each school day with that day's mark (P present, A absent, L leave, ML medical leave, – not marked), and each child's totals (audit F-169; Harsh, 5 December 2026)"
    ],
-   "actions": [],
+   "actions": [
+    {
+     "label": "PDF",
+     "does": "Downloads the chosen month's attendance register of this Section as a PDF, made afresh from the register through the person's own sign-in; a refusal shows as the browser's plain answer, such as 'Choose a month of the school year that has begun.'",
+     "calls": "app/api/sections/[sectionId]/attendance-register/route.GET",
+     "at": "app/[school]/classes/RegisterDownload.tsx:43"
+    },
+    {
+     "label": "Excel",
+     "does": "Downloads the chosen month's attendance register of this Section as an Excel file, made afresh from the register through the person's own sign-in; a refusal shows as the browser's plain answer, such as 'Choose a month of the school year that has begun.'",
+     "calls": "app/api/sections/[sectionId]/attendance-register/route.GET",
+     "at": "app/[school]/classes/RegisterDownload.tsx:46"
+    }
+   ],
    "leadsTo": [
     {
      "label": "Classes, Class 4, 4-A (the trail)",
@@ -12524,13 +12551,13 @@
      "label": "Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Whoever may mark the Section's register: the admin (#1051), or a principal given its register",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:108"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:109"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:122"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:123"
     },
     {
      "label": "Home",
@@ -12580,7 +12607,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses, and readsSectionAttendance), for any Section of the school, read through their own sign-in; for a Section whose register an in-charge doesn't read, only 'You don't read 4-A's register, so its attendance isn't shown here.', unless she covers it today (#987)",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:64",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:65",
      "text": "const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);"
     },
     {
@@ -12589,7 +12616,7 @@
      ],
      "result": "opens",
      "note": "The office's kind of account (readsSectionAttendance), by a link someone sends them: the page opens read-only, with no trail back to Classes, which stays out of their menu. What it shows is what the office reads through its own sign-in (attendance.see, school-wide), and for a Section whose register their kind does not read, only 'You don't read 4-A's register, so its attendance isn't shown here.'",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:50",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:51",
      "text": "if (!readsSectionAttendance(actor.role)) {"
     },
     {
@@ -12600,7 +12627,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal, the school's admin and the office.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to the principal and the admin",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:50",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:51",
      "text": "if (!readsSectionAttendance(actor.role)) {"
     }
    ]
@@ -21165,7 +21192,7 @@
     },
     {
      "label": "Edit (on a waiting card)",
-     "does": "Opens the change's fields in place ('What to write', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
+     "does": "Opens the change's fields in place ('Note', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
      "calls": null,
      "at": "components/app/rahat-card.tsx:354"
     },
@@ -21370,7 +21397,7 @@
     },
     {
      "label": "Edit (on a waiting card)",
-     "does": "Opens the card's fields in place ('What to write', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
+     "does": "Opens the card's fields in place ('Note', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
      "calls": null,
      "at": "components/app/rahat-card.tsx:354"
     },

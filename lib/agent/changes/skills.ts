@@ -70,7 +70,7 @@ export const keepSkillChange: ChangeSpec<KeepSkill> = {
     { key: "steps", label: "Steps", kind: "long" },
     {
       key: "scope",
-      label: "Who uses it",
+      label: "Used by",
       kind: "choice",
       options: [
         { value: "personal", label: "Only me" },
