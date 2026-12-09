@@ -167,7 +167,7 @@ want of credit but cannot warn before it (#452).
 **Staff.**
 
 - **My memory** (`/[school]/memory`, in the side menu's rows under the person's
-  name, `app/[school]/memory/page.tsx`): "Write a note"; "Promises", the person's
+  name, `app/[school]/memory/page.tsx`): "Write note"; "Promises", the person's
   open promises with Done (and, for one Rahat picked up, "Rahat picked this up
   from your note" and "Not a promise"); "Search memory", with "Show
   outdated"; then a card per child, each with its newest notes and a link

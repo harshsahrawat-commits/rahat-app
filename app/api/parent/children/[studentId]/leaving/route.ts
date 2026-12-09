@@ -71,8 +71,8 @@ export async function GET(req: Request, { params }: Params) {
 }
 
 /**
- * POST /api/parent/children/[studentId]/leaving — "Tell the school Aarav is
- * leaving". Body: `{ requestKey, lastDay, reason, newSchool? }`. Any last day
+ * POST /api/parent/children/[studentId]/leaving — "Inform school" that Aarav is
+ * leaving. Body: `{ requestKey, lastDay, reason, newSchool? }`. Any last day
  * from today on is kept, however far ahead: a notice is never turned away
  * (the plan's reading 4), and the office records it once the day is within
  * 60 days. tell_school_child_leaving() checks everything again; the same key

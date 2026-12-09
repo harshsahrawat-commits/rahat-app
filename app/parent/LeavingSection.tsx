@@ -2,7 +2,7 @@
 
 /**
  * "Leaving the school" on a child's page for parents (docs/leaving-plan.md,
- * Part 1): "Tell the school Aarav is leaving", with his last day, the reason
+ * Part 1): "Inform school", with his last day, the reason
  * and, if they like, the new school. Any day from today on is kept, however
  * far ahead: a notice is never turned away (the plan's reading 4). Once told,
  * the part shows the notice and "Take back" until the office records the
@@ -175,7 +175,7 @@ function TellForm({ studentId, first, today, onChanged }: { studentId: string; f
           <TextField
             id="leaving-last-day"
             type="date"
-            label={W.lastDay(first)}
+            label={W.lastDay}
             value={lastDay}
             min={today}
             error={at("lastDay")}
@@ -189,7 +189,7 @@ function TellForm({ studentId, first, today, onChanged }: { studentId: string; f
           />
           <TextField
             id="leaving-reason"
-            label={W.reason(first)}
+            label={W.reason}
             hint={W.reasonHint}
             value={reason}
             maxLength={FAMILY_REASON_MAX}
@@ -219,7 +219,7 @@ function TellForm({ studentId, first, today, onChanged }: { studentId: string; f
           <FormMessage error={error && !error.field ? error.text : null} />
           <div className="flex flex-wrap items-center gap-3">
             <PrimaryButton type="submit" busy={busy} disabled={lastDay === "" || reason.trim() === ""}>
-              {busy ? W.sending : W.send(first)}
+              {busy ? W.sending : W.send}
             </PrimaryButton>
             <TextButton
               type="button"
@@ -234,8 +234,8 @@ function TellForm({ studentId, first, today, onChanged }: { studentId: string; f
         </form>
       ) : (
         <div className="mt-4">
-          <SecondaryButton type="button" onClick={() => setOpen(true)}>
-            {W.tell(first)}
+          <SecondaryButton type="button" aria-label={W.tellAria(first)} onClick={() => setOpen(true)}>
+            {W.tell}
           </SecondaryButton>
         </div>
       )}

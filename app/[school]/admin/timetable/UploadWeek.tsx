@@ -116,7 +116,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
         // A refused save leaves only its refusal: the check's "ready to save"
         // and its Save button would say the opposite (#847). The file stays
         // chosen, to be checked again once the week or the file is put right,
-        // and the focus goes to Check the file, since Save is gone.
+        // and the focus goes to Check file, since Save is gone.
         if (!result.ok) {
           setChecked(null);
           checkButton.current?.focus();

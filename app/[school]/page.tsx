@@ -69,6 +69,7 @@ import { notFound } from "next/navigation";
 import { readData } from "@/lib/supabase/read-guard";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { issuesCards } from "@/lib/documents/issuer-cards";
 import { seesClasses } from "./classes/read";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -158,6 +159,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
+  // Whether Rahat arranges this person's screens: never the admin's (audit F-254, lib/habits/adapts.ts).
+  const adapts = screensAdapt(actor.role);
   // The registers the person takes today, as the database answers: the admin
   // takes every one, but is not asked (#1051).
   const takesToday = admin ? new Set<string>() : await registersITakeToday(supabase, today);
@@ -187,7 +190,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       .maybeSingle(),
     // Habits' one-time notice, once Rahat has changed something for the
     // person; a failed read leaves it out, since nothing depends on it.
-    readShowsHabitsNotice(supabase, schoolId).catch((e: unknown) => {
+    readShowsHabitsNotice(supabase, schoolId, actor.role).catch((e: unknown) => {
       console.error("[home] habits notice read failed:", e);
       return false;
     }),
@@ -298,11 +301,13 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }),
       )
       .map((s) => ({ id: s.id, label: labelOf(s)!, group: s.class_levels!.name }));
-    const [recentIds, remembered, guesses] = await Promise.all([
-      readRecent(supabase, schoolId, "section", { screens: [REGISTER_SCREEN], limit: CHOOSER_RECENT }),
-      readChoice(supabase, schoolId, CONTROLS.anotherClass),
-      staffGuesses(school).catch(() => NO_GUESSES),
-    ]);
+    const [recentIds, remembered, guesses] = adapts
+      ? await Promise.all([
+          readRecent(supabase, schoolId, "section", { screens: [REGISTER_SCREEN], limit: CHOOSER_RECENT }),
+          readChoice(supabase, schoolId, CONTROLS.anotherClass),
+          staffGuesses(school).catch(() => NO_GUESSES),
+        ])
+      : [[], null, NO_GUESSES];
     recentChoices = inRecentOrder(recentIds, new Map(choices.map((c) => [c.id, c] as const)));
     lastChoice = oneOf(
       remembered,
@@ -443,7 +448,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                       recent={recentChoices}
                       last={lastChoice}
                       guess={classGuess}
-                      remember={{ schoolId, control: CONTROLS.anotherClass }}
+                      remember={adapts ? { schoolId, control: CONTROLS.anotherClass } : undefined}
                       words={words.another}
                     />
                   ) : (
