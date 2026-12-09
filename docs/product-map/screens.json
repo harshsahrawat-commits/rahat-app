@@ -12488,46 +12488,49 @@
    "route": "/[school]/classes/sections/[sectionId]/attendance",
    "name": "A Section's attendance today, in Classes",
    "area": "Staff",
-   "purpose": "The whole of the 'Today's attendance' card on a Section's page in Classes (the owner, 3 November 2026), read-only. The principal reads here what the register holds: who is absent, on leave, not yet marked and present, and who took it, each name opening the child's page. The admin reads it too; whoever may mark the register (the admin since #1051, the principal since migration 20261128000000) gets 'Attendance register'.",
+   "purpose": "The whole of the 'Today's attendance' card on a Section's page in Classes (the owner, 3 November 2026), read-only. The principal reads here what the register holds: who is absent, on leave, not yet marked and present, and who took it, each name opening the child's page. The admin reads it too, and the office's kind of account opens it by a link someone sends them, with no Classes in their menu (audit F-035; Harsh, 5 December 2026); whoever may mark the register (the admin since #1051, the principal since migration 20261128000000) gets 'Attendance register'.",
    "shows": [
     "The trail 'Classes › Class 4 › 4-A › Today's attendance', the heading 'Attendance in 4-A today', how the register stands ('28 present, 2 absent, 2 on leave.' or 'Attendance not taken yet.') and 'Taken by Anita Rao.' or 'The staff who take this class's attendance mark it in the register.'; on a day the calendar closes, only 'No school today for this Class, by the school calendar.'",
     "The children in groups, each only when it has someone, in columns across the page: 'Absent · 2', 'On leave · 2' (with 'medical leave' beside a child on medical leave), 'Not marked yet · 4' (not on a day the calendar closes) and 'Present · 28', each child as roll number and name; none placed: 'No children are in this class today.'",
     "For whoever may mark the Section's register, the admin among them (#1051): 'Attendance register' under how the register stands",
     "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
-    "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
-    "The side menu, where 'Classes' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The trail 'Classes › Class 4 › 4-A › Today's attendance' only for the principal and the admin: the office, who open this one page by a link, see no trail, since every page it leads back to is theirs to refuse",
+    "Anyone but the principal, the admin and the office: 'This page is for the principal, the school's admin and the office.' and 'A Class teacher finds their own class in Your Class.'",
+    "No 'Pin this page' for the office: this page is theirs by a link only, so their Quick links could never show it, and the Rahat bar does not open it for them (audit F-035; whether it should is #1275, still open)",
+    "The office can pin this one page as a Quick link, and the Rahat bar opens it for them, as it does for the principal and the admin; no other page of Classes opens for the office (#1275)",
+    "The side menu, where 'Classes' is marked as the current place for the principal and the admin (the office's menu has no Classes row). 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [],
    "leadsTo": [
     {
      "label": "Classes, Class 4, 4-A (the trail)",
      "to": "/[school]/classes",
-     "when": null,
+     "when": "The principal and the admin; the office, who open this page by a link, see no trail",
      "at": "app/[school]/classes/Crumbs.tsx:18"
     },
     {
      "label": "Class 4 (the trail)",
      "to": "/[school]/classes/[classId]",
-     "when": null,
+     "when": "The principal and the admin; the office, who open this page by a link, see no trail",
      "at": "app/[school]/classes/Crumbs.tsx:18"
     },
     {
      "label": "4-A (the trail)",
      "to": "/[school]/classes/sections/[sectionId]",
-     "when": null,
+     "when": "The principal and the admin; the office, who open this page by a link, see no trail",
      "at": "app/[school]/classes/Crumbs.tsx:18"
     },
     {
      "label": "Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Whoever may mark the Section's register: the admin (#1051), or a principal given its register",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:103"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:108"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:117"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:122"
     },
     {
      "label": "Home",
@@ -12576,21 +12579,29 @@
       "principal"
      ],
      "result": "opens",
-     "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in; for a Section whose register an in-charge doesn't read, only 'You don't read 4-A's register, so its attendance isn't shown here.', unless she covers it today (#987)",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:62",
+     "note": "The admin and the Principal kind (seesClasses, and readsSectionAttendance), for any Section of the school, read through their own sign-in; for a Section whose register an in-charge doesn't read, only 'You don't read 4-A's register, so its attendance isn't shown here.', unless she covers it today (#987)",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:64",
      "text": "const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);"
     },
     {
      "people": [
+      "office"
+     ],
+     "result": "opens",
+     "note": "The office's kind of account (readsSectionAttendance), by a link someone sends them: the page opens read-only, with no trail back to Classes, which stays out of their menu. What it shows is what the office reads through its own sign-in (attendance.see, school-wide), and for a Section whose register their kind does not read, only 'You don't read 4-A's register, so its attendance isn't shown here.'",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:50",
+     "text": "if (!readsSectionAttendance(actor.role)) {"
+    },
+    {
+     "people": [
       "teacher",
-      "office",
       "counselor",
       "custom"
      ],
      "result": "opens",
-     "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:48",
-     "text": "if (!seesClasses(actor.role)) {"
+     "note": "Anyone else on staff is told 'This page is for the principal, the school's admin and the office.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to the principal and the admin",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:50",
+     "text": "if (!readsSectionAttendance(actor.role)) {"
     }
    ]
   },
