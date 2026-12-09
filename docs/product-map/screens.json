@@ -9465,7 +9465,7 @@
      "at": "app/[school]/admissions/[applicationId]/page.tsx:373"
     },
     {
-     "label": "Open the child's record (under 'Parent's sign-in')",
+     "label": "Open record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
      "at": "app/[school]/admissions/[applicationId]/page.tsx:454"
@@ -9503,7 +9503,7 @@
      "at": "app/actions/auth.ts:36"
     },
     {
-     "label": "All questions from parents (in 'Questions from the family')",
+     "label": "All questions (in 'Questions from the family')",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "An entry-level application",
      "at": "app/[school]/admissions/[applicationId]/FamilyQuestions.tsx:49"
