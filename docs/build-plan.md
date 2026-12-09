@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-09 at b054219
+verified: 2026-12-09 at c0fe59f
 ---
 # The build plan: five capabilities and the school work under them
 
