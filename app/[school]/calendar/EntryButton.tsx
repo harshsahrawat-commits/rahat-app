@@ -48,7 +48,7 @@ function tone(e: CalendarEntry): string {
   if (e.kind === "reminder" && e.state === "done") return "bg-bg text-muted border border-border";
   if (e.kind === "meeting" && e.cancelled) return "bg-bg text-muted border border-dashed border-edge";
   if (e.kind === "meeting") return "bg-primary-tint text-text border-l-4 border-primary";
-  // A lesson is the week's routine, drawn plainer than what is the person's own to remember; a cover stands out as a meeting does.
+  // A lesson is the week's routine, drawn plainer than what is the person's own to remember; a substitution stands out as a meeting does.
   if (e.kind === "lesson" && e.role === "cover") return "bg-primary-tint text-text border-l-4 border-primary";
   if (e.kind === "lesson" && e.away) return "bg-bg text-muted border border-dashed border-edge";
   if (e.kind === "lesson") return "bg-bg text-text border border-border";

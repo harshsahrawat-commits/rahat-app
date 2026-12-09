@@ -200,10 +200,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       console.error("[home] what Rahat did could not be read:", e);
       return null;
     }),
-    // "Can't come" for anyone who teaches, and "Arrange cover" for
+    // "Can't come" for anyone who teaches, and "Arrange substitutions" for
     // whoever arranges it (docs/timetable.md, "The Substitution page"). The admin
-    // teaches no lesson; whether they arrange cover is the database's answer,
-    // as the Cover page and the side menu ask it.
+    // teaches no lesson; whether they arrange substitutions is the database's answer,
+    // as the Substitution page and the side menu ask it.
     admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
     arrangesCoverAt(supabase, schoolId),
     // The principal's salaries tile; null for everyone else.
