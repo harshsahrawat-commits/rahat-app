@@ -19,6 +19,7 @@ function code(file: string): string {
 
 const PAGE = "app/[school]/sections/[sectionId]/attendance/page.tsx";
 const REGISTER = "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx";
+const NAME_BOX = "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx";
 const HOME = "app/[school]/page.tsx";
 const HOME_COPY = "app/[school]/home-copy.ts";
 const REGISTER_ITEM = "lib/waiting/register-item.ts";
@@ -57,6 +58,23 @@ describe("the owner's decisions of 1 October 2026", () => {
     expect(reader).toMatch(/const namings: Naming\[\] = namesToList\(kept, namedPeople, /);
     expect(reader).toMatch(/return \{ namings,/);
     expect(reader).not.toMatch(/upcomingNamings\(/);
+  });
+
+  it("the days offered end with the Class teacher's time: the page hands the box her stretches and whether she is the admin (#1252)", () => {
+    const src = code(PAGE);
+    const reader = src.slice(src.indexOf("async function readNaming"), src.indexOf("const notTheirs"));
+    expect(reader).toMatch(/offeredDays\(namingDays\(today, \{ startsOn: session\.starts_on, endsOn: session\.ends_on \}\), \{ classTeacherSpans, iAmAdmin \}\)/);
+    expect(reader).toMatch(/const classTeacherSpans: ClassTeacherSpan\[\] = /);
+    expect(reader).toMatch(/const iAmAdmin = adminIds\.has\(actor\.staffId\)/);
+  });
+
+  it("each button of the naming box shows only its own work: Name saves apart from every Remove, and each Remove from the others (#1252)", () => {
+    const src = code(NAME_BOX);
+    expect(src).toMatch(/busy=\{nameButtonSaving\(box\)\}/);
+    expect(src).toMatch(/pending=\{removeButtonSaving\(box, n\.day\)\}/);
+    expect(src).toMatch(/error=\{box\.removeError\?\.day === n\.day \? box\.removeError\.text : null\}/);
+    // One shared "saving" slot is what let every Remove, and the Name button, read "Saving…" together.
+    expect(src).not.toMatch(/useTransition|isPending|pending=\{box\.(naming|removing)\b/);
   });
 
   it("only someone who takes the Section's attendance reaches its register, as the database answers (#64, audit F-046)", () => {

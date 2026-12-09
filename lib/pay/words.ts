@@ -13,7 +13,7 @@ export const PAY_WORDS = {
   /** "Paid on 1 November 2026", or this. */
   notPaid: "Not paid yet",
   doesNotAddUpShort: "Does not add up",
-  seePayslip: "See the payslip",
+  seePayslip: "See payslip",
 
   /** The way in from My details, beside "How Rahat arranges your screens". */
   fromMyDetails: {
@@ -34,22 +34,22 @@ export const PAY_WORDS = {
   noLines: "The accounts office recorded this month without a payslip's lines, so there is only what is shown above.",
   doesNotAddUp:
     "These figures don't add up: the lines, the totals and the net pay don't all agree. Rahat shows them exactly as the accounts office's sheet gave them. If something looks wrong, ask the accounts office.",
-  download: "Download as PDF",
-  preparing: "Preparing the PDF…",
+  download: "Download PDF",
+  preparing: "Making PDF…",
   recordedOn: (day: string) => `Recorded on Rahat on ${day}.`,
   /** On the PDF of a version a later correction replaced. */
   replaced: (day: string) => `Not the payslip in force: the accounts office recorded a correction to this month on ${day}. The month's payslip on My pay is the one that stands.`,
 
   /**
-   * "I have not received it", under a month's payslip (the owner's 4a of 15
+   * "Not received", under a month's payslip (the owner's 4a of 15
    * November 2026): it reaches whoever looks after salaries as something to
    * do in Messages (app/actions/pay-ask.ts).
    */
   notReceived: {
     heading: "If this salary has not reached you",
     hint: "Tell whoever looks after salaries at your school, here on Rahat. Their answer comes to you in Messages.",
-    button: "I have not received it",
-    finding: "Finding who looks after salaries…",
+    button: "Not received",
+    finding: "Finding…",
     /** pay_contact()'s person when their staff record has no name yet. */
     someone: "A member of staff",
     /** Shown before Send, with the name pay_contact() gave. */
@@ -59,7 +59,7 @@ export const PAY_WORDS = {
       `This goes to ${department}, who look after salaries at your school. You'll see their answer in Messages.`,
     /** Finance, when the school's name for it reads as nothing. */
     finance: "Finance",
-    noteLabel: "Anything to add (optional)",
+    noteLabel: "Note (optional)",
     noteHint: "For example, if your bank account changed.",
     send: "Send",
     sending: "Sending…",
@@ -92,7 +92,7 @@ export const PAY_WORDS = {
   info: {
     what: (month: string, paidOn: string) => `${month} salary paid on ${paidOn}`,
     detail: (month: string) => `Your payslip for ${month}`,
-    action: "See the payslip",
+    action: "See payslip",
   },
 
   /**
