@@ -11849,7 +11849,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:305",
+     "at": "app/[school]/admin/page.tsx:297",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -11871,7 +11871,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/page.tsx:283",
+     "at": "app/[school]/admin/page.tsx:275",
      "from": "screen"
     },
     {
@@ -12345,12 +12345,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:62",
+     "at": "app/[school]/admin/page.tsx:54",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:56",
+     "at": "app/[school]/admin/page.tsx:48",
      "from": "screen"
     },
     {
