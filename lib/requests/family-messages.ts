@@ -13,8 +13,8 @@
  * BUTTONS FIRST. When the school asked the family a question and it is the
  * family's turn, the parent answers with one tap ("Yes", "No", "Thank you"),
  * each written as their own words beside the button's code; "Reply"
- * is the "Other". When the family asked and the school replied, "Thank you,
- * that's all" thanks them and closes it in one press. Something to do takes
+ * is the "Other". When the family asked and the school replied, "Thanks &
+ * close" thanks them and closes it in one press. Something to do takes
  * "I'll do it", then Done, or "Decline" with a reason. No model runs at
  * the parent's end for any of it.
  *
@@ -57,7 +57,7 @@ export const FAMILY_MESSAGES_WORDS = {
   about: (child: string) => `About ${child}`,
   ask: {
     person: (name: string) => `Ask ${name}`,
-    office: "Ask the office",
+    office: "Ask office",
     label: "Message school",
     labelAria: (child: string) => `Message school about ${child}`,
   },
@@ -150,13 +150,13 @@ const QUICK = {
   yes: { code: "yes", label: "Yes", body: "Yes.", closes: false },
   no: { code: "no", label: "No", body: "No.", closes: false },
   thanks: { code: "thanks", label: "Thank you", body: "Thank you.", closes: false },
-  thanksDone: { code: "thanks_done", label: "Thank you, that's all", body: "Thank you.", closes: true },
+  thanksDone: { code: "thanks_done", label: "Thanks & close", body: "Thank you.", closes: true },
 } as const satisfies Record<string, QuickReply>;
 
 /**
  * The one-tap answers a conversation offers the family now: "Yes", "No" and
- * "Thank you" to the school's question while it is their turn; "Thank you,
- * that's all" once the school has answered the family's own question. None
+ * "Thank you" to the school's question while it is their turn; "Thanks &
+ * close" once the school has answered the family's own question. None
  * once it is closed, or while the other side's answer is awaited, or on
  * something to do, which has its own buttons.
  */
@@ -211,7 +211,7 @@ export function conversationHref(requestId: string, sent = false): string {
 export type AskLink = { label: string; to: string };
 
 /**
- * "Ask Ritu Sharma" and "Ask the office" for a child's page: the child's
+ * "Ask Ritu Sharma" and "Ask office" for a child's page: the child's
  * Class teacher (not a co-Class teacher, while there is one), and the office
  * when someone admits children today, from the address book the child's
  * people route answered. Either is left out when the school has nobody there.

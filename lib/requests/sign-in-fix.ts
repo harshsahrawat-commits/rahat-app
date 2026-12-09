@@ -53,12 +53,12 @@ export const SIGN_IN_FIX_WORDS = {
   heading: (first: string) => `Rahat looked at ${first}'s parent's sign-in`,
   resend: (parent: string, email: string, madeOn: string | null) =>
     `The sign-in for ${parent} (${email})${madeOn ? ` was made on ${formatDate(madeOn)} and` : ""} has never been used. Send the welcome email again?`,
-  resendButton: "Send it again",
+  resendButton: "Send again",
   sending: "Sending…",
   sent: (email: string) => `Sent again to ${email}. It says how to sign in with a six-digit code.`,
   notSent: "Couldn't send it. Tell the family how to sign in yourself: at app.userahat.com, with the email the school has, and a six-digit code.",
   none: (first: string) => `No parent of ${first} signs in to Rahat yet. Give one the sign-in on ${first}'s record.`,
   denied: (parent: string, first: string) => `Whoever signs in as ${parent} said ${first} isn't their child. Check the email on ${first}'s record.`,
   unconfirmed: (parent: string, first: string) => `${parent} has signed in but hasn't said ${first} is their child yet. Rahat asks them again when they next sign in.`,
-  record: (first: string) => `Open ${first}'s record`,
+  record: "Open record",
 } as const;

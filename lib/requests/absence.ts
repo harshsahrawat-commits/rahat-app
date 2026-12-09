@@ -10,7 +10,7 @@
  * sends it to the child's Class teacher (the office when the Class has none)
  * and closes it at once: it tells, it asks nothing. The Class teacher finds
  * "Sunita Mehta says: Aarav was unwell on 10 November" under "For your
- * information", and on the conversation "Add to today's register note"
+ * information", and on the conversation "Add to note"
  * while the register can still change; after that it is shown and proposes
  * nothing. No card per absent child, and no tap from the teacher to ask.
  *
@@ -94,13 +94,17 @@ export const ABSENCE_WORDS = {
   },
   staff: {
     says: (who: string, title: string) => `${who} says: ${title}`,
-    addToNote: "Add to the register note",
-    addButton: (day: string) => `Add to ${day}'s register note`,
+    addToNote: "Add to note",
+    addButton: "Add to note",
+    /** The day the button works on, said above it, now that the button says only "Add to note". */
+    addsTo: (day: string) => `Adds to ${day}'s register note.`,
     noteWillRead: (note: string) => `The note will read: ${note}`,
     added: "Added to the register note.",
     inNote: (day: string) => `It's in ${day}'s register note.`,
     noRoom: (day: string) => `There's no room for this in the register note for ${day}: a note keeps up to ${FIELD_LIMITS.notes} characters. You can shorten the note on the register.`,
-    markPresent: (child: string, day: string) => `Mark ${child} present on ${day}`,
+    markPresent: "Mark present",
+    /** Said above "Mark present", which no longer names the child or the day. */
+    willMark: (child: string, day: string) => `Marks ${child} present on ${day}.`,
     marked: (child: string, who: string) => `Marked ${child} present. Write to ${who} below to say so.`,
     isPresent: (child: string, day: string) => `${child} is marked present on ${day}.`,
     locked: (day: string) => `The register for ${day} can't be changed any more, so there's nothing to change.`,
@@ -226,7 +230,7 @@ export type RegisterOffer =
 
 /**
  * The register offer on an absence note, for its recipient while the day can
- * still change: a reason's "Add to the register note" (or that it's there
+ * still change: a reason's "Add to note" (or that it's there
  * already), a correction's "Mark present" while it is open (or that the mark
  * is present already). After the register locks it says so and proposes
  * nothing.
