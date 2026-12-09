@@ -228,7 +228,7 @@ export default async function SchoolLayout({
     // The school's words for Class and Section, for Classes' row; a failed
     // read leaves Rahat's own word, "Classes".
     seesClasses ? schoolWords(found.id).catch(() => null) : Promise.resolve(null),
-    readQuickLinks(supabase, found.id, school, reach).catch((e) => {
+    readQuickLinks(supabase, found.id, school, reach, role).catch((e) => {
       console.error("[quick-links] read failed:", e);
       return null;
     }),
