@@ -6476,7 +6476,7 @@
    "area": "School set-up",
    "purpose": "Everyone who works at the school, added in one flow (kind of account, then post title, then what they do), each with a line of what they do and a link to their own page; the school's kinds of account and post titles; who is Class teacher of each Section; and the school's other responsibilities.",
    "shows": [
-    "'Add person': Kind of account (Teacher chosen first), then Post title (that kind's titles under the kind's name, then the school's own, or None), Full name, Email address unless the kind has no sign-in, Joined on; then 'What they do': for a teacher, 'Teaches' (a Class, its whole-Section subjects, and Section boxes; the Classes the post title usually teaches come first under 'Usual for a TGT', then 'Other Classes'; a Section with no group yet is shown greyed with 'has no group for this subject yet'; 'Add subject') and 'Class teacher of' (every Section; one that already has a Class teacher shows their name and cannot be chosen); for the Principal kind, 'Leads' (The whole school or Some Classes, with a box per Class) and their usual responsibilities; for another kind with responsibilities offered, those; otherwise 'Their post title is all Rahat needs for now.'; and From (today)",
+    "'Add person': Kind of account (Teacher chosen first), then Post title (that kind's titles under the kind's name, then the school's own, or None), Full name, Email address unless the kind has no sign-in, Joined on; then 'What they do': for a teacher, 'Teaches' (a Class, its whole-Section subjects, and Section boxes; the Classes the post title usually teaches come first under 'Usual Classes', then 'Other Classes'; a Section with no group yet is shown greyed with 'has no group for this subject yet'; 'Add subject') and 'Class teacher of' (every Section; one that already has a Class teacher shows their name and cannot be chosen); for the Principal kind, 'Leads' (The whole school or Some Classes, with a box per Class) and their usual responsibilities; for another kind with responsibilities offered, those; otherwise 'Their post title is all Rahat needs for now.'; and From (today)",
     "Heading 'Staff' and an intro",
     "'Recent', above the staff list: the people whose page the admin opened last, up to six, each with their post title and 'Remove'. Hidden until the admin has opened someone's page",
     "Each person: their name as a link to their page, 'post title · kind · Sign-in ready' (or 'No sign-in'), a line of what they do today ('Teaches Mathematics to 4-A · Class teacher of 4-A'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
@@ -6497,7 +6497,7 @@
      "at": "app/[school]/admin/staff/AddPersonForm.tsx:167"
     },
     {
-     "label": "Add a person (what they do)",
+     "label": "Add person (what they do)",
      "does": "Records the teaching, the Class teacher's Section and the responsibilities chosen, each through assignTeacher or assignResponsibility",
      "calls": "app/actions/setup-staff-roles.recordWhatTheyDo",
      "at": "app/[school]/admin/staff/AddPersonForm.tsx:184"
@@ -7114,7 +7114,7 @@
     "'Teaches': each current group ('Mathematics, 4-A · from 1 April 2026') with 'Ends on'; 'Earlier (N)'; or 'Teaches nothing at the moment.'; and 'Add teaching' (Class, its whole-Section subjects, Section boxes, From), or, with no current session, a line saying teaching can be recorded once one is set up",
     "'Class teacher': 'Class teacher of 4-A · from …' with 'Ends on', or 'Not Class teacher of a Section at the moment.' with 'Make Class teacher' (each Section; one with a Class teacher shows their name and cannot be chosen; From)",
     "'Responsibilities': each current one with where it applies ('In charge of a part of the school: Class I and Class II') and 'Ends on'; 'Earlier (N)'; 'Add responsibility' (this kind's usual ones first; for In charge, a box per Class, none meaning the whole school; for Head of department and Subject coordinator, a subject; From)",
-    "'Abilities for this person': what it is for, a notice 'Recorded now, in force when Rahat's access rule is rebuilt: until then what a person can see still follows their kind of account alone.', each ability as 'Given: <what>, across the school' or 'Taken away: <what>, in 4-A' with 'Ends on', and a form: Give an ability / Take one away, Ability (Rahat's list, in plain words), Where (The whole school, Some Classes, One Section), From, 'Record it'. For the Admin, or someone who never signs in, a sentence saying why abilities are not for them",
+    "'Abilities for this person': what it is for, a notice 'Recorded now, in force when Rahat's access rule is rebuilt: until then what a person can see still follows their kind of account alone.', each ability as 'Given: <what>, across the school' or 'Taken away: <what>, in 4-A' with 'Ends on', and a form: Give ability / Take away, Ability (Rahat's list, in plain words), Where (The whole school, Some Classes, One Section), From, 'Record it'. For the Admin, or someone who never signs in, a sentence saying why abilities are not for them",
     "Once the person's last day is saved, 'Relieving letter' (L11b): 'Rahat writes Imran Khan's relieving letter in the school's letterhead, with the post, the day they joined and the last day. It opens in your Workspace, where you can change the words and send it for the principal's signature.' and 'Once issued, only the school's admin and Imran Khan can read it.'; each letter being written with 'Being written' and 'Open'; under 'Issued', each issue with its number and 'Being signed' or 'Signing withdrawn', or 'NGPS/LT/2026-27/0001, issued on 16 November 2026' and 'Download' (with '. Replaced by NGPS/LT/2026-27/0002' on a corrected one); then 'Make letter' ('Making…' while it works), with any refusal in words under it",
     "'One moment…' while loading; a failed read shows the set-up area's 'Couldn't load this.'"
    ],
@@ -7150,7 +7150,7 @@
      "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:181"
     },
     {
-     "label": "Make Class teacher of a Section, then Assign",
+     "label": "Make Class teacher, then Assign",
      "does": "Makes the person Class teacher of a Section that has none, from the date",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
      "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:352"

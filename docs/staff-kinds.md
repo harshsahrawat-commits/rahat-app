@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-08 at 4803d4b
+verified: 2026-12-09 at fca44c0
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -442,7 +442,7 @@ below into every school, new and existing, and lays down the Classes an in-charg
 abilities given to or taken from one person (`staff_abilities`) and a person's own phone.
 The Staff screen shows the post titles under their kinds, each teacher title with the
 Classes it usually teaches, and stops a preset responsibility instead of removing it. The
-Staff page opens with **Add a person** (`app/[school]/admin/staff/AddPersonForm.tsx`) in
+Staff page opens with **Add person** (`app/[school]/admin/staff/AddPersonForm.tsx`) in
 the order below, and every person has **their own page**
 (`app/[school]/admin/staff/[staffId]/`): details, teaching, Class teacher, responsibilities
 and abilities. What they do is recorded through the same actions as Who teaches what and the
