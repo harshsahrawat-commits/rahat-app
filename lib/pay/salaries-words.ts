@@ -15,7 +15,7 @@ export const SALARIES_WORDS = {
   openMonth: (month: string) => `Open ${month}`,
   countsFailed: "Couldn't count this month just now.",
   /** The month picker under the list, for a month older than the list goes. */
-  another: "Open another month",
+  another: "Other month",
   anotherHint: "Any month up to this one.",
   /** A month the picker sent that is not one, or one still to come. */
   anotherWrong: (thisMonth: string) => `Choose a month up to ${thisMonth}, written like 2026-10.`,
@@ -35,15 +35,15 @@ export const SALARIES_WORDS = {
   nothing: "Nothing recorded",
   notPaid: "Not paid yet",
   doesNotAddUp: "Does not add up",
-  seePayslip: "See the payslip",
+  seePayslip: "See payslip",
   choose: (name: string) => `Choose ${name}`,
   chooseAll: "Choose everyone on the list",
-  chooseUnpaid: "Choose everyone not paid yet",
+  chooseUnpaid: "Choose unpaid",
   chosen: (n: number) => (n === 1 ? "1 person chosen" : `${n} people chosen`),
   paidOn: "Paid on",
   paidOnHint: "The day the money went: today or before, never after.",
   tickPaid: "Tick paid",
-  untick: "Back to not paid yet",
+  untick: "Mark unpaid",
   saving: "Saving…",
   chooseFirst: "Choose at least one person first.",
   chooseDay: "Choose the day they were paid first.",
@@ -70,5 +70,5 @@ export const SALARIES_WORDS = {
   earlierHint:
     "Each correction or tick is kept as a new record, and the newest is the one in force. The person sees only the newest; a download of an earlier one says it was replaced.",
   recorded: (day: string) => `Recorded on ${day}`,
-  download: "Download as PDF",
+  download: "Download PDF",
 } as const;

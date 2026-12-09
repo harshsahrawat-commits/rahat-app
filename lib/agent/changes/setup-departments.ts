@@ -152,7 +152,7 @@ export const switchDepartmentOnChange: ChangeSpec<DepartmentSwitchOn> = {
     `Switch ${d.name} on`,
     COPY.work.reads(d.name, d.office),
     ...(d.access ? [`Being in ${d.name} also lets a person ${ACCESS_LETS[d.access]}, unless you untick it for them.`] : []),
-    ...(d.finance ? [`A salary question ("I have not received it" on a payslip) goes to ${d.name} while someone in it looks after salaries.`] : []),
+    ...(d.finance ? [`A salary question ("Not received" on a payslip) goes to ${d.name} while someone in it looks after salaries.`] : []),
     DEPARTMENT_LINES.switchBack(d.name, true),
   ],
   fields: [],
