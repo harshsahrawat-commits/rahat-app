@@ -40,7 +40,7 @@ describe("the Add to calendar card", () => {
     expect(addMeetingChange.lines(WEEKLY)).toEqual([
       '"Olympiad Maths class"',
       "Every Saturday, 4 pm to 5 pm, from Saturday, 14 November 2026 until Saturday, 27 March 2027",
-      "Join on Google Meet: https://meet.google.com/abc-defg-hij",
+      "Join Meet: https://meet.google.com/abc-defg-hij",
       "Invites Parents of 4-A and Rakesh Rao: reaches 12 families and 1 colleague",
       "2 families have no parent on Rahat yet.",
     ]);
@@ -52,7 +52,7 @@ describe("the Add to calendar card", () => {
       "Invites All staff: reaches 18 colleagues",
     ]);
     expect(addMeetingChange.lines({ ...ONCE, place: null })).toContain("No joining link or room yet. Edit to add one.");
-    expect(addMeetingChange.lines({ ...ONCE, link: "zoom.us/j/123", place: null })).toContain("Join on Zoom: https://zoom.us/j/123");
+    expect(addMeetingChange.lines({ ...ONCE, link: "zoom.us/j/123", place: null })).toContain("Join Zoom: https://zoom.us/j/123");
   });
 
   it("says what Rahat noticed about its days only while Edit leaves the times as they were", () => {
