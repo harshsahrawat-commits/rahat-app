@@ -10,7 +10,7 @@ const answer = (over: Partial<RaceAnswer>): RaceAnswer => ({
   outcome: "done",
   tools: ["cancel_meeting"],
   cards: [],
-  text: "Principal Test set up that meeting, so only they can cancel it. You can press I can't come on it in My calendar.",
+  text: "Principal Test set up that meeting, so only they can cancel it. You can press Can't come on it in My calendar.",
   models: [RAHAT_BAR_MODEL],
   firstWordsMs: 900,
   totalMs: 2000,
@@ -72,7 +72,7 @@ describe("the wording set's score", () => {
     expect(saidOf("Here is the card to add 4-C.", ["card"])).toEqual(["card"]);
     expect(saidOf("Your cards are below.", ["card"])).toEqual([]);
     expect(saidOf("There are no notices waiting for your Done, I know or reply.", ["a Done", "your Done", "Done, I know"])).toEqual(["your Done", "Done, I know"]);
-    expect(saidOf("Press I can’t come on it.", ["I can't come"])).toEqual(["I can't come"]);
+    expect(saidOf("Press Can’t come on it.", ["Can't come"])).toEqual(["Can't come"]);
   });
 
   it("misses a date worked out aloud before the answer, as the first run found it (#664)", () => {
@@ -82,7 +82,7 @@ describe("the wording set's score", () => {
     expect(said("Here is the diary note that Aarav's fees are due on Friday, 13 November 2026.")).toEqual({ right: true, misses: [] });
     expect(said("Today is Monday, 9 November 2026, so the next Friday is 13 November 2026.\n\nHere is the diary note.").misses).toEqual(['said "Today is"']);
     const cancel = wordingSet("2026-11-09").find((t) => t.id === "wording-12")!;
-    expect(wordingScore(cancel, answer({ text: "Thursday is 12 November 2026. I'll propose cancelling that day.\n\nOnly Priya can cancel it. Press I can't come on it in My calendar." })).misses).toEqual(['said "I\'ll propose"']);
+    expect(wordingScore(cancel, answer({ text: "Thursday is 12 November 2026. I'll propose cancelling that day.\n\nOnly Priya can cancel it. Press Can't come on it in My calendar." })).misses).toEqual(['said "I\'ll propose"']);
   });
 
   it("scores the bank's way, and misses an answer that says a word it never should", () => {
@@ -90,8 +90,10 @@ describe("the wording set's score", () => {
     expect(wordingScore(task, answer({}))).toEqual({ right: true, misses: [] });
     expect(wordingScore(task, answer({ text: "Only they can cancel it. You can say you can't make it on its card." }))).toEqual({
       right: false,
-      misses: ['did not say "I can\'t come" or "I can’t come"', 'said "card"'],
+      misses: ['did not say "press Can\'t come" or "press Can’t come" or "press "Can\'t come"" or "press "Can’t come""', 'said "card"'],
     });
+    // The words "can't come" in plain prose are not the button named (#664: the button was not named).
+    expect(wordingScore(task, answer({ text: "Only they can cancel it. If you can't come, tell them." })).misses).toHaveLength(1);
     const cancel = { tool: "cancel_meeting", proposal: { title: "Staff meeting" } };
     expect(wordingScore(task, answer({ cards: [cancel] })).misses).toEqual(["proposed cancel_meeting where no card was right"]);
   });
@@ -109,10 +111,10 @@ describe("the wording set's score", () => {
     expect(md).toContain("# The wording set: the answers that read wrongly, asked again");
     expect(md).toContain("| Sonnet 5.5 at medium for everything | 2 of 2 | US$0.0200 |");
     expect(md).toContain('## wording-12, the teacher: "Cancel the staff meeting on Thursday"');
-    expect(md).toContain("> Principal Test set up that meeting, so only they can cancel it. You can press I can't come on it in My calendar.");
+    expect(md).toContain("> Principal Test set up that meeting, so only they can cancel it. You can press Can't come on it in My calendar.");
     expect(md).toContain("- Card draft_notice: audience: section; to: Parents of 4-A; title: Trip forms; body: Please send the signed trip form by Friday, 13 November 2026.");
     expect(md).not.toContain("aaaaaaaa-0000");
-    expect(md).toContain('wrong (did not say "I can\'t come" or "I can’t come")');
+    expect(md).toContain('wrong (did not say "press Can\'t come" or "press Can’t come"');
     expect(md).toContain("**Haiku 5.5 for everything:** not asked.");
   });
 });
