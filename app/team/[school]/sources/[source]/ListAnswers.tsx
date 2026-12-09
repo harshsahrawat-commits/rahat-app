@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Read it again with your answers", under a staff list's or a student
+ * "Read again", under a staff list's or a student
  * list's reading in a school's case file (docs/adapting-plan.md, section
  * 5.2, step 2; pull request A4): what each column holds, the row the
  * headings are on, the kind of account a post title is placed under, which
