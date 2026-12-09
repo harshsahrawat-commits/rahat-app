@@ -259,7 +259,7 @@ export const BELL_COPY = {
   quiet: "All clear",
   later: (count: number) => (count === 1 ? "1 more, not due yet" : `${count} more, not due yet`),
   failed: "Couldn't load what's waiting for you. Reload the page to try again.",
-  home: "Go to your home page",
+  home: "Home",
   urgent: "Urgent",
   /** The tag on Rahat's own work (docs/rahat-bar.md, decision 17). */
   fromRahat: "From Rahat",
