@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-12-09 at fca44c0
+verified: 2026-12-09 at 861f7d7
 ---
 # When someone leaves the school
 
