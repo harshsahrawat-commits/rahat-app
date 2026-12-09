@@ -224,6 +224,15 @@ describe("a lesson the school does not teach that day", () => {
     ]);
   });
 
+  it("tells the substitute the new timetable no longer has the lesson when the admin's upload took it off (audit F-157)", () => {
+    const replaced = row({ onDate: "2026-11-19", cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "admin", cancelledWhy: "timetable_replaced" });
+    expect(news([replaced]).information.map((i) => [i.key, i.what, i.detail])).toEqual([
+      ["cover-off:c1", "Your substitution for Period 2, English, 3-A on Thursday 19 November is called off", "The new timetable no longer has this lesson."],
+    ]);
+    // The admin who uploaded the file knows what it did.
+    expect(news([replaced], { me: "admin" }).information).toEqual([]);
+  });
+
   it("tells both when whoever arranges cover called it off because the calendar now closes the day (docs/recheck.md)", () => {
     const closed = row({ onDate: "2026-11-19", taught: false, dayClosed: true, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "school_closed" });
     expect(news([closed]).information.map((i) => [i.key, i.what, i.detail])).toEqual([

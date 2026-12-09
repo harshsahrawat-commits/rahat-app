@@ -8020,8 +8020,8 @@
     "'The week': when a change starts ('A change starts today. Days already taught stay on record as they were.', the session's first day before it starts, or that the session has ended), or 'Add the bell times first' with no periods",
     "'Each Section's week': each Class, then a card per Section with '12 of 48 periods set'; with no Sections, 'No Sections in 2026-27 yet.' and a link to Classes and Sections",
     "'Each teacher's week': everyone on the staff who can sign in, but the admin, with '28 periods a week' or 'no lessons yet'",
-    "'Upload Excel', while the week can still change: what a row holds, 'Download template' (a Week sheet with the headings and a Lists sheet of the school's names), an 'Excel/CSV' chooser and 'Check file'",
-    "After a check: '12 lessons are ready to save.', '3 rows are already in the week, so they are left as they are.', or '2 rows could not be matched…' with a list of 'Row 7' and the reason ('No period is called \"Period 9\" in this session.')",
+    "'Upload Excel', while the week can still change: what a row holds and that saving replaces the week with the file from the day a change starts (earlier days and an exam or event day's change stay), 'Download template' (a Week sheet with the headings and a Lists sheet of the school's names), an 'Excel/CSV' chooser and 'Check file'",
+    "After a check: '12 lessons are ready to save.', '3 rows are already in the week, so they are left as they are.', '2 lessons in the week are not in this file, so they come off the week when the change starts.', 'The week already matches this file.', or '2 rows could not be matched…' with a list of 'Row 7' and the reason ('No period is called \"Period 9\" in this session.')",
     "'Substitution suggestions': 'How Rahat chooses whom to suggest when a teacher is away. It always suggests someone free in that period, and whoever arranges substitutions confirms every one.', 'Daily limit' (empty for 2), 'The principal': 'Never offer the principal as a substitute' or 'Offer the principal last, only when nobody else is free', 'After someone free, put first': 'Someone who already teaches the class or the subject' or 'Whoever has substituted least this month', and 'Save'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -8075,8 +8075,8 @@
      "at": "app/[school]/admin/timetable/UploadWeek.tsx:99"
     },
     {
-     "label": "Save lessons (12)",
-     "does": "Shown only once every row matches: reads the file again and adds every new lesson from the day a change starts, all or none; a clash the database refuses names its row and saves nothing",
+     "label": "Replace week",
+     "does": "Shown only once every row matches and the file changes something: reads the file again and replaces the week with it from the day a change starts, all or none (a lesson the file has stays, an exam or event day's change stays, every other lesson ends or comes off and its substitutions from then are called off, the substitute told); then 'The week now follows this file: 12 lessons added, 2 taken off.'. A clash the database refuses names its row and saves nothing, and so does a lesson not started yet with a substitution on record",
      "calls": "app/actions/upload-timetable.saveTimetableUpload",
      "at": "app/[school]/admin/timetable/UploadWeek.tsx:115"
     },

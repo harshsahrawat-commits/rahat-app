@@ -83,16 +83,13 @@ describe("readUploadedWeek", () => {
       ],
       lists,
     );
-    expect(read).toEqual({
-      ok: true,
-      alreadySet: 0,
-      problems: [],
-      lessons: [
-        { row: 2, groupId: "maths-4a", periodId: "p1", weekday: 1, staffId: "rao", roomId: "r12" },
-        { row: 3, groupId: "hindi-4", periodId: "p2", weekday: 2, staffId: "rao", roomId: null },
-        { row: 4, groupId: "play-nur", periodId: "p1", weekday: 3, staffId: "das1", roomId: null },
-      ],
-    });
+    const rows = [
+      { row: 2, groupId: "maths-4a", periodId: "p1", weekday: 1, staffId: "rao", roomId: "r12" },
+      { row: 3, groupId: "hindi-4", periodId: "p2", weekday: 2, staffId: "rao", roomId: null },
+      { row: 4, groupId: "play-nur", periodId: "p1", weekday: 3, staffId: "das1", roomId: null },
+    ];
+    // The week's one lesson (Sara Khan's Mathematics for 4-B) is not in this file, so it comes off (audit F-157).
+    expect(read).toEqual({ ok: true, alreadySet: 0, ending: 1, problems: [], sheet: rows, lessons: rows });
   });
 
   it("reads a subject and a teacher copied from the template's Lists sheet", () => {
@@ -153,7 +150,9 @@ describe("readUploadedWeek", () => {
     expect(read.ok && read.problems).toEqual([{ row: 4, kind: "sameSubject", words: "Sanskrit", section: "4-A" }]);
   });
 
-  it("never adds a second teacher or drops a room where the week already has the lesson", () => {
+  // Harsh's pick for audit F-157 (5 December 2026): a new upload replaces the year's timetable. Before it, a row
+  // that disagreed with the week (another teacher in the box, another room) was refused; now it takes the box.
+  it("Mrs Rao's corrected file takes the box from the week's lessons: another teacher or room replaces them, and the week's lessons the file no longer has come off", () => {
     const read = readUploadedWeek(
       [
         HEAD,
@@ -162,11 +161,17 @@ describe("readUploadedWeek", () => {
       ],
       { ...lists, lessons: [...lists.lessons, { teaching_group_id: "maths-4b", period_id: "p2", weekday: 2, staff_id: "gone", room_id: "lab" }] },
     );
-    expect(read.ok && read.problems).toEqual([
-      { row: 2, kind: "setOther", teachers: ["Sara Khan", "Ravi Verma"] },
-      { row: 3, kind: "setRoom", room: null },
-    ]);
-    expect(read.ok && read.lessons).toEqual([]);
+    expect(read.ok && read.problems).toEqual([]);
+    expect(read.ok && read.lessons.map((l) => l.row)).toEqual([2, 3]);
+    expect(read.ok && read.alreadySet).toBe(0);
+    expect(read.ok && read.ending).toBe(2);
+  });
+
+  it("an exam day's dated change in the week is left as it is: neither counted as coming off nor as already set", () => {
+    const exam = { teaching_group_id: "maths-4b", period_id: "p2", weekday: 2, staff_id: "khan", room_id: null, dated: true };
+    const read = readUploadedWeek([HEAD, ["Tuesday", "Period 2", "4-B", "Mathematics", "Mrs Meena Rao", ""]], { ...lists, lessons: [exam] });
+    expect(read).toMatchObject({ ok: true, alreadySet: 0, ending: 0, problems: [] });
+    expect(read.ok && read.lessons.map((l) => l.row)).toEqual([2]);
   });
 
   it("names every row it could not match, with the words and the reason", () => {

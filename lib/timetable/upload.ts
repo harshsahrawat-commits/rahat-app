@@ -39,8 +39,14 @@ export type UploadLists = {
   /** Who may teach a lesson (never the admin's account). */
   teachers: readonly { id: string; name: string; email: string | null }[];
   rooms: readonly { id: string; name: string }[];
-  /** The lessons already standing on that day, so a row already in the week is not added twice. */
-  lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null }[];
+  /**
+   * The lessons standing on that day or later, so a row already in the week is
+   * counted rather than added again, and those the file no longer has are
+   * counted as coming off. `dated` marks a dated change (an exam day's
+   * lessons: a last day, and a first day after the week's change starts),
+   * which a new upload leaves as it is (audit F-157).
+   */
+  lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; dated?: boolean }[];
   /** Every member of staff's name, for a lesson already set by someone who no longer teaches. */
   staffNames: ReadonlyMap<string, string>;
 };
@@ -71,13 +77,17 @@ export type UploadProblem =
   | { row: number; kind: "twice"; other: number }
   /** The same teacher as an earlier row, in the same period of the same day. */
   | { row: number; kind: "teacherTwice"; other: number }
-  /** The subject already has its lesson in this period of the week, with other teachers. */
-  | { row: number; kind: "setOther"; teachers: string[] }
-  /** The lesson is already in the week, in another room (null: no room). */
-  | { row: number; kind: "setRoom"; room: string | null };
+  ;
 
+/**
+ * `sheet` is every row that matched, which the save sends whole: from the day
+ * it is saved, the week becomes the sheet (audit F-157, the owner's pick, 5
+ * December 2026). `lessons` are its rows not in the week yet, `alreadySet`
+ * those already there as they stand, and `ending` the week's lessons the file
+ * no longer has, which come off; a dated change stays and counts in neither.
+ */
 export type UploadReading =
-  | { ok: true; lessons: UploadLesson[]; alreadySet: number; problems: UploadProblem[] }
+  | { ok: true; sheet: UploadLesson[]; lessons: UploadLesson[]; alreadySet: number; ending: number; problems: UploadProblem[] }
   | { ok: false; problem: "noHeader" | "empty" | "tooMany" };
 
 /**
@@ -198,13 +208,16 @@ export function readUploadedWeek(
   ]);
   const teachers = index(lists.teachers, (t) => [nameKey(t.name), t.email ? t.email.trim().toLowerCase() : null]);
   const rooms = index(lists.rooms, (r) => [nameKey(r.name)]);
-  const roomName = new Map(lists.rooms.map((r) => [r.id, r.name] as const));
-  // The lessons standing in each box of the week: one group, one period, one day.
-  const standing = index(lists.lessons, (l) => [`${l.teaching_group_id}|${l.period_id}|${l.weekday}`]);
+  // The week's lessons that a new upload replaces: every one but a dated change.
+  const replaced = lists.lessons.filter((l) => !l.dated);
+  const asItStands = (l: { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null }) =>
+    `${l.teaching_group_id}|${l.period_id}|${l.weekday}|${l.staff_id}|${l.room_id ?? ""}`;
+  const standing = new Set(replaced.map(asItStands));
 
   const cellAt = (row: readonly string[], at: number | null) => (at === null ? "" : (row[at] ?? "").trim());
   const cell = (row: readonly string[], column: UploadColumn) => cellAt(row, headings.columns[column]);
 
+  const sheet: UploadLesson[] = [];
   const lessons: UploadLesson[] = [];
   const problems: UploadProblem[] = [];
   const seenLesson = new Map<string, { row: number; sectionId: string; roomId: string | null }>();
@@ -311,25 +324,23 @@ export function readUploadedWeek(
       return;
     }
     seenTeacher.set(teacherKey, at);
-    // The week already has this subject in this period: the same lesson is
-    // left as it is, and anything else is changed on the Section's week, so
-    // a corrected file never adds a second teacher or loses a room quietly.
-    const inBox = standing.get(`${lesson.groupId}|${lesson.periodId}|${lesson.weekday}`) ?? [];
-    const same = inBox.find((l) => l.staff_id === lesson.staffId);
-    if (same && same.room_id === lesson.roomId) {
-      alreadySet += 1;
-      return;
-    }
-    if (same) {
-      problems.push({ row: at, kind: "setRoom", room: same.room_id ? (roomName.get(same.room_id) ?? null) : null });
-      return;
-    }
-    if (inBox.length > 0) {
-      problems.push({ row: at, kind: "setOther", teachers: inBox.map((l) => lists.staffNames.get(l.staff_id) ?? "") });
-      return;
-    }
-    lessons.push(lesson);
+    sheet.push(lesson);
+    // The same lesson as the week has it (teacher and room alike) is left as it
+    // is; any other takes the box from the day the file is saved.
+    const key = asItStands({
+      teaching_group_id: lesson.groupId,
+      period_id: lesson.periodId,
+      weekday: lesson.weekday,
+      staff_id: lesson.staffId,
+      room_id: lesson.roomId,
+    });
+    if (standing.has(key)) alreadySet += 1;
+    else lessons.push(lesson);
   });
 
-  return { ok: true, lessons, alreadySet, problems };
+  const inSheet = new Set(
+    sheet.map((l) => asItStands({ teaching_group_id: l.groupId, period_id: l.periodId, weekday: l.weekday, staff_id: l.staffId, room_id: l.roomId })),
+  );
+  const ending = replaced.filter((l) => !inSheet.has(asItStands(l))).length;
+  return { ok: true, sheet, lessons, alreadySet, ending, problems };
 }

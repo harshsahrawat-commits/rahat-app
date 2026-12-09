@@ -343,6 +343,8 @@ export function coverCopy(t: Terms) {
         // Apply on the plan for a leaver's notice period, or her last day moved after it, gave the lesson that day to
         // another teacher, or moved a colleague's own lesson for a swap (migration 20261201120000). Not "on leave": she has left.
         notice_plan: () => "The timetable changed for that day, so this substitution is no longer needed.",
+        // A new timetable upload no longer has the lesson, from the day it was saved (audit F-157, migration 20261209040000).
+        timetable_replaced: () => "The new timetable no longer has this lesson.",
       },
       /** Called off because the school closed that day, and the closure since taken back: the cover stays off. */
       offReopened: "It was called off when the school closed that day. That day is a school day again.",

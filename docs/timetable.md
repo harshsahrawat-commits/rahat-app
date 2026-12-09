@@ -222,26 +222,43 @@ Every row that does not match is listed with its row number and the reason
 called "Amit Das". Write the teacher's email instead."), and so are a row that
 repeats an earlier one and a teacher given two rows in one period of one day
 (one group's two teachers in one box stay, as on the grid). A row already in
-the week, teacher and room alike, is counted and left as it is. A row that
-disagrees with the week is listed too: another teacher where the subject
-already has its lesson in that period, or the same lesson in another room.
-The upload only adds lessons, so a corrected file never puts a second teacher
-in a box or drops a room quietly; changes are made on the Section's week.
-Decided by Harsh on 5 Dec 2026 (audit F-157): a new upload replaces the year's
-timetable, and an event's or exam days' changes are separate, dated changes
-for those days only. Not built yet: the upload only adds. Save
-appears only once every row
-matches, and the server reads the file again before saving, so a school that
-changed in between saves nothing. A file put right and saved again after it
-was chosen is chosen again, since the browser will not read a chosen file that
-has changed on disk. Every new lesson goes in one insert from the
-day a change starts (today while the session runs), so the week takes all of
-them or none: the guard checks each against the week and the file's earlier
-rows, and its refusal, which names the lesson, is turned back into the row
-("Row 14: This teacher already teaches or substitutes in another lesson in this
-period. Nothing was saved."); the check's "ready to save" and its Save button
-then go, and the file stays chosen to be checked again. A saved file is
-recorded in the events ledger as `timetable.uploaded` on the session, with the lessons it added.
+the week, teacher and room alike, is counted and left as it is.
+
+**The file replaces the week** from the day a change starts (today while the
+session runs), as Harsh decided on 5 Dec 2026 (audit F-157): the check says
+how many lessons are ready, how many are already in the week and how many
+the file takes off, and the button reads "Replace week". The whole sheet goes
+in one call, `replace_timetable()` (migration `20261209040000`), so the week
+takes all of it or none. From that day:
+
+- a lesson the file has exactly (group, period, day, teacher and room) stays
+  as it is;
+- an exam or event day's change, a lesson that starts after that day and has
+  a last day (`valid_to`), is a dated change for those days only and stays;
+  the file's lesson in that box is added around it, before and after;
+- every other lesson ends the day before (once taught) or is taken off (not
+  taught yet), and its substitutions from that day are called off
+  (`timetable_replaced`): the substitute reads "The new timetable no longer
+  has this lesson.";
+- each row of the file not already there is added; the guard checks each
+  against the week and the file's earlier rows, and its refusal is raised
+  again with the sheet's row ("Row 14: This teacher already teaches or
+  substitutes in another lesson in this period. Nothing was saved."), the
+  check's "ready to save" and its button then go, and the file stays chosen
+  to be checked again;
+- a lesson the file takes off that has not started yet but has a
+  substitution on record, even one called off, cannot be taken off (the
+  record keeps it, as on the Section's week), so nothing is saved and the
+  admin is told to upload again once its first day has passed
+  (`timetable_cover_on_record`).
+
+The button appears only once every row matches and the file changes
+something, and the server reads the file again before saving, so a school
+that changed in between saves nothing. A file put right and saved again
+after it was chosen is chosen again, since the browser will not read a chosen
+file that has changed on disk. A saved file is recorded in the events ledger
+as `timetable.uploaded` on the session, with the lessons it added, kept,
+ended, took off and the substitutions it called off.
 
 **The guards** (`timetable_periods_guard()`, `lessons_guard()`,
 `lessons_remove_guard()`), each refusal with a hint the screens put into words:
@@ -261,6 +278,12 @@ recorded in the events ledger as `timetable.uploaded` on the session, with the l
 | `lesson_teacher_busy` | A teacher in two lessons in one period on overlapping dates, or given a lesson in a period they cover another class on one of its days |
 | `lesson_room_busy` | A room holding two groups at once |
 | `lesson_section_busy` | A Section's whole class in two lessons at once. Two groups the school made may share a period of a Section (9-A's Hindi and Sanskrit groups); a whole-Section subject may not join any other lesson of that Section |
+
+`replace_timetable()` adds its own: `timetable_sheet` (more than 3,000 rows),
+`timetable_changed` (the session is gone), `timetable_session_ended` (the
+session's last day has passed) and `timetable_cover_on_record` (a lesson the
+file takes off has not started and a substitution names it); a guard's
+refusal of one of its rows keeps its hint and gains "(row N)".
 
 The guards check the admin's writes. A signed-in caller who is not the admin
 is refused by the tables' own rules, so `lessons_guard()`, like the guards on
@@ -381,7 +404,9 @@ another teacher, or moved a colleague's own lesson to another period for an
 approved swap, and since migration `20261201130000` also when a leaver's last
 day moved later or was cleared, or the admin gave her lesson to another
 teacher or ended it, for a substitute still to come with no absence behind it,
-`docs/leaving.md`). One live cover per lesson and
+`docs/leaving.md`), and since migration `20261209040000`
+`timetable_replaced`, when a new timetable upload took its lesson off from the
+day it was saved. One live cover per lesson and
 date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
 this row.
@@ -868,9 +893,10 @@ separate bell times for a wing or shift. Leave writes its own absences
 
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
-a new upload replacing the
-year's timetable (audit F-157); and
-making the timetable as a responsibility any employee can hold (audit F-250).
+and making the timetable as a responsibility any employee can hold (audit
+F-250).
+Built since 20261209040000: a new upload replacing the year's timetable, with
+an exam or event day's change left as a dated change (audit F-157).
 Built since 20261209140000: telling parents of a substitution, as a quiet
 line on the day (audit F-281), left out on a day the calendar closed after it was
 confirmed, as the staff screens leave it out.
