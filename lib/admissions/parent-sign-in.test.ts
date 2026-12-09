@@ -350,7 +350,7 @@ describe("a hidden record: a child whose admission was taken back as entered in 
   });
 });
 
-describe("sending the welcome email again (requests, R9: \"Send it again?\")", () => {
+describe("sending the welcome email again (requests, R9: \"Send again?\")", () => {
   const resendWorld = (over: MockResponses = {}) =>
     world({
       "student_guardians.select": { data: { guardian_id: GUARDIAN } },

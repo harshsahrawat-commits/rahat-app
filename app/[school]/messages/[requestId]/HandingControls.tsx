@@ -10,7 +10,7 @@
  * words.
  *
  * After "Hand to" the page loads afresh and says who is handling it now.
- * After "Back to the others" the browser goes to "Nobody handling yet"
+ * After "Hand back" the browser goes to "Nobody handling yet"
  * instead: this page would make the person handle it again, since opening a
  * message nobody is handling does (ClaimOnOpen). A note in the tab's session
  * storage tells ClaimOnOpen not to, should this page draw once more on the
@@ -44,7 +44,7 @@ export default function HandingControls({
   people: readonly DepartmentPerson[];
   canHand: boolean;
   canRelease: boolean;
-  /** Whether the person is the one handling it, for the words beside "Back to the others". */
+  /** Whether the person is the one handling it, for the words beside "Hand back". */
   holdsIt: boolean;
 }) {
   const [pending, startTransition] = useTransition();

@@ -34,7 +34,7 @@ import { useParentLists } from "./ParentLists";
  * Each section then loads on its own, so a slow or failed one never blanks its
  * neighbours.
  *
- * Under the child's name, "Ask Ritu Sharma" and "Ask the office", each
+ * Under the child's name, "Ask Ritu Sharma" and "Ask office", each
  * opening New message about the child (AskTheSchool.tsx; requests, R5).
  *
  * ON TOP, what concerns the parent today (the owner, 29 October 2026): one

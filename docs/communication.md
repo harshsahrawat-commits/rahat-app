@@ -356,7 +356,9 @@ information" with "Add to note"; on the conversation, "Add to
 note" writes "Unwell (Sunita Mehta)" after whatever the note
 says, through the register's own action. "Aarav was at school" is a question
 titled "Aarav was present on 3 November", needed by the last day the register
-can change, and the conversation offers "Mark present".
+can change, and the conversation offers "Mark present" (the day is said
+above it, "Marks Aarav present on 3 November.", and above "Add to note",
+"Adds to today's register note.").
 Once that day's register has locked the conversation says so and proposes
 nothing. On today's absence the reasons lead and "I know" is the quiet button
 beside them, so a parent tells the Class teacher why rather than only that

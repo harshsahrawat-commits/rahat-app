@@ -210,7 +210,7 @@ export function conversationHref(requestId: string, sent = false): string {
 export type AskLink = { label: string; to: string };
 
 /**
- * "Ask Ritu Sharma" and "Ask the office" for a child's page: the child's
+ * "Ask Ritu Sharma" and "Ask office" for a child's page: the child's
  * Class teacher (not a co-Class teacher, while there is one), and the office
  * when someone admits children today, from the address book the child's
  * people route answered. Either is left out when the school has nobody there.

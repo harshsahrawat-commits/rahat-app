@@ -14,10 +14,10 @@ const words = ABSENCE_WORDS.staff;
  * the page from the mark as it stands (lib/requests/absence.ts,
  * registerOffer):
  *
- *   - a reason: "Add to today's register note", showing the note it will
+ *   - a reason: "Add to note", showing the note it will
  *     write ("Unwell (Sunita Mehta)" after whatever the note says), or that
  *     the note says it already, or that it has no room for it;
- *   - "was at school": "Mark Aarav present on 3 November", or that the mark
+ *   - "was at school": "Mark present", or that the mark
  *     is present already;
  *   - once the register for that day can't change: says so, proposes nothing.
  *
@@ -76,7 +76,13 @@ export default function RegisterNoteControls({
         </p>
       ) : (
         <>
-          {offer.kind === "add_note" ? <p className="text-[15px] leading-[1.5] text-muted">{words.noteWillRead(offer.note)}</p> : null}
+          {offer.kind === "add_note" ? (
+            <p className="text-[15px] leading-[1.5] text-muted">
+              {words.addsTo(dayLabel)} {words.noteWillRead(offer.note)}
+            </p>
+          ) : (
+            <p className="text-[15px] leading-[1.5] text-muted">{words.willMark(childName, dayLabel)}</p>
+          )}
           <div>
             <PrimaryButton type="button" busy={pending} onClick={() => void press()}>
               {pending ? words.working : offer.kind === "add_note" ? words.addButton : words.markPresent}
