@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-12-09 at 1542886
+verified: 2026-12-09 at 40ffd5f
 ---
 # The board's circulars
 
