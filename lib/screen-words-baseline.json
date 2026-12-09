@@ -45,10 +45,11 @@
       "See the plan"
     ],
     "app/[school]/leave/plan/ApplyPlan.tsx": [
-      "Apply the plan"
+      "Apply the plan",
+      "Hand these over"
     ],
     "app/[school]/leave/plan/page.tsx": [
-      "Back to Leave"
+      "←&nbsp; Back to Leave"
     ],
     "app/[school]/marks/TestDetailsForm.tsx": [
       "Marks due by"
@@ -56,6 +57,11 @@
     "app/[school]/me/GiveNotice.tsx": [
       "A note for the admin",
       "Your last day"
+    ],
+    "app/[school]/me/SignaturePhoto.tsx": [
+      "Choose a photo",
+      "Replace the photo",
+      "Saving the photo…"
     ],
     "app/[school]/me/habits/HabitsControls.tsx": [
       "Let Rahat arrange my screens again",
@@ -80,16 +86,18 @@
       "Open your skills"
     ],
     "app/[school]/memory/skills/SkillItem.tsx": [
+      "Approve for all staff",
       "Edit the steps",
-      "Its steps, one a line"
+      "Hide older versions",
+      "Its steps, one a line",
+      "Save the steps",
+      "Use this version again"
+    ],
+    "app/[school]/messages/[requestId]/RegisterNoteControls.tsx": [
+      "Add to note"
     ],
     "app/[school]/messages/[requestId]/page.tsx": [
       "Who teaches what"
-    ],
-    "app/[school]/messages/new/page.tsx": [
-      "← Waiting for you",
-      "← Waiting for you",
-      "← Waiting for you"
     ],
     "app/[school]/page.tsx": [
       "Ask the admin",
@@ -109,6 +117,9 @@
     "app/[school]/salaries/page.tsx": [
       "← Back to your home"
     ],
+    "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx": [
+      "Add a note"
+    ],
     "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx": [
       "Choose a teacher"
     ],
@@ -123,10 +134,12 @@
     ],
     "app/[school]/your-class/page.tsx": [
       "Look at the report cards",
+      "Open the register",
       "Read the notice"
     ],
     "app/[school]/your-class/report-cards/SendCards.tsx": [
-      "A note for the principal"
+      "A note for the principal",
+      "Yes, send them"
     ],
     "app/layout.tsx": [
       "Skip to content"
@@ -137,15 +150,27 @@
     "app/parent/FamilyMemory.tsx": [
       "Back to all of My memory"
     ],
+    "app/parent/LeavingSection.tsx": [
+      "Taking it back…"
+    ],
     "app/parent/MemoryBox.tsx": [
       "It is about",
       "Nothing in particular"
     ],
     "app/parent/MemoryNote.tsx": [
-      "Correct this note"
+      "Correct this note",
+      "No longer true"
     ],
     "app/parent/ParentConversation.tsx": [
       "I'll do it"
+    ],
+    "app/parent/ResultsSection.tsx": [
+      "Session Every session"
+    ],
+    "app/parent/me/SignaturePhotos.tsx": [
+      "Choose a photo",
+      "Replace the photo",
+      "Saving the photo…"
     ],
     "app/parent/me/page.tsx": [
       "← Back to your home"
@@ -178,7 +203,14 @@
       "Before Class I",
       "Not a Class: a remark or a page's number",
       "Not placed before Class I",
+      "Reading… this can take a minute or two.",
       "Word for Class"
+    ],
+    "app/team/[school]/sources/[source]/SalaryColumns.tsx": [
+      "Reading… this can take a minute or two."
+    ],
+    "components/app/AskRahat.tsx": [
+      "Continue in panel"
     ],
     "components/app/HabitsNotice.tsx": [
       "See what changed"
@@ -192,7 +224,11 @@
     "components/app/QuickLinks.tsx": [
       "Pin this page"
     ],
+    "components/app/ReminderButtons.tsx": [
+      "In an hour"
+    ],
     "components/app/SignOutButton.tsx": [
+      "Sign out elsewhere",
       "Sign out here"
     ],
     "components/app/YourChats.tsx": [
@@ -213,13 +249,18 @@
       "Nothing in particular"
     ],
     "components/memory/NoteItem.tsx": [
-      "Correct this note"
+      "Correct this note",
+      "No longer true",
+      "Not done after all"
     ],
     "components/memory/PreferenceBox.tsx": [
       "Add how you like to work"
     ],
     "components/memory/PromiseDone.tsx": [
       "Not a promise"
+    ],
+    "components/speech/SpeakButton.tsx": [
+      "Opening the microphone… (press to cancel)"
     ]
   },
   "cover": {
@@ -230,18 +271,8 @@
     "app/[school]/cover/copy.ts": [
       "No session covers this day, so it has no timetable."
     ],
-    "app/[school]/cover/month-read.ts": [
-      "[covers tile] couldn't count this month's covers:"
-    ],
     "app/[school]/students/[studentId]/copy.ts": [
       "The sign-in also covers , once confirms them."
-    ],
-    "app/actions/cover.ts": [
-      "[cover] cancel_cover failed:",
-      "[cover] confirm_cover failed:",
-      "[cover] couldn't read the school's kinds of leave:",
-      "[cover] report_absence failed:",
-      "[cover] withdraw_absence failed:"
     ],
     "lib/adapting/night.ts": [
       "You are Rahat, an Indian school's software, during the school's onboarding week. The owner of Rahat chose some of the..."
@@ -302,9 +333,6 @@
       "a holiday that closes the lesson's Class asks whoever arranges the cover, once; Call off gives the cover its own reas...",
       "covers counted this month",
       "leaves out a cover on a day the school made a holiday after it was confirmed"
-    ],
-    "lib/recheck/clock.ts": [
-      "[clock] re-checking covers failed:"
     ],
     "lib/recheck/registry.ts": [
       "covers counted this month",

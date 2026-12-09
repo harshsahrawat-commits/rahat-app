@@ -51,6 +51,7 @@ const LABEL_PROP_TAG = /(Field|Input|Select|Textarea|Checkbox|Radio|Toggle|Switc
 /** How many words a control's text has: brackets such as "(optional)" or "(3)" and tokens with no letter are not words. */
 export function countWords(text: string): number {
   return text
+    .replace(/&#?\w+;/g, " ")
     .replace(/\([^)]*\)/g, " ")
     .split(/\s+/)
     .filter((t) => /\p{L}/u.test(t)).length;
@@ -107,6 +108,9 @@ function factsOf(file: string, source: string, read: SourceReader): FileFacts {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const entries = new Map<string, Entry>();
   const aliases = new Map<string, string>();
+  // A name declared twice in one file (two functions that each have a `const t`)
+  // cannot be told apart without scopes, so it is never followed.
+  const declared = new Map<string, number>();
   const imports = new Map<string, { from: string; name: string }>();
   const lineOf = (n: ts.Node) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
 
@@ -129,6 +133,10 @@ function factsOf(file: string, source: string, read: SourceReader): FileFacts {
       if (from && bindings && ts.isNamedImports(bindings)) {
         for (const el of bindings.elements) imports.set(el.name.text, { from, name: (el.propertyName ?? el.name).text });
       }
+    }
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) declared.set(node.name.text, (declared.get(node.name.text) ?? 0) + 1);
+    if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name)) {
+      for (const el of node.name.elements) if (ts.isIdentifier(el.name)) declared.set(el.name.text, (declared.get(el.name.text) ?? 0) + 1);
     }
     if (ts.isVariableDeclaration(node) && node.initializer) {
       const init = unwrap(node.initializer);
@@ -154,6 +162,11 @@ function factsOf(file: string, source: string, read: SourceReader): FileFacts {
     ts.forEachChild(node, visit);
   };
   visit(sf);
+  for (const [name, count] of declared) {
+    if (count < 2) continue;
+    aliases.delete(name);
+    for (const key of [...entries.keys()]) if (key === name || key.startsWith(`${name}.`)) entries.delete(key);
+  }
   return { sf, lines: source.split("\n"), entries, aliases, imports };
 }
 
@@ -188,13 +201,25 @@ function tagName(node: ts.JsxOpeningLikeElement): string {
   return node.tagName.getText();
 }
 
+/** A line that holds only a comment, so a marker there speaks for the line below. */
+const COMMENT_ONLY = /^\s*(\/\/|\/\*|\{\s*\/\*|\*)/;
+
+/**
+ * Whether a marker with a reason stands on the lines of an element, or alone
+ * on the line above it. The reason is read only inside the comment (up to its
+ * `*\/`), so the words of a button after it never count as one.
+ */
 function hasMarker(lines: string[], fromLine: number, toLine: number, marker: string): boolean {
-  for (let l = Math.max(1, fromLine - 1); l <= toLine; l++) {
-    const raw = lines[l - 1] ?? "";
+  const reasoned = (raw: string) => {
     const at = raw.indexOf(marker);
-    // The reason must hold words: a bare marker, or one followed only by the comment's end, is not one.
-    if (at !== -1 && /\p{L}/u.test(raw.slice(at + marker.length))) return true;
-  }
+    if (at === -1) return false;
+    const after = raw.slice(at + marker.length);
+    const end = after.indexOf("*/");
+    return /\p{L}/u.test(end === -1 ? after : after.slice(0, end));
+  };
+  const above = lines[fromLine - 2];
+  if (above !== undefined && COMMENT_ONLY.test(above) && !/[<>]/.test(above.replace(/\{?\/\*|\*\/\}?/g, "")) && reasoned(above)) return true;
+  for (let l = fromLine; l <= toLine; l++) if (reasoned(lines[l - 1] ?? "")) return true;
   return false;
 }
 
@@ -211,12 +236,47 @@ export function findLongControlWords(file: string, source: string, read: SourceR
   const hits: WordHit[] = [];
   const lineOf = (pos: number) => sf.getLineAndCharacterOfPosition(pos).line + 1;
 
-  /** The words of one expression and where they were written, or undefined when they are not known from the code. */
-  const wordsOf = (expr: ts.Expression): Entry | undefined => {
-    const text = stringOf(expr);
-    if (text !== undefined) return { text, line: lineOf(expr.getStart(sf)), file };
-    const chain = chainOf(expr);
-    return chain === undefined ? undefined : lookup(chain, facts, read, cache);
+  /**
+   * The words one expression can show and where each was written: one for a
+   * string or a copy entry, two for `pending ? "Saving…" : "Save"`, none when
+   * the code does not say (a name, a count).
+   */
+  const wordsOf = (expr: ts.Expression): Entry[] => {
+    const e = unwrap(expr);
+    if (ts.isConditionalExpression(e)) return [...wordsOf(e.whenTrue), ...wordsOf(e.whenFalse)];
+    if (ts.isBinaryExpression(e) && (e.operatorToken.kind === ts.SyntaxKind.BarBarToken || e.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken)) {
+      return [...wordsOf(e.left), ...wordsOf(e.right)];
+    }
+    const text = stringOf(e);
+    if (text !== undefined) return [{ text, line: lineOf(e.getStart(sf)), file }];
+    const chain = chainOf(e);
+    const found = chain === undefined ? undefined : lookup(chain, facts, read, cache);
+    return found ? [found] : [];
+  };
+
+  /**
+   * Every way the children of an element can read: text, copy entries, both
+   * sides of a choice, and the text of a single tag wrapped round the words
+   * (<span>Save</span>). A control that holds several tags (a title and a line
+   * that explains it, or a field inside its label) is read only from its own
+   * text, because the explaining line is a sentence beside the words.
+   */
+  const childVariants = (children: ts.NodeArray<ts.JsxChild>): { text: string; sources: Entry[] }[] => {
+    const tags = children.filter((c) => ts.isJsxElement(c) || ts.isJsxSelfClosingElement(c));
+    const readInside = tags.length === 1 && ts.isJsxElement(tags[0]) && children.every((c) => !ts.isJsxText(c) || c.text.trim() === "");
+    let variants: { text: string; sources: Entry[] }[] = [{ text: "", sources: [] }];
+    const add = (options: { text: string; sources: Entry[] }[]) => {
+      if (options.length === 0) return;
+      const next: { text: string; sources: Entry[] }[] = [];
+      for (const v of variants) for (const o of options) next.push({ text: `${v.text} ${o.text}`, sources: [...v.sources, ...o.sources] });
+      variants = next.slice(0, 16);
+    };
+    for (const child of children) {
+      if (ts.isJsxText(child)) add([{ text: child.text, sources: [] }]);
+      else if (ts.isJsxExpression(child) && child.expression) add(wordsOf(child.expression).map((w) => ({ text: w.text, sources: [w] })));
+      else if (ts.isJsxElement(child) && readInside) add(childVariants(child.children));
+    }
+    return variants;
   };
 
   const report = (text: string, start: number, end: number, sources: Entry[]) => {
@@ -224,6 +284,7 @@ export function findLongControlWords(file: string, source: string, read: SourceR
     if (countWords(clean) <= 2) return;
     if (hasMarker(facts.lines, lineOf(start), lineOf(end), BUTTON_ALLOW)) return;
     for (const s of sources) {
+      if (s.line >= lineOf(start) && s.line <= lineOf(end) && s.file === file) continue;
       const lines = s.file === file ? facts.lines : cache.get(s.file)?.lines ?? [];
       if (hasMarker(lines, s.line, s.line, BUTTON_ALLOW)) return;
     }
@@ -232,30 +293,26 @@ export function findLongControlWords(file: string, source: string, read: SourceR
 
   const visit = (node: ts.Node) => {
     if (ts.isJsxElement(node) && CONTROL_TAG.test(tagName(node.openingElement))) {
-      let text = "";
-      const sources: Entry[] = [];
-      for (const child of node.children) {
-        if (ts.isJsxText(child)) text += ` ${child.text}`;
-        else if (ts.isJsxExpression(child) && child.expression) {
-          const words = wordsOf(child.expression);
-          if (words && words.file !== file) sources.push(words);
-          if (words) text += ` ${words.text}`;
-        }
-      }
-      report(text, node.getStart(sf), node.openingElement.getEnd(), sources);
+      for (const v of childVariants(node.children)) report(v.text, node.getStart(sf), node.openingElement.getEnd(), v.sources);
     }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      if (LABEL_PROP_TAG.test(tagName(node))) {
-        for (const attr of node.attributes.properties) {
-          if (!ts.isJsxAttribute(attr) || attr.name.getText() !== "label" || !attr.initializer) continue;
-          const init = attr.initializer;
-          const words = ts.isStringLiteral(init)
-            ? { text: init.text, line: lineOf(init.getStart(sf)), file }
-            : ts.isJsxExpression(init) && init.expression
-              ? wordsOf(init.expression)
-              : undefined;
-          if (words) report(words.text, attr.getStart(sf), attr.getEnd(), words.file === file ? [] : [words]);
-        }
+      const tag = tagName(node);
+      for (const attr of node.attributes.properties) {
+        if (!ts.isJsxAttribute(attr) || !attr.initializer) continue;
+        const name = attr.name.getText();
+        // `label` on a field or a button; `confirmLabel`, `pendingLabel` and the like on a button;
+        // `value` on <input type="submit">, which is the button's words.
+        const shown =
+          (LABEL_PROP_TAG.test(tag) && (name === "label" || (/Button/.test(tag) && /^[a-z]\w*Label$/.test(name)))) ||
+          (tag === "input" && name === "value" && /type=["'](submit|button|reset)["']/.test(node.getText(sf)));
+        if (!shown) continue;
+        const init = attr.initializer;
+        const words = ts.isStringLiteral(init)
+          ? [{ text: init.text, line: lineOf(init.getStart(sf)), file }]
+          : ts.isJsxExpression(init) && init.expression
+            ? wordsOf(init.expression)
+            : [];
+        for (const w of words) report(w.text, attr.getStart(sf), attr.getEnd(), [w]);
       }
     }
     ts.forEachChild(node, visit);
@@ -272,6 +329,15 @@ const COVER_WORD = /(?<![\w\-/])cover(s|ed|ing)?(?![\w\-/])/i;
 /** A string that is code (an enum value, a route, a key): one lowercase token. */
 const CODE_TOKEN = /^[a-z0-9_\-/.:[\]]+$/;
 
+/** Database query parts and log lines: text no person is shown. */
+const QUERY_METHODS = new Set(["select", "from", "rpc", "eq", "neq", "in", "is", "order", "filter", "match", "or", "not", "channel", "on"]);
+function isNeverShown(call: ts.CallExpression): boolean {
+  const callee = call.expression;
+  if (!ts.isPropertyAccessExpression(callee)) return false;
+  if (ts.isIdentifier(callee.expression) && callee.expression.text === "console") return true;
+  return QUERY_METHODS.has(callee.name.text);
+}
+
 /** Every piece of text a person can be shown in one file that says "cover". */
 export function findCoverWords(file: string, source: string): WordHit[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -287,7 +353,12 @@ export function findCoverWords(file: string, source: string): WordHit[] {
   };
   const visit = (node: ts.Node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
-    if (ts.isJsxAttribute(node) && CODE_ATTRS.has(node.name.getText())) return;
+    if (ts.isJsxAttribute(node) && CODE_ATTRS.has(node.name.getText())) {
+      // Except the words on <input type="submit" value="…">, which a person reads.
+      const owner = node.parent.parent;
+      if (!(node.name.getText() === "value" && /^input$/.test(owner.tagName.getText()) && /type=["'](submit|button|reset)["']/.test(owner.getText(sf)))) return;
+    }
+    if (ts.isCallExpression(node) && isNeverShown(node)) return;
     if (ts.isPropertyAssignment(node)) {
       // The key is code; only the value can be shown.
       visit(node.initializer);

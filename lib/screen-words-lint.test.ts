@@ -66,6 +66,30 @@ describe("Buttons and labels are one or two words", () => {
     expect(long(`{/* button-words-allow: */}\n<PrimaryButton>Decline and email</PrimaryButton>`)).toEqual(["Decline and email"]);
   });
 
+  it("a marker's reason must be inside its comment, and a marker speaks only for its own button", () => {
+    expect(long(`<PrimaryButton>{/* button-words-allow: */}Decline and email</PrimaryButton>`)).toEqual(["Decline and email"]);
+    expect(long(`<PrimaryButton>Decline and email</PrimaryButton>{/* button-words-allow: the email is sent */}\n<SecondaryButton>Send to the principal</SecondaryButton>`)).toEqual(["Send to the principal"]);
+  });
+
+  it("a marker on the copy entry lets a three-word button through, in the same file too", () => {
+    const screen = `const W = {\n  decline: "Decline and email", // button-words-allow: the email is sent, so it says so\n};\nexport const B = () => <PrimaryButton>{W.decline}</PrimaryButton>;`;
+    expect(long(screen)).toEqual([]);
+  });
+
+  it("both words of a 'Saving…' choice and the words inside a <span> are read", () => {
+    expect(long(`<PrimaryButton>{pending ? "Saving…" : "Send to the principal"}</PrimaryButton>`)).toEqual(["Send to the principal"]);
+    expect(long(`<PrimaryButton><span>Send to the principal</span></PrimaryButton>`)).toEqual(["Send to the principal"]);
+    expect(long(`<ConfirmButton confirmLabel="Yes, remove them all">Remove</ConfirmButton>`)).toEqual(["Yes, remove them all"]);
+  });
+
+  it("two functions that each have their own 'const t' are not mixed up", () => {
+    expect(long(`function B() { const t = "Save"; return <button>{t}</button>; }\nfunction A() { const t = "Send to the principal"; return null; }`)).toEqual([]);
+  });
+
+  it("an arrow written as &larr; is not a word", () => {
+    expect(long(`<Link href="/x">&larr; Back home</Link>`)).toEqual([]);
+  });
+
   it("a sentence in a paragraph is not a button and is left alone", () => {
     expect(long(`<p>Choose a Section to see its attendance register.</p>`)).toEqual([]);
   });
@@ -90,6 +114,12 @@ describe("A screen says substitution, never cover", () => {
     expect(cover(`import { coverSlots } from "./cover/slots";`)).toEqual([]);
   });
 
+  it("log lines and database queries are never shown, so they are not read; a submit button's words are", () => {
+    expect(cover(`console.error("[cover] arrange failed:", e);`)).toEqual([]);
+    expect(cover(`await supabase.from("x").select("id, cover:cover_slots(id)");`)).toEqual([]);
+    expect(cover(`<input type="submit" value="Arrange cover" />`)).toEqual(["Arrange cover"]);
+  });
+
   it("'covers' in its everyday sense passes with a marker that gives its reason", () => {
     expect(cover(`// cover-word-allow: means "includes", not a substitution\nconst n = "This term covers Classes 1 to 5";`)).toEqual([]);
   });
@@ -106,7 +136,7 @@ describe("The baseline only shrinks", () => {
 
 /** Tracked screen code: the school app and its shared parts, not the public website, which keeps its own rule. */
 function screenFiles(exts: RegExp): string[] {
-  const out = execFileSync("git", ["ls-files", "--", "app", "components", "lib"], { cwd: REPO_ROOT, encoding: "utf8" });
+  const out = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", "app", "components", "lib"], { cwd: REPO_ROOT, encoding: "utf8" });
   return out
     .split("\n")
     .filter((f) => exts.test(f))
