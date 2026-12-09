@@ -172,7 +172,7 @@ describe("a presentation Rahat made", () => {
 
   it("reads on its card how many slides, how it starts and its look", () => {
     expect(createFileChange.lines(DECK_CARD)).toEqual(["PTM, Class 4-A", "2 slides", "Starts: Parent-teacher meeting", "Look: The school's own", "In My documents, where only you can open it until you share it"]);
-    expect(createFileChange.lines({ ...DECK_CARD, deck: { ...DECK, theme: "night", slides: [DECK.slides[1]!] } }).slice(1, 4)).toEqual(["One slide, Title and points", "Starts: This term", "Look: Night"]);
+    expect(createFileChange.lines({ ...DECK_CARD, deck: { ...DECK, theme: "night", slides: [DECK.slides[1]!] } }).slice(1, 4)).toEqual(["One slide, Title & points", "Starts: This term", "Look: Night"]);
     expect(createSummary({ title: "PTM, Class 4-A", kind: "slides" })).toBe("Made a presentation in My documents: PTM, Class 4-A");
   });
 

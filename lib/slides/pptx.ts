@@ -501,7 +501,7 @@ const BODY_PLACE = LAYOUTS["title-points"].slots[1]!;
 const COVER_TITLE = LAYOUTS.title.slots[0]!;
 const COVER_SUBTITLE = LAYOUTS.title.slots[1]!;
 
-/** The slide master: the theme's background, a title and a body placeholder at the "Title and points" places, and the text styles. */
+/** The slide master: the theme's background, a title and a body placeholder at the "Title & points" places, and the text styles. */
 export function masterXml(look: ThemeLook): string {
   const bullet = `<a:buFont typeface="Arial"/><a:buChar char="•"/>`;
   return (

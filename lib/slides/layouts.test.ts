@@ -13,9 +13,9 @@ describe("the layouts", () => {
   it("are the eight the owner agreed, by the names the editor shows", () => {
     expect(LAYOUT_IDS.map((l) => LAYOUTS[l].name)).toEqual([
       "Title",
-      "Title and points",
+      "Title & points",
       "Two columns",
-      "Picture and words",
+      "Picture & words",
       "Table",
       "Chart",
       "Section heading",
