@@ -1085,7 +1085,7 @@
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
     "The sixth kind, for everyone: each of the person's own promises from My memory that has a By date, is not yet done and is still true ('Send the PTM slips', 'Your promise, from My memory', 'Due in 2 days' or 'Overdue: due 6 Nov 2026'), with 'Done' in place of a link. It enters the bell two school days before its date, like every dated item, and leaves the list once they press Done, here, in the bell's panel or on My memory. A promise Rahat picked up from one of their notes reads 'Rahat picked this up from your note' and has 'Not a promise' beside Done, which takes it off for good. Nobody else's promises are ever listed",
     "For whoever admits children, with the admissions work: 'A parent says Aarav Mehta isn't their child' (one card per parent's sign-in, naming every child it said no to), 'The sign-in given for Sunita Mehta sees nothing of the family until the email is put right. Check the email with the family.', counted in the bell from the day of the no, with 'Check the email', which opens the child's record at 'Parent's sign-in'; it goes once the office corrects the email or moves the sign-in (requests, R9; #3)",
-    "For a Class teacher, in 'Waiting for you' among the later work (it does not ring the bell), each child of their Sections close to an attendance rule's line or under it whose family has not been warned at that band: 'Aarav Sharma is close to the Board's 75%' or 'Aarav Sharma is under the school's own 85%', '10-A: 74.0%, can still reach it by missing no more than 2 of 30 school days left, up to 1 January 2027. The family has not been warned yet.', with 'Write to the family', which opens the letter. It leaves once the warning is kept or the child is no longer close; a family warned 'close' is asked about again once the child falls below (docs/attendance-rules.md)",
+    "For a Class teacher, in 'Waiting for you' among the later work (it does not ring the bell), each child of their Sections close to an attendance rule's line or under it whose family has not been warned at that band: 'Aarav Sharma is close to the Board's 75%' or 'Aarav Sharma is under the school's own 85%', '10-A: 74.0%, can still reach it by missing no more than 2 of 30 school days left, up to 1 January 2027. The family has not been warned yet.', with 'Message family', which opens the letter. It leaves once the warning is kept or the child is no longer close; a family warned 'close' is asked about again once the child falls below (docs/attendance-rules.md)",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves A Class teacher is told of a child's leave: 'Sunita Mehta says Aarav will be away 20 to 22 November', 'Family matter: His cousin's wedding', with 'See the leave', which opens 'Leave' on the child's record; 'Meena Gupta recorded that Aarav will be away…' when the office or the admin recorded it; and then a leave taken back or a child back sooner, for 30 days; never what the Class teacher did herself (docs/children-leave.md). When the register has already marked the child absent on a day of the leave, the telling's button is 'Change today's mark to Approved leave' instead, which opens that register, where the press is, when she takes that register; a leave she recorded herself is shown that one time too, as 'You recorded that Aarav will be away 20 to 22 November', 'Aarav is marked absent today.' The admin and the principal of the whole school get each Board rule's shortage list from the day after its day (the school year's last, for a rule that names none): 'Shortage list for Class 10: the children under the Board's 75% on 1 January 2027', with 'Attendance rules' under it and 'See the list', for 30 days or until cleared. A notice the person sent whose deadline the admin later closes on the calendar for everyone it reached: 'The calendar now closes Friday 27 November, the deadline of Science fair consent', tagged 'From Rahat', with 'Diwali break · Parents of 4-A still see that deadline. To give another, use Withdraw and correct on the notice.' and 'Open the notice', for 30 days from the closure while the deadline is still to come, or until cleared (docs/recheck.md, \"Everything else dated\")",
@@ -3967,23 +3967,23 @@
     "'Recent', under the intro: the Classes whose page the admin opened last, up to six, each with 'Remove'. Hidden until the admin has opened a Class",
     "Session pills (the current one marked '(current)') when the school has more than one session and some Classes",
     "With no Classes yet: 'Start with the usual Classes.' (Nursery, LKG and UKG, then Class I to Class XII), choosing the school's word (Class, Grade or Standard), how numbers are written (three styles), From and To, a preview of the Classes to add and an example Section label; or 'Your school already has all of these Classes.'",
-    "Beside it: 'Or add a Class yourself' with Name, Short name and 'Which year of school is this?'",
+    "Beside it: 'Or add a Class yourself' with Name, Short name and 'Year'",
     "With Classes but no session: 'Sections belong to an academic session. Add your session first.'",
-    "When some Classes have no Sections in the shown session: a fold-away panel 'Add Sections to several Classes at once', with a tick box for each such Class, Select all / Select none, and 'Names of the Sections' (such as A, B, C; empty for one unnamed Section)",
+    "When some Classes have no Sections in the shown session: a fold-away panel 'Add many Sections', with a tick box for each such Class, Select all / Select none, and 'Names' (such as A, B, C; empty for one unnamed Section)",
     "'Your Classes': each Class's name as a link, 'Short name: IV', and its Sections in the shown session as chips ('One Section, no name' for an unnamed one), or 'No Sections in 2026-27 yet'",
     "While changing the order: a drag handle and up and down arrows on each row, 'Was 15th' beside a moved Class, and a count of Classes in a new place, 'Not saved yet.'",
-    "'Add a Class' button, and 'Add the usual Classes' while the school has fewer than the usual 15",
+    "'Add Class' button, and 'Add usual Classes' while the school has fewer than the usual 15",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
     {
-     "label": "Add these 15 Classes (or Add this Class)",
+     "label": "Add 15 Classes (or Add Class)",
      "does": "Adds the chosen stretch of the usual Classes, skipping any the school already has, and saves the chosen word as the school's word for Class",
      "calls": "app/actions/setup-classes.addUsualClasses",
      "at": "app/[school]/admin/classes/ClassesManager.tsx:597"
     },
     {
-     "label": "Add a Class",
+     "label": "Add Class",
      "does": "Opens or closes the form to add one Class",
      "calls": null,
      "at": "app/[school]/admin/classes/ClassesManager.tsx:422"
@@ -3995,19 +3995,19 @@
      "at": "app/[school]/admin/classes/ClassForm.tsx:117"
     },
     {
-     "label": "Add the usual Classes",
+     "label": "Add usual Classes",
      "does": "Opens the usual list again for a school that has fewer than 15 Classes",
      "calls": null,
      "at": "app/[school]/admin/classes/ClassesManager.tsx:452"
     },
     {
-     "label": "Add 3 Sections to each of 15 Classes (45 in all) / Add Sections",
+     "label": "Add Sections (the line under it says 'Adds 3 Sections to each of 15 Classes (45 in all).')",
      "does": "Gives every ticked Class the same Sections in the shown session, all at once or none",
      "calls": "app/actions/setup-classes.addSectionsToClasses",
      "at": "app/[school]/admin/classes/ClassesManager.tsx:808"
     },
     {
-     "label": "Change the order",
+     "label": "Reorder",
      "does": "Starts putting the Classes in order; nothing is saved yet",
      "calls": null,
      "at": "app/[school]/admin/classes/ClassesManager.tsx:283"
@@ -4025,13 +4025,13 @@
      "at": "app/[school]/admin/classes/ClassesManager.tsx:381"
     },
     {
-     "label": "Put them in the usual order",
+     "label": "Usual order",
      "does": "Rearranges the list: pre-primary first, then each year of school, Classes with no usual year last; not saved yet",
      "calls": null,
      "at": "app/[school]/admin/classes/ClassesManager.tsx:288"
     },
     {
-     "label": "Save this order",
+     "label": "Save",
      "does": "Saves the new order of Classes",
      "calls": "app/actions/setup-classes.saveClassOrder",
      "at": "app/[school]/admin/classes/ClassesManager.tsx:235"
@@ -4224,7 +4224,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Adding the usual Classes also changes the school's word for Class when another word is chosen in that card. The new order is written one Class at a time; if that stops part-way the admin is told 'The new order was not fully saved' and must save again. 'Add a Class' is hidden while the order is being changed. Dragging works only with a mouse, pen or finger; the arrows do the same job for a keyboard."
+   "asBuilt": "Adding the usual Classes also changes the school's word for Class when another word is chosen in that card. The new order is written one Class at a time; if that stops part-way the admin is told 'The new order was not fully saved' and must save again. 'Add Class' is hidden while the order is being changed. Dragging works only with a mouse, pen or finger; the arrows do the same job for a keyboard."
   },
   {
    "route": "/[school]/admin/classes/[classId]",
@@ -4232,12 +4232,12 @@
    "area": "School set-up",
    "purpose": "One Class: change its names and year of school, remove it, and add, change or remove its Sections in a session.",
    "shows": [
-    "'← Classes and Sections' back link and the Class's name as the heading",
+    "'← Classes' back link and the Class's name as the heading",
     "'About this Class': Name, Short name, and Year of school (or 'None of the usual years')",
     "Below it, a Remove button, or 'Remove its Sections first: 2026-27 (3).' listing the sessions where it still has Sections",
     "'Sections in 2026-27', with session pills when the school has more than one session",
     "Each Section's label (such as IV-A), 'Room for 40' or 'Room not recorded', and 'Its only Section, with no name.' for an unnamed one; or 'Class IV has no Sections in 2026-27 yet.'",
-    "'Add a Section' form: Name (optional for the first one), Capacity (optional, 'Rahat never turns a child away because a Section is full'), and, when adding a named Section beside the only unnamed one, 'Name for the Section you have'",
+    "'Add a Section' form: Name (optional for the first one), Capacity (optional, 'Rahat never turns a child away because a Section is full'), and, when adding a named Section beside the only unnamed one, 'Name existing Section'",
     "With no session at all: 'Sections belong to an academic session. Add your session first.'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -4275,7 +4275,7 @@
    ],
    "leadsTo": [
     {
-     "label": "← Classes and Sections",
+     "label": "← Classes",
      "to": "/[school]/admin/classes",
      "when": "keeps the shown session in the address",
      "at": "app/[school]/admin/classes/[classId]/page.tsx:101"
@@ -9365,32 +9365,32 @@
     "'← Applications', the child's name as the heading, the status ('New', 'Under review', 'Waiting list', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn'), the Class and session ('Class VIII, 2026-27'), the reference ('ADM-5EED-0001') and 'Received 5 Oct, 10:42 am'; 'Joined the waiting list from the form' for a waiting-list entry",
     "'Possible duplicate' with the references of other applications that have the same name and date of birth, and 'Outside the Class's age rule: 3 years 2 months on the day it is counted. The form warned the family.' when it was",
     "On the left: 'The child' (name, date of birth, the age on the counting day when the Class has an age rule, gender); 'Parents or guardian', a card for each person with their relation, mobile and email, marked 'Main contact' and 'Sign-in email'; 'Home' (address, locality, pincode); 'Schooling so far' (the first school, or the current or last school, board, last Class, last result, Transfer Certificate and latest results, with 'Class X' details and the parent's transfer when given); 'Identity numbers' (APAAR ID, PEN, and Aadhaar showing only its last four digits, or 'Not given', or 'The parent chose not to give it')",
-    "For an entry-level application, 'Points claimed': 'Applying in: Seats for brothers and sisters', then a row per claim with what the family said ('Pitampura, Up to 2 km'; 'name: Kabir Kapoor; Section: 2-A'; a typed locality 'not in your list, so it has no band yet' until it is placed), its points ('For the group' when it earns none), its proof ('Proof of address: uploaded', 'not uploaded', 'Your own records', or for a girl child 'The form (the birth certificate is seen at admission)') and its check ('To check', 'Accepted', 'Accepted (Rahat's records)', 'Accepted, placed in 2 to 5 km', 'Refused: no proof', with any note); 'Claimed: 90 of 95 points, if every claim is proved.', 'Points so far: 75, with 2 claims still to check.' or 'Points after checking: 85 of 95.', and 'A claim's points count once it is accepted.' with 'Check the claims'",
-    "On the right: 'Decide', with 'Accept and admit…' while the application is new, under review, on the waiting list or offered a seat, then the next steps open from the status; 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
+    "For an entry-level application, 'Points claimed': 'Applying in: Seats for brothers and sisters', then a row per claim with what the family said ('Pitampura, Up to 2 km'; 'name: Kabir Kapoor; Section: 2-A'; a typed locality 'not in your list, so it has no band yet' until it is placed), its points ('For the group' when it earns none), its proof ('Proof of address: uploaded', 'not uploaded', 'Your own records', or for a girl child 'The form (the birth certificate is seen at admission)') and its check ('To check', 'Accepted', 'Accepted (Rahat's records)', 'Accepted, placed in 2 to 5 km', 'Refused: no proof', with any note); 'Claimed: 90 of 95 points, if every claim is proved.', 'Points so far: 75, with 2 claims still to check.' or 'Points after checking: 85 of 95.', and 'A claim's points count once it is accepted.' with 'Check claims'",
+    "On the right: 'Decide', with 'Admit…' while the application is new, under review, on the waiting list or offered a seat, then the next steps open from the status; 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
     "After a decision: 'Done.', 'Done. Email sent to ritika.kapoor@example.test.', or 'Done, but the email couldn't be sent: tell the family yourself.', and the page shows the new status and history",
-    "Once accepted: 'This child has been admitted.' with 'Open the child's record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open the child's record'",
-    "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give the sign-in'",
+    "Once accepted: 'This child has been admitted.' with 'Open record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open record'",
+    "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give sign-in'",
     "Arriving from accepting into a Section (?teacher=), a line under the heading saying whether the Class teacher was emailed about the new child, or asking the office to tell them another way when the email failed (#324)",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
-    "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Accept and admit…' shows only while the offer is open, and 'Offer a seat…' and 'Move to the waiting list' not at all: the lists decide",
+    "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Admit…' shows only while the offer is open, and 'Offer seat…' and 'Waiting list' not at all: the lists decide",
     "For an entry-level application, the child's latest list that is up (step 21b): 'Second list: offered a seat in the general seats. The family has until 4 Mar 2027 to complete the admission, with the originals of its claims.', 'Second list: waiting list 1 for the general seats. The next list may offer a seat.', 'Later list: …', 'Admitted from the second list.'; on the last list, '… It was the scheme's last list.'",
-    "For an entry-level application, 'Questions from the family': 'Asked from the application's own page in the days after each list. Each answer is emailed to the family as it is written.' with 'All questions from parents', then each question oldest first ('After the first list · Asked 12 Oct, 4:05 pm'), its answer with 'Answered 13 Oct, 9:30 am by Meera Iyer.' and 'Emailed to the family.' or that the email couldn't go, or, for whoever admits children, the answer box; or 'The family hasn't asked anything.'"
+    "For an entry-level application, 'Questions from the family': 'Asked from the application's own page in the days after each list. Each answer is emailed to the family as it is written.' with 'All questions', then each question oldest first ('After the first list · Asked 12 Oct, 4:05 pm'), its answer with 'Answered 13 Oct, 9:30 am by Meera Iyer.' and 'Emailed to the family.' or that the email couldn't go, or, for whoever admits children, the answer box; or 'The family hasn't asked anything.'"
    ],
    "actions": [
     {
-     "label": "Mark under review / Move to the waiting list / Reopen / Back to the waiting list",
+     "label": "Under review / Waiting list / Reopen",
      "does": "Moves the application one step, from the status the page was read at (someone else's change first is refused with 'Someone changed this application a moment ago. Reload the page to see it.'), and records it in the history. No email",
      "calls": "admission-decisions.decideApplication",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:146"
     },
     {
-     "label": "Offer a seat… (then 'Offer the seat and email the family')",
+     "label": "Offer seat… (then 'Offer & email')",
      "does": "For a waiting-list entry: asked once more, then marks a seat offered and emails the family's sign-in address that a seat has opened, asking them to contact the office with their reference",
      "calls": "admission-decisions.decideApplication",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:124"
     },
     {
-     "label": "Decline… (then 'A note for the family', optional, and 'Decline and email the family')",
+     "label": "Decline… (then 'Family note', optional, and 'Decline & email')",
      "does": "Asked once more, then declines it and emails the family that the school can't offer a place, with the note if one is written (up to 500 characters)",
      "calls": "admission-decisions.decideApplication",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:108"
@@ -9408,25 +9408,25 @@
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:127"
     },
     {
-     "label": "Admission test result, then Save",
+     "label": "Test result, then Save",
      "does": "Classes IX and XI only: sets the result (such as '62/100', up to 200 characters), or clears it when left empty; recorded in the history",
      "calls": "admission-decisions.saveTestResult",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:173"
     },
     {
-     "label": "Give the sign-in",
+     "label": "Give sign-in",
      "does": "Shown to whoever admits children while the parent's sign-in hasn't been given: gives it again, with the welcome email, and says what happened ('Done. The sign-in is ready, and a welcome email went to …', or why not)",
      "calls": "parent-sign-in.giveSignInAgain",
      "at": "app/[school]/admissions/[applicationId]/GiveSignIn.tsx:28"
     },
     {
-     "label": "The family turned it down… (then 'Record it')",
+     "label": "Turned down… (then 'Record it')",
      "does": "For an entry-level child offered a seat on a list that is up: asked once more, then records it; the application is withdrawn (twins together) and the seat passes down the waiting list in the next list; no email",
      "calls": "app/actions/entry-offers.endOffer",
      "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:73"
     },
     {
-     "label": "Mark it lapsed… (then 'Mark it lapsed')",
+     "label": "Mark lapsed… (then 'Mark lapsed')",
      "does": "After the family's last day (the day before the next list): asked once more, then withdraws the application and Rahat emails the family that the seat passed on",
      "calls": "app/actions/entry-offers.endOffer",
      "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:73"
@@ -9453,25 +9453,25 @@
      "toNote": "that application's own page"
     },
     {
-     "label": "Accept and admit…",
+     "label": "Admit…",
      "to": "/[school]/admissions/[applicationId]/accept",
      "when": "Whoever holds 'admit children', while the application is new, under review, on the waiting list or offered a seat",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:135"
     },
     {
-     "label": "Open the child's record",
+     "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
      "at": "app/[school]/admissions/[applicationId]/page.tsx:373"
     },
     {
-     "label": "Open the child's record (under 'Parent's sign-in')",
+     "label": "Open record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
      "at": "app/[school]/admissions/[applicationId]/page.tsx:454"
     },
     {
-     "label": "Check the claims",
+     "label": "Check claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
      "at": "app/[school]/admissions/[applicationId]/page.tsx:630",
@@ -9503,7 +9503,7 @@
      "at": "app/actions/auth.ts:36"
     },
     {
-     "label": "All questions from parents (in 'Questions from the family')",
+     "label": "All questions (in 'Questions from the family')",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "An entry-level application",
      "at": "app/[school]/admissions/[applicationId]/FamilyQuestions.tsx:49"
@@ -9580,7 +9580,7 @@
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "Whoever holds 'admit children' sees the application and decides: the office by default, and the admin by being the admin (#1025, in place of the owner's rule of 5 October 2026 that the admin only sees it); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Accept and admit…' (whoever admits children only).",
+   "differences": "Whoever holds 'admit children' sees the application and decides: the office by default, and the admin by being the admin (#1025, in place of the owner's rule of 5 October 2026 that the admin only sees it); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Admit…' (whoever admits children only).",
    "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); they are checked on the claims page (step 15). An entry-level application's offer is read from entry_lists, entry_list_entries and entry_offer_ends (step 21a, migration 20261008160000); ending one is end_entry_offer. The offer is the latest list that is up (step 21b, migration 20261008180000)."
   },
   {
@@ -9590,44 +9590,44 @@
    "purpose": "Lets whoever holds 'admit children' (the office by default) accept an application: Rahat admits the child into the Class and Section chosen, records the family from the application, links a parent the school already has, and marks the application accepted, in one step. Then the parent the family chose gets a Rahat sign-in and a welcome email, and the application's page opens and says what happened.",
    "shows": [
     "'← [child's name]'s application', 'Accept [child's name]', and 'Rahat admits the child into the Class you choose, places them in a Section, records the family from the application and marks the application accepted, all in one step.'",
-    "'The child': 'Name on the school's record' (the name from the form, which the office can correct), 'Date of birth' (from the form, editable), and 'Applied for Class VIII, 2026-27.'",
-    "'Admission': 'Admission number' (Rahat suggests the next number in the school's sequence, such as DEV-007), 'Date of admission' (today), the Class (the one applied for), the Section (the Class's Sections in the application's session, with how full each is: '8-A · 2 of 40 (suggested)', and 'Not placed in a Section yet'), 'Roll number' (the next in the Section, optional). A full Section is said plainly and can still be chosen. With no Section in that session: 'This Class has no Sections in 2026-27 yet. The child is admitted into the Class and placed later.'",
-    "'Family': a card for each person on the application (name and relation, mobile, email, 'Main contact', 'Sign-in email'). A person with the same email or mobile as a parent the school already has shows 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and a ticked 'Use the record the school already has, so this parent isn't recorded twice'",
-    "'Accept and admit' ('Admitting…' while saving) and 'Pooja Parent Test then gets a Rahat sign-in for parent@dev-school.test, as the family chose on the form, and an email saying how to sign in.', or, when that parent is linked to a record that already signs in, 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
+    "'The child': 'Name' (the name from the form, which the office can correct), 'Birth date' (from the form, editable), and 'Applied for Class VIII, 2026-27.'",
+    "'Admission': 'Admission number' (Rahat suggests the next number in the school's sequence, such as DEV-007), 'Admission date' (today), the Class (the one applied for), the Section (the Class's Sections in the application's session, with how full each is: '8-A · 2 of 40 (suggested)', and 'Not placed in a Section yet'), 'Roll number' (the next in the Section, optional). A full Section is said plainly and can still be chosen. With no Section in that session: 'This Class has no Sections in 2026-27 yet. The child is admitted into the Class and placed later.'",
+    "'Family': a card for each person on the application (name and relation, mobile, email, 'Main contact', 'Sign-in email'). A person with the same email or mobile as a parent the school already has shows 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and a ticked 'Use existing record'",
+    "'Admit' ('Admitting…' while saving) and 'Pooja Parent Test then gets a Rahat sign-in for parent@dev-school.test, as the family chose on the form, and an email saying how to sign in.', or, when that parent is linked to a record that already signs in, 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
     "After saving, the application's page opens (a full page load), saying the child has been admitted, linking to their record, and saying what happened to the parent's sign-in",
-    "With a child of the same name and date of birth already in the school: 'This child may already be on the register', each such child with 'Open their record', 'This is a different child: accept' and 'Go back'",
+    "With a child of the same name and date of birth already in the school: 'This child may already be on the register', each such child with 'Open record', 'Admit anyway' and 'Go back'",
     "Refusals in words, such as 'That admission number already belongs to Diya Test.', 'Someone changed this application a moment ago. Go back to it and reload.' or 'That Section is in another session than the application.'",
-    "An application already accepted: '[name] has been admitted from this application.' with 'Open the child's record'. One declined or withdrawn: 'This application is declined. To accept it, reopen it on its page first.'",
+    "An application already accepted: '[name] has been admitted from this application.' with 'Open record'. One declined or withdrawn: 'This application is declined. To accept it, reopen it on its page first.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "For a child offered a seat on an entry-level list (step 21a): 'The originals', each claim that earned points and is proved by a paper ('Distance from home · 70 points', 'Proof uploaded with the form'; 'Girl child · 5 points', 'The birth certificate'), each with its tick and 'Doesn't match…'; 'Every original is ticked.' Without an open offer on a list that is up, the page says 'A child for the entry Classes is admitted only when offered a seat on a list that is up.' instead of the form"
    ],
    "actions": [
     {
-     "label": "Accept and admit",
+     "label": "Admit",
      "does": "Checks the form, looks for the same child among the school's children, then admits the child, places them, records the family (or links the parents ticked), and marks the application accepted with the child, in one step; then gives the parent the family chose their sign-in and welcome email, and opens the application's page, which says what happened",
      "calls": "accept-application.acceptApplication",
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:143"
     },
     {
-     "label": "Use the record the school already has… (tick box)",
+     "label": "Existing record (tick box)",
      "does": "Links the new child to the parent the school already records instead of adding them again; untick to add them as a new person",
      "calls": null,
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:340"
     },
     {
-     "label": "This is a different child: accept",
+     "label": "Admit anyway",
      "does": "Accepts after the office confirms the child with the same name and date of birth is someone else",
      "calls": "accept-application.acceptApplication",
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:382"
     },
     {
      "label": "Seen the original; it matches the upload (a tick box per claim)",
-     "does": "For a child offered a seat on an entry-level list: ticks the original of each claim that earned points and is proved by a paper (the birth certificate for a girl child); 'Accept and admit' waits until every one is ticked, and the ticks are recorded when admitting",
+     "does": "For a child offered a seat on an entry-level list: ticks the original of each claim that earned points and is proved by a paper (the birth certificate for a girl child); 'Admit' waits until every one is ticked, and the ticks are recorded when admitting",
      "calls": null,
      "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:71"
     },
     {
-     "label": "Doesn't match… (then 'What didn't match', optional, and 'Withdraw the offer')",
+     "label": "Doesn't match… (then 'Mismatch note', optional, and 'Withdraw offer')",
      "does": "Asked once more, then withdraws the offer, for twins together: that claim counts no points and the child stays on the waiting list for the next list; Rahat emails the family",
      "calls": "app/actions/entry-offers.endOffer",
      "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:48"
@@ -9647,13 +9647,13 @@
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:148"
     },
     {
-     "label": "Open the child's record",
+     "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is already accepted",
      "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:89"
     },
     {
-     "label": "Open their record",
+     "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "A child with the same name and date of birth is shown; opens in a new tab",
      "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:375"
@@ -9679,7 +9679,7 @@
     {
      "label": "Offer withdrawn: the application's page",
      "to": "/[school]/admissions/[applicationId]",
-     "when": "After 'Withdraw the offer', by a full page load",
+     "when": "After 'Withdraw offer', by a full page load",
      "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:53"
     }
    ],
@@ -9763,12 +9763,12 @@
    "area": "Staff",
    "purpose": "Lets the school's admin and whoever holds 'admit children' (the office by default) choose which session takes applications from the school's QR form, and for each Class whether parents get the admission form or the waiting list, its new seats, streams and age rule.",
    "shows": [
-    "A '← Applications' link, the heading 'Admissions settings' and a line saying what it is for, and 'Print the QR poster for parents →'",
+    "A '← Applications' link, the heading 'Admissions settings' and a line saying what it is for, and 'QR poster →'",
     "When there is more than one: the session buttons, this session and any later one, the chosen one dark",
-    "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'A note for parents' and 'Save' ('Saved.')",
+    "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'Parent note' and 'Save' ('Saved.')",
     "'Classes': one row per Class with its state ('Open: admission form', 'Full: waiting list', 'Waiting list only', 'Not offered', 'Not taking applications' or 'Waiting list until seats are set') and what it means, its seats ('3 of 80 seats taken', '2 children · seats not recorded for every Section', 'No Sections in this session', or '0 of 30 new seats taken'), seats free when open, 'Transfer only', the streams and the age rule ('Age: 3 years to under 4 years'), and 'Change'; a Class in the session's published entry-level scheme adds 'On the QR form, its published entry-level scheme decides until 14 Jan 2027: forms from 5 Oct 2026 to 26 Oct 2026, dates only outside them.'",
-    "Change opens the Class's choices in place: Offered, Waiting list only, Transfer only; New seats offered; Streams (Class XI); the age rule (from, to under, the day it is counted on, the days the head may relax it); Save, Cancel and 'Remove the age rule'",
-    "'Fill in Delhi's ages': Delhi's 2026-27 ages for Nursery, KG and Class I with the circular named, three choices of the school's own Classes (first guessed from their names), and 'Fill in these ages' ('Ages filled in.')",
+    "Change opens the Class's choices in place: Offered, Waiting list only, Transfer only; New seats; Streams (Class XI); the age rule (from, to under, the day it is counted on, the days the head may relax it); Save, Cancel and 'Remove rule'",
+    "'Fill in Delhi's ages': Delhi's 2026-27 ages for Nursery, KG and Class I with the circular named, three choices of the school's own Classes (first guessed from their names), and 'Set ages' ('Ages filled in.')",
     "When the school has no session: 'Your school has no session yet. The admin adds one in School set-up.'",
     "Refusals beside the field at fault, such as 'Enter a number of seats from 0 to 999, or leave it empty.', 'The upper age must be above the lower one.', 'Keep the note to 300 characters.'; and 'Couldn't save. Try again in a moment.' or 'Couldn't reach Rahat just now. Try again in a moment.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -9799,13 +9799,13 @@
      "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:420"
     },
     {
-     "label": "Remove the age rule",
+     "label": "Remove rule",
      "does": "Removes the Class's age rule for the session",
      "calls": "app/actions/admissions-settings.removeAgeRule",
      "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:427"
     },
     {
-     "label": "Fill in these ages",
+     "label": "Set ages",
      "does": "Fills in Delhi's 2026-27 ages for the Classes chosen as Nursery, KG and Class I",
      "calls": "app/actions/admissions-settings.fillDelhiAges",
      "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:498"
@@ -9837,7 +9837,7 @@
      "at": "app/[school]/admissions/settings/page.tsx:139"
     },
     {
-     "label": "Print the QR poster for parents →",
+     "label": "QR poster →",
      "to": "/[school]/admissions/poster",
      "when": null,
      "at": "app/[school]/admissions/settings/page.tsx:150"
@@ -10278,7 +10278,7 @@
      "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:65"
     },
     {
-     "label": "Mark it lapsed… / Mark the N lapsed… (then 'Mark them lapsed')",
+     "label": "Mark lapsed… / Mark lapsed (N)… (then 'Mark lapsed')",
      "does": "Before a later list, once the families' last day has passed: asked once more, then marks those offers lapsed (twins together), withdrawing the applications, and Rahat emails each family; the page says how many couldn't be emailed",
      "calls": "app/actions/entry-offers.lapseOffers",
      "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:61"
@@ -10898,14 +10898,14 @@
     "A '← Admissions settings' link and the heading 'QR poster'",
     "What it is for: print it and put it up where parents will see it; parents scan it with their phone's camera to apply, or to join the waiting list, without signing in",
     "'The code opens app.userahat.com/apply/<school>. Your school's web address doesn't change, so a printed poster keeps working.' and that what the form offers follows the admissions settings",
-    "'Print the poster', with 'A4, portrait. To send it to a print shop, choose “Save as PDF” in the print window.'",
+    "'Print poster', with 'A4, portrait. To send it to a print shop, choose “Save as PDF” in the print window.'",
     "The poster as it will print, beside them on a wide screen and below on a narrow one: the school's name, 'Apply for admission', 'Scan with your phone's camera', the QR code, 'Or type this address' with the address, 'No sign-in needed. It takes about ten minutes. If a Class is full, you can join its waiting list.', and 'Rahat' at the foot; black on white whatever the screen's theme",
     "Printing leaves only the poster, filling one A4 page",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
     {
-     "label": "Print the poster",
+     "label": "Print poster",
      "does": "Opens the browser's print window; the page's print style leaves only the poster, on one A4 page",
      "calls": null,
      "at": "app/[school]/admissions/poster/page.tsx:75"
@@ -11166,14 +11166,14 @@
    "purpose": "Lets whoever holds 'admit children' (the office by default) admit a child without an application: a child allotted a seat by the Directorate of Education, a walk-in, or a child already at the school. The child, their admission, their place in a Section and the family's contacts are saved together. It recognises a parent the school already has (a brother's or sister's parent) and links their record, and gives the parent whose email the office picks a Rahat sign-in with a welcome email (docs/admissions.md, step 9b).",
    "shows": [
     "A '← Students' link, the heading 'Admit a child' and a line saying what it is for",
-    "'The child': First name (as on the birth certificate), Last name (optional), Date of birth with the day in words",
-    "'Admission': Admission number, filled in with Rahat's suggestion of the next number in the school's sequence (the hint names it); Date of admission (today to begin with); the Class; the Section, listed by session with how full each is ('8-B · 32 of 35', or '30 children' when no seats are recorded), the one with most free seats marked '(suggested)', and 'Not placed in a Section yet'; Roll number (optional), filled in with the next one in that Section",
+    "'The child': First name (as on the birth certificate), Last name (optional), Birth date with the day in words",
+    "'Admission': Admission number, filled in with Rahat's suggestion of the next number in the school's sequence (the hint names it); Admission date (today to begin with); the Class; the Section, listed by session with how full each is ('8-B · 32 of 35', or '30 children' when no seats are recorded), the one with most free seats marked '(suggested)', and 'Not placed in a Section yet'; Roll number (optional), filled in with the next one in that Section",
     "When the chosen Section is full: '8-B has 35 children and room for 35. Admitting this child makes it 36. You can still go ahead.'",
     "When the Class has no Sections in this session or a later one: 'This Class has no Sections yet. The child is admitted into the Class and placed later.'",
     "'Family': Father, Mother and Guardian (a guardian only if the child lives with someone other than their parents), each with name, phone and email, all optional; then 'Main contact' among those named, or 'Choose later'",
     "'Rahat sign-in': each parent with an email ('Father: rakesh@example.com'), and 'No sign-in for now', with 'This parent gets a Rahat sign-in for their email, and an email saying how to sign in, with no link in it. They see the child only after confirming the child is theirs.'; the main contact's email is chosen at first. With no parent's email yet: 'To give a parent a Rahat sign-in, enter their email.'",
-    "Under a parent with the same email or mobile as one the school already has, after Admit is pressed: 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and 'Use the record the school already has, so this parent isn't recorded twice', ticked; 'Some of this family is already on the school's records. Check them above, then admit again.'; and when that parent signs in and is picked: 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
-    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section, or 'Leaves the school on …' up to and including their last day and 'Left the school on …' from the day after) with 'Open their record', and 'This is a different child: admit' or 'Go back'",
+    "Under a parent with the same email or mobile as one the school already has, after Admit is pressed: 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and 'Use existing record', ticked; 'Some of this family is already on the school's records. Check them above, then admit again.'; and when that parent signs in and is picked: 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
+    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section, or 'Leaves the school on …' up to and including their last day and 'Left the school on …' from the day after) with 'Open record', and 'Admit anyway' or 'Go back'",
     "Refusals beside the field at fault, such as 'Enter the child's first name.', 'The date of birth can't be in the future.', 'That admission number already belongs to Diya Test.', 'Choose the Class the child joins.', 'Enter a 10-digit mobile number.', 'The date of admission is after that Section's session ends. …'; and below the button 'Check the family's names, phones and emails.', 'Only staff who admit children can do this.', 'Couldn't reach Rahat just now. Try again in a moment.', 'Couldn't save. Try again in a moment.' or 'Enter the mother's email to give them the Rahat sign-in, or choose no sign-in for now.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
@@ -11203,7 +11203,7 @@
      "at": "app/[school]/students/admit/AdmitForm.tsx:458"
     },
     {
-     "label": "Use the record the school already has, so this parent isn't recorded twice (tick box)",
+     "label": "Existing record (tick box)",
      "does": "Shown under a parent with the same email or mobile as one the school already has, ticked: the child is linked to that parent's record instead of a new one, and joins their sign-in if they have one",
      "calls": null,
      "at": "app/[school]/students/admit/AdmitForm.tsx:424"
@@ -11215,7 +11215,7 @@
      "at": "app/[school]/students/admit/AdmitForm.tsx:519"
     },
     {
-     "label": "This is a different child: admit",
+     "label": "Admit anyway",
      "does": "Admits after the office confirms the child shown is someone else",
      "calls": "app/actions/admit.admitChild",
      "at": "app/[school]/students/admit/AdmitForm.tsx:509"
@@ -11259,7 +11259,7 @@
      "at": "app/[school]/students/admit/AdmitForm.tsx:160"
     },
     {
-     "label": "Open their record",
+     "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "A possible match, in a new tab",
      "at": "app/[school]/students/admit/AdmitForm.tsx:499"
@@ -11897,8 +11897,8 @@
    "purpose": "The list behind the home page's 'Attendance rules' tile (docs/attendance-rules.md; the plan agreed with the owner's answers of 22 November 2026): each Class with an attendance rule this school year, then each of its rules, then each Section with how many of its children are below the line, close to it or meet it, and the children below or close by name, each with their figure, whether the family was warned, and the letter to write. Counted as the Class teacher's Your Class counts it, Section by Section, only in the Sections whose register the person reads; a rule whose day has passed counts the children placed on that day, in the Section they were in. A rule of a Class none of whose Sections the person reads is still listed, with no child under it. A Board rule whose day has passed leads to its shortage list.",
    "shows": [
     "The trail 'Classes › Attendance rules', the heading 'Attendance rules' and 'Each Class's attendance rules this school year and, Section by Section, the children below the line or close to it. Counted from the register: every day away counts as away, leave included.'",
-    "For each Class with a rule, in the school's order: its name ('Class 10'), 'Sits the Board exams.' for Classes 10 and 12, and a box for each of its rules, the Board's first: 'The Board's rule: at least 75%, counted up to 1 January 2027.', where it comes from when the admin said ('From CBSE circular of 4 August 2025.'), and the Class's counts, '3 below the line, 5 close to it, 70 meet it.' ('Every child meets it.'; 'No child is counted under it in a Section whose register you read.'); once a Board rule's day has passed, 'See the shortage list' under its counts",
-    "In each rule's box, a card for each Section with a child counted, two abreast on a wide page: '10-A', 'Attendance this term', the Section's counts, and each child below or close: the name, 'Below' in red or 'Close', their line ('68.0%, can still reach it by missing no more than 2 of 30 school days left', '76.0%, can miss 3 more school days', '72.0%, under the line' once the rule's day has passed), 'Family warned on 23 November 2026, close' when they were, and 'Write to the family' (read out as 'Write to the family of Aarav Sharma about the Board's rule'); once the rule's day has passed, a child counted in a Section they have since left reads 'No longer in 10-B: moved Section or left the school after 1 January 2027.' with no letter there",
+    "For each Class with a rule, in the school's order: its name ('Class 10'), 'Sits the Board exams.' for Classes 10 and 12, and a box for each of its rules, the Board's first: 'The Board's rule: at least 75%, counted up to 1 January 2027.', where it comes from when the admin said ('From CBSE circular of 4 August 2025.'), and the Class's counts, '3 below the line, 5 close to it, 70 meet it.' ('Every child meets it.'; 'No child is counted under it in a Section whose register you read.'); once a Board rule's day has passed, 'Shortage list' under its counts",
+    "In each rule's box, a card for each Section with a child counted, two abreast on a wide page: '10-A', 'Attendance this term', the Section's counts, and each child below or close: the name, 'Below' in red or 'Close', their line ('68.0%, can still reach it by missing no more than 2 of 30 school days left', '76.0%, can miss 3 more school days', '72.0%, under the line' once the rule's day has passed), 'Family warned on 23 November 2026, close' when they were, and 'Message family' (read out as 'Message family: Aarav Sharma, about the Board's rule'); once the rule's day has passed, a child counted in a Section they have since left reads 'No longer in 10-B: moved Section or left the school after 1 January 2027.' with no letter there",
     "No rule this school year: 'No Class has an attendance rule this school year.', and for the admin 'Set one in School set-up, under Attendance.'; no current school year: 'The school has no current school year set, so there are no attendance rules to show.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
     "The side menu, where 'Classes' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -11918,7 +11918,7 @@
      "at": "app/[school]/classes/attendance-rules/page.tsx:80"
     },
     {
-     "label": "See the shortage list",
+     "label": "Shortage list",
      "to": "/[school]/classes/attendance-rules/[ruleId]",
      "when": "A Board rule whose day has passed",
      "at": "app/[school]/classes/attendance-rules/page.tsx:123"
@@ -11936,7 +11936,7 @@
      "at": "app/[school]/classes/attendance-rules/page.tsx:155"
     },
     {
-     "label": "Write to the family",
+     "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "A child below or close to the line, still placed in the Section today",
      "at": "app/[school]/classes/attendance-rules/page.tsx:167",
@@ -12011,7 +12011,7 @@
     "Before the rule's day has passed: 'The list is made once the rule's day has passed, on 2 January 2027.' and nothing else",
     "While the register for the rule's last days can still be corrected (each day stays open for seven days, so until 7 January 2027 for a rule counted up to 1 January): 'The register for the last few days up to 1 January 2027 can still be corrected until 7 January 2027. The list follows the register as it stands.'",
     "'2 of the 40 children counted were under 75% on 1 January 2027.' ('None of the 40 children counted was under 75% on 1 January 2027.'; 'No child is counted under it in a Section whose register you read.')",
-    "With a child under the line, 'Download the list' and 'A CSV file of the same list, which opens in Excel or Google Sheets.', then 'Leaves and warnings up to 1 January 2027, the rule's day.' and a table, by Section and then name, of Name, Admission no., Section, In school ('60 of 100'), Attendance ('60%' in red), Absent, On leave and Medical leave, and under each child's row, side by side on a wide page, 'Leaves told' ('10 to 12 November 2026, Family matter: Wedding in Jaipur', 'No reason given' while none came) and 'Warnings kept' up to the rule's day ('10 December 2026, under 75%, a letter in Rahat (Asha Verma)', '2 November 2026, close to 80%, told another way: Phoned the father (Asha Verma)'), each 'None' when there is none; for a child whose leaves or warnings the person cannot read (one who has since left an in-charge's Classes, or in a Class whose register alone they read), 'Not shown to you. The principal or the admin sees them.' in place of either",
+    "With a child under the line, 'Download list' and 'A CSV file of the same list, which opens in Excel or Google Sheets.', then 'Leaves and warnings up to 1 January 2027, the rule's day.' and a table, by Section and then name, of Name, Admission no., Section, In school ('60 of 100'), Attendance ('60%' in red), Absent, On leave and Medical leave, and under each child's row, side by side on a wide page, 'Leaves told' ('10 to 12 November 2026, Family matter: Wedding in Jaipur', 'No reason given' while none came) and 'Warnings kept' up to the rule's day ('10 December 2026, under 75%, a letter in Rahat (Asha Verma)', '2 November 2026, close to 80%, told another way: Phoned the father (Asha Verma)'), each 'None' when there is none; for a child whose leaves or warnings the person cannot read (one who has since left an in-charge's Classes, or in a Class whose register alone they read), 'Not shown to you. The principal or the admin sees them.' in place of either",
     "A child counted with no day marked: 'No day is marked for Meera Test (10-B), so Rahat can't say whether they meet it.'",
     "'Every day away counts as away, leave included. The medical-leave days, the leaves told and the warnings are listed as the evidence a shortage case to the Board needs; Rahat does not send this list to the Board or fill its form.'",
     "A rule of the school's own, one removed, one of another school, or a mistyped address: 'This page doesn't exist.'",
@@ -12020,7 +12020,7 @@
    ],
    "actions": [
     {
-     "label": "Download the list",
+     "label": "Download list",
      "does": "Saves 'Shortage list, Class 10, 1 January 2027.csv', one row a child with the table's columns, the days in school and the days marked apart, the leaves and the warnings each in one cell, made in the browser from the list on the page",
      "calls": null,
      "at": "app/[school]/classes/attendance-rules/[ruleId]/DownloadList.tsx:22"
@@ -12513,11 +12513,11 @@
    "route": "/[school]/classes/sections/[sectionId]/attendance",
    "name": "A Section's attendance today, in Classes",
    "area": "Staff",
-   "purpose": "The whole of the 'Today's attendance' card on a Section's page in Classes (the owner, 3 November 2026), read-only. The principal reads here what the register holds: who is absent, on leave, not yet marked and present, and who took it, each name opening the child's page. The admin reads it too, and the office's kind of account opens it by a link someone sends them, with no Classes in their menu (audit F-035; Harsh, 5 December 2026); whoever may mark the register (the admin since #1051, the principal since migration 20261128000000) gets 'Open the register to mark or change it'.",
+   "purpose": "The whole of the 'Today's attendance' card on a Section's page in Classes (the owner, 3 November 2026), read-only. The principal reads here what the register holds: who is absent, on leave, not yet marked and present, and who took it, each name opening the child's page. The admin reads it too, and the office's kind of account opens it by a link someone sends them, with no Classes in their menu (audit F-035; Harsh, 5 December 2026); whoever may mark the register (the admin since #1051, the principal since migration 20261128000000) gets 'Attendance register'.",
    "shows": [
     "The trail 'Classes › Class 4 › 4-A › Today's attendance', the heading 'Attendance in 4-A today', how the register stands ('28 present, 2 absent, 2 on leave.' or 'Attendance not taken yet.') and 'Taken by Anita Rao.' or 'The staff who take this class's attendance mark it in the register.'; on a day the calendar closes, only 'No school today for this Class, by the school calendar.'",
     "The children in groups, each only when it has someone, in columns across the page: 'Absent · 2', 'On leave · 2' (with 'medical leave' beside a child on medical leave), 'Not marked yet · 4' (not on a day the calendar closes) and 'Present · 28', each child as roll number and name; none placed: 'No children are in this class today.'",
-    "For whoever may mark the Section's register, the admin among them (#1051): 'Open the register to mark or change it' under how the register stands",
+    "For whoever may mark the Section's register, the admin among them (#1051): 'Attendance register' under how the register stands",
     "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "The trail 'Classes › Class 4 › 4-A › Today's attendance' only for the principal and the admin: the office, who open this one page by a link, see no trail, since every page it leads back to is theirs to refuse",
     "Anyone but the principal, the admin and the office: 'This page is for the principal, the school's admin and the office.' and 'A Class teacher finds their own class in Your Class.'",
@@ -12546,7 +12546,7 @@
      "at": "app/[school]/classes/Crumbs.tsx:18"
     },
     {
-     "label": "Open the register to mark or change it",
+     "label": "Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Whoever may mark the Section's register: the admin (#1051), or a principal given its register",
      "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:108"
@@ -12637,7 +12637,7 @@
    "purpose": "The whole of the 'Attendance this term' card on a Section's page in Classes (the owner, 3 November 2026: 'click on it and view the entire thing inside'), read-only: how the Section stands over the term, then every child placed in it today with their days present, absent and on leave and their attendance, by roll number or lowest first, so the principal finds the children missing school. Counted as the report card counts it: one answer a day, a day on leave a day not present, and a child's marks wherever the register was taken. When the Class has attendance rules, each rule's line and how the Section stands against it come first, with 'Below' or 'Close' beside a child's name (docs/attendance-rules.md).",
    "shows": [
     "The trail 'Classes › Class 4 › 4-A › Attendance this term', the heading 'Attendance in 4-A, Term II', '94.6% present, over the 38 days the register was taken.' and 'Term II: 1 October to 3 November 2026, so far.' ('The register has nothing for this term yet.' before the first mark)",
-    "When the Class has attendance rules this school year, a box 'Attendance rules' under the dates: each rule's line, such as 'The Board's rule: at least 75%, counted up to 1 January 2027.', and how the Section's children placed today stand against it, '2 below the line, 3 close to it, 30 meet it.' ('Every child meets it.', 'No child is counted under it here yet.'), then 'Counted over the school year up to each rule's day, not over this term.' and 'See every Class'. In the table, 'Below, 69.0% this school year' in red or 'Close, 86.0% this school year' beside the name of a child below or close to the line of one of the rules, the stricter one when two; a read of the rules that failed, 'Couldn't read the Class's attendance rules for this Section. Reload the page to try again.' in red in its place, with the table still shown. The box and the tags are only for someone who reads this Section's register: the admin, or a principal whose Classes include it; a principal in charge of other Classes sees the table alone",
+    "When the Class has attendance rules this school year, a box 'Attendance rules' under the dates: each rule's line, such as 'The Board's rule: at least 75%, counted up to 1 January 2027.', and how the Section's children placed today stand against it, '2 below the line, 3 close to it, 30 meet it.' ('Every child meets it.', 'No child is counted under it here yet.'), then 'Counted over the school year up to each rule's day, not over this term.' and 'All Classes'. In the table, 'Below, 69.0% this school year' in red or 'Close, 86.0% this school year' beside the name of a child below or close to the line of one of the rules, the stricter one when two; a read of the rules that failed, 'Couldn't read the Class's attendance rules for this Section. Reload the page to try again.' in red in its place, with the table still shown. The box and the tags are only for someone who reads this Section's register: the admin, or a principal whose Classes include it; a principal in charge of other Classes sees the table alone",
     "'Term' with each term of the Section's session that has begun, the one shown in bold, when more than one has begun; the term today falls in comes first, or the one just over between two terms",
     "'Order': 'By roll number' or 'Lowest attendance first' (a child with no marked day last)",
     "A table of Roll, Name, Present, Absent (in bold when any), On leave, Days marked and Attendance ('94.6%', one decimal cut down, '100.0%' for every day present), a dash for a child with no marked day, and 'A day on leave counts as a day not present, as on the report card. Each name opens the child's page.'",
@@ -12673,7 +12673,7 @@
      "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:266"
     },
     {
-     "label": "See every Class (the 'Attendance rules' box)",
+     "label": "All Classes (the 'Attendance rules' box)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The Class has an attendance rule this school year",
      "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:213"
@@ -13419,7 +13419,7 @@
     "'Class average' '14.5 of 25' with '58%', 'Middle mark' '15 of 25' with 'Half the class got 15 or more', 'Highest' '24 of 25' with '96%', 'Lowest' '3.5 of 25' with '14%'",
     "'How the marks spread': 'Children in each band, out of the 32 who were marked. A mark on the line between two bands counts in the higher one.', a wine bar for each band with its count: 'Under 20%' ('under 5 marks'), '20 to 40%' ('5 to 10 marks'), '40 to 60%', '60 to 80%', '80% or more' ('20 to 25 marks')",
     "With a pass mark set, 'Below the pass mark': '5 children got under 33%, which is under 8.25 of 25. By roll number.', each with 'Roll 3', their name as a link and '7 of 25'; or 'No child got under 33%, which is 8.25 of 25.'",
-    "'Absent: Meera Joshi (roll 18) and Vivaan Singh (roll 30).' and 'See every child's mark in Results'",
+    "'Absent: Meera Joshi (roll 18) and Vivaan Singh (roll 30).' and 'All marks'",
     "No marks at all: 'This test has no marks to count yet.'",
     "A test that isn't one of the Section's published tests, a Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
@@ -13465,7 +13465,7 @@
      "at": "app/[school]/classes/ChildList.tsx:27"
     },
     {
-     "label": "See every child's mark in Results",
+     "label": "All marks",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": null,
      "at": "app/[school]/classes/sections/[sectionId]/analytics/tests/[testId]/page.tsx:172"
@@ -13544,7 +13544,7 @@
     "The heading 'Your Class: 4-A'",
     "'Today's attendance': 'Everyone marked: 30 present, 2 absent, 1 on leave', '12 of 35 marked', or 'No children are in this class today.', with 'Take attendance' (for someone who takes attendance, while children are unmarked) or 'Open the register'. Under it, when a leave the school was told about keeps a child of the Section away today, 'Away today: Aarav (family matter), Riya (unwell)', each name opening the leave on the child's page (docs/children-leave.md)",
     "'Children' with '35 children', each by roll number and name, the name opening the child's page, and beside the name of a child close to an attendance rule's line or under it 'Close' or 'Below' (docs/attendance-rules.md)",
-    "'Attendance rules', when the Class has a rule this school year: 'Each child of 4-A against the attendance rules of the Class this school year, counted from the register, every day away counted as away.', then each rule ('The Board's rule: at least 75%, counted up to 1 January 2027.'), how the Section stands ('2 below the line, 3 close to it, 28 meet it, 2 with too few days marked to say.', 'Every child meets it.' or, with no child counted, 'No child is counted under it here yet.'), and each child below or close, the ones needing care first: the name, 'Below' or 'Close', the figure ('72.0%, can still reach it by missing no more than 2 of 30 school days left', '74.0%, can no longer reach it', '78.0%, can miss 3 more school days', '76.0%, can miss no more school days'), 'Family warned on 20 November 2026, close' when a warning is kept, and 'Write to the family' (read out as 'Write to the family of Aarav Sharma about the Board's rule')",
+    "'Attendance rules', when the Class has a rule this school year: 'Each child of 4-A against the attendance rules of the Class this school year, counted from the register, every day away counted as away.', then each rule ('The Board's rule: at least 75%, counted up to 1 January 2027.'), how the Section stands ('2 below the line, 3 close to it, 28 meet it, 2 with too few days marked to say.', 'Every child meets it.' or, with no child counted, 'No child is counted under it here yet.'), and each child below or close, the ones needing care first: the name, 'Below' or 'Close', the figure ('72.0%, can still reach it by missing no more than 2 of 30 school days left', '74.0%, can no longer reach it', '78.0%, can miss 3 more school days', '76.0%, can miss no more school days'), 'Family warned on 20 November 2026, close' when a warning is kept, and 'Message family' (read out as 'Message family: Aarav Sharma, about the Board's rule')",
     "'Notices waiting on families' (requests, R10; decision 19) with 'Notices with a deadline sent to 4-A's families, by you or anyone else, and which families haven't done them yet.': each notice some of them haven't done, the soonest deadline first, with its title ('Urgent' when so), 'From Priya Principal, to Parents of the whole school · 2 November 2026 at 10:30 am', 'Deadline: 14 November 2026' or, once passed, 'Overdue: the deadline was 14 November 2026', '4 of 32 families in 4-A haven't done it', 'Priya Principal reminded the families who hadn't done it on 12 November 2026.' when reminded, 'Read the notice' opening its words, and beside it each of those families by the child's name with 'Message Aarav's family' or 'No parent on Rahat yet'. With none: 'No notice to 4-A's families is waiting on anyone.'",
     "'Remarks' with 'For the next parent-teacher meeting.', 'Your remark about the child as a whole: 12 of 35 written', 'From subject teachers: 40 remarks so far' and 'Open remarks' (for a Class teacher who writes remarks)",
     "'Report cards' with 'Each child's card for the term, filled from the register, the published marks and the remarks.' and 'Look at the report cards'",
@@ -13587,7 +13587,7 @@
      "at": "app/[school]/your-class/page.tsx:283"
     },
     {
-     "label": "Write to the family",
+     "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
      "at": "app/[school]/your-class/page.tsx:292",

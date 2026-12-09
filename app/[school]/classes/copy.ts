@@ -183,7 +183,7 @@ export function classesWords(terms: Terms) {
     takenBy: (names: string[]) => `Taken by ${names.join(" and ")}.`,
     // Said under "Attendance not taken yet.", so it gives the reason only.
     notTaken: "The staff who take this class's attendance mark it in the register.",
-    openRegister: "Open the register to mark or change it",
+    openRegister: "Attendance register",
     closedToday: `No school today for this ${terms.Class}, by the school calendar.`,
     groups: {
       absent: "Absent",
@@ -345,7 +345,7 @@ export function classesWords(terms: Terms) {
         : `${children(n)} got under ${pass}%, which is under ${passMarks} of ${outOf}. By roll number.`,
     absentList: (names: string[]) => `Absent: ${listInWords(names)}.`,
     absentName: (name: string, roll: string | null) => (roll ? `${name} (roll ${roll})` : name),
-    everyMark: "See every child's mark in Results",
+    everyMark: "All marks",
     noTestMarks: "This test has no marks to count yet.",
   };
 }
