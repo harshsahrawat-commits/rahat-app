@@ -50,6 +50,7 @@ import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } fro
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
+import { groupIsMine } from "../lib/timetable/holder";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { isLongLeave } from "../lib/leave/long-leave-plan";
@@ -29816,6 +29817,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // 3-B's change itself is untouched.
           const kept = one(await client.query<{ to: boolean }>("select valid_to = $2::date as to from lessons where id = $1", [wk.lSub2, wk.d]));
           expect(kept.to).toBe(true);
+        });
+      });
+
+      it("the screens' rule for whose groups Mr Dev writes agrees with the database's, group by group", async () => {
+        await inTx(async (as) => {
+          await week();
+          await giveT3Class7();
+          await as(T3);
+          const mine = new Set((await client.query<{ id: string }>("select id from sections_i_timetable() as id")).rows.map((r) => r.id));
+          const groups = (
+            await client.query<{ id: string; sections: string[]; writes: boolean }>(
+              `select g.id, coalesce(array_agg(gs.section_id) filter (where gs.section_id is not null), '{}') as sections,
+                      writes_timetable_for_group($1, g.id) as writes
+                 from teaching_groups g left join teaching_group_sections gs on gs.teaching_group_id = g.id
+                where g.school_id = $1 group by g.id`,
+              [S1],
+            )
+          ).rows;
+          expect(groups.some((g) => g.writes)).toBe(true);
+          expect(groups.some((g) => !g.writes)).toBe(true);
+          for (const g of groups) expect(groupIsMine(g.sections, mine), g.id).toBe(g.writes);
         });
       });
 

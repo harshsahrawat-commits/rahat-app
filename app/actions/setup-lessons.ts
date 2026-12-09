@@ -15,13 +15,16 @@
  * teacher in two places, no room holding two groups, nothing beside a
  * whole-Section lesson, a cover keeping its lesson.
  *
- * Every action re-checks who is asking (gateAdmin, which re-reads the user)
- * and writes through the admin's own Supabase session. A read that fails
+ * Every action re-checks who is asking (gateTimetable, which re-reads the
+ * user): the admin, or the Timetable in Charge for a Section of their Classes
+ * (audit F-250), whose own Supabase session it writes through, so the
+ * lessons' write rules refuse anything else too. A read that fails
  * answers "couldn't reach", never "no longer there" (#142).
  */
 
 import { revalidatePath } from "next/cache";
-import { gateAdmin } from "@/app/[school]/admin/action-gate";
+import { gateTimetable, type TimetableActor } from "@/app/[school]/admin/action-gate";
+import { groupIsMine } from "@/lib/timetable/holder";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
 import { timetableCopy } from "@/app/[school]/admin/timetable/copy";
@@ -125,9 +128,10 @@ export async function addLesson(slug: string, sectionId: string, input: LessonIn
     return { ok: false, error: E.stale };
   }
 
-  const gate = await gateAdmin(slug);
+  const gate = await gateTimetable(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
+  if (actor.sections !== null && !actor.sections.has(sectionId)) return { ok: false, error: E.notYours };
 
   const section = await actor.supabase
     .from("sections")
@@ -151,6 +155,8 @@ export async function addLesson(slug: string, sectionId: string, input: LessonIn
     .maybeSingle();
   if (drawsFrom.error) return { ok: false, error: COULDNT_REACH };
   if (!drawsFrom.data) return { ok: false, error: E.notInGroup, field: "subject" };
+  const theirs = await groupIsTheirs(actor, input.groupId);
+  if (!theirs.ok) return theirs;
 
   const row = await actor.supabase
     .from("lessons")
@@ -201,6 +207,22 @@ type LessonRead = {
   one_time: boolean;
 };
 
+/**
+ * Whether the Timetable in Charge writes this group's lessons: every Section
+ * it draws from is one of theirs, as writes_timetable_for_group() decides.
+ * The admin writes every group's.
+ */
+async function groupIsTheirs(actor: TimetableActor, groupId: string): Promise<{ ok: true } | Refusal> {
+  if (actor.sections === null) return { ok: true };
+  const drawn = await actor.supabase
+    .from("teaching_group_sections")
+    .select("section_id")
+    .eq("school_id", actor.schoolId)
+    .eq("teaching_group_id", groupId);
+  if (drawn.error) return { ok: false, error: COULDNT_REACH };
+  return groupIsMine((drawn.data ?? []).map((g) => g.section_id), actor.sections) ? { ok: true } : { ok: false, error: E.notYours };
+}
+
 /** The lesson and the day a change to it starts, while it still stands then. */
 async function lessonAndDay(
   supabase: AdminActor["supabase"],
@@ -226,12 +248,14 @@ export async function changeLesson(slug: string, lessonId: string, input: Lesson
   if (!isUuid(input?.staffId ?? "")) return { ok: false, error: E.teacherRequired, field: "staff" };
   if (!isUuid(lessonId ?? "") || !roomOk(input.roomId)) return { ok: false, error: E.stale };
 
-  const gate = await gateAdmin(slug);
+  const gate = await gateTimetable(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
 
   const read = await lessonAndDay(actor.supabase, actor.schoolId, lessonId);
   if (!read.ok) return read;
+  const theirs = await groupIsTheirs(actor, read.lesson.teaching_group_id);
+  if (!theirs.ok) return theirs;
   const { lesson, day } = read;
   if (lesson.staff_id === input.staffId && lesson.room_id === input.roomId) return { ok: true, id: lesson.id };
 
@@ -316,12 +340,14 @@ export async function changeLesson(slug: string, lessonId: string, input: Lesson
 export async function removeLesson(slug: string, lessonId: string): Promise<SetupResult> {
   if (!isUuid(lessonId ?? "")) return { ok: false, error: E.gone };
 
-  const gate = await gateAdmin(slug);
+  const gate = await gateTimetable(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
 
   const read = await lessonAndDay(actor.supabase, actor.schoolId, lessonId);
   if (!read.ok) return read;
+  const theirs = await groupIsTheirs(actor, read.lesson.teaching_group_id);
+  if (!theirs.ok) return theirs;
   const { lesson, day } = read;
 
   // Not taught yet: removed. Already taught: it ends the day before, while

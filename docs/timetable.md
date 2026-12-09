@@ -108,8 +108,7 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
   Built in the database since 20261213100000: the admin gives "Timetable in
   Charge" for some Classes or the whole school, and its holder enters and
   uploads the week of those Classes only ([Who enters the
-  week](#who-enters-the-week)); its screens come next, and until then only
-  the admin enters it on screen.
+  week](#who-enters-the-week)), on a Timetable page of their own.
 - She can always shorten her own leave, and whoever approves her leave can
   too; her classes come back to her from that day and each substitute is told
   (audit F-177). Built since 20261209130000: she cancels her own absence, or
@@ -361,6 +360,21 @@ box (a group always draws from one Class's Sections). The admin still enters eve
 bell times and the rooms. Mr Dev (teacher; Maths, Class 6), given the job for
 Classes 9 to 12, enters 9-A's week but not 3-A's; Ms Pillai (teacher; Class
 teacher of 10-A), not holding it, enters none.
+
+On screen the holder has a Timetable page of their own
+(`app/[school]/timetable/`): the current session, each Section of their
+Classes leading to its week, the same grid as School set-up's
+(`app/[school]/admin/timetable/sections/[sectionId]/view.tsx`, shared), and
+Upload from Excel, whose template lists only their Sections and the subjects
+taught to them and whose check names a row for any other Section ("3-A is not
+in the Classes you enter the timetable for."). The admin opening it is sent to
+School set-up's page; anyone else on the staff is told who enters the weeks.
+The actions ask `gateTimetable()` (`app/[school]/admin/action-gate.ts`): the
+admin, or whoever `sections_i_timetable()` gives a Section of this school
+today, the database's own answer; the bell times and rooms keep
+`gateAdmin()`. Which groups are the holder's is worked out again on screen
+(`lib/timetable/holder.ts`), and the tenant suite compares it with
+`writes_timetable_for_group()` group by group.
 
 ## Who arranges cover
 
@@ -966,8 +980,8 @@ separate bell times for a wing or shift. Leave writes its own absences
 
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251).
-Built in the database since 20261213100000, screens next: making the
-timetable as a responsibility any employee can hold, "Timetable in Charge"
+Built since 20261213100000: making the timetable as a responsibility any
+employee can hold, "Timetable in Charge", with a Timetable page of its own
 (audit F-250).
 Built since 20261209190000: a new upload replacing the year's timetable, with
 an exam or event day's change, a colleague's leave lessons and a leaver's handed-on class left on their days, told by the records that made them (audit F-157; Harsh, 13 December 2026).

@@ -16,11 +16,14 @@
  * (lessons_guard, 20261115060000) still decides clashes between the file's
  * own rows and with substitutions arranged, and replace_timetable() raises
  * its refusal again with the sheet's row. Every action re-checks who is
- * asking (gateAdmin, which re-reads the user) and writes as the admin.
+ * asking (gateTimetable, which re-reads the user) and writes as them: the
+ * admin, or the Timetable in Charge for their Classes only (audit F-250),
+ * whose file may name only their Sections and replaces only their groups.
  */
 
 import { revalidatePath } from "next/cache";
-import { gateAdmin } from "@/app/[school]/admin/action-gate";
+import { gateTimetable, type TimetableActor } from "@/app/[school]/admin/action-gate";
+import { groupIsMine } from "@/lib/timetable/holder";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { readSectionsWithLabels } from "@/app/[school]/admin/structure-reads";
 import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
@@ -103,6 +106,8 @@ function problemWords(p: UploadProblem, w: Words): string {
       return w.problems.twice(p.other);
     case "teacherTwice":
       return w.problems.teacherTwice(p.other);
+    case "notYours":
+      return w.problems.notYours(p.section);
   }
 }
 
@@ -170,8 +175,20 @@ async function allPages<T>(page: (from: number, to: number) => PromiseLike<{ dat
   }
 }
 
-/** The school's names the file is matched against, read as the admin. Throws on a failed read. */
-async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string, sessionEnd: string): Promise<UploadLists> {
+/**
+ * The school's names the file is matched against, read as whoever uploads.
+ * For the Timetable in Charge (`mine`, their Sections) the week weighed is
+ * only their groups', which is all replace_timetable() replaces. Throws on a
+ * failed read.
+ */
+async function listsFor(
+  supabase: AdminActor["supabase"],
+  schoolId: string,
+  sessionId: string,
+  day: string,
+  sessionEnd: string,
+  mine: ReadonlySet<string> | null,
+): Promise<UploadLists> {
   // Read by school and session, never by a list of ids, which a large school's would not fit in a request.
   const [periods, sections, groups, groupSections, assignments, staffRes, kindsRes, roomsRes, subjectsRes, names, lessons, oneTimeRows, plans, notices] = await Promise.all([
     readPeriods(supabase, schoolId, sessionId),
@@ -221,6 +238,15 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
   const oneTime = new Set(oneTimeRows.map((l) => l.id));
   const leftOn = new Map((staffRes.data ?? []).map((s) => [s.id, s.left_on] as const));
   const signsIn = new Set((kindsRes.data ?? []).filter((k) => !k.no_sign_in).map((k) => k.id));
+  // Temporary changes are told apart by every lesson of the session, before the week is narrowed to the holder's groups.
+  const week = markTemporary(
+    lessons.map((l) => ({ ...l, one_time: oneTime.has(l.id) })),
+    day,
+    plans,
+    notices,
+  );
+  const sectionsOf = new Map<string, string[]>();
+  for (const gs of groupSections) sectionsOf.set(gs.teaching_group_id, [...(sectionsOf.get(gs.teaching_group_id) ?? []), gs.section_id]);
   return {
     periods: periods.map((p) => ({ id: p.id, name: p.name })),
     sections: sections.map((s) => ({ id: s.id, label: s.label, className: s.className, name: s.name })),
@@ -235,30 +261,26 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
       .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
     rooms: roomsRes.data ?? [],
-    lessons: markTemporary(
-      lessons.map((l) => ({ ...l, one_time: oneTime.has(l.id) })),
-      day,
-      plans,
-      notices,
-    ),
+    lessons: mine === null ? week : week.filter((l) => groupIsMine(sectionsOf.get(l.teaching_group_id) ?? [], mine)),
     leftOn,
     sessionEnd,
     day,
     groupInfo: new Map(groups.map((g) => [g.id, { whole: g.kind === "whole_section", sections: groupSections.filter((gs) => gs.teaching_group_id === g.id).map((gs) => gs.section_id) }] as const)),
     staffNames: names,
+    ...(mine === null ? {} : { mine }),
   };
 }
 
 type Read = { ok: true; day: string; reading: Extract<ReturnType<typeof readUploadedWeek>, { ok: true }> } | Refusal;
 
-async function readTheFile(actor: AdminActor, sessionId: string, form: FormData, w: Words, terms: Terms): Promise<Read> {
+async function readTheFile(actor: TimetableActor, sessionId: string, form: FormData, w: Words, terms: Terms): Promise<Read> {
   const when = await sessionDay(actor.supabase, actor.schoolId, sessionId, w);
   if (!when.ok) return when;
   const rows = await rowsOf(form.get("file"), w);
   if (!rows.ok) return rows;
   let lists: UploadLists;
   try {
-    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day, when.endsOn);
+    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day, when.endsOn, actor.sections);
   } catch (error) {
     console.error("[upload-timetable] reading the school's lists failed:", error);
     return { ok: false, error: COULDNT_REACH };
@@ -270,7 +292,7 @@ async function readTheFile(actor: AdminActor, sessionId: string, form: FormData,
 
 export async function checkTimetableUpload(slug: string, sessionId: string, form: FormData): Promise<UploadCheck> {
   if (!isUuid(sessionId ?? "")) return { ok: false, error: words().errors.changed };
-  const gate = await gateAdmin(slug);
+  const gate = await gateTimetable(slug);
   if (!gate.ok) return gate;
   const terms = await termsOf(gate.actor);
   const w = words(terms);
@@ -320,11 +342,14 @@ function replaceRefusal(error: { code?: string; message?: string; hint?: string 
   switch (error.hint) {
     case "timetable_cover_on_record":
       return w.errors.coverOnRecord;
+    case "timetable_not_yours":
+      if (Number.isInteger(row)) return w.errors.notYours(row);
+      break;
     case "timetable_session_ended":
     case "timetable_changed":
       return w.errors.changed;
     case "not_admin":
-      return ADMIN_COPY.refusals.notAdmin;
+      return timetableCopy().holder.notTimetable;
   }
   if (why) return w.errors.changed;
   console.error("[upload-timetable] replace failed:", error);
@@ -333,7 +358,7 @@ function replaceRefusal(error: { code?: string; message?: string; hint?: string 
 
 export async function saveTimetableUpload(slug: string, sessionId: string, form: FormData): Promise<UploadSaved> {
   if (!isUuid(sessionId ?? "")) return { ok: false, error: words().errors.changed };
-  const gate = await gateAdmin(slug);
+  const gate = await gateTimetable(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
   const terms = await termsOf(actor);
@@ -390,7 +415,7 @@ export async function saveTimetableUpload(slug: string, sessionId: string, form:
  */
 export async function timetableTemplate(slug: string, sessionId: string): Promise<TemplateFile> {
   if (!isUuid(sessionId ?? "")) return { ok: false, error: words().errors.changed };
-  const gate = await gateAdmin(slug);
+  const gate = await gateTimetable(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
   const terms = await termsOf(actor);
@@ -399,11 +424,15 @@ export async function timetableTemplate(slug: string, sessionId: string): Promis
   if (!when.ok) return when;
   let lists: UploadLists;
   try {
-    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day, when.endsOn);
+    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day, when.endsOn, actor.sections);
   } catch (error) {
     console.error("[upload-timetable] reading the school's lists failed:", error);
     return { ok: false, error: COULDNT_REACH };
   }
+  // The Timetable in Charge's template lists only their Sections and the subjects taught to them.
+  const mine = actor.sections;
+  const sections = mine === null ? lists.sections : lists.sections.filter((s) => mine.has(s.id));
+  const groups = mine === null ? lists.groups : lists.groups.filter((g) => groupIsMine(g.sectionIds, mine));
 
   const ExcelJS = (await import("exceljs")).default;
   const book = new ExcelJS.Workbook();
@@ -419,10 +448,10 @@ export async function timetableTemplate(slug: string, sessionId: string): Promis
   const columns: string[][] = [
     [w.columns.day, ...timetableCopy(terms).week.days],
     [w.columns.period, ...lists.periods.map((p) => p.name)],
-    [w.columns.section, ...lists.sections.map((s) => s.label)],
+    [w.columns.section, ...sections.map((s) => s.label)],
     [
       w.columns.subject,
-      ...lists.groups
+      ...groups
         .map((g) => `${g.label} (${g.sectionIds.map((id) => sectionLabel.get(id) ?? "").filter(Boolean).join(", ")})`)
         .sort((a, b) => a.localeCompare(b)),
     ],

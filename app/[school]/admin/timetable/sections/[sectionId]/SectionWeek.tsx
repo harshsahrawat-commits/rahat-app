@@ -76,7 +76,8 @@ export default function SectionWeek({
   school: string;
   sectionId: string;
   sectionLabel: string;
-  teachingHref: string;
+  /** Who teaches what, for the admin; null for the Timetable in Charge, who does not set it. */
+  teachingHref: string | null;
   /** In the school's own word for Section. */
   noGroups: string;
   editable: boolean;
@@ -210,10 +211,15 @@ export default function SectionWeek({
             {editable ? (
               groups.length === 0 ? (
                 <p className="mt-6 text-[15px] text-muted">
-                  {noGroups}{" "}
-                  <a href={teachingHref} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
-                    {S.noGroupsLink}
-                  </a>
+                  {noGroups}
+                  {teachingHref === null ? null : (
+                    <>
+                      {" "}
+                      <a href={teachingHref} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+                        {S.noGroupsLink}
+                      </a>
+                    </>
+                  )}
                 </p>
               ) : (
                 <div className="mt-6">

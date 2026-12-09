@@ -1,7 +1,7 @@
 /**
  * Which of the side menu's places a member of staff has
  * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Remarks,
- * Notices, Substitution, Admissions, Salaries and School set-up appear only to
+ * Notices, Substitution, Timetable, Admissions, Salaries and School set-up appear only to
  * those who use them. Board circulars has no row yet (it is reached from
  * the items and the principal's home), but its place says who may pin it
  * and whom Rahat's bar may open it for.
@@ -19,6 +19,7 @@ import { isAdminRole } from "@/lib/roles";
 import { isCbse } from "@/lib/attendance-rules/setup";
 import type { createClient } from "@/lib/supabase/server";
 import { seesClasses as classesFor } from "./classes/read";
+import { entersTimetableAt } from "./admin/timetable/access";
 import { arrangesCoverAt } from "./cover/read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -38,7 +39,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, teaching, paying, arranging, boards, school] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, teaching, paying, arranging, timetabling, boards, school] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -77,6 +78,11 @@ export async function readMenuReach(
     // is asked too: an admin who holds the Substitution in Charge reaches the
     // page, so the menu shows it to them as well.
     arrangesCoverAt(supabase, schoolId).catch(() => false),
+    // Timetable, the weeks of their Classes, for the Timetable in Charge of
+    // some Section of this school today (sections_i_timetable(), as their
+    // Timetable page asks it; audit F-250). The admin enters every week in
+    // School set-up, so is not asked.
+    isAdmin ? Promise.resolve(false) : entersTimetableAt(supabase, schoolId).catch(() => false),
     // Board circulars, for whoever holds "Receive the board's circulars" at a
     // CBSE school: the database's own answer, boards_i_follow(), which the
     // circulars' read rule keeps (docs/board-circulars.md).
@@ -100,5 +106,5 @@ export async function readMenuReach(
   // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
   const followsBoard =
     Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, arrangesCover: arranging, followsBoard };
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
 }
