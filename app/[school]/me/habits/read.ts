@@ -20,6 +20,7 @@ import {
   stillLearning,
   type Exit,
 } from "@/lib/habits/arrangement";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { CONTROLS, readChoice } from "@/lib/habits/choices";
 import { parseHabits } from "@/lib/habits/guesses";
 import { SCREEN_TITLES, titleAbout } from "@/lib/habits/quick-links";
@@ -41,10 +42,12 @@ export type HabitsPage = {
 
 /**
  * Whether the home page shows the one-time notice: once Rahat has changed
- * something for the person, until they have seen it (OK, or its link). A
- * failed read throws; the page leaves the notice out.
+ * something for the person, until they have seen it (OK, or its link). Never
+ * for the admin, whose screens Rahat does not arrange (audit F-254,
+ * lib/habits/adapts.ts). A failed read throws; the page leaves the notice out.
  */
-export async function readShowsHabitsNotice(supabase: ServerSupabase, schoolId: string): Promise<boolean> {
+export async function readShowsHabitsNotice(supabase: ServerSupabase, schoolId: string, role: string): Promise<boolean> {
+  if (!screensAdapt(role)) return false;
   const [changes, seen] = await Promise.all([
     supabase
       .from("habit_arrangement")
@@ -55,6 +58,23 @@ export async function readShowsHabitsNotice(supabase: ServerSupabase, schoolId: 
     readChoice(supabase, schoolId, CONTROLS.habitsNotice),
   ]);
   return readCount(changes) > 0 && seen === null;
+}
+
+/**
+ * The exit in force alone, for the admin's page, which shows nothing else
+ * (audit F-254): a failed read throws, as the whole page's read does.
+ */
+export async function readHabitsExit(supabase: ServerSupabase, schoolId: string): Promise<Exit | null> {
+  const rows =
+    readData(
+      await supabase
+        .from("habit_arrangement")
+        .select("key")
+        .eq("school_id", schoolId)
+        .eq("kind", "exit")
+        .is("ended_at", null),
+    ) ?? [];
+  return exitInForce(rows.map((r) => r.key));
 }
 
 export async function readHabitsPage(supabase: ServerSupabase, schoolId: string, slug: string): Promise<HabitsPage> {

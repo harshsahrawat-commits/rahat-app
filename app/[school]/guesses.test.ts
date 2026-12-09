@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { NO_GUESSES, REGISTER_SCREEN } from "@/lib/habits/guesses";
-import { readGuesses } from "./guesses";
+import { guessesFor, readGuesses } from "./guesses";
 
 // The guesses' read: the person's own changes in force, and their latest
 // summary's habits only when a guess is on. Row rules keeping both the
@@ -57,5 +57,21 @@ describe("readGuesses", () => {
   it("throws on a failed read rather than guessing", async () => {
     const { client } = db({ "habit_arrangement.select": { data: null, error: { code: "42501", message: "denied" } } });
     await expect(readGuesses(client as never, SCHOOL)).rejects.toThrow();
+  });
+});
+
+// Harsh, 5 December 2026 (audit F-254): Rahat never arranges the admin's screens.
+describe("whose guesses Rahat shows: never the admin's (audit F-254)", () => {
+  const changes = { "habit_arrangement.select": { data: [{ id: id(1), key: "order" }, { id: id(2), key: "prefill" }], error: null }, "habit_summaries.select": { data: { habits: [] }, error: null } };
+
+  it("Mrs Rao (admin): no guess, neither the class chooser by the day nor same-day work in her order, even when one was switched on", async () => {
+    const { client, mock } = db(changes);
+    expect(await guessesFor({ supabase: client as never, schoolId: SCHOOL, role: "admin" })).toEqual(NO_GUESSES);
+    expect(mock.callsFor("habit_arrangement")).toEqual([]);
+  });
+
+  it("Mrs Sharma (teacher; Class teacher of 3-A): her guesses switched on still show", async () => {
+    const { client } = db(changes);
+    expect(await guessesFor({ supabase: client as never, schoolId: SCHOOL, role: "teacher" })).toEqual({ order: id(1), prefill: id(2), habits: [] });
   });
 });
