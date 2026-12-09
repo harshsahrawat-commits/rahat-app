@@ -830,7 +830,7 @@ after its onboarding week. Not built yet.
 
 - A test's marks are its teacher's own until the teacher **publishes** it; a
   published test and its marks are frozen, and the teacher **unpublishes** to
-  correct one. **Share with parents** comes after publishing, and unpublishing
+  correct one. **Share marks** comes after publishing, and unpublishing
   withdraws it ([the access rule](#the-access-rule-as-decided-on-3-october-2026);
   #64). Teachers add tests and enter marks under Marks in the side menu
   (`app/[school]/marks/`), publish and share them from the test's page, and a
@@ -1728,7 +1728,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   can change marks. To correct a published mark, the teacher unpublishes
   (everyone else, parents included, stops seeing it), corrects it and
   publishes again. Parents see marks only when the teacher also presses
-  **Share with parents**, a separate step after Publish. "Above the teacher"
+  **Share marks**, a separate step after Publish. "Above the teacher"
   follows the research in [staff-kinds.md](staff-kinds.md#1-what-a-cbse-schools-staff-looks-like).
 - **Health information.** The child's Class teacher, the subject teachers who
   teach the child, the counsellor, medical staff and the principal see it and
