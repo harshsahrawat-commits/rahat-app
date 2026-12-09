@@ -45,7 +45,7 @@ export const LEAVE_COPY = {
     doneSaved: "Saved. See where it stands under Your leave.",
     /**
      * From = today: an emergency (docs/leave.md, "Same-day emergency leave"),
-     * sent as "I can't come today" is, with its reason and her words.
+     * sent as "Can't come" is, with its reason and her words.
      */
     today: "Today is an emergency: you're away at once and whoever arranges substitutions for your classes sees it now. It comes off the kinds of leave your school takes sick days from, while one of them has a day left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
     todayWhole: "Whole days only. If you teach, \"Can't come\" on your home page also takes some periods of today.",
