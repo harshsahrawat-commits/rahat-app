@@ -102,7 +102,7 @@ export async function updateSession(request: NextRequest, showPage?: URL) {
 
   let response = pass();
 
-  // "Remember this device" (session-cookies.ts). Read ONCE, from what the
+  // "Remember device" (session-cookies.ts). Read ONCE, from what the
   // browser sent: whether this sign-in has outlived what the device was given
   // is a fact about the request, and must not change because a token refresh
   // below writes a newer marker.

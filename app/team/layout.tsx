@@ -47,7 +47,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
       <>
         <NotFoundHeader />
         <main id="main">
-          <NotFoundView actionLabel="Go to your Rahat home" />
+          <NotFoundView actionLabel="Home" />
         </main>
       </>
     );

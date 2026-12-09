@@ -29,7 +29,7 @@ type Read<T> = { data: T; error: null } | { data: null; error: unknown };
 /**
  * One child's leaves as the person may read them, the newest first; pass the
  * answer to readData() on a page. The newest 40, and with them every leave
- * still waiting for its reason however old, so "Give the reason" never drops
+ * still waiting for its reason however old, so "Give reason" never drops
  * off the page behind newer leaves.
  */
 export async function readChildLeaves(db: ServerSupabase, at: { schoolId: string; userId: string; studentId: string }): Promise<Read<StaffChildLeave[]>> {

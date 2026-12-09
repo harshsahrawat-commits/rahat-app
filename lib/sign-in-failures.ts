@@ -59,7 +59,7 @@ export const SESSION_ENDINGS = ["session_ended", "remember_ended"] as const;
 export type SessionEnding = (typeof SESSION_ENDINGS)[number];
 
 const ENDINGS: Record<SessionEnding, string> = {
-  session_ended: `You were signed out because this device isn't remembered. Sign in again, and tick "Remember this device" if this phone or computer is your own.`,
+  session_ended: `You were signed out because this device isn't remembered. Sign in again, and tick "Remember device" if this phone or computer is your own.`,
   remember_ended: `It has been ${REMEMBER_DAYS} days since you signed in on this device, so we signed you out. Sign in again to continue.`,
 };
 
