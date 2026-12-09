@@ -1,7 +1,4 @@
 import type { Metadata } from "next";
-import RememberChoice from "@/components/app/RememberChoice";
-import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
-import { readLastOpened } from "@/lib/habits/recent";
 import { PROSE } from "@/lib/page-frame";
 import { shownSession } from "@/lib/school/sessions";
 import { createClient } from "@/lib/supabase/server";
@@ -22,16 +19,12 @@ import { readTaughtRows } from "./read";
 import SubjectsManager, { type ArchivedSubjectView, type SubjectView } from "./SubjectsManager";
 import TaughtInEachClass, { type ClassSummaryView } from "./TaughtInEachClass";
 
-/** A Class's own subjects page, as habits keeps it (lib/habits/screens.ts). */
-const CLASS_SUBJECTS_SCREEN = "/admin/subjects/[classId]";
-
 // Subjects (docs/school-architecture.md, part 6): on the left the school's own
 // list of subjects, on the right which are taught in each Class in the session
-// shown (?session=, else the one the admin chose here last, else the current
-// one; habits' remembered choices, lib/habits/choices.ts), with "Last opened"
-// on the Class whose page the admin opened last. Changes are made by the
-// client components and, for one Class, on its own page; this server page only
-// reads.
+// shown (?session=, else the current one). Nothing here changes by itself from
+// what the admin did: no remembered session and no "Last opened" (audit F-254,
+// lib/habits/adapts.ts). Changes are made by the client components and, for
+// one Class, on its own page; this server page only reads.
 export async function generateMetadata({
   params,
 }: {
@@ -62,7 +55,7 @@ export default async function SubjectsPage({
   // Plain queries, no embeds: schools and academic_sessions are joined twice
   // (current_session_id, and each session's school), which PostgREST cannot
   // tell apart.
-  const [subjectsRes, classesRes, sessionsRes, schoolRes, taught, remembered, lastOpened] = await Promise.all([
+  const [subjectsRes, classesRes, sessionsRes, schoolRes, taught] = await Promise.all([
     supabase.from("subjects").select("id, name, short_name, archived_at").eq("school_id", found.id),
     supabase
       .from("class_levels")
@@ -79,8 +72,6 @@ export default async function SubjectsPage({
     // Every session's rows: whether a subject can be removed or stopped
     // depends on all of them.
     readTaughtRows(supabase, found.id),
-    readChoice(supabase, found.id, CONTROLS.subjectsSession),
-    readLastOpened(supabase, found.id, [CLASS_SUBJECTS_SCREEN]),
   ]);
   const subjects = (readData(subjectsRes) ?? []).sort(byName);
   const classes = readData(classesRes) ?? [];
@@ -92,12 +83,7 @@ export default async function SubjectsPage({
   const shown = shownSession(
     sessions.map((s) => ({ ...s, startsOn: s.starts_on })),
     currentId,
-    askedSession ??
-      oneOf(
-        remembered,
-        sessions.map((s) => s.id),
-      ) ??
-      undefined,
+    askedSession ?? undefined,
   );
   const today = todayInIndia();
   const shownRows = shown ? taught.filter((r) => r.session_id === shown.id) : [];
@@ -133,9 +119,6 @@ export default async function SubjectsPage({
 
   return (
     <div>
-      {askedSession ? (
-        <RememberChoice schoolId={found.id} control={CONTROLS.subjectsSession} value={askedSession} remembered={remembered} />
-      ) : null}
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {copy.title}
       </h1>
@@ -157,7 +140,6 @@ export default async function SubjectsPage({
           currentId={currentId}
           classes={classViews}
           hasSubjects={subjects.length > 0}
-          lastOpenedId={lastOpened?.subjectId ?? null}
         />
       </div>
     </div>
