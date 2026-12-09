@@ -34,7 +34,7 @@ const words = REQUEST_WORDS.errors;
  * a family. The answer names whom it reached, and, sent inside quiet hours,
  * when they are likely to see it (`quiet`, lib/requests/family.ts). An
  * optional `kept` names the teacher's kept answer the question follows,
- * after "Not what you asked?" (R13): once the message has gone, the kept
+ * after "Ask <author>" under it (R13): once the message has gone, the kept
  * answer's count goes up by one if it was the recipient's own, for the
  * child's Section or group (lib/requests/standing-reads.ts,
  * countNotWhatAsked); a count that fails is logged and the message stands.
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
         toStaffId: checked.request.toKind === "staff" ? checked.request.toStaffId : null,
       });
     } catch (e) {
-      console.error("[parent/requests] couldn't count \"Not what you asked?\":", e);
+      console.error("[parent/requests] couldn't count \"Ask\" on a kept answer:", e);
     }
   }
   const quiet = await familyQuietLine(session.supabase, child.schoolId, new Date(), sent.recipient_name);

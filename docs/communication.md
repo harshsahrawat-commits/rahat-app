@@ -826,7 +826,7 @@ conversation, its author alone reads "Rahat may give this answer, with your
 name, to the parents of 4-A who ask the same, until 12 November at 9:42 am",
 with "Given again to 2 parents" and "1 said it wasn't what they asked, and
 asked you" once there are any. Rahat looking first for a kept answer in a
-parent's Rahat, and "Not what you asked?" with its count, come below.
+parent's Rahat, and "Ask <author>" under it with its count, come below.
 
 **The two checks.** Before a kept answer is given again, two yes-or-no checks
 run with no tap: *same* (does the new question ask for what the earlier one
