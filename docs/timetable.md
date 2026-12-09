@@ -363,7 +363,9 @@ Classes 9 to 12, enters 9-A's week but not 3-A's; Ms Pillai (teacher; Class
 teacher of 10-A), not holding it, enters none.
 
 On screen the holder has a Timetable page of their own
-(`app/[school]/timetable/`): the current session, each Section of their
+(`app/[school]/timetable/`), from "Timetable" in the side menu after
+Substitution, which only a holder sees (migration `20261213110000` keeps it
+out of the suggested Quick links): the current session, each Section of their
 Classes leading to its week, the same grid as School set-up's
 (`app/[school]/admin/timetable/sections/[sectionId]/view.tsx`, shared), and
 Upload from Excel, whose template lists only their Sections and the subjects
