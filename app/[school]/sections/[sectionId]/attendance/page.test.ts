@@ -77,6 +77,16 @@ describe("the owner's decisions of 1 October 2026", () => {
     expect(src).not.toMatch(/useTransition|isPending|pending=\{box\.(naming|removing)\b/);
   });
 
+  it("a name shows in the Named so far list right after Name or Remove, without a reload, past the Next.js 15.5 stall (#252)", () => {
+    const src = code(NAME_BOX);
+    // Each successful save waits for the list, the list's arrival ends the wait, and the page is nudged meanwhile.
+    expect(src).toMatch(/useRedrawNudge\(awaitingList, awaitingList\)/);
+    expect(src).toMatch(/useEffect\(\(\) => setAwaitingList\(false\), \[namings\]\)/);
+    expect(src.match(/setAwaitingList\(true\)/g)).toHaveLength(2);
+    // Each save clears the wait before it answers, so a save after a long wait still starts a nudge of its own.
+    expect(src.match(/setAwaitingList\(false\);/g)).toHaveLength(2);
+  });
+
   it("only someone who takes the Section's attendance reaches its register, as the database answers (#64, audit F-046)", () => {
     const src = code(PAGE);
     expect(src).toMatch(/registersIKeep\(/);
