@@ -1,0 +1,106 @@
+// User journeys of teachers (docs/user-journeys.md, journeys 1 and 4). Each
+// test is one scene of a school's day with the made-up people of Dev School;
+// what it expects comes from decisions already recorded, never from what the
+// code happens to do.
+import { SCHOOL, expect, step, test, walks } from "./kit";
+
+test("1. A child's sick day reaches the attendance register: Pooja tells the school Aarav is unwell, and Tarun saves 4-A's attendance register", async ({ cast }) => {
+  walks("/parent/children/[studentId]", "/[school]", "/[school]/sections/[sectionId]/attendance", "/[school]/classes", "/[school]/classes/[classId]");
+
+  // Pooja (parent; mother of Aarav in 4-A) tells the school; nobody has to approve it (docs/children-leave.md).
+  const pooja = await cast.as("pooja");
+  await step("Step 1: Pooja tells the school that Aarav is unwell today", async () => {
+    await pooja.goto("/parent");
+    const leave = pooja.getByRole("region", { name: "Leave" });
+    await leave.getByRole("button", { name: "Tell school: Aarav will be away" }).click();
+    await leave.getByRole("radio", { name: "Unwell" }).check();
+    await leave.getByRole("button", { name: "Tell school", exact: true }).click();
+    await expect(leave.getByText("No leave told for Aarav.")).toHaveCount(0);
+  });
+
+  // Tarun (teacher; Class teacher of 4-A) takes the attendance register from his home page.
+  const tarun = await cast.as("tarun");
+  await step("Step 2: Tarun opens 4-A's class attendance page from his home page", async () => {
+    await tarun.goto(SCHOOL);
+    await tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Attendance, 4-A" })).toBeVisible();
+  });
+  await step("Step 3: the page already offers Approved leave for Aarav, as the school was told", async () => {
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Aarav Test" }).getByText("On leave: the school was told")).toBeVisible();
+  });
+  await step("Step 4: Tarun marks Aarav on approved leave, Kabir absent and Diya present", async () => {
+    await tarun.getByRole("group", { name: "Attendance for Aarav Test" }).getByRole("button", { name: "Approved leave" }).click();
+    await tarun.getByRole("group", { name: "Attendance for Kabir Test" }).getByRole("button", { name: "Absent" }).click();
+    await tarun.getByRole("group", { name: "Attendance for Diya Test" }).getByRole("button", { name: "Present" }).click();
+    await expect(tarun.getByRole("status").filter({ hasText: "1 present · 1 absent · 1 on leave" })).toBeVisible();
+    // A row's buttons stay greyed while its mark is saving; Tarun waits until none is.
+    await expect(tarun.getByRole("group", { name: /^Attendance for / }).locator('[aria-disabled="true"]')).toHaveCount(0);
+  });
+  await step("Step 5: the attendance register is saved: it reads the same after opening it again", async () => {
+    await tarun.reload();
+    await expect(tarun.getByRole("status").filter({ hasText: "1 present · 1 absent · 1 on leave" })).toBeVisible();
+  });
+
+  // Priya (principal) sees the school as summary tiles, never item by item.
+  const priya = await cast.as("priya");
+  await step("Step 6: Priya sees 4-A's attendance taken today under Classes", async () => {
+    await priya.goto(`${SCHOOL}/classes`);
+    await priya.getByRole("link", { name: /^Class IV / }).click();
+    await expect(priya.getByRole("link", { name: /^4-A / })).toContainText("1 present, 1 absent, 1 on leave.");
+  });
+
+  await step("Finish: Pooja sees Aarav on approved leave today on his page", async () => {
+    await pooja.goto("/parent");
+    await expect(pooja.getByRole("main").getByText(/On approved leave/).first()).toBeVisible();
+  });
+});
+
+test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 for 4-A Maths, and Pooja sees Aarav's mark only after Share", async ({ cast }) => {
+  walks("/[school]/marks/groups/[groupId]", "/[school]/marks/tests/[testId]", "/parent/children/[studentId]", "/[school]/classes/sections/[sectionId]");
+
+  // Tarun (teacher; teaches Mathematics in 4-A) adds the test, held today.
+  const tarun = await cast.as("tarun");
+  await step("Step 1: Tarun adds Unit test 3, out of 25, for 4-A Mathematics, held today", async () => {
+    await tarun.goto(`${SCHOOL}/marks`);
+    await expect(tarun.getByRole("heading", { level: 1, name: "Mathematics, 4-A" })).toBeVisible();
+    await tarun.getByRole("textbox", { name: "Name" }).fill("Unit test 3");
+    await tarun.getByRole("textbox", { name: "Out of" }).fill("25");
+    await tarun.getByRole("button", { name: "Add test" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Unit test 3" })).toBeVisible();
+  });
+  await step("Step 2: Tarun enters the marks of all three children of 4-A", async () => {
+    await tarun.getByRole("textbox", { name: "Mark for Aarav Test, out of 25" }).fill("21");
+    await tarun.getByRole("textbox", { name: "Mark for Diya Test, out of 25" }).fill("18");
+    await tarun.getByRole("textbox", { name: "Mark for Kabir Test, out of 25" }).fill("12");
+    await tarun.getByRole("textbox", { name: "Mark for Kabir Test, out of 25" }).blur();
+    await expect(tarun.getByRole("status").filter({ hasText: "everyone done" })).toBeVisible();
+  });
+
+  // Pooja (parent of Aarav in 4-A) sees nothing of the test before it is shared.
+  const pooja = await cast.as("pooja");
+  await step("Step 3: before Tarun shares, Pooja sees no mark for Unit test 3", async () => {
+    await pooja.goto("/parent");
+    await expect(pooja.getByRole("main").getByText("Unit test 3")).toHaveCount(0);
+  });
+
+  await step("Step 4: Tarun publishes the test and shares it with parents", async () => {
+    await tarun.getByRole("button", { name: "Publish" }).click();
+    await tarun.getByRole("button", { name: /^Share/ }).first().click();
+    await expect(tarun.getByText(/Shared with parents/).first()).toBeVisible();
+  });
+
+  await step("Step 5: Pooja sees Aarav's mark for Unit test 3 on his page", async () => {
+    await pooja.goto("/parent");
+    await expect(pooja.getByRole("main").getByText(/Unit test 3/).first()).toBeVisible();
+    await expect(pooja.getByRole("main").getByText(/21 out of 25/).first()).toBeVisible();
+  });
+
+  // Priya (principal) reads how 4-A is doing on its Section page.
+  const priya = await cast.as("priya");
+  await step("Finish: Priya sees Unit test 3 under How 4-A is doing", async () => {
+    await priya.goto(`${SCHOOL}/classes`);
+    await priya.getByRole("link", { name: /^Class IV / }).click();
+    await priya.getByRole("link", { name: /^4-A / }).click();
+    await expect(priya.getByRole("main").getByText(/Unit test 3/).first()).toBeVisible();
+  });
+});
