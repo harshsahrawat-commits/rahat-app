@@ -1,0 +1,337 @@
+{
+  "longControlWords": {
+    "app/[school]/admin/staff/[staffId]/NoticePlan.tsx": [
+      "Choose a person"
+    ],
+    "app/[school]/calendar/EntryButton.tsx": [
+      "Open the School calendar",
+      "See your reminders",
+      "See your scheduled tasks"
+    ],
+    "app/[school]/calendar/SchoolCalendar.tsx": [
+      "Change it in School set-up"
+    ],
+    "app/[school]/classes/attendance-rules/page.tsx": [
+      "Attendance this term",
+      "Set one in School set-up"
+    ],
+    "app/[school]/cover/month/page.tsx": [
+      "← Back to your home"
+    ],
+    "app/[school]/leave/ApplyForm.tsx": [
+      "Choose a kind of leave",
+      "Choose a person",
+      "Kind of leave",
+      "Note for whoever approves it (optional)"
+    ],
+    "app/[school]/leave/ApprovedLeave.tsx": [
+      "Change last day"
+    ],
+    "app/[school]/leave/EmergencyToDecide.tsx": [
+      "Keep it waiting",
+      "Leave without pay",
+      "Make it leave without pay"
+    ],
+    "app/[school]/leave/MyLeave.tsx": [
+      "Change last day",
+      "I'm back today"
+    ],
+    "app/[school]/leave/ToDecide.tsx": [
+      "Keep it waiting"
+    ],
+    "app/[school]/leave/page.tsx": [
+      "Open School set-up › Leave",
+      "Record leave for someone",
+      "See the plan"
+    ],
+    "app/[school]/leave/plan/ApplyPlan.tsx": [
+      "Apply the plan"
+    ],
+    "app/[school]/leave/plan/page.tsx": [
+      "Back to Leave"
+    ],
+    "app/[school]/marks/TestDetailsForm.tsx": [
+      "Marks due by"
+    ],
+    "app/[school]/me/GiveNotice.tsx": [
+      "A note for the admin",
+      "Your last day"
+    ],
+    "app/[school]/me/habits/HabitsControls.tsx": [
+      "Let Rahat arrange my screens again",
+      "Put it back",
+      "Stop changing my screens"
+    ],
+    "app/[school]/me/habits/page.tsx": [
+      "← Back to My details"
+    ],
+    "app/[school]/me/page.tsx": [
+      "See how Rahat arranges your screens",
+      "See my pay",
+      "Your scheduled tasks",
+      "← Back to your home"
+    ],
+    "app/[school]/memory/MemoryFilterForm.tsx": [
+      "Search your memory",
+      "Show what is no longer true"
+    ],
+    "app/[school]/memory/page.tsx": [
+      "Back to all of My memory",
+      "Open your skills"
+    ],
+    "app/[school]/memory/skills/SkillItem.tsx": [
+      "Edit the steps",
+      "Its steps, one a line"
+    ],
+    "app/[school]/messages/[requestId]/page.tsx": [
+      "Who teaches what"
+    ],
+    "app/[school]/messages/new/page.tsx": [
+      "← Waiting for you",
+      "← Waiting for you",
+      "← Waiting for you"
+    ],
+    "app/[school]/page.tsx": [
+      "Ask the admin",
+      "See each teacher's substitutions",
+      "See every circular",
+      "See the list"
+    ],
+    "app/[school]/pay/page.tsx": [
+      "← Back to your home"
+    ],
+    "app/[school]/remarks/ChildRemarks.tsx": [
+      "Write a remark"
+    ],
+    "app/[school]/remarks/ShareRemarks.tsx": [
+      "Report cards for"
+    ],
+    "app/[school]/salaries/page.tsx": [
+      "← Back to your home"
+    ],
+    "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx": [
+      "Choose a teacher"
+    ],
+    "app/[school]/sections/[sectionId]/attendance/SpeakRegister.tsx": [
+      "Speak the register"
+    ],
+    "app/[school]/sections/[sectionId]/attendance/page.tsx": [
+      "Ask a colleague to take it"
+    ],
+    "app/[school]/workspace/[documentId]/IssuePanel.tsx": [
+      "Choose a person"
+    ],
+    "app/[school]/your-class/page.tsx": [
+      "Look at the report cards",
+      "Read the notice"
+    ],
+    "app/[school]/your-class/report-cards/SendCards.tsx": [
+      "A note for the principal"
+    ],
+    "app/layout.tsx": [
+      "Skip to content"
+    ],
+    "app/parent/FamilyEntryButton.tsx": [
+      "Open the School calendar"
+    ],
+    "app/parent/FamilyMemory.tsx": [
+      "Back to all of My memory"
+    ],
+    "app/parent/MemoryBox.tsx": [
+      "It is about",
+      "Nothing in particular"
+    ],
+    "app/parent/MemoryNote.tsx": [
+      "Correct this note"
+    ],
+    "app/parent/ParentConversation.tsx": [
+      "I'll do it"
+    ],
+    "app/parent/me/page.tsx": [
+      "← Back to your home"
+    ],
+    "app/team/FeedbackReview.tsx": [
+      "Read the pieces ( )"
+    ],
+    "app/team/ReviewForms.tsx": [
+      "Not answered yet"
+    ],
+    "app/team/[school]/AddNote.tsx": [
+      "My own observation",
+      "Someone else at the school"
+    ],
+    "app/team/[school]/UploadFiles.tsx": [
+      "Nobody in particular"
+    ],
+    "app/team/[school]/page.tsx": [
+      "Feedback and ideas",
+      "Feedback and ideas",
+      "The week-two plan"
+    ],
+    "app/team/[school]/plan/PlanForms.tsx": [
+      "Build for all"
+    ],
+    "app/team/[school]/sources/[source]/ListAnswers.tsx": [
+      "A Class of the school's own",
+      "A Class with its Section",
+      "As the list says",
+      "Before Class I",
+      "Not a Class: a remark or a page's number",
+      "Not placed before Class I",
+      "Word for Class"
+    ],
+    "components/app/HabitsNotice.tsx": [
+      "See what changed"
+    ],
+    "components/app/PromiseDoneButton.tsx": [
+      "Not a promise"
+    ],
+    "components/app/PutItBack.tsx": [
+      "Put it back"
+    ],
+    "components/app/QuickLinks.tsx": [
+      "Pin this page"
+    ],
+    "components/app/SignOutButton.tsx": [
+      "Sign out here"
+    ],
+    "components/app/YourChats.tsx": [
+      "What Rahat did for you"
+    ],
+    "components/app/rahat-card.tsx": [
+      "See your reminders",
+      "See your scheduled tasks"
+    ],
+    "components/app/rahat-scheduled.tsx": [
+      "Open the chat"
+    ],
+    "components/documents/sheet/SheetGrid.tsx": [
+      "What the cell holds: a value, or a formula starting with ="
+    ],
+    "components/memory/NoteBox.tsx": [
+      "It is about",
+      "Nothing in particular"
+    ],
+    "components/memory/NoteItem.tsx": [
+      "Correct this note"
+    ],
+    "components/memory/PreferenceBox.tsx": [
+      "Add how you like to work"
+    ],
+    "components/memory/PromiseDone.tsx": [
+      "Not a promise"
+    ]
+  },
+  "cover": {
+    "app/[school]/admin/settings/copy.ts": [
+      "The number your board gave your school. It is printed on the cover page of a leaving child's school transfer package.",
+      "Your board, UDISE code and affiliation number are printed on the cover page of a leaving child's school transfer pack..."
+    ],
+    "app/[school]/cover/copy.ts": [
+      "No session covers this day, so it has no timetable."
+    ],
+    "app/[school]/cover/month-read.ts": [
+      "[covers tile] couldn't count this month's covers:"
+    ],
+    "app/[school]/students/[studentId]/copy.ts": [
+      "The sign-in also covers , once confirms them."
+    ],
+    "app/actions/cover.ts": [
+      "[cover] cancel_cover failed:",
+      "[cover] confirm_cover failed:",
+      "[cover] couldn't read the school's kinds of leave:",
+      "[cover] report_absence failed:",
+      "[cover] withdraw_absence failed:"
+    ],
+    "lib/adapting/night.ts": [
+      "You are Rahat, an Indian school's software, during the school's onboarding week. The owner of Rahat chose some of the..."
+    ],
+    "lib/agent/briefing.ts": [
+      "Use the school's own words for its Classes and Sections, and write Indian school terms exactly so: Class 8, Section 8..."
+    ],
+    "lib/agent/pages.ts": [
+      "arrange cover",
+      "cover page"
+    ],
+    "lib/agent/tools/attendance-rules.ts": [
+      "None of these days is a school day still to come for , or a leave already told covers them, so the leave changes noth...",
+      "The leave the family already told is not shown to this person, so a day it covers may be counted here as a new day away."
+    ],
+    "lib/agent/tools/cover.ts": [
+      "No session of the school covers this day, so it has no timetable."
+    ],
+    "lib/agent/tools/parent-rules.ts": [
+      "None of these days is a school day still to come for , or a leave already told covers them, so the leave changes noth..."
+    ],
+    "lib/agent/tools/requests.ts": [
+      "Only when the reply has a blank in square brackets: one line, addressed to this person, on what they need to fill in ..."
+    ],
+    "lib/agent/tools/setup-calendar.ts": [
+      "For change and remove, day names the day on the calendar and on is a date it covers, when two share a name; for chang...",
+      "For change and remove: a date the day covers, when two share a name"
+    ],
+    "lib/agent/tools/setup-kinds.ts": [
+      "Before adding a kind, look at the school's kinds with kinds_of_account: when one already covers the job (such as Libr..."
+    ],
+    "lib/documents/print/fixtures.ts": [
+      "A contribution of ₹ 150 a child covers refreshments and the certificates."
+    ],
+    "lib/documents/words.ts": [
+      "School transfer package (cover page)"
+    ],
+    "lib/feedback/review.ts": [
+      "You are Rahat, the software Indian schools run on. Every member of staff and every parent at a school that uses Rahat..."
+    ],
+    "lib/leaving/send-package.ts": [
+      "Email the cover page and every document it lists to ? A document the family has not been shown yet, such as a report ...",
+      "Rahat is still making the cover page, so this email goes without it.",
+      "Rahat makes the cover page on the evening of the last day, so this email goes without it.",
+      "Rahat will not make a cover page for this package, so this email goes without one.",
+      "The cover page is being reprinted to list a document the family was shown since it was made. Nothing was sent. Please...",
+      "The cover page no longer lists every document the family was shown, and Rahat reprints it only in the 60 days after t..."
+    ],
+    "lib/leaving/transfer-package.ts": [
+      "Cover page",
+      "Rahat has no APAAR ID or PEN for , so the cover page leaves a blank line for each.",
+      "Rahat has no for , so the cover page leaves a blank line for it."
+    ],
+    "lib/recheck/cases.ts": [
+      "A break covers two of the class's Saturdays, one the school's week already had off when the class was set up",
+      "Keep leaves the cover; editing the holiday asks nothing new; taking it back lapses the choice, and closing the day ag...",
+      "a card nobody answered is withdrawn when the day opens again or the cover ends another way, on the clock too",
+      "a holiday that closes the lesson's Class asks whoever arranges the cover, once; Call off gives the cover its own reas...",
+      "covers counted this month",
+      "leaves out a cover on a day the school made a holiday after it was confirmed"
+    ],
+    "lib/recheck/clock.ts": [
+      "[clock] re-checking covers failed:"
+    ],
+    "lib/recheck/registry.ts": [
+      "covers counted this month",
+      "coversTaught(), lib/timetable/cover-count.ts: a cover of a lesson the school does not teach that day is not counted",
+      "staff_leaving_stands(), migration 20261123120000: the substitutions they are to take after their last day, each with ...",
+      "whoever arranges cover for the lesson's Section (the Arrangement in-charge, or the principal)"
+    ],
+    "lib/requests/gate-run.ts": [
+      "( children ), covered by : with one child unmarked, once all were marked, closed by ; Rahat's line time(s) over three...",
+      "; a cover is needed by its register's day,",
+      "A cover request closes as done on the next tick once every child is marked, once, and not before"
+    ],
+    "lib/requests/gate.ts": [
+      "A colleague covering one Section today",
+      "A colleague covering one Section today",
+      "A colleague who declined a cover request",
+      "A cover request closes as done on the clock's next tick once the register is taken, once",
+      "says \"I'll do it\" to a cover request"
+    ],
+    "lib/requests/standing-bank.ts": [
+      "A box of oil pastels, an A4 drawing sheet and an old newspaper to cover the desk.",
+      "A long ruled notebook of 172 pages, covered in brown paper with the name label.",
+      "How should the project file be covered?",
+      "Which chapters will the Hindi unit test cover?"
+    ],
+    "lib/requests/standing-checks.ts": [
+      "`question` asks something `answer` does not give: another subject, test, Class, day or event, or another detail of th..."
+    ]
+  }
+}
