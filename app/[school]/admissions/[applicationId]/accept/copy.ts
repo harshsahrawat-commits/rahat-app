@@ -20,9 +20,9 @@ export function acceptCopy(t: Terms) {
     signInJoins: (name: string) => `${name} already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.`,
     child: {
       heading: "The child",
-      name: "Name on the school's record",
+      name: "Name",
       nameHint: "As the family wrote it on the form. Correct it to match the birth certificate if it differs.",
-      dateOfBirth: "Date of birth",
+      dateOfBirth: "Birth date",
       appliedFor: (klass: string, session: string) => `Applied for ${klass}, ${session}.`,
     },
     admission: {
@@ -43,20 +43,21 @@ export function acceptCopy(t: Terms) {
         `${name} is already on the school's records, with the same ${by === "both" ? "email and mobile" : by === "email" ? "email" : "mobile"}.`,
       parentOf: (relation: string | null, child: string, place: string | null) =>
         `${relation ? `${relation[0]!.toUpperCase()}${relation.slice(1)} of ` : "Parent of "}${child}${place ? ` (${place})` : ""}`,
-      link: "Use the record the school already has, so this parent isn't recorded twice",
+      link: "Existing record",
+      linkHint: "So this parent isn't recorded twice.",
     },
     optional: admit.optional,
-    save: "Accept and admit",
+    save: "Admit",
     saving: "Admitting…",
     same: {
       ...admit.same,
-      different: "This is a different child: accept",
+      different: "Admit anyway",
     },
     notOpen: {
       accepted: (name: string) => `${name} has been admitted from this application.`,
-      openRecord: "Open the child's record",
+      openRecord: "Open record",
       reopen: (status: string) => `This application is ${status.toLowerCase()}. To accept it, reopen it on its page first.`,
-      back: "Back to the application",
+      back: "← Application",
     },
     errors: {
       ...admit.errors,
@@ -83,8 +84,8 @@ export function acceptCopy(t: Terms) {
       mismatch: "Doesn't match…",
       mismatchAsk: (claim: string) =>
         `Withdraw the offer because the original for "${claim}" doesn't match its upload? That claim counts no points, the child stays on the waiting list for the next list, and Rahat emails the family.`,
-      mismatchYes: "Withdraw the offer",
-      noteLabel: "What didn't match",
+      mismatchYes: "Withdraw offer",
+      noteLabel: "Mismatch note",
       noteHint: "Optional, for the school's own record. The family isn't sent it.",
       cancel: "Cancel",
       allSeen: "Every original is ticked.",
