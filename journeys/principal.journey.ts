@@ -60,7 +60,8 @@ test("9. An issued document can be checked by anyone: Priya issues a bonafide ce
     await priya.getByRole("button", { name: "New document" }).click();
     const page = priya.getByRole("textbox", { name: "Untitled document" });
     // The page opens read-only and becomes editable once Rahat hands Priya the editing (DocumentPage's "opening" mode).
-    await expect(page).toBeEditable();
+    // The editor marks that only with contenteditable, which Playwright's toBeEditable does not read for a textbox.
+    await expect(page).toHaveAttribute("contenteditable", "true");
     await page.click();
     const words = "This is to certify that Aarav Test is a bonafide student of Class IV, Section A, of Dev School.";
     await page.pressSequentially(words);
@@ -112,7 +113,7 @@ test("9. An issued document can be checked by anyone: Priya issues a bonafide ce
 const SECTION_4A = "de000000-0000-4000-8000-000000000a41";
 
 test("10. A term's report cards reach the family: Tarun sends 4-A's cards, Priya issues Aarav's, and Pooja sees it once Tarun shares the remarks and cards after the meeting", async ({ cast }) => {
-  walks("/[school]/admin/documents", "/[school]/your-class/report-cards", "/[school]/report-cards", "/[school]/report-cards/[sectionId]", "/parent", "/[school]/remarks/sections/[sectionId]");
+  walks("/[school]/admin/documents", "/[school]/your-class/report-cards", "/[school]/report-cards", "/[school]/report-cards/[sectionId]", "/parent", "/parent/children/[studentId]", "/[school]/remarks/sections/[sectionId]");
 
   const anita = await cast.as("anita");
   await step("Step 1: Anita sets the prefix of the school's document numbers to DEV", () => setPrefix(anita));
