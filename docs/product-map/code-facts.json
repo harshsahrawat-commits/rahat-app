@@ -52696,10 +52696,10 @@
    ],
    "links": [
     {
-     "kind": "push",
+     "kind": "assign",
      "written": "/${props.slug}/marks/tests/${result.testId}${props.keep ?? \"\"}",
      "pattern": "/*/marks/tests/**",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:86",
+     "at": "app/[school]/marks/TestDetailsForm.tsx:97",
      "from": "screen",
      "targets": [
       "/[school]/marks/tests/[testId]"
@@ -53418,17 +53418,17 @@
    "actions": [
     {
      "action": "marks.addTest",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:19",
+     "at": "app/[school]/marks/TestDetailsForm.tsx:25",
      "from": "screen"
     },
     {
      "action": "marks.changeTest",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:19",
+     "at": "app/[school]/marks/TestDetailsForm.tsx:25",
      "from": "screen"
     },
     {
      "action": "marks.TestDetails",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:19",
+     "at": "app/[school]/marks/TestDetailsForm.tsx:25",
      "from": "screen"
     },
     {
@@ -55139,10 +55139,10 @@
    ],
    "links": [
     {
-     "kind": "push",
+     "kind": "assign",
      "written": "/${props.slug}/marks/tests/${result.testId}${props.keep ?? \"\"}",
      "pattern": "/*/marks/tests/**",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:86",
+     "at": "app/[school]/marks/TestDetailsForm.tsx:97",
      "from": "screen",
      "targets": [
       "/[school]/marks/tests/[testId]"
@@ -55851,17 +55851,17 @@
    "actions": [
     {
      "action": "marks.addTest",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:19",
+     "at": "app/[school]/marks/TestDetailsForm.tsx:25",
      "from": "screen"
     },
     {
      "action": "marks.changeTest",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:19",
+     "at": "app/[school]/marks/TestDetailsForm.tsx:25",
      "from": "screen"
     },
     {
      "action": "marks.TestDetails",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:19",
+     "at": "app/[school]/marks/TestDetailsForm.tsx:25",
      "from": "screen"
     },
     {
@@ -75408,7 +75408,7 @@
     },
     {
      "action": "attendance-naming.nameRegisterTeacher",
-     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:16",
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:24",
      "from": "screen"
     },
     {

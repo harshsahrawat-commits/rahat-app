@@ -10,11 +10,20 @@
  * the name. The named teacher finds the attendance in their Waiting for you
  * that day (lib/waiting/register-item.ts). The Name button and each row's
  * Remove save on their own (lib/attendance/naming-box.ts; #1252).
+ *
+ * After a save has answered, the page is nudged until the list of names
+ * arrives, because the redraw can get stuck in Next.js 15.5 (#252): the name
+ * was kept and "is named for" showed, but the list kept saying "Nobody is
+ * named for a day yet." until a reload (3 presses in 14 on a local production
+ * build, 9 December 2026). It waits for the list rather than a transition,
+ * so no button shares a "saving" state with another (#1252). Remove the
+ * nudge with the move to Next.js 16 (#252).
  */
 
-import { useId, useReducer, useState } from "react";
+import { useEffect, useId, useReducer, useState } from "react";
 import { nameRegisterTeacher } from "@/app/actions/attendance-naming";
 import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 import { FormMessage, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { NAMING_WORDS as W, canTakeNameAway, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { initialNameBox, nameBoxReducer, nameButtonSaving, removeButtonSaving } from "@/lib/attendance/naming-box";
@@ -51,6 +60,10 @@ export default function NameATeacher({
   const [teacher, setTeacher] = useState("");
   const [day, setDay] = useState(firstDay);
   const [box, dispatch] = useReducer(nameBoxReducer, initialNameBox);
+  // A save has answered and the list it changed has not arrived yet (#252).
+  const [awaitingList, setAwaitingList] = useState(false);
+  useEffect(() => setAwaitingList(false), [namings]);
+  useRedrawNudge(awaitingList, awaitingList);
   const canName = colleagues.length > 0 && firstDay <= lastDay;
 
   // A call that could not reach Rahat at all (the connection dropped) is a plain failure, not a broken page.
@@ -63,22 +76,27 @@ export default function NameATeacher({
     }
     const chosen = colleagues.find((c) => c.staffId === teacher);
     dispatch({ type: "name-started" });
+    // Drawn before the save answers, so each save starts a nudge of its own.
+    setAwaitingList(false);
     const r = await nameRegisterTeacher(slug, { sectionId, day, staffId: teacher }).catch(reachFailed);
     if (!r.ok) {
       dispatch({ type: "name-failed", text: r.error });
       return;
     }
+    setAwaitingList(true);
     dispatch({ type: "name-succeeded", text: W.done(chosen?.name ?? "", day) });
     setTeacher("");
   }
 
   async function takeAway(n: Naming) {
     dispatch({ type: "remove-started", day: n.day });
+    setAwaitingList(false);
     const r = await nameRegisterTeacher(slug, { sectionId, day: n.day, staffId: null }).catch(reachFailed);
     if (!r.ok) {
       dispatch({ type: "remove-failed", day: n.day, text: r.error });
       return;
     }
+    setAwaitingList(true);
     dispatch({ type: "remove-succeeded", day: n.day, text: W.takenAway(n.day) });
   }
 

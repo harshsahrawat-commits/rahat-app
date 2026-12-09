@@ -11,8 +11,9 @@
  * Every save that runs a server action in a transition and lets the action
  * revalidate the page uses it (useSetupAction, the memory note box and note
  * buttons), and so does reading the page again after a tap on one of
- * Rahat's cards (components/app/use-refresh-page.ts, #568). Remove it with
- * the move to Next.js 16 (#252).
+ * Rahat's cards (components/app/use-refresh-page.ts, #568). Naming a teacher
+ * for a day saves outside a transition, so it nudges until its list arrives
+ * instead (NameATeacher.tsx). Remove it with the move to Next.js 16 (#252).
  */
 
 import { useEffect, useState } from "react";
