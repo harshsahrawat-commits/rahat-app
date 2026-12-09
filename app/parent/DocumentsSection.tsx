@@ -25,9 +25,9 @@ const LINK = "inline-flex min-h-[44px] items-center text-[16px] text-primary und
  *
  * For a leaving child, the school transfer package comes first (L8c of
  * docs/leaving-plan.md, Part 7): "Aarav's school transfer package: 4 of 5
- * ready", and "Download the whole package", which fetches the ready
+ * ready", and "Download package", which fetches the ready
  * documents the family sees below and joins them into one PDF in the browser,
- * as the report cards' "Download all for printing" does
+ * as the report cards' "Download all" does
  * (lib/documents/print/join.ts). Each document still downloads on its own.
  */
 export default function DocumentsSection({ studentId, childName }: { studentId: string; childName: string }) {

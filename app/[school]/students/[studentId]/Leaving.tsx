@@ -14,8 +14,8 @@
  * Issue panel then starts with the transfer certificate's three signers
  * (lib/admissions/leaving.ts, transferCertificateSigners).
  *
- * When the family has told the school the child is leaving ("Tell the school
- * Aarav is leaving", docs/leaving-plan.md, Part 1), the part says so, and
+ * When the family has told the school the child is leaving ("Inform school",
+ * docs/leaving-plan.md, Part 1), the part says so, and
  * Record leaving is filled in from it: the last day once it is within the 60
  * days the office can record ahead, and the family's reason. A last day told
  * with less notice than the school asks for says so; it is never refused.
