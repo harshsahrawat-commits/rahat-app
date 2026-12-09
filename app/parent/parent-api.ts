@@ -458,7 +458,7 @@ export function sendFamilyRequest(message: {
   return request("/api/parent/requests", (b) => ({ id: String(b.id) }), post(message));
 }
 
-/** The family's step on a conversation: a reply (with the button's code when one was pressed), Done, taking it back, "I'll do it", or "Can't do it". */
+/** The family's step on a conversation: a reply (with the button's code when one was pressed), Done, taking it back, "I'll do it", or "Decline". */
 export type FamilyStep =
   | { action: "reply"; messageKey: string; body: string; choice?: string }
   | { action: "done" }
@@ -571,7 +571,7 @@ export function fetchChildLeaving(studentId: string): Promise<Loaded<{ today: st
   }));
 }
 
-/** "Tell the school Aarav is leaving": a refusal names its field, as a leave's telling does. */
+/** "Inform school" that Aarav is leaving: a refusal names its field, as a leave's telling does. */
 export function tellSchoolLeaving(studentId: string, telling: { requestKey: string; lastDay: string; reason: string; newSchool: string }): Promise<LeaveTold> {
   return postLeave(`/api/parent/children/${encodeURIComponent(studentId)}/leaving`, telling, "telling the school the child is leaving");
 }

@@ -340,7 +340,7 @@ sender gets a note in "For your information", tagged "From Rahat":
 
 > **From Rahat** The calendar now closes Friday 27 November, the deadline of Science fair consent
 > Diwali break · Parents of 4-A still see that deadline. To give another, use Withdraw & edit on the notice.
-> [Open the notice]
+> [Open notice]
 
 The Classes it reached are those whose families it names, its Section's
 Class, its group's, or its child's Section's today (`readSentDeadlines()`,

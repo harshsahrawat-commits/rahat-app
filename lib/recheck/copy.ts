@@ -69,7 +69,7 @@ export const DATED_COPY = {
   notice: {
     what: (title: string, due: string) => `The calendar now closes ${dayNamed(due)}, the deadline of ${title}`,
     detail: (audience: string, why: string) => `${why} · ${audience} still see that deadline. To give another, use Withdraw & edit on the notice.`,
-    action: "Open the notice",
+    action: "Open notice",
   },
   action: { cancel_days: { one: "Cancel day", many: "Cancel days" }, move: "Move it", open: "Change date" },
   keep: { meeting: "Keep it", test: "Keep date", exam: "Keep date" },

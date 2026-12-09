@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Read the columns your way", under a salary sheet's reading
+ * "Your columns", under a salary sheet's reading
  * (docs/adapting-plan.md, section 5.2; pull request A3): each column Rahat
  * knew, with what it holds, for a member of the Rahat team to change where
  * Rahat guessed wrongly and read the sheet again. The new reading is kept

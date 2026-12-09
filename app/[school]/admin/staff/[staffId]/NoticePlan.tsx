@@ -6,7 +6,7 @@
  * 29 November 2026; check 2). Shown once her last day is saved. Rahat's plan
  * (notice-plan-read.ts, lib/leaving/notice-plan.ts) side by side:
  *
- *   - Share among colleagues: each class, who can take it in their free
+ *   - Share classes: each class, who can take it in their free
  *     periods, or who could with a one- or two-lesson swap, which the admin
  *     ticks to approve; and the next Class teacher of each Section she leads.
  *     Apply hands over what the page shows (applyNoticePlan()), from the day
