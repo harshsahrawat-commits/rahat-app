@@ -1328,7 +1328,7 @@ from, where the history and the code references are kept.
   staff sign-ins out of the rebuild (#95). A school's first admin is still
   made by the Rahat team ([part 10](#how-a-school-gets-its-first-admin)).
 - **Signing a staff member out.** Built in 4a. On a staff member's row the
-  admin can "Sign out of all their devices", for a lost phone or a person who
+  admin can "Sign out", for a lost phone or a person who
   has left (the owner's decision, 23 September 2026). The server checks again
   that the person asking is an admin of that same school and the staff member
   belongs to it, so an admin of another school is refused. Removing a staff
@@ -1458,7 +1458,7 @@ Who reaches what:
   attendance, tests, marks and health from a kind's ticks and reach, a
   person's abilities and their responsibilities, and the pages ask it the
   same (`my_codes`, `codes_for_child`, `codes_for_section`). The admin changes
-  any kind's ticks, Rahat's defaults included, with "Back to Rahat's default"
+  any kind's ticks, Rahat's defaults included, with "Restore default"
   ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)). The attendance codes
   became "take any Section's attendance" and "see any Section's attendance".
 
@@ -1772,7 +1772,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   laboratory, and Transport** get a minimal honest home until their features
   exist.
 - **Kinds of account.** The admin can change the ticks of any kind, Rahat's
-  defaults included, with a "Back to Rahat's default" button; school set-up and
+  defaults included, with a "Restore default" button; school set-up and
   managing staff stay the Admin's alone
   ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)).
 - **Someone in charge of part of the school** (a Vice Principal or In-charge

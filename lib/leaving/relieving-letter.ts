@@ -4,7 +4,7 @@
  * the principal's signature"; docs/leaving.md, "The relieving letter").
  *
  * Here, with nothing that runs only on the server or only in the browser:
- *   * the words "Make the relieving letter" starts from, in the school's
+ *   * the words "Make letter" starts from, in the school's
  *     letterhead, filled with the person's name, post, the day they joined
  *     and their last day, with the number and date left for Issue to fill in
  *     and a place for the principal's signature on the right. The admin can
@@ -42,8 +42,8 @@ export const RELIEVING_WORDS = {
   page: {
     intro: (name: string) =>
       `Rahat writes ${name}'s relieving letter in the school's letterhead, with the post, the day they joined and the last day. It opens in your Workspace, where you can change the words and send it for the principal's signature.`,
-    make: "Make the relieving letter",
-    making: "Making the letter…",
+    make: "Make letter",
+    making: "Making…",
     writing: "Being written",
     open: "Open",
     issuedHeading: "Issued",
