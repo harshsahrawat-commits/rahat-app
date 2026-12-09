@@ -101,7 +101,7 @@ export const ENTRY_WORDS = {
   refused: (why: string) => `Rahat couldn't do it: ${why}`,
   lost: "Rahat can't find what it changed.",
   noChecksUndo: "Rahat's checks settled many claims at once, so they aren't undone from here. Put any one back to unchecked on the Claims page.",
-  noListUndo: "A list built replaces the draft before it, which can't come back. Build it again on the Lists page once the claims are as they should be.",
+  noListUndo: "A list built replaces the draft before it, which can't come back. Rebuild on the Lists page once the claims are as they should be.",
   noOfferUndo: "An ended offer can't be taken back from here. Open the application to see where the child stands.",
   noAnswerUndo: "An answer can't be called back: it is on the family's page and was emailed to them. A question is answered once.",
   listMovedOn: (className: string, round: Round) =>

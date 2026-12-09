@@ -9420,7 +9420,7 @@
      "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:73"
     },
     {
-     "label": "Your answer, then Send the answer… (then 'Send', in 'Questions from the family')",
+     "label": "Your answer, then Send answer… (then 'Send', in 'Questions from the family')",
      "does": "Whoever admits children, on an entry-level application's open question: asked once more, then answers it once, emails the answer to the family's sign-in address and records whether the email went, as on Questions from parents",
      "calls": "app/actions/admission-questions.answerQuestion",
      "at": "app/[school]/admissions/entry-level/questions/AnswerForm.tsx:47"
@@ -9923,41 +9923,41 @@
    "purpose": "A session's scheme for Nursery, KG and Class I, as the Delhi Directorate of Education requires of private schools: the seats each entry Class declares, the criteria (from Rahat's checked list) with their points, the distance bands with their localities, and Delhi's dated schedule; then publishing, which locks it.",
    "shows": [
     "'← Admissions settings', the heading 'Entry-level admissions' and an intro on Delhi's process (published criteria and points, lists with everyone's points, a quarter of the seats to the Directorate's lottery, locked once published)",
-    "Once the session's scheme is published, 'Check the claims on its applications →'",
+    "Once the session's scheme is published, 'Claims →'",
     "Session buttons when there is more than one session; the session after this one is chosen first, since entry-level admissions run the year before",
     "A status line: 'Draft: not published yet. Parents don't see it.' or 'Published on 6 Oct 2026. It is locked: nothing here can change, as Delhi requires.'",
-    "'Seats': a card for each entry Class (Nursery, KG and Class I) with its seats and '10 to the Directorate's lottery (a quarter), 30 open seats' (or 'No new children this session' when empty); then 'Set-aside seats': boxes for brothers and sisters of children here, children of former students, children of the school's staff (each with 'Filled by' points or lottery) and a management quota ('Chosen by the management. Parents don't apply for these on the form; the office admits the children chosen, with Admit a child.'); and 'General seats: 33, filled by points' with its own choice; 'Save the seats'",
-    "'Schedule': Delhi's eleven steps, each with a date (from and until for the two windows of parents' questions), 'Needed' beside forms opening, the last day for forms, the first list and closing, and Delhi's 2026-27 date as a guide; 'Save the schedule'",
-    "'Criteria and points': Rahat's checked list (distance from home, a brother or sister studies here, a parent studied here, a parent works here, girl child, first or second child, single parent, the school's own community for a minority school), each a tick box with a hint; a ticked one asks for its points (two for first or second child, the community's name for a minority school). Distance has bands, each with a name, points and its localities one per line, 'Add a band' up to eight and 'Remove this band'. 'The most a child can get: 100 points.' and 'Most Delhi schools use 100. Rahat publishes any total.'; 'Save the criteria'",
-    "'Publish': what is still needed (seats, a criterion, localities, the needed dates, dates in order) or 'Ready to publish.', 'Save the changes above first: publishing uses what is saved.' when something is unsaved, 'Publish the scheme…' and then 'Once published, nothing here can change for this session. Publish it?' with 'Yes, publish and lock it' and 'Not yet'",
+    "'Seats': a card for each entry Class (Nursery, KG and Class I) with its seats and '10 to the Directorate's lottery (a quarter), 30 open seats' (or 'No new children this session' when empty); then 'Set-aside seats': boxes for brothers and sisters of children here, children of former students, children of the school's staff (each with 'Filled by' points or lottery) and a management quota ('Chosen by the management. Parents don't apply for these on the form; the office admits the children chosen, with Admit a child.'); and 'General seats: 33, filled by points' with its own choice; 'Save seats'",
+    "'Schedule': Delhi's eleven steps, each with a date (from and until for the two windows of parents' questions), 'Needed' beside forms opening, the last day for forms, the first list and closing, and Delhi's 2026-27 date as a guide; 'Save schedule'",
+    "'Criteria and points': Rahat's checked list (distance from home, a brother or sister studies here, a parent studied here, a parent works here, girl child, first or second child, single parent, the school's own community for a minority school), each a tick box with a hint; a ticked one asks for its points (two for first or second child, the community's name for a minority school). Distance has bands, each with a name, points and its localities one per line, 'Add band' up to eight and 'Remove band'. 'The most a child can get: 100 points.' and 'Most Delhi schools use 100. Rahat publishes any total.'; 'Save criteria'",
+    "'Publish': what is still needed (seats, a criterion, localities, the needed dates, dates in order) or 'Ready to publish.', 'Save the changes above first: publishing uses what is saved.' when something is unsaved, 'Publish scheme…' and then 'Once published, nothing here can change for this session. Publish it?' with 'Publish & lock' and 'Not yet'",
     "Once published: the seats, the schedule and the criteria shown as text, with no boxes or buttons",
     "With no sessions: 'No sessions yet. The admin adds them in School set-up.'; with no Nursery, KG or Class I: 'This school has no Nursery, KG or Class I yet...'",
     "Refusals in words, such as 'A locality can be in one band only.' or 'Someone changed the scheme a moment ago. Reload the page, check it, then publish.'"
    ],
    "actions": [
     {
-     "label": "Save the seats",
+     "label": "Save seats",
      "does": "Saves each entry Class's seats for the session; an empty box means the Class takes no new children",
      "calls": "app/actions/entry-scheme.saveEntrySeats",
      "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:333"
     },
     {
-     "label": "Save the schedule",
+     "label": "Save schedule",
      "does": "Saves the dated steps; a step without a date is left out",
      "calls": "app/actions/entry-scheme.saveEntrySchedule",
      "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:449"
     },
     {
-     "label": "Save the criteria",
+     "label": "Save criteria",
      "does": "Saves the chosen criteria with their points, and the distance bands with their localities",
      "calls": "app/actions/entry-scheme.saveEntryCriteria",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:673"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:674"
     },
     {
-     "label": "Yes, publish and lock it",
+     "label": "Publish & lock",
      "does": "Publishes the scheme as saved, if nobody has changed it since the page was read, and locks it for the session",
      "calls": "app/actions/entry-scheme.publishEntryScheme",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:739"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:740"
     }
    ],
    "leadsTo": [
@@ -9968,19 +9968,19 @@
      "at": "app/[school]/admissions/entry-level/page.tsx:82"
     },
     {
-     "label": "Check the claims on its applications →",
+     "label": "Claims →",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "The session's scheme is published",
      "at": "app/[school]/admissions/entry-level/page.tsx:92"
     },
     {
-     "label": "Build and publish its lists →",
+     "label": "Lists →",
      "to": "/[school]/admissions/entry-level/lists",
      "when": "The session's scheme is published",
      "at": "app/[school]/admissions/entry-level/page.tsx:98"
     },
     {
-     "label": "Questions from parents (2 to answer) →",
+     "label": "Questions (2) →",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "The session's scheme is published",
      "at": "app/[school]/admissions/entry-level/page.tsx:104"
@@ -10062,7 +10062,7 @@
     }
    ],
    "differences": "The admin and whoever holds 'admit children' see and change the same page. Once a session's scheme is published, everyone sees it as text.",
-   "asBuilt": "Entry level is Nursery, KG and Class I (standard levels up to 1). Set-aside seats came the same day as the scheme (step 13b): one group per child, unfilled group seats pass to the general seats, the management quota is seats only. Parents apply under a published scheme on the QR form (step 14), and its claims are checked from 'Check the claims on its applications →' (step 15). Nothing in Rahat unpublishes a scheme."
+   "asBuilt": "Entry level is Nursery, KG and Class I (standard levels up to 1). Set-aside seats came the same day as the scheme (step 13b): one group per child, unfilled group seats pass to the general seats, the management quota is seats only. Parents apply under a published scheme on the QR form (step 14), and its claims are checked from 'Claims →' (step 15). Nothing in Rahat unpublishes a scheme."
   },
   {
    "route": "/[school]/admissions/entry-level/claims",
@@ -10074,35 +10074,35 @@
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no claims to check.' when it has none",
     "With no Class chosen in the address, the Class the person chose here last is shown, if the scheme still has it; otherwise the first",
     "The counts: 'N claims to check', 'N accepted', 'N refused'",
-    "For whoever holds 'admit children': 'Check against Rahat's records', with what it does, then 'Done: 3 accepted and 1 refused by Rahat's records; 2 claims are left for you.'",
+    "For whoever holds 'admit children': 'Check records', with what it does, then 'Done: 3 accepted and 1 refused by Rahat's records; 2 claims are left for you.'",
     "The filters 'To check (N)', 'Refused (N)', 'Accepted (N)', and twenty claims at a time with '← Earlier' and 'Later →'",
-    "A card per claim: the child's name, the reference and 'Open the application'; the claim with its points (or 'No points: it lets the child apply in the …'), what the family said ('Pitampura, Up to 2 km', 'Name: Kabir; Section: 2-A', a typed locality 'typed by the family: not in your list'), Rahat's finding ('Rahat's records: Pri A, 3-A, with a parent's mobile or email from this form.', '… but in a family with other contacts. Check with the family.', 'no child of that name …', 'No proof was uploaded.'); the family's address, parents and the seats they apply in; and beside it the proof itself (a photo, or the PDF in a frame) with 'Open', or 'Checked in the school's own records: no paper is needed.' or 'No proof uploaded.'",
-    "To decide: 'Accept', or for a typed locality 'Place it in a band' and 'Accept in this band'; 'Refuse…' opens 'Why' (the reasons that fit the claim, such as 'The address doesn't match the form', 'Not a document the school accepts', 'Outside every distance band') and 'A note', then 'Refuse the claim' or 'Cancel'",
-    "A decided claim says 'Accepted', 'Placed in 2 to 5 km: 50 points' or 'Refused: …', its note, 'Settled by Rahat's records, …' or 'By <name>, …', and 'Put back to check'",
+    "A card per claim: the child's name, the reference and 'Open application'; the claim with its points (or 'No points: it lets the child apply in the …'), what the family said ('Pitampura, Up to 2 km', 'Name: Kabir; Section: 2-A', a typed locality 'typed by the family: not in your list'), Rahat's finding ('Rahat's records: Pri A, 3-A, with a parent's mobile or email from this form.', '… but in a family with other contacts. Check with the family.', 'no child of that name …', 'No proof was uploaded.'); the family's address, parents and the seats they apply in; and beside it the proof itself (a photo, or the PDF in a frame) with 'Open', or 'Checked in the school's own records: no paper is needed.' or 'No proof uploaded.'",
+    "To decide: 'Accept', or for a typed locality 'Band' and 'Accept band'; 'Refuse…' opens 'Reason' (the reasons that fit the claim, such as 'The address doesn't match the form', 'Not a document the school accepts', 'Outside every distance band') and 'A note', then 'Refuse claim' or 'Cancel'",
+    "A decided claim says 'Accepted', 'Placed in 2 to 5 km: 50 points' or 'Refused: …', its note, 'Settled by Rahat's records, …' or 'By <name>, …', and 'Undo decision'",
     "Refusals in words, such as 'Someone decided this claim a moment ago. Reload the page to see it.'; and 'Each proof's link works for ten minutes; reload the page for new ones.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
     {
-     "label": "Check against Rahat's records",
+     "label": "Check records",
      "does": "Settles every unchecked claim of the scheme that Rahat's records can (girl child accepted; a brother or sister accepted when a child of that first name has a parent with a mobile or email from the form; a parent accepted when on the staff; a claim with no proof a day after the form refused) and notes what it found for the rest; never changes a decision already made",
      "calls": "app/actions/entry-claims.checkClaims",
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:64"
     },
     {
-     "label": "Accept / Accept in this band",
+     "label": "Accept (for a typed locality, Accept band)",
      "does": "Accepts the claim from the status the page showed; a typed locality is accepted with the band chosen",
      "calls": "app/actions/entry-claims.decideClaim",
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:225"
     },
     {
-     "label": "Refuse… (then 'Refuse the claim')",
+     "label": "Refuse… (then 'Refuse claim')",
      "does": "Refuses the claim with the reason chosen and an optional note, kept with the claim",
      "calls": "app/actions/entry-claims.decideClaim",
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:252"
     },
     {
-     "label": "Put back to check",
+     "label": "Undo decision",
      "does": "Puts a decided claim, Rahat's or the office's, back among those to check",
      "calls": "app/actions/entry-claims.decideClaim",
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:263"
@@ -10116,13 +10116,13 @@
      "at": "app/[school]/admissions/entry-level/claims/page.tsx:191"
     },
     {
-     "label": "Once every claim is settled, build the lists →",
+     "label": "Build lists →",
      "to": "/[school]/admissions/entry-level/lists",
      "when": "The session's scheme is published",
      "at": "app/[school]/admissions/entry-level/claims/page.tsx:201"
     },
     {
-     "label": "Open the application",
+     "label": "Open application",
      "to": "/[school]/admissions/[applicationId]",
      "when": null,
      "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:159"
@@ -10221,28 +10221,28 @@
    "shows": [
     "'← Entry-level admissions', the heading 'Lists' and what the page is for: seats a group leaves empty pass to the general seats, a child whose claim to a group was refused is placed in the general seats, twins go together, seats filled by lottery and ties on equal points go to a filmed draw of lots, and a published list is fixed",
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no lists.' when it has none",
-    "Where the list stands: 'No applications for this Class yet.', 'N claims are still to check in this Class. The list is built once every claim is settled.' with 'Checking claims', 'Not built yet.', 'Built 7 Oct, 5:30 pm by <name>. Build it again after anything changes…' or 'Published … A published list is fixed for good.'; and 'The scheme's first list is on 23 Jan 2027.', and 'Draws of lots →' once a list is built or published",
-    "Once published: 'It goes up on the school's public admissions page on 23 Jan 2027. That day, each family is emailed its child's place: come back here to send it.', then from that day 'Up on the school's public admissions page since 23 Jan 2027.' with 'Email the families their places…' (whoever admits children) or how it went: 'Each family was emailed its child's place on 23 Jan, 10:00 am: 12 families.', '… couldn't be reached, so tell them another way.'",
-    "For whoever holds 'admit children': 'Build the first list' (then 'Build it again') and 'Publish the first list…', with why it can't be published yet ('You can publish it once forms have closed on 27 Dec 2026.', 'This list needs 2 draws of lots for 7 children before it can be published. Schedule and record them in Draws of lots.')",
+    "Where the list stands: 'No applications for this Class yet.', 'N claims are still to check in this Class. The list is built once every claim is settled.' with 'Checking claims', 'Not built yet.', 'Built 7 Oct, 5:30 pm by <name>. Rebuild after anything changes…' or 'Published … A published list is fixed for good.'; and 'The scheme's first list is on 23 Jan 2027.', and 'Draws of lots →' once a list is built or published",
+    "Once published: 'It goes up on the school's public admissions page on 23 Jan 2027. That day, each family is emailed its child's place: come back here to send it.', then from that day 'Up on the school's public admissions page since 23 Jan 2027.' with 'Email families…' (whoever admits children) or how it went: 'Each family was emailed its child's place on 23 Jan, 10:00 am: 12 families.', '… couldn't be reached, so tell them another way.'",
+    "For whoever holds 'admit children': 'Build first list' (then 'Rebuild') and 'Publish first list…', with why it can't be published yet ('You can publish it once forms have closed on 27 Dec 2026.', 'This list needs 2 draws of lots for 7 children before it can be published. Schedule and record them in Draws of lots.')",
     "Twins: the applications Rahat thinks are twins ('Tara Rao and Tarun Rao, born 2 Feb 2023', with why) and those confirmed, with 'They're twins' or 'Not twins'",
     "Seats: '<Class> declares N seats. N go to the Directorate's own lottery.' and the management quota's seats, which the school fills itself",
     "A part for each group of seats, the general seats last ('Seats for brothers and sisters', 'Seats for children of former students', 'Seats for children of the school's staff', 'General seats'): its seats and how they are filled ('20 seats, by points, 2 of them left empty by other groups.'), how many children applied, and a table: the place ('Offered a seat', 'Waiting list 2', 'In the draw', 'Tied at 70 for the last 2 seats: the draw decides', 'Tied at 50: waiting list 3 to 4, by the draw'), the child with the reference ('Twin of Tarun: together', 'Applied for the seats for children of former students; that claim was refused'), each criterion's points ('0, refused', '—' for no claim) and the total",
-    "Refusals in words, such as 'The applications or their claims changed since the list was built. Build it again, then publish.'",
+    "Refusals in words, such as 'The applications or their claims changed since the list was built. Rebuild, then publish.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "On a published list (step 21a), under a child: 'Admitted', 'Turned the seat down', 'Didn't complete in time: the seat passes down' or 'Offer withdrawn: an original didn't match'",
-    "'List': 'First list', 'Second list' and 'Later list' for each list the scheme has a day for (step 21b), the latest built chosen first; 'The scheme's second list is on 9 Feb 2027.'; 'Built once the first list is published.' for a list that waits for the one before; on a published list, 'Next: the second list, on 9 Feb 2027 →' or 'This is the scheme's last list.'",
-    "Before a second or later list, 'Offers on the earlier lists': each child still holding an offer ('Ira Rao ADM-…', 'Offered on the first list; the family has until 8 Feb 2027.', or '…; the family's last day was 8 Feb 2027.'), 'Mark the 2 lapsed…', then 'Every offer on the earlier lists is settled.'; publishing waits: '2 offers on the earlier lists are still open. Publish this list once each is settled: admitted, turned down, or marked lapsed after the family's last day.'",
+    "'List': 'First list', 'Second list' and 'Later list' for each list the scheme has a day for (step 21b), the latest built chosen first; 'The scheme's second list is on 9 Feb 2027.'; 'Built once the first list is published.' for a list that waits for the one before; on a published list, 'Next list →' or 'This is the scheme's last list.'",
+    "Before a second or later list, 'Offers on the earlier lists': each child still holding an offer ('Ira Rao ADM-…', 'Offered on the first list; the family has until 8 Feb 2027.', or '…; the family's last day was 8 Feb 2027.'), 'Mark lapsed (2)…', then 'Every offer on the earlier lists is settled.'; publishing waits: '2 offers on the earlier lists are still open. Publish this list once each is settled: admitted, turned down, or marked lapsed after the family's last day.'",
     "On a later list's draft, each group's seats less those children keep: '2 seats, by points. 3 more are kept by children admitted or still holding an offer.'; a published later list shows its children only ('4 children on this list.'); after the closing day, 'Admissions closed on 19 Mar 2027: no more lists.'"
    ],
    "actions": [
     {
-     "label": "Build the first list / Build the second list / Build the later list / Build it again",
+     "label": "Build first list / Build second list / Build later list / Rebuild",
      "does": "Builds the Class's draft next list (the first, then the second and the later one, each once the one before it is published) from the checked points and groups; refused while a claim is unchecked or after the closing day; building again replaces the draft",
      "calls": "app/actions/entry-lists.buildList",
      "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:60"
     },
     {
-     "label": "Publish the first list… / Publish the second list… / Publish the later list… (then 'Publish')",
+     "label": "Publish first list… / Publish second list… / Publish later list… (then 'Publish')",
      "does": "Asked once more, then publishes and fixes the draft the page showed: only after forms close, with no draw left to hold, and while it still matches the applications and their claims; when the first list's day has come it is up for everyone at once and each family is emailed its child's place and points; a second or later list only once every offer on the earlier lists is settled",
      "calls": "app/actions/entry-lists.publishList",
      "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:80"
@@ -10260,7 +10260,7 @@
      "at": "app/[school]/admissions/entry-level/lists/TwinsPanel.tsx:94"
     },
     {
-     "label": "Email the families their places… (then 'Email the families')",
+     "label": "Email families… (then 'Email families')",
      "does": "From the first list's day, when it was published before it: asked once more, then emails each family its child's place and points, once (twins together), and records how many families it reached",
      "calls": "app/actions/entry-lists.emailListFamilies",
      "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:65"
@@ -10379,17 +10379,17 @@
     "'← Lists', the heading 'Draws of lots' and what the page is for: a lottery with more children than seats, or children tied on equal points, is decided by a draw held in front of the parents and filmed with at least two days' notice (Delhi's circular of 22 November 2025, paragraph 16); Rahat emails every family and the school puts the notice on its board; print the slips, hold the draw, record the order; a recorded draw is fixed and a mistake is put right by recording it again, with a reason",
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no draws.' when it has none",
     "Where the Class stands, only when there is something to say: 'N claims are still to check in this Class. Draws are scheduled once every claim is settled.' with 'Checking claims', 'Build this Class's list first: it shows which draws are needed.', 'This Class's list needs no draw.' or 'This Class's list is published, so its draws are fixed.'",
-    "For whoever holds 'admit children', while the list is not published: 'Schedule the draws', with the draws not scheduled yet ('General seats: the lottery', 'Seats for brothers and sisters: tied at 70 points'), or 'Move the draws not held yet'; the date, the time and 'Where' ('Such as the school hall. Parents are welcome to attend.'); 'Schedule and email the families…', then 'Schedule the draws for Thursday, 21 January 2027, 10:00 am, at the school hall, and email every family in them?' with 'That is less than two days away: Delhi asks for at least two days' notice.' when it is, 'Schedule and email' and 'Cancel'; then 'Scheduled. Emailed 5 families.', '… couldn't email 1 family, so tell them another way.' or 'Scheduled, but couldn't email the 9 families, so tell them another way.'",
+    "For whoever holds 'admit children', while the list is not published: 'Schedule the draws', with the draws not scheduled yet ('General seats: the lottery', 'Seats for brothers and sisters: tied at 70 points'), or 'Move the draws not held yet'; the date, the time and 'Where' ('Such as the school hall. Parents are welcome to attend.'); 'Schedule & email…', then 'Schedule the draws for Thursday, 21 January 2027, 10:00 am, at the school hall, and email every family in them?' with 'That is less than two days away: Delhi asks for at least two days' notice.' when it is, 'Schedule & email' and 'Cancel'; then 'Scheduled. Emailed 5 families.', '… couldn't email 1 family, so tell them another way.' or 'Scheduled, but couldn't email the 9 families, so tell them another way.'",
     "A card per draw, two side by side on a wide screen: its seats, 'Thursday, 21 January 2027, 10:00 am, at the school hall', 'Notice emailed to 5 families on 7 Oct, 5:30 pm.' (or 'The notice couldn't be emailed to the 4 families on …') and 'Scheduled by <name>.'; before it is recorded, its slips ('3 slips': each child, twins as one 'twins, one slip'); after, 'The order drawn' numbered, 'Held … Recorded … by <name>.', 'Video: …' and 'Present: …', and earlier results under 'Recorded before' with 'Recorded again because: …'",
-    "On each card 'Print the slips', and for whoever admits children 'Record the draw' from the draw's day ('You can record it from Thursday, 21 January 2027, once it has been held.' before), or 'Record it again…' once recorded",
-    "Recording: 'As each slip is read out, press that child.'; 'Slips not drawn yet' as buttons and 'Drawn, in order' numbered, with 'Take back the last'; 'Held on' and 'at' (the draw's own time to start with), 'Where the video is kept', 'Who was present' (optional) and, when recording again, 'Why it is recorded again'; 'Check and save the order…' once every slip is drawn, then 'Save this order? A saved draw is fixed …' with 'Save the order' and 'Cancel'; then the card shows the order and 'Saved. The list follows this order now.'",
+    "On each card 'Print slips', and for whoever admits children 'Record draw' from the draw's day ('You can record it from Thursday, 21 January 2027, once it has been held.' before), or 'Record again…' once recorded",
+    "Recording: 'As each slip is read out, press that child.'; 'Slips not drawn yet' as buttons and 'Drawn, in order' numbered, with 'Undo last'; 'Held on' and 'at' (the draw's own time to start with), 'Video location', 'Those present' (optional) and, when recording again, 'Reason'; 'Save order…' once every slip is drawn, then 'Save this order? A saved draw is fixed …' with 'Save order' and 'Cancel'; then the card shows the order and 'Saved. The list follows this order now.'",
     "Refusals in words, such as 'A draw is recorded on or after its day, once it has been held.' or 'Draw every slip, each once, before saving. Reload the page if the children in the draw have changed.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "When scheduling, 'How it is held': 'With paper slips' or 'On screen' ('On a projector or a screen in the hall: the parents make a number, such as by picking numbered tokens, and Rahat orders the children from it.'); asked as 'Schedule the draws for …, at the school hall, on screen, and email every family in them?'. Each card says 'With paper slips.' or 'On screen: the parents make a number in the hall.'; a draw on screen has no slips to print, says 'You can hold it on screen from Thursday, 21 January 2027.' before its day, and its result 'Drawn on screen with the number 470291.' (step 20)"
    ],
    "actions": [
     {
-     "label": "Schedule and email the families… (then 'Schedule and email')",
+     "label": "Schedule & email… (then 'Schedule & email')",
      "does": "Asked once more, then schedules every draw the list needs at one date, time and place in India (or moves those not held yet), and emails every family in each draw at its sign-in email, one email per family with twins together; the page says how many were emailed and how many to tell another way; with paper slips or on screen, as 'How it is held' says, which the families' email says too (step 20)",
      "calls": "app/actions/entry-draws.scheduleDraws",
      "at": "app/[school]/admissions/entry-level/draws/ScheduleForm.tsx:76"
@@ -10401,13 +10401,13 @@
      "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:227"
     },
     {
-     "label": "Take back the last",
+     "label": "Undo last",
      "does": "Takes the last slip pressed out of the order",
      "calls": null,
      "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:250"
     },
     {
-     "label": "Record the draw / Record it again…, then 'Check and save the order…' and 'Save the order'",
+     "label": "Record draw / Record again…, then 'Save order…' and 'Save order'",
      "does": "Asked once more, then records the order every slip came out in, when it was held, where the video is kept, who was present and, when recording again, why; the newest result counts and the list's draft is built again to follow it",
      "calls": "app/actions/entry-draws.recordDraw",
      "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:283"
@@ -10427,7 +10427,7 @@
      "at": "app/[school]/admissions/entry-level/draws/page.tsx:130"
     },
     {
-     "label": "Print the slips",
+     "label": "Print slips",
      "to": "/[school]/admissions/entry-level/draws/slips",
      "when": "On every draw's card For a draw with paper slips",
      "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:107"
@@ -10451,7 +10451,7 @@
      "at": "app/actions/auth.ts:36"
     },
     {
-     "label": "Hold the draw on screen → / Draw it again on screen…",
+     "label": "Draw on screen → / Redraw…",
      "to": "/[school]/admissions/entry-level/draws/screen",
      "when": "A draw held on screen, from its day, for whoever admits children (step 20)",
      "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:99"
@@ -10519,7 +10519,7 @@
    "shows": [
     "'← Draws of lots', the draw in large type ('Nursery 2027-28: General seats: tied at 70 points') and when and where it is held",
     "'3 children in this draw', 'In order of reference number. Twins are drawn together.', and each slip's reference and name in large type (twins together)",
-    "For whoever admits children, from the draw's day: 'Before the draw', 'Where the video is kept', 'Who was present' (optional), to draw again 'Why it is drawn again', and 'The number the parents made' ('Six to twelve digits. For example, parents pick one token from each of six boxes numbered 0 to 9…'); 'Draw…' waits for the video and the number",
+    "For whoever admits children, from the draw's day: 'Before the draw', 'Video location', 'Those present' (optional), to draw again 'Reason', and 'Parents' number' ('Six to twelve digits. For example, parents pick one token from each of six boxes numbered 0 to 9…'); 'Draw…' waits for the video and the number",
     "Once drawn: 'The order drawn', 'Drawn with the number 470291, Thursday, 21 January 2027, 10:32 am.', the slips numbered 1, 2, 3 in large type with their references, how anyone can check it, where the video is and who was present; earlier results under 'Recorded before', each with why it was drawn again",
     "'This draw is held on Thursday, 21 January 2027.' before its day; 'The list is published, so this draw is fixed.'; 'This draw is held with paper slips. Record it on the draws page.' for a draw with slips",
     "Refusals in words, such as 'Type the number the parents made: six to twelve digits.'",
@@ -10533,8 +10533,8 @@
      "at": "app/[school]/admissions/entry-level/draws/screen/ScreenDraw.tsx:83"
     },
     {
-     "label": "Draw it again…",
-     "does": "Opens the form again, with 'Why it is drawn again' needed; both results stay, and the newer counts",
+     "label": "Redraw…",
+     "does": "Opens the form again, with 'Reason' needed; both results stay, and the newer counts",
      "calls": null,
      "at": "app/[school]/admissions/entry-level/draws/screen/ScreenDraw.tsx:37"
     }
@@ -10652,14 +10652,14 @@
    "purpose": "The slips of one draw of lots, to print, cut and show the parents before they go into the box: one per child, or one per set of twins, with the name and reference (step 19).",
    "shows": [
     "'← Draws of lots', the heading 'Slips for the draw', the Class, session and draw ('Nursery 2027-28 · General seats: the lottery') and when and where it is held",
-    "'Cut along the dashed lines. Show the slips to the parents before they go into the box.' and 'Print the slips'",
+    "'Cut along the dashed lines. Show the slips to the parents before they go into the box.' and 'Print slips'",
     "The slips in a grid, black on white whatever the screen's colours: the draw, the child's name in large type and the reference; twins on one slip, both names and references, with 'Twins: one slip'",
     "Printing leaves only the slips, three across an A4 page",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
     {
-     "label": "Print the slips",
+     "label": "Print slips",
      "does": "Opens the browser's print window; the page's print style leaves only the slips, three across on A4",
      "calls": null,
      "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:99"
@@ -10773,13 +10773,13 @@
    "shows": [
     "'← Entry-level admissions', the heading 'Questions from parents', what the page is for, and that a mistake is put right in Checking claims and counts from the second list, the first list staying as it went up, with 'Checking claims →'",
     "'To answer (2)' and 'Answered (5)', side by side on a wide screen; 'No questions yet.' or 'Nothing to answer.'",
-    "Each question: the child and the Class, 'Open the application', the reference, 'After the first list', when it was asked, and the question; answered, the answer, 'Answered 24 Jan, 11:00 am by <name>.' and 'Emailed to the family.' or 'The email couldn't go: tell the family another way.…'",
-    "For whoever holds 'admit children': 'Your answer' and 'Send the answer…', then 'Send this answer to the family? It can't be changed once sent.' with 'Send' and 'Cancel'",
+    "Each question: the child and the Class, 'Open application', the reference, 'After the first list', when it was asked, and the question; answered, the answer, 'Answered 24 Jan, 11:00 am by <name>.' and 'Emailed to the family.' or 'The email couldn't go: tell the family another way.…'",
+    "For whoever holds 'admit children': 'Your answer' and 'Send answer…', then 'Send this answer to the family? It can't be changed once sent.' with 'Send' and 'Cancel'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
     {
-     "label": "Send the answer… (then 'Send')",
+     "label": "Send answer… (then 'Send')",
      "does": "Asked once more, then answers the question once, emails the answer to the family's sign-in address and records whether the email went",
      "calls": "app/actions/admission-questions.answerQuestion",
      "at": "app/[school]/admissions/entry-level/questions/AnswerForm.tsx:47"
@@ -10799,7 +10799,7 @@
      "at": "app/[school]/admissions/entry-level/questions/page.tsx:126"
     },
     {
-     "label": "Open the application",
+     "label": "Open application",
      "to": "/[school]/admissions/[applicationId]",
      "when": "On each question",
      "at": "app/[school]/admissions/entry-level/questions/page.tsx:91"

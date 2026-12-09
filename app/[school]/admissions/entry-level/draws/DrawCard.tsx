@@ -6,7 +6,7 @@
  * with a link to print them for a draw with slips), the order recorded,
  * newest first, and, for whoever admits children from the draw's day, the
  * recorder; a draw held on screen links to its screen instead. As each slip is read out the office
- * presses that child; Rahat numbers them, with "Take back the last". Saving
+ * presses that child; Rahat numbers them, with "Undo last". Saving
  * is asked once more, because a recorded draw is fixed; recording it again
  * needs a reason, and both results stay. The action revalidates the school's
  * pages (useSetupAction, which also wakes a redraw Next.js 15.5 leaves stuck,
