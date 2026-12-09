@@ -194,12 +194,11 @@
     "20261208150000_why_a_teacher_is_away_only_through_absence_reasons.sql": "sha256:d4ae05655443549720176a8b71706b687919e5abd99b732005eaac1b2a67db77",
     "20261208190000_only_teachers_take_the_attendance_register_for_a_day.sql": "sha256:3f12910304397bcff5bf7eb2b92bedfb9a9ef6112d8885db543185064efb20da",
     "20261208200000_a_brother_or_sister_who_left_shows_when_and_why.sql": "sha256:f5035e6c4107e13268f6c250a53a02c4bbe78b0281a7b5c8e54f2beefe5b040b",
-    "20261208233000_a_schools_board_informs_never_refuses.sql": "sha256:e1c4039292c5d06d89e4d5c8f594ee1c25d3c31927ea987dfc9a62eb0f6eccfb",
-    "20261209100000_the_rahat_team_signs_in_with_a_password_only.sql": "sha256:708d3c1ab323986ae130559daf7ae65440dec1ed0383f009f966680bd12cb5cd",
-    "20261209110000_call_the_job_substitution_in_charge.sql": "sha256:a8a2a2981c858dc4607f57c2ae8fc8701a3c7de6491698217c0be72239ebac74",
-    "20261209120000_the_principal_substitutes_only_when_the_school_allows.sql": "sha256:1484a77347065652005058d7ad466aa2c2747f83dd6df572e5a30e0fe23a7074",
-    "20261209130000_she_cancels_her_own_absence_or_leave_at_any_time.sql": "sha256:129c3308e93a6b084015a2df1cb2da58b6b4f1da05645c48b39eda4b9fbc0bec",
-    "20261209140000_parents_see_a_substitution_as_a_quiet_line.sql": "sha256:f05ec65da54ab83df25edbc370ae81a2ca62d0bf022163ff5da47b43beb6c1f4",
-    "20261209150000_a_new_timetable_upload_replaces_the_year.sql": "sha256:35fb211d9008ddfeec637d04af7ca8bbab735b9f0ba1553932d2d3422d80b033"
+    "20261209000000_call_the_job_substitution_in_charge.sql": "sha256:711df02f564657e1326d549f3884bb26981743743ba89dc96fe2274397a9b89e",
+    "20261209010000_the_principal_substitutes_only_when_the_school_allows.sql": "sha256:8e17c87fefade1fd09fc9d685b64ba5741b50a191316f3b25e740b73e37f6309",
+    "20261209020000_she_cancels_her_own_absence_or_leave_at_any_time.sql": "sha256:a4b181d144ac55d94412a484cee46ce4c82359ff014703bf8de3200ff8f0055f",
+    "20261209030000_parents_see_a_substitution_as_a_quiet_line.sql": "sha256:d193a3437ef4da4c7a5a140d349891f035829571fadf84e077304dfb2e9b7891",
+    "20261209040000_a_new_timetable_upload_replaces_the_year.sql": "sha256:6c15b21c3bd0deb2bb3cc1faaf5ef7b2888bae087dcf1c672e05d8130bfc9c99",
+    "20261209050000_timetable_in_charge.sql": "sha256:4cefef339dc28f6bbcd336559ec6e88062592b479cc7f65116e385dbcb6986fb"
   }
 }

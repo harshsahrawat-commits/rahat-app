@@ -636,22 +636,24 @@ the school's own list, each with dates. Every school's list starts with
 Rahat's presets (#225, migration `20261003120000`): In charge of a part of the
 school, Examination in-charge, Admissions in-charge, Discipline in-charge and
 Substitution in Charge (who arranges cover for absent teachers, since
-`20261115060000`; `docs/timetable.md`) and Leave approver (who approves the
+`20261115060000`; `docs/timetable.md`), Leave approver (who approves the
 leave of the staff working in its Classes, since `20261117060000`;
-`docs/leave.md`) for the Principal kind; Head of department, Subject coordinator, House master
+`docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
+since `20261209050000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
 or mistress, Club or activity in-charge, Examination duty and Section allotment
 for teachers (Section allotment, the start-of-year reshuffle of children into
 Sections, since #64: the owner, 3 October 2026). A preset can be renamed or
 stopped (no longer given, still on everyone who held it), never removed. "In
-charge of a part of the school", Substitution in Charge, Leave approver and
-Section allotment record the Classes they cover, or none for the whole school. The access rule reads them (#64): an
+charge of a part of the school", Substitution in Charge, Leave approver,
+Timetable in Charge and Section allotment record the Classes they cover, or none for the whole school. The access rule reads them (#64): an
 in-charge sees what the principal sees for those Classes; the examination
 in-charge, and a head of department or subject coordinator for their subject,
 see published marks; Section allotment brings putting children into Sections;
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
 leave of the staff who work in those Classes, which the principal does for
-anyone nobody holds it for. Rahat only builds in the responsibility it needs to understand
+anyone nobody holds it for; Timetable in Charge brings entering the week of
+those Classes, which the admin does for every Class. Rahat only builds in the responsibility it needs to understand
 itself: Class teacher (the co-class teacher went with #198).
 
 A responsibility is given to a named person. A **department** is a team the

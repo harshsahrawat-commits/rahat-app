@@ -13047,7 +13047,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const presetVocab = async (school: string, code: string) =>
       insId("select id from vocab where school_id = $1 and domain = 'responsibility' and code = $2", [school, code]);
 
-    it("every school starts with 42 preset post titles and 12 preset responsibilities, each tied to its own school's kind", async () => {
+    it("every school starts with 42 preset post titles and 13 preset responsibilities, each tied to its own school's kind", async () => {
       for (const school of [S1, S2]) {
         const titles = await client.query<{ n: string; tied: string; keys: string }>(
           `select count(*) as n,
@@ -13078,9 +13078,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         // Nine since #225, Section allotment (the start-of-year reshuffle,
         // a teacher's responsibility; the owner, 3 October 2026) since #64,
-        // the Substitution in Charge since 20261115060000, and the Leave
-        // approver since 20261117060000.
-        expect(resp.rows.length).toBe(12);
+        // the Substitution in Charge since 20261115060000, the Leave
+        // approver since 20261117060000, and the Timetable in Charge since
+        // 20261209050000 (Harsh, audit F-250).
+        expect(resp.rows.length).toBe(13);
+        expect(resp.rows.find((r) => r.code === "timetable_in_charge")?.scope).toBe("classes");
         expect(resp.rows.find((r) => r.code === "arrangement_in_charge")?.scope).toBe("classes");
         expect(resp.rows.find((r) => r.code === "leave_approver")?.scope).toBe("classes");
         expect(resp.rows.find((r) => r.code === "in_charge")?.scope).toBe("classes");
@@ -29188,6 +29190,116 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           await as(ADM);
           expect(await hintFrom(REPLACE, [S1, s.sess1, JSON.stringify(sheet)])).toBe("timetable_cover_on_record");
+        });
+      });
+    });
+
+    // C-6 (audit F-250, 20261209050000): the admin gives "Timetable in Charge" for some Classes; its holder enters those weeks.
+    describe("entering the timetable is a job the admin gives: Timetable in Charge (C-6, audit F-250)", () => {
+      const REPLACE = "select replace_timetable($1, $2, $3::jsonb) as done";
+      /** T3 (Mr Dev here) is given Timetable in Charge for Class 7 (7-A), from the session's start. */
+      const giveT3Class7 = async () =>
+        client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'timetable_in_charge', $3, '2026-04-01')`,
+          [S1, T3, [s.lvl7]],
+        );
+      const addLesson = (wk: Awaited<ReturnType<typeof week>>, group: string, period: string, staff: string) =>
+        attempt(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, $4, $5, $6, (${TODAY}))`,
+          [S1, s.sess1, period, wk.w, group, staff],
+        );
+
+      it("every school's list of jobs offers Timetable in Charge, for some Classes or the whole school", async () => {
+        await inTx(async () => {
+          const row = one(
+            await client.query<{ label: string; scope: string }>(
+              "select label, meta->>'scope' as scope from vocab where school_id = $1 and domain = 'responsibility' and code = 'timetable_in_charge'",
+              [S1],
+            ),
+          );
+          expect(row).toEqual({ label: "Timetable in Charge", scope: "classes" });
+        });
+      });
+
+      it("check 1: Mrs Rao gives Mr Dev Timetable in Charge for Class 7; he enters 7-A's week, on the grid and by upload", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await giveT3Class7();
+          await as(T3);
+          expect(await addLesson(wk, s.grpSec, wk.p2, wk.tsec)).toBeNull();
+          const done = one(
+            await client.query<{ done: Record<string, unknown> }>(REPLACE, [
+              S1,
+              s.sess1,
+              JSON.stringify([
+                { row: 2, group_id: s.grpSec, period_id: wk.p1, weekday: wk.w, staff_id: wk.tsec, room_id: null },
+                { row: 3, group_id: s.grpSec, period_id: wk.p2, weekday: wk.w, staff_id: wk.tsec, room_id: null },
+              ]),
+            ]),
+          ).done;
+          expect(done).toMatchObject({ added: 0, already_set: 2, ended: 0, removed: 0 });
+          await as(null);
+          // 3-A's and 3-B's weeks, not his, stay exactly as they were.
+          const others = (
+            await client.query("select 1 from lessons where id = any($1::uuid[]) and valid_to is null", [[wk.lTpri1, wk.lTpri2, wk.lSub2, wk.lT31]])
+          ).rowCount;
+          expect(others).toBe(4);
+        });
+      });
+
+      it("check 2: Mr Dev cannot change 3-A's week, on the grid or by upload", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await giveT3Class7();
+          await as(T3);
+          expect((await addLesson(wk, s.grpPriA, wk.p2, wk.t3))?.code).toBe("42501");
+          expect((await client.query("update lessons set valid_to = (" + TODAY + ") - 1 where id = $1", [wk.lTpri2])).rowCount).toBe(0);
+          expect((await client.query("delete from lessons where id = $1", [wk.lTpri1])).rowCount).toBe(0);
+          const refused = await attempt(REPLACE, [
+            S1,
+            s.sess1,
+            JSON.stringify([
+              { row: 2, group_id: s.grpSec, period_id: wk.p1, weekday: wk.w, staff_id: wk.tsec, room_id: null },
+              { row: 3, group_id: s.grpPriA, period_id: wk.p2, weekday: wk.w, staff_id: wk.t3, room_id: null },
+            ]),
+          ]);
+          expect(refused?.hint).toBe("timetable_not_yours");
+          expect(refused?.message).toContain("(row 3)");
+        });
+      });
+
+      it("check 3: Ms Pillai, who does not hold the job, enters no week; Mrs Rao still enters every week, and only she sets the bell times and rooms", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await giveT3Class7();
+          await as(TPRI);
+          expect((await addLesson(wk, s.grpSec, wk.p2, wk.tsec))?.code).toBe("42501");
+          expect(await hintFrom(REPLACE, [S1, s.sess1, "[]"])).toBe("not_admin");
+          await as(T3);
+          const bell = await attempt(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 9', '14:00', '14:40')",
+            [S1, s.sess1],
+          );
+          expect(bell?.code).toBe("42501");
+          expect((await attempt("insert into rooms (school_id, name) values ($1, 'Lab 2')", [S1]))?.code).toBe("42501");
+          await as(ADM);
+          expect(await addLesson(wk, s.grpSec, wk.p2, wk.tsec)).toBeNull();
+          expect((await client.query("update lessons set valid_to = (" + TODAY + ") - 1 where id = $1", [wk.lTpri2])).rowCount).toBe(1);
+        });
+      });
+
+      it("Rahat checks Mr Dev's lessons as it checks the admin's: a teacher busy then, or a lesson already taught, is refused", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await giveT3Class7();
+          await as(T3);
+          // SUB teaches 3-B in Period 2.
+          expect((await addLesson(wk, s.grpSec, wk.p2, wk.sub))?.hint).toBe("lesson_teacher_busy");
+          // 7-A's Period 1 has been taught since April: a new teacher is a new lesson, not a change.
+          expect(await hintFrom("update lessons set staff_id = $2 where id = $1", [wk.lTsec1, wk.t3])).toBe("lesson_started");
+          expect(await hintFrom("delete from lessons where id = $1", [wk.lTsec1])).toBe("lesson_started");
         });
       });
     });
