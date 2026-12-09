@@ -30,7 +30,7 @@ function recipientOf(childId: string): Promise<string | null> {
  * (capability 3, R7; the owner's answer 17 of 9 November 2026): Unwell,
  * Family matter, Travelling, or Other with the parent's own words, each one
  * tap that tells the child's Class teacher (else the office) and asks
- * nothing; and "Aarav was at school", which asks the Class teacher to check
+ * nothing; and "Was present", which asks the Class teacher to check
  * the register (lib/requests/absence.ts; POST /api/parent/requests/absence).
  *
  * Today's absence shows the reasons at once. An earlier one, under "For your
@@ -89,7 +89,7 @@ export default function AbsenceAnswer({
 
   if (!item.absence) return null;
   const today = lists?.ok ? lists.value.today : day;
-  const tell = to ? words.tell(to) : words.tellSchool;
+  const tell = words.tell;
 
   /** One key per kind of note, kept across retries of the same press. */
   function keyFor(answer: Answer): string {
@@ -137,6 +137,7 @@ export default function AbsenceAnswer({
     return (
       <button
         type="button"
+        aria-label={words.tellAria(to ?? words.theSchool, first)}
         onClick={() => setOpen(true)}
         className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-text underline underline-offset-4 decoration-muted/50 hover:decoration-text cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       >
@@ -152,7 +153,7 @@ export default function AbsenceAnswer({
         {other ? null : <p className="text-[15px] leading-[1.5] text-text">{words.atSchoolAsk(to ?? words.theSchool, first, dayName(day, today))}</p>}
         <TextAreaField
           id={`absence-${item.studentId}-${day}`}
-          label={other ? words.otherLabel(first) : `${words.atSchoolWords} (${words.optional.toLowerCase()})`}
+          label={other ? words.otherLabel : `${words.atSchoolWords} (${words.optional.toLowerCase()})`}
           hint={other ? words.otherHint(to ?? "The school") : undefined}
           value={said}
           onChange={(e) => setSaid(e.target.value)}
@@ -204,6 +205,7 @@ export default function AbsenceAnswer({
         <button
           type="button"
           disabled={pending}
+          aria-label={words.atSchoolAria(first)}
           onClick={() => {
             setSaid("");
             setError(null);
@@ -211,7 +213,7 @@ export default function AbsenceAnswer({
           }}
           className="inline-flex min-h-[44px] items-center px-2 text-[15px] font-medium text-muted underline underline-offset-4 decoration-muted/40 hover:text-text cursor-pointer disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
         >
-          {words.atSchool(first)}
+          {words.atSchool}
         </button>
       </div>
       {pending ? (

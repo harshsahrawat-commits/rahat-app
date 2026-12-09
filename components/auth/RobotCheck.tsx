@@ -14,7 +14,7 @@ import { ROBOT_CHECK_HEADER } from "@/lib/feature-flags";
  * It stays invisible unless Cloudflare is unsure about the visitor; only then
  * does it show a box to tick. On the first step it runs as the page opens, so a
  * token is ready when "Send code" is pressed. On the code step it runs only when
- * "Send a new code" is pressed (`onDemand`): a box appearing there by itself,
+ * "Resend code" is pressed (`onDemand`): a box appearing there by itself,
  * under "Sign in", would look like part of signing in. A token works once and
  * for five minutes, so each one is fetched afresh.
  *

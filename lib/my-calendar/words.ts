@@ -47,7 +47,7 @@ export const MY_CALENDAR_WORDS = {
   add: {
     button: "New",
     label: "Add to your calendar",
-    meeting: "Meeting or class",
+    meeting: "Meeting/class",
     reminder: "Reminder",
   },
   /** The School calendar's word for a day of the whole school. */
@@ -124,20 +124,20 @@ export const MY_CALENDAR_WORDS = {
           ? `School is closed this day (${why}). It is still held unless you cancel this one.`
           : `School is closed this day (${why}). It is still held unless it is cancelled.`,
       change: "Change",
-      cancelDay: "Cancel this day only",
-      cancelAll: "Cancel all of it",
+      cancelDay: "Cancel day",
+      cancelAll: "Cancel all",
       cancelOnce: "Cancel it",
       sureDay: (day: string) => `Cancel it on ${day} only? Everyone invited is told; the other days stay.`,
       sureAll: "Cancel every day still to come? Everyone invited is told. This can't be undone.",
       sureOnce: "Cancel it? Everyone invited is told. This can't be undone.",
-      yesDay: "Cancel this day",
-      yesAll: "Cancel all of it",
+      yesDay: "Cancel day",
+      yesAll: "Cancel all",
       keep: "Keep it",
       cancelling: "Cancelling…",
       failed: "Couldn't cancel it just now. Try again.",
       /** "I can't come" for someone invited (pull request 5), and the organiser's view of the answers. */
-      cantCome: "I can't come",
-      canCome: "I can come after all",
+      cantCome: "Can't come",
+      canCome: "Can come",
       saidCant: (organiser: string) => `You said you can't come this day. ${organiser} can see it.`,
       saving: "Saving…",
       answerFailed: "Couldn't save that just now. Try again.",
@@ -157,7 +157,7 @@ export const MY_CALENDAR_WORDS = {
 /** The reminder set by hand from "+ New" (app/actions/reminders.ts). */
 export const REMINDER_FORM_WORDS = {
   title: "New reminder",
-  words: "Remind me to",
+  words: "Remind me",
   wordsHint: "Such as: Call Aarav's mother.",
   on: "Day",
   at: "Time",

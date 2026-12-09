@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-09 at 861f7d7
+verified: 2026-12-09 at 2b6de58
 ---
 
 # Operations
@@ -364,7 +364,7 @@ The read-only connection cannot see these, so the owner read them in the Supabas
 | Cloudflare Turnstile widget | "Rahat", in the owner's Cloudflare account, made on 25 October 2026: hostnames `app.userahat.com` and `userahat.com`, mode Managed, no pre-clearance. Its site key is `TURNSTILE_SITE_KEY` in Vercel; its secret key is in Supabase (above) and is `TURNSTILE_SECRET_KEY` in Vercel |
 | Site URL and redirect list | Never recorded (#4) |
 
-Every sign-in sends one email, so the limit that applies first is Resend's 100 a day. That is enough for the demo and for staff, most of whom stay signed in through "Remember this device". It is not enough for a real school's parents or for a first morning when every teacher signs in at once, so Resend's paid plan (or another provider) is on the first-school checklist, #135.
+Every sign-in sends one email, so the limit that applies first is Resend's 100 a day. That is enough for the demo and for staff, most of whom stay signed in through "Remember device". It is not enough for a real school's parents or for a first morning when every teacher signs in at once, so Resend's paid plan (or another provider) is on the first-school checklist, #135.
 
 **Adding a person by hand.** With sign-ups off, Supabase also refuses a code to an account that exists but has never confirmed its address. So when adding someone in the dashboard, always tick **Auto Confirm User** (in code: `email_confirm` or `phone_confirm` true). The symptom of forgetting: the sign-in page moves on to the code step, as it does for every address (#352), but no email ever arrives. The fix is to confirm the user in the dashboard. Invitations and "Add user" are not affected by the sign-up switch.
 
@@ -612,6 +612,8 @@ The diff is the real check. On 23 September 2026 (37 migrations) a fresh local r
 ## CI and branch protection
 
 `.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`, in two jobs: **Quality gates** (the check that every action is pinned to a commit; two checks on the shared rules copies, one holding the rules robot's branch `shared-rules-copy` to the robot and the two copies, the other failing any other pull request that changes a copy; then typecheck, lint, `npm test` and the build) and **RLS integration** (the tenant-isolation suite against a throwaway PostgreSQL 17, the same major version as the local stack and the hosted project). Both run on GitHub's own machines, or on the owner's Mac while the repository is private and the repository variable `CI_RUNNER` is `mac` (next section and "Public by day").
+
+A third workflow tests the running app, always on GitHub's machines and never on the Mac, on a test stack made for the run (`.github/actions/test-stack`): **User journeys** (`.github/workflows/journeys.yml`), on each pull request while the repository is public and every morning at 6:30 AM IST on `main`. It is not in the ruleset yet; `docs/user-journeys.md`, "On GitHub", says what it does and when it joins. Its morning run falls while the repository is usually private, so it uses minutes from the month's included allowance (about US$5 a month with the planned weekly sweep, the owner's choice of 9 December 2026); if that allowance runs out, a scheduled run fails to start, which its run page says.
 
 `main` is protected on GitHub by the ruleset recorded in `.github/rulesets/main.json`: changes arrive only through a pull request that is up to date with `main` and has both checks green, and `main` can be neither force-pushed nor deleted. No actor bypasses it, the owner included. The file is the record, not the switch: a change to it takes effect only when the ruleset on GitHub is updated to match, and `gh api repos/harshsahrawat-commits/rahat-app/rulesets/23726165` shows what is live.
 

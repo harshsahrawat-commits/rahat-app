@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * A child's leave on a page: the leaves the school holds, "Take it back" or
- * "Aarav is back" on each that still stands, "Give the reason" on one told on
+ * A child's leave on a page: the leaves the school holds, "Take back" or
+ * "Back today" on each that still stands, "Give reason" on one told on
  * its first day without it, and the form that tells the school of a new one
  * (docs/children-leave.md). One panel for both sides:
  * the parent's page (app/parent/LeaveSection.tsx, through /api/parent) and
@@ -142,12 +142,13 @@ export default function LeavePanel({ reader, child, today, leaves, mayChange, re
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <SecondaryButton
               type="button"
+              aria-label={words.openAria(child)}
               onClick={() => {
                 setDone(null);
                 setTelling(true);
               }}
             >
-              {words.open(child)}
+              {words.open}
             </SecondaryButton>
             {openHint ? <span className="text-[15px] text-muted">{openHint}</span> : null}
           </div>
@@ -179,8 +180,8 @@ export default function LeavePanel({ reader, child, today, leaves, mayChange, re
 }
 
 /**
- * One leave that still stands, with "Take it back" before it begins and
- * "Aarav is back" once it has, and "Give the reason" while it waits for one.
+ * One leave that still stands, with "Take back" before it begins and
+ * "Back today" once it has, and "Give reason" while it waits for one.
  */
 function LeaveRow({
   leave,
@@ -199,7 +200,7 @@ function LeaveRow({
   child: string;
   today: string;
   mayChange: boolean;
-  /** Whether "Take it back" and "Aarav is back" are offered: not after the child's last day. */
+  /** Whether "Take back" and "Back today" are offered: not after the child's last day. */
   mayTakeBack: boolean;
   asFamily: boolean;
   onTakeBack: Props["onTakeBack"];
@@ -265,7 +266,7 @@ function LeaveRow({
           <FormMessage error={error} />
           <div className="flex flex-wrap items-center gap-3">
             <PrimaryButton type="button" busy={busy} onClick={() => void takeBack()}>
-              {busy ? W.working : kind === "whole" ? words.takeBackYes : words.isBackYes(child)}
+              {busy ? W.working : kind === "whole" ? words.takeBackYes : words.isBackYes}
             </PrimaryButton>
             <TextButton
               type="button"
@@ -280,8 +281,8 @@ function LeaveRow({
           </div>
         </div>
       ) : (
-        <SecondaryButton type="button" onClick={() => setAsking(true)}>
-          {kind === "whole" ? words.takeBack : words.isBack(child)}
+        <SecondaryButton type="button" aria-label={kind === "whole" ? undefined : words.isBackAria(child)} onClick={() => setAsking(true)}>
+          {kind === "whole" ? words.takeBack : words.isBack}
         </SecondaryButton>
       )}
     </li>

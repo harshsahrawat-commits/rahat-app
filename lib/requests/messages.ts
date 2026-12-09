@@ -115,10 +115,10 @@ export const MESSAGES_WORDS = {
     accepted: (who: string) => (who === "You" ? "You said you'll do it." : `${who} said they'll do it.`),
     done: "Done",
     doneAsk: "Mark this done? The conversation closes, and nobody can write on it again.",
-    doneConfirm: "Mark it done",
-    withdraw: "Take it back",
+    doneConfirm: "Mark done",
+    withdraw: "Take back",
     withdrawAsk: "Take this back? It closes, and they no longer need to answer. Your words stay.",
-    withdrawConfirm: "Take it back",
+    withdrawConfirm: "Take back",
     decline: "Decline",
     declineLegend: "Why are you declining?",
     declineWords: "Say why",
@@ -141,8 +141,8 @@ export const MESSAGES_WORDS = {
     handChoose: "Choose someone",
     handOver: "Hand over",
     handNobody: (department: string) => `Nobody else in ${department} is on Rahat today to hand it to.`,
-    /** "Back to the others": the person handling it, the head or the admin lets it go. */
-    backToOthers: "Back to the others",
+    /** "Hand back": the person handling it, the head or the admin lets it go. */
+    backToOthers: "Hand back",
     backHint: (department: string, mine: boolean) =>
       mine
         ? `Not one for you after all? It goes back under Nobody handling yet, for everyone in ${department}.`
@@ -158,15 +158,15 @@ export const MESSAGES_WORDS = {
     back: "Messages",
     aboutLegend: "About a child",
     aboutHint: "Optional. Choose a child to write to their parents or their teachers.",
-    findLabel: "Find the child",
+    findLabel: "Find child",
     findHint: "Type at least two letters of the name or the admission number.",
     findNone: "No child within your reach matches that.",
     findMore: "More children match. Type more of the name.",
     chosen: (name: string) => `About ${name}`,
     change: "Change",
-    notAbout: "Not about a child",
+    notAbout: "No child",
     toLegend: "To",
-    toFilter: "Find a colleague",
+    toFilter: "Find colleague",
     toFilterHint: "Type a name to find anyone at the school.",
     toNone: "Nobody matches that name.",
     toEmpty: "There's nobody you can write to here yet.",

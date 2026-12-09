@@ -85,8 +85,8 @@ export const NOTICE_ITEM_COPY = {
   replied: (who: string) => `${who} replied`,
   noReply: (who: string) => `No reply from ${who}`,
   closedOn: (day: string) => `Replies closed on ${day}`,
-  readReply: "Read the reply",
-  openNotice: "Open the notice",
+  readReply: "Read reply",
+  openNotice: "Open notice",
 } as const;
 
 /** A notice the person sent that asked one child's parents for a reply, and when the family replied. */

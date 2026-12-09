@@ -12670,6 +12670,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("3-A's read-only attendance page opens for the office by a link and reads what the principal reads there: 3-A's register today, each child by name, who marked it and 3-A's Class teacher (F-035)", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          await as(TPRI);
+          expect(await hintFrom(markSql(0), [S1, s.secPriA, s.stuPriA])).toBe("no error");
+          // The same four reads the page makes (readSectionView, registersRead), asked as the person.
+          const pageReads = async (uid: string) => {
+            await as(uid);
+            const reach = (await client.query<{ id: string }>("select public.sections_in_scope('attendance.see') as id")).rows.map((r) => r.id);
+            const placed = await client.query(
+              `select e.student_id, e.roll_no, stu.full_name from enrollments e join students stu on stu.id = e.student_id
+                where e.section_id = $1 and e.valid_from <= ${TODAY} and (e.valid_to is null or e.valid_to >= ${TODAY}) order by e.student_id`,
+              [s.secPriA],
+            );
+            const marks = await client.query(
+              `select a.student_id, a.status, mk.full_name as marker from attendance a left join staff mk on mk.id = a.marked_by
+                where a.section_id = $1 and a.day = ${TODAY} order by a.student_id`,
+              [s.secPriA],
+            );
+            const classTeacher = await client.query(
+              `select stf.full_name from responsibility_assignments ra join staff stf on stf.id = ra.staff_id
+                where ra.section_id = $1 and ra.code = 'class_teacher' and ra.valid_from <= ${TODAY} and (ra.valid_to is null or ra.valid_to >= ${TODAY})`,
+              [s.secPriA],
+            );
+            return { reaches: reach.includes(s.secPriA), placed: placed.rows, marks: marks.rows, classTeacher: classTeacher.rows };
+          };
+          const principal = await pageReads(P1);
+          const office = await pageReads(OFF);
+          expect(office.reaches).toBe(true);
+          expect(office.placed.map((r) => r.student_id)).toContain(s.stuPriA);
+          expect(office.marks).toHaveLength(1);
+          expect(office.marks[0]).toMatchObject({ student_id: s.stuPriA, status: "present" });
+          expect(office.marks[0].marker).toBeTruthy();
+          expect(office.classTeacher).toHaveLength(1);
+          expect(office).toEqual(principal);
+        });
+      });
+
       it("3-A's attendance page offers the days the database accepts: today to the fourteenth day after it, never past the school year's last day or before its first", async () => {
         const today = (await client.query<{ d: string }>(`select ${TODAY}::text as d`)).rows[0].d;
         const sessionOf = "(select session_id from sections where id = $1)";

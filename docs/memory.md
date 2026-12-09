@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-09 at a790d24
 ---
 # Memory: what Rahat remembers for each person
 
@@ -167,7 +167,7 @@ want of credit but cannot warn before it (#452).
 **Staff.**
 
 - **My memory** (`/[school]/memory`, in the side menu's rows under the person's
-  name, `app/[school]/memory/page.tsx`): "Write a note"; "Promises", the person's
+  name, `app/[school]/memory/page.tsx`): "Write note"; "Promises", the person's
   open promises with Done (and, for one Rahat picked up, "Rahat picked this up
   from your note" and "Not a promise"); "Search your memory", with "Show what is
   no longer true"; then a card per child, each with its newest notes and a link
@@ -181,7 +181,7 @@ want of credit but cannot warn before it (#452).
   ([the Rahat bar](rahat-bar.md), section 7).
 - **A child's page**: "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
-  record", "What changed" and "See … as of" a date. The admin sees all of it
+  record", "What changed" and "As of" a date. The admin sees all of it
   for every child, and "Remove" on each note for the record (#1051).
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the
   same note box, for notes read by everyone who handles admissions.

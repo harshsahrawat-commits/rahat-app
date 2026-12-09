@@ -55,7 +55,7 @@
  * Issue (IssuePanel.tsx, pull request 10) is the principal's and the admin's:
  * it takes the panel's place beside the page, and what has been issued from
  * the document is listed above the page, each with Download the issued PDF
- * and, for a child's document not shown yet, Show it to the family.
+ * and, for a child's document not shown yet, Show family.
  *
  * Everyone else who may edit it has Send to be issued instead (part b): the
  * same panel, with a note, sends it to the principal and the admin. While it

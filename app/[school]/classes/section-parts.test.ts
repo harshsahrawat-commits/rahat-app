@@ -398,6 +398,7 @@ describe("the words of the new cards and pages", () => {
     expect(words.noticesLine("Science fair on Friday")).toBe("Latest: Science fair on Friday");
     expect(words.noticesLine(null)).toBe("What its families were told, newest first");
     expect(words.noticesTitle("4-A")).toBe("Notices to 4-A's families");
+    expect(words.noticesBack("4-A")).toBe("4-A notices");
     expect(words.noticeReach(32, "4-A")).toBe("Reached 32 families in 4-A");
     expect(words.noticeReach(1, "4-A")).toBe("Reached 1 family in 4-A");
     expect(words.noticeDone(20, 32, "14 November 2026")).toBe("20 of 32 done · deadline 14 November 2026");

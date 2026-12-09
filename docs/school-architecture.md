@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-09 at b054219
+verified: 2026-12-09 at 08e04675
 ---
 
 # How Rahat understands a school
@@ -292,7 +292,7 @@ not know what "Class VIII" means beyond its place in that order.
   does not rename it, unless the admin asks Settings to.
 - Each Class also has a hidden level number: Class I is 1 and Class XII is 12,
   and the pre-primary Classes sit below that. The usual list fills it in. For a
-  Class added by hand, the admin answers "Which year of school is this?",
+  Class added by hand, the admin answers "Year",
   counted from Class I, and must answer it; "None of these" is an answer, and
   it counted as primary for the hidden split until that was retired (open
   question 8, [part 14](#14-the-internal-division)). Rahat uses the number to
@@ -304,7 +304,7 @@ not know what "Class VIII" means beyond its place in that order.
   usual order": pre-primary first, then each year of school in turn, by the
   number above. Classes of the same year keep their order, and a Class that is
   "None of these" goes last. Whichever way it is done, the list shows the new
-  order, and where each moved Class was, before one "Save this order" keeps
+  order, and where each moved Class was, before one "Save" keeps
   it (issue #129).
 
 ### Sections
@@ -830,7 +830,7 @@ after its onboarding week. Not built yet.
 
 - A test's marks are its teacher's own until the teacher **publishes** it; a
   published test and its marks are frozen, and the teacher **unpublishes** to
-  correct one. **Share with parents** comes after publishing, and unpublishing
+  correct one. **Share marks** comes after publishing, and unpublishing
   withdraws it ([the access rule](#the-access-rule-as-decided-on-3-october-2026);
   #64). Teachers add tests and enter marks under Marks in the side menu
   (`app/[school]/marks/`), publish and share them from the test's page, and a
@@ -1137,7 +1137,7 @@ The owner decided on 23 September 2026 (issue #125):
 
 - **The school's settings and structure are saved with a deliberate press.**
   Every form in School set-up has its own Save, and putting the Classes in
-  order is saved in one "Save this order", after the new order has been
+  order is saved in one "Save", after the new order has been
   shown.
 - **Daily work where one tap is one decision saves as it goes:** attendance
   and marks entry.
@@ -1596,7 +1596,7 @@ and news chosen for the child's Class.
 | Build | What it adds | Status |
 |---|---|---|
 | 1 | A page for each child: attendance, drawn as the class register, and the child's details, using the whole screen | Done (PRs #68 and #69, 21 September 2026) |
-| 2 | "Share with parents" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
+| 2 | "Share marks" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
 | 3 | The performance chart | Done in step 1's marks flow (October 2026): one chart per subject, the child's percentage in each test with the class average beside it, the latest mark and its trend in words, and a switch from one session to every session |
 | 4 | Remarks, permanent once shared | Done in step 1's remarks flow (30 October 2026): the database (migration `20261030130000`: `remarks`, `parent_child_remarks`), the staff screens (`app/[school]/remarks`: Remarks in the side menu, the write box beside "About the child", the Class teacher's Share), and on each child's page every meeting's shared remarks, the newest first, each under its subject with its teacher's name (`app/parent/RemarksSection.tsx`, `/api/parent/children/<child>/remarks`), with a line in "For your information" when a meeting's remarks are shared. Parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026; again on 5 December 2026, audit F-074: Rahat keeps the teacher's own words and may only tidy their grammar and language, keeping the meaning; the tidy is not built yet). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
 | 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; once its key is in, JEV answers four yes-or-no questions about the words and Rahat's own code sets the level from them (the owner, 5 December 2026, audit F-136) |
@@ -1609,7 +1609,7 @@ model, and so is build 4.
 The owner's decisions:
 
 - **Attendance shows at once. A test reaches parents only when its teacher
-  presses "Share with parents".**
+  presses "Share marks".**
 - **The only comparison is the class average.** Parents never see a rank or a
   child's place in the class (#96).
 - **Remarks are permanent once shared.** Every teacher writes a remark about
@@ -1728,7 +1728,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   can change marks. To correct a published mark, the teacher unpublishes
   (everyone else, parents included, stops seeing it), corrects it and
   publishes again. Parents see marks only when the teacher also presses
-  **Share with parents**, a separate step after Publish. "Above the teacher"
+  **Share marks**, a separate step after Publish. "Above the teacher"
   follows the research in [staff-kinds.md](staff-kinds.md#1-what-a-cbse-schools-staff-looks-like).
 - **Health information.** The child's Class teacher, the subject teachers who
   teach the child, the counsellor, medical staff and the principal see it and
@@ -1866,7 +1866,7 @@ decision list are not substitutes for checking the relevant curriculum version.
 **Asked with step 3, each with the default the build follows until then:**
 
 8. **A Class that matches none of the usual Classes** (the admin's answer
-   "None of these" to "Which year of school is this?"). It counted as primary
+   "None of these" to "Year"). It counted as primary
    for the hidden split ([part 14](#14-the-internal-division)), as the plan
    said, until the split was retired on 4 October 2026; the answer is always a
    deliberate choice, never a blank left by accident (issue #79). Default: yes.

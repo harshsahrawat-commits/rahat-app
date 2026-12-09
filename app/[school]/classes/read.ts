@@ -31,6 +31,20 @@ export function seesClasses(role: string | null | undefined): boolean {
   return typeof role === "string" && roleSatisfies(role, ["principal"]);
 }
 
+/**
+ * Who opens a Section's read-only attendance page: the principal and the
+ * admin, who reach it from Classes, and the office's kind of account, who
+ * reach it only by a link someone sends them (audit F-035; Harsh, 5
+ * December 2026: "Menu item for principal, admin and in-charges; office
+ * reaches read-only attendance by link"). The office has no Classes in its
+ * menu and opens no other page of it. What the page then shows is the
+ * database's to say: it reads through the person's own sign-in, and the
+ * office reads attendance school-wide by the kind's attendance.see tick.
+ */
+export function readsSectionAttendance(role: string | null | undefined): boolean {
+  return seesClasses(role) || role === "office";
+}
+
 /** A Class on the Classes page: its Sections this session and the children placed in them today. */
 export type ClassTile = { id: string; name: string; sections: number; children: number };
 

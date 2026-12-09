@@ -121,10 +121,10 @@ export function listsCopy(t: Terms) {
       intro: "A later list offers the seats children did not keep, so every offer on the earlier lists is settled first: the child admitted, the family's no recorded, or the seat marked lapsed once the family's last day has passed.",
       line: (r: Round, until: string | null) => `Offered on the ${listName(r)}${until ? `; the family has until ${until}` : ""}.`,
       past: (r: Round, until: string) => `Offered on the ${listName(r)}; the family's last day was ${until}.`,
-      button: (n: number) => (n === 1 ? "Mark it lapsed…" : `Mark the ${n} lapsed…`),
+      button: (n: number) => (n === 1 ? "Mark lapsed…" : `Mark lapsed (${n})…`),
       ask: (n: number) =>
         `Mark ${n === 1 ? "this offer" : `these ${n} offers`} lapsed? ${n === 1 ? "The application is" : "The applications are"} withdrawn, the seats pass down the waiting list, and Rahat emails each family.`,
-      yes: "Mark them lapsed",
+      yes: "Mark lapsed",
       cancel: "Cancel",
       done: (lapsed: number, emailed: number, notEmailed: number) =>
         `${lapsed === 1 ? "1 offer" : `${lapsed} offers`} marked lapsed.${emailed > 0 ? ` ${families(emailed)} emailed.` : ""}${

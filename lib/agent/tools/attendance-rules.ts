@@ -42,7 +42,7 @@ import { EARLY_DAYS, type Band, type Standing } from "@/lib/attendance-rules/cou
 import type { ChildRule } from "@/lib/attendance-rules/parent";
 import type { SchoolRules } from "@/lib/attendance-rules/school";
 import type { ChildUnderRule, SectionRule } from "@/lib/attendance-rules/section";
-import { STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
+import { familyWarnedLine, STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
 import { addDays, daysBetween, schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { firstName } from "@/lib/notices/waiting-families";
@@ -195,7 +195,7 @@ function standingOut(child: ChildUnderRule, sees: Sees) {
           : { canStillMiss: s.canMiss }
       : {}),
     ...(sees.leaves ? (child.toldAhead > 0 ? { leaveAlreadyToldSchoolDays: child.toldAhead } : {}) : { leaveTold: T.leavesHidden }),
-    familyWarned: !sees.warnings ? T.warningsHidden : child.warned ? W.warned(child.warned.band, inWords(child.warned.on)) : T.notWarned,
+    familyWarned: !sees.warnings ? T.warningsHidden : (familyWarnedLine(child) ?? T.notWarned),
   };
 }
 

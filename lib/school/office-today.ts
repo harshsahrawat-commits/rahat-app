@@ -78,7 +78,7 @@ export const OFFICE_TODAY_WORDS = {
   on: (day: string) => `on ${day}`,
   /** Messages' line when it shows only these. */
   narrowed: "Only families' messages to the office that nobody is handling yet.",
-  showAll: "Show every message nobody is handling",
+  showAll: "Show unhandled",
 };
 
 /**

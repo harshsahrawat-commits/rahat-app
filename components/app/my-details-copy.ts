@@ -28,14 +28,14 @@ export const MY_DETAILS_COPY = {
     current: (email: string) => `You sign in with ${email}.`,
     none: "You sign in with your phone.",
     loading: "One moment…",
-    change: "Change your email",
-    newEmail: "New email address",
+    change: "Change email",
+    newEmail: "New email",
     newEmailHint: "We send a six-digit code to it. Your email changes once you type the code here.",
     send: "Send code",
     sending: "Sending…",
     sent: (email: string) => `We sent a six-digit code to ${email}. It works for 10 minutes.`,
     code: "Six-digit code",
-    confirm: "Change my email",
+    confirm: "Change email",
     confirming: "Changing…",
     changed: (email: string, told: boolean) =>
       told

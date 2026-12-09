@@ -6,7 +6,7 @@ import { readChildLeaves } from "./read";
 /**
  * A child's leaves on the child's page for staff (docs/children-leave.md):
  * the newest 40, and beside them every leave still waiting for its reason,
- * so "Give the reason" never drops off behind newer leaves. Who may read
+ * so "Give reason" never drops off behind newer leaves. Who may read
  * them is the database's (migration 20261122060000, the tenant suite).
  */
 

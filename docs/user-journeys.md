@@ -1,0 +1,155 @@
+---
+purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
+read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
+kind: living
+verified: 2026-12-09 at 6fdfce9
+---
+# The user journeys
+
+The user journeys are Rahat's standing end-to-end tests: Claude walks the key
+journeys of a school's day in a real browser, the way a person uses Rahat,
+with the made-up people of Dev School (`supabase/seed.sql`). Unit tests and
+the tenant-isolation suite check pieces; a journey checks that the pieces
+still add up for a person, so a change that quietly breaks an older journey
+shows up before it merges.
+
+The owner chose them on 9 December 2026 ("go as recommended" on the plan's
+three questions): the fourteen journeys below as the first set; a check on
+GitHub's machines that warns for a trial week and then stops merges; at
+night, while the repository is private, pull requests skip it and one run
+each morning checks `main`. "On GitHub" below says how that runs.
+
+## The journeys
+
+Each journey is one test whose title is its scene. Every step is a plain
+sentence, and a failure names the step that broke ("Step 4: Tarun marks
+Aarav on approved leave, Kabir absent and Diya present: ..."). What a journey
+expects comes from a decision already recorded, never from what the code
+happens to do; changing an expected answer needs that decision named in the
+pull request. Each journey names the screens it walks by their routes in
+the product map (`walks()` in `journeys/kit.ts`).
+
+| # | Journey | File | Built |
+| --- | --- | --- | --- |
+| 1 | A child's sick day reaches the attendance register: Pooja (parent; mother of Aarav in 4-A) tells the school Aarav is unwell, Tarun (teacher; Class teacher of 4-A) saves 4-A's attendance register with Aarav on approved leave, Priya (principal) sees it taken, Pooja sees Aarav on leave | `journeys/teachers.journey.ts` | Yes |
+| 2 | Leave and its substitution: Tarun applies for a day of Casual leave on the next school day, Priya (principal; approves leave while nobody is Leave approver) approves it, and on the Substitution page confirms Sunita (teacher; Class teacher of 8-A), whom Rahat suggests for period 4, when she is free; Tarun's days left go down by one and Sunita sees the substitution on her calendar | `journeys/leave.journey.ts` | Yes |
+| 3 | Naming a teacher for a day: Sunita names Tarun to take 8-A's attendance register today (Arun, Accounts, is not offered: only teachers may be named); Tarun finds it under Waiting for you and saves it; Anita (admin) sees what he saved | `journeys/leave.journey.ts` | Yes |
+| 4 | A test's marks reach families only when shared: Tarun adds "Unit test 3" out of 25 for 4-A Mathematics; Pooja sees no mark until Publish and Share, then Aarav's; Priya sees the test on 4-A's page | `journeys/teachers.journey.ts` | Yes |
+| 5 | A notice reaches the right families: Tarun sends 4-A's parents a notice with a deadline; Pooja finds it under Waiting for you and opens it; 8-A's notices under Classes do not show it | `journeys/families.journey.ts` | Yes |
+| 6 | A parent's message and the teacher's reply: Pooja asks Tarun for another worksheet; Tarun replies under Messages; Pooja sees the reply; Sunita does not see the conversation | `journeys/families.journey.ts` | Yes |
+| 7 | A new family applies and the office admits the child: Omkar (office; admits children) opens this session's admission form to parents; the Guptas apply on the public form for Vihaan, Class IV, and get a reference and a private code; Omkar admits him into 4-A from Applications; the Guptas' application page says Admitted; Vihaan is on 4-A's class attendance page for Tarun | `journeys/welcome.journey.ts` | Yes |
+| 8 | Salaries reach each person's own payslip: Sunita's My pay says last month is not paid yet; Arun (Accounts; looks after salaries) ticks her paid; her My pay says paid and her payslip opens; Tarun cannot open hers | `journeys/accounts.journey.ts` | Yes |
+| 9 | An issued document can be checked by anyone: Anita (admin) sets the number prefix; Priya writes a bonafide certificate for Aarav (child in 4-A) in her Workspace and issues it; the PDF carries its check code; a visitor types the code on Check a school document and reads that it is genuine, issued by Dev School today, with nothing about the child | `journeys/principal.journey.ts` | Yes |
+| 11 | A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who teaches Science in 8-A; Ravi signs in with the six-digit code sent to his email and lands on Dev School's home; under Marks he finds Science, 8-A; School set-up tells him it is for the school's admin | `journeys/welcome.journey.ts` | Yes |
+| 12 | An attendance rule finds a child below it: Anita sets the school's own rule for Class IV at 98%; Priya's Attendance rules list shows Aarav (never above 95.5% once 10 days are marked) below it, and the journey stands aside before 14 April, when Rahat gives no verdict yet; from Your Class, Tarun opens the letter to Aarav's family | `journeys/admin.journey.ts` | Yes |
+| 13 | Feedback reaches the Rahat team: Tarun sends an idea under Feedback and ideas; Tara (Rahat team; on no school's staff) signs in with her password, finds it in Dev School's case file, and cannot open Dev School's Students page | `journeys/team.journey.ts` | Yes |
+| 14 | The doors stay shut: Omar (principal at Other School) on Dev School's Students page, Pooja on Diya's page, a visitor not signed in on Dev School's home | `journeys/doors.journey.ts` | Yes |
+
+Journey 10 (report cards) follows in the next pull request of the same plan.
+
+Journeys that add people to the school (7 and 11) live in
+`journeys/welcome.journey.ts`, which runs last: Playwright takes the files in
+the order of their names, and the journeys before it count the children of
+4-A and the teachers free for a substitution as the sample school has them.
+A new journey that adds people goes there too.
+
+## The kit
+
+`journeys/kit.ts` is the one way every journey, and any walk-through of a
+single change, uses the running app: `cast.as("tarun")` opens a browser at
+1440 px with that person signed in by the six-digit code from the test
+mailbox, behind a stand-in for Cloudflare's robot check; `cast.asTeam("tara")`
+signs in a member of the Rahat team by password; `cast.asNewcomer(name, email)`
+signs in someone the journey itself added, such as a new teacher, by the
+code sent to their email; `cast.visitor()` opens one
+with nobody signed in; `step()` names each step. Every run keeps a picture of
+each person's last screen, and a failed journey keeps a short video of each
+person's screen too.
+
+Every press, choice and keystroke waits until React has taken over the box
+or button it lands on. A page that arrives by a full load (an address, a
+reload, or a plain link) is drawn by the server first, and text typed before
+React takes over is wiped when it does; a person is slower than that, a
+script is not. The kit waits in one place, so no journey has to.
+
+A failed journey is never run again to look for a pass (`retries: 0` in
+`journeys/playwright.config.ts`, the owner's rule of 8 December 2026): one
+that fails only sometimes is a bug to find. The first run of journeys 3 and
+4 found two: Next.js 15.5's stuck redraw (#252) on the naming box's list and
+on Add test's move to the new test, fixed in #1309.
+
+## Today is a school day
+
+Journeys take the attendance register today, so a run on a Sunday, a
+Saturday the school takes off or a holiday would fail for the wrong reason.
+Before they start, `journeys/school-day.ts` asks Rahat's own calendar rule
+(`schoolDay()` in `lib/calendar/days.ts`) whether today is open for each
+Class of Dev School, and when it is not, adds what an admin would: the
+school's week ("every Saturday open", the old rule's own week) when the
+session has none, as the seed has none; a working day for today for the
+whole school; and one for any Class a holiday of its own still closes. It
+writes only to the local test stack's database and refuses any other
+address (`journeys/school-day-rule.ts`, tested in `school-day-rule.test.ts`).
+
+A journey that needs a later day (leave applied for a day ahead, a notice's
+deadline) takes `nextSchoolDay()` from the kit: the first day after today
+open for every Class, which the setup works out by the same rule and hands
+over in `JOURNEY_NEXT_SCHOOL_DAY` (`nextOpenDay` in `school-day-rule.ts`).
+On the session's last school day there is none, and those journeys say so.
+
+## On GitHub
+
+A workflow runs them on GitHub's machines, on a test stack made for the run
+and thrown away with it (`.github/actions/test-stack`: the local
+Supabase stack with the sample school, a production build pointed at it,
+Playwright's Chromium). Nothing reaches production.
+
+- **"User journeys"** (`.github/workflows/journeys.yml`) walks every journey
+  on each pull request to `main` while the repository is public, in two jobs
+  side by side. While it is private (at night, when the Mac runs the two
+  required checks and cannot run the journeys) pull requests skip it, and
+  GitHub counts a skipped check as passed. Every morning at 6:30 AM IST it
+  walks them all on `main` whatever the visibility; that run's summary lists
+  the commits merged since the last morning run that passed, so a journey
+  that fails that morning points at the night's merges, and the thread that
+  merged one fixes it or reverts it first. Each person's last screen, and on
+  a failure their video, stay in the run's artifacts for 14 days.
+- **"Every door"**, a weekly run of the product map's photo run
+  (`scripts/product-map/capture.mjs`: every screen, as every kind of person,
+  compared with who `docs/product-map/screens.json` says may get in), comes
+  once that run has a sample address for every screen. Today it opens eight
+  newer screens with the bracket still in their address and reports 29
+  differences that are not wrong doors (#1308).
+
+For the first week "User journeys" only warns: it is not in `main`'s ruleset
+(`.github/rulesets/main.json`), so a red check does not stop a merge, though
+the builder still reads it and fixes what its change broke. After the trial
+week, on the owner's go, its last job, "User journeys", joins the ruleset;
+it passes only when every journey passed and is skipped exactly when the
+journeys are. `journeys/when-the-check-runs.test.ts`, part of `npm test`,
+holds the workflow to that: it works out each job's condition for a public
+and a private pull request, the rules robot's copies, the morning run and a
+run started by hand, and runs the verdict's own script for each result.
+
+## Running them
+
+On the local stack and a production build on port 3000. The kit stands in
+for Cloudflare's robot check on the sign-in page; Auth accepts the stand-in's
+token through the always-pass test secret in `supabase/config.toml`, which
+needs the internet. On a machine that cannot reach Cloudflare (a cloud
+container), start the stack from a copy of `supabase/` whose
+`[auth.captcha]` has `enabled = false`, never by changing the repository's
+own file (the runs on GitHub switch it off in their throwaway checkout, so a
+run never waits on Cloudflare).
+
+```sh
+supabase db reset          # a fresh Dev School: journeys change it as they go
+npm run build && npm start
+npm run journeys           # all of them, one at a time
+npm run journeys -- -g "sick day"   # one journey, by words of its title
+```
+
+`JOURNEY_BASE_URL`, `JOURNEY_DATABASE_URL` and `JOURNEY_MAILBOX_URL` point a
+run elsewhere on the same machine. Results and pictures go to
+`journeys/results/`, which Git ignores. No journey calls Claude, JEV or
+Sarvam, so a run spends nothing on models.

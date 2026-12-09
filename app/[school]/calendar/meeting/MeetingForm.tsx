@@ -18,8 +18,8 @@
  * families exactly as a notice of the person's reaches them (the whole
  * school, Classes, Sections, teaching groups, one child found by name). As
  * the choice changes, Rahat counts who it reaches today
- * (GET /api/meetings/reach) and says so above Add, which names the count:
- * "Add and invite 12 families". A meeting being changed that invited what
+ * (GET /api/meetings/reach) and says so above the button ("Reaches 12
+ * families"), which reads "Add & invite" once anyone is reached. A meeting being changed that invited what
  * can no longer be invited (a teaching group that has closed) says so above
  * the choices and leaves it out, so the rest still saves.
  *

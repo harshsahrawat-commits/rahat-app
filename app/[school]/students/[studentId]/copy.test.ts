@@ -30,12 +30,24 @@ describe("the words of a child's parent sign-in", () => {
     );
   });
 
+  it("tells a screen reader which parent each sign-in button is for, starting with the visible words", () => {
+    const { actions, actionsAria } = SIGN_IN_COPY;
+    expect(actionsAria.give("Meera")).toBe("Give sign-in to Meera");
+    expect(actionsAria.giveInstead("Meera")).toBe("Move sign-in to Meera");
+    expect(actionsAria.change("Meera")).toBe("Change email for Meera");
+    expect(actionsAria.take("Meera")).toBe("Remove sign-in from Meera");
+    expect(actionsAria.give("Meera").startsWith(actions.give)).toBe(true);
+    expect(actionsAria.giveInstead("Meera").startsWith(actions.giveInstead)).toBe(true);
+    expect(actionsAria.change("Meera").startsWith(actions.change)).toBe(true);
+    expect(actionsAria.take("Meera").startsWith(actions.take)).toBe(true);
+  });
+
   it("says who signs in and what they have answered", () => {
     expect(SIGN_IN_COPY.signsIn("parent@dev-school.test")).toBe("Signs in to Rahat with parent@dev-school.test.");
     expect(SIGN_IN_COPY.signsIn(null)).toBe("Signs in to Rahat.");
     // On a record whose admission was taken back, a sign-in is only taken away (#894).
     expect(SIGN_IN_COPY.takenBack("Anaya")).toBe(
-      "Anaya's admission was taken back, so no sign-in is given or changed here. A parent who signs in for Anaya sees no child on this record; take the sign-in away if they have no other child at the school.",
+      "Anaya's admission was taken back, so no sign-in is given or changed here. A parent who signs in for Anaya sees no child on this record; remove the sign-in if they have no other child at the school.",
     );
     expect(SIGN_IN_COPY.pending("Anika")).toBe("Hasn't confirmed that Anika is their child yet.");
     expect(SIGN_IN_COPY.denied("Anika", "6 Oct, 9:10 am")).toBe("Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.");

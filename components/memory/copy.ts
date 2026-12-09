@@ -7,8 +7,8 @@
 
 export const NOTES_COPY = {
   heading: "Notes",
-  boxLabelChild: (first: string) => `A note about ${first}`,
-  boxLabelApplication: "A note about this application",
+  boxLabelChild: "Note",
+  boxLabelApplication: "Note",
   who: "Who reads it",
   private: "Only I see this",
   record: "For the record",
@@ -86,14 +86,14 @@ export const NOTES_COPY = {
   relatedLead: "Notes like this one that you may read:",
 
   whatChanged: "What changed",
-  asOfLabel: (first: string) => `See ${first} as of`,
+  asOfLabel: "As of",
   asOfShow: "Show",
   asOfPlace: (when: string, first: string, section: string, teacher: string | null) =>
     teacher ? `On ${when} ${first} was in ${section}. ${first}'s Class teacher was ${teacher}.` : `On ${when} ${first} was in ${section}, with no Class teacher recorded.`,
   asOfNone: (when: string, first: string, sectionWord: string) => `On ${when} ${first} had no place in a ${sectionWord}.`,
   asOfBadDay: "That date doesn't look right. Pick it again.",
   nothingChanged: "Nothing recorded yet.",
-  earlier: (n: number) => (n === 1 ? "1 earlier line" : `${n} earlier lines`),
+  earlier: (n: number) => `Earlier (${n})`,
 } as const;
 
 /**

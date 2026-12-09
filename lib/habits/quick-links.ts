@@ -238,7 +238,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/marks": "Marks",
   "/remarks": "Remarks",
   "/notices": "Notices",
-  "/notices/new": "Write a notice",
+  "/notices/new": "Write notice",
   "/messages": "Messages",
   "/messages/new": "New message",
   "/calendar": "Calendar",
@@ -349,4 +349,16 @@ export function titleAbout(screen: string, name: string): string | null {
 export function canPin(screen: string, subjectId: string | null): boolean {
   if (subjectId === null) return Object.hasOwn(SCREEN_TITLES, screen);
   return titleAbout(screen, "x") !== null;
+}
+
+/**
+ * Whether "Pin this page" is offered to this person on a screen: one Quick
+ * links can name (canPin) and their own Quick links could show (reachesScreen).
+ * A page someone reaches only by a link, such as a Section's read-only
+ * attendance page for the office (audit F-035), is neither pinned nor shown
+ * for them, so the button is not offered: a pin that is saved and never shown
+ * would hold one of their four places for good.
+ */
+export function pinnableFor(screen: string, subjectId: string | null, reach: QuickLinkReach): boolean {
+  return canPin(screen, subjectId) && reachesScreen(screen, reach);
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SIGN_IN_COPY } from "@/components/auth/sign-in-flow";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { AWAY_SWITCH_COPY as COPY, awayStatus, mayTurnOn, readAwaySwitch } from "./away-switch";
 import type { ServerSupabase } from "./tools/context";
@@ -39,5 +40,13 @@ describe("the 'while I'm gone' switch on My details", () => {
     expect(awayStatus({ on: true, onSince: "2026-11-04T12:00:00+00:00", thisDevice: true }, NOW)).toBe("On since yesterday at 5:30 pm.");
     expect(awayStatus({ on: true, onSince: "2026-11-01T04:30:00+00:00", thisDevice: false }, NOW)).toBe("On since 1 November at 10:00 am.");
     expect(awayStatus({ on: false, onSince: null, thisDevice: true }, NOW)).toBe(COPY.off);
+  });
+});
+
+describe("the sentences on My details that name the sign-in tick box", () => {
+  it("tell a teacher to tick the box by the same name the sign-in page shows, today 'Remember device'", () => {
+    for (const line of [COPY.needsDevice, COPY.endsItself]) {
+      expect(line).toContain(`"${SIGN_IN_COPY.remember}"`);
+    }
   });
 });

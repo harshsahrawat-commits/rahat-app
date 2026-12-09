@@ -10,7 +10,7 @@
  * as a teacher (Harsh, 3 December 2026).
  *
  * Never monitoring: one card for each leaver, with a count, and no list of
- * who left or what for the principal, who gets "Ask the admin" in place of the
+ * who left or what for the principal, who gets "Ask admin" in place of the
  * admin's page.
  *
  * Pure: no Supabase, no React.
@@ -44,15 +44,15 @@ export const DAY_AFTER_WORDS = {
     admin: "Nobody has taken them on yet. Give each to someone on their page.",
     principal: "Nobody has taken them on yet, and the admin has had it since the day after their last day.",
   },
-  open: "Open their page",
-  ask: "Ask the admin",
+  open: "Their page",
+  ask: "Ask admin",
   /** On the leaver's page in School set-up. */
   heading: (name: string, count: number) => `${count === 1 ? "1 thing still points" : `${count} things still point`} at ${name}`,
   intro:
     "Their last day has passed and nobody has taken these on. Until someone does, they stay here and on the admin's Waiting for you, and the principal is told too after a while, as with late work.",
-  /** "Ask the admin" from the principal's card (app/[school]/messages/new, ?leaver=). */
+  /** "Ask admin" from the principal's card (app/[school]/messages/new, ?leaver=). */
   compose: {
-    back: "Back to Waiting for you",
+    back: "← Waiting for you",
     heading: (name: string) => `Ask the admin about ${name}`,
     intro: (name: string, leftOn: string, count: number) =>
       `${opening(name)} left on ${day(leftOn)}, and ${things(count)} at them that nobody has taken on. The admin gives each to someone in School set-up.`,
@@ -60,7 +60,7 @@ export const DAY_AFTER_WORDS = {
     toLegend: "Which admin?",
     toHint: "Whoever keeps your school's set-up in Rahat.",
     none: "Your school has no admin on Rahat yet, and only an admin can give these to someone in School set-up.",
-    other: "Write a new message instead",
+    other: "New message",
   },
 } as const;
 
@@ -69,7 +69,7 @@ export function leaverPageHref(slug: string, staffId: string): string {
   return `/${slug}/admin/staff/${staffId}#still-pointing`;
 }
 
-/** "Ask the admin" about one leaver, from the principal's card. */
+/** "Ask admin" about one leaver, from the principal's card. */
 export function askAboutLeaverHref(slug: string, staffId: string): string {
   return `/${slug}/messages/new?leaver=${encodeURIComponent(staffId)}`;
 }

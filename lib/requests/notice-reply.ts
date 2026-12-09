@@ -19,19 +19,21 @@ import { REQUEST_LIMITS } from "./compose";
 export const NOTICE_REPLY_WORDS = {
   /** On the notice's page. */
   notice: {
-    reply: (sender: string) => `Reply to ${sender}`,
+    reply: "Reply",
+    /** Said aloud only: the visible word is short because the hint beside it names the sender. */
+    replyAria: (sender: string) => `Reply to ${sender}`,
     hint: (sender: string) => `Only ${sender} reads your reply. Nobody else this notice reached sees it.`,
   },
   /** On New message. */
   compose: {
-    back: "Back to the notice",
+    back: "← Notice",
     heading: (sender: string) => `Reply to ${sender}`,
     intro: (title: string, sender: string) =>
       `About the notice "${title}". Only ${sender} reads your reply, and it stays in your Messages, where you'll see their answer.`,
     toLegend: "To",
     toHint: "The person who sent the notice.",
     gone: (sender: string) => `${sender} isn't on Rahat any more, so a reply can't reach them.`,
-    other: "Write a new message instead",
+    other: "New message",
   },
 } as const;
 

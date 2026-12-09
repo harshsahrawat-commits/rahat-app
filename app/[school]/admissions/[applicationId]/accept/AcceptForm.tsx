@@ -345,7 +345,7 @@ export default function AcceptForm({
                         aria-readonly={pending || undefined}
                         className="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                       />
-                      <span className="min-w-0">{copy.family.link}</span>
+                      <span className="min-w-0">{copy.family.link}<span className="block text-muted">{copy.family.linkHint}</span></span>
                     </label>
                   </div>
                 ) : null}

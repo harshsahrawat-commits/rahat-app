@@ -54,3 +54,7 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 .vercel
+
+# The user journeys: results and the report of a run (journeys/playwright.config.ts).
+/journeys/results/
+/journeys/report/

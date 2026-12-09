@@ -33,6 +33,8 @@ export function classesWords(terms: Terms) {
     intro: `Every ${terms.Class} in the school, in order. Open one to see its ${terms.Sections} and how each is doing today.`,
     notForYou: "This page is for the principal and the school's admin.",
     notForYouHint: "A Class teacher finds their own class in Your Class.",
+    /** A Section's read-only attendance page, which the office also opens by a link (F-035). */
+    attendanceNotForYou: "This page is for the principal, the school's admin and the office.",
     noSession: `The school's current session isn't set yet, so there are no ${terms.Sections} to show. The admin sets it in School set-up.`,
     noClasses: `No ${terms.Classes} are set up yet. The admin adds them in School set-up.`,
     tile: (sections: number, placed: number) =>
@@ -181,7 +183,7 @@ export function classesWords(terms: Terms) {
     takenBy: (names: string[]) => `Taken by ${names.join(" and ")}.`,
     // Said under "Attendance not taken yet.", so it gives the reason only.
     notTaken: "The staff who take this class's attendance mark it in the register.",
-    openRegister: "Open the register to mark or change it",
+    openRegister: "Attendance register",
     closedToday: `No school today for this ${terms.Class}, by the school calendar.`,
     groups: {
       absent: "Absent",
@@ -223,6 +225,8 @@ export function classesWords(terms: Terms) {
     // The notices a Section's families were sent, opened from its card. The
     // principal and the admin read them; only their sender withdraws one.
     noticesTitle: (label: string) => `Notices to ${label}'s families`,
+    /** The link back to it from one notice. */
+    noticesBack: (label: string) => `${label} notices`,
     noticesTab: (label: string) => `Notices to ${label}'s families — Rahat`,
     noticesIntro: (label: string) =>
       `Every notice that reached the families of the children in ${label} this session, whoever sent it, newest first. Each opens the notice and how it's going.`,
@@ -343,7 +347,7 @@ export function classesWords(terms: Terms) {
         : `${children(n)} got under ${pass}%, which is under ${passMarks} of ${outOf}. By roll number.`,
     absentList: (names: string[]) => `Absent: ${listInWords(names)}.`,
     absentName: (name: string, roll: string | null) => (roll ? `${name} (roll ${roll})` : name),
-    everyMark: "See every child's mark in Results",
+    everyMark: "All marks",
     noTestMarks: "This test has no marks to count yet.",
   };
 }

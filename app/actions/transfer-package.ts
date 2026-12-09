@@ -4,13 +4,13 @@
  * The office's two presses on a leaving child's school transfer package
  * (docs/leaving-plan.md, Part 7). The school comes from the address (#34).
  *
- * "Marked in UDISE+" (L8b): the office, or the admin, says they marked
+ * "UDISE+ done" (L8b): the office, or the admin, says they marked
  * the child "Left School with TC" in UDISE+, which clears the reminder in
  * their Waiting for you. mark_udise_released() runs as the person and
  * decides who may and whether the leaving is recorded (migration
  * 20261202120000); a second press keeps the first mark.
  *
- * "Send to the new school" (L9, the owner's answer B (a); check 6): when the
+ * "Email school" (L9, the owner's answer B (a); check 6): when the
  * family gives the new school's email address and asks for it, the office
  * emails the package there, each ready document attached as the PDF filed
  * on Issue, with its check line: the cover page and exactly what it lists
@@ -59,7 +59,7 @@ export async function markUdiseReleased(slug: string, studentId: string): Promis
 
 const SEND_ERRORS = SEND_WORDS.errors;
 
-/** "Send to the new school": the package's ready documents, by email, to the address the family gave. */
+/** "Email school": the package's ready documents, by email, to the address the family gave. */
 export async function sendTransferPackage(
   slug: string,
   studentId: string,

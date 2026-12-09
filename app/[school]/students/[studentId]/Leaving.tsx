@@ -7,15 +7,15 @@
  * place and admission end that day (app/actions/leaving.ts). Once recorded,
  * the part says when and why the child leaves (or left, from the day after
  * the last day: #1026), for everyone who may read the child's admission,
- * and offers "Make the transfer certificate" to the
+ * and offers "Make certificate" to the
  * office and to whoever may issue for the child: a new document in their
  * Workspace filled in from the school's own format, as New document does
  * (createWorkspaceDocumentFromFormat), which opens for them to check. Its
  * Issue panel then starts with the transfer certificate's three signers
  * (lib/admissions/leaving.ts, transferCertificateSigners).
  *
- * When the family has told the school the child is leaving ("Tell the school
- * Aarav is leaving", docs/leaving-plan.md, Part 1), the part says so, and
+ * When the family has told the school the child is leaving ("Inform school",
+ * docs/leaving-plan.md, Part 1), the part says so, and
  * Record leaving is filled in from it: the last day once it is within the 60
  * days the office can record ahead, and the family's reason. A last day told
  * with less notice than the school asks for says so; it is never refused.
