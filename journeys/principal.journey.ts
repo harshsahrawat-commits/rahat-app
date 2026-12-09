@@ -12,7 +12,7 @@ import { SCHOOL, expect, step, test, today, walks } from "./kit";
 async function checkCodeIn(pdf: Buffer): Promise<string> {
   // pdfjs-dist comes with react-pdf, which Rahat uses to show PDFs; its build for Node reads a file's words.
   // It is found from react-pdf's own place, so it keeps loading wherever npm puts react-pdf's copy.
-  const fromReactPdf = createRequire(createRequire(import.meta.url).resolve("react-pdf"));
+  const fromReactPdf = createRequire(require.resolve("react-pdf"));
   const pdfjs: typeof import("pdfjs-dist/legacy/build/pdf.mjs") = await import(pathToFileURL(fromReactPdf.resolve("pdfjs-dist/legacy/build/pdf.mjs")).href);
   const { getDocument } = pdfjs;
   const file = await getDocument({ data: new Uint8Array(pdf) }).promise;
