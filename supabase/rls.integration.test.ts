@@ -28128,7 +28128,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const away = await report(wk.tpri, wk.d, wk.d);
         await as(ARR);
         const t3Away = await report(wk.t3, wk.d, wk.d);
-        const [cover] = await confirm([{ lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub }]);
+        const [cover, t3Cover] = await confirm([
+          { lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub },
+          { lesson: wk.lT31, on_date: wk.d, kind: "substitute", staff: wk.arr },
+        ]);
         // Mr Arun does not take her absence back for her.
         await as(SUB);
         expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("absence_not_yours");
@@ -28149,6 +28152,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("select withdraw_absence($1)", [t3Away])).toBe("no error");
         await as(null);
         expect(one(await client.query("select withdrawn_by from staff_absences where id = $1", [t3Away])).withdrawn_by).toBe(wk.arr);
+        expect(one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [t3Cover]))).toEqual({
+          cancelled_why: "absence_withdrawn",
+          cancelled_by: wk.arr,
+        });
         await as(P2);
         expect(await hintFrom("select withdraw_absence($1)", [t3Away])).toBe("absence_unknown");
         // Once back, a cover for her is refused.
@@ -33625,6 +33632,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await lessonsOf(s.grpPriA)).every((r) => r.staff_id === p.tpri)).toBe(true);
         expect((await classTeachers()).every((r) => r.staff_id === p.tpri)).toBe(true);
         expect((await record()).map((r) => r.ended_on)).toEqual([p.from, p.from]);
+      });
+    });
+
+    it("Mrs Sharma presses Back today on her running leave although a substitute is confirmed for a later day: the leave ends and that substitution is called off because she is back (F-177)", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        const leave = await leaveOf(p.absence);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        // Her leave began ten days ago (moved with the triggers off); Mr Arun (SUB) is still confirmed for p.d, a day to come.
+        await as(null);
+        await client.query("set local session_replication_role = replica");
+        await client.query("update staff_leaves set starts_on = $2 where id = $1", [leave, addDays(today, -10)]);
+        await client.query("update staff_absences set starts_on = $2 where id = $1", [p.absence, addDays(today, -10)]);
+        await client.query("set local session_replication_role = origin");
+        await as(TPRI);
+        expect(await hintFrom("select leave_back_today($1)", [leave])).toBe("no error");
+        await as(null);
+        expect([today, addDays(today, 1)]).toContain((await leaveRow(p.absence)).back_on);
+        expect(one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [p.cover]))).toEqual({
+          cancelled_why: "absence_withdrawn",
+          cancelled_by: p.tpri,
+        });
       });
     });
 

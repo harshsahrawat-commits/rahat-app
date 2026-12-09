@@ -123,7 +123,7 @@ export const LEAVE_COPY = {
   approved: {
     heading: "Approved leave",
     intro:
-      "Leave you approve that is running or still to come. End one here when someone's plans change: once their substitutions are arranged, they can no longer end it themselves.",
+      "Leave you approve that is running or still to come. End one here when someone tells you their plans changed.",
     line: (name: string, type: string) => `${name}: ${type}`,
     running: "On leave now",
     toCome: "Still to come",
