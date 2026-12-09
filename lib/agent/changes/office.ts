@@ -286,7 +286,7 @@ export const acceptChange: ChangeSpec<Acceptance> = {
   },
   undone: ACCEPT_WORDS.undone,
   fields: (a) => [
-    { key: "fullName", label: "Child", kind: "text", hint: "As it will be recorded." },
+    { key: "fullName", label: "Child's name", kind: "text", hint: "As it will be recorded." },
     { key: "admissionNo", label: "Admission number", kind: "text" },
     {
       key: "sectionId",

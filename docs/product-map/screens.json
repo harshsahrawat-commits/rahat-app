@@ -21154,7 +21154,7 @@
     },
     {
      "label": "Edit (on a waiting card)",
-     "does": "Opens the change's fields in place ('Text', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
+     "does": "Opens the change's fields in place ('Note', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
      "calls": null,
      "at": "components/app/rahat-card.tsx:354"
     },
@@ -21359,7 +21359,7 @@
     },
     {
      "label": "Edit (on a waiting card)",
-     "does": "Opens the card's fields in place ('Text', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
+     "does": "Opens the card's fields in place ('Note', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
      "calls": null,
      "at": "components/app/rahat-card.tsx:354"
     },

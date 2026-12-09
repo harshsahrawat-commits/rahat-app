@@ -43,7 +43,7 @@ export const parentDiaryChange: ChangeSpec<ParentNote> = {
   schema: ParentNote,
   lines: (p) => [p.words, kindLine(p)],
   fields: [
-    { key: "words", label: "Text", kind: "text" },
+    { key: "words", label: "Note", kind: "text" },
     {
       key: "kind",
       label: "Kind",

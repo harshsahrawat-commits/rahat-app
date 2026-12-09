@@ -32,7 +32,7 @@ describe("the Tell the parent card", () => {
     expect(tellParentChange.approve?.label(tellParentChange.schema.parse(CARD))).toBe("Tell Aarav Mehta's parents now");
     expect(tellParentChange.approve?.cannotUndo).toBe("Once it is sent, it can't be called back.");
     expect(tellParentChange.fields).toEqual([
-      { key: "words", label: "Parents read", kind: "long", hint: "Only the child's parents on Rahat see this, under For your information, with your name." },
+      { key: "words", label: "Message", kind: "long", hint: "Only the child's parents on Rahat see this, under For your information, with your name." },
     ]);
   });
 
