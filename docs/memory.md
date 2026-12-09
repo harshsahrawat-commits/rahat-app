@@ -169,7 +169,7 @@ want of credit but cannot warn before it (#452).
 - **My memory** (`/[school]/memory`, in the side menu's rows under the person's
   name, `app/[school]/memory/page.tsx`): "Write a note"; "Promises", the person's
   open promises with Done (and, for one Rahat picked up, "Rahat picked this up
-  from your note" and "Not a promise"); "Search your memory", with "Show what is
+  from your note" and "Not a promise"); "Search memory", with "Show what is
   no longer true"; then a card per child, each with its newest notes and a link
   to the rest, then a card per Section and per colleague, "Admission
   applications", "Children you no longer teach", "Not about a child", and "How
