@@ -32,7 +32,7 @@ export default async function SalariesPage({
   if (!actor) notFound();
 
   const thisMonth = monthOf(todayInIndia());
-  // "Open another month" sends the month here, so the picker needs no script.
+  // "Other month" sends the month here, so the picker needs no script.
   // A browser that draws the picker as a plain box lets anything through, so a
   // month that is not one, or one still to come, says so under the picker.
   const asked = (await searchParams).month;

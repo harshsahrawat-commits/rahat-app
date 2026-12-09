@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-08 at a69d431
+verified: 2026-12-09 at 861f7d7
 ---
 
 # How Rahat understands a school
@@ -663,7 +663,7 @@ can sign in. A request reaches one as a whole and whoever opens it first is
 handling it; a place in Finance carries "Look after salaries" and a place in
 Medical "See and record children's health information", for the whole school,
 while the department is switched on, unless the admin unticks it for that
-person or took the ability away on the Staff page; "I have not received it"
+person or took the ability away on the Staff page; "Not received"
 on a payslip goes to Finance; a staff notice can go to one; and the principal
 sees how many messages each has open. All of it is in `docs/departments.md`.
 "Head of department" above stays a responsibility for a subject, and a

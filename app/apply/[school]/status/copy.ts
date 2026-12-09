@@ -39,7 +39,7 @@ export function statusCopy(t: Terms) {
     lost: {
       heading: "Lost the code?",
       body: "Rahat emails a new one to the address you chose for your Rahat sign-in. It replaces the old code.",
-      button: "Email me a new code",
+      button: "Resend code",
       sending: "Sending…",
       done: "If that reference number is right, a new code is on its way to the family's email. It replaces the old one.",
       needReference: "Type the reference number first.",

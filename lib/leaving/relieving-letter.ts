@@ -59,7 +59,7 @@ export const RELIEVING_WORDS = {
     heading: "Your relieving letter",
     none: "The school has not issued your relieving letter yet. Once it does, it will be here to download.",
     issuedOn: (number: string, day: string) => `${number}, issued on ${day}`,
-    download: "Download the letter",
+    download: "Download letter",
   },
   /** The Issue panel, for a letter about a member of staff. */
   issue: {
