@@ -19,9 +19,9 @@ const code = stripComments(readFileSync(path.join(here, "SignOutButton.tsx"), "u
 describe("the sign-out choice's words", () => {
   const strings: string[] = Object.values(SIGN_OUT_COPY);
 
-  it("offers the two answers the owner chose", () => {
-    expect(SIGN_OUT_COPY.here).toBe("Sign out on this device");
-    expect(SIGN_OUT_COPY.others).toBe("Sign out of all my other devices");
+  it("offers the two answers the owner chose, in the short words of the 8 December 2026 rule", () => {
+    expect(SIGN_OUT_COPY.here).toBe("Sign out here");
+    expect(SIGN_OUT_COPY.others).toBe("Sign out elsewhere");
   });
 
   it("says plainly that the person stays signed in here", () => {

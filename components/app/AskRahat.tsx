@@ -21,9 +21,9 @@
  * into the same chat; closing it stops an answer still coming (the run is
  * recorded as cancelled) and the next opening starts a new chat.
  *
- * "Continue in the side panel", under an answer, moves the chat into the
+ * "Continue in panel", under an answer, moves the chat into the
  * panel on the right, beside the page, which narrows to make room
- * (app/globals.css; on the Your chats page, "Continue on this page"): the whole
+ * (app/globals.css; on the Your chats page, "Continue here"): the whole
  * chat, and a field for the next question, so a teacher keeps 3-A's
  * register in view while she talks to Rahat. The panel holds the current
  * chat only; it stays open from page to page in that tab, each page reading
