@@ -2,7 +2,7 @@
 purpose: What documents are in Rahat as built (capability 5's core and its signing), with the Workspace, the editor, the sheet, slides, downloads and uploads, the school's look and formats, issuing, signing and the check page, what a notice carries (a form families sign, a file they upload, a template for staff), a Section's report cards, the family's side, the file store and the clock's 30 days
 read_when: Changing anything under app/[school]/workspace, app/[school]/admin/documents, app/[school]/report-cards, app/[school]/signing, app/check, lib/documents, a notice's form, file or template, a parent's signing card, upload or signature photo, or the documents' and signing's tables and functions; or building requests, the Rahat bar's document tools, the sheet or slides on top of documents
 kind: living
-verified: 2026-12-09 at 91462d8
+verified: 2026-12-09 at a790d24
 ---
 # Documents: the school's files, made, worked on and issued in Rahat
 

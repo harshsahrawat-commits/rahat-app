@@ -4697,8 +4697,8 @@
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
     "With no session: 'Add your academic session first: a rule is for one school year.' and 'Session and terms'; with no Classes: 'Add your Classes first: a rule is for one Class.' and 'Classes and Sections'",
     "One row for each Class in the school's order, with 'Board's rule' and 'School's own rule' side by side: '75%, counted up to 1 January 2027' (or 'the last day of the school year'), 'close at 5 school days left to miss' and 'From: CBSE circular of 4 August 2025', or 'None'",
-    "At a school whose board says CBSE, for Classes numbered 10 and 12 with no Board's rule: 'CBSE asks for 75% in Classes 10 and 12, counted up to 1 January 2027. Nothing changes until you save it.' with 'Use CBSE's rule'; where last school year had a rule and this one has none: 'Last school year: 80%.' with 'Use it again'",
-    "'Set the Board's rule' or 'Add a rule of your own' (or Change and Remove for a rule there) opens a form under the row: Least attendance (%), Counted up to (optional, inside the school year), Close (school days, 5 to start) and Where it comes from (optional), with 'Save rule' and Cancel",
+    "At a school whose board says CBSE, for Classes numbered 10 and 12 with no Board's rule: 'CBSE asks for 75% in Classes 10 and 12, counted up to 1 January 2027. Nothing changes until you save it.' with 'Use CBSE'; where last school year had a rule and this one has none: 'Last school year: 80%.' with 'Use again'",
+    "'Set rule' (under Board's rule) or 'Add rule' (under School's own rule), or Change and Remove for a rule there, opens a form under the row: Least attendance (%), Counted to (optional, inside the school year), Close (school days, 5 to start) and Source (optional), with 'Save rule' and Cancel",
     "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters, 'The Board's rule for Classes 10 and 12 is never under 75%.', 'Your own rule adds to the Board's 75%, so make it higher than 75%.' and 'Your own rule for this Class is 80%, and it must stay higher than the Board's. Change or remove it first.'",
     "Remove asks first: 'Remove the Board's rule for Class X? Rahat keeps it on record as removed.' with 'Remove rule' and Cancel; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
    ],
@@ -4716,13 +4716,13 @@
      "at": "app/[school]/admin/attendance/RulesManager.tsx:146"
     },
     {
-     "label": "Use CBSE's rule / Use it again",
+     "label": "Use CBSE / Use again",
      "does": "Opens the form filled with CBSE's rule or last school year's rule; nothing is saved until Save rule",
      "calls": null,
      "at": "app/[school]/admin/attendance/RulesManager.tsx:161"
     },
     {
-     "label": "Set the Board's rule / Add a rule of your own / Change",
+     "label": "Set rule / Add rule / Change",
      "does": "Opens the form under the Class's row",
      "calls": null,
      "at": "app/[school]/admin/attendance/RulesManager.tsx:168"
