@@ -151,7 +151,7 @@ describe("changeWords", () => {
   });
 
   it("says the class chooser's and the list's changes in plain words", () => {
-    expect(changeWords({ slot: "prefill" }, null).what).toMatch(/Take attendance for another class/);
+    expect(changeWords({ slot: "prefill" }, null).what).toMatch(/class chooser/);
     expect(changeWords({ slot: "order" }, null).what).toMatch(/Waiting for you/);
     for (const slot of ["prefill", "order"] as const) {
       expect(changeWords({ slot }, null).why.length).toBeGreaterThan(0);

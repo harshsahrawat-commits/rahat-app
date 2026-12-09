@@ -2,7 +2,7 @@
 purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, the register and the Rahat bar
 read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, what the register offers on a leave day, or a Rahat bar tool that reads a child's leave
 kind: living
-verified: 2026-12-09 at b54fe04
+verified: 2026-12-09 at 40ffd5f
 ---
 # Children's leave
 
@@ -239,7 +239,7 @@ On a day of a child's leave, the Section's register
   after the register was taken, has "Change today's mark to Approved leave"
   on the row ("Change the mark to Approved leave" on an earlier day the
   register can still change). The Class teacher's news of that telling
-  carries the same words in place of "See the leave" and opens the register,
+  carries the same words in place of "See leave" and opens the register,
   where the press is (`lib/waiting/child-leave-item.ts`), only when she takes
   that register, so the button never leads to a refusal. It comes under a key
   of that day, so it shows even when she cleared the news of the telling or

@@ -38,7 +38,7 @@ ${input.question}
 The answer:
 ${input.answer}
 
-The answer is also on the application's own page, with the reference number ${input.reference} and your private code: scan the school's QR code and choose "Check your application".
+The answer is also on the application's own page, with the reference number ${input.reference} and your private code: scan the school's QR code and choose "Check status".
 
 Rahat, for ${input.school}`;
   return { subject, text };

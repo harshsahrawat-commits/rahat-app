@@ -19,7 +19,7 @@ export const COVER_MONTH_WORDS = {
     line: (n: number, by: number, month: string) => `${n === 1 ? "substitution" : "substitutions"} in ${month}, by ${teachers(by)}`,
     ahead: (n: number) => (n === 1 ? "1 of them is still to come" : `${n} of them are still to come`),
     none: (month: string) => `No substitutions in ${month} yet.`,
-    see: "See each teacher's substitutions",
+    see: "By teacher",
     failed: "Couldn't count this month's substitutions just now. Reload the page to try again.",
   },
   page: {

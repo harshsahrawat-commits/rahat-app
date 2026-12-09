@@ -34,7 +34,7 @@
  * the Rahat bar, pull request 8c): every change Rahat carried out for the
  * person in the last 30 days, the newest first, each with Undo for its 30
  * minutes (./rahat-done.tsx; GET <endpoint>/done). The home page's opening
- * line, "Rahat did 2 things for you", opens it. This view, Scheduled
+ * line, "Rahat's changes (2)", opens it. This view, Scheduled
  * tasks and Reminders (below) are lists, so they have no field at the foot:
  * the box across the top asks Rahat there (#623).
  *

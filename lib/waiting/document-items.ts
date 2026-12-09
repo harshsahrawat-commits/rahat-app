@@ -31,7 +31,7 @@ export const DOCUMENT_ITEM_COPY = {
   cardCorrected: (child: string, term: string) => `${child}'s corrected report card for ${term} is ready`,
   issuedDetail: (number: string, day: string) => `${number} · Issued ${day}`,
   correctedDetail: (number: string, old: string) => `${number} replaces ${old}`,
-  open: "See the document",
+  open: "Open document",
 } as const;
 
 const COPY = DOCUMENT_ITEM_COPY;

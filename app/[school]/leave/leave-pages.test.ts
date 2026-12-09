@@ -136,7 +136,7 @@ describe("Her own absence and leave stop at her last day (#1124)", () => {
   const absenceForm = read(root, "app", "[school]", "cover", "AbsenceForm.tsx");
   const ownRow = /\.from\("staff"\)\.select\("left_on"\)\.eq\("id", staffId\)\.eq\("school_id", schoolId\)/;
 
-  it("the home page's I can't come today is given her last day, read from her own staff row", () => {
+  it("the home page's Can't come is given her last day, read from her own staff row", () => {
     expect(screens["the home page's absences"]).toMatch(ownRow);
     expect(home).toMatch(/mode="self"[\s\S]*?leftOn=\{myAbsences\.leftOn\}[\s\S]*?\/>/);
     expect(absenceForm).toMatch(/: props\.leftOn\);/);

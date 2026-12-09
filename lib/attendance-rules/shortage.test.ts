@@ -218,7 +218,7 @@ describe("shortageInfoItems", () => {
         detail: "Attendance rules",
         arrivedAt: "2027-01-02T00:00:00+05:30",
         href: "/dev-school/classes/attendance-rules/r10",
-        action: "See the list",
+        action: "See list",
       },
     ]);
     expect(shortageInfoItems("dev-school", news, "2027-01-31").map((i) => i.href)).toEqual([

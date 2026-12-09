@@ -983,7 +983,7 @@ function PersonChoice({
   );
 }
 
-/** An optional identity number, with "I'd rather not give this". */
+/** An optional identity number, with "Rather not say". */
 function Identifier({
   field,
   label,

@@ -44,7 +44,7 @@ export const CHILD_LEAVE_NEWS = {
   wasToBeAway: (days: string) => `Was to be away ${days}`,
   theFamily: "The family",
   theSchool: "The school",
-  action: "See the leave",
+  action: "See leave",
   /** On a telling whose child the register has marked absent today: opens that register, where the press is. */
   changeToday: "Change today's mark to Approved leave",
   /** Her own telling, shown only while the register still marks the child absent today. */
