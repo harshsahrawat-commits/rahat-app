@@ -66,8 +66,8 @@ address (`journeys/school-day-rule.ts`, tested in `school-day-rule.test.ts`).
 
 ## On GitHub
 
-Two workflows run them on GitHub's machines, each on a test stack made for
-the run and thrown away with it (`.github/actions/test-stack`: the local
+A workflow runs them on GitHub's machines, on a test stack made for the run
+and thrown away with it (`.github/actions/test-stack`: the local
 Supabase stack with the sample school, a production build pointed at it,
 Playwright's Chromium). Nothing reaches production.
 
@@ -81,11 +81,12 @@ Playwright's Chromium). Nothing reaches production.
   that fails that morning points at the night's merges, and the thread that
   merged one fixes it or reverts it first. Each person's last screen, and on
   a failure their video, stay in the run's artifacts for 14 days.
-- **"Every door"** (`.github/workflows/every-door.yml`) runs the product
-  map's photo run (`scripts/product-map/capture.mjs`) every Sunday at
-  7:30 AM IST: every screen, as every kind of person, compared with who
-  `docs/product-map/screens.json` says may get in. It fails on any
-  difference, and its `results.json` names each one.
+- **"Every door"**, a weekly run of the product map's photo run
+  (`scripts/product-map/capture.mjs`: every screen, as every kind of person,
+  compared with who `docs/product-map/screens.json` says may get in), comes
+  once that run has a sample address for every screen. Today it opens eight
+  newer screens with the bracket still in their address and reports 29
+  differences that are not wrong doors (#1308).
 
 For the first week "User journeys" only warns: it is not in `main`'s ruleset
 (`.github/rulesets/main.json`), so a red check does not stop a merge, though

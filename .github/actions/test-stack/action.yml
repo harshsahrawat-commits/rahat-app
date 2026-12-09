@@ -1,8 +1,8 @@
 # Rahat on a throwaway test stack, on one of GitHub's machines: the local
 # Supabase stack with the sample school of supabase/seed.sql, a production
 # build of the app pointed at that stack and served on http://localhost:3000,
-# and Playwright's Chromium. The user journeys (.github/workflows/journeys.yml)
-# and the weekly every-door sweep (.github/workflows/every-door.yml) use it.
+# and Playwright's Chromium, for the user journeys (.github/workflows/journeys.yml)
+# and, later, the weekly every-door sweep (#1308).
 #
 # Nothing here reaches production. The stack is made on this machine for this
 # run and thrown away with it, its address and keys are the ones the Supabase
@@ -21,10 +21,10 @@ runs:
   using: composite
   steps:
     # Auth on the stack would otherwise ask Cloudflare to check every sign-in
-    # token (supabase/config.toml, [auth.captcha]). The journeys and the sweep
-    # answer the sign-in page's robot check in the browser (journeys/kit.ts,
-    # capture.mjs --no-cloudflare), so with Auth's check off a run never waits
-    # on Cloudflare. Only this machine's copy of the file changes, and the step
+    # token (supabase/config.toml, [auth.captcha]). The journeys answer the
+    # sign-in page's robot check in the browser (journeys/kit.ts), as the
+    # sweep does with --no-cloudflare, so with Auth's check off a run never
+    # waits on Cloudflare. Only this machine's copy of the file changes, and the step
     # fails if the setting has moved, rather than run with the check still on.
     - name: Switch the robot check off on the test stack
       shell: bash
