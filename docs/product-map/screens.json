@@ -283,14 +283,14 @@
    "name": "The bell beside the Rahat name on both side menus, staff and parent: its count and the panel it opens beside the menu, with what is waiting and, under it, For your information",
    "leadsTo": [
     {
-     "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, in the bell's panel)",
+     "label": "Change date (a card from Rahat for a test with no school day within a month to propose, in the bell's panel)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Every page of the staff side, a teacher whose test falls on a day the calendar closed after it was added",
      "at": "components/app/Bell.tsx:102",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, in the bell's panel)",
+     "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, in the bell's panel)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "components/app/Bell.tsx:102",
@@ -315,7 +315,7 @@
    "name": "The bar across the top of every staff page with the person's reminders whose time has come, each with In an hour and Done, until one is pressed",
    "leadsTo": [
     {
-     "label": "N more reminders in Waiting for you (under the bar)",
+     "label": "N more reminders (under the bar)",
      "to": "/[school]",
      "when": "Every page of the staff side, someone with more than three reminders due at once",
      "at": "components/app/ReminderBar.tsx:104",
@@ -338,17 +338,17 @@
   },
   {
    "file": "components/app/DatedRecheckButtons.tsx",
-   "name": "The two answers on a card Rahat worked out because the calendar closed the day of a meeting or a test, wherever Waiting for you is drawn: Keep, and Cancel that day or Move it, or Change the date when no school day is close enough to propose",
+   "name": "The two answers on a card Rahat worked out because the calendar closed the day of a meeting or a test, wherever Waiting for you is drawn: Keep, and Cancel day or Move it, or Change date when no school day is close enough to propose",
    "leadsTo": [
     {
-     "label": "Change the date (a card from Rahat for a test with no school day within a month to propose)",
+     "label": "Change date (a card from Rahat for a test with no school day within a month to propose)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Every page of the staff side, in the bell's panel, and the home page and School set-up's Waiting for you: a teacher whose test falls on a day the calendar closed after it was added",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose)",
+     "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "components/app/DatedRecheckButtons.tsx:68",
@@ -1224,8 +1224,8 @@
      "at": "components/app/RecheckButtons.tsx:64"
     },
     {
-     "label": "Cancel that day / Move it / Keep it (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
-     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel that day (Cancel those days) cancels each of those days, as Cancel day does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep the date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep the date (with no school day close enough, the admin alone gets Change the date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
+     "label": "Cancel day / Move it / Keep it (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
+     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel day (Cancel days) cancels each of those days, as Cancel day on the meeting's own card does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep date (with no school day close enough, the admin alone gets Change date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
      "calls": "app/actions/recheck-dated.answerDatedRecheck",
      "at": "components/app/DatedRecheckButtons.tsx:76"
     },
@@ -1244,28 +1244,28 @@
      "at": "components/app/WaitingCard.tsx:99"
     },
     {
-     "label": "Change the date (the button of that card, on the home page)",
+     "label": "Change date (the button of that card, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added, with no school day within a month",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (the button of an exam week's card, on the home page)",
+     "label": "Change date (the button of an exam week's card, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
-     "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
+     "label": "Change date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
      "at": "app/[school]/page.tsx:420",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
+     "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "app/[school]/page.tsx:411",
@@ -3435,8 +3435,8 @@
      "at": "components/app/RecheckButtons.tsx:64"
     },
     {
-     "label": "Cancel that day / Move it / Keep it (a card from Rahat in Waiting for you, at the top of School set-up)",
-     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel that day (Cancel those days) cancels each of those days, as Cancel day does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep the date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep the date (with no school day close enough, the admin alone gets Change the date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
+     "label": "Cancel day / Move it / Keep it (a card from Rahat in Waiting for you, at the top of School set-up)",
+     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel day (Cancel days) cancels each of those days, as Cancel day on the meeting's own card does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep date (with no school day close enough, the admin alone gets Change date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
      "calls": "app/actions/recheck-dated.answerDatedRecheck",
      "at": "components/app/DatedRecheckButtons.tsx:76"
     },
@@ -3461,28 +3461,28 @@
      "at": "components/app/WaitingCard.tsx:99"
     },
     {
-     "label": "Change the date (the button of that card, at the top of School set-up)",
+     "label": "Change date (the button of that card, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Never here in practice since audit F-073: the admin keeps no test's marks, so only the test's teacher gets such a card, in their own Waiting for you",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (the button of an exam week's card, at the top of School set-up)",
+     "label": "Change date (the button of an exam week's card, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
-     "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
+     "label": "Change date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Never here in practice since audit F-073: the admin keeps no test's marks, so only the teacher of a test on a day the calendar closed after it was added gets such a card, in their own Waiting for you",
      "at": "app/[school]/admin/page.tsx:275",
      "toNote": "the test's page, to choose its new date"
     },
     {
-     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
+     "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
      "at": "app/[school]/admin/page.tsx:275",
@@ -12496,7 +12496,7 @@
     "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "The trail 'Classes › Class 4 › 4-A › Today's attendance' only for the principal and the admin: the office, who open this one page by a link, see no trail, since every page it leads back to is theirs to refuse",
     "Anyone but the principal, the admin and the office: 'This page is for the principal, the school's admin and the office.' and 'A Class teacher finds their own class in Your Class.'",
-    "No 'Pin this page' for the office: this page is theirs by a link only, so their Quick links could never show it, and the Rahat bar does not open it for them (audit F-035; whether it should is #1275, still open)",
+    "No 'Pin' for the office: this page is theirs by a link only, so their Quick links could never show it, and the Rahat bar does not open it for them (audit F-035; whether it should is #1275, still open)",
     "The office can pin this one page as a Quick link, and the Rahat bar opens it for them, as it does for the principal and the admin; no other page of Classes opens for the office (#1275)",
     "The side menu, where 'Classes' is marked as the current place for the principal and the admin (the office's menu has no Classes row). 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
@@ -19805,7 +19805,7 @@
     "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', '4 pm to 5 pm' on a meeting or class (with a coloured edge), '4 pm, cancelled' on a day of one that was cancelled (dashed, its name struck through), 'Promise', 'Due', 'Urgent, due'; a teacher's lesson on white, '8:40 am, Period 2' over 'English, 3-A'; one they are away for dashed, '8:40 am, Period 2, you're away', with 'Ms Rao substitutes' once a substitution stands; one they take as a substitute with a coloured edge, '10:20 am, Period 4, substitution', with 'For Mr Mehta'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
     "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey with their month ('26 Oct', '1 Dec'); each day's number opens its week, up to three items in up to two lines each, the whole name on hover ('4 pm Staff meeting', 'Cancelled: Olympiad Maths', '8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed', '10:20 am Substitution: Maths, 4-A', '8:40 am Away: English, 3-A') and '2 more', which opens that week. The month leaves out the lessons a teacher simply teaches and keeps their substitutions and the lessons they are away for",
     "With nothing of the person's own in the days shown: 'Nothing of yours this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
-    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See your reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
+    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
     "A meeting or class's card: when ('4 pm to 5 pm'), how often ('Once, on Thursday, 12 November 2026' or 'Every Saturday until Saturday, 27 March 2027'), 'In Room 12.', 'From Mr Rao.' (for the person's own: 'You set this up.' and 'Invited: Parents of 8-B, Ms Iyer.'), its note, 'School is closed this day (Diwali break). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', and 'Join on Google Meet' (or Zoom, Microsoft Teams, or 'Join' for another link), which opens the pasted link in a new tab. The one who set it up also sees 'Change', 'Cancel day' on a weekly one, and 'Cancel all' ('Cancel it' for a one-off), each asked again in the card ('Cancel it on Thursday, 12 November 2026 only? Everyone invited is told; the other days stay.', 'Cancel every day still to come? Everyone invited is told. This can't be undone.') with 'Keep it'; 'Couldn't cancel it just now. Try again.' if it fails. The one who set it up sees who can't come that day ('Aarav Sharma can't come this day.' or '2 can't come this day: Aarav Sharma and Ms Iyer.'), and in the week '2 can't come' under its name. Anyone else it invites has 'Can't come' for that day; once pressed, 'You said you can't come this day. Mr Rao can see it.' with 'Can come' ('Saving…'), none on a day cancelled or over",
     "The School calendar tab: 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.' and 'Only the school's admin changes it, in School set-up.', and for the admin 'Change it in School set-up', a link to School set-up's Calendar for the same session",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the tab shows the current session unless another is chosen",
@@ -19892,7 +19892,7 @@
      "toNote": "/[school]/calendar, or ?tab=school"
     },
     {
-     "label": "See your reminders (in a reminder's card)",
+     "label": "See reminders (in a reminder's card)",
      "to": "/[school]/chats",
      "when": "A reminder's card",
      "at": "app/[school]/calendar/EntryButton.tsx:68",
@@ -21141,7 +21141,7 @@
     "With no chat open (New chat): 'New chat', 'Ask Rahat anything below. The chat is kept here for 30 days.' and the box's own words in the field; the new chat joins the top of the list once Rahat starts it",
     "A chat that has gone: 'This chat has gone. Chats are kept for 30 days after their last message.'",
     "The side menu, with 'Your chats' marked; the Ask Rahat box across the top, whose 'Continue here' opens the chat here",
-    "Scheduled tasks (?view=scheduled): 'What Rahat does for you by itself, at the times you asked…', then each task's name, when it runs ('Every Friday at 3 pm'), what Rahat does each time, 'Next: Friday, 6 November 2026 at 3 pm', 'Last run: …' with 'Open the chat', and Stop; a stopped one says 'Stopped on …'; 'You have no scheduled tasks yet…' with none",
+    "Scheduled tasks (?view=scheduled): 'What Rahat does for you by itself, at the times you asked…', then each task's name, when it runs ('Every Friday at 3 pm'), what Rahat does each time, 'Next: Friday, 6 November 2026 at 3 pm', 'Last run: …' with 'Open chat', and Stop; a stopped one says 'Stopped on …'; 'You have no scheduled tasks yet…' with none",
     "Reminders (?view=reminders): 'What Rahat reminds you of, at the times you asked…', then each reminder's words, when it goes off ('Every Friday at 4 pm', or the one time), 'Next: …' or 'Showing now.', and Stop; a one-off that was done says 'Done on …', a stopped one 'Stopped on …'; 'You have no reminders yet…' with none"
    ],
    "actions": [
@@ -21269,7 +21269,7 @@
      "toNote": "?view=reminders: what Rahat reminds the person of, each with when it goes off, when it shows next and Stop"
     },
     {
-     "label": "Open the chat (beside a scheduled task's last run)",
+     "label": "Open chat (beside a scheduled task's last run)",
      "to": "/[school]/chats",
      "when": "A task that has run, while the chat its run wrote in is kept",
      "at": "components/app/rahat-scheduled.tsx:75",
@@ -21283,7 +21283,7 @@
      "toNote": "?view=scheduled"
     },
     {
-     "label": "See your reminders (on a Set a reminder card once done)",
+     "label": "See reminders (on a Set a reminder card once done)",
      "to": "/[school]/chats",
      "when": "A reminder Rahat set, at once or once approved, and not undone; also in the panel and the bar",
      "at": "components/app/rahat-card.tsx:316",
