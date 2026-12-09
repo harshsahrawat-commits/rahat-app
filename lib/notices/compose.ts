@@ -416,7 +416,8 @@ export function noticesCopy(terms: Terms) {
       heading: "What's happening in school",
       hide: "Hide",
       hideLabel: "Hide What's happening in school",
-      show: "Show what's happening in school",
+      // button-words-allow: beside "Hide", a bare "Show" would not say what comes back; the section keeps its own name.
+      show: "Show what's happening",
       saving: "Saving…",
       /** A quiet section, for a screen reader; what is seen is the tick and `quiet`. */
       none: "Nothing new in school.",

@@ -29,7 +29,7 @@ describe("documentItems", () => {
         detail: "DPS/CT/2026-27/0001 · Issued 3 Nov 2026",
         arrivedAt: "2026-11-03T06:00:00Z",
         href: "/parent/children/c1#documents",
-        action: "See the document",
+        action: "Open document",
       },
     ]);
   });

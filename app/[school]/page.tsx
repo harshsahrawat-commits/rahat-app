@@ -9,7 +9,7 @@
  *     the owner's heading of 1 October 2026), until every child is marked,
  *     the admissions work, and for the admin the gaps in the school's
  *     set-up; notices and requests join it later;
- *   - "Take attendance for another class", a small action under it: the
+ *   - "Another {Section}", a small action under it: the
  *     registers the person takes today, as the database answers
  *     (lib/attendance/takers.ts), such as 8-B for the teacher its Class
  *     teacher named for the day, or for the teacher who has it first while
@@ -53,8 +53,8 @@
  *   applications to decide, children joining in the next week, each opening
  *   its list (lib/school/office-today.ts; the office and Accounts plan, A1).
  * When Rahat changed something for the person today or yesterday, at a
- * card they approved, one line under the greeting says how many ("Rahat did
- * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
+ * card they approved, one line under the greeting says how many ("Rahat's
+ * changes (2)") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
  * decision 17; the Rahat bar, pull request 8c); Rahat's cards
  * still waiting are in "Waiting for you", tagged "From Rahat".
  * The first time Rahat changes anything for the person from how they use it
@@ -200,7 +200,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       console.error("[home] what Rahat did could not be read:", e);
       return null;
     }),
-    // "I can't come today" for anyone who teaches, and "Arrange cover" for
+    // "Can't come" for anyone who teaches, and "Arrange cover" for
     // whoever arranges it (docs/timetable.md, "The Substitution page"). The admin
     // teaches no lesson; whether they arrange cover is the database's answer,
     // as the Cover page and the side menu ask it.
@@ -469,7 +469,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               </p>
             ) : null}
 
-            {/* "I can't come today": a small action under the list too, so a
+            {/* "Can't come": a small action under the list too, so a
                 teacher tells whoever arranges her cover in a few presses. It
                 and her absences speak with one voice (#856). */}
             <CoverVoice>

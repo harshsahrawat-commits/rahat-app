@@ -1,7 +1,7 @@
 /**
  * The reads behind cover (docs/timetable.md, "The Substitution page"): one day as
  * the person who arranges cover sees it, the days around it, the item in
- * "Waiting for you", and a teacher's own "I can't come today". Server-only:
+ * "Waiting for you", and a teacher's own "Can't come". Server-only:
  * each read goes through the person's own Supabase client, so row security
  * decides what they see. Absences are read by the person herself, the admin,
  * the principal and whoever arranges cover in the school (staff_absences_read,
@@ -435,7 +435,7 @@ export type CoverPage =
        * The teachers the person may mark absent: those who teach in their
        * Sections, never themselves, and no one whose last day has passed,
        * each with her last day so the form offers her only up to it
-       * (markableOn()). Their own absence is "I can't come today",
+       * (markableOn()). Their own absence is "Can't come",
        * an emergency today and leave on a later day (docs/leave.md).
        */
       markable: MarkableTeacher[];
@@ -683,7 +683,7 @@ export async function readLeftNeeds(actor: StaffActor, today: string, calendars:
   return [...found.values()];
 }
 
-/** What a teacher's own "I can't come today" needs: their absences still to come, today's bell times, and what they teach in the days ahead. */
+/** What a teacher's own "Can't come" needs: their absences still to come, today's bell times, and what they teach in the days ahead. */
 export type MyAbsences = {
   today: string;
   /** The bell times of today's session; empty when no session covers today. */

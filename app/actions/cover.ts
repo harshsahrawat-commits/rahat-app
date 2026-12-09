@@ -137,7 +137,7 @@ async function saveAbsence(actor: StaffActor, staffId: string, input: Omit<Absen
   return { ok: true, absenceId: typeof data === "string" ? data : null };
 }
 
-/** "I can't come today", or "Mark absent" by whoever arranges the teacher's cover. */
+/** "Can't come", or "Mark absent" by whoever arranges the teacher's cover. */
 export async function reportAbsence(slug: string, input: AbsenceInput): Promise<AbsenceResult> {
   if (!isUuid(input.staffId)) return { ok: false, error: E.pickTeacher };
   const problem = absenceProblem(input);

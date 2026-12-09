@@ -207,7 +207,7 @@ export const SCHOOL_RULE_WORDS = {
     tooEarly: "Too few days are marked to say yet.",
     noChildren: "No child is counted under them yet.",
     failed: "Couldn't count the children under the attendance rules. Reload the page to try again.",
-    see: "See the list",
+    see: "See list",
   },
   /** The line on a Section's "Attendance this term". */
   termPage: {

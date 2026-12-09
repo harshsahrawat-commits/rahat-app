@@ -155,7 +155,7 @@ async function schoolTypes(supabase: Supabase, schoolId: string): Promise<TypeRo
 
 /**
  * The kinds of leave the school offers today, in its order, for an Apply
- * form: the Leave page's, and "I can't come today" for a day ahead on the
+ * form: the Leave page's, and "Can't come" for a day ahead on the
  * home page (../cover/AbsenceForm.tsx).
  */
 export async function readLeaveTypeChoices(supabase: Supabase, schoolId: string): Promise<LeaveTypeChoice[]> {

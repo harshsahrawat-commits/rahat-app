@@ -43,7 +43,7 @@ export const TEST_LEAVE_NEWS = {
   away: (child: string, test: string, day: string) => `${child} will be away for your ${test} on ${day}`,
   reasonLater: "Reason not given yet",
   awayDays: (days: string) => `Away ${days}`,
-  action: "See the test",
+  action: "See test",
 } as const;
 
 const N = TEST_LEAVE_NEWS;
