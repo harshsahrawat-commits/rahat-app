@@ -1828,13 +1828,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:340"
+     "at": "app/[school]/memory/page.tsx:341"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:402"
+     "at": "app/[school]/memory/page.tsx:403"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
