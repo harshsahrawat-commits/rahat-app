@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-08 at 741a111
+verified: 2026-12-09 at 861f7d7
 ---
 
 # Operations
@@ -433,7 +433,7 @@ The local seed has one team member, `team@rahat.test`, with Dev School's case fi
 
 ## The robot check on the public forms
 
-**In plain terms.** Three public forms email an address a visitor types: the website's waitlist, a school's admission form, and "Email me a new code" on an application's own page. They send from the same Resend account as the sign-in codes, which allows 100 emails a day, so a script filling them in could use up the day and stop sign-in (#349). Each now carries the same "I'm not a robot" check as sign-in, and Rahat's own server asks Cloudflare whether the pass is real before it saves or emails anything. Supabase's switch does not cover these: they are Rahat's routes, not Supabase's sign-in.
+**In plain terms.** Three public forms email an address a visitor types: the website's waitlist, a school's admission form, and "Resend code" on an application's own page. They send from the same Resend account as the sign-in codes, which allows 100 emails a day, so a script filling them in could use up the day and stop sign-in (#349). Each now carries the same "I'm not a robot" check as sign-in, and Rahat's own server asks Cloudflare whether the pass is real before it saves or emails anything. Supabase's switch does not cover these: they are Rahat's routes, not Supabase's sign-in.
 
 **On in production since 25 October 2026.** The owner added `TURNSTILE_SECRET_KEY` with the site key and redeployed; the request in step 2 answered `403 robot_check`, and the owner's own waitlist sign-up went through and its email arrived (#349).
 
