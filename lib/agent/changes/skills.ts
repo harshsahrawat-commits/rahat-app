@@ -67,7 +67,7 @@ export const keepSkillChange: ChangeSpec<KeepSkill> = {
   lines: (p) => [`"${p.name}"`, ...numberedSteps(p.steps), SCOPE_WORDS[p.scope], ...(p.offer ? [offerLine(p.offer)] : [])],
   fields: [
     { key: "name", label: "Its name", kind: "text", hint: "What you will say to use it, such as Friday absences." },
-    { key: "steps", label: "Its steps, one a line", kind: "long" },
+    { key: "steps", label: "Steps", kind: "long" },
     {
       key: "scope",
       label: "Who uses it",
@@ -97,7 +97,7 @@ const SkillRef = {
   name: z.string().trim().min(1).max(SKILL_NAME_MAX),
 };
 
-/** Edit the steps: a new version, which the skill then uses; the older ones stay. */
+/** Edit steps: a new version, which the skill then uses; the older ones stay. */
 export const CHANGE_SKILL_TOOL = "change_skill";
 
 export const ChangeSkill = z.object({
@@ -113,7 +113,7 @@ export const changeSkillChange: ChangeSpec<ChangeSkill> = {
   title: "Change a skill's steps",
   schema: ChangeSkill,
   lines: (p) => [`"${p.name}"`, ...numberedSteps(p.steps), `Version ${p.fromVersion}, in use now, stays under Older versions`],
-  fields: [{ key: "steps", label: "Its steps, one a line", kind: "long" }],
+  fields: [{ key: "steps", label: "Steps", kind: "long" }],
 };
 
 /** Go back: use one of the skill's own versions again. */
