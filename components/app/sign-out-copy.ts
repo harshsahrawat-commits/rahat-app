@@ -11,7 +11,7 @@ export const SIGN_OUT_COPY = {
   myDetails: "My details",
   toParent: "Parent side",
   toStaff: "Staff side",
-  here: "Sign out",
+  here: "Sign out here",
   others: "Sign out elsewhere",
   othersBusy: "Signing out…",
   othersHint: "For a lost phone, or a computer you can't get back to. You stay signed in here.",

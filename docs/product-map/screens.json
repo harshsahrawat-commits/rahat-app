@@ -1170,7 +1170,7 @@
      "at": "components/app/SignOutButton.tsx:83"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out on this device only and goes to the sign-in page",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -3305,7 +3305,7 @@
    ],
    "actions": [
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in (staff only, in the side menu)",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -9029,7 +9029,7 @@
      "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:210"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -9811,7 +9811,7 @@
      "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:498"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -11057,7 +11057,7 @@
      "at": "app/[school]/students/page.tsx:93"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -11227,7 +11227,7 @@
      "at": "app/[school]/students/admit/AdmitForm.tsx:512"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -11411,7 +11411,7 @@
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:214"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -11674,7 +11674,7 @@
      "at": "app/[school]/students/[studentId]/attendance-letter/LetterForm.tsx:163"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -17127,7 +17127,7 @@
      "at": "components/app/SignOutButton.tsx:83"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -17177,7 +17177,7 @@
      "at": "app/parent/DeniedScreen.tsx:33"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -17506,7 +17506,7 @@
      "at": "components/app/SignOutButton.tsx:83"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -17556,7 +17556,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -17748,7 +17748,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -17848,7 +17848,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -17968,7 +17968,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -18069,7 +18069,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -18219,7 +18219,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -18338,7 +18338,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -18472,7 +18472,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -18586,7 +18586,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
@@ -19873,7 +19873,7 @@
      "at": "app/[school]/calendar/NewButton.tsx:104"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -20325,7 +20325,7 @@
      "at": "app/[school]/workspace/WorkspaceList.tsx:325"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -20566,7 +20566,7 @@
      "at": "app/[school]/workspace/[documentId]/ShareDialog.tsx:86"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -20804,7 +20804,7 @@
      "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:123"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
      "at": "components/app/SignOutButton.tsx:104"
@@ -21001,7 +21001,7 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out",
+     "label": "Sign out here",
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
