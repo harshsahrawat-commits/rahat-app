@@ -21,7 +21,7 @@ describe("a signing waiting for the person", () => {
       arrived: "Sent",
       urgent: false,
       href: "/dev-school/signing/s1",
-      action: "Open and sign",
+      action: "Sign",
     });
   });
 
@@ -30,7 +30,7 @@ describe("a signing waiting for the person", () => {
       key: "signing:s1:complete",
       what: "Complete: Transfer certificate, Aarav Kumar",
       detail: "Everyone has signed",
-      action: "Open and complete",
+      action: "Complete",
     });
   });
 
@@ -39,7 +39,7 @@ describe("a signing waiting for the person", () => {
       key: "signing:s1:passed",
       what: "A signer has left: Transfer certificate, Aarav Kumar",
       detail: "Whoever holds their post now signs as Class teacher, or the admin",
-      action: "Open the signing",
+      action: "Open signing",
     });
   });
 });
