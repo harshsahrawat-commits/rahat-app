@@ -2,7 +2,7 @@
 purpose: How a child comes into a school through Rahat, from the parent's first visit to the child's first day, with the owner's decisions, the rules it follows, the design and what is built
 read_when: Building or changing anything about applying, admitting, waiting lists, entry-level admissions, a parent's first sign-in or a teacher hearing of a new child
 kind: living
-verified: 2026-12-09 at c0fe59f
+verified: 2026-12-09 at 98573b1
 ---
 # Admissions
 
