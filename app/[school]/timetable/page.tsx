@@ -21,9 +21,9 @@ import { timetablePlace } from "./holder";
  * school's current session (or the one ?session= names), each Section of
  * their Classes leading to its week, and Upload from Excel for those
  * Sections. The bell times and rooms are the admin's, set in School set-up,
- * where the admin is sent. Quick links can pin it for whoever holds the job
- * (app/[school]/menu-reach.ts); anyone else on the staff is told who enters
- * the weeks.
+ * where the admin is sent. Reached from "Timetable" in the side menu, which
+ * only whoever holds the job sees (app/[school]/menu-reach.ts); anyone else
+ * on the staff is told who enters the weeks.
  */
 export const metadata: Metadata = { title: `${timetableCopy(DEFAULT_TERMS).title} — Rahat` };
 
