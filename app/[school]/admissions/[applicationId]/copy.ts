@@ -50,7 +50,7 @@ export function applicationCopy(t: Terms) {
       locality: "Locality",
       pincode: "Pincode",
       firstTime: "First school",
-      previousSchool: "Previous school",
+      previousSchool: "Last school",
       board: "Board",
       previousClass: `Last ${t.Class}`,
       previousResult: "Last result",

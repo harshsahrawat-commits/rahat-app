@@ -67,7 +67,7 @@ Your reference number is ${input.reference}. Keep it: the school may ask for it.
     input.accessCode
       ? `
 
-Your private code is ${input.accessCode}. With the reference number it opens your application's own page, where you can see how it stands: scan the school's QR code and choose "Check your application". Keep the code to yourself.`
+Your private code is ${input.accessCode}. With the reference number it opens your application's own page, where you can see how it stands: scan the school's QR code and choose "Check status". Keep the code to yourself.`
       : ""
   }
 

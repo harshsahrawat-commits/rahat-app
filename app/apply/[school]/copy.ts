@@ -105,7 +105,7 @@ export function applyCopy(t: Terms) {
       firstTime: "Is this your child's first school?",
       firstTimeYes: "Yes, first time in school",
       firstTimeNo: "No, my child goes to a school now, or did before",
-      previousSchool: "Previous school",
+      previousSchool: "Last school",
       previousBoard: "Board",
       boardNone: "Choose",
       previousClass: `Last ${t.Class}`,
@@ -118,7 +118,7 @@ export function applyCopy(t: Terms) {
       latestRecordHint: `Optional, such as: ${t.Class} 7, 85%, best in Science.`,
       classX: {
         heading: `${t.Class} X`,
-        board: "Board",
+        board: `${t.Class} X board`,
         rollNo: "Roll number",
         marks: "Marks",
         marksHint: "Leave empty if the results haven't come.",

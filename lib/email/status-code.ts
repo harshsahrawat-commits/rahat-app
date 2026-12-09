@@ -31,7 +31,7 @@ Here is a new private code for ${input.childName}'s application to ${input.schoo
 
 ${input.accessCode}
 
-With the reference number ${input.reference}, it opens the application's own page: scan the school's QR code and choose "Check your application". The code you had before no longer works. Keep this one to yourself.
+With the reference number ${input.reference}, it opens the application's own page: scan the school's QR code and choose "Check status". The code you had before no longer works. Keep this one to yourself.
 
 If you didn't ask for a new code, you can ignore this email: nothing about the application has changed.
 

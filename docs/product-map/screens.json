@@ -15800,7 +15800,7 @@
      "label": "Check status →",
      "to": "/apply/[school]/status",
      "when": null,
-     "at": "app/apply/[school]/page.tsx:60"
+     "at": "app/apply/[school]/page.tsx:63"
     },
     {
      "label": "Check status →",
