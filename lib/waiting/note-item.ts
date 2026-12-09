@@ -16,7 +16,7 @@ export const NOTE_ITEM_COPY = {
   what: (writer: string, child: string) => `${writer} added a note about ${child}`,
   forTheRecord: "For the record",
   yourClass: "Your class",
-  action: "Read the note",
+  action: "Read note",
 } as const;
 
 /** The key a note keeps in cleared_items: the note's chain, so a correction is the news already cleared. */

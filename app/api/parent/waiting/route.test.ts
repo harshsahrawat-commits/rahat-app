@@ -396,7 +396,7 @@ describe("GET /api/parent/waiting", () => {
         detail: "School calendar · For Arjun Sharma and Riya Sharma",
         arrivedAt: "2026-10-28T12:05:00Z",
         href: "/parent/calendar?tab=school",
-        action: "See the calendar",
+        action: "See calendar",
         studentId: ARJUN,
         studentIds: [ARJUN, RIYA],
         schoolId: SCHOOL_A,

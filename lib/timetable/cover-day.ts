@@ -497,7 +497,7 @@ export function offeredFrom<T extends { leftOn?: string | null }>(teachers: read
  * at the school, or `latest` (the form's own limit), whichever is sooner.
  * report_absence() and apply_leave() refuse a day past a last day
  * (absence_after_leaving, leave_after_leaving), so the absence form, her own
- * "I can't come today" and the Leave page's form stop there (#1121, #1124).
+ * "Can't come" and the Leave page's form stop there (#1121, #1124).
  */
 export function lastDayTo(leftOn: string | null, latest: string): string {
   return leftOn !== null && leftOn < latest ? leftOn : latest;

@@ -176,7 +176,7 @@ describe("her own leave from today", () => {
       const supabase = setup();
       expect(await applyLeave("sunrise", MINE)).toEqual({
         ok: false,
-        error: "Today is an emergency, sent with its reason. Choose today on the Leave page or use I can't come today.",
+        error: "Today is an emergency, sent with its reason. Choose today on the Leave page or use \"Can't come\".",
       });
       expect(supabase.callsFor("rpc.apply_leave")).toEqual([]);
       // Whoever approves leave records it for someone from today as before.

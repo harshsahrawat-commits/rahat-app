@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-09 at 580c88a
+verified: 2026-12-09 at 40ffd5f
 ---
 # Attendance rules for each Class
 
@@ -260,7 +260,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   are below a line, large ("4 below"), how many are close ("9 close to the
   line"), and one line for each Class with either ("Class 10: 3 below, 5
   close"), each child counted once at the worst of their Class's rules, with
-  "See the list". The principal of the whole school has it beside the other
+  "See list". The principal of the whole school has it beside the other
   tiles; the admin has it too, the one tile on their home
   (`readRulesTile` in `app/[school]/classes/attendance-rules-read.ts`, words
   in `lib/attendance-rules/school.ts`).
@@ -305,8 +305,7 @@ download. The Board's own form comes later, as its own small flow.
   only (a rule of the school's own, or a removed one, is not found), reached
   from "Shortage list" under the rule's counts on the list once its
   day has passed, and from "For your information": "Shortage list for Class
-  10: the children under the Board's 75% on 1 January 2027", with "See the
-  list", from midnight in India on the day after the rule's day (the school
+  10: the children under the Board's 75% on 1 January 2027", with "See list", from midnight in India on the day after the rule's day (the school
   year's last, for a rule that names none), for 30 days, for the admin and
   the principal of the whole school, as the tile is; it is kept by the Class
   and the day, so a change to the rule that keeps its day does not bring a

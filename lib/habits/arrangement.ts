@@ -93,7 +93,7 @@ export function changeWords(target: ChangeTarget, title: string | null): { what:
       };
     case "prefill":
       return {
-        what: "\"Take attendance for another class\" opens on the class you usually take that weekday",
+        what: "The class chooser on your home page opens on the class you usually take that weekday",
         why: "You take the same other class's register on some weekdays most weeks",
       };
     case "order":
