@@ -15,7 +15,7 @@ const notice = (over: Partial<Remindable> = {}): Remindable => ({
   ...over,
 });
 
-describe("Remind the 5 who haven't", () => {
+describe("Remind staff (5), on a notice to staff", () => {
   it("is offered to the sender of a notice to staff with a deadline, counting those not done, never naming them", () => {
     expect(remindableCount(notice())).toBe(5);
     expect(remindableCount(notice({ audience: "staff" }))).toBe(5);
@@ -34,8 +34,8 @@ describe("Remind the 5 who haven't", () => {
 
   // Found in the browser check of the signing tail (12 November 2026, #792).
   it("says who hasn't when one is left, and who haven't for more", () => {
-    expect(REMINDER_WORDS.button(5)).toBe("Remind the 5 who haven't");
-    expect(REMINDER_WORDS.button(1)).toBe("Remind the 1 who hasn't");
+    expect(REMINDER_WORDS.button(5)).toBe("Remind staff (5)");
+    expect(REMINDER_WORDS.button(1)).toBe("Remind staff (1)");
     expect(REMINDER_WORDS.ask(5)).toMatch(/^Remind the 5 who haven't done it yet\?/);
     expect(REMINDER_WORDS.ask(1)).toMatch(/^Remind the 1 who hasn't done it yet\?/);
   });
@@ -47,7 +47,7 @@ describe("Remind the 5 who haven't", () => {
   });
 });
 
-describe("Remind the 4 families who haven't (decision 11)", () => {
+describe("Remind families (4), on a notice to parents (decision 11)", () => {
   const toFamilies = (over: Partial<Remindable> = {}) => notice({ audience: "school", recipients: 34, done: 28, familiesOnRahat: 4, ...over });
 
   it("is offered to the sender of a notice to parents with a deadline, counting the families not done that have a parent on Rahat", () => {
@@ -68,8 +68,8 @@ describe("Remind the 4 families who haven't (decision 11)", () => {
   });
 
   it("says families, and who it won't reach", () => {
-    expect(REMINDER_WORDS.families.button(4)).toBe("Remind the 4 families who haven't");
-    expect(REMINDER_WORDS.families.button(1)).toBe("Remind the 1 family who hasn't");
+    expect(REMINDER_WORDS.families.button(4)).toBe("Remind families (4)");
+    expect(REMINDER_WORDS.families.button(1)).toBe("Remind families (1)");
     expect(REMINDER_WORDS.families.ask(4, 0)).not.toMatch(/no parent/);
     expect(REMINDER_WORDS.families.ask(4, 2)).toMatch(/2 more families have no parent on Rahat yet, so they won't see it\.$/);
     expect(REMINDER_WORDS.families.ask(1, 1)).toMatch(/^Remind the 1 family who hasn't done it yet\?.*1 more family has no parent on Rahat yet, so it won't see it\.$/);

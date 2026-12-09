@@ -177,7 +177,7 @@ describe("going to a page with no model", () => {
       "request-9": "Applications",
       "request-11": "My details",
       "request-15": "Students",
-      "request-23": "Write a notice",
+      "request-23": "Write notice",
       "request-24": "Home",
     });
   });

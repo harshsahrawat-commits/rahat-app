@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Issue this card, or Send back (the documents' core, pull request 11, part
+ * Issue, or Send back (the documents' core, pull request 11, part
  * b, second half; the owner's answer 2a of 3 November 2026): whoever issues
  * the school's report cards issues one child's card for the term, in place
  * of the card standing for it if there is one, or sends a waiting card back
