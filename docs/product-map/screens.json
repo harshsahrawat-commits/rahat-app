@@ -15702,18 +15702,18 @@
     "The school's name, the heading 'Apply for admission' and, on the first step, a line that it takes about ten minutes and what is typed is kept on this phone until it is sent",
     "'Step N of 7' with a bar, and the seven steps: the Class, the child, the parents, home, schooling so far, documents, then identity numbers, a check and the declaration; eight for an entry-level form, with 'Your points' before the documents",
     "Step 1: the sessions when more than one is offered; the school's note for parents; when no session takes applications, 'The school isn't taking applications right now. You can still join the waiting list…'; the Classes offered, each marked 'Admission form' or 'Waiting list'; for a waiting-list Class, why ('at capacity right now', seats not opened yet, or not taking applications); 'Transfer only' Classes explained (CBSE rules); the Class's age rule ('For children 3 years to under 4 years on 31 Mar 2026.'); a session with a published entry-level scheme is offered for its entry Classes even when it takes no other applications, and when no session takes applications the line becomes 'The school isn't taking applications for its other Classes right now…'",
-    "An entry Class in a published scheme says 'Admission form, until 26 Oct 2026', 'Forms open on 4 Dec 2026' or 'Forms closed on 27 Dec 2026'; chosen, a panel opens below: where forms stand ('Forms are open until …', 'Forms open on …, and the last day for forms is …', or 'Forms closed on …. The first list is on ….'), 'How the school fills Nursery' (its seats, the quarter for the Directorate's lottery, the general seats and the set-aside groups with how each is filled, never the management quota), the points of each criterion and the most a child can get, the localities in each distance band, and the dates. Outside the window there is no Next: dates only; once forms have closed, 'See the lists and notices →'",
+    "An entry Class in a published scheme says 'Admission form, until 26 Oct 2026', 'Forms open on 4 Dec 2026' or 'Forms closed on 27 Dec 2026'; chosen, a panel opens below: where forms stand ('Forms are open until …', 'Forms open on …, and the last day for forms is …', or 'Forms closed on …. The first list is on ….'), 'How the school fills Nursery' (its seats, the quarter for the Directorate's lottery, the general seats and the set-aside groups with how each is filled, never the management quota), the points of each criterion and the most a child can get, the localities in each distance band, and the dates. Outside the window there is no Next: dates only; once forms have closed, 'Lists & notices →'",
     "Step 2: first name (as on the birth certificate), last name (optional), date of birth with the child's age on the Class's reference date and, when outside the rule, that the school will decide; gender: Girl, Boy, Transgender",
     "Step 4: address, locality (optional) and pincode; an entry-level form asks the locality on 'Your points' instead",
     "Step 4: address, locality (optional) and pincode",
     "'Your points' (entry level only): the locality, chosen from the school's list with its band and points, or 'My locality isn't on the list' and typed (placed in a band by the school when it checks the address proof); 'Girl child: 5 points, from your child's details.' for a girl; 'What else applies to your child': each other criterion with its points (a tick, or First child / Second child / Neither), with its details when ticked (a brother's or sister's name and Section; which parent studied or works here and the year they left) and where its proof comes from; a group's claim that earns no points says so; 'Which seats is your child applying for?' with the general seats and each group the child now qualifies for; and 'Your points, if the school confirms them: 90 of 95.', with notes for a typed locality and for seats filled by lottery",
     "Step 5: first school or not; if not, the current or last school, board, last Class, last result and whether the Transfer Certificate is issued or will come later; anything about the latest results (optional); Class X board, roll number, marks and stream for Class XI; the parent's transfer for a Class that takes only transferred families",
-    "Step 6, Documents (all optional; 'you can also bring them to the school'; files aren't kept if you leave the page): the child's photo, the birth certificate (up to two pages) and, for a child who has been to school, the latest report card (up to three) and the Transfer Certificate (up to two, 'it can come later'); each with 'Choose a file' (then 'Add a page'), the file's name and size, and 'Remove'; a file that isn't JPEG, PNG or PDF, or is over 10 MB, is refused at once in words; for an entry-level form, 'Proof for your points': proof of address, of a parent's studies, of first or second child, of single parenthood or of community, for each claim made, with the originals to bring later",
-    "Step 7: APAAR ID, PEN and Aadhaar, all optional, each with 'I'd rather not give this'; the child, Class and session to check ('This is a waiting-list entry.' when it is), and how many documents will upload; the declaration; 'Send the application' or 'Join the waiting list' ('Uploading documents (1 of 3)…' while the files go); for an entry-level form, 'Points claimed: 90 of 95, in the seats for brothers and sisters.'",
-    "After sending: 'Application sent.' or 'You're on the waiting list.' with why, the reference number (ADM-XXXX-XXXX) to keep, whether a confirmation email went to the family's sign-in email, what happens next, a note when the age is outside the rule, 'Documents received: …' (or that some didn't upload, with 'Try the uploads again', or that they couldn't be taken and should be brought to the school), and 'Apply for another child'; for an entry-level application, that the school checks each claim against the originals and the day of the first list",
+    "Step 6, Documents (all optional; 'you can also bring them to the school'; files aren't kept if you leave the page): the child's photo, the birth certificate (up to two pages) and, for a child who has been to school, the latest report card (up to three) and the Transfer Certificate (up to two, 'it can come later'); each with 'Choose file' (then 'Add page'), the file's name and size, and 'Remove'; a file that isn't JPEG, PNG or PDF, or is over 10 MB, is refused at once in words; for an entry-level form, 'Proof for your points': proof of address, of a parent's studies, of first or second child, of single parenthood or of community, for each claim made, with the originals to bring later",
+    "Step 7: APAAR ID, PEN and Aadhaar, all optional, each with 'Rather not say'; the child, Class and session to check ('This is a waiting-list entry.' when it is), and how many documents will upload; the declaration; 'Send' or 'Join waiting list' ('Uploading (1 of 3)…' while the files go); for an entry-level form, 'Points claimed: 90 of 95, in the seats for brothers and sisters.'",
+    "After sending: 'Application sent.' or 'You're on the waiting list.' with why, the reference number (ADM-XXXX-XXXX) to keep, whether a confirmation email went to the family's sign-in email, what happens next, a note when the age is outside the rule, 'Documents received: …' (or that some didn't upload, with 'Retry upload', or that they couldn't be taken and should be brought to the school), and 'New application'; for an entry-level application, that the school checks each claim against the originals and the day of the first list",
     "Problems beside each field, such as 'Enter a 10-digit Indian mobile number.', 'Enter the 6-digit pincode.', 'Add an email for this person, or choose someone else.'; and after sending, 'Something in the form needs another look…', 'This Class has just stopped taking applications…', 'Too many forms from this phone just now…', 'We couldn't check that you're a person…' or 'Couldn't send just now…'. On the last step, the 'I'm not a robot' check shows a box only when Cloudflare is unsure.",
     "No header and no links. For an unknown school, the app's 'page not found'; if the form can't be read, 'The form isn't available just now.'; with no session at all, 'The school isn't taking applications here yet.'",
-    "Under the heading, 'Applied already? Check your application →'. On the confirmation, the reference and, once, the private code ('Your private code K7QM-2XDP: with the reference number, it opens your application's own page. Keep it to yourself.') with 'Check your application →'; for an entry Class, that the school checks each claim against the proof uploaded and the originals come when a child offered a seat is admitted"
+    "Under the heading, 'Check status →'. On the confirmation, the reference and, once, the private code ('Your private code K7QM-2XDP: with the reference number, it opens your application's own page. Keep it to yourself.') with 'Check status →'; for an entry Class, that the school checks each claim against the proof uploaded and the originals come when a child offered a seat is admitted"
    ],
    "actions": [
     {
@@ -15741,7 +15741,7 @@
      "at": "app/apply/[school]/ApplyForm.tsx:751"
     },
     {
-     "label": "Choose a file / Add a page (step 6)",
+     "label": "Choose file / Add page (step 6)",
      "does": "Opens the phone's or computer's file picker for that document; a file that isn't JPEG, PNG or PDF, or is over 10 MB, is refused at once",
      "calls": null,
      "at": "app/apply/[school]/ApplyForm.tsx:824"
@@ -15753,7 +15753,7 @@
      "at": "app/apply/[school]/ApplyForm.tsx:801"
     },
     {
-     "label": "I'd rather not give this",
+     "label": "Rather not say",
      "does": "Declines an identity number; the box for it goes",
      "calls": null,
      "at": "app/apply/[school]/ApplyForm.tsx:974"
@@ -15765,7 +15765,7 @@
      "at": "app/apply/[school]/ApplyForm.tsx:732"
     },
     {
-     "label": "Send the application / Join the waiting list",
+     "label": "Send / Join waiting list",
      "does": "Checks every step, then sends the form; the server decides between the application and the waiting list from the Class's state at that moment, saves it, emails the family's sign-in address, and gives one-time upload links; the phone then uploads each chosen file straight to the private bucket and has what arrived recorded. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/apply/[school], then app/api/apply/[school]/documents",
      "at": "app/apply/[school]/ApplyForm.tsx:786"
@@ -15777,13 +15777,13 @@
      "at": "app/apply/[school]/ApplyForm.tsx:434"
     },
     {
-     "label": "Apply for another child",
+     "label": "New application",
      "does": "Starts a new form, keeping the parents and home for a brother or sister",
      "calls": null,
      "at": "app/apply/[school]/ApplyForm.tsx:418"
     },
     {
-     "label": "Try the uploads again",
+     "label": "Retry upload",
      "does": "Uploads again the files that didn't go, through the same one-time links, and has what arrived recorded",
      "calls": "app/api/apply/[school]/documents",
      "at": "app/apply/[school]/ApplyForm.tsx:412"
@@ -15791,19 +15791,19 @@
    ],
    "leadsTo": [
     {
-     "label": "See the lists and notices →",
+     "label": "Lists & notices →",
      "to": "/apply/[school]/lists",
      "when": "An entry Class (Nursery, KG or Class I) is chosen after its forms have closed",
      "at": "app/apply/[school]/ApplyForm.tsx:1051"
     },
     {
-     "label": "Applied already? Check your application →",
+     "label": "Check status →",
      "to": "/apply/[school]/status",
      "when": null,
      "at": "app/apply/[school]/page.tsx:60"
     },
     {
-     "label": "Check your application →",
+     "label": "Check status →",
      "to": "/apply/[school]/status",
      "when": "On the confirmation, with the reference filled in",
      "at": "app/apply/[school]/ApplyForm.tsx:412"
@@ -15837,39 +15837,39 @@
    "area": "Public website",
    "purpose": "A school's public entry-level lists for Nursery, KG and Class I, as Delhi asks schools to put them up: the children who applied, every applicant's points criterion by criterion, then the first list with its waiting list, each from the day the school set in its scheme, and the draws of lots not held yet. No sign-in; reached from the QR page once forms close, and printable for the notice board (step 17). From their days, the second list and the later one, above the first (step 21b).",
    "shows": [
-    "The school's name, the heading 'Admission lists', what they are (each put up on the day the school set, as the Directorate of Education asks; lotteries and ties go to a draw of lots before the parents) and '← Apply for admission'",
-    "'Admissions for 2027-28' (session buttons when two schemes are open), and 'No admission lists are up right now.' when there is none",
+    "The school's name, the heading 'Admission lists', what they are (each put up on the day the school set, as the Directorate of Education asks; lotteries and ties go to a draw of lots before the parents) and '← Apply'",
+    "'2027-28 admissions' (session buttons when two schemes are open), and 'No admission lists are up right now.' when there is none",
     "'Draws of lots' while any is scheduled and not held: 'Nursery, General seats: tied at 70 points. Saturday, 23 January 2027, 10:00 am, at the school hall.', with no children's names, and that each family in a draw has been emailed",
     "The Class buttons (the scheme's entry Classes), then for the Class: 'Nothing is up yet for Nursery.' with the days ahead ('The list of children who applied goes up on 9 Jan 2027.', 'Every applicant's points go up on 16 Jan 2027.', 'The first list goes up on 23 Jan 2027.'); 'The first list is due today. The school is putting it up: please look again later.' on its day before the office publishes",
     "'Nursery: Children who applied': each child's name, reference and the seats applied for",
     "'Nursery: Every applicant's points': each criterion's points as they stand after the school's checks ('being checked' for a claim not yet checked, '—' for none) and the total",
     "'Nursery: First list': when it went up, the days for questions about the points, the seats ('Nursery has 12 seats. A quarter, 3, are filled by the Directorate of Education's own lottery.'), then each group of seats with its seats and children, and a table: 'Offered a seat' or 'Waiting list 2', the child with the reference ('Twin of Tarun Rao: together', 'Applied for the seats for children of former students'), each criterion's points and the total",
-    "'Find a child' (a name or a reference number) with 'Showing 1 of 15 children.' or 'No child matches that.'; 'Print this list' for the notice board",
+    "'Find child' (a name or a reference number) with 'Showing 1 of 15 children.' or 'No child matches that.'; 'Print list' for the notice board",
     "On a phone each table keeps the place, the child and the total, and each criterion's points move under the name; from a laptop every column shows, the same widths in every group",
     "From its day, each later list above the first (step 21b): 'Nursery: Second list', 'Put up on 9 Feb 2027. It offers the seats children did not take up to the children still waiting: those offered a seat come first in each group, then the waiting list in order. Children admitted, or offered a seat on an earlier list, are on that list.', its print button and search, and each group with its children ('4 children.'); under the first list, 'The second list goes up on 9 Feb 2027.' until then",
-    "'Draws held on screen' (step 20): how Rahat orders the children from the parents' number, then each draw ('Nursery, General seats: tied at 70 points'), every result newest first ('Drawn Thursday, 21 January 2027, 10:32 am with the number 470291. This is the order that counts.', 'Drawn again because: …', 'Drawn before; the draw after it counts.'), its slips in order with their references, and 'Check this draw'. A draw not held yet says '…, with paper slips.' or '…, on screen: the parents there make a number, and Rahat orders the children from it.'"
+    "'Draws held on screen' (step 20): how Rahat orders the children from the parents' number, then each draw ('Nursery, General seats: tied at 70 points'), every result newest first ('Drawn Thursday, 21 January 2027, 10:32 am with the number 470291. This is the order that counts.', 'Drawn again because: …', 'Drawn before; the draw after it counts.'), its slips in order with their references, and 'Check draw'. A draw not held yet says '…, with paper slips.' or '…, on screen: the parents there make a number, and Rahat orders the children from it.'"
    ],
    "actions": [
     {
-     "label": "Find a child",
+     "label": "Find child",
      "does": "Hides on screen the children whose name or reference doesn't match; printing still gives the whole list",
      "calls": null,
      "at": "app/apply/[school]/lists/ClassLists.tsx:54"
     },
     {
-     "label": "Print this list",
+     "label": "Print list",
      "does": "Opens the browser's print window; the page's print style leaves the Class's lists, every row and column, without the page's controls; shown while the first list is the only one up",
      "calls": null,
      "at": "app/apply/[school]/lists/page.tsx:289"
     },
     {
-     "label": "Print the lists",
+     "label": "Print lists",
      "does": "With a second or later list up, one button above the newest: opens the browser's print window for the Class's lists together (step 21b)",
      "calls": null,
      "at": "app/apply/[school]/lists/page.tsx:260"
     },
     {
-     "label": "Check this draw",
+     "label": "Check draw",
      "does": "Repeats a draw held on screen in the visitor's own browser, from its number, and says 'Checked in your browser: the number 470291 gives this order.' or that it differs (step 20); nothing is sent",
      "calls": null,
      "at": "app/apply/[school]/lists/DrawCheck.tsx:31"
@@ -15877,13 +15877,13 @@
    ],
    "leadsTo": [
     {
-     "label": "← Apply for admission",
+     "label": "← Apply",
      "to": "/apply/[school]",
      "when": null,
      "at": "app/apply/[school]/lists/page.tsx:84"
     },
     {
-     "label": "Check your own application →",
+     "label": "Check status →",
      "to": "/apply/[school]/status",
      "when": null,
      "at": "app/apply/[school]/lists/page.tsx:86"
@@ -15917,19 +15917,19 @@
    "area": "Public website",
    "purpose": "An application's own page, for the family that sent it: the reference and the private code open it, with no sign-in. It says how the application stands, for any Class; for Nursery, KG and Class I also each claim's points and the school's check, the place on the first list once it is up, and the questions about the points, with a box to ask in the school's windows (step 18).",
    "shows": [
-    "The school's name, the heading 'Check your application', what opens it and '← Apply for admission'",
-    "'Reference number' (filled in when the page is opened from the confirmation) and 'Private code', then 'Show my application'; 'That reference number and code don't match an application at this school. Check both, or ask for a new code below.' when they don't",
+    "The school's name, the heading 'Check your application', what opens it and '← Apply'",
+    "'Reference number' (filled in when the page is opened from the confirmation) and 'Private code', then 'Show application'; 'That reference number and code don't match an application at this school. Check both, or ask for a new code below.' when they don't",
     "'Lost the code?': 'Resend code', then always 'If that reference number is right, a new code is on its way to the family's email. It replaces the old one.' The 'I'm not a robot' check runs when the button is pressed and shows a box only when Cloudflare is unsure; if it cannot finish: 'We couldn't check that you're a person. Try again in a moment, or use another browser.'",
     "Opened: the child's name, the Class and session, the reference and how it stands ('Received on 5 Dec 2026. The school's office will look at it.', 'On the waiting list.…', 'Offered a seat.…', 'The school is not able to offer a place.' with the school's note, 'Admitted.…')",
-    "For an entry Class: 'Your child's points': the seats applied for, each claim with the school's check ('Accepted', 'Not accepted: the address doesn't match the form', 'Being checked') and its points, 'Points as they stand: 75.'; the first list's day, or the place on it once up ('On the first list: waiting list 3 for the general seats.') with 'See the lists →'",
-    "'Questions about the points': the days for them ('You can ask between 24 Jan 2027 and 3 Feb 2027.', 'You can ask now, until 3 Feb 2027.'), each question with the school's answer or 'Waiting for the school's answer.', and in a window 'Your question' with 'Send the question' (three waiting at most)",
-    "'Look at another application'. A narrow column on a phone and a laptop alike, like the form",
+    "For an entry Class: 'Your child's points': the seats applied for, each claim with the school's check ('Accepted', 'Not accepted: the address doesn't match the form', 'Being checked') and its points, 'Points as they stand: 75.'; the first list's day, or the place on it once up ('On the first list: waiting list 3 for the general seats.') with 'Lists →'",
+    "'Questions about the points': the days for them ('You can ask between 24 Jan 2027 and 3 Feb 2027.', 'You can ask now, until 3 Feb 2027.'), each question with the school's answer or 'Waiting for the school's answer.', and in a window 'Your question' with 'Send' (three waiting at most)",
+    "'Check another'. A narrow column on a phone and a laptop alike, like the form",
     "Once the first list is up (step 21a): 'On the first list: offered a seat in the general seats. To complete the admission, come to the school's office by 8 Feb 2027 with the original papers for your claims…', or how the offer ended ('The offer of a seat was withdrawn: the original paper for \"Distance from home\" didn't match the copy uploaded…', 'The time to complete the admission ended on…', 'You turned the offered seat down.')",
     "The child's latest list that is up (step 21b): 'On the second list: offered a seat in the general seats.', 'On the second list: waiting list 1 for the general seats.', 'On the later list: …'"
    ],
    "actions": [
     {
-     "label": "Show my application",
+     "label": "Show application",
      "does": "Opens the application with the reference and the private code; the code goes in the request, never in the address, and stays only in the page's memory",
      "calls": "app/api/apply/[school]/status/route.POST",
      "at": "app/apply/[school]/status/StatusCheck.tsx:97"
@@ -15941,7 +15941,7 @@
      "at": "app/apply/[school]/status/StatusCheck.tsx:131"
     },
     {
-     "label": "Send the question",
+     "label": "Send",
      "does": "Sends a question about the points, in the school's window, at most three waiting",
      "calls": "app/api/apply/[school]/status/question/route.POST",
      "at": "app/apply/[school]/status/StatusCheck.tsx:312"
@@ -15949,13 +15949,13 @@
    ],
    "leadsTo": [
     {
-     "label": "← Apply for admission",
+     "label": "← Apply",
      "to": "/apply/[school]",
      "when": null,
      "at": "app/apply/[school]/status/page.tsx:71"
     },
     {
-     "label": "See the lists →",
+     "label": "Lists →",
      "to": "/apply/[school]/lists",
      "when": "An entry Class whose first list is up",
      "at": "app/apply/[school]/status/StatusCheck.tsx:265"

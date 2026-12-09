@@ -86137,7 +86137,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}/status",
      "pattern": "/apply/*/status",
-     "at": "app/apply/[school]/page.tsx:61",
+     "at": "app/apply/[school]/page.tsx:63",
      "from": "screen",
      "targets": [
       "/apply/[school]/status"
