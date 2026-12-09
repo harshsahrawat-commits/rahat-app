@@ -52,7 +52,7 @@ export const TRANSFER_WORDS = {
     no_prefix: "Rahat makes it once the admin sets the number prefix for the school's documents",
   } as Record<string, string>,
   family: {
-    download: "Download the whole package",
+    download: "Download package",
     joining: (got: number, of: number) => `Putting the package together: ${got} of ${of}`,
     failed: "The package could not be put together. Download each document below instead.",
     fileName: (name: string) => `${name}'s school transfer package`,
@@ -63,7 +63,7 @@ export const TRANSFER_WORDS = {
     what: (name: string) => `Release ${name} in UDISE+`,
     withTc: (number: string, on: string) => `Mark as "Left School with TC": TC ${number} of ${dayInWords(on) ?? on}`,
     noTc: 'Mark as "Left School with TC" once the transfer certificate is signed',
-    action: "Open the package",
+    action: "Open package",
     done: "Marked in UDISE+",
     doneOn: (on: string) => `Marked in UDISE+ on ${dayInWords(on) ?? on}`,
     ask: (first: string) => `Once ${first} is marked "Left School with TC" in UDISE+, press Marked in UDISE+ to clear the reminder.`,

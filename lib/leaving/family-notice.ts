@@ -1,7 +1,7 @@
 /**
  * A family telling the school their child is leaving, on the screens
  * (docs/leaving-plan.md, Part 1; docs/leaving.md, "The notice period"): the
- * words of "Tell the school Aarav is leaving" on the child's page for
+ * words of "Inform school" (Aarav is leaving) on the child's page for
  * parents, the checks made before anything is sent (the same ones
  * tell_school_child_leaving() makes, migration 20261130120000), the day the
  * office can record the leaving from, and the office's item in "Waiting for
@@ -29,15 +29,16 @@ export const NEW_SCHOOL_MAX = 200;
 export const FAMILY_NOTICE_WORDS = {
   heading: "Leaving the school",
   intro: (first: string) => `If ${first} is leaving the school, tell the school here with ${first}'s last day, as early as you know it.`,
-  tell: (first: string) => `Tell the school ${first} is leaving`,
-  lastDay: (first: string) => `${first}'s last day`,
-  reason: (first: string) => `Why ${first} is leaving`,
+  tell: "Inform school",
+  tellAria: (first: string) => `Inform school that ${first} is leaving`,
+  lastDay: "Last day",
+  reason: "Reason",
   reasonHint: "A few words, such as \"We are moving to Pune\".",
-  newSchool: "The new school",
+  newSchool: "New school",
   newSchoolHint: "Optional. The school's name, if you know it.",
   sure: "The school office is told at once. You can take it back until the office records the leaving.",
-  send: (first: string) => `Tell the school ${first} is leaving`,
-  sending: "Telling the school…",
+  send: "Inform school",
+  sending: "Informing…",
   cancel: "Cancel",
   told: (first: string, day: string) => `You told the school ${first} is leaving. Last day: ${day}.`,
   toldBy: (name: string, day: string) => `Told by ${name} on ${day}.`,
@@ -45,7 +46,7 @@ export const FAMILY_NOTICE_WORDS = {
   theNewSchool: (name: string) => `New school: ${name}`,
   takeBack: "Take back",
   takeBackSure: (first: string) => `Take back telling the school ${first} is leaving?`,
-  takeBackYes: "Yes, take it back",
+  takeBackYes: "Take back",
   takingBack: "Taking it back…",
   keep: "Keep it",
   recorded: (first: string, day: string) => `The school has recorded ${first}'s leaving. Last day: ${day}.`,

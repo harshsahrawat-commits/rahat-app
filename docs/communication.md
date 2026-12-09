@@ -305,14 +305,14 @@ the child reads and answers as the family, so "You" is this parent and the
 other parent's messages carry their name. Parents reply with buttons first: on
 the school's question, while it waits on the family, "Yes", "No" and "Thank
 you", each written as the parent's words with the button's code beside them,
-and "Write a reply" for anything else; once the school has answered the
+and "Reply" for anything else; once the school has answered the
 family's own question, "Thank you, that's all" thanks them and closes it.
-Something to do takes "I'll do it", then Done, or "Can't do it" with "Can't do
+Something to do takes "I'll do it", then Done, or "Decline" with "Can't do
 it today", "Later this week" or "Other". New message picks the child, then
 someone from the child's address book (`request_people()`), then one box whose
 first line becomes the title in the other person's list. Each child's page
 carries "Ask Ritu Sharma" (the child's Class teacher) and "Ask the office",
-each opening New message with that person chosen, or "Write to Aarav's school"
+each opening New message with that person chosen, or "Message school"
 when the school has neither. Just after sending, the conversation says whom it
 went to and, inside the quiet hours, when they are likely to see it (Rahat's
 own hours until #707). Everything goes through `/api/parent/requests`, the
@@ -340,9 +340,9 @@ child's record.
 ### Absence notes
 
 Under "Aarav Mehta was marked absent today" in the parent's "Waiting for you",
-"Tell Ritu Sharma why" offers "Unwell", "Family matter", "Travelling" and
-"Other" (the parent's own words), and "Aarav was at school"; an earlier
-absence under "For your information" offers one quiet "Tell Ritu Sharma why"
+"Tell why" (to Ritu Sharma, the Class teacher) offers "Unwell", "Family matter", "Travelling" and
+"Other" (the parent's own words), and "Was present"; an earlier
+absence under "For your information" offers one quiet "Tell why"
 that opens the same while its register can still change
 (`app/parent/AbsenceAnswer.tsx`; words and rules in
 `lib/requests/absence.ts`). Each goes through `POST
@@ -354,14 +354,14 @@ unwell on 10 November", tells and closes at once, so the Class teacher finds
 "Sunita Mehta says: Aarav was unwell on 10 November" under "For your
 information" with "Add to the register note"; on the conversation, "Add to
 today's register note" writes "Unwell (Sunita Mehta)" after whatever the note
-says, through the register's own action. "Aarav was at school" is a question
+says, through the register's own action. "Was present" is a question
 titled "Aarav was present on 3 November", needed by the last day the register
 can change, and the conversation offers "Mark Aarav present on 3 November".
 Once that day's register has locked the conversation says so and proposes
 nothing. On today's absence the reasons lead and "I know" is the quiet button
 beside them, so a parent tells the Class teacher why rather than only that
 they know (the owner, 11 November 2026, #764). Once the family has told the
-school about a day, the card says "Sent to Ritu Sharma. See it in Messages"
+school about a day, the card says "Sent to Ritu Sharma. Open message"
 and asks nothing more ("I know" goes with the reasons), today's absence leaves
 "Waiting for you" four seconds later without waiting for the lists to be read
 again, and the day takes no second note of the same kind. An
