@@ -39,7 +39,7 @@ export const BEFORE_WORDS = {
   writeRemarks: "Write remarks",
   answers: (title: string) => `Answers still coming in: ${title}`,
   answersDetail: (answered: number, recipients: number, dueOn: string) => `${answered} of ${recipients} answered · Due by ${dueOn}`,
-  openNotice: "Open the notice",
+  openNotice: "Open notice",
 } as const;
 
 const W = BEFORE_WORDS;
