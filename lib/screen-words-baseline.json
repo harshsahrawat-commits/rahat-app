@@ -99,12 +99,6 @@
     "app/[school]/messages/[requestId]/page.tsx": [
       "Who teaches what"
     ],
-    "app/[school]/page.tsx": [
-      "Ask the admin",
-      "See each teacher's substitutions",
-      "See every circular",
-      "See the list"
-    ],
     "app/[school]/pay/page.tsx": [
       "← Back to your home"
     ],
