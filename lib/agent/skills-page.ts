@@ -113,7 +113,7 @@ export const SKILLS_PAGE_COPY = {
   stopping: "Stopping…",
 
   approve: "Approve",
-  approveLabel: (name: string) => `Approve ${name}`,
+  approveLabel: (name: string) => `Approve ${name} for all staff`,
   decline: "Decline",
   declineLabel: (name: string) => `Decline ${name}`,
   declineQuestion: (name: string) => `Decline "${name}"? Nobody uses it, and it can't be approved later.`,
@@ -128,7 +128,7 @@ export const SKILLS_PAGE_COPY = {
     const used = inUse === 0 ? 'None in use yet. Say "keep this as a skill" in the Rahat bar.' : inUse === 1 ? "1 skill in use." : `${inUse} skills in use.`;
     return toAnswer === 0 ? used : `${used} ${toAnswer === 1 ? "1 is" : `${toAnswer} are`} waiting for your answer.`;
   },
-  onMemoryLink: "Skills",
+  onMemoryLink: "Open skills",
 } as const;
 
 /** A moment's day in India, as YYYY-MM-DD. */

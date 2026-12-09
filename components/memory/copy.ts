@@ -76,7 +76,7 @@ export const NOTES_COPY = {
     out_of_reach: "You can't read this child's notes any more.",
     not_direct: "Only what Rahat told a family on its own can be marked here.",
   },
-  showClosed: (n: number) => `No longer true (${n})`,
+  showClosed: (n: number) => `Outdated (${n})`,
   /** "Related" under an entry on My memory (pull request 8): what Rahat found alike, read through the reader's rules. */
   related: "Related",
   relatedAria: "Show related notes",
@@ -116,7 +116,7 @@ export const CARD_COPY = {
   /** A card whose notes are all no longer true: they are still kept, behind its link. */
   nothingTrue: "Nothing here is still true.",
   seeClosed: (n: number) => (n === 1 ? "See the 1 note that is no longer true" : `See the ${n} notes that are no longer true`),
-  back: "← My memory",
+  back: "My memory",
   nothingHere: "Nothing here now.",
 } as const;
 
@@ -132,7 +132,7 @@ export const MY_MEMORY_COPY = {
   aboutHintNoClass: "To note something about a child, open the child's page from Students.",
 
   search: "Search memory",
-  includeClosed: "Show no longer true",
+  includeClosed: "Show outdated",
   find: "Search",
   clear: "Clear",
 
