@@ -6,7 +6,7 @@
  * the school's own places, with a small "Quick links" heading, so Home,
  * Students and the rest never move.
  *
- * Up to four pages of the person's own. "Pin this page", beside the heading,
+ * Up to four pages of the person's own. "Pin", beside the heading,
  * pins the page on screen (or unpins it, when it is pinned); a pin shows with
  * a pin. Rahat's suggestion, in a place the pins leave empty, shows with a
  * bulb, the tag "Suggested", one line saying why ("You open it most

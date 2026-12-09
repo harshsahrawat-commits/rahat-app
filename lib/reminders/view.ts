@@ -86,11 +86,11 @@ export const REMINDER_WORDS = {
   keep: "Keep it",
   stopping: "Stopping…",
   /** Under a reminder Rahat set, on its card. */
-  see: "See your reminders",
+  see: "See reminders",
   /** The second line of its item in "Waiting for you" and the bell. */
   itemDetail: (at: string) => `Your reminder, for ${at}`,
   /** Under the bar when more are due than it shows. */
-  more: (n: number) => (n === 1 ? "1 more reminder in Waiting for you" : `${n} more reminders in Waiting for you`),
+  more: (n: number) => `+${n} more`,
   /** The refusals Done, "In an hour" and Stop can meet. */
   notYours: "This reminder is not yours.",
   finished: "This reminder has already finished.",

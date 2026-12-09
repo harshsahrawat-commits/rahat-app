@@ -4,7 +4,7 @@
  * pages of the person's own in the side menu, under the school's places, with
  * a small "Quick links" heading, so nothing above them ever moves.
  *
- * Pinned by hand from the first day ("Pin this page"); after the person's
+ * Pinned by hand from the first day ("Pin"); after the person's
  * month Rahat may suggest a page they usually open into a place their pins
  * leave empty, marked "Suggested", with one line saying why and one tap to
  * keep it or remove it. The suggestions are chosen at night
@@ -57,7 +57,7 @@ export const MENU_PLACES: readonly string[] = [
 /** The words of Quick links, in the menu and the route. */
 export const QUICK_LINKS_COPY = {
   heading: "Quick links",
-  pin: "Pin this page",
+  pin: "Pin",
   unpin: "Unpin",
   unpinLabel: "Unpin this page",
   pinned: "Pinned",
@@ -345,7 +345,7 @@ export function titleAbout(screen: string, name: string): string | null {
   }
 }
 
-/** Whether "Pin this page" is offered on a screen: one Quick links can name. Never the home page, which is Home. */
+/** Whether "Pin" is offered on a screen: one Quick links can name. Never the home page, which is Home. */
 export function canPin(screen: string, subjectId: string | null): boolean {
   if (subjectId === null) return Object.hasOwn(SCREEN_TITLES, screen);
   return titleAbout(screen, "x") !== null;
