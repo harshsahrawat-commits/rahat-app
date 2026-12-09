@@ -6281,25 +6281,25 @@
      "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:56"
     },
     {
-     "label": "Upload a list / Upload a new list",
+     "label": "Upload list",
      "does": "Opens the file chooser for that Class",
      "calls": null,
-     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:220"
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:224"
     },
     {
-     "label": "Upload a list (with files chosen)",
+     "label": "Upload list (with files chosen)",
      "does": "Checks the files, gets one-time upload links for that Class, sends each page straight to the private store, then records the pages that arrived; the new list becomes the Class's book list and the one before it moves to the earlier lists",
      "calls": "app/actions/setup-welcome-guide.bookListUploadLinks, app/actions/setup-welcome-guide.recordBookList",
-     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:247"
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:248"
     },
     {
      "label": "Cancel",
      "does": "Closes the file chooser without uploading",
      "calls": null,
-     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:259"
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:260"
     },
     {
-     "label": "N earlier lists",
+     "label": "Earlier (N)",
      "does": "Shows or hides the Class's earlier book lists",
      "calls": null,
      "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:203"

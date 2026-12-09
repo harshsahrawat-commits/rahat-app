@@ -169,7 +169,7 @@ export function settingsCopy(t: Terms) {
       familyLabel: "Family notice",
       familyHint: "Days' notice a family gives. A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
       leaverLabel: "After leaving",
-      leaverHint: "Days a member of staff keeps signing in after their last day. A whole number from 0 to 14. Leave it empty for Rahat's 2 days.",
+      leaverHint: "Days a member of staff can still sign in to Your time after their last day. A whole number from 0 to 14. Leave it empty for Rahat's 2 days.",
       /** Beside each box; hidden from screen readers, as the hint says it. */
       suffix: "days",
       note:

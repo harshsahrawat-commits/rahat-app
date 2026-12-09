@@ -36,7 +36,6 @@ export function welcomeGuideCopy(t: Terms) {
     current: (pages: number, when: string) => `${pages === 1 ? "1 page" : `${pages} pages`}, uploaded ${when}`,
     open: (n: number, of: number) => (of === 1 ? "Open" : `Open page ${n}`),
     upload: "Upload list",
-    uploadNew: "Upload list",
     choose: "Book list",
     /** Said aloud only: the visible label is short because the Class is named just above it. */
     chooseAria: (klass: string) => `The book list for ${klass}`,

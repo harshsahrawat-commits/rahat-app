@@ -221,7 +221,7 @@ function BookListRow({ school, klass, copy }: { school: string; klass: GuideClas
               action.setError(null);
             }}
           >
-            {klass.current ? copy.uploadNew : copy.upload}
+            {copy.upload}
           </SecondaryButton>
         )}
       </div>
