@@ -11,7 +11,7 @@
  * card, child by child, or send one back with a note (answer 2a), from
  * Report cards › a Section (app/[school]/report-cards/).
  *
- * "Download all for printing" hands whoever issues a short-lived link to
+ * "Download all" hands whoever issues a short-lived link to
  * each card issued for a Section and term, in roll-number order, for the
  * browser to join into one PDF (answer 3a; lib/documents/cards-to-print.ts).
  *
@@ -139,7 +139,7 @@ export async function sendBackReportCard(slug: string, input: { requestId: strin
 }
 
 /**
- * "Download all for printing": a link to each card issued for the Section and
+ * "Download all": a link to each card issued for the Section and
  * term, in roll-number order, and the title of the one file the browser joins
  * them into. Changes nothing, so nothing is refreshed.
  */

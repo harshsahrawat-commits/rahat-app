@@ -199,7 +199,7 @@ describe("a reply to a notice the person sent", () => {
         detail: "Trip form",
         arrivedAt: "2026-10-28T05:00:00Z",
         href: "/sunrise/notices/n9",
-        action: "Read the reply",
+        action: "Read reply",
       },
     ]);
   });

@@ -20,7 +20,7 @@ export default function WaitingFamilies({
   families: readonly WaitingFamily[];
   /** Headed by Section, for a notice that reached several. */
   grouped: boolean;
-  /** Offer "Message Aarav's family" (the person may write to the child's family). */
+  /** Offer "Message family" (the person may write to the child's family). */
   canMessage: boolean;
 }) {
   if (!grouped) return <FamilyRows school={school} families={families} canMessage={canMessage} />;
@@ -48,9 +48,10 @@ function FamilyRows({ school, families, canMessage }: { school: string; families
           ) : canMessage ? (
             <a
               href={`/${school}/messages/new?child=${encodeURIComponent(f.studentId)}`}
+              aria-label={WORDS.messageAria(f.name)}
               className="text-[15px] font-medium text-text underline decoration-muted/40 underline-offset-4 hover:decoration-text"
             >
-              {WORDS.message(f.name)}
+              {WORDS.message}
             </a>
           ) : null}
         </li>

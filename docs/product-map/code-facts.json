@@ -62269,7 +62269,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:374",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:375",
      "from": "screen",
      "targets": [
       "/[school]",
