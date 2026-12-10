@@ -92,6 +92,11 @@ runs:
 
     - name: Build the app against the test stack
       shell: bash
+      # The build needs more than Node's default heap on a private repository's
+      # smaller runner: the first morning run on main (10 December 2026, run
+      # 48451125480) ran out of memory here. 4 GB, as Quality gates gives it.
+      env:
+        NODE_OPTIONS: --max-old-space-size=4096
       run: npm run build -- --no-lint
 
     - name: Install Playwright's Chromium
