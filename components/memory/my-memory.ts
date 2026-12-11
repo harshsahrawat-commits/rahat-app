@@ -180,23 +180,25 @@ export function recordItem(row: OwnRecordRow): MemoryItem {
 const newestFirst = (a: MemoryItem, b: MemoryItem) =>
   a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : a.view.entryId.localeCompare(b.view.entryId);
 
-/**
- * Every note, promise and note on record, newest first; preferences are kept
- * apart. A promise Rahat picked up from one of the person's notes (`byRahat`,
- * the ids of those entries) is left out: it repeats the note's own words, and
- * it shows under "Promises" instead (#488).
- */
-export function memoryItems(
-  diary: readonly DiaryRow[],
-  record: readonly OwnRecordRow[],
-  sectionWord: string,
-  byRahat: ReadonlySet<string> = new Set(),
-): MemoryItem[] {
+/** Every note, promise and note on record, newest first; preferences are kept apart. */
+export function memoryItems(diary: readonly DiaryRow[], record: readonly OwnRecordRow[], sectionWord: string): MemoryItem[] {
   const items = [
-    ...diary.filter((r) => r.kind !== "preference" && !byRahat.has(r.entry_id)).map((r) => diaryItem(r, sectionWord)),
+    ...diary.filter((r) => r.kind !== "preference").map((r) => diaryItem(r, sectionWord)),
     ...record.map(recordItem),
   ];
   return items.sort(newestFirst);
+}
+
+/**
+ * The items a card lists: all of them but a promise Rahat picked up from one
+ * of the person's notes that is still to keep. That one repeats the note's
+ * own words and shows under "Promises" instead (#488); once done or closed it
+ * is on its card again, and a search finds it either way. `open` is
+ * comingUp()'s answer.
+ */
+export function withoutOpenRahatPromises(items: readonly MemoryItem[], open: readonly ComingUp[]): MemoryItem[] {
+  const hidden = new Set(open.filter((p) => p.byRahat).map((p) => p.entryId));
+  return items.filter((i) => !hidden.has(i.view.entryId));
 }
 
 /**

@@ -1828,13 +1828,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:341"
+     "at": "app/[school]/memory/page.tsx:344"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:403"
+     "at": "app/[school]/memory/page.tsx:406"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1852,7 +1852,7 @@
      "label": "Open skills",
      "to": "/[school]/memory/skills",
      "when": "The cards show (nothing searched, no card opened)",
-     "at": "app/[school]/memory/page.tsx:269"
+     "at": "app/[school]/memory/page.tsx:272"
     }
    ],
    "access": [
@@ -1876,7 +1876,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
-     "at": "app/[school]/memory/page.tsx:80",
+     "at": "app/[school]/memory/page.tsx:81",
      "text": "const actor = await staffForPage(school);"
     },
     {

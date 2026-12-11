@@ -238,8 +238,10 @@ and 3 (a) of 1 November).
   you", in the note's own words (answer 1 (a)), marked "Rahat picked this up
   from your note", with "Not a promise", which takes it off for good. Its
   buttons read "Not a promise" then "Done" on every screen. A promise Rahat
-  picked up is kept off the child's card on My memory and out of its count,
-  since it repeats the note it came from (#488). Each note
+  picked up is kept off the child's card on My memory and out of its count
+  while it is still to keep and shows under "Promises", since it repeats the
+  note it came from (#488); once done or closed it is on its card, and a
+  search finds it either way. Each note
   is read once, corrections included (`rahat_promise_reads`).
 - **Only while Rahat has its TypeSafe key** (`TYPESAFE_API_KEY`, in Vercel's
   Production variables as a Secret since 2 November 2026). The note goes
