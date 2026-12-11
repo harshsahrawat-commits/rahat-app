@@ -47,6 +47,12 @@ jobs:
     if: github.event_name != 'pull_request' || (!github.event.repository.private && github.head_ref != 'shared-rules-copy')
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # Every step's script runs with pipefail, so the run's own verdict is not
+    # lost in the pipe to tee below (with no shell named, GitHub runs bash
+    # without pipefail).
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
