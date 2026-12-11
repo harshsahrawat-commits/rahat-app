@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Open the case file": the one button on a school's page before its case is
+ * "Open case": the one button on a school's page before its case is
  * open (docs/adapting-plan.md, section 5.1). Opening changes nothing at the
  * school and tells nobody there.
  */

@@ -1,11 +1,13 @@
 /**
  * The reads behind cover (docs/timetable.md, "The Substitution page"): one day as
  * the person who arranges cover sees it, the days around it, the item in
- * "Waiting for you", and a teacher's own "I can't come today". Server-only:
+ * "Waiting for you", and a teacher's own "Can't come". Server-only:
  * each read goes through the person's own Supabase client, so row security
  * decides what they see. Absences are read by the person herself, the admin,
  * the principal and whoever arranges cover in the school (staff_absences_read,
- * migration 20261115060000); covers, lessons and bell times by all staff.
+ * migration 20261115060000), and why she is away only as absence_reasons()
+ * allows (20261208130000, audit F-071); covers, lessons and bell times by all
+ * staff.
  *
  * A failed read throws (readData), so a page shows "couldn't load" and never
  * a day with nobody away because the read went wrong. The plan for a long
@@ -133,7 +135,7 @@ async function readAbsences(
   const rows = await allPages((a, b) => {
     let q = supabase
       .from("staff_absences")
-      .select("id, staff_id, starts_on, ends_on, period_ids, reason, source, reported_by, created_at, withdrawn_at")
+      .select("id, staff_id, starts_on, ends_on, period_ids, source, reported_by, created_at, withdrawn_at")
       .eq("school_id", schoolId)
       .lte("starts_on", to)
       .gte("ends_on", from);
@@ -141,13 +143,27 @@ async function readAbsences(
     if (staffId) q = q.eq("staff_id", staffId);
     return q.order("created_at").order("id").range(a, b);
   });
+  // Why she is away comes only to herself, her Leave approver, the principal, the admin and whoever
+  // arranges substitutions for her own Classes (absence_reasons(), audit F-071); anyone else sees that
+  // she is away, with no reason.
+  const reasons = new Map(
+    (
+      await Promise.all(
+        inPieces(rows.map((r) => r.id)).map(
+          async (ids) => readData(await supabase.rpc("absence_reasons", { p_school: schoolId, p_absences: ids })) ?? [],
+        ),
+      )
+    )
+      .flat()
+      .map((r) => [r.absence_id, r.reason] as const),
+  );
   return rows.map((r) => ({
     id: r.id,
     staffId: r.staff_id,
     startsOn: r.starts_on,
     endsOn: r.ends_on,
     periodIds: r.period_ids,
-    reason: r.reason,
+    reason: reasons.get(r.id) ?? null,
     // An approved leave's absence has words of its own ("On leave"); any other source reads as her own.
     source: r.source === "in_charge" || r.source === "leave" ? r.source : "self",
     reportedBy: r.reported_by,
@@ -419,7 +435,7 @@ export type CoverPage =
        * The teachers the person may mark absent: those who teach in their
        * Sections, never themselves, and no one whose last day has passed,
        * each with her last day so the form offers her only up to it
-       * (markableOn()). Their own absence is "I can't come today",
+       * (markableOn()). Their own absence is "Can't come",
        * an emergency today and leave on a later day (docs/leave.md).
        */
       markable: MarkableTeacher[];
@@ -667,7 +683,7 @@ export async function readLeftNeeds(actor: StaffActor, today: string, calendars:
   return [...found.values()];
 }
 
-/** What a teacher's own "I can't come today" needs: their absences still to come, today's bell times, and what they teach in the days ahead. */
+/** What a teacher's own "Can't come" needs: their absences still to come, today's bell times, and what they teach in the days ahead. */
 export type MyAbsences = {
   today: string;
   /** The bell times of today's session; empty when no session covers today. */
@@ -1003,32 +1019,8 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
       },
     ];
   });
-  return { rows, classSections, registers: new Set(registerRows.filter((r) => r.day === today).map((r) => r.section_id)) };
+  // A register open to them as the day's first lesson has its own item in Waiting for you, which says so; the lesson's item opens My calendar.
+  return { rows, classSections, registers: new Set(registerRows.filter((r) => r.day === today && r.why !== "first_lesson").map((r) => r.section_id)) };
 }
 
 const CALLED_OFF = new Set<CalledOffWhy>(["changed", "absence_withdrawn", "substitute_away", "lesson_ended", "cancelled", "school_closed", "plan_applied", "plan_ended", "notice_plan"]);
-
-/**
- * Whether the person covers a lesson in this Section today, by a cover that
- * stands: on the register, the words for a register their cover of the
- * Section's first lesson opened to them (registers_i_cover()), rather than
- * "You said you'd take…" of a cover request.
- */
-export async function coversALessonIn(actor: StaffActor, sectionId: string, today: string): Promise<boolean> {
-  const { supabase, schoolId, staffId } = actor;
-  const covers = readData(await supabase.from("substitutions").select("lesson_id").eq("school_id", schoolId).eq("staff_id", staffId).eq("on_date", today).is("cancelled_at", null)) ?? [];
-  if (covers.length === 0) return false;
-  const lessons = readData(await supabase.from("lessons").select("teaching_group_id").eq("school_id", schoolId).in("id", [...new Set(covers.map((c) => c.lesson_id))])) ?? [];
-  if (lessons.length === 0) return false;
-  const links =
-    readData(
-      await supabase
-        .from("teaching_group_sections")
-        .select("teaching_group_id")
-        .eq("school_id", schoolId)
-        .eq("section_id", sectionId)
-        .in("teaching_group_id", [...new Set(lessons.map((l) => l.teaching_group_id))])
-        .limit(1),
-    ) ?? [];
-  return links.length > 0;
-}

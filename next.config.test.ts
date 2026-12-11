@@ -140,13 +140,20 @@ describe("next.config file tracing — the PDF printer", () => {
 
   // Vercel's default limit is five minutes (the Calendar page, maxDuration),
   // so a time set on a place that prints can only shorten it. Found by the
-  // review of #1194 at ead722b.
-  it("leaves a parent's signing of a notice's form and its Finish, a month's Salaries page and a Section's report cards page Vercel's full five minutes to print, never less", () => {
+  // review of #1194 at ead722b; the six places #1194 left are #1198's.
+  it("leaves each of the ten places that print on a request (a parent's signing of a notice's form and its Finish, a month's Salaries page, a Section's report cards page, the signing page, a Workspace document's page, a notice's page, the download route, a payslip's PDF route and the PDF of a school's week-two plan) Vercel's full five minutes to print, never less", () => {
+    // Rahat's clock (app/api/clock/route.ts) also prints, and keeps 180 seconds on purpose, as a background run (#1202).
     for (const file of [
       "api/parent/notices/[noticeId]/sign/route.ts",
       "api/parent/notices/[noticeId]/sign/finish/route.ts",
       "[school]/salaries/[month]/page.tsx",
       "[school]/report-cards/[sectionId]/page.tsx",
+      "[school]/signing/[signingId]/page.tsx",
+      "[school]/workspace/[documentId]/page.tsx",
+      "[school]/notices/[noticeId]/page.tsx",
+      "api/documents/[documentId]/download/route.ts",
+      "api/pay/[payslipId]/pdf/route.ts",
+      "api/team/plans/[planId]/pdf/route.ts",
     ]) {
       const set = /export const maxDuration = (\d+);/.exec(readFileSync(path.join(ROOT, "app", file), "utf8"));
       expect(set === null || Number(set[1]) >= 300, file).toBe(true);

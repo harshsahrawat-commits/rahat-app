@@ -86,4 +86,23 @@ describe("the email of a morning's questions", () => {
     const plain = buildQuestionEmail(input({ askedBy: "Mrs Kapoor" }));
     expect(plain.ok && plain.text).toContain("Mrs Kapoor asked me to learn");
   });
+  // #1095: the full stop that ends an abbreviation belongs to it; only a stray one after a word is dropped.
+  it("keeps the full stop that ends an abbreviation in who asked: \"Mr Rao, H.M.\" is written \"Mr Rao, H.M., asked me\"", () => {
+    for (const [askedBy, written] of [
+      ["Mr Rao, H.M.", "Mr Rao, H.M., asked me to learn"],
+      ["Mr Rao, H.M.,", "Mr Rao, H.M., asked me to learn"],
+      ["Mrs Kapoor, Sr. Sec.", "Mrs Kapoor, Sr. Sec., asked me to learn"],
+      ["Mrs Kapoor, Sr. Sec. ,", "Mrs Kapoor, Sr. Sec., asked me to learn"],
+      ["Mrs Rao, M.Ed.", "Mrs Rao, M.Ed., asked me to learn"],
+      ["Mrs Sharma, A. K.", "Mrs Sharma, A. K., asked me to learn"],
+      ["Mr Rao, Vice Prin.", "Mr Rao, Vice Prin., asked me to learn"],
+    ] as const) {
+      const email = buildQuestionEmail(input({ askedBy }));
+      expect(email.ok && email.text, askedBy).toContain(written);
+    }
+  });
+  it("still drops a stray full stop after a name or a word, even a short surname: \"Mrs Rao.\" is written \"Mrs Rao asked me\"", () => {
+    const email = buildQuestionEmail(input({ askedBy: "Mrs Rao." }));
+    expect(email.ok && email.text).toContain("Mrs Rao asked me to learn");
+  });
 });

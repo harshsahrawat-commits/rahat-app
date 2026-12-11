@@ -333,7 +333,7 @@ export function checkDocumentBody(body: unknown): { ok: true; body: Record<strin
   return problem ? { ok: false, problem } : { ok: true, body: node.toJSON() as Record<string, unknown> };
 }
 
-/** A document's plain words, block by block, for search and the plain-text download. */
+/** A document's plain words, block by block, for search. */
 export function documentText(body: unknown): string {
   try {
     const node = PmNode.fromJSON(documentSchema(), body as Record<string, unknown>);

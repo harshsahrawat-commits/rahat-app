@@ -111,7 +111,7 @@ describe("handing over a leaving teacher's classes from the admin's page", () =>
   });
 });
 
-describe("Give her the rest: when the new Hindi teacher joins, the admin gives her everything nobody has taken", () => {
+describe("Give remaining: when the new Hindi teacher joins, the admin gives her everything nobody has taken", () => {
   const ARORA = id(5);
   // After Apply: 6-C and the Class teacher post of 6-B are left (the plan read leaves out what was handed over).
   function restSetup(role = "admin", rpc: { data: unknown; error: unknown } = { data: 2, error: null }) {
@@ -161,6 +161,7 @@ describe("Give her the rest: when the new Hindi teacher joins, the admin gives h
 
   it("puts the database's refusal into words, such as the new teacher already teaching in one of those periods", async () => {
     restSetup("admin", { data: null, error: { code: "23514", hint: "lesson_teacher_busy", message: "x" } });
-    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: REST })).toEqual({ ok: false, error: W.busy });
+    // #1181: Give remaining has no swap to approve, so the refusal says only to choose someone else.
+    expect(await giveTheRest("sunrise", { staffId: GUPTA, to: ARORA, swaps: [], rest: REST })).toEqual({ ok: false, error: W.restBusy });
   });
 });

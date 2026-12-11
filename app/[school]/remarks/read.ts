@@ -8,7 +8,9 @@
  * on remarks hands back the writer's own, every remark about the children of
  * a Class teacher's Section, and shared remarks to whoever sees the child's
  * details; remark_child_results() and remark_child_siblings() hand the panel
- * only what the writer may see (migration 20261030130000). A failed read
+ * only what the writer may see (migration 20261030130000; the brothers and
+ * sisters only to the child's Class teacher, the principal and the admin,
+ * migration 20261208120000). A failed read
  * throws (readData), so a page never shows "Not written yet" for a read that
  * failed (#75).
  *
@@ -23,6 +25,7 @@ import { sectionLabel } from "@/lib/school/labels";
 import { codesForChild, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { describeGroups, type MarkGroup } from "../marks/read";
+import { siblingFromRow, type Sibling } from "./copy";
 import { readMyClassSections, type ClassSection } from "../your-class/read";
 
 /** The groups the person teaches today, in the school's order. */
@@ -227,7 +230,7 @@ export type AboutChild = {
   earlier: EarlierRemark[];
   /** The teacher's own notes about the child that are still true, newest first; never the notes on record. */
   notes: NoteView[];
-  siblings: { name: string; label: string | null }[];
+  siblings: Sibling[];
 };
 
 export type WritePage =
@@ -370,7 +373,7 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
         sharedAt: r.shared_at ?? "",
       })),
       notes: ownNotes(noteRows),
-      siblings: (readData(siblingsRes) ?? []).map((s) => ({ name: s.full_name, label: s.class_label })),
+      siblings: (readData(siblingsRes) ?? []).map(siblingFromRow),
     },
   };
 }

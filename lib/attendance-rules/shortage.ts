@@ -20,7 +20,7 @@ import { escapeCSVField, UTF8_BOM } from "@/lib/csv";
 import { leaveDays, REASON_WORDS, isLeaveReason } from "@/lib/children-leave/leave";
 import { dayInWords } from "@/lib/school/dates";
 import type { InfoItem } from "@/lib/waiting/information";
-import { correctableUntil, standingOf, type AttendanceRule, type Standing } from "./count";
+import { correctableUntil, shownPercent, standingOf, type AttendanceRule, type Standing } from "./count";
 import { dayInIndia } from "./section";
 import type { SchoolCountRow } from "./school";
 
@@ -208,16 +208,16 @@ export const SHORTAGE_WORDS = {
   warning: (w: ShortageWarning) =>
     `${inWords(w.on)}, ${w.band === "below" ? `under ${w.percent}%` : `close to ${w.percent}%`}, ${w.byMessage ? "a letter in Rahat" : `told another way: ${w.words ?? ""}`} (${w.by})`,
   noDays: (children: string) => `No day is marked for ${children}, so Rahat can't say whether they meet it.`,
-  download: "Download the list",
+  download: "Download list",
   downloadHint: "A CSV file of the same list, which opens in Excel or Google Sheets.",
   note: "Every day away counts as away, leave included. The medical-leave days, the leaves told and the warnings are listed as the evidence a shortage case to the Board needs; Rahat does not send this list to the Board or fill its form.",
-  link: "See the shortage list",
-  linkLabel: (className: string) => `See the shortage list for ${className}`,
+  link: "Shortage list",
+  linkLabel: (className: string) => `Shortage list for ${className}`,
   fileName: (className: string, until: string) => `Shortage list, ${className}, ${until}.csv`,
   info: {
     what: (className: string, percent: number, until: string) => `Shortage list for ${className}: the children under the Board's ${percent}% on ${until}`,
     detail: "Attendance rules",
-    action: "See the list",
+    action: "See list",
   },
 };
 
@@ -236,7 +236,7 @@ export function shortageCsv(list: ShortageList): string {
     c.section,
     c.standing.present,
     c.standing.marked,
-    `${c.standing.percent ?? 0}%`,
+    shownPercent(c.standing.percent ?? 0),
     c.standing.absent,
     c.standing.approvedLeave,
     c.standing.medicalLeave,

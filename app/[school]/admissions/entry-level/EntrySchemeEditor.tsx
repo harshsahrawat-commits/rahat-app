@@ -623,6 +623,7 @@ function CriteriaPanel({
                           <TextAreaField
                             id={`band-${i}-localities`}
                             label={copy.criteria.localities}
+                            hint={copy.criteria.localitiesHint}
                             value={b.localities}
                             rows={5}
                             onChange={(e) => setBand({ localities: e.target.value })}

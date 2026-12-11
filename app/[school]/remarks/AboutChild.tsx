@@ -7,8 +7,10 @@
  * Class teacher, the principal, the counsellor); attendance this year, with
  * any three or more days away in a row; what she wrote at earlier meetings;
  * the teacher's own notes about the child, read by nobody else (the memory
- * plan's Q4, the owner, 30 October 2026); and the child's brothers and
- * sisters at the school, by name and Class only.
+ * plan's Q4, the owner, 30 October 2026); and, for the child's Class teacher,
+ * the principal and the admin only, the child's brothers and sisters at the
+ * school, by name and Class only (audit F-013: "subject teachers should not
+ * be specifically told about it").
  *
  * Never here: other subjects' marks for a subject teacher, the class average
  * or a rank, other teachers' remarks, the notes on the child's record, a
@@ -133,8 +135,8 @@ export default function AboutChild({ firstName, about }: { firstName: string; ab
           <h3 className={H3}>{COPY.family}</h3>
           <ul className="mt-2 flex flex-col gap-1">
             {about.siblings.map((s) => (
-              <li key={`${s.name}-${s.label ?? ""}`} className="text-[15px] text-text">
-                {COPY.sibling(s.name, s.label)}
+              <li key={`${s.name}-${s.label ?? ""}-${s.leftOn ?? ""}`} className="text-[15px] text-text">
+                {COPY.sibling(s)}
               </li>
             ))}
           </ul>

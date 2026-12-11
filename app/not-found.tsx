@@ -16,7 +16,7 @@ export default function NotFound() {
     <>
       <NotFoundHeader />
       <main id="main">
-        <NotFoundView actionLabel="Go to your Rahat home" />
+        <NotFoundView actionLabel="Home" />
       </main>
     </>
   );

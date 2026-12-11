@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-11-27 at d97019c
+verified: 2026-12-08 at e4d6fcb
 ---
 
 # The school import format
@@ -197,7 +197,10 @@ The days that differ from the ordinary week (`docs/build-plan.md`, the school ca
 The register, one line per child per school day: `child` (ref), `day`, `status` (`present`,
 `absent`, `approved_leave` or `medical_leave`), `note`, `marked_by` (staff ref), `marked_at`. The
 Section is the child's place that day. Days a child was not expected (a holiday, study leave)
-have no line.
+have no line. Decided by Harsh on 5 Dec 2026 (audit F-047): each school is asked in its
+onboarding week which attendance marks it uses and what it calls them, before its old records
+are loaded, since some schools have no mark such as "exempt". Not built yet: Rahat keeps these
+four marks.
 
 ### tests
 
@@ -227,7 +230,9 @@ share again. `test`, `child` (refs), `marks`, `absent`, `at`. Parents see "Corre
 
 `id`, `child`, `writer` (staff ref), `subject` (ref, or `null` for a remark about the child as a
 whole), `body` (up to 2000 characters), `written_at`, `shared_at` (when parents were given it;
-after the parent-teacher meeting).
+after the parent-teacher meeting). Decided by Harsh on 5 Dec 2026 (audit F-267): a teacher may write
+several dated remarks for a child in a subject through the term. Not built yet: Rahat keeps one
+open remark per writer, child and subject (`remarks_one_open_idx`).
 
 ### notices
 
@@ -241,6 +246,10 @@ after the parent-teacher meeting).
 | `sent_at` | |
 
 ## The tools
+
+These are tools Claude Code runs from the repository, never a screen or command inside Rahat:
+Claude Code sets a school up from the material gathered (confirmed by Harsh on 5 Dec 2026, audit
+F-246).
 
 - **`npm run school:check -- <folder>`** reads a package and checks it without touching any
   database: each kind is counted against `package.json`, every record is checked on its own (its

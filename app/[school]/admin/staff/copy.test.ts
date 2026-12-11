@@ -214,11 +214,13 @@ describe("what the page pins", () => {
     expect(copy.kinds.neverProposed).toMatch(/Admin/);
     expect(copy.errors.adminOnly).toMatch(/Admin/);
     expect(copy.kinds.adminFixed).toMatch(/cannot be changed/);
-    // The admin sees everything (the owner, 3 October 2026), admits children too (#1025), keeps every child's record, takes registers and marks, and sends notices, issues report cards and looks after salaries (#1051).
-    expect(copy.kinds.adminFixed).toMatch(/sees every record of the school, health included/);
+    // The admin sees everything (the owner, 3 October 2026), admits children too (#1025), keeps every child's record, takes registers, and sends notices, issues report cards and looks after salaries (#1051).
+    // Marks only once published, and never entered or changed (the owner, 5 December 2026, audit F-028, F-073, in place of #1051's marks).
+    expect(copy.kinds.adminFixed).toMatch(/sees every record of the school, health included, though a test's marks only once its teacher publishes them/);
     expect(copy.kinds.adminFixed).toMatch(/the work of the staff who admit children/);
     expect(copy.kinds.adminFixed).toMatch(/keeps every child's record too: their details and family, their Section, health, remarks and notes on record/);
-    expect(copy.kinds.adminFixed).toMatch(/can take any register too, and add any group's tests and enter its marks/);
+    expect(copy.kinds.adminFixed).toMatch(/can take any register too, and sees every published mark but never enters or changes one/);
+    expect(copy.kinds.adminFixed).not.toMatch(/enter its marks/);
     expect(copy.kinds.adminFixed).toMatch(/can send notices to parents, issue report cards and certificates and look after salaries/);
     expect(copy.kinds.adminFixed).not.toMatch(/stay with the staff/);
   });
@@ -237,7 +239,7 @@ describe("the Kinds screen (#186, #64)", () => {
     expect(source).toMatch(/<ReachChoice copy=\{copy\}/);
   });
 
-  it("offers Back to Rahat's default only for a default kind that was changed, never the Admin", () => {
+  it("offers Restore default only for a default kind that was changed, never the Admin", () => {
     expect(source).toMatch(/const changed = kind\.builtInKey !== null && !kind\.isAdmin && !isRahatsDefault\(kind\);/);
     expect(source).toMatch(/\{changed \? \(\s*<TextButton[\s\S]*?resetKindToDefault\(school, kind\.id\)/);
   });

@@ -12,7 +12,7 @@ import PayslipBody from "../../../pay/PayslipBody";
 // check 8): the leaver's own, read by their own staff row through
 // lib/pay/reads.ts, which the payslips rule allows in their days
 // (20261202230000). The body and Download as PDF are My pay's
-// (../../../pay/PayslipBody.tsx). "I have not received it" is left out: it
+// (../../../pay/PayslipBody.tsx). "Not received" is left out: it
 // reaches whoever looks after salaries, and a leaver writes only to the
 // office, from Your time at the school.
 

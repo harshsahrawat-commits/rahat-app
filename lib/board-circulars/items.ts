@@ -36,7 +36,7 @@ export const CIRCULAR_COPY = {
   intro: "Every circular CBSE has sent since Rahat began watching, in two plain lines: what it is about, and what it asks of your school and by when.",
   source: "Source: CBSE",
   board: "CBSE",
-  openCopy: "Open the circular",
+  openCopy: "Open",
   openCopyLabel: (title: string) => `Open the circular: ${title}`,
   noCopy: "CBSE gave no PDF for this one.",
   unread: "Rahat couldn't read this one. Open it to see what it says.",
@@ -46,9 +46,9 @@ export const CIRCULAR_COPY = {
   actNoDate: "Asks schools to act; no last date given",
   information: "For information",
   dated: (day: string) => `Dated ${formatDate(day)}`,
-  search: "Search the circulars",
+  search: "Search circulars",
   searchButton: "Search",
-  clearSearch: "Show every circular",
+  clearSearch: "All circulars",
   none: "No circulars yet. Rahat checks CBSE's site every morning, and new ones appear here.",
   noneFound: (words: string) => `No circular matches "${words}".`,
   notCbse: "Board circulars reach CBSE schools. Your school's board on Settings is not CBSE.",
@@ -57,11 +57,11 @@ export const CIRCULAR_COPY = {
   done: "Done",
   /** The item's link. */
   open: "Read it",
-  /** Waiting for you, and the Board circulars page, when the circulars could not be read (#1133). */
+  /**
+   * The Board circulars page's line when the circulars could not be read (#1133). It is the only place that says so:
+   * no card in Waiting for you and nothing for the bell (the owner, 5 December 2026, audit F-263).
+   */
   couldntRead: {
-    what: "Couldn't read the CBSE circulars just now",
-    detail: "The rest of Waiting for you is up to date. Reload the page to try again.",
-    action: "Open Board circulars",
     page: "Couldn't read the circulars just now. Reload the page to try again.",
   },
 } as const;
@@ -133,18 +133,4 @@ export function circularItems(slug: string, circulars: readonly BoardCircular[],
     }
   }
   return { waiting, information };
-}
-
-/**
- * "Waiting for you"'s line when the person's circulars could not be read, so
- * a circular still to act on is never silently missing (#1133). It shows
- * wherever the list is drawn (the home page and School set-up),
- * and arrives once a day. It is Urgent, so it rings the bell: a circular due
- * tomorrow cannot hide behind "All clear" (the bell's rule: never "nothing
- * today" when it could not read; the coordinator's call of 30 November 2026,
- * which the owner may change).
- */
-export function circularsUnreadItem(slug: string, today: string): WaitingItem {
-  const w = CIRCULAR_COPY.couldntRead;
-  return { key: `circulars-unread:${today}`, what: w.what, detail: w.detail, dueOn: null, arrivedOn: today, arrived: null, urgent: true, href: `/${slug}/circulars`, action: w.action };
 }

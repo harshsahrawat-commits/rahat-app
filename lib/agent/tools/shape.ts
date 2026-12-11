@@ -47,7 +47,7 @@ export type CardProposal = {
 
 /**
  * A button under Rahat's answer that opens one of the person's own pages
- * ("Open the notice: Trip forms"), where their own presses are. A read makes
+ * ("Notice: Trip forms"), where their own presses are. A read makes
  * it from the record it read, never from the model's words, and the socket
  * keeps only a path on Rahat's own site (ownPath, below).
  */

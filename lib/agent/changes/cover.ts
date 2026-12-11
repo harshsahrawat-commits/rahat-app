@@ -2,7 +2,7 @@
  * "I can't come" from the Rahat bar (docs/timetable.md, "From the Rahat
  * bar"; the owner's timetable decisions of 15 November 2026): a teacher
  * tells Rahat they can't come, and Rahat proposes the same absence their
- * home page's "I can't come today" sends. Today or a day in the next 14, the
+ * home page's "Can't come" sends. Today or a day in the next 14, the
  * whole day or some periods of one day, or several days (at most 31), with a
  * reason from the form's short list.
  *

@@ -5,7 +5,7 @@
  * bell (lib/waiting/promise-items.ts; the memory plan, Q1): marks the
  * promise done in their diary (app/actions/memory.ts, markCommitmentDone),
  * and the item leaves the list once the page redraws. Undone from My memory
- * with "Not done after all".
+ * with "Not done".
  *
  * A promise Rahat picked up from the person's note (the memory plan, pull
  * request 9) also carries "Not a promise", which takes it off their list for

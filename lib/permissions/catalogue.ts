@@ -34,9 +34,9 @@ export type Permission = {
   /**
    * For a kind whose reach is "own" (the Teacher kind), this code reaches only
    * the children in the person's care: the Section they are Class teacher of,
-   * the groups they teach, the Classes they are in charge of. Attendance has
-   * no such limit: any teacher takes any Section's register (the owner, 1
-   * October 2026).
+   * the groups they teach, the Classes they are in charge of. The attendance
+   * ticks have no such limit: they read any Section's register, and who
+   * takes one the database decides (audit F-046; lib/attendance/takers.ts).
    */
   byReach?: true;
   /**
@@ -70,7 +70,11 @@ export const PERMISSIONS = [
     byReach: true,
     notBuilt: "No screen moves children yet.",
   },
-  { code: "attendance.mark", sentence: "Take any {Section}'s attendance." },
+  // Since audit F-046 (8 December 2026) the tick opens no register to mark:
+  // its Class teacher takes it, a teacher named for the day, the admin, or
+  // the first teacher of the day while nobody has (lib/attendance/takers.ts).
+  // It still lets the person read registers, as attendance_read decides.
+  { code: "attendance.mark", sentence: "Read any {Section}'s attendance register." },
   { code: "attendance.see", sentence: "See any {Section}'s attendance." },
   { code: "marks.enter", sentence: "Add tests and enter marks for the groups they teach, and publish them.", byReach: true },
   { code: "marks.see_published", sentence: "See marks once the teacher has published them.", byReach: true },
@@ -203,10 +207,12 @@ export type DefaultKind = {
  * screen writes these codes and reach back.
  *
  * The Admin's ticks are set-up and staff only: the admin reads every record
- * of the school by being the admin (the database's schools_i_admin()), and
- * holds every other code by being the admin too (admin_holds(), #1025,
- * #1051): children's admissions and records, registers, marks, notices,
- * report cards, salaries and the work not built yet. No tick could say more.
+ * of the school by being the admin (the database's schools_i_admin()), a
+ * test's marks only once published, and holds every other code but "enter
+ * marks" by being the admin too (admin_holds(), #1025, #1051; audit F-028,
+ * F-073): children's admissions and records, registers, published marks,
+ * notices, report cards, salaries and the work not built yet. No tick could
+ * say more.
  */
 export const DEFAULT_KINDS: readonly DefaultKind[] = [
   {

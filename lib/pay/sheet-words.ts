@@ -1,5 +1,5 @@
 /**
- * The words of "Upload the month's sheet" on Salaries (docs/pay.md; group 2's
+ * The words of "Upload sheet" on Salaries (docs/pay.md; group 2's
  * salary flow, pull request 4), kept in one place so a test can read every
  * one of them: vitest here cannot render a component.
  */
@@ -7,18 +7,18 @@
 import type { Role } from "./sheet";
 
 export const SHEET_WORDS = {
-  title: "Upload the month's sheet",
+  title: "Upload sheet",
   intro:
     "Upload the salary sheet you already keep, as Excel (.xlsx) or CSV, one row a person. Rahat reads its headings and names, shows you what it read, and saves nothing until you press Save. It works out no pay: every amount is your sheet's own.",
-  template: "Download a template",
+  template: "Download template",
   templateHint: "With this month's staff already filled in. Your own sheet works as well.",
-  templating: "Preparing the template…",
+  templating: "Preparing…",
   file: "The sheet",
   paidOn: "Paid on (optional)",
   paidOnHint:
     "For a sheet with no Paid on column: the day the money went. Leave it empty to keep each person's paid or not paid as it is, and tick them paid later.",
-  check: "Check the sheet",
-  checking: "Reading the sheet…",
+  check: "Check sheet",
+  checking: "Reading…",
   columnsTitle: "How Rahat read the columns",
   columnsHint: "Change any column Rahat read wrongly; the sheet is checked again. Next month's sheet is read the same way.",
   heading: "Heading in your sheet",
@@ -44,7 +44,7 @@ export const SHEET_WORDS = {
   missingTitle: (n: number) => (n === 1 ? "1 person on the staff is not on the sheet" : `${n} people on the staff are not on the sheet`),
   missingMore: (n: number) => `and ${n} more`,
   row: (n: number) => `Row ${n}`,
-  save: "Save the sheet",
+  save: "Save",
   saving: "Saving…",
   saved: (changed: number, already: number) =>
     [changed === 1 ? "1 payslip saved." : `${changed} payslips saved.`, already > 0 ? (already === 1 ? "1 was already so." : `${already} were already so.`) : null]

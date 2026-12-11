@@ -2,7 +2,7 @@
  * Cover: asking a colleague to take a Section's attendance (requests,
  * capability 3, R8; docs/communication.md, section 3, "Cover": "Can you
  * take 8-B's attendance today?" between a teacher and a colleague, opening
- * the register on "I'll do it" and closing the request when the register is
+ * the register on Accept and closing the request when the register is
  * marked).
  *
  * A cover request is something to do, sent to one colleague, about one
@@ -11,20 +11,25 @@
  * marks it done within the hour once every child placed in the Section that
  * day has a mark (requests_upkeep(), lib/requests/clock.ts), and either side
  * may still press Done. The register's "Ask a colleague to take it" opens
- * New message as a cover request; on the conversation, the recipient's "I'll
- * do it" opens the register.
+ * New message as a cover request; on the conversation, the recipient's Accept
+ * opens the register.
  *
- * Any teacher takes any Section's register by default (the owner, 1 October
- * 2026), and the admin can give or take it away (#64). The picker offers
- * every colleague: whoever says "I'll do it" can take that register on that
- * day only, even if they don't normally take it, such as the principal or
- * the office (#718, the owner's decision of 10 November 2026; the database's
- * registers_i_cover(), migration 20261111020000). For a cover on a later
- * day, the register opens to them on that day.
+ * A Section's Class teacher and the admin take its register (audit F-046,
+ * the owner, 5 and 8 December 2026), so only they are offered "Ask a
+ * colleague to take it". The picker offers teachers only, the same teachers
+ * who may be named for a day (NAMED_ROLES: the Teacher and Principal kinds
+ * of account), and never the office, accounts, the counsellor or the admin
+ * (Harsh, 8 December 2026, in place of #718's "anyone on staff, even the
+ * office" of 10 November). The teacher who presses Accept on the Class
+ * teacher's or the admin's request takes that register on that day only,
+ * even if she doesn't normally take it; anyone else who says it takes
+ * nothing (the database's registers_i_cover(), migration 20261208190000).
+ * For a cover on a later day, the register opens to her on that day.
  *
  * Pure: no Supabase, no React.
  */
 
+import { NAMED_ROLES } from "@/lib/attendance/naming";
 import { addDays } from "@/lib/attendance/register";
 import { isValidISODate } from "@/lib/dates";
 import { dayWithWeekday } from "@/lib/school/dates";
@@ -50,29 +55,63 @@ export const COVER_WORDS = {
   compose: {
     title: (section: string) => `Ask a colleague to take ${section}'s attendance`,
     intro: (section: string, day: string, today: string) =>
-      `They see it in Messages and in their Waiting for you, and I'll do it opens the register. Rahat closes it once ${section}'s register for ${registerDay(day, today)} is taken.`,
+      `They see it in Messages and in their Waiting for you, and Accept opens the register. Rahat closes it once ${section}'s register for ${registerDay(day, today)} is taken.`,
     back: (section: string) => `Attendance, ${section}`,
     toLegend: "Who takes it?",
-    toHint: "Whoever you ask can take this register on that day once they say I'll do it.",
+    toHint: "Only a teacher can be asked. Whoever you ask can take this register on that day once they press Accept.",
   },
   conversation: {
-    openRegister: (section: string) => `Open ${section}'s register`,
+    /** The recipient's button that takes the request on: one word (Harsh, 8 December 2026). */
+    accept: "Accept",
+    openRegister: "Attendance register",
     closesByRegister: (section: string, day: string, today: string) =>
       `Rahat closes this by itself once ${section}'s register for ${registerDay(day, today)} is taken.`,
-    /** To whoever said "I'll do it" on a cover for a later day, who doesn't normally take that register. */
+    /** To the teacher who pressed Accept on a cover for a later day, who doesn't normally take that register. */
     opensOnTheDay: (section: string, day: string, today: string) =>
       `${section}'s register opens to you ${coverWhen(day, today)}.`,
+    /** To someone not a teacher whom a request reached anyway (sent before they moved to another kind of account), in place of Accept. */
+    notATeacher: (section: string) =>
+      `Only a teacher can take ${section}'s attendance, so its register won't open to you. Decline this, and whoever asked can ask a teacher.`,
   },
-  /** On the register, for someone covering it today who doesn't normally take it. */
-  covering: (section: string) =>
-    `You said you'd take ${section}'s attendance today, so this register is open to you until the end of the day.`,
   /**
-   * The same, for someone who covers a lesson in the Section today
-   * (docs/timetable.md, "The first period's register"). It names no cause:
-   * a cover request they took on may be what opened it.
+   * On the register, for someone it is open to today only, by the way that
+   * opened it (lib/attendance/takers.ts; audit F-046, F-266).
    */
-  coveringLesson: (section: string) => `You have a substitution in ${section} today. Its register is open to you until the end of the day.`,
+  openToday: {
+    named: (section: string) => `You were named to take ${section}'s attendance today, so this register is open to you until the end of the day.`,
+    asked: (section: string) =>
+      `You said you'd take ${section}'s attendance today, so this register is open to you until the end of the day.`,
+    first_lesson: (section: string) =>
+      `Nobody has taken ${section}'s attendance yet and you teach its first lesson today, so this register is open to you until the end of the day.`,
+  },
+  /** Beside Who takes it?, when the one chosen is not a teacher (a stale page, or a teacher moved to another kind of account). */
+  teachersOnly: "Only a teacher can take a register. Choose a teacher.",
 } as const;
+
+/**
+ * Whether someone of this kind of account takes a register they pressed
+ * Accept on: the Teacher and Principal kinds only (Harsh, 8 December
+ * 2026), as registers_open_on() decides (migration 20261208190000).
+ */
+export function takesRegisterWhenAsked(role: string): boolean {
+  return (NAMED_ROLES as readonly string[]).includes(role);
+}
+
+/**
+ * The colleagues "Ask a colleague to take it" offers: the school's teachers
+ * in the address book (`teacherStaffIds`, read by the page from NAMED_ROLES),
+ * never the office, a department, the asker herself (send_request() refuses
+ * it) or anyone twice, in the address book's own order.
+ */
+export function colleaguesToAsk<T extends { kind: string; staffId: string | null }>(
+  people: readonly T[],
+  who: { meStaffId: string; teacherStaffIds: ReadonlySet<string> },
+): T[] {
+  const seen = new Set<string>();
+  return people.filter(
+    (p) => p.kind === "staff" && !!p.staffId && p.staffId !== who.meStaffId && who.teacherStaffIds.has(p.staffId) && !seen.has(p.staffId) && !!seen.add(p.staffId),
+  );
+}
 
 /** Whether a day can be asked for: today, or a day in the next two weeks (needed by it, so never before today). */
 export function coverDayOk(day: unknown, today: string): day is string {
@@ -97,24 +136,41 @@ export function offersCover(day: string | null, today: string, marks: readonly (
 
 /**
  * Whether a cover request's recipient is offered its register: someone who
- * takes that register anyway, or, on the day itself, whoever said "I'll do
- * it" (they cover that register on that day only, #718).
+ * takes that register anyway, or, on the day itself, the teacher who pressed
+ * Accept (she covers that register on that day only, #718; teachers
+ * only, Harsh, 8 December 2026).
  */
-export function opensRegister(o: { takesIt: boolean; accepted: boolean; day: string; today: string }): boolean {
-  return o.takesIt || (o.accepted && o.day === o.today);
+export function opensRegister(o: { takesIt: boolean; accepted: boolean; teacher: boolean; day: string; today: string }): boolean {
+  return o.takesIt || (o.teacher && o.accepted && o.day === o.today);
 }
 
 /**
- * Whether "I'll do it" goes on to the register: when the person can open it
- * at once (they take it anyway, or the cover is for today). A cover for a
- * later day, taken on by someone who doesn't normally take that register,
- * stays on the conversation until the day.
+ * Whether a cover request's recipient is offered Accept: a teacher, or
+ * someone who takes that register anyway. Anyone else's Accept would
+ * open nothing while the asker read it as taken on, so they are told why and
+ * may decline (Harsh, 8 December 2026).
  */
-export function goesToRegisterOnAccept(o: { takesIt: boolean; day: string; today: string }): boolean {
-  return o.takesIt || o.day === o.today;
+export function offersIllDoIt(o: { takesIt: boolean; teacher: boolean }): boolean {
+  return o.takesIt || o.teacher;
 }
 
-/** Whether the person covers this Section's register today, from registers_i_cover()'s rows. */
-export function coversToday(rows: readonly { section_id: string; day: string }[], sectionId: string, today: string): boolean {
-  return rows.some((r) => r.section_id === sectionId && r.day === today);
+/**
+ * What a register request's recipient is offered to press. Someone it is not
+ * for (not a teacher, and not keeping that register anyway) is offered
+ * neither Accept nor Done, which would close the request as if the register
+ * were taken while nobody could take it; Reply and Decline stay, so they can
+ * say why (#1263; Harsh, 8 December 2026). Everyone else keeps what they had.
+ */
+export function registerRequestActions<A extends { accept: boolean; done: boolean }>(actions: A, o: { takesIt: boolean; teacher: boolean }): A {
+  return offersIllDoIt(o) ? actions : { ...actions, accept: false, done: false };
+}
+
+/**
+ * Whether "Accept" goes on to the register: when the person can open it
+ * at once (they take it anyway, or a teacher's cover is for today). A cover
+ * for a later day, taken on by a teacher who doesn't normally take that
+ * register, stays on the conversation until the day.
+ */
+export function goesToRegisterOnAccept(o: { takesIt: boolean; teacher: boolean; day: string; today: string }): boolean {
+  return o.takesIt || (o.teacher && o.day === o.today);
 }

@@ -9,7 +9,7 @@ const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-
 /**
  * The child's page's conversations (requests, capability 3, R6): the
  * person's own about the child, open ones first, each opening in Messages,
- * and "Write about Aarav", which opens New message about the child with the
+ * and "Write", which opens New message about the child with the
  * child's family and teachers offered first (/messages/new?child=). The page
  * reads them (lib/requests/read.ts, readRequestsAbout) and decides whether
  * the part shows (lib/requests/on-record.ts). Server-rendered; a plain link,
@@ -45,7 +45,7 @@ export default function ChildConversations({
             href={`/${school}/messages/new?child=${studentId}`}
             className={`inline-flex items-center justify-center rounded-md border border-edge bg-bg px-5 py-2.5 min-h-[44px] text-[18px] font-medium text-text transition-colors duration-150 hover:border-muted ${FOCUS}`}
           >
-            {words.write(first)}
+            {words.write}
           </a>
         ) : null}
       </div>

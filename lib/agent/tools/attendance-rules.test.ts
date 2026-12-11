@@ -5,7 +5,8 @@ import type { SectionRules } from "@/app/[school]/your-class/attendance-rules-re
 import { schoolRules, type SchoolRules } from "@/lib/attendance-rules/school";
 import { sectionRules, type LeaveRow, type SectionRuleRow, type WarningRow } from "@/lib/attendance-rules/section";
 import type { DatedCalendar } from "@/lib/calendar/days";
-import { attendanceRuleTools, leaveDaysOf, RULE_TOOL_WORDS as T, type RuleReads } from "./attendance-rules";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { attendanceRuleTools, leaveDaysOf, REAL_RULE_READS, RULE_TOOL_WORDS as T, type RuleReads } from "./attendance-rules";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool } from "./shape";
 
@@ -124,7 +125,7 @@ describe("attendance_rules for one child", () => {
         rule: "The Board's rule: at least 75%, counted up to 1 January 2027.",
         source: "CBSE circular of 4 August 2025",
         whereTheyStand: "Close",
-        standing: "75%, can miss 8 more school days",
+        standing: "75.0%, can miss 8 more school days",
         daysMarked: 100,
         inSchool: 75,
         absent: 25,
@@ -137,7 +138,7 @@ describe("attendance_rules for one child", () => {
       {
         rule: "The school's own rule: at least 80%, counted up to 1 January 2027.",
         whereTheyStand: "Below",
-        standing: "75%, can still reach it by missing no more than 2 of 35 school days left",
+        standing: "75.0%, can still reach it by missing no more than 2 of 35 school days left",
         daysMarked: 100,
         inSchool: 75,
         absent: 25,
@@ -163,6 +164,13 @@ describe("attendance_rules for one child", () => {
     expect(answer.rules[1].familyWarned).toBe("Not warned yet");
   });
 
+  it("says when the family was warned before the rule changed, so the Class teacher knows why she is asked again (audit F-050)", async () => {
+    const before = { rule_id: "r-board", student_id: "aarav", band: "below", sent_at: "2026-11-20T05:00:00Z", before_change: true };
+    const r = reads({ section: vi.fn(async () => section10a([], [before])) });
+    const answer = out(await ask({ child: "Aarav", section: "10-A" }, r));
+    expect(answer.rules[0].familyWarned).toBe("Family warned on 20 November 2026, before the rule changed");
+  });
+
   it("asks which child when two share the name, among the ones whose register the person reads, and takes the one in the Section named", async () => {
     const all = reads({ access: vi.fn(async () => "all" as const) });
     const which = await ask({ child: "Aarav" }, all);
@@ -185,7 +193,7 @@ describe("attendance_rules for one child", () => {
   it("says a child who can no longer reach the line can't, never that they can miss no days and still meet it", async () => {
     const short = [count("aarav", 40, 60), ...COUNTS.slice(1)];
     const answer = out(await ask({ child: "Aarav", section: "10-A" }, reads({ section: vi.fn(async () => section10a([], [], short)) })));
-    expect(answer.rules[0].standing).toBe("40%, can no longer reach it");
+    expect(answer.rules[0].standing).toBe("40.0%, can no longer reach it");
     expect(answer.rules[0].cannotReachIt).toBe(true);
     expect(answer.rules[0].canStillMiss).toBeUndefined();
   });
@@ -306,7 +314,7 @@ describe("attendance_rules for one Section", () => {
     const [board, own] = answer.rules;
     expect(board.summary).toBe("1 below the line, 1 close to it, 1 meet it, 1 with too few days marked to say.");
     expect(board.belowTheLine.map((c: { name: string; standing: string }) => [c.name, c.standing])).toEqual([
-      ["Aarav Test", "70%, can still reach it by missing no more than 3 of 35 school days left"],
+      ["Aarav Test", "70.0%, can still reach it by missing no more than 3 of 35 school days left"],
     ]);
     expect(board.closeToIt.map((c: { name: string }) => c.name)).toEqual(["Kabir Test"]);
     expect(board.meetIt).toBe(1);
@@ -333,7 +341,7 @@ describe("attendance_rules for the whole school", () => {
     expect(answer.classes[0].className).toBe("Class 10");
     const rule = answer.classes[0].rules[0];
     expect(rule.sections).toEqual([{ section: "10-A", summary: "1 below the line, 1 close to it, 1 meet it, 1 with too few days marked to say." }]);
-    expect(rule.belowTheLine).toEqual([{ name: "Aarav Test", section: "10-A", standing: "70%, can still reach it by missing no more than 3 of 35 school days left" }]);
+    expect(rule.belowTheLine).toEqual([{ name: "Aarav Test", section: "10-A", standing: "70.0%, can still reach it by missing no more than 3 of 35 school days left" }]);
     expect(rule.closeToIt.map((c: { name: string }) => c.name)).toEqual(["Kabir Test"]);
     expect(answer.note).toBeUndefined();
   });
@@ -480,5 +488,20 @@ describe("leaveDaysOf", () => {
       toldDays: ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30"],
     });
     expect(leaveDaysOf(calendars, "c4", "2026-12-01", "2026-12-01", TODAY, false, [])).toEqual({ openDays: ["2026-12-01"], toldDays: [] });
+  });
+});
+
+describe("whose registers the bar counts the rules in", () => {
+  it("counts a Class teacher's own Section although her kind of account holds neither attendance tick, as the register itself does (audit F-046)", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "rpc.sections_in_scope": { data: [] },
+        "rpc.registers_i_keep": { data: ["s3a"] },
+        "rpc.schools_i_admin": { data: [] },
+      },
+    });
+    const ctx = { ...context(), db } as unknown as StaffToolContext;
+    const reach = await REAL_RULE_READS.access(ctx);
+    expect(reach === "all" ? [] : [...reach]).toEqual(["s3a"]);
   });
 });

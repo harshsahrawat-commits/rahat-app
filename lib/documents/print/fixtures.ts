@@ -1,9 +1,9 @@
 /**
  * The fidelity fixture (the documents' core brief, pull request 5): made-up
  * school documents of the shapes Rahat must print and export faithfully, as
- * Rahat's own JSON. The tests print each one to PDF, Word and plain text and
+ * Rahat's own JSON. The tests print each one to PDF and Word and
  * check that the words, lists and tables survive and that the PDF embeds
- * real fonts (print.integration.test.ts, word.test.ts, text.test.ts).
+ * real fonts (pdf.test.ts, word.test.ts).
  *
  * Shapes: a two-page report card (a marks table with merged header cells, a
  * picture, field chips, a page break), a three-page circular (headings,

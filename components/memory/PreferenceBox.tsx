@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Add how you like to work" on My memory (the memory plan, "Taken without
+ * "Add preference" on My memory (the memory plan, "Taken without
  * asking": preferences are written on My memory under "How I like to work").
  * One line, saved as a preference in the person's own diary
  * (saveMemoryEntry), read by nobody else. Nothing in Rahat acts on them yet;

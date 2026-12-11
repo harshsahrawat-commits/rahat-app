@@ -12,7 +12,6 @@
  * Next.js 15.5 leaves stuck, #252).
  */
 
-import Link from "next/link";
 import { useState } from "react";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { useSetupAction } from "@/app/[school]/admin/ui/useSetupAction";
@@ -132,9 +131,10 @@ export default function Decisions({
       ) : steps.length > 0 || accepts ? (
         <div className="flex flex-wrap gap-2">
           {accepts ? (
-            <Link href={`/${school}/admissions/${applicationId}/accept`} className={PRIMARY_LINK}>
+            // A plain link, as on the list of applications: Next.js 15.5 can stall its Link after a page's first load (#252).
+            <a href={`/${school}/admissions/${applicationId}/accept`} className={PRIMARY_LINK}>
               {copy.decide.accept}
-            </Link>
+            </a>
           ) : null}
           {steps.map((to, i) => {
             const Button = i === 0 && !accepts ? PrimaryButton : SecondaryButton;

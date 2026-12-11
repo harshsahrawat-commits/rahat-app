@@ -4,14 +4,14 @@
  *
  * To staff (the owner's answer 3a of 9 November 2026): the sender of "PT-2
  * marks in by Friday" sees counts only, "18 of 23 done", and may press
- * "Remind the 5 who haven't" once. Rahat never names who has not done it
+ * "Remind staff (5)" once. Rahat never names who has not done it
  * (the owner, 3 November 2026: "I don't want to enable the principal to
  * monitor a teacher's work").
  *
  * To parents, a family's deadline item such as a trip consent (decision 11:
  * its sender "sees who is waiting and may nudge once"): the sender's page
  * names the families who have not done it (lib/notices/waiting-families.ts),
- * and "Remind the 4 families who haven't" reminds those with a parent on
+ * and "Remind families (4)" reminds those with a parent on
  * Rahat, once; a family with none would never see it.
  *
  * Either way the reminder brings the notice back into the bell and "Waiting
@@ -25,7 +25,7 @@
  */
 
 export const REMINDER_WORDS = {
-  button: (left: number) => `Remind the ${left} who ${left === 1 ? "hasn't" : "haven't"}`,
+  button: (left: number) => `Remind staff (${left})`,
   ask: (left: number) =>
     `Remind the ${left} who ${left === 1 ? "hasn't" : "haven't"} done it yet? It comes back into their "Waiting for you" and their bell today. You can remind them once, and Rahat won't show you who they are.`,
   confirm: "Remind them",
@@ -44,7 +44,7 @@ export const REMINDER_WORDS = {
   item: (day: string) => `Reminded on ${day}`,
   /** A notice to parents, whose page names the families not done. */
   families: {
-    button: (left: number) => `Remind the ${left} ${left === 1 ? "family who hasn't" : "families who haven't"}`,
+    button: (left: number) => `Remind families (${left})`,
     ask: (left: number, offRahat: number) =>
       `Remind the ${left} ${left === 1 ? "family who hasn't" : "families who haven't"} done it yet? It comes back into their "Waiting for you" and their bell today. You can remind them once.` +
       (offRahat > 0

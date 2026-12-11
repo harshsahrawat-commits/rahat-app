@@ -18,7 +18,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
 import { todayInIndia } from "@/lib/attendance/register";
-import { draftLetter, STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
+import { draftLetter, familyWarnedLine, STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
 import { firstName } from "@/lib/notices/waiting-families";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isAdminRole } from "@/lib/roles";
@@ -37,7 +37,8 @@ export const metadata: Metadata = { title: "Attendance letter" };
 
 const PAGE = {
   heading: (first: string) => `Write to ${first}'s family`,
-  back: (name: string) => `Back to ${name}`,
+  back: (name: string) => `← ${name}`,
+  backAria: (name: string) => `Back to ${name}`,
   gone: "This rule, or the child's place in its Class, changed since the link was made. Open the child's page to see where things stand now.",
   meets: (first: string) => `${first} is not close to the line or under it: there is nothing to warn the family about.`,
   classTeacher: (label: string) => `Class teacher, ${label}`,
@@ -112,7 +113,7 @@ export default async function AttendanceLetterPage({
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
-      <Link href={`/${school}/students/${studentId}`} className="text-[15px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
+      <Link href={`/${school}/students/${studentId}`} aria-label={PAGE.backAria(name)} className="text-[15px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
         {PAGE.back(name)}
       </Link>
       <h1 className="mt-3 font-heading text-[32px] font-semibold leading-[1.15] tracking-tight text-text">{PAGE.heading(first)}</h1>
@@ -125,7 +126,7 @@ export default async function AttendanceLetterPage({
             <p className="text-[18px] text-text">
               {name}, {section.label}: {W.child(child.standing, child.toldAhead)}
             </p>
-            {child.warned ? <p className="text-[15px] text-muted">{W.warned(child.warned.band, dayInWords(child.warned.on) ?? child.warned.on)}</p> : null}
+            {familyWarnedLine(child) ? <p className="text-[15px] text-muted">{familyWarnedLine(child)}</p> : null}
           </div>
           {child.standing.band !== "close" && child.standing.band !== "below" ? (
             <p className={`mt-6 text-[18px] text-text ${PROSE}`}>{PAGE.meets(first)}</p>

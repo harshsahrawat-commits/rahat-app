@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * "I have not received it", under the person's own payslip for a month
- * (docs/pay.md, "I have not received it"; the owner's decision 4a of 15
+ * "Not received", under the person's own payslip for a month
+ * (docs/pay.md, "Not received"; the owner's decision 4a of 15
  * November 2026). Pressing it asks whom it would reach (whomToAskAboutPay,
  * app/actions/pay-ask.ts) and shows that name before anything is sent, with
  * room to add a line; Send hands it to sayPayNotReceived, which sends it to

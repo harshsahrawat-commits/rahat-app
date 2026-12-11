@@ -22,10 +22,10 @@ export function publicListsCopy(t: Terms) {
   return {
     title: "Admission lists",
     intro: `The lists for the school's entry ${t.Classes}: the children who applied, every applicant's points, and the first list with its waiting list, each put up on the day the school set, as the Directorate of Education asks. Seats filled by lottery, and children tied on equal points, are decided by a draw of lots held in front of the parents.`,
-    back: "← Apply for admission",
-    checkApplication: "Check your own application →",
+    back: "← Apply",
+    checkApplication: "Check status →",
     nothing: "No admission lists are up right now.",
-    session: (name: string) => `Admissions for ${name}`,
+    session: (name: string) => `${name} admissions`,
     sessionNav: "Session",
     klass: t.Class,
 
@@ -48,7 +48,7 @@ export function publicListsCopy(t: Terms) {
       again: (reason: string) => `Drawn again because: ${reason}`,
       counts: "This is the order that counts.",
       replaced: "Drawn before; the draw after it counts.",
-      check: "Check this draw",
+      check: "Check draw",
       checking: "Checking…",
       matches: (n: string) => `Checked in your browser: the number ${n} gives this order.`,
       differs: (n: string) => `Checked in your browser: the number ${n} gives a different order. Tell the school.`,
@@ -101,7 +101,7 @@ export function publicListsCopy(t: Terms) {
     appliedFor: (g: ListGroup) => groups[g],
 
     search: {
-      label: "Find a child",
+      label: "Find child",
       hint: "A name or a reference number.",
       none: "No child matches that.",
       shown: (n: number, of: number) => `Showing ${n} of ${children(of)}.`,
@@ -142,9 +142,9 @@ export function publicListsCopy(t: Terms) {
       own_community: "Community",
     } as Record<string, string>,
 
-    print: "Print this list",
+    print: "Print list",
     /** With a second or later list up: one button prints them all (step 21b). */
-    printAll: "Print the lists",
+    printAll: "Print lists",
     printNote: `For the notice board: prints the ${t.Class} shown, its lists only.`,
     unavailable: {
       title: "The lists can't be shown just now",

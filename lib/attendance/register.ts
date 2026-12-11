@@ -2,13 +2,13 @@
  * The rules of the attendance register, kept pure so the page, its actions
  * and the tests share one copy (docs/school-architecture.md, part 9).
  *
- * WHO (the owner's decision, 1 October 2026): attendance is not private and
- * needs no authority over it, so any teacher marks any Section's attendance;
- * when 8-B's Class teacher is away, the teacher who has 8-B in the first
- * period marks it. Rahat records who marked each child. The office and the
- * counsellor do not; the admin may, in any Section (#1051), and so may the
- * principal, a teacher with more responsibilities (20261128000000, the owner,
- * 27 November 2026), an in-charge in her own Classes.
+ * WHO (audit F-046, F-261 and F-266, the owner, 5 and 8 December 2026, in
+ * place of "any teacher marks any Section" of 1 October 2026): a Section's
+ * Class teacher and the admin take its register; today only, a teacher
+ * named for the day, a teacher who took on the Class teacher's or the
+ * admin's cover request, and, while nobody else has marked it, the first teacher of
+ * the Section that day. The database decides (lib/attendance/takers.ts).
+ * Rahat records who marked each child.
  *
  * WHEN: today and the six days before it, by the date in India. A day before
  * that is never changed, and a day still to come is not marked yet.
@@ -20,23 +20,12 @@
  */
 
 import { istToday } from "@/lib/dates";
-import { can, type Actor } from "@/lib/permissions/check";
 
 export const ATTENDANCE_STATUSES = ["present", "absent", "approved_leave", "medical_leave"] as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 
 export function isAttendanceStatus(value: string): value is AttendanceStatus {
   return (ATTENDANCE_STATUSES as readonly string[]).includes(value);
-}
-
-/**
- * Whether the person takes attendance anywhere in the school: the Teacher
- * kind's tick by default (the owner, 1 October 2026), or an ability the admin
- * gave them for some Classes or a Section (#64). Which Sections, the database
- * decides (codes_for_section; its attendance rules refuse any other).
- */
-export function takesAttendance(actor: Actor): boolean {
-  return can(actor, "attendance.mark");
 }
 
 /** How many days can still be changed, counting today. */

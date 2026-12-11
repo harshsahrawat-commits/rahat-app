@@ -9,9 +9,11 @@
  *     the owner's heading of 1 October 2026), until every child is marked,
  *     the admissions work, and for the admin the gaps in the school's
  *     set-up; notices and requests join it later;
- *   - "Take attendance for another class", a small action under it: any
- *     teacher takes any class's attendance, such as the teacher who has 8-B
- *     in the first period when its Class teacher is away;
+ *   - "Another {Section}", a small action under it: the
+ *     registers the person takes today, as the database answers
+ *     (lib/attendance/takers.ts), such as 8-B for the teacher its Class
+ *     teacher named for the day, or for the teacher who has it first while
+ *     nobody has taken it (audit F-046, F-266);
  *   - "For your information" (./information.ts, lib/waiting/information.ts):
  *     anything new related to the person, the newest first, for 30 days or
  *     until they clear it, with a "New" tag on what arrived since their
@@ -47,12 +49,12 @@
  *     new ones this week and how many ask the school to act and by when,
  *     opening the Board circulars page (lib/board-circulars/tile.ts).
  * For whoever is in the Office department, "The office today" under that:
- *   families' messages nobody has taken, applications to decide and the
- *   children joining in the next week, each opening its list
- *   (lib/school/office-today.ts; the office and Accounts plan, A1).
+ *   each family's open message to the office and who is handling it,
+ *   applications to decide, children joining in the next week, each opening
+ *   its list (lib/school/office-today.ts; the office and Accounts plan, A1).
  * When Rahat changed something for the person today or yesterday, at a
- * card they approved, one line under the greeting says how many ("Rahat did
- * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
+ * card they approved, one line under the greeting says how many ("Rahat's
+ * changes (2)") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
  * decision 17; the Rahat bar, pull request 8c); Rahat's cards
  * still waiting are in "Waiting for you", tagged "From Rahat".
  * The first time Rahat changes anything for the person from how they use it
@@ -65,8 +67,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readData } from "@/lib/supabase/read-guard";
-import { ownCodes, staffForPage } from "@/lib/school/staff-actor";
+import { staffForPage } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { issuesCards } from "@/lib/documents/issuer-cards";
 import { seesClasses } from "./classes/read";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -74,7 +77,8 @@ import { sectionLabel } from "@/lib/school/labels";
 import { headshipOn } from "@/lib/school/departments";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
-import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { todayInIndia } from "@/lib/attendance/register";
+import { registersITakeToday } from "@/lib/attendance/takers";
 import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
 import { GUESS_COPY, isoWeekday, NO_GUESSES, prefillSection, REGISTER_SCREEN } from "@/lib/habits/guesses";
 import { inRecentOrder, readRecent } from "@/lib/habits/recent";
@@ -148,8 +152,6 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const { supabase, schoolId } = actor;
-  const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)
-
   // One reading of the server's clock: today, and the moment the forms work today out from again (#919).
   const drawnAt = Date.now();
   const today = todayInIndia(new Date(drawnAt));
@@ -157,6 +159,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
+  // Whether Rahat arranges this person's screens: never the admin's (audit F-254, lib/habits/adapts.ts).
+  const adapts = screensAdapt(actor.role);
+  // The registers the person takes today, as the database answers: the admin
+  // takes every one, but is not asked (#1051).
+  const takesToday = admin ? new Set<string>() : await registersITakeToday(supabase, today);
+  const teacher = takesToday.size > 0;
   // Whoever issues report cards without Classes in their menu (someone given
   // "Issue report cards", #533) keeps a way back to Report cards from Your
   // responsibilities once nothing waits; the principal and the admin open
@@ -182,7 +190,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       .maybeSingle(),
     // Habits' one-time notice, once Rahat has changed something for the
     // person; a failed read leaves it out, since nothing depends on it.
-    readShowsHabitsNotice(supabase, schoolId).catch((e: unknown) => {
+    readShowsHabitsNotice(supabase, schoolId, actor.role).catch((e: unknown) => {
       console.error("[home] habits notice read failed:", e);
       return false;
     }),
@@ -192,10 +200,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       console.error("[home] what Rahat did could not be read:", e);
       return null;
     }),
-    // "I can't come today" for anyone who teaches, and "Arrange cover" for
+    // "Can't come" for anyone who teaches, and "Arrange substitutions" for
     // whoever arranges it (docs/timetable.md, "The Substitution page"). The admin
-    // teaches no lesson; whether they arrange cover is the database's answer,
-    // as the Cover page and the side menu ask it.
+    // teaches no lesson; whether they arrange substitutions is the database's answer,
+    // as the Substitution page and the side menu ask it.
     admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
     arrangesCoverAt(supabase, schoolId),
     // The principal's salaries tile; null for everyone else.
@@ -276,31 +284,30 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   let classGuess: ClassGuess | null = null;
   const currentSession = schoolRow ? readData(schoolRow)?.current_session_id : null;
   if (teacher && currentSession) {
-    // Only the Sections the tick reaches: every one for the Teacher kind, an
-    // in-charge's own Classes' for hers (sections_in_scope()).
-    const [sectionRows, reach] = await Promise.all([
-      supabase
-        .from("sections")
-        .select("id, name, class_levels(name, short_name, sort_order)")
-        .eq("school_id", schoolId)
-        .eq("session_id", currentSession),
-      supabase.rpc("sections_in_scope", { p_code: "attendance.mark" }),
-    ]);
-    const sections = readData(sectionRows) ?? [];
-    const inReach = new Set((readData(reach) ?? []) as string[]);
+    // Only the Sections whose register the person takes today.
+    const sections =
+      readData(
+        await supabase
+          .from("sections")
+          .select("id, name, class_levels(name, short_name, sort_order)")
+          .eq("school_id", schoolId)
+          .eq("session_id", currentSession),
+      ) ?? [];
     choices = sections
-      .filter((s) => s.class_levels && inReach.has(s.id))
+      .filter((s) => s.class_levels && takesToday.has(s.id))
       .sort(
         (a, b) =>
           a.class_levels!.sort_order - b.class_levels!.sort_order ||
           (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }),
       )
       .map((s) => ({ id: s.id, label: labelOf(s)!, group: s.class_levels!.name }));
-    const [recentIds, remembered, guesses] = await Promise.all([
-      readRecent(supabase, schoolId, "section", { screens: [REGISTER_SCREEN], limit: CHOOSER_RECENT }),
-      readChoice(supabase, schoolId, CONTROLS.anotherClass),
-      staffGuesses(school).catch(() => NO_GUESSES),
-    ]);
+    const [recentIds, remembered, guesses] = adapts
+      ? await Promise.all([
+          readRecent(supabase, schoolId, "section", { screens: [REGISTER_SCREEN], limit: CHOOSER_RECENT }),
+          readChoice(supabase, schoolId, CONTROLS.anotherClass),
+          staffGuesses(school).catch(() => NO_GUESSES),
+        ])
+      : [[], null, NO_GUESSES];
     recentChoices = inRecentOrder(recentIds, new Map(choices.map((c) => [c.id, c] as const)));
     lastChoice = oneOf(
       remembered,
@@ -342,7 +349,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           </h2>
           {/* Three a row from 52rem of content, so a 1440 px laptop takes three with the side menu open or closed, and six tiles sit 3 + 3 (#911). */}
           <ul className="mt-5 grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
-            {attendanceTile ? <AttendanceTodayTileCard tile={attendanceTile} school={school} links={teacher} /> : null}
+            {attendanceTile ? <AttendanceTodayTileCard tile={attendanceTile} school={school} links={takesToday} /> : null}
             {payTile ? <PayTileCard tile={payTile} /> : null}
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
@@ -425,8 +432,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               <PutItBack className="mt-2" change={waiting.order} line={GUESS_COPY.order} label={GUESS_COPY.orderPutBack} />
             ) : null}
 
-            {/* A small action under the list, not a list item: any teacher
-                takes any class's attendance, when its Class teacher is away. */}
+            {/* A small action under the list, not a list item: the registers
+                the person takes today besides the ones waiting for them. */}
             {teacher ? (
               <details className="mt-4">
                 <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
@@ -441,7 +448,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                       recent={recentChoices}
                       last={lastChoice}
                       guess={classGuess}
-                      remember={{ schoolId, control: CONTROLS.anotherClass }}
+                      remember={adapts ? { schoolId, control: CONTROLS.anotherClass } : undefined}
                       words={words.another}
                     />
                   ) : (
@@ -462,7 +469,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               </p>
             ) : null}
 
-            {/* "I can't come today": a small action under the list too, so a
+            {/* "Can't come": a small action under the list too, so a
                 teacher tells whoever arranges her cover in a few presses. It
                 and her absences speak with one voice (#856). */}
             <CoverVoice>
@@ -712,7 +719,7 @@ function RulesTileCard({ tile, school }: { tile: RulesTile; school: string }) {
  * school large, how many are marked so far, and each register whose time
  * has passed with a way to it. A failed count says so in place of a number.
  */
-function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceTodayTile; school: string; links: boolean }) {
+function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceTodayTile; school: string; links: ReadonlySet<string> }) {
   const t = schoolAttendanceTileWords(tile);
   return (
     <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
@@ -726,8 +733,8 @@ function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceToda
         <ul className="mt-1 flex flex-col">
           {t.late.map((r) => (
             <li key={r.sectionId}>
-              {/* A link only for a principal who takes registers: the register refuses anyone else. */}
-              {links ? (
+              {/* A link only to a register the principal takes today: the register refuses anyone else. */}
+              {links.has(r.sectionId) ? (
                 <a
                   href={`/${school}/sections/${r.sectionId}/attendance`}
                   className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
@@ -867,13 +874,14 @@ function OfficeTodayBox({ tile, school, today }: { tile: OfficeTodayTile; school
       ) : (
         <ul className="mt-5 grid grid-cols-1 gap-x-8 rounded-md border border-border bg-surface px-5 py-2 @min-[52rem]:grid-cols-2">
           {lines.map((l) => (
-            <li key={l.href + l.text} className="py-2">
+            <li key={l.href + l.text} className="flex flex-wrap items-center gap-x-3 py-2">
               <a
                 href={l.href}
                 className="inline-flex min-h-[44px] items-center text-[18px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
               >
                 {l.text}
               </a>
+              {l.note ? <span className="text-[15px] leading-[1.5] text-muted">{l.note}</span> : null}
             </li>
           ))}
         </ul>

@@ -23,12 +23,12 @@ export function statusCopy(t: Terms) {
   return {
     title: "Check your application",
     intro: `Type the reference number and the private code from the email the school sent when you applied. They open your application's own page: how it stands and, for the entry ${t.Classes}, your child's points.`,
-    back: "← Apply for admission",
+    back: "← Apply",
     reference: "Reference number",
     referenceHint: "Such as ADM-7F3A-91C2.",
     code: "Private code",
     codeHint: "Eight letters and numbers, such as K7QM-2XDP.",
-    show: "Show my application",
+    show: "Show application",
     showing: "One moment…",
     unknown: "That reference number and code don't match an application at this school. Check both, or ask for a new code below.",
     rateLimited: "Too many tries just now. Please wait a few minutes and try again.",
@@ -39,7 +39,7 @@ export function statusCopy(t: Terms) {
     lost: {
       heading: "Lost the code?",
       body: "Rahat emails a new one to the address you chose for your Rahat sign-in. It replaces the old code.",
-      button: "Email me a new code",
+      button: "Resend code",
       sending: "Sending…",
       done: "If that reference number is right, a new code is on its way to the family's email. It replaces the old one.",
       needReference: "Type the reference number first.",
@@ -58,7 +58,7 @@ export function statusCopy(t: Terms) {
         accepted: () => "Admitted. The school has given your family a Rahat sign-in.",
       } satisfies Record<ApplicationStatus, (day: string) => string>,
       note: (n: string) => `The school's note: ${n}`,
-      another: "Look at another application",
+      another: "Check another",
     },
 
     points: {
@@ -110,7 +110,7 @@ export function statusCopy(t: Terms) {
         lapsed: (day: string) => `The time to complete the admission ended on ${day}, so the offer has lapsed.`,
         turned_down: () => "You turned the offered seat down.",
       },
-      see: "See the lists →",
+      see: "Lists →",
     },
 
     questions: {
@@ -121,7 +121,7 @@ export function statusCopy(t: Terms) {
       none: "The school hasn't set days for questions.",
       label: "Your question",
       hint: "Up to 1,000 characters. Say which claim you mean.",
-      send: "Send the question",
+      send: "Send",
       sending: "Sending…",
       sent: "Sent. The school's office will answer by email.",
       asked: (day: string) => `Asked ${day}`,

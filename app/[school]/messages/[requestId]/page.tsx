@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import { readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
-import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { todayInIndia } from "@/lib/attendance/register";
+import { registersIKeep } from "@/lib/attendance/takers";
 import { sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
 import { ASK_ADMIN_WORDS, offersSetup } from "@/lib/requests/ask-admin";
 import { lateWorkLine } from "@/lib/requests/late";
 import { isId } from "@/lib/requests/compose";
-import { COVER_WORDS, goesToRegisterOnAccept, opensRegister, registerHref } from "@/lib/requests/cover";
+import { COVER_WORDS, goesToRegisterOnAccept, offersIllDoIt, opensRegister, registerHref, registerRequestActions, takesRegisterWhenAsked } from "@/lib/requests/cover";
 import {
   acceptedLine,
   actionsFor,
@@ -35,7 +36,7 @@ import { keptLine } from "@/lib/requests/standing";
 import { signInFix, type SignInFix as Fix } from "@/lib/requests/sign-in-fix";
 import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
-import { codesForSection, staffForPage } from "@/lib/school/staff-actor";
+import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
 import { readData } from "@/lib/supabase/read-guard";
@@ -81,7 +82,7 @@ const QUIET_LINE_MINUTES = 15;
  * inside the school's quiet hours, when they are likely to see it.
  *
  * The office's side of an open conversation about a child carries what Rahat
- * found wrong with the child's parent's sign-in, with "Send it again" for a
+ * found wrong with the child's parent's sign-in, with "Send again" for a
  * sign-in never used (R9; lib/requests/sign-in-fix.ts). A colleague's open
  * conversation addressed to the admin offers them the School set-up pages and
  * the Rahat bar, where the change is made (R9; lib/requests/ask-admin.ts);
@@ -89,10 +90,11 @@ const QUIET_LINE_MINUTES = 15;
  *
  * A cover request (R8: "Could you take 4-A's attendance today?") says that
  * Rahat closes it once that register is taken, and offers its recipient the
- * register; their "I'll do it" opens it. Someone who doesn't normally take
- * that register can take it on its day once they have said "I'll do it"
+ * register; their Accept opens it. Someone who doesn't normally take
+ * that register can take it on its day once they have pressed Accept
  * (#718): before that, and on an earlier day, the register isn't offered to
- * them, and a cover for a later day says when it opens.
+ * them, and a cover for a later day says when it opens. Someone it is not
+ * for, who is not a teacher, is offered Reply and Decline only (#1263).
  *
  * A family's absence note (R7, lib/requests/absence.ts) offers its recipient
  * the day's register under the messages, while it can still change: "Add to
@@ -148,7 +150,7 @@ export default async function ConversationPage({
   const admin = isAdminRole(actor.role);
   const runs = (departmentId: string) => admin || names.myDepartments.get(departmentId)?.head === true;
   // Opening it makes the person handle it (ClaimOnOpen), and the claim redraws the page; until it
-  // does, "Back to the others" already shows for them, and the database refuses it if the claim lost.
+  // does, "Hand back" already shows for them, and the database refuses it if the claim lost.
   const claimsOnOpen = shared !== null && isDepartmentRequest(r) && shared.claimedBy === null && inDepartment && r.askerStaffId !== actor.staffId;
   const canHand = mayHand(r, runs);
   const canRelease = mayRelease(r, actor.staffId, runs) || claimsOnOpen;
@@ -159,16 +161,22 @@ export default async function ConversationPage({
   const today = todayInIndia();
   const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
   const register = coverLabel && r.aboutSectionId && r.aboutOn ? registerHref(school, r.aboutSectionId, r.aboutOn, today) : null;
-  // Whether its recipient takes that register anyway, or covers it on its day once they said "I'll do it" (#718).
+  // Whether its recipient keeps that register anyway (its Class teacher, the admin), or takes it on its day once they pressed Accept (#718),
+  // which only a teacher does (Harsh, 8 December 2026).
   const coverOf =
-    register && r.side === "recipient" && r.aboutSectionId && r.aboutOn
+    r.closesBy === "register" && r.side === "recipient" && r.aboutSectionId && r.aboutOn
       ? {
-          takesIt: (await codesForSection(actor, r.aboutSectionId)).includes("attendance.mark"),
+          takesIt: (await registersIKeep(actor.supabase)).has(r.aboutSectionId),
           accepted: r.recipient?.accepted === true,
+          teacher: takesRegisterWhenAsked(actor.role),
           day: r.aboutOn,
           today,
         }
       : null;
+  // Someone not a teacher whom it reached anyway is offered neither Accept, which would open nothing, nor Done, which would close
+  // it as if the register were taken (Harsh, 8 December 2026; #1263): only Reply and Decline.
+  const notForThem = r.state === "open" && coverOf !== null && !offersIllDoIt(coverOf);
+  const shown = coverOf !== null ? registerRequestActions(actions, coverOf) : actions;
   // A family's absence note: what it offers about the day's register.
   const registerNote = await registerFor(actor, r, child, conversation.messages);
   // The reply Rahat prepared since the last message, while the person may still write.
@@ -213,12 +221,14 @@ export default async function ConversationPage({
       {r.state === "open" && coverLabel && register && coverOf && opensRegister(coverOf) ? (
         <a
           href={register}
+          aria-label={`${COVER_WORDS.conversation.openRegister} of ${coverLabel}`}
           className="mt-4 inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
         >
-          {COVER_WORDS.conversation.openRegister(coverLabel)}
+          {COVER_WORDS.conversation.openRegister}
         </a>
       ) : null}
-      {r.state === "open" && coverLabel && coverOf && !coverOf.takesIt && coverOf.accepted && coverOf.day > today ? (
+      {notForThem && coverLabel ? <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.notATeacher(coverLabel)}</p> : null}
+      {r.state === "open" && coverLabel && coverOf && !coverOf.takesIt && coverOf.teacher && coverOf.accepted && coverOf.day > today ? (
         <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.opensOnTheDay(coverLabel, coverOf.day, today)}</p>
       ) : null}
       {shared && isDepartmentRequest(r) ? (
@@ -301,7 +311,8 @@ export default async function ConversationPage({
         <ConversationControls
           school={school}
           requestId={r.id}
-          actions={actions}
+          actions={shown}
+          acceptLabel={coverOf ? COVER_WORDS.conversation.accept : undefined}
           afterAccept={coverOf && goesToRegisterOnAccept(coverOf) ? register : null}
           replyLabel={r.side === "recipient" && !conversation.messages.some((m) => m.side === "recipient") ? talk.firstReply : talk.reply}
         />
@@ -343,8 +354,9 @@ function Message({ m, r, userId, kept, now }: { m: RequestMessage; r: RequestSum
 /**
  * What a family's absence note offers its recipient about the day's register,
  * from the mark as it stands; null for any other conversation, for its asker,
- * and for someone who doesn't take attendance. A failed read throws, as every
- * page read does.
+ * and for someone who doesn't take the child's register on that day
+ * (may_take_register(); audit F-046). A failed read throws, as every page
+ * read does.
  */
 async function registerFor(
   actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>,
@@ -352,7 +364,7 @@ async function registerFor(
   child: string | null,
   messages: readonly RequestMessage[],
 ): Promise<{ offer: RegisterOffer; where: { sectionId: string; studentId: string; day: string } | null; dayLabel: string } | null> {
-  if (!isAbsenceNote(r) || r.side !== "recipient" || !child || !takesAttendance(actor)) return null;
+  if (!isAbsenceNote(r) || r.side !== "recipient" || !child) return null;
   const today = todayInIndia();
   const mark = readData(
     await actor.supabase
@@ -363,9 +375,22 @@ async function registerFor(
       .eq("day", r.aboutOn)
       .maybeSingle(),
   );
-  // The tick may reach only some Sections (an in-charge's, her own Classes'),
-  // so the buttons follow the child's own register.
-  if (mark && !(await codesForSection(actor, mark.section_id)).includes("attendance.mark")) return null;
+  // The buttons follow the child's own register on that day: the Section of
+  // the mark, or of the child's place that day while nobody has marked them.
+  const sectionId =
+    mark?.section_id ??
+    readData(
+      await actor.supabase
+        .from("enrollments")
+        .select("section_id")
+        .eq("school_id", actor.schoolId)
+        .eq("student_id", child)
+        .lte("valid_from", r.aboutOn)
+        .or(`valid_to.is.null,valid_to.gte.${r.aboutOn}`)
+        .limit(1)
+        .maybeSingle(),
+    )?.section_id;
+  if (!sectionId || !readData(await actor.supabase.rpc("may_take_register", { p_section: sectionId, p_day: r.aboutOn }))) return null;
   const reason = messages.find((m) => m.side === "asker")?.body ?? null;
   return {
     offer: registerOffer(r, mark, reason, today),

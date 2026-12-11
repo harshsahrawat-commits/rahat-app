@@ -16,7 +16,7 @@
 
 export const ASK_ADMIN_WORDS = {
   /** On the home page, for everyone but the admin. */
-  home: { before: "Something missing or wrong? ", link: "Ask the admin", after: " to update it in School set-up." },
+  home: { before: "Something missing or wrong? ", link: "Ask admin", after: ". The admin updates it in School set-up." },
   compose: {
     heading: "Ask the admin about your responsibilities",
     intro:

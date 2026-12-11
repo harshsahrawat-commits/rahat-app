@@ -138,23 +138,35 @@ describe("suggestCovers", () => {
 });
 
 describe("choicesFor", () => {
-  it("lists everyone free that period, best first, the principal and the full ones marked", () => {
-    const got = choicesFor(
-      need("l1", "p1"),
-      [
-        person("sharma"),
-        person("busy", { busy: new Set(["p1"]) }),
-        person("full", { coversThatDay: 2, sections: new Set(["3a"]) }),
-        person("head", { isPrincipal: true }),
-        person("teacher", { subjects: new Set(["english"]) }),
-      ],
-      RULES,
-    );
+  const people = [
+    person("sharma"),
+    person("busy", { busy: new Set(["p1"]) }),
+    person("full", { coversThatDay: 2, sections: new Set(["3a"]) }),
+    person("head", { isPrincipal: true, sections: new Set(["3a"]), subjects: new Set(["english"]) }),
+    person("teacher", { subjects: new Set(["english"]) }),
+  ];
+
+  it("lists everyone free that period, best first, the full ones marked, and never the principal while the school's setting says never (Mrs Rao arranging Period 3 for 3-A does not see Mrs Kapoor)", () => {
+    const got = choicesFor(need("l1", "p1"), people, RULES);
     expect(got.map((c) => [c.staffId, c.kind, c.full, c.isPrincipal])).toEqual([
       ["full", "supervision", true, false],
       ["teacher", "substitute", false, false],
-      ["head", "supervision", false, true],
     ]);
+  });
+
+  it("with the setting on, the principal appears last, after everyone else who is free, though she knows 3-A and the subject best", () => {
+    const got = choicesFor(need("l1", "p1"), people, { ...RULES, principal: "last" });
+    expect(got.map((c) => [c.staffId, c.kind, c.full, c.isPrincipal])).toEqual([
+      ["full", "supervision", true, false],
+      ["teacher", "substitute", false, false],
+      ["head", "substitute", false, true],
+    ]);
+  });
+
+  it("keeps the principal who already covers the period, whatever the setting now says, so the page still shows who it is", () => {
+    const head = person("head", { isPrincipal: true, busy: new Set(["p1"]) });
+    expect(choicesFor(need("l1", "p1"), [head, person("teacher")], RULES, "head").map((c) => c.staffId)).toEqual(["teacher", "head"]);
+    expect(choicesFor(need("l1", "p1"), [head, person("teacher")], RULES).map((c) => c.staffId)).toEqual(["teacher"]);
   });
 
   it("keeps whoever covers the period now, though their own cover makes them look busy", () => {

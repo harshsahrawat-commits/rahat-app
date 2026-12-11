@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({ schoolCalendars: vi.fn() }));
 vi.mock("../calendar-reads", () => ({ schoolCalendars: mocks.schoolCalendars }));
 
 import { classesWords } from "./copy";
-import { readClass, readClasses, readSectionView, seesClasses } from "./read";
+import { readClass, readClasses, readSectionView, readsSectionAttendance, seesClasses } from "./read";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -50,6 +50,26 @@ describe("seesClasses", () => {
     expect(seesClasses("principal")).toBe(true);
     expect(seesClasses("admin")).toBe(true);
     for (const role of ["teacher", "office", "counselor", "custom", null, undefined]) expect(seesClasses(role), String(role)).toBe(false);
+  });
+});
+
+describe("who opens a Section's read-only attendance page (F-035; Harsh, 5 December 2026)", () => {
+  it("is the principal and the admin from Classes, and Mrs Das (office), who is sent a link to 4-A's page", () => {
+    for (const role of ["principal", "admin", "office"]) expect(readsSectionAttendance(role), role).toBe(true);
+  });
+
+  it("is not Mr Dev (teacher; Maths, Class 6), the counsellor, a school's own kind of account or someone with no role", () => {
+    for (const role of ["teacher", "counselor", "custom", null, undefined]) expect(readsSectionAttendance(role), String(role)).toBe(false);
+  });
+
+  it("does not put Classes in Mrs Das's menu: she opens this one page by its link, and every other Classes page stays the principal's and the admin's", () => {
+    expect(seesClasses("office")).toBe(false);
+  });
+
+  it("tells whoever may not open it that the page is for the principal, the school's admin and the office", () => {
+    const words = classesWords(DEFAULT_TERMS);
+    expect(words.attendanceNotForYou).toBe("This page is for the principal, the school's admin and the office.");
+    expect(words.notForYou).toBe("This page is for the principal and the school's admin.");
   });
 });
 

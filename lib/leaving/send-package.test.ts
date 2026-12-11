@@ -3,7 +3,7 @@ import type { PackageRow } from "./transfer-package";
 import { checkNewSchoolEmail, coverComing, hasCover, packageEmail, packageFileName, packageProblem, packageToSend, reprintsCover, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
 
 /**
- * "Send to the new school" (L9 of docs/leaving-plan.md, Part 7, the owner's
+ * "Email school" (L9 of docs/leaving-plan.md, Part 7, the owner's
  * answer B (a); check 6): which of Aarav's documents go, in which order, the
  * address the office types, the email the new school reads, and the line
  * the office sees once it went.
@@ -104,7 +104,10 @@ describe("before the cover page is printed, on Aarav's last day before 6 PM", ()
   it("on Tuesday 15 December 2026, his last day, at 5:59 PM the cover page comes that evening; at 6 PM Rahat is still making it", () => {
     expect(coverComing("on", "2026-12-15", new Date("2026-12-15T12:29:00Z"))).toBe("evening");
     expect(coverComing("on", "2026-12-15", new Date("2026-12-15T12:30:00Z"))).toBe("soon");
-    expect(SEND_WORDS.confirmNoCover("office@punepublic.edu.in", "soon")).toContain("Rahat is still making the cover page, usually within the hour, so this email goes without it.");
+    // #1179: the cover page waits for the progress record, so it can come one to two hours after 6 PM; the words promise no time.
+    const confirm = SEND_WORDS.confirmNoCover("office@punepublic.edu.in", "soon");
+    expect(confirm).toContain("Rahat is still making the cover page, so this email goes without it.");
+    expect(confirm).not.toContain("within the hour");
   });
 
   it("when Rahat no longer makes his cover page (more than 60 days after his last day, or a school with no number prefix), the office is told none will come", () => {

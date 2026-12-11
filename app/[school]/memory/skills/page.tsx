@@ -11,7 +11,7 @@ import SkillItem from "./SkillItem";
 // "Your skills" (the Rahat bar plan, pull request 20; mock-up 4), reached
 // from My memory: the person's own skills and the school's, each with its
 // steps, its version and how often the person used it, and, where they may
-// change it, Edit the steps, Older versions and Stop using it. The admin
+// change it, Edit steps, Older versions and Stop using it. The admin
 // also answers the skills a member of staff proposed for the whole school;
 // whoever proposed one sees it here while it waits. A skill is kept from the
 // Rahat bar ("keep this as a skill"), never from here.

@@ -171,9 +171,15 @@ describe("the shortage list's words and file", () => {
     expect(lines[3]).toBe("");
     expect(lines[0]).toBe("Name,Admission no.,Section,In school,Days marked,Attendance,Absent,On leave,Medical leave,Leaves told,Warnings kept");
     // The leaves in one cell, in order; no warning kept leaves the last cell empty.
-    expect(lines[1]).toBe('Aarav Test,A-101,10-A,60,100,60%,30,5,5,"3 August 2026, Unwell; 10 to 12 November 2026, Family matter",');
+    expect(lines[1]).toBe('Aarav Test,A-101,10-A,60,100,60.0%,30,5,5,"3 August 2026, Unwell; 10 to 12 November 2026, Family matter",');
     // A name that would start a formula in a spreadsheet is kept as text, and a comma is quoted.
-    expect(lines[2]!.startsWith("\"'=Diya, Test\",,10-B,70,100,70%,30,0,0,,")).toBe(true);
+    expect(lines[2]!.startsWith("\"'=Diya, Test\",,10-B,70,100,70.0%,30,0,0,,")).toBe(true);
+  });
+
+  it("writes a child's attendance with one decimal in the file: Aarav, present on 373 of 500 marked days, reads 74.6%", () => {
+    const list = shortageList({ ...base, counts: [count("aarav", "s10a", 373, 127)] });
+    const lines = shortageCsv(list).slice(1).split("\r\n");
+    expect(lines[1]).toBe("Aarav Test,A-101,10-A,373,500,74.6%,127,0,0,,");
   });
 
   it("says a child's leaves or warnings are not shown to the person, in place of none, on the list and in the file", () => {
@@ -212,7 +218,7 @@ describe("shortageInfoItems", () => {
         detail: "Attendance rules",
         arrivedAt: "2027-01-02T00:00:00+05:30",
         href: "/dev-school/classes/attendance-rules/r10",
-        action: "See the list",
+        action: "See list",
       },
     ]);
     expect(shortageInfoItems("dev-school", news, "2027-01-31").map((i) => i.href)).toEqual([

@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-11-25 at 76263b0
+verified: 2026-12-09 at 580c88a
 ---
 
 # Database decisions
@@ -95,7 +95,13 @@ store, and a full event-stream stack, were rejected.
   tests carry no such columns.
 - **Evidence.** A stored file is write-once for signed-in people: the
   `documents` bucket allows only reading and adding
-  (`supabase/storage/documents_bucket.sql`). A `documents` row is not: its
+  (`supabase/storage/documents_bucket.sql`). The one exception is the
+  Workspace's uploads, in the `workspace-files` bucket (the owner, 1 November
+  2026; confirmed by Harsh on 5 Dec 2026, audit F-139): an upload nothing
+  refers to has its bytes erased 30 days after it arrived, so a file in use
+  that is deleted keeps its bytes until about 30 days after the deletion, once
+  it has left the Deleted list; its record and fingerprint stay
+  ([documents](documents.md), section 9). A `documents` row is not: its
   status and reading change by design. Since step 5a nobody signed in can
   delete a `documents` row or change or delete a `document_links` row (#146),
   and the rows, the links and the bucket admitted only the five original
@@ -107,8 +113,10 @@ store, and a full event-stream stack, were rejected.
   under that person's sign-in.
 
 **Not built:** tapping a value to see the scan and who approved it; government
-exports (UDISE, CBSE), where the only export is one test's marks as CSV or Excel
-(`app/actions/exports.ts`); and the derived search layer (the database has no
+exports (UDISE, CBSE), where the only exports are one test's marks as CSV or
+Excel (`app/actions/exports.ts`), an attendance rule's shortage list as CSV and
+a Section's month attendance register as PDF or Excel
+([attendance rules](attendance-rules.md)); and the derived search layer (the database has no
 vector extension and the code makes no embeddings). How AI features use memory
 and records today is in `docs/ai-execution-rules.md`.
 
@@ -202,8 +210,14 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    (`parent_child_marks`).
 3. **Health** is read by the admin and by whoever holds it within reach (the
    child's Class teacher and subject teachers, the counsellor, medical staff,
-   the principal), and recorded by the latter only (#64; the owner, 3 October
-   2026). Never deleted.
+   the principal). Never deleted. Decided by Harsh on 5 Dec 2026 (audit
+   F-003): a child's health (a blood group, an allergy, a past injury the
+   parents want the school to know) is the family's personal information,
+   recorded and changed only by the parents and by the medical-room staff (the
+   nurse, the doctor or the teacher in the medical room); the admin sees it and
+   never records it. Not built yet: today the database lets the admin, and
+   whoever holds health within reach, record it (#64; the owner, 3 October
+   2026), and no screen records it.
 4. **Writes follow responsibility (the target).** Rights are to follow the
    current assignment: the Class teacher maintains her Section's children's
    details, subject teachers enter marks for the teaching groups they teach
@@ -228,8 +242,8 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    reads parents' contact details only for the children the family rule
    reaches it for (every family, with `pupils.admit`), and a child's date of
    birth and parents' names only through the rule; no one reads uploaded forms
-   since they were parked (#210). Built protections: "Sign out of all my other devices" (#61)
-   and, since step 4a, the admin's "Sign out of all their devices" on the Staff
+   since they were parked (#210). Built protections: "Sign out elsewhere" (#61)
+   and, since step 4a, the admin's "Sign out" on the Staff
    screen. There is no list of sessions, no record of who viewed what, and no
    switch to tighten reads.
 
@@ -262,7 +276,13 @@ Two invariants, rules that always hold, take the gate's place.
   through an old class showed the same details with no tag (#190); it went with
   the old class pages in step 5a, and the rebuilt Section pages carry the tag
   (step 5b). The tag beside the child's name
-  is hidden until parents can confirm details (#106, #112). The pipeline never
+  is hidden until parents can confirm details (#106, #112). Decided by Harsh
+  on 5 Dec 2026 (audit F-009): a parent's confirmation holds for one session;
+  at the start of each new session the child's tag reads "Unconfirmed" until a
+  parent confirms again, and the school may also ask parents to confirm or
+  update details before an event that needs them right, such as a trip or a
+  competition. Not built yet: nothing in the parent screens records a
+  confirmation. The pipeline never
   sets `students.verified_by` or `verified_at`, and nothing else does yet. The
   database floor is on `student_claims` only (`enforce_claim_confirm_floor`,
   `20260706130000`): a confirmation must name the caller's own staff row and

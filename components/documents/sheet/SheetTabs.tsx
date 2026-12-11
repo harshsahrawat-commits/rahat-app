@@ -3,7 +3,7 @@
 /**
  * The tabs under a Rahat sheet's grid, as in Excel and Google Sheets (the
  * sheet plan, pull request 2): one button per tab, the one shown marked;
- * Add a tab after the last; and, while the person edits, Rename (or a
+ * Add tab after the last; and, while the person edits, Rename (or a
  * double-click on the tab) and Delete, which asks first. A name is checked
  * as Excel checks it (lib/sheets/model.ts, tabNameProblem) before it is
  * kept, and renaming rewrites the formulas that name the tab

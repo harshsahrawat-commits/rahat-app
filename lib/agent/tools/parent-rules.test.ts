@@ -62,14 +62,14 @@ describe("child_attendance_rules", () => {
       rules: [
         {
           rule: "The Board's rule for Class 10: at least 75% attendance, counted up to 1 January 2027.",
-          whereTheyStand: "Aarav is at 70%, under the line. Being in school on all but 3 of the 35 school days left up to 1 January 2027 brings Aarav back to it.",
+          whereTheyStand: "Aarav is at 70.0%, under the line. Being in school on all but 3 of the 35 school days left up to 1 January 2027 brings Aarav back to it.",
           daysAway: "Every day away counts, leave included: 25 absent, 2 on leave, 3 on medical leave.",
           source: "From: CBSE circular of 4 August 2025",
         },
       ],
       onTheirPage: W.onPage("Aarav"),
     });
-    expect(answer.links).toEqual([{ href: "/parent/children/s-aarav#register", title: "Open Aarav's attendance" }]);
+    expect(answer.links).toEqual([{ href: "/parent/children/s-aarav#register", title: "Aarav's attendance" }]);
     // The tests are read only for a leave.
     expect(r.tests).not.toHaveBeenCalled();
   });
@@ -95,8 +95,8 @@ describe("child_attendance_rules", () => {
       note: W.only,
     });
     expect(answer.links).toEqual([
-      { href: "/parent/children/s-aarav#register", title: "Open Aarav's attendance" },
-      { href: "/parent/children/s-aarav#leave", title: "Open Aarav's leave" },
+      { href: "/parent/children/s-aarav#register", title: "Aarav's attendance" },
+      { href: "/parent/children/s-aarav#leave", title: "Aarav's leave" },
     ]);
   });
 
@@ -133,7 +133,7 @@ describe("child_attendance_rules", () => {
   it("gives no verdict on a leave while too few days are marked", async () => {
     const early = rules([board({ present: 3, absent: 0, approvedLeave: 0, medicalLeave: 0 })]);
     const answer = out(await ask({ from: "2026-11-30", to: "2026-11-30" }, reads({ rules: vi.fn(async () => early) })));
-    expect(answer.rules[0].whereTheyStand).toBe("Aarav is at 100% so far. Rahat says where Aarav stands once 10 days are marked.");
+    expect(answer.rules[0].whereTheyStand).toBe("Aarav is at 100.0% so far. Rahat says where Aarav stands once 10 days are marked.");
     expect(answer.thisLeave.whatItDoes).toEqual([W.noVerdict]);
   });
 

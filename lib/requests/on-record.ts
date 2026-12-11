@@ -7,7 +7,7 @@
  *
  * THE CHILD'S PAGE lists the person's own conversations about the child, as
  * asker or recipient, and the office's for its clerks (row-level security;
- * the two sides only, decision 9), with "Write about Aarav" for whoever may
+ * the two sides only, decision 9), with "Write" for whoever may
  * write about the child: the staff the details rule reaches for the child
  * (pupils.details), which is what send_request() checks before it sends to a
  * colleague or the office about a child. The part is left out for anyone with
@@ -31,7 +31,7 @@ export const ON_RECORD_WORDS = {
     heading: "Conversations",
     intro: (first: string) => `Your conversations about ${first} with colleagues, the office or the family. Only the two sides of each conversation see it.`,
     none: (first: string) => `You have no conversations about ${first} yet.`,
-    write: (first: string) => `Write about ${first}`,
+    write: "Write",
   },
   day: {
     heading: "Conversations about this day",
@@ -41,7 +41,7 @@ export const ON_RECORD_WORDS = {
     heading: "Questions from the family",
     intro: "Asked from the application's own page in the days after each list. Each answer is emailed to the family as it is written.",
     none: "The family hasn't asked anything.",
-    all: "All questions from parents",
+    all: "All questions",
   },
 } as const;
 

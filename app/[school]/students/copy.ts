@@ -23,7 +23,7 @@ export const OTHERS_PAGE = 100;
 export function studentsCopy(t: Terms) {
   return {
     title: "Students",
-    admit: "Admit a child",
+    admit: "Admit child",
     count: (all: number, placed: number | null) =>
       all === 0
         ? "No students on the register yet."
@@ -33,7 +33,8 @@ export function studentsCopy(t: Terms) {
     empty: "No children are on the register yet.",
 
     search: {
-      label: "Find a child by name or admission number",
+      label: "Find child",
+      placeholder: "Name or admission number",
       button: "Find",
       clear: "Clear",
       found: (count: number, q: string) => `${children(count)} ${count === 1 ? "matches" : "match"} "${q}".`,

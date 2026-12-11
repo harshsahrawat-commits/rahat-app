@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * "Take attendance for another class" on a teacher's home page: any teacher
- * can take any class's attendance (the owner's decision, 1 October 2026),
- * such as the teacher who has 8-B in the first period when 8-B's Class
- * teacher is away. Choosing a class opens its register.
+ * "Another {Section}" on a teacher's home page: the classes
+ * whose register the person takes today, as the database answers (audit
+ * F-046, F-266; lib/attendance/takers.ts), such as 8-B for the teacher its
+ * Class teacher named for the day. Choosing a class opens its register.
  *
  * Its first group, "Recent", holds the Sections whose register the person
  * opened last (habits, capability 4; lib/habits/recent.ts), a copy: every
@@ -14,7 +14,7 @@
  *
  * Once the person's own month has switched the pre-fill by habit on, on a
  * weekday when they usually take another Section's register it opens on that
- * Section instead, with one line saying why and "Put it back" beside it
+ * Section instead, with one line saying why and "Undo" beside it
  * (lib/habits/guesses.ts); the line goes once they choose another.
  */
 

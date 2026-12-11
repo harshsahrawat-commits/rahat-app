@@ -184,7 +184,7 @@ export default async function SchoolLayout({
       <>
         <NotFoundHeader />
         <main id="main">
-          <NotFoundView actionLabel="Go to your Rahat home" />
+          <NotFoundView actionLabel="Home" />
         </main>
       </>
     );
@@ -198,7 +198,7 @@ export default async function SchoolLayout({
   // The side menu shows the person's name, and the parent side to someone who
   // is also a parent (never the admin). A failed read of either only leaves
   // the menu plainer; the page is not stopped for it. The places the person
-  // has (Your Class, Classes, Marks, Remarks, Notices, Cover, Admissions,
+  // has (Your Class, Classes, Marks, Remarks, Notices, Substitution, Admissions,
   // Salaries, School set-up) are read beside them (./menu-reach.ts); Rahat's
   // bar reads the same.
   const today = todayInIndia();
@@ -228,7 +228,7 @@ export default async function SchoolLayout({
     // The school's words for Class and Section, for Classes' row; a failed
     // read leaves Rahat's own word, "Classes".
     seesClasses ? schoolWords(found.id).catch(() => null) : Promise.resolve(null),
-    readQuickLinks(supabase, found.id, school, reach).catch((e) => {
+    readQuickLinks(supabase, found.id, school, reach, role).catch((e) => {
       console.error("[quick-links] read failed:", e);
       return null;
     }),
@@ -250,7 +250,7 @@ export default async function SchoolLayout({
         name={me.data?.full_name || fallbackName}
         school={school}
         schoolId={found.id}
-        quickLinks={quickLinks}
+        quickLinks={quickLinks} reach={reach}
         isAdmin={isAdmin}
         runsAdmissions={runsAdmissions}
         isClassTeacher={isClassTeacher}

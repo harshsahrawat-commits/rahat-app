@@ -1,8 +1,8 @@
 /**
  * The principal's and the admin's read of the school's attendance rules: a
  * warning kept under an earlier save of a rule still counts for the rule in
- * force, as on Your Class (docs/attendance-rules.md, "A warning outlives a
- * saved rule").
+ * force until the rule changes, as on Your Class (docs/attendance-rules.md,
+ * "A warning counts until the rule changes").
  */
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
@@ -10,19 +10,19 @@ import { readSchoolRules, readShortageList, readsRegister, registersRead, todays
 
 const BOARD = { id: "board-now", class_level_id: "cl-10", set_by: "board", min_percent: 75, counted_until: "2027-01-01", close_days: 5, source: null, removed_at: null };
 
-function admin() {
+const SAVED_BEFORE = [
+  { ...BOARD, id: "board-before", removed_at: "2026-12-01T05:00:00Z" },
+  BOARD,
+  { ...BOARD, id: "school-gone", set_by: "school", min_percent: 85, removed_at: "2026-11-01T05:00:00Z" },
+];
+
+function admin(rules: object[] = SAVED_BEFORE) {
   const supabase = createMockSupabase({
     user: { id: "u" },
     responses: {
       "schools.select": { data: { current_session_id: "ses" } },
       "academic_sessions.select": { data: { starts_on: "2026-04-01", ends_on: "2027-03-31" } },
-      "attendance_rules.select": {
-        data: [
-          { ...BOARD, id: "board-before", removed_at: "2026-12-01T05:00:00Z" },
-          BOARD,
-          { ...BOARD, id: "school-gone", set_by: "school", min_percent: 85, removed_at: "2026-11-01T05:00:00Z" },
-        ],
-      },
+      "attendance_rules.select": { data: rules },
       "class_levels.select": { data: [{ id: "cl-10", name: "Class 10", sort_order: 10, standard_level: 10 }] },
       "sections.select": { data: [{ id: "s10a", name: "A", class_level_id: "cl-10", class_levels: { name: "Class 10", short_name: "10" } }] },
       "rpc.attendance_rule_counts.select": { data: [{ student_id: "aarav", section_id: "s10a", present: 76, absent: 24, approved_leave: 0, medical_leave: 0 }] },
@@ -55,6 +55,29 @@ describe("readSchoolRules", () => {
     const asked = supabase.callsFor("attendance_warnings").find((c) => c.method === "in" && c.args[0] === "rule_id");
     expect(asked?.args[1]).toEqual(["board-before", "board-now"]);
   });
+
+  it("asks again about a child whose family was warned before the line changed, and says when they were warned (audit F-050)", async () => {
+    // The Board's line was 75% when Aarav's family was warned on 20 November; the school raised it to 80% on 1 December
+    // (a Board rule never goes under 75%, save_attendance_rule()).
+    const { actor } = admin([{ ...BOARD, id: "board-before", removed_at: "2026-12-01T05:00:00Z" }, { ...BOARD, min_percent: 80 }]);
+    const read = await readSchoolRules(actor, "2026-12-02", []);
+
+    const aarav = read?.classes[0].rules[0].sections[0].children[0];
+    expect(aarav?.warned).toBeNull();
+    expect(aarav?.warnedBeforeChange).toEqual({ band: "close", on: "2026-11-20" });
+  });
+
+  it("a rule saved with no day of its own, then saved again naming the school year's last day, is no change: Aarav's warning still counts", async () => {
+    const { actor } = admin([
+      { ...BOARD, id: "board-before", counted_until: null, removed_at: "2026-12-01T05:00:00Z" },
+      { ...BOARD, counted_until: "2027-03-31" },
+    ]);
+    const read = await readSchoolRules(actor, "2026-12-02", []);
+
+    const aarav = read?.classes[0].rules[0].sections[0].children[0];
+    expect(aarav?.warned).toEqual({ band: "close", on: "2026-11-20" });
+    expect(aarav?.warnedBeforeChange).toBeNull();
+  });
 });
 
 describe("registersRead", () => {
@@ -78,6 +101,22 @@ describe("registersRead", () => {
     expect(reads).not.toBe("all");
     expect(reads === "all" ? [] : [...reads]).toEqual(["s1a"]);
     expect(supabase.callsFor("rpc.sections_in_scope").map((c) => c.args)).toEqual([[{ p_code: "attendance.see" }], [{ p_code: "attendance.mark" }]]);
+  });
+
+  it("gives a Class teacher her own Section's register although her kind of account holds neither attendance tick (audit F-046)", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "rpc.schools_i_admin": { data: [] },
+        "rpc.sections_in_scope": { data: [] },
+        "rpc.registers_i_keep": { data: ["s3a"] },
+      },
+    });
+    const actor = { supabase, schoolId: "sch", role: "office" } as never;
+
+    const reads = await registersRead(actor);
+
+    expect(reads === "all" ? [] : [...reads]).toEqual(["s3a"]);
   });
 });
 

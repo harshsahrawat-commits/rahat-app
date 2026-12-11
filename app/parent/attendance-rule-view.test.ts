@@ -32,7 +32,7 @@ describe("ruleLines", () => {
     const lines = ruleLines("Aarav", withStanding({ present: 90, absent: 6, approvedLeave: 3, medicalLeave: 1 }, 30));
     expect(lines).toEqual({
       rule: "The Board's rule for Class X: at least 75% attendance, counted up to 1 January 2027.",
-      standing: "Aarav is at 90% and can miss 22 more school days up to 1 January 2027 and still meet it.",
+      standing: "Aarav is at 90.0% and can miss 22 more school days up to 1 January 2027 and still meet it.",
       needsCare: false,
       away: "Every day away counts, leave included: 6 absent, 3 on leave, 1 on medical leave.",
       source: "From: CBSE circular of 4 August 2025",
@@ -42,74 +42,85 @@ describe("ruleLines", () => {
   it("says the child meets it with no school day left, never that they can miss 0 more", () => {
     // 95 of 100 on 28 December, no school day left before 1 January.
     expect(ruleLines("Aarav", withStanding({ present: 95, absent: 5 }, 0, board, "2026-12-28")).standing).toBe(
-      "Aarav is at 95% and meets it, with no school days left up to 1 January 2027.",
+      "Aarav is at 95.0% and meets it, with no school days left up to 1 January 2027.",
     );
     // The two days left both on a leave already told.
     expect(ruleLines("Aarav", withStanding({ present: 95, absent: 5 }, 2, board, "2026-12-28", 2)).standing).toBe(
-      "Aarav is at 95% and meets it, with no other school days left up to 1 January 2027. That counts the 2 school days of leave already told.",
+      "Aarav is at 95.0% and meets it, with no other school days left up to 1 January 2027. That counts the 2 school days of leave already told.",
     );
   });
 
   it("says when the child is close, under but able to reach it, or no longer able to", () => {
     // 78 of 100, 20 to come: 100 (98) - 75 (120) = 800, so 8; close at 10.
     const close = ruleLines("Aarav", withStanding({ present: 78, absent: 22 }, 20, { ...board, closeDays: 10 }));
-    expect(close.standing).toBe("Aarav is at 78% and can miss only 8 more school days up to 1 January 2027 and still meet it.");
+    expect(close.standing).toBe("Aarav is at 78.0% and can miss only 8 more school days up to 1 January 2027 and still meet it.");
     expect(close.needsCare).toBe(true);
     // 70 of 100, 40 to come: 100 (110) - 75 (140) = 500, so 5 of 40.
     expect(ruleLines("Aarav", withStanding({ present: 70, absent: 30 }, 40)).standing).toBe(
-      "Aarav is at 70%, under the line. Being in school on all but 5 of the 40 school days left up to 1 January 2027 brings Aarav back to it.",
+      "Aarav is at 70.0%, under the line. Being in school on all but 5 of the 40 school days left up to 1 January 2027 brings Aarav back to it.",
     );
     // The same with 3 of the 40 days on a leave already told: 5 less 3, so 2 of the 37 other days.
     expect(ruleLines("Aarav", withStanding({ present: 70, absent: 30 }, 40, board, TODAY, 3)).standing).toBe(
-      "Aarav is at 70%, under the line. Being in school on all but 2 of the 37 other school days left up to 1 January 2027 brings Aarav back to it. That counts the 3 school days of leave already told.",
+      "Aarav is at 70.0%, under the line. Being in school on all but 2 of the 37 other school days left up to 1 January 2027 brings Aarav back to it. That counts the 3 school days of leave already told.",
     );
     // 5 told: none to spare, every one of the 35 other days.
     expect(ruleLines("Aarav", withStanding({ present: 70, absent: 30 }, 40, board, TODAY, 5)).standing).toBe(
-      "Aarav is at 70%, under the line. Being in school on every one of the 35 other school days left up to 1 January 2027 brings Aarav back to it. That counts the 5 school days of leave already told.",
+      "Aarav is at 70.0%, under the line. Being in school on every one of the 35 other school days left up to 1 January 2027 brings Aarav back to it. That counts the 5 school days of leave already told.",
     );
-    // 10 of 12 (83%), meeting a 75% line, 6 to come with 3 on a leave already told: even in school on
+    // 10 of 12 (83.3%), meeting a 75% line, 6 to come with 3 on a leave already told: even in school on
     // the other 3 days Aarav ends at 13 of 18, 72%. Not "close": no longer able to meet it.
     const told = ruleLines("Aarav", withStanding({ present: 10, absent: 2 }, 6, { ...board, closeDays: 2, countedUntil: "2026-11-28" }, TODAY, 3));
     expect(told.standing).toBe(
-      "Aarav is at 83% today, but can no longer meet the line by 28 November 2026, even in school on every other day left. Speak to the Class teacher about it. That counts the 3 school days of leave already told.",
+      "Aarav is at 83.3% today, but can no longer meet the line by 28 November 2026, even in school on every other day left. Speak to the Class teacher about it. That counts the 3 school days of leave already told.",
     );
     expect(told.needsCare).toBe(true);
     // 60 of 100, 10 to come: cannot reach it.
     expect(ruleLines("Aarav", withStanding({ present: 60, absent: 40 }, 10)).standing).toBe(
-      "Aarav is at 60%, under the line, and can no longer reach it by 1 January 2027. Speak to the Class teacher about it.",
+      "Aarav is at 60.0%, under the line, and can no longer reach it by 1 January 2027. Speak to the Class teacher about it.",
     );
+  });
+
+  it("Aarav, present on 373 of 500 marked days, reads 74.6% on his mother's page, under the line", () => {
+    // 373 of 500 is 74.6%; 20 to come: 100 (393) - 75 (520) = 300, so 3 of the 20.
+    expect(ruleLines("Aarav", withStanding({ present: 373, absent: 127 }, 20)).standing).toBe(
+      "Aarav is at 74.6%, under the line. Being in school on all but 3 of the 20 school days left up to 1 January 2027 brings Aarav back to it.",
+    );
+  });
+
+  it("a child at 74.96% reads 74.9% there, never 75.0%", () => {
+    expect(ruleLines("Aarav", withStanding({ present: 1874, absent: 626 }, 20)).standing.startsWith("Aarav is at 74.9%, under the line.")).toBe(true);
   });
 
   it("gives no verdict early, and the final figure once the rule's day has passed", () => {
     expect(ruleLines("Aarav", withStanding({ present: 0 }, 30)).standing).toBe("Nothing is marked for Aarav this school year yet.");
     expect(ruleLines("Aarav", withStanding({ present: 4, absent: 1 }, 30)).standing).toBe(
-      "Aarav is at 80% so far. Rahat says where Aarav stands once 10 days are marked.",
+      "Aarav is at 80.0% so far. Rahat says where Aarav stands once 10 days are marked.",
     );
     const after = "2027-01-05";
     expect(ruleLines("Aarav", withStanding({ present: 80, absent: 20 }, 0, board, after)).standing).toBe(
-      "Counted up to 1 January 2027, Aarav was at 80%, meeting it.",
+      "Counted up to 1 January 2027, Aarav was at 80.0%, meeting it.",
     );
     expect(ruleLines("Aarav", withStanding({ present: 70, absent: 30 }, 0, board, after)).standing).toBe(
-      "Counted up to 1 January 2027, Aarav was at 70%, under the line.",
+      "Counted up to 1 January 2027, Aarav was at 70.0%, under the line.",
     );
   });
 
   it("says until when the register can still be corrected after the rule's day, so the family does not take the figure as closed (#996)", () => {
     const open = { ...withStanding({ present: 70, absent: 30 }, 0, board, "2027-01-03"), correctableUntil: "2027-01-07" };
     expect(ruleLines("Aarav", open).standing).toBe(
-      "Counted up to 1 January 2027, Aarav was at 70%, under the line. The register for the last few days up to 1 January 2027 can still be corrected until 7 January 2027, and the figure is final after that.",
+      "Counted up to 1 January 2027, Aarav was at 70.0%, under the line. The register for the last few days up to 1 January 2027 can still be corrected until 7 January 2027, and the figure is final after that.",
     );
     // Nothing to say of a figure with no day marked, or once the register is closed.
     expect(ruleLines("Aarav", { ...withStanding({ present: 0 }, 0, board, "2027-01-03"), correctableUntil: "2027-01-07" }).standing).toBe(
       "Nothing is marked for Aarav this school year yet.",
     );
-    expect(ruleLines("Aarav", { ...open, correctableUntil: null }).standing).toBe("Counted up to 1 January 2027, Aarav was at 70%, under the line.");
+    expect(ruleLines("Aarav", { ...open, correctableUntil: null }).standing).toBe("Counted up to 1 January 2027, Aarav was at 70.0%, under the line.");
   });
 
   it("counts a leave already told against what the child can still miss, and says so", () => {
     // 90 of 100, 30 to come, 22 more; 4 of them already told as leave: 18 more.
     expect(ruleLines("Aarav", withStanding({ present: 90, absent: 10 }, 30, board, TODAY, 4)).standing).toBe(
-      "Aarav is at 90% and can miss 18 more school days up to 1 January 2027 and still meet it. That counts the 4 school days of leave already told.",
+      "Aarav is at 90.0% and can miss 18 more school days up to 1 January 2027 and still meet it. That counts the 4 school days of leave already told.",
     );
     // No word of it before a verdict, or once the day has passed.
     expect(ruleLines("Aarav", withStanding({ present: 4, absent: 1 }, 30, board, TODAY, 4)).standing).not.toMatch(/already told/);

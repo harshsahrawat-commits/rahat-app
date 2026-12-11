@@ -1,6 +1,6 @@
 // Tests a Section's children against its Class's attendance rules: standings, warnings given, who needs one.
 import { describe, expect, it } from "vitest";
-import { dayInIndia, sectionRules, type RuleCountRow, type SectionRuleRow } from "./section";
+import { dayInIndia, sectionRules, warningsBelongTo, type RuleCountRow, type SectionRuleRow } from "./section";
 
 // Monday 23 November 2026; Monday to Saturday are school days.
 const TODAY = "2026-11-23";
@@ -118,5 +118,48 @@ describe("dayInIndia", () => {
   it("gives the day in India of a time", () => {
     expect(dayInIndia("2026-11-20T19:00:00Z")).toBe("2026-11-21");
     expect(dayInIndia("2026-11-20T18:00:00Z")).toBe("2026-11-20");
+  });
+});
+
+describe("which warnings still count after an attendance rule is saved again (audit F-050)", () => {
+  // Class 10's Board rule, saved again and again this year; the newest save is in force.
+  const save = (id: string, over: object, removed_at: string | null) => ({
+    id,
+    set_by: "board",
+    min_percent: 75,
+    counted_until: "2027-01-01",
+    close_days: 5,
+    removed_at,
+    ...over,
+  });
+  const belong = (rows: ReturnType<typeof save>[]) =>
+    Object.fromEntries([...warningsBelongTo(rows, (r) => r.set_by, "2027-03-31")].map(([id, to]) => [id, `${to.ruleId}${to.beforeChange ? ", before the change" : ""}`]));
+
+  it("keeps the warnings of a save that only corrected where the rule comes from", () => {
+    const rows = [save("typo", { source: "CBSE circular of 4 Agust 2025" }, "2026-12-10T05:00:00Z"), save("fixed", { source: "CBSE circular of 4 August 2025" }, null)];
+    expect(belong(rows)).toEqual({ fixed: "fixed", typo: "fixed" });
+  });
+
+  it("files the warnings from before a new line, day or close days as given before the change", () => {
+    for (const changed of [{ min_percent: 80 }, { counted_until: "2027-02-01" }, { close_days: 10 }]) {
+      expect(belong([save("first", {}, "2026-12-10T05:00:00Z"), save("now", changed, null)])).toEqual({ now: "now", first: "now, before the change" });
+    }
+  });
+
+  it("asks again after a line raised and put back: 75%, then 80%, then 75% again", () => {
+    const rows = [save("75", {}, "2026-12-05T05:00:00Z"), save("80", { min_percent: 80 }, "2026-12-10T05:00:00Z"), save("75-again", {}, null)];
+    expect(belong(rows)).toEqual({ "75": "75-again, before the change", "80": "75-again, before the change", "75-again": "75-again" });
+  });
+
+  it("takes a rule with no day of its own as counted to the school year's last day, so naming that day is no change", () => {
+    expect(belong([save("no-day", { counted_until: null }, "2026-12-10T05:00:00Z"), save("year-end", { counted_until: "2027-03-31" }, null)])).toEqual({
+      "no-day": "year-end",
+      "year-end": "year-end",
+    });
+  });
+
+  it("leaves the school's own rule out of the Board's, and a removed kind with no rule in force out altogether", () => {
+    const rows = [save("board", {}, null), save("school-gone", { set_by: "school", min_percent: 85 }, "2026-11-01T05:00:00Z")];
+    expect(belong(rows)).toEqual({ board: "board" });
   });
 });

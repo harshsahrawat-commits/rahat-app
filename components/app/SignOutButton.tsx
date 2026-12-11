@@ -6,9 +6,9 @@
  * panel opens beside the menu. My details and the switch between the staff and
  * parent sides are rows of the menu itself, above it.
  *
- * Pressing it opens a small panel with two answers. "Sign out on this device"
+ * Pressing it opens a small panel with two answers. "Sign out here"
  * is the everyday one: a teacher on the shared staff-room computer must not
- * also be thrown off her own phone. "Sign out of all my other devices" is for a
+ * also be thrown off her own phone. "Sign out elsewhere" is for a
  * lost phone: it ends every other session and keeps this one.
  *
  * A disclosure, not a menu: the panel follows its button in the page, so Tab

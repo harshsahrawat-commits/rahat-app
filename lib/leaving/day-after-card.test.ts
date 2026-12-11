@@ -28,16 +28,16 @@ describe("the day-after card in Waiting for you", () => {
       arrived: "Reached you",
       urgent: false,
       href: `/ngps/admin/staff/${GUPTA}#still-pointing`,
-      action: "Open their page",
+      action: "Their page",
     });
   });
 
-  it("check 5: the principal's card on Monday 4 January is the same one card, with Ask the admin in place of opening School set-up", () => {
+  it("check 5: the principal's card on Monday 4 January is the same one card, with Ask admin in place of opening School set-up", () => {
     const item = leaverCardItem("ngps", row({ reached_as: "principal", reached_on: "2027-01-04" }));
     expect(item.what).toBe("Sunita Gupta left on 31 December 2026: 2 things still point at them");
     expect(item.key).toBe(`leaver:${GUPTA}`);
     expect(item.arrivedOn).toBe("2027-01-04");
-    expect(item.action).toBe("Ask the admin");
+    expect(item.action).toBe("Ask admin");
     expect(item.href).toBe(`/ngps/messages/new?leaver=${GUPTA}`);
     expect(item.href).not.toContain("/admin/");
   });
@@ -102,7 +102,7 @@ describe("what still points at a leaver, on their page in School set-up", () => 
     }
   });
 
-  it("the principal's Ask the admin names the leaver, the day and the count, never what the things are", () => {
+  it("the principal's Ask admin names the leaver, the day and the count, never what the things are", () => {
     const c = DAY_AFTER_WORDS.compose;
     expect(c.heading("Sunita Gupta")).toBe("Ask the admin about Sunita Gupta");
     expect(c.intro("Sunita Gupta", "2026-12-31", 2)).toBe(

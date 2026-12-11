@@ -15,7 +15,7 @@
 // Then what the nightly summary does besides: the silent scores of the
 // pre-fill and the tie-break match the plain rule's night by night, a Quick
 // link's silent score is kept, the suggested Quick links follow their rules
-// ("Put it back", a pin, keeping one, the exit, never a page the side menu
+// ("Undo", a pin, keeping one, the exit, never a page the side menu
 // already holds), "Forget this" ignores the
 // earlier visits, the no-names counts match the visits, the 90-day deletion
 // keeps the summaries and the counts, and a leaver's rows go on the seventh
@@ -181,6 +181,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(again.nights).toBe(0);
   });
 
+  // Heavy: up to 3.4 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
   it("finds, every night, exactly the habits the plain rule finds", async () => {
     const plain = plainNights();
     const rows = await db.query<{ user_id: string; night: string; keys: string[] }>(
@@ -204,8 +205,9 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     // And the year has habits to find: the comparison is not of empty lists.
     const shownAtEnd = rows.rows.filter((r) => r.night === lastDay).reduce((n, r) => n + r.keys.length, 0);
     expect(shownAtEnd).toBeGreaterThanOrEqual(25);
-  });
+  }, testLimit(20000));
 
+  // Heavy: up to 3.8 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
   it("scores the pre-fill and the tie-break every night exactly as the plain rule does", async () => {
     const rows = await db.query<{ user_id: string; night: string; prefill: GuessScore; ord: GuessScore }>(
       "select user_id, summarised_on::text as night, scores -> 'prefill' as prefill, scores -> 'order' as ord from habit_summaries where school_id = $1",
@@ -243,7 +245,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     // whose cover depends on the day, the order for a Class teacher.
     expect(guessPasses(sql.get(`${userOf("cover-teacher")}|${lastDay}`)!.prefill)).toBe(true);
     expect(guessPasses(sql.get(`${userOf("class-teacher-8-B")}|${lastDay}`)!.ord)).toBe(true);
-  });
+  }, testLimit(20000));
 
   it("switches the pre-fill and the tie-break on for exactly those whose silent score passes, each with its line", async () => {
     const REGISTER = "/sections/[sectionId]/attendance";
@@ -649,7 +651,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
       seven,
     ]);
     await asStaff(keeper, "select pin_page($1, $2, 'section', $3)", [SCHOOL, RESULTS, madeUpId("section:7-B")]);
-    // "Stop changing my screens": everything put back, nothing new.
+    // "Stop arranging": everything put back, nothing new.
     const stopped = userOf("class-teacher-6-A");
     await asStaff(stopped, "select stop_changing_my_screens($1)", [SCHOOL]);
 
@@ -687,7 +689,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
       )
     ).rows;
     expect(prefill).toBeTruthy();
-    // "Put it back", as the teacher, by the function the chooser will call.
+    // "Undo", as the teacher, by the function the chooser will call.
     await asStaff(cover, "select put_it_back($1)", [prefill!.id]);
     await db.query("update habit_arrangement set started_at = $2 where user_id = $1 and kind = 'dismissed' and key = 'prefill'", [
       cover,
@@ -710,7 +712,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(await switchedOn("order")).toContain(userOf("class-teacher-7-A"));
   });
 
-  it("changes nobody's screens on a holiday, even when four weeks after \"Put it back\" end that day", async () => {
+  it("changes nobody's screens on a holiday, even when four weeks after \"Undo\" end that day", async () => {
     // A one-day holiday for the whole school, three weeks after the year.
     const holiday = addDays(lastDay, 20);
     const session = (await db.query<{ id: string }>("select id from academic_sessions where school_id = $1", [SCHOOL])).rows[0]!.id;

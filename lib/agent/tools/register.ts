@@ -14,11 +14,14 @@
  * attendance their screens show them. The database is asked which Sections
  * that is (sections_in_scope, as attendance_read decides), so a Section they
  * may not read is said to be one, never answered as an empty register. A
- * card is proposed only for a Section whose register the person takes, or
- * whose register they cover today: whoever said "I'll do it" on a
- * colleague's cover request takes that register on that day only, even the
- * principal or the office (#718, registers_i_cover(), migration
- * 20261111020000), so the bar marks it and reads it for today alone (#735).
+ * card is proposed only for a Section whose register the person takes, as
+ * the database answers (lib/attendance/takers.ts; audit F-046, F-266): the
+ * Class teacher and the admin on any day it can still change
+ * (registers_i_keep()), and, today only, a teacher named for the day,
+ * a teacher who took on the Class teacher's or the admin's cover request, and the
+ * first teacher of the day while nobody else has marked it
+ * (registers_i_cover()), so the bar marks those and reads them for today
+ * alone (#718, #735).
  *
  * A day's read also names the children the school was told are on leave
  * that day ("Who is away in 3-A today?"; docs/children-leave.md): who, never
@@ -71,9 +74,9 @@ export type DayMark = { studentId: string; day: string; status: AttendanceStatus
 export type RegisterAccess = {
   /** The Sections whose attendance the person reads ("all": the school's admin). */
   reads: Set<string> | "all";
-  /** The Sections whose register they take, by their role. */
+  /** The Sections whose register they take on any day it can still change (registers_i_keep()). */
   takes: Set<string>;
-  /** The Sections whose register they cover today, having said "I'll do it" on a cover request: for today's register alone (#718, #735). */
+  /** The Sections whose register is open to them today only (registers_i_cover()): for today's register alone (#718, #735). */
   coversToday: Set<string>;
 };
 
@@ -94,17 +97,19 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 
 export const REAL_REGISTER_READS: RegisterReads = {
   async access(ctx) {
-    const [sees, takes, admin, covers] = await Promise.all([
+    // Who reads a register, as attendance_read decides: the two ticks' reach and the registers the person keeps.
+    const [sees, ticked, keeps, admin, covers] = await Promise.all([
       ctx.db.rpc("sections_in_scope", { p_code: "attendance.see" }),
       ctx.db.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+      ctx.db.rpc("registers_i_keep"),
       ctx.db.rpc("schools_i_admin"),
       ctx.db.rpc("registers_i_cover"),
     ]);
-    const marking = new Set(ids(readData(takes)));
-    // The database lists today's covers alone; the day is checked again here, so a cover is never read as another day's.
+    const marking = new Set(ids(readData(keeps)));
+    // The database lists today's alone; the day is checked again here, so a register open today is never read as another day's.
     const covering = new Set((readData(covers) ?? []).filter((r) => r.day === ctx.today).map((r) => r.section_id));
     if (ids(readData(admin)).includes(ctx.schoolId)) return { reads: "all", takes: marking, coversToday: covering };
-    return { reads: new Set([...ids(readData(sees)), ...marking]), takes: marking, coversToday: covering };
+    return { reads: new Set([...ids(readData(sees)), ...ids(readData(ticked)), ...marking]), takes: marking, coversToday: covering };
   },
 
   async roster(ctx, sectionId, from, to) {

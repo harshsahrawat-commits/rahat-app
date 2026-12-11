@@ -7,13 +7,13 @@
  * recorded: the line "Aarav's school transfer package: 4 of 5 ready" and
  * each document that applies, with its number once it stands, or what it
  * still waits on, and which of the child's APAAR ID and PEN the cover page
- * would leave blank. From the last day, "Marked in UDISE+" says the office
+ * would leave blank. From the last day, "UDISE+ done" says the office
  * marked the child "Left School with TC" in UDISE+, which clears the
  * reminder in Waiting for you (app/actions/transfer-package.ts); once
  * marked, the part says when. Waiting for you's reminder opens this part
  * (#transfer-package).
  *
- * "Send to the new school" (L9, the owner's answer B (a); check 6): once a
+ * "Email school" (L9, the owner's answer B (a); check 6): once a
  * document is ready, the office types the address the family gave and
  * confirms, and Rahat emails every ready document there
  * (sendTransferPackage()). Each send is listed below it: to which address,
@@ -125,7 +125,7 @@ export default function TransferPackage({
   );
 }
 
-/** "Send to the new school": the address the family gave, a confirm, and each send so far. */
+/** "Email school": the address the family gave, a confirm, and each send so far. */
 function SendToNewSchool({
   school,
   studentId,

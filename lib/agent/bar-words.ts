@@ -39,12 +39,12 @@ export const BAR_WORDS = {
    * request 6), named for what it does, since "Continue" alone left a teacher
    * unsure whether it would send something (#623).
    */
-  continue: "Continue in the side panel",
+  continue: "Continue in panel",
   /** The same button on the Your chats page, which opens the chat on the page itself rather than in the panel. */
-  continueHere: "Continue on this page",
+  continueHere: "Continue here",
   /** The panel's name, its heading and its field for the next question. */
   panel: "Rahat",
-  reply: "Reply to Rahat",
+  reply: "Reply",
   /** Under an answer that broke off because the page was left before it came. */
   stoppedEarly: "This answer stopped when the page was left.",
   refused: {
@@ -72,9 +72,9 @@ export const CHATS_WORDS = {
   title: "Your chats",
   intro: "Your chats with Rahat from the last 30 days. Only you can read them.",
   newChat: "New chat",
-  search: "Search your chats",
+  search: "Search chats",
   searchButton: "Search",
-  clearSearch: "Show all chats",
+  clearSearch: "All chats",
   listLabel: "Your chats with Rahat",
   loading: "Reading your chats…",
   none: "No chats yet. Ask Rahat anything from the box at the top of any page.",
@@ -105,7 +105,7 @@ export const keyName = (mac: boolean) => (mac ? "⌘K" : "Ctrl K");
  */
 export const BAR_VOICE_WORDS = {
   /** The microphone button's name, beside the box and in the bar. */
-  speak: "Speak to Rahat",
+  speak: "Speak",
   listening: "Listening. Your words appear here to check before you send them.",
   holding: (key: string) => `Listening while you hold ${key}. Let go, then check your words.`,
   writing: "Writing down what you said…",

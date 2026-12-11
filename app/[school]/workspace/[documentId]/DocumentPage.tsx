@@ -21,7 +21,7 @@
  * whoever is editing; the version it replaces stays in Versions.
  *
  * Download (DownloadMenu.tsx, pull request 5) gives the newest saved
- * version as a PDF, a Word file or plain text, saving the editor's last
+ * version as a PDF or a Word file, saving the editor's last
  * words first.
  *
  * When the person asks the Rahat bar on this page while editing, the page
@@ -55,7 +55,7 @@
  * Issue (IssuePanel.tsx, pull request 10) is the principal's and the admin's:
  * it takes the panel's place beside the page, and what has been issued from
  * the document is listed above the page, each with Download the issued PDF
- * and, for a child's document not shown yet, Show it to the family.
+ * and, for a child's document not shown yet, Show family.
  *
  * Everyone else who may edit it has Send to be issued instead (part b): the
  * same panel, with a note, sends it to the principal and the admin. While it
@@ -191,7 +191,7 @@ export default function DocumentPage({
   /** Whether it waits to be issued, or was sent back, and by whom. */
   request: RequestState;
   openShare: boolean;
-  /** "Open and issue" from Waiting for you: Issue opens at once for whoever may issue. */
+  /** "Issue" from Waiting for you: Issue opens at once for whoever may issue. */
   openIssue: boolean;
   /** The issued copy "Correct it" named (?correct=), while it can still be replaced. */
   correcting: Replaceable | null;
@@ -241,7 +241,7 @@ export default function DocumentPage({
   const [copyId, setCopyId] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [schoolTemplate, setSchoolTemplate] = useState(slidesTemplate?.isThis === true);
-  // The server's answer wins when it changes, after Put it back or a colleague's choice.
+  // The server's answer wins when it changes, after Restore or a colleague's choice.
   const serverSaysTemplate = slidesTemplate?.isThis === true;
   useEffect(() => setSchoolTemplate(serverSaysTemplate), [serverSaysTemplate]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -601,7 +601,7 @@ export default function DocumentPage({
     if (window.location.search) window.history.replaceState(null, "", `/${school}/workspace/${documentId}`);
   };
 
-  // "Open and issue" opened Issue at once: the address goes back to the plain
+  // "Issue" from Waiting for you opened Issue at once: the address goes back to the plain
   // page straight away. Not when Issue closes: changing the address while an
   // action's refreshed page is on its way kept the page from redrawing after
   // Send back and Issue.

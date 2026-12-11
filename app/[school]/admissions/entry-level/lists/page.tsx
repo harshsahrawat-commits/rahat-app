@@ -181,11 +181,14 @@ export default async function ListsPage({
           </p>
           {listOn ? <p className="text-[15px] text-muted">{copy.listDay(page.round, formatDate(listOn))}</p> : null}
           {isPublished && page.next && nextOn ? (
-            <p className="text-[18px]">
-              <Link href={href({ round: page.next })} className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
-                {copy.nextList(page.next, formatDate(nextOn))}
-              </Link>
-            </p>
+            <>
+              <p className="text-[18px]">
+                <Link href={href({ round: page.next })} className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+                  {copy.nextList}
+                </Link>
+              </p>
+              <p className="text-[15px] text-muted">{copy.nextListDay(page.next, formatDate(nextOn))}</p>
+            </>
           ) : isPublished && !page.next && page.round === page.rounds.at(-1)?.round ? (
             <p className="text-[15px] text-muted">{copy.lastList}</p>
           ) : null}

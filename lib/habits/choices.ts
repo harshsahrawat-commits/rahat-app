@@ -22,14 +22,12 @@ type Db = SupabaseClient<Database>;
 
 /** The controls that remember: one name each, as habit_arrangement.key holds it. */
 export const CONTROLS = {
-  /** The Section in "Take attendance for another class" on the home page. */
+  /** The Section in "Another {Section}" on the home page. */
   anotherClass: "home.another_class",
   /** The applications list's session, Class and status. */
   applicationsFilters: "admissions.filters",
   /** The entry Class on the claims page. */
   claimsClass: "admissions.claims_class",
-  /** The session the admin's Subjects page shows. */
-  subjectsSession: "admin.subjects_session",
   /**
    * Not a control: that the person has seen the one-time notice the first time
    * Rahat changed something for them (components/app/HabitsNotice.tsx), kept

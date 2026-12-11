@@ -174,10 +174,14 @@ describe("buildCoverDay", () => {
     expect(t!.rows[1]!.suggestion).toMatchObject({ kind: "substitute", reason: { knows: "section", sectionId: "5b" } });
   });
 
-  it("never offers the admin, the absent teacher, or someone off the timetable, and offers the principal as a choice only", () => {
+  it("never offers the admin, the absent teacher, someone off the timetable or the principal while the school's setting says never", () => {
     const [t] = buildCoverDay(input());
-    const ids = t!.rows[0]!.choices.map((c) => c.staffId);
-    expect(ids).toEqual(["mehta", "head"]);
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).toEqual(["mehta"]);
+  });
+
+  it("offers the principal last, after everyone else who is free, once the school turns the setting on", () => {
+    const [t] = buildCoverDay(input({ rules: { maxADay: 2, principal: "last", order: "knows_the_class" } }));
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).toEqual(["mehta", "head"]);
     expect(t!.rows[0]!.choices[1]).toMatchObject({ isPrincipal: true });
   });
 
@@ -217,7 +221,7 @@ describe("buildCoverDay", () => {
   it("does not suggest someone who is away themselves", () => {
     const [t] = buildCoverDay(input({ absences: [away("a1", "sharma"), away("a2", "mehta", { createdAt: "2026-11-17T03:00:00Z" })] }));
     expect(t!.rows[0]!.suggestion).toBeNull();
-    expect(t!.rows[0]!.choices.map((c) => c.staffId)).toEqual(["head"]);
+    expect(t!.rows[0]!.choices.map((c) => c.staffId)).toEqual([]);
   });
 
   it("needs no cover for a lesson of a Class the calendar closes that day, but counts its teacher busy, as confirm_cover() does", () => {

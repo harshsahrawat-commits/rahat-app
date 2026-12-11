@@ -17,8 +17,8 @@ export function homeCopy(t: Terms) {
   return {
     title: (name: string | null) => (name ? `Hello, ${name}` : "Hello"),
     another: {
-      heading: "Take attendance for another class",
-      hint: "When a class's teacher is away, any teacher can take its attendance, such as the teacher who has the class in the first period. Rahat records who took it.",
+      heading: `Another ${t.Section}`,
+      hint: "The classes whose attendance you take today: your own class, one you were named for or said you'd take, and one whose first lesson today is yours while nobody has taken its attendance yet. Rahat records who took it.",
       label: "Class",
       choose: "Choose a class",
       /** The chooser's first group: the registers the person opened last (habits, lib/habits/copy.ts). */
@@ -43,7 +43,7 @@ export function homeCopy(t: Terms) {
         department === "Office" ? "Head of the Office" : `Head of the ${department} department`,
       none: "Nothing is recorded for you yet.",
       /** Someone given "Issue report cards" outside Classes (#533): the way to them that stays. */
-      reportCards: { before: "You issue report cards. ", link: "Open Report cards", after: "." },
+      reportCards: { before: "You issue report cards. ", link: "Report cards", after: "." },
       /** The admin is the one who updates it (#404): "School set-up" is the link. */
       checkAdmin: { before: "Something missing or wrong? Update it in ", link: "School set-up", after: "." },
     },

@@ -11,7 +11,6 @@ import {
   LETTERHEAD_CSS,
   letterheadHtml,
   letterheadJson,
-  letterheadText,
   letterheadView,
   LOGO_PREFIX,
   normalisePrefix,
@@ -119,10 +118,6 @@ describe("the letterhead a page draws", () => {
     expect(LETTERHEAD_CSS).toContain(".rahat-lh-name { font-size: 18pt; font-weight: 700; }");
     expect(LETTERHEAD_CSS).toContain("max-height: 22mm");
     expect(LETTERHEAD_CSS).not.toMatch(/\d(px|rem|em)\b/);
-  });
-
-  it("is its name and lines in a plain-text download", () => {
-    expect(letterheadText(view())).toBe("Dev Public School\nSector 4, Rohini, Delhi 110085\nAffiliated to CBSE, No. 2730123");
   });
 });
 

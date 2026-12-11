@@ -199,7 +199,7 @@ describe("a reply to a notice the person sent", () => {
         detail: "Trip form",
         arrivedAt: "2026-10-28T05:00:00Z",
         href: "/sunrise/notices/n9",
-        action: "Read the reply",
+        action: "Read reply",
       },
     ]);
   });
@@ -212,7 +212,7 @@ describe("a reply to a notice the person sent", () => {
       what: "No reply from Aarav Sharma's parents",
       detail: "Trip form · Replies closed on 27 Oct 2026",
       arrivedAt: "2026-10-27T18:30:00.000Z",
-      action: "Open the notice",
+      action: "Open notice",
     });
     expect(replyInfoItems("sunrise", [asked()], "2026-10-27")).toEqual([]);
     // A later deadline keeps replies open until it.

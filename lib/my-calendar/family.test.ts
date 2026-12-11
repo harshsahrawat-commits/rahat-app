@@ -136,13 +136,13 @@ describe("familyCalendarDays", () => {
     expect(on(done, "2026-11-13").allDay.map((e) => e.kind)).toEqual(["school"]);
   });
 
-  it("draws a meeting at its time, naming the child, with the closed day's reason and I can't come open", () => {
+  it("draws a meeting at its time, naming the child, with the closed day's reason and Can't come open", () => {
     const [m] = on(days, "2026-11-14").timed as Extract<FamilyEntry, { kind: "meeting" }>[];
     expect(m).toMatchObject({
       at: "16:00",
       label: "4 pm to 5 pm",
       whose: "For Aarav Sharma",
-      join: "Join on Google Meet",
+      join: "Join Meet",
       organiser: "Mrs Sharma",
       repeat: "Every Saturday until Saturday, 27 March 2027",
       cancelled: null,
@@ -154,7 +154,7 @@ describe("familyCalendarDays", () => {
     expect(familyHasOwn(days)).toBe(true);
   });
 
-  it("keeps a cancelled day, struck, with nothing to answer, and marks the family's I can't come per day", () => {
+  it("keeps a cancelled day, struck, with nothing to answer, and marks the family's Can't come per day", () => {
     const meetings = familyMeetings([row({ days_off: [{ on: "2026-11-14", at: "2026-11-11T05:00:00Z" }] }), row({ student_id: RIYA, family_cant_come: ["2026-11-21"] })], names);
     const two = familyCalendarDays(shownRange("month", "2026-11-12"), family(meetings));
     const off = on(two, "2026-11-14").timed[0] as Extract<FamilyEntry, { kind: "meeting" }>;

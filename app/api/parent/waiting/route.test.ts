@@ -396,7 +396,7 @@ describe("GET /api/parent/waiting", () => {
         detail: "School calendar · For Arjun Sharma and Riya Sharma",
         arrivedAt: "2026-10-28T12:05:00Z",
         href: "/parent/calendar?tab=school",
-        action: "See the calendar",
+        action: "See calendar",
         studentId: ARJUN,
         studentIds: [ARJUN, RIYA],
         schoolId: SCHOOL_A,
@@ -543,7 +543,7 @@ describe("GET /api/parent/waiting", () => {
     ]);
     expect(body.meetingsToday).toEqual({
       readAt: NOW.toISOString(),
-      slots: [expect.objectContaining({ title: "Olympiad Maths class", join: "Join on Google Meet", startsAt: "2026-10-29T10:30:00.000Z", whose: "For Riya Sharma" })],
+      slots: [expect.objectContaining({ title: "Olympiad Maths class", join: "Join Meet", startsAt: "2026-10-29T10:30:00.000Z", whose: "For Riya Sharma" })],
     });
     signedIn({ ...family, "rpc.parent_child_attendance": registers({}), "rpc.parent_meetings": { data: [{ ...meeting, family_cant_come: [TODAY] }] } });
     const cant = await (await GET(req())).json();

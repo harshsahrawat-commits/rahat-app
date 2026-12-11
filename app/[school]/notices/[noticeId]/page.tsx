@@ -31,10 +31,10 @@ import RemindNotice from "./RemindNotice";
 import WithdrawNotice from "./WithdrawNotice";
 
 export const metadata = { title: "Notice — Rahat" };
-// "Submit your copy" prints a PDF in this page's server action; a cold
-// function unpacks Chromium first, so the page keeps the download route's
-// time on Vercel (maxDuration), as a document's page does.
-export const maxDuration = 120;
+// "Submit" prints a PDF in this page's server action; a cold
+// function unpacks Chromium first, so the page keeps Vercel's default of five
+// minutes (maxDuration), as the Calendar page states it.
+export const maxDuration = 300;
 
 /**
  * One notice, for the person who sent it (and the principal and the school's
@@ -47,8 +47,8 @@ export const maxDuration = 120;
  * when it came, or that none has come yet and the day replies close, or that
  * they closed without one.
  *
- * Its sender may withdraw it, or withdraw it and write it again ("Withdraw
- * and correct", Q4): a notice is never edited. A withdrawn notice says so,
+ * Its sender may withdraw it, or withdraw it and write it again ("Withdraw &
+ * edit", Q4): a notice is never edited. A withdrawn notice says so,
  * with the day. Just after sending, the page says how many it was sent to
  * (?sent=). Opened from a Section's notices in Classes (?section=), it leads
  * back there rather than to Notices.
@@ -64,7 +64,7 @@ export const maxDuration = 120;
  * 19): whoever a notice from another member of staff reached has "Reply to
  * <sender>", a conversation in Messages that nobody else it reached reads
  * (lib/requests/notice-reply.ts). The sender of a notice to staff with a
- * deadline has one "Remind the 5 who haven't", never who
+ * deadline has one "Remind staff (5)", never who
  * (lib/notices/reminder.ts); once pressed, the sender's page says when, and
  * so does the page of each person it reached who has not pressed Done.
  *
@@ -138,7 +138,7 @@ export default async function NoticePage({
   const sectionLabel = fromSection ? await readSectionLabel(actor, fromSection) : null;
   const back =
     fromSection && sectionLabel
-      ? { href: `/${school}/classes/sections/${fromSection}/notices`, label: classesWords(terms).noticesTitle(sectionLabel) }
+      ? { href: `/${school}/classes/sections/${fromSection}/notices`, label: classesWords(terms).noticesBack(sectionLabel) }
       : { href: `/${school}/notices`, label: copy.form.back };
 
   return (
@@ -286,7 +286,7 @@ const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
  * Done or "I know" for a member of staff the notice reached, until they press
  * it, then when they did; nothing on a withdrawn notice, or one for their
  * information. The button builds its own words from `terms` (NoticeDone.tsx).
- * On a notice that carries a template, their copy and "Submit your copy"
+ * On a notice that carries a template, their copy and "Submit"
  * instead, whatever its level: submitting is their Done (NoticeCopy.tsx).
  */
 function DoneOrKnown({
@@ -339,9 +339,10 @@ function ReplyToSender({ school, row }: { school: string; row: StaffNoticeRow })
       <a
         href={noticeReplyHref(school, row.notice_id)}
         aria-describedby="reply-to-sender-hint"
+        aria-label={words.replyAria(row.sender_name)}
         className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-4 py-2 text-[15px] font-medium text-text hover:border-muted"
       >
-        {words.reply(row.sender_name)}
+        {words.reply}
       </a>
       <p id="reply-to-sender-hint" className="text-[15px] leading-[1.5] text-muted">
         {words.hint(row.sender_name)}
@@ -406,10 +407,10 @@ function ReceivedNotice({
                   {level === "urgent" ? (
                     <span className="inline-flex items-center gap-1.5 font-semibold text-error">
                       <span aria-hidden="true" className="size-2 rounded-full bg-error" />
-                      {copy.levels.urgent}
+                      {copy.received.levels.urgent}
                     </span>
                   ) : (
-                    <span className="text-text">{copy.levels[level] ?? copy.levels.information}</span>
+                    <span className="text-text">{copy.received.levels[level] ?? copy.received.levels.information}</span>
                   )}
                 </p>
               )}

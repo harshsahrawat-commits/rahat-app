@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { HABITS_PAGE_COPY as COPY } from "@/lib/habits/arrangement";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
-import { ChangeItem, Exits, HabitItem } from "./HabitsControls";
-import { readHabitsPage } from "./read";
+import { AdminExits, ChangeItem, Exits, HabitItem } from "./HabitsControls";
+import { readHabitsExit, readHabitsPage } from "./read";
 
 // "How Rahat arranges your screens" (habits, capability 4; docs/habits.md,
 // decisions 10, 14 and 16), reached from My details and from the one-time
-// notice: everything Rahat changed for the person with "Put it back", every
+// notice: everything Rahat changed for the person with "Undo", every
 // habit it noticed with "Forget this", and the two exits kept apart. During
 // the person's first month it says only that Rahat is learning. The person's
-// own rows alone: nobody else sees this page, the admin included.
+// own rows alone: nobody else sees this page, the admin included. The admin's
+// own screens never change by themselves (audit F-254), so their page says so
+// in place of the lists and keeps only "Forget everything", which still
+// removes what Rahat records of their visits; nothing else is read for them.
 // The [school] layout above has already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${COPY.title} — Rahat` };
 
@@ -20,10 +24,15 @@ export default async function HabitsPage({ params }: { params: Promise<{ school:
   const { school } = await params;
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const page = await readHabitsPage(actor.supabase, actor.schoolId, school);
+  const adapts = screensAdapt(actor.role);
+  const page = adapts
+    ? await readHabitsPage(actor.supabase, actor.schoolId, school)
+    : { exit: await readHabitsExit(actor.supabase, actor.schoolId), learning: false, changes: [], habits: [] };
   // Rahat's lists, unless an exit is in force or the person's month is not
   // over and nothing has been noticed or changed yet.
   const quiet = page.learning && page.changes.length === 0 && page.habits.length === 0;
+  // For the admin, "Stop arranging" means nothing, so only "Forget everything" turns anything off.
+  const off = adapts ? page.exit !== null : page.exit === "forget_everything";
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
@@ -33,13 +42,13 @@ export default async function HabitsPage({ params }: { params: Promise<{ school:
         </Link>
       </p>
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{COPY.title}</h1>
-      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{COPY.intro}</p>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{adapts ? COPY.intro : COPY.staysFixed}</p>
 
-      {page.exit === null && quiet ? (
+      {adapts && page.exit === null && quiet ? (
         <p className={`mt-8 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.learning}</p>
       ) : null}
 
-      {page.exit === null && !quiet ? (
+      {adapts && page.exit === null && !quiet ? (
         <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 xl:grid-cols-2">
           <section aria-labelledby="changes">
             <h2 id="changes" className="font-heading font-semibold text-text text-[26px]">
@@ -76,9 +85,13 @@ export default async function HabitsPage({ params }: { params: Promise<{ school:
 
       <section aria-labelledby="turn-off" className="mt-12">
         <h2 id="turn-off" className="font-heading font-semibold text-text text-[26px]">
-          {page.exit ? COPY.exits.offHeading : COPY.exits.heading}
+          {off ? COPY.exits.offHeading : COPY.exits.heading}
         </h2>
-        <Exits schoolId={actor.schoolId} exit={page.exit} />
+        {adapts ? (
+          <Exits schoolId={actor.schoolId} exit={page.exit} />
+        ) : (
+          <AdminExits schoolId={actor.schoolId} forgotten={page.exit === "forget_everything"} />
+        )}
       </section>
     </div>
   );

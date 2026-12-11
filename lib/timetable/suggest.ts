@@ -115,9 +115,13 @@ function better(order: CoverOrder, need: CoverNeed, month: (c: CoverCandidate) =
 
 /**
  * Everyone free for one period, best first, whom the person arranging cover
- * may choose: the principal among them, and those who already have the most
- * covers Rahat would suggest, marked. `current` is whoever covers it now, who
- * is free for it though their own cover makes them look busy.
+ * may choose, and those who already have the most covers Rahat would suggest,
+ * marked. The principal is among them only when the school has turned
+ * `cover_principal` on (the owner, 5 December 2026, audit F-259), and then
+ * last, after everyone else who is free, as Rahat's own suggestion puts her.
+ * `current` is whoever covers it now, who is free for it though their own cover
+ * makes them look busy, and who stays in the list even when she is the principal
+ * and the setting has since gone off, so the page still shows who it is.
  */
 export function choicesFor(
   need: CoverNeed,
@@ -125,9 +129,10 @@ export function choicesFor(
   rules: CoverRules,
   current: string | null = null,
 ): CoverChoice[] {
+  const order = better(rules.order, need, (c) => c.coversThisMonth);
   return candidates
-    .filter((c) => c.staffId !== need.teacherId && (c.staffId === current || isFree(c, need.periodId)))
-    .sort(better(rules.order, need, (c) => c.coversThisMonth))
+    .filter((c) => c.staffId !== need.teacherId && (c.staffId === current || (isFree(c, need.periodId) && (!c.isPrincipal || rules.principal === "last"))))
+    .sort((a, b) => Number(a.isPrincipal) - Number(b.isPrincipal) || order(a, b))
     .map((c) => ({
       staffId: c.staffId,
       name: c.name,

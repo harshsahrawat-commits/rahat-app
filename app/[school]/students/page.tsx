@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { todayInIndia } from "@/lib/attendance/register";
 import { RECENT_COPY } from "@/lib/habits/copy";
+import { screensAdapt } from "@/lib/habits/adapts";
 import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
@@ -56,7 +57,7 @@ export const metadata = { title: "Students — Rahat" };
  * children under its own address (#209).
  *
  * Whoever holds "admit children" (pupils.admit; the office by default) has
- * an "Admit a child" button here (docs/admissions.md, step 1).
+ * an "Admit child" button here (docs/admissions.md, step 1).
  */
 
 type View = { q: string; section: string | null; others: boolean; from: number };
@@ -128,7 +129,8 @@ export default async function StudentsPage({
     readSchoolSettings(supabase, schoolId),
     readOverview(actor, today),
     view.q ? searchChildren(actor, view.q, today) : null,
-    view.q ? [] : readRecent(supabase, schoolId, "child"),
+    // No Recent while searching, nor ever for the admin, whose screens Rahat does not arrange (audit F-254).
+    view.q || !screensAdapt(actor.role) ? [] : readRecent(supabase, schoolId, "child"),
   ]);
   const copy = studentsCopy(termsFor(settings));
   const admits = can(actor, "pupils.admit");
@@ -175,7 +177,7 @@ export default async function StudentsPage({
               {copy.search.label}
             </label>
             <div className="mt-2 flex gap-3">
-              <Input id="find-a-child" name="q" type="search" defaultValue={view.q} autoComplete="off" className="flex-1" />
+              <Input id="find-a-child" name="q" type="search" defaultValue={view.q} placeholder={copy.search.placeholder} autoComplete="off" className="flex-1" />
               <Button type="submit">{copy.search.button}</Button>
             </div>
           </form>

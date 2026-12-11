@@ -8,7 +8,6 @@ import { readDocument } from "@/lib/documents/reads";
 import { attachmentHeader, DOWNLOAD_KINDS, downloadName, downloadsFor, isDownloadKind, type DownloadKind } from "@/lib/documents/print/downloads";
 import { printablePage } from "@/lib/documents/print/page";
 import { printPdf } from "@/lib/documents/print/pdf";
-import { documentPlainText } from "@/lib/documents/print/text";
 import { documentWord } from "@/lib/documents/print/word";
 import { DOWNLOAD_WORDS as words } from "@/lib/documents/words";
 import { isUuid } from "@/lib/school/sessions";
@@ -21,17 +20,19 @@ import { deckPowerPoint } from "@/lib/slides/pptx";
 import { printableDeck, printedSlides } from "@/lib/slides/print";
 
 export const runtime = "nodejs";
-// A cold function unpacks Chromium (about three seconds) before the first print.
-export const maxDuration = 60;
+// A cold function unpacks Chromium (about three seconds) before the first print,
+// and a print is tried twice, so the route keeps Vercel's default of five minutes,
+// as the Calendar page states it.
+export const maxDuration = 300;
 
 // Printing starts a browser tab, so one person's downloads are kept to a
 // steady pace: more than anyone clicks, fewer than a script would send.
 const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
- * GET /api/documents/<id>/download?school=<id>&as=pdf|docx|txt — a Workspace
- * document's newest saved version as a PDF, a Word file or plain text (the
- * documents' core, pull request 5); &as=xlsx|csv[&tab=<tab id>] — a Rahat
+ * GET /api/documents/<id>/download?school=<id>&as=pdf|docx — a Workspace
+ * document's newest saved version as a PDF or a Word file (the documents'
+ * core, pull request 5); &as=xlsx|csv[&tab=<tab id>] — a Rahat
  * sheet's as an Excel file of every tab, charts included, or a CSV file of
  * the tab in view (the sheet plan, pull request 5; lib/sheets/excel.ts and
  * lib/sheets/csv.ts). A tab no longer in the sheet gives its first tab.
@@ -58,7 +59,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
   const url = new URL(req.url);
   const school = url.searchParams.get("school") ?? "";
   const kind = url.searchParams.get("as");
-  if (!isUuid(documentId) || !isUuid(school) || !isDownloadKind(kind)) return problem(words.gone, 400);
+  if (!isUuid(documentId) || !isUuid(school)) return problem(words.gone, 400);
+  // A kind Rahat makes no more (plain text went on 5 December 2026) is said so, in words, to a page opened before the change.
+  if (!isDownloadKind(kind)) return problem(words.kind, 400);
 
   const limit = limiter.check(session.user.id);
   if (!limit.ok) {
@@ -82,7 +85,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
   }
   if (!view) return problem(words.gone, 404);
   if (view.kind === "upload") return problem(words.upload, 409);
-  // A sheet downloads as Excel or CSV, a presentation as PowerPoint, and a document as a PDF, Word or text file.
+  // A sheet downloads as Excel or CSV, a presentation as PowerPoint, and a document as a PDF or a Word file.
   if (!downloadsFor(view.kind).includes(kind)) return problem(view.kind === "sheet" ? words.sheet : view.kind === "slides" ? words.slides : words.document, 409);
   if (view.deletedAt) return problem(words.deleted, 409);
 
@@ -137,7 +140,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ document
 async function make(kind: DownloadKind, d: Parameters<typeof documentWord>[0]): Promise<Uint8Array> {
   if (kind === "pdf") return printPdf(await printablePage(d));
   if (kind === "docx") return documentWord(d);
-  return new TextEncoder().encode(documentPlainText(d.body, d.letterhead));
+  throw new Error(`a document is never made as ${kind}`);
 }
 
 /** A refusal the page shows as it is; about one person's document, so never cached. */

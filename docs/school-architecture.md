@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-02 at baeb0eb
+verified: 2026-12-09 at 40ffd5f
 ---
 
 # How Rahat understands a school
@@ -126,6 +126,13 @@ from school discretion. Requirements have an authority, scope and effective
 period; they are not timeless constants. The **admin**, a separate kind of staff
 account and the school's highest authority in Rahat, configures its permitted
 choices. An admin cannot override a mandatory requirement by preference.
+Decided by Harsh on 5 Dec 2026 (audit F-158): a school's board is recorded so
+that Rahat knows and keeps up with the rules, regulations and legal
+requirements that board expects; Rahat never enforces a board's rule, and only
+keeps the school aware of where it follows them and where it may be deviating.
+Not built yet: Rahat still refuses some choices that go against a requirement,
+such as an attendance line lower than the board's
+([attendance rules](attendance-rules.md)).
 
 ### Eleven principles
 
@@ -134,7 +141,9 @@ explained in [part 3](#3-the-words-we-use).
 
 1. **Rahat adapts to the school within applicable requirements.** The admin
    chooses its arrangements; verified CBSE, government and school-system
-   requirements constrain those choices where they apply.
+   requirements constrain those choices where they apply. A board's rules
+   inform and never enforce ([part 2](#2-the-one-idea); the owner, 5 December
+   2026, audit F-158; not built yet).
 2. **A network over time, not one tree.** Sections, subjects, teaching groups,
    staff duties and the calendar overlap. None of them is simply "inside" another.
 3. **Five facts about a student:** the person, their admission to the school,
@@ -183,8 +192,8 @@ Rahat keeps its own word for those.
 | **Academic session** (also session, academic year) | The school year, such as 2026-27. | **Academic session.** The admin sets its name and dates, and chooses which session is the current one. |
 | **Term** | A part of a session: Term I, Term II, or whatever the school uses. | **Term.** Names and dates come from the admin. |
 | **Admission** | A child's time at the school, from the day they are admitted until the day they leave. | **Admission**, with its dates, the Class the child was admitted into, the admission number, and, when the child leaves, the reason. |
-| **Class teacher** | The teacher responsible for one Section as a group: attendance, records, parents, discipline, report cards. | **Class teacher.** A responsibility with dates, not a job title. One per Section at a time. |
-| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Not used.** A Section has one Class teacher at a time; when they are away, any teacher takes the attendance (the owner, 1 and 3 October 2026). |
+| **Class teacher** | The teacher responsible for one Section as a group: attendance, records, parents, discipline, report cards. | **Class teacher.** A responsibility with dates, not a job title. One per Section at a time, by default: a school that runs two equal Class teachers asks the Rahat team (audit F-127). |
+| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Not used.** A Section has one Class teacher at a time (the owner, 1 and 3 October 2026); when they are away they name a teacher for the day (audit F-046, F-266; the naming screen is not built yet). |
 | **Subject teacher** | A teacher who teaches a subject to one or more groups of children. | **Subject teacher:** anyone who teaches a teaching group. |
 | **Teaching group** (also group, batch, set, block) | The children who are actually taught a subject together. Often that is a whole Section. Sometimes it is part of a Section, or children from several Sections. India has no single word for it. | **Teaching group.** For most subjects in most Classes it is simply "Mathematics for 8-B". |
 | **Subject** | English, Hindi, Mathematics, Physics, Accountancy … | **Subject**, from the school's own list. |
@@ -283,7 +292,7 @@ not know what "Class VIII" means beyond its place in that order.
   does not rename it, unless the admin asks Settings to.
 - Each Class also has a hidden level number: Class I is 1 and Class XII is 12,
   and the pre-primary Classes sit below that. The usual list fills it in. For a
-  Class added by hand, the admin answers "Which year of school is this?",
+  Class added by hand, the admin answers "Year",
   counted from Class I, and must answer it; "None of these" is an answer, and
   it counted as primary for the hidden split until that was retired (open
   question 8, [part 14](#14-the-internal-division)). Rahat uses the number to
@@ -295,7 +304,7 @@ not know what "Class VIII" means beyond its place in that order.
   usual order": pre-primary first, then each year of school in turn, by the
   number above. Classes of the same year keep their order, and a Class that is
   "None of these" goes last. Whichever way it is done, the list shows the new
-  order, and where each moved Class was, before one "Save this order" keeps
+  order, and where each moved Class was, before one "Save" keeps
   it (issue #129).
 
 ### Sections
@@ -553,18 +562,26 @@ decide by each kind's ticks and reach, a person's abilities and their
 responsibilities ([staff-kinds.md](staff-kinds.md#6-enforcement)). Each kind
 still carries an older account word (the five original kinds keep their own:
 admin, principal, teacher, office, counsellor; every other kind counts as
-"custom"), and a few rules no screen uses yet still go by it: giving a parent
-a sign-in, consents, and the principal's and office's edits to other staff's
-names and email addresses.
+"custom"), and a rule no screen uses yet still goes by it: consents. A
+colleague's name, email and phone are the admin's alone to change (the owner,
+5 December 2026, audit F-031; `staff_update_admin`, migration
+`20261208140000`, [below](#protecting-the-admin-account)). Giving a parent a sign-in goes by
+"admit children" (`pupils.admit`) since migration `20261005240000`, as the
+owner chose on 5 December 2026 (audit F-105).
 
 ### Class teachers
 
 - Class teacher is a responsibility **for one Section, with dates**.
 - There is **no co-class teacher** (the owner's decision, 1 October 2026).
-  When the Class teacher is away, any teacher takes the Section's attendance
-  ([part 9](#attendance)). School set-up no longer offers one, and since the
-  access rule's tidy-up the database knows no such responsibility (#198).
+  When the Class teacher is away she names a teacher for the day to take her
+  Section's attendance (audit F-046, F-266; [part 9](#attendance); she names
+  one on the class attendance page, "Name a teacher for a day"). School
+  set-up no longer offers one, and since the access rule's tidy-up the
+  database knows no such responsibility (#198).
 - A Section has **one Class teacher at a time** (the owner, 3 October 2026).
+  Decided by Harsh on 5 Dec 2026 (audit F-127): one is the default; a school
+  that really runs two equal Class teachers asks the Rahat team, which builds
+  it for that school. Not built yet.
   School set-up refuses a second and hands a Section over with "Replace": the
   new one starts on a date and the old one ends the day before. A Section may
   still have none for a while. The database holds the same rule since the
@@ -646,7 +663,7 @@ can sign in. A request reaches one as a whole and whoever opens it first is
 handling it; a place in Finance carries "Look after salaries" and a place in
 Medical "See and record children's health information", for the whole school,
 while the department is switched on, unless the admin unticks it for that
-person or took the ability away on the Staff page; "I have not received it"
+person or took the ability away on the Staff page; "Not received"
 on a payslip goes to Finance; a staff notice can go to one; and the principal
 sees how many messages each has open. All of it is in `docs/departments.md`.
 "Head of department" above stays a responsibility for a subject, and a
@@ -674,7 +691,11 @@ from what it already holds.
 A child's current place is marked "active". Rahat never works out a child's next
 Class by adding one: when the school promotes children, it chooses each child's
 next Section. A year-end promotion screen is designed but not built yet
-([part 13](#13-built-now-and-later)).
+([part 13](#13-built-now-and-later)). Decided by Harsh on 5 Dec 2026 (audit
+F-172): a teacher the admin chooses, who holds Section allotment for those
+Classes, moves each child into next year's Sections; Rahat starts by keeping
+each Section together (6-B to 7-B), and a school's own mixing rule is built
+after its onboarding week. Not built yet.
 
 ## 9. Records: attendance, tests and marks
 
@@ -689,22 +710,52 @@ next Section. A year-end promotion screen is designed but not built yet
   also records which part of the day it is for. At first that is always "the
   whole day", and a school can later take it more often, even period by period,
   without Rahat being rebuilt.
-- **Any teacher takes any Section's attendance** (the owner's decision, 1
-  October 2026): attendance is not private and needs no authority over it.
-  The Class teacher takes her own Section's; when she is away, the teacher who
-  has the Section in the first period takes it. **Rahat records who marked
-  each child**, and when, and keeps every earlier mark with its marker in the
-  ledger. The office and the counsellor do not mark or change attendance;
-  they, the principal and every teacher can see it. The admin may take any
-  Section's register since #1051 ([part 10](#10-what-the-admin-controls)),
-  and is not asked to. The principal takes any Section's register since
-  20261128000000 (an in-charge, her own Classes'), because a principal is a
-  teacher with more responsibilities and may teach (the owner, 27 November
-  2026). **The one
-  exception is a cover**: whoever says "I'll do it" on a colleague's request
-  to take a Section's register can take that register on that day only, even
-  the principal or the office (#718, the owner's decision of 10 November
-  2026; `registers_i_cover()`, migration 20261111020000).
+- **Who takes a Section's attendance register** (audit F-046, F-261 and
+  F-266, decided by Harsh on 5 and 8 December 2026, in place of "any teacher
+  takes any Section's attendance" of 1 October 2026; migration
+  20261208100000, `lib/attendance/takers.ts`). The database decides, and
+  every screen, server action and the Rahat bar ask it:
+  - on any day the register can still change: the Section's **Class
+    teacher** today (Mrs Sharma, 4-A), and **the admin** for every Section
+    (`registers_i_keep()`), who is not asked to (#1051);
+  - today only (`registers_i_cover()`): a teacher **named for the day** by
+    the Class teacher, or by the admin when the Class teacher named nobody
+    (Mr Iyer; `name_register_teacher()`, kept in `register_named_teachers`,
+    with `register.named` and `register.unnamed` in the ledger). Only a
+    teacher is named, someone on the Teacher or the Principal kind of
+    account, never the office, accounts or the counsellor, and a name holds
+    only while the one named is still a teacher who has not left before
+    the day (decided by Harsh on 8 Dec 2026; migration 20261208190000,
+    #1264). A name that stopped counting is no name: the class attendance
+    page leaves it out of "Named so far", and the admin may name someone
+    else for that day; the teacher who pressed
+    "Accept" on the Class teacher's or the admin's **cover request**
+    (#718; "Ask a colleague to take it" offers teachers only, and an
+    "Accept" opens the register only while the one who said it is a teacher
+    who has not left before the day, never the office, accounts or the
+    counsellor, decided by Harsh on 8 Dec 2026; migration 20261208190000);
+    and, while nobody else has marked a child there today and
+    nobody else is named or took it on, the
+    **first teacher to teach the Section that day**, from the start of her
+    lesson by Rahat's clock, even in Period 2 (Mr Arun, 3-A), which a
+    substitute in that lesson is too and a teacher away that day is not.
+    "Waiting for you" tells her: "No one has taken 3-A's attendance yet".
+  Nobody else opens it: a principal or an in-charge only by one of these
+  ways (Mrs Kapoor takes 9-C's, where she teaches maths first, never 3-A's).
+  The tick "Take attendance" (`attendance.mark`) opens no register by itself
+  any more; it still lets the person read registers. **Rahat records who
+  marked each child**, and when, and keeps every earlier mark with its marker
+  in the ledger. The office, the counsellor, the principal and every teacher
+  can see attendance. The Class teacher, and the admin when the Class
+  teacher named nobody, name a teacher on the class attendance page, below
+  the register ("Name a teacher for a day": today or one of the next
+  fourteen days, though a Class teacher is offered days only up to the end of
+  their own time as Class teacher, each name listed with "Remove"; the Name
+  button and each row's Remove save on their own;
+  `app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx`,
+  `lib/attendance/naming.ts`, `lib/attendance/naming-box.ts`,
+  `app/actions/attendance-naming.ts`); the database decides who may and
+  which days.
 - **The principal sees the whole school's attendance today** on her home
   page, under "Your school at a glance": the "Attendance today" tile counts
   the children marked present across every Section open today, says how many
@@ -760,8 +811,7 @@ next Section. A year-end promotion screen is designed but not built yet
 - Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
   `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" in
-  "Waiting for you" on the home page, or from the bell, or from "Take
-  attendance for another class".
+  "Waiting for you" on the home page, or from the bell, or from "Another Section".
 
 ### Tests
 
@@ -779,7 +829,7 @@ next Section. A year-end promotion screen is designed but not built yet
 
 - A test's marks are its teacher's own until the teacher **publishes** it; a
   published test and its marks are frozen, and the teacher **unpublishes** to
-  correct one. **Share with parents** comes after publishing, and unpublishing
+  correct one. **Share marks** comes after publishing, and unpublishing
   withdraws it ([the access rule](#the-access-rule-as-decided-on-3-october-2026);
   #64). Teachers add tests and enter marks under Marks in the side menu
   (`app/[school]/marks/`), publish and share them from the test's page, and a
@@ -788,6 +838,8 @@ next Section. A year-end promotion screen is designed but not built yet
 - **Publish needs every child marked** (step 1's marks flow, migration
   `20261030120000`): a teacher's Publish is refused while a child of the group,
   on the test's day, has neither a mark nor "absent" (`publish_needs_every_mark`).
+  This was a default the owner had not chosen; on 5 December 2026 he asked to
+  be asked about it (audit F-268), and it stays as built until he answers.
   Rahat's own loads of past tests are not held to it.
 - **Marks due by.** A test can carry the day its marks are due
   (`assessments.marks_due_on`), as the principal or another authority gave it
@@ -821,8 +873,13 @@ next Section. A year-end promotion screen is designed but not built yet
   five marks and count no absent child.
 - One mark for each child for each test: a number out of the test's maximum, or
   "absent", as today.
-- **A pass decision uses the applicable reviewed scheme.** The stored school-wide
-  percentage is an unused foundation, not a universal rule. Step 6 must remove
+- **A pass decision uses the applicable reviewed scheme.** The school's own
+  pass mark (Settings, none until set) draws the pass line on a Section's "How
+  it is doing" pages ([part 10](#10-what-the-admin-controls)); it is not a
+  universal rule. Decided by Harsh on 5 Dec 2026 (audit F-122): whether a
+  school uses a pass mark, and how it groups its children's results, is asked
+  during its onboarding week, because schools sort performance in their own
+  ways. Not built yet: any grouping other than one pass mark. Step 6 must remove
   hard-coded lines and distinguish school thresholds from mandatory component,
   promotion and board-result requirements. No pass/fail conclusion is drawn
   where the required scheme is unresolved. NextGen's pass criteria are recorded
@@ -843,9 +900,17 @@ The admin is a **separate kind of account**. It is not a principal with extra
 powers, because what the admin does is different from what any other member of
 staff does. The admin is the school's control centre in Rahat.
 
+Decided by Harsh on 5 Dec 2026 (audit F-029, F-039): the admin is an account
+with its own sign-in, never an ability switched on for a person. Which person
+looks after it (a member of staff, or the principal herself) is the school's
+own choice, made during its onboarding week; when that person leaves, the
+account stays and is handed over to the next person the school names, and
+nothing stops them leaving. Not built yet: a step that hands the account to
+the next person.
+
 The admin **sees and may do anything inside the school** (the owner, 21
-November 2026), with one exception: the case file the Rahat team builds while
-it sets the school up, which the admin never opens (decision 18,
+November 2026), except for a list of exceptions that grows over time (below);
+the first was the case file the Rahat team builds while it sets the school up, which the admin never opens (decision 18,
 [adapting the product](adapting-plan.md)). The admin has read every record
 since the access rebuild (#64; the owner, 3 October 2026, health included,
 which reversed the 22 September 2026 default that kept health from the admin).
@@ -853,6 +918,44 @@ Since #1051 that includes a test's marks before they are published, which the
 3 October 2026 rule kept as the teacher's working copy. The admin ticks the
 children of a teaching group the admin made
 ([above](#the-children-of-a-group-the-admin-made); the owner, 7 November 2026).
+
+**Decided by Harsh on 5 December 2026 (audit F-041): the rule is worked
+backwards.** The admin first sees everything about the school and may change a
+great deal; then Rahat keeps a short list of what the admin may not do, which
+grows over time. The list so far:
+
+- **the case file** the Rahat team builds while it sets the school up: nobody
+  at the school reads what each member of staff said, and the school's decision
+  makers read only the finished plan (audit F-027; built: no school account
+  holds any right on a case table);
+- **a child's personal details**: the name and surname, date of birth, the
+  parents' names, emails and phone numbers, the address, blood group, health
+  conditions and emergency contact are edited only by the parents, and health
+  also by the medical room's teacher, nurse or doctor; the admin sees them and
+  may change the rest of a child's record (audit F-001, F-003, F-025;
+  [the parents' dashboard](#the-parents-dashboard));
+- **what colleagues say to each other one to one, a person's own diary and
+  her chats with Rahat** (audit F-041, F-026; built: `requests_i_see()` leaves
+  out a conversation the admin is not in, [communication.md](communication.md),
+  the admin reads no one else's diary, [memory.md](memory.md), and a chat with
+  Rahat is read by its person alone, `rahat_chats_own`); decided by Harsh on
+  5 Dec 2026 (audit F-026): the Rahat team opens one of these only to fix a
+  problem its person reports, and only that conversation, and a school gets
+  no review of one on request;
+- **a member of staff's own Workspace documents** (decided by Harsh on 8 Dec
+  2026, audit F-041): like her diary, they are hers, so while she is on the
+  staff the admin cannot open Mrs Sharma's lesson notes or a draft letter until she shares it or sends it
+  to be issued (built: `document_access()` gives the admin nothing of a
+  colleague's unshared working document, and the admin's list of what stands
+  on a leaver counts her files without naming them; a leaver's files pass on
+  by their own rule, [documents.md](documents.md), "A leaver's documents");
+- **marks and remarks before they are published or shared**: the admin sees
+  only published marks and shared remarks, and never enters or changes a mark
+  (audit F-028, F-073).
+
+Not built yet: since #1051 the database lets the admin change a child's
+personal details and health (the list below). The marks exception is built
+(migration `20261208110000`).
 
 **The access rule keeps a list of the codes the admin holds for the whole
 school, whatever the admin's kind says** (`admin_holds()`, migration
@@ -871,23 +974,27 @@ every code:
   them (`remarks.write`; a subject's remark still needs teaching it). With the
   details come the child's story by date, notes in the admin's own diary,
   messages to colleagues about the child, and notes on record about a child
-  or an application, which the admin also alone removes;
-- **the register and marks** (#1051, migration `20261125000000`): taking any
-  Section's register and reading it (`attendance.mark`, `attendance.see`),
-  and keeping any teaching group's tests and marks (`marks.enter`,
-  `marks.see_published`). A test belongs to a group, and only those who keep
+  or an application, which the admin also alone removes. The exceptions of 5
+  December 2026 (above) take a child's personal details and health out of
+  what the admin changes; not built yet;
+- **the register and published marks** (#1051, migration `20261125000000`;
+  migration `20261208110000`): taking any Section's register and reading it
+  (`attendance.mark`, `attendance.see`), and reading every published test
+  (`marks.see_published`). A test belongs to a group, and only those who keep
   the group's marks add, change, publish and read it before it is published:
   `groups_i_mark()` is the groups the person teaches today with "enter marks"
-  by their own place in the school (so a group the admin teaches is not put
-  to them either), and `groups_i_may_mark()` adds, for the admin, every group of the school
-  open today or later. The app asks it only of the groups a page or an
-  action is about (`groups_i_may_mark_among()`), since the admin's whole list
-  can pass the API's row limit of 1,000 in a large school. Every rule a teacher's writes meet (today and the six
-  days before for a register, a mark within the test's maximum, a child in
-  the group on the test's day, nothing changed once published) meets the
-  admin's too. The admin reaches a register from the Section's attendance in
-  Classes ("Open the register to mark or change it") and a group's mark sheet
-  from the Section's results ("Add a test or enter marks").
+  by their own place in the school, and `groups_i_may_mark()`, which the app
+  asks of the groups a page or an action is about
+  (`groups_i_may_mark_among()`), is the same list. #1051 had added, for the
+  admin, every open group and `marks.enter`; Harsh reversed that on 5
+  December 2026 (audit F-028, F-073: "Admin has no reason to change marks"),
+  so the admin never adds a test, enters, changes or publishes a mark, or
+  reads a test before it is published, even for a group the admin teaches.
+  Every rule a teacher's writes to a register meet (today and the six
+  days before, a child placed in the Section) meets the admin's too. The
+  admin reaches a register from the Section's attendance in Classes ("Open
+  the register to mark or change it") and a Section's published results from
+  its card in Classes.
 
 - **the rest of the school's work** (#1051, migration `20261125010000`):
   notices to parents (`notices.send`), so the admin writes to the parents of
@@ -906,8 +1013,11 @@ own place in the school (`my_own_codes()`; `ownCodes()` in
 `lib/school/staff-actor.ts`) and the groups they keep by teaching
 (`groups_i_mark()`), so the admissions work stays the office's there, no
 register or test to mark is put to the admin, the home page offers the admin
-no "Take attendance for another class", and Marks stays out of the admin's
-side menu. Who receives requests to the office (the Office department, which
+no "Another Section", and Marks stays out of the admin's
+side menu. This is what the owner chose on 5 December 2026 (audit F-151): the
+admin's "Waiting for you" and "For your information" show her own jobs, gaps in
+the school's set-up and what she should know, and a department's work only
+when she is in it. Who receives requests to the office (the Office department, which
 every admin is in) is unchanged, and a salary question goes to whoever looks
 after salaries by their kind, an ability or a place in Finance
 (`pay_office_today()`), and to the admin only when nobody does
@@ -986,7 +1096,15 @@ names, such as `parent` or `sign-in` (#32).
   year, Medical 10, Maternity 182 days and Paternity 15 days each time, Duty
   leave and Leave without pay), whose days it changes, which it renames, stops
   using or adds to, with the order a sick day is taken from and one person's
-  own days, in School set-up › Leave ([leave.md](leave.md)).
+  own days, in School set-up › Leave ([leave.md](leave.md)). Decided by Harsh
+  on 5 Dec 2026: each school tells Rahat its kinds of leave and their days
+  during its onboarding week, so Rahat's list is only where a school starts
+  (audit F-277); training or a workshop the school sends a teacher to is
+  applied for ahead as Duty leave and costs no leave days, while one she
+  chooses for herself she gives as the reason for her absence, and the
+  approver decides whether it is paid or unpaid (audit F-178). Not built yet:
+  asking each school during its onboarding week, and the approver's
+  paid-or-unpaid choice for a training she chose herself.
 
 Only the admin changes these lists.
 
@@ -1003,7 +1121,11 @@ work:
   leave.
 
 A school cannot add attendance marks of its own yet. The owner decided on 23
-September 2026 to keep these four (issue #88). Until step 5a the database
+September 2026 to keep these four (issue #88). Decided by Harsh on 5 Dec 2026
+(audit F-047): each school is asked during its onboarding week how it labels
+its attendance and how many marks it offers (some have no "exempt" day at
+all), and its old records are read by those labels. Not built yet: every
+school has these four. Until step 5a the database
 would accept a mark the admin added, which the app then refused or dropped;
 since 5a it accepts only these four. A school's own marks are designed for
 later ([part 13](#designed-now-built-later)).
@@ -1014,7 +1136,7 @@ The owner decided on 23 September 2026 (issue #125):
 
 - **The school's settings and structure are saved with a deliberate press.**
   Every form in School set-up has its own Save, and putting the Classes in
-  order is saved in one "Save this order", after the new order has been
+  order is saved in one "Save", after the new order has been
   shown.
 - **Daily work where one tap is one decision saves as it goes:** attendance
   and marks entry.
@@ -1032,8 +1154,8 @@ The owner decided on 23 September 2026 (issue #125):
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
-| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026); the principal, in any Section (an in-charge, in her own Classes), since 20261128000000, because a principal is a teacher with more responsibilities and may teach (the owner, 27 November 2026) |
-| Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); the admin, for any open group, since #1051 |
+| Take or correct a Section's attendance, for the last seven days | The Section's Class teacher and the admin; today only, the teacher named for the day (someone on the Teacher or the Principal kind of account), the teacher who took on the Class teacher's or the admin's cover request, and, while it is still not taken, the first teacher to teach the Section that day; a principal only as one of these (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026; migrations 20261208100000 and 20261208190000; [part 9](#attendance)). Rahat records who marked each child |
+| Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); never the admin, who sees published marks only (the owner, 5 December 2026, audit F-028, F-073, in place of #1051; migration `20261208110000`) |
 | See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |
 
@@ -1050,16 +1172,26 @@ children yet.
 - No one can make themselves an admin.
 - Only an admin can give someone an account kind, change it, or take it away:
   adding or removing staff, and turning a teacher into office staff, are the
-  admin's. The principal and the office can still correct a colleague's name.
+  admin's. Only the admin changes another member of staff's name, email or
+  phone (Harsh, 5 Dec 2026, audit F-031): `staff_update_admin` (migration
+  `20261208140000`) puts a colleague's row out of the principal's and the
+  office's reach, and everyone still changes their own on My details
+  (`staff_update_self`).
 - The last admin of a school can never be removed through Rahat. Only the Rahat
   team, working directly on the database, can do that, even when that admin is
   the only person in the Office ([departments](departments.md), "Never empty").
+  Decided by Harsh on 5 Dec 2026 (audit F-039): the account stays when the
+  person looking after it leaves and is handed to the next person the school
+  names. Not built yet: no step hands the account on
+  ([part 10](#10-what-the-admin-controls)).
 
 ### How a school gets its first admin
 
 When a school joins, the Rahat team creates its first admin account or
 accounts, for example one for the principal and one for the vice principal,
-each separate from their own sign-in. On the live system that is one careful,
+each separate from their own sign-in. Who looks after the admin account is
+asked during the school's onboarding week (the owner, 5 December 2026, audit
+F-029). On the live system that is one careful,
 approved step. After that, only the school's own admins make admins.
 
 Before the first real school joins, this becomes one Rahat-team command,
@@ -1074,6 +1206,9 @@ admin.
 These must not become permanent application-wide constants. A school controls
 its permitted choices; verified CBSE and other applicable requirements constrain
 them through dated versions. Current storage and planned enforcement differ.
+Since 5 December 2026 a board's rules inform and never enforce: Rahat tells the
+school where it may be deviating ([part 2](#2-the-one-idea); audit F-158; not
+built yet).
 
 | Never assumed | Why it is not true everywhere | Where it lives instead |
 |---|---|---|
@@ -1081,7 +1216,7 @@ them through dated versions. Current storage and planned enforcement differ.
 | The pre-primary Classes are Nursery, LKG and UKG | Some schools say KG or Pre-Nursery. States are moving to Balvatika at different speeds. | The school's list of Classes |
 | The words "Class" and "Section" | Schools also say Grade or Standard, and Division | Two admin settings |
 | 40 children per Section | Capacity requirements can have conditions and exceptions; a single number is insufficient. | Current capacity is advisory. Future activation checks use verified applicable requirements without deleting existing pupils or records. |
-| One Class teacher per Section | Co-class teachers, shared duties and mid-session changes are all normal | Class-teacher responsibilities, each with dates. Since the owner's decision of 3 October 2026 a Section has one at a time and a change mid-session is a dated handover; Rahat has no co-class teacher, and other shared duties are the school's own responsibilities |
+| One Class teacher per Section | Co-class teachers, shared duties and mid-session changes are all normal | Class-teacher responsibilities, each with dates. Since the owner's decision of 3 October 2026 a Section has one at a time and a change mid-session is a dated handover; Rahat has no co-class teacher, and other shared duties are the school's own responsibilities. One is the default: a school that runs two equal Class teachers asks the Rahat team, which builds it for that school (the owner, 5 December 2026, audit F-127) |
 | Three streams: Science, Commerce, Humanities | CBSE sets subjects and the rules for combining them, not streams. Schools package subjects very differently. | An optional label. The child's subjects decide. |
 | Behaviour from a board name alone | CBSE is the current focus, but text alone cannot identify affiliation, Class/course applicability or the correct historical version. | Board text remains in Settings; verified requirement context and course mapping are planned. |
 | A timeless board subject scheme | CBSE schemes and transitional provisions change by Class, course and session. | Dated requirements constrain Class/session offerings and individual choices; school labels remain separate. |
@@ -1114,7 +1249,8 @@ Each member of **staff** has an account kind, can have a **designation**, has
 such as Class teacher of a Section.
 
 **Attendance** is one mark per child per day, kept with their Section, taken
-by any teacher, who Rahat records. **Tests**
+by the Class teacher or whoever stands in for her (audit F-046), who Rahat
+records. **Tests**
 belong to a teaching group, and **marks** belong to a test and a child.
 **Settings** hold the school's choices. A **parent** is linked to their child,
 and sees the child's records through that link, not through a Section.
@@ -1194,7 +1330,7 @@ from, where the history and the code references are kept.
   staff sign-ins out of the rebuild (#95). A school's first admin is still
   made by the Rahat team ([part 10](#how-a-school-gets-its-first-admin)).
 - **Signing a staff member out.** Built in 4a. On a staff member's row the
-  admin can "Sign out of all their devices", for a lost phone or a person who
+  admin can "Sign out", for a lost phone or a person who
   has left (the owner's decision, 23 September 2026). The server checks again
   that the person asking is an admin of that same school and the staff member
   belongs to it, so an admin of another school is refused. Removing a staff
@@ -1256,12 +1392,21 @@ Children and their records:
   reader compares it (spaces and capitals do not make a new number).
 - **Old values are kept.** Correcting a child's details keeps the old values in
   Rahat's history, as corrected marks and attendance already do (#98). Built
-  in 5a, for a child's details, admissions and places.
+  in 5a, for a child's details, admissions and places. Decided by Harsh on 5
+  Dec 2026 (audit F-010): the history keeps the old value, the new one, who
+  changed it and when, and no reason is asked (Kabir's mother changes his date
+  of birth from 12 March to 21 March; the record shows both dates, her name
+  and the day). Not built yet: the history names only a member of staff, and
+  parents cannot correct details yet.
 - **The Class a child joins, not "primary or secondary".** When a new child
   arrives from an uploaded form, the office chooses the Class the child joins,
   in place of today's primary-or-secondary question
   ([part 14](#14-the-internal-division); #84). Built in 5a, on the Tasks
-  screen.
+  screen, which was parked with the paperwork pipeline (#210). Decided by Harsh on 5
+  Dec 2026 (audit F-095): the paperwork pipeline for a school's onboarding
+  week stays on hold, and is separate from the everyday upload that lets any
+  member of staff put an image, a PDF, a Word or an Excel file into Rahat for
+  it to read ([documents.md](documents.md), "Uploads and reading files").
 - **One place per child in a parent's list.** A parent confirming their
   children sees each child once, by the child's place in the school's current
   session, with a test in the tenant-isolation suite (#66). Built in 5a.
@@ -1282,7 +1427,8 @@ Attendance, tests and marks:
 - **Tests are not deleted.** A test cannot be deleted, and marks cannot be lost
   by removing their test. Only a teacher of the test's teaching group, or staff
   who see every child's records, can add or change its tests (#73). Built in
-  5a.
+  5a. That a test is never deleted was a default the owner had not chosen; he
+  is to be asked about it (audit F-268).
 - **Notes.** The attendance and marks screens let a teacher add a short note.
   Saving without a note keeps the note already there (#99). Built for
   attendance on the register (PR #199): a note is saved on its own, so a tap
@@ -1314,7 +1460,7 @@ Who reaches what:
   attendance, tests, marks and health from a kind's ticks and reach, a
   person's abilities and their responsibilities, and the pages ask it the
   same (`my_codes`, `codes_for_child`, `codes_for_section`). The admin changes
-  any kind's ticks, Rahat's defaults included, with "Back to Rahat's default"
+  any kind's ticks, Rahat's defaults included, with "Restore default"
   ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)). The attendance codes
   became "take any Section's attendance" and "see any Section's attendance".
 
@@ -1360,7 +1506,7 @@ Screens (5b, except where a line says otherwise):
   (#80). 5a: the home page says what the person holds today, as plain text,
   and the tour and "Add your first class" are gone. 5b's first page (PR #199):
   "Your class: 8-B" (the owner's heading) with today's attendance so far and
-  "Take attendance"; for every teacher, "Take attendance for another class";
+  "Take attendance"; for every teacher, "Another Section";
   no co-class teacher. "What you teach" stays plain text until the
   teaching-group pages (which left the build plan on 20 November 2026,
   `docs/build-plan.md`, decision 13). On 26 October 2026 it became part of "Your
@@ -1368,7 +1514,7 @@ Screens (5b, except where a line says otherwise):
   with the Sections taught, beside "Class teacher of 8-B" and the person's
   other responsibilities (`app/[school]/my-responsibilities.ts`). On 27
   October 2026 "Your class: 8-B" became an item of "Waiting for you", until
-  every child is marked, and "Take attendance for another class" a small
+  every child is marked, and "Another Section" a small
   action under it (`lib/waiting/register-item.ts`; the build plan, decision 3).
 - **The old class screens go**, with their untrue sentences and the old
   new-class form that let a Class number be left blank (#85, #79). Done in
@@ -1402,6 +1548,9 @@ signed-in people, and run Supabase's advisor again (#47).
   Class, subject and session (#82).
   A school setting cannot override a mandatory requirement. Do not draw a pass
   line where the required scheme is unresolved; keep raw scores available.
+  Whether a school uses a pass mark at all, and how it groups its children's
+  results, is asked during its onboarding week (the owner, 5 December 2026,
+  audit F-122).
 - **Exported marks files say what they are.** The Excel file gets a title row
   with the Section, subject and test. File names include the subject, and keep
   names written in Hindi or another script instead of falling back to "class"
@@ -1426,7 +1575,10 @@ signed-in people, and run Supabase's advisor again (#47).
   child's record (step 9a).
 - **Parents confirm and correct their child's details** in Rahat, and a
   change takes effect when the parent saves it, with no approval by the office
-  (the owner's decision, 23 September 2026; #112). In Classes XI and XII they
+  (the owner's decision, 23 September 2026; #112). Which details are the
+  family's alone, and how a correction and a confirmation work, the owner
+  settled on 5 December 2026 ([below](#the-parents-dashboard), "A child's
+  personal details are the family's"). In Classes XI and XII they
   also confirm their child's subjects (#127).
 - **The staff performance chart** is rebuilt on the same phone-friendly chart
   layout as the parents' chart (#92).
@@ -1443,10 +1595,10 @@ and news chosen for the child's Class.
 | Build | What it adds | Status |
 |---|---|---|
 | 1 | A page for each child: attendance, drawn as the class register, and the child's details, using the whole screen | Done (PRs #68 and #69, 21 September 2026) |
-| 2 | "Share with parents" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
+| 2 | "Share marks" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
 | 3 | The performance chart | Done in step 1's marks flow (October 2026): one chart per subject, the child's percentage in each test with the class average beside it, the latest mark and its trend in words, and a switch from one session to every session |
-| 4 | Remarks, permanent once shared | Done in step 1's remarks flow (30 October 2026): the database (migration `20261030130000`: `remarks`, `parent_child_remarks`), the staff screens (`app/[school]/remarks`: Remarks in the side menu, the write box beside "About the child", the Class teacher's Share), and on each child's page every meeting's shared remarks, the newest first, each under its subject with its teacher's name (`app/parent/RemarksSection.tsx`, `/api/parent/children/<child>/remarks`), with a line in "For your information" when a meeting's remarks are shared. Parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
-| 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; JEV sets the level once its key is in |
+| 4 | Remarks, permanent once shared | Done in step 1's remarks flow (30 October 2026): the database (migration `20261030130000`: `remarks`, `parent_child_remarks`), the staff screens (`app/[school]/remarks`: Remarks in the side menu, the write box beside "About the child", the Class teacher's Share), and on each child's page every meeting's shared remarks, the newest first, each under its subject with its teacher's name (`app/parent/RemarksSection.tsx`, `/api/parent/children/<child>/remarks`), with a line in "For your information" when a meeting's remarks are shared. Parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026; again on 5 December 2026, audit F-074: Rahat keeps the teacher's own words and may only tidy their grammar and language, keeping the meaning; the tidy is not built yet). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
+| 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; once its key is in, JEV answers four yes-or-no questions about the words and Rahat's own code sets the level from them (the owner, 5 December 2026, audit F-136) |
 | Then | News from hand-picked, trusted sources, refreshed every day. It starts with a research step; nothing is designed yet | Not started |
 
 Builds 2 to 5 waited for step 5, so that tests belong to teaching groups and
@@ -1456,7 +1608,7 @@ model, and so is build 4.
 The owner's decisions:
 
 - **Attendance shows at once. A test reaches parents only when its teacher
-  presses "Share with parents".**
+  presses "Share marks".**
 - **The only comparison is the class average.** Parents never see a rank or a
   child's place in the class (#96).
 - **Remarks are permanent once shared.** Every teacher writes a remark about
@@ -1481,14 +1633,44 @@ The owner's decisions:
   teaching group, a club or house in-charge once those exist); one child's
   parents for anyone whose work reaches the child. The audience is a group
   Rahat records, never a hand-typed list. Detail in the
-  [build plan](build-plan.md), decisions 6 and 6a.
+  [build plan](build-plan.md), decisions 6 and 6a. The principal reads every
+  notice sent, without changing it (the owner, 5 December 2026, audit F-082).
 - **Signing in.** Parents sign in with their email and a six-digit code, as
-  staff do, until WhatsApp codes are switched on for a school (#60).
+  staff do (the owner, 5 December 2026, audit F-103). Signing in with a mobile
+  number is built but switched off until a text-message or WhatsApp company is
+  chosen (#60).
+- **A child's personal details are the family's** (decided by Harsh on 5
+  December 2026). The child's name and surname, date of birth, the parents'
+  names, emails and phone numbers, the address, blood group, health conditions
+  and the emergency contact are edited only by the parents; the database
+  refuses the office and the admin too (audit F-001, F-025). A child's health
+  is also kept up to date by the staff of the school's medical room, its
+  teacher, nurse or doctor, and the admin sees it but does not record it
+  (audit F-003). Aarav's mother and father share the family's one sign-in, as
+  the office gives it today: whoever changes a detail, it applies at once and
+  the change shows on the family's page (audit F-004). The address is kept once
+  for the family, so Kabir's mother changes it once and his sister's record
+  shows it too (audit F-007). Aadhaar and PAN may be left blank at admission
+  and added later from the family's sign-in; whether a school may ask for them
+  is the school's own choice, asked at onboarding (audit F-008). At the start
+  of every session each child is "Unconfirmed" until a parent confirms the
+  details again, and a school can ask for the same before an event where they
+  must be right, such as a trip or a competition (audit F-009). Not built yet:
+  parents confirm their child once, on the identity card, but cannot correct a
+  detail or confirm again each session; Rahat keeps no address on a child's
+  or a family's record (only an admission application holds one, #311); and
+  the database lets the office and the admin change these details.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
   and a corrected mark shows to parents at once; parents see the teacher's name
-  under a remark.
+  under a remark. On 5 December 2026 (audit F-268) the owner asked to be
+  asked again, one at a time, about the marks defaults he had not chosen
+  himself, whether shown at approval or taken without asking him: the average
+  hidden below five marks, a test never deleted, Publish needing every mark or
+  "absent", parents never seeing a teacher's notes, and only the Class
+  teacher told when a test is published. Until he answers, they stay as
+  built.
 
 Parents read their child's attendance through a narrow database function that
 first checks the parent's confirmed link to the child (`parent_child_attendance`),
@@ -1536,7 +1718,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   below.
 - **Marks.** A subject teacher enters and sees marks only for the teaching
   groups they teach. When a test's marks are finished, the teacher presses
-  **Publish**; until then only that teacher (and the admin, since #1051) sees them. After Publish, the Class
+  **Publish**; until then only that teacher sees them, not the admin (the owner, 5 December 2026, audit F-028, in place of #1051's admin). After Publish, the Class
   teacher sees every subject's published marks for their own Section (and
   enters only the subjects they teach), and the principal (for their part of
   the school), the examination in-charge (every test), a head of department or
@@ -1545,16 +1727,28 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   can change marks. To correct a published mark, the teacher unpublishes
   (everyone else, parents included, stops seeing it), corrects it and
   publishes again. Parents see marks only when the teacher also presses
-  **Share with parents**, a separate step after Publish. "Above the teacher"
+  **Share marks**, a separate step after Publish. "Above the teacher"
   follows the research in [staff-kinds.md](staff-kinds.md#1-what-a-cbse-schools-staff-looks-like).
 - **Health information.** The child's Class teacher, the subject teachers who
   teach the child, the counsellor, medical staff and the principal see it and
-  can update it; parents can update it too (#112, not built).
+  can update it; parents can update it too (#112, not built). Decided by Harsh
+  on 5 Dec 2026 (audit F-003): only the parents and the staff of the school's
+  medical room (its teacher, nurse or doctor) update a child's health; the
+  admin sees it but does not record it. Not built yet: today the staff named
+  above and the admin can update it, and parents cannot.
 - **Personal details** (date of birth, address) and **family contact details**
   (parents' names, phone numbers and emails) are two abilities. The Class
   teacher (their own Section), subject teachers (the children they teach), the
   office, the principal and the counsellor hold both. Transport and Accounts
-  get only what their work needs once those features exist.
+  get only what their work needs once those features exist. Decided by Harsh
+  on 5 Dec 2026: only the parents edit them (audit F-001, F-025;
+  [the parents' dashboard](#the-parents-dashboard)), and each kind of staff
+  reaches the children in its care, so a bus driver and the bus in-charge see
+  only the children on their own bus, while anyone on staff can still look a
+  child up and see the name, surname, admission number and basic details
+  (audit F-042). Not built yet: the database lets the office and the admin
+  change these details, and the Library and Transport kinds reach every
+  child.
 - **The admin** sees everything about the school, health included (reversing
   the 22 September and 3 October decisions that the admin never sees health).
   This rule had the admin change nothing in children's records (no attendance,
@@ -1564,29 +1758,44 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   case file, so the admin admits children (#1025), keeps every child's record,
   takes any register and keeps any group's tests and marks, unpublished ones
   included (#1051; [What the admin controls](#10-what-the-admin-controls)).
-  Set-up and staff stay the admin's.
-- **Admitting a child** is the office's work; **moving children into new
+  Set-up and staff stay the admin's. On 5 December 2026 the owner turned the
+  rule around (audit F-041): the admin does everything except a list of
+  exceptions that grows over time, which takes out a child's personal details
+  and health (not built yet), and unpublished marks (built, migration
+  `20261208110000`) ([part 10](#10-what-the-admin-controls)).
+- **Admitting a child** and placing them in a Section is the office's work,
+  and the admin's too (the owner, 21 November and 5 December 2026, audit F-032:
+  when the office clerk is away, the admin admits); **moving children into new
   Sections at the start of the year** is a responsibility the admin gives to a
-  teacher (Section allotment).
+  teacher (Section allotment), who starts by keeping each Section together
+  (audit F-172).
 - **NTT** (pre-primary) teachers take attendance and look after their class;
   they get no tests or marks screens for now. **Accounts, Library and
   laboratory, and Transport** get a minimal honest home until their features
   exist.
 - **Kinds of account.** The admin can change the ticks of any kind, Rahat's
-  defaults included, with a "Back to Rahat's default" button; school set-up and
+  defaults included, with a "Restore default" button; school set-up and
   managing staff stay the Admin's alone
   ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)).
 - **Someone in charge of part of the school** (a Vice Principal or In-charge
   of, say, Classes I to V) sees what the principal sees, but only for those
   Classes ([staff-kinds.md](staff-kinds.md#8-presets-and-adding-a-person-decided-3-october-2026)).
-- **Exactly one Class teacher per Section at a time.** A handover is recorded
+  Today the admin sets them on the Staff page, as the responsibility "In charge of a
+  part of the school". Decided by Harsh on 5 Dec 2026 (audit F-036): which Classes
+  she is in charge of is asked of the school during its onboarding week, and the
+  Rahat team sets them when the school joins.
+- **Exactly one Class teacher per Section at a time**, by default
+  ([above](#class-teachers); audit F-127). A handover is recorded
   from a date and the old one ends the day before (School set-up since #233;
   the database since the tidy-up).
 - **When responsibilities change.** From a date the admin picks, today by
   default: from that day a person sees the new Section's children and no longer
   the old one's, and the marks and attendance they entered keep their name.
 - **Staff who have left** are told so on every page and get nothing from the
-  database from the day after their left-on date.
+  database from the day after their left-on date. The one exception: for two
+  days after it (a number each school sets) they keep their own payslips,
+  files, relieving letter and messages to the office ([leaving.md](leaving.md);
+  the owner, 5 December 2026, audit F-063).
 
 Attendance was decided on 1 October 2026 ([part 9](#attendance)).
 
@@ -1606,9 +1815,9 @@ their intended shape.
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
 | **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps since step 5a |
-| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. Not in the build plan since 20 November 2026: the owner never asked for the screen, and it is raised with him when the office's work is planned (`docs/build-plan.md`, decision 13) |
+| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. Not in the build plan since 20 November 2026 (`docs/build-plan.md`, decision 13), and still not. The owner decided on 5 December 2026 (audit F-172) how it works: a teacher the admin chooses moves the children, starting by keeping each Section together, and a school's own mixing rule is built after its onboarding week |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
-| **Multigrade teaching** | A teaching group that draws from Sections of different Classes. The owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed; Who teaches what offers the Sections Class by Class and refuses a group of two Classes (#188) |
+| **Multigrade teaching** | A teaching group that draws from Sections of different Classes. The owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed, and on 5 December 2026 that a teaching group mixes Sections of the same Class only (Sanskrit for 9-A and 9-C, never 9-A and 10-A), so Rahat keeps refusing one (audit F-121); Who teaches what offers the Sections Class by Class and refuses a group of two Classes (#188) |
 | **Grade scales** | A school list. Since step 5a each test records how it is scored (`assessments.grading`); only marks so far, and grade scales widen it. |
 | **Report cards** | Tests, terms, parts of assessment and attendance, laid out by the school's own template |
 | **Starting a new session from the last one** | A new session's Sections and subjects taught in each Class, copied in one step from the session before it; until then each session is set up on its own |
@@ -1630,7 +1839,10 @@ decision list are not substitutes for checking the relevant curriculum version.
 2. **The admin and health information.** Answered on 22 September 2026 (the
    admin does not see it), and answered again on 3 October 2026: the admin
    sees everything about the school, health included, and changes nothing in
-   children's records. In force since #64.
+   children's records, which held from #64 until #1051. Answered a third time
+   on 5 December 2026 (audit F-003): the admin sees a child's health but does not record it;
+   the parents and the medical room's staff do. Not built yet: since #1051 the
+   database lets the admin record it.
 3. **The word for Class.** When a school switches Class to Grade, "Class teacher"
    stays "Class teacher", and a grade on a test result (A1, B2) is unaffected.
    Default: yes.
@@ -1653,7 +1865,7 @@ decision list are not substitutes for checking the relevant curriculum version.
 **Asked with step 3, each with the default the build follows until then:**
 
 8. **A Class that matches none of the usual Classes** (the admin's answer
-   "None of these" to "Which year of school is this?"). It counted as primary
+   "None of these" to "Year"). It counted as primary
    for the hidden split ([part 14](#14-the-internal-division)), as the plan
    said, until the split was retired on 4 October 2026; the answer is always a
    deliberate choice, never a blank left by accident (issue #79). Default: yes.

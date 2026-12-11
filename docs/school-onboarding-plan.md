@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-30 at bde727b
+verified: 2026-12-08 at abe034d
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -25,10 +25,13 @@ phases 1 to 5 are done: the restore drill, steps 4a and 4b, the wipe and step 5a
 phase 6's screens are being rebuilt page by page. Item 4, NextGen's data package,
 was generated and validated on 12–13 October 2026, ahead of the loading dock, by
 the founder's order of 9 October 2026; loading it waits for phases 7 and 8.
-**Sixth session (the founder, 15 October 2026):** NextGen gains 2026–27, the real
+**Sixth session (the founder, 15 October 2026):** NextGen gained 2026–27, the real
 current session, with records stopping on 31 March 2027; version 2 of the package
 is generated into `artifacts/nextgen/v2/` (revised brief approved by the founder
-the same day), beside the unchanged version 1.
+the same day), beside the unchanged version 1. **Five finished sessions (Harsh,
+5 December 2026, audit F-241):** NextGen keeps only 2021–22 to 2025–26, with no
+current year, as version 1 has; Harsh is open to a sixth session again only if
+NextGen's own data, a demo or a feature tried on it needs one.
 **English only (the founder, 12 October 2026):** Rahat and the NextGen package are
 in English; Hindi is built only if a government or Hindi-medium school later
 needs it, and Hindi and Sanskrit remain subjects a school teaches.
@@ -63,13 +66,19 @@ settings through either explicit controls or natural-language proposals.
   are outside this item; broad configurability is not a claim that every school
   workflow is already supported.
 - People and AI prepare questions together. The Rahat team chooses the final
-  questions and asks them in person, by text or by email. Existing voice tools
+  questions and asks them in person or by email (no text messages: Harsh,
+  5 December 2026, audit F-146). Existing voice tools
   can supply transcripts. A live autonomous AI interviewer is not selected.
   **Changed on 20 November 2026** ([the capability 6 plan](adapting-plan.md),
-  section 3): Rahat itself now writes to the people the founder chose, by
+  section 3): Rahat itself now writes to the people the Rahat team and the
+  school's decision makers chose together (Harsh, 5 December 2026, audit
+  F-247), by
   email and in its own name, reads their replies and writes the follow-up
   questions, while the founder still asks in person. There is still no live
-  voice or chat interviewer. Parents are not asked anything during
+  voice or chat interviewer. **Confirmed by Harsh on 5 December 2026** (audit
+  F-146): two ways only, in person at the school (Harsh, or people he later
+  hires for the Rahat team) and by email, with every emailed question approved
+  by the Rahat team first. Parents are not asked anything during
   onboarding, questions never go by WhatsApp, and the school's heads never
   see what an individual member of staff answered.
 - Desktop web remains first: 1440 and 2000 pixels; phones get their own iOS and Android apps later, so phone widths are not checked (the owner, 3 October 2026).
@@ -106,7 +115,16 @@ real historical years. Preserve actual source dates and the simulated mapping.
 The document capture, source-evidence, identity-extraction and Hindi-groundwork rows
 below were parked on 2 October 2026 (#210): the owner cut the paperwork pipeline off from Rahat, and
 its code is kept at the git tag `ingestion-pipeline-parked`. Steps that build on it
-start by restoring it from there.
+start by restoring it from there. What was parked is that pipeline alone: a way to
+turn a school's physical paperwork into Rahat records during the onboarding week.
+Uploading a document is separate and stays wanted across Rahat: any employee of the
+school may upload an image, a PDF, a Word file or an Excel file and Rahat extracts
+what is relevant (a form the admin sends out, a format the principal attaches to a
+notice), and a photo of a paper list during onboarding is such an upload, read into
+the school's case file and checked by the team (Harsh, 5 December 2026, audit F-095).
+With the pipeline stay its Tasks queue and "Try again" for a document Rahat could not
+read, until the pilot (#107 is superseded by #210; audit F-171), and no model reads a
+family's admission proofs: the office checks the originals (audit F-094).
 
 Static code review, not a fresh runtime verification:
 
@@ -127,8 +145,8 @@ Static code review, not a fresh runtime verification:
 | School | Private CBSE school in Delhi; English-medium, co-educational day school with transport |
 | Classes | Balvatika-I, Balvatika-II, Balvatika-III, I, II, III, IV, V, VI, VII, VIII, IX, X, XI, XII |
 | Sections | A, B, C, D and E in every Class |
-| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; normal annual progression, entry intake and XII completion, without pupil-churn scenarios in v1 or v2 |
-| Academic sessions | 2021-22, 2022-23, 2023-24, 2024-25, 2025-26 and 2026-27; the sixth, 2026-27, added by the founder on 15 October 2026 (version 2), with records stopping on 31 March 2027 |
+| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; normal annual progression, entry intake and XII completion. Decided by Harsh on 5 Dec 2026 (audit F-243): some children also leave or change Section during the year, so the leaving screens can be tested. Not built yet: v1 and v2 have no such movement |
+| Academic sessions | 2021-22, 2022-23, 2023-24, 2024-25 and 2025-26, five finished sessions (Harsh, 5 December 2026, audit F-241). Version 2 also holds 2026-27, added by the founder on 15 October 2026, with records stopping on 31 March 2027 |
 | Older pupils' hours | Classes I-XII: 7:30 am-1:45 pm |
 | Houses | Udaigiri: green; Nilgiri: blue; Himgiri: yellow; Vikrant: red |
 | Councils | Junior eligibility IV-V; senior eligibility XI-XII; posts, selection and tenure accepted in the revised brief |
@@ -145,7 +163,9 @@ six sessions (375 over five in version 1). The 15,750 opening student places
 across six years are not the number of unique children. Version 2 uses 3,500
 distinct pupils (version 1: 3,325) with normal annual progression,
 175 new Balvatika-I pupils at each later opening and XII completion. The founder
-removed manufactured withdrawals, transfers, returns, repeats and Section shuffles.
+removed manufactured withdrawals, transfers, returns, repeats and Section shuffles;
+Harsh brought withdrawals and transfers during the year back on 5 December 2026
+(audit F-243), not built yet.
 
 **Assessment direction, clarified 28 September 2026:** the founder wants NextGen
 to follow the applicable CBSE assessment specifications. The earlier VI-onward
@@ -177,7 +197,7 @@ pre-pilot checklist; and staff account kinds become the school's own list
 | 4 | The wipe (#8): a reviewed script, rehearsed locally and on the drill project, one approved run after 4b is promoted and before 5a | One approved operation | Present, with the backup taken first | Done 30 September at e8a220d (#8). Left: on 1 October the founder chose to remove 23 expired sign-in handshake rows (`auth.flow_state`), as its own approved step |
 | 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval | Done 1 October 2026 (PR #195, migration `20261001120000_records_on_sections.sql`): 5a also removed the old class pages (the founder's decision that day), narrowed what the school's own kinds reach (#187), and changed the documents bucket's two rules, run on production by hand after the migration |
 | 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check | Under way, page by page; the first page, the attendance register, went live on 1 October 2026 (PR #199) |
-| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Under way (step 2 of the [build plan](build-plan.md)): the format, `school:check`, `school:create`, the mini package (`scripts/school-import/mini-school/`), `import_records` and `school:import` are built, then the NextGen converter (`scripts/nextgen/to_rahat.py`), `school:signin`, NextGen's own local stack (`docs/operations.md`) and the test-bank runner (`docs/test-bank-format.md`); the load on the founder's Mac comes next. The founder's decisions for it are recorded below the table |
+| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package. Confirmed by Harsh on 5 Dec 2026 (audit F-246): these stay as tools Claude Code runs from the repository, and nobody inside Rahat gets a screen or command that creates or loads a school | A small migration | Approval | Under way (step 2 of the [build plan](build-plan.md)): the format, `school:check`, `school:create`, the mini package (`scripts/school-import/mini-school/`), `import_records` and `school:import` are built, then the NextGen converter (`scripts/nextgen/to_rahat.py`), `school:signin`, NextGen's own local stack (`docs/operations.md`) and the test-bank runner (`docs/test-bank-format.md`); the load on the founder's Mac comes next. The founder's decisions for it are recorded below the table |
 | 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then NextGen is loaded | No | Go or no-go | Under way: the mini package loads and re-runs cleanly in every pull request's tests, and NextGen loaded in full on a practice database on 30 October 2026, up to that day; its load on the Mac, the sign-ins and a walkthrough in the browser remain. The generation session no longer waits for it (the founder, 9 October 2026): NextGen's package was generated and validated on 12–13 October 2026 |
 
 **Loading decisions for phase 7 (the founder, 15 October 2026).** These were made
@@ -367,7 +387,7 @@ silently reset, replace or load an existing database.
   [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64) before broadening
   access through onboarding or agent tools. The founder answered the six questions
   on 3 October 2026; the database and screens follow them (#236, #238, #240) and
-  #64 is closed. Three older job-title rules remain (#239).
+  #64 is closed. One older job-title rule remains, consents (#239).
 - [ ] Deliver step 5: one child identity, dated admissions and Section placements,
   family links, moves/withdrawals, history and attendance/tests tied to the new model.
   The database half is done (5a, PR #195, 1 October 2026); the screens are 5b.
@@ -499,8 +519,13 @@ readable explanation, traceable provenance and safe recovery from failure.
   multi-step investigation, missing-document follow-up, waiting or resumption.
 - [ ] Verify the chosen managed provider with Rahat tools and Supermemory before
   adoption. Keep request IDs, pending work, user authority and important outputs in Rahat.
-- [ ] Treat another employee's answer as attributed evidence. Cross-user requests
-  use Rahat's recorded routing and current permissions.
+- [ ] Use one interviewee's answer to ask the next person better follow-up
+  questions (Harsh, 5 December 2026, audit F-087), within decision 20 of
+  [the capability 6 plan](adapting-plan.md): a doubt is first settled from
+  everything the case holds, and a follow-up never mentions or hints at what
+  anyone said. The case file keeps who said it for the Rahat team alone;
+  nobody at the school sees what anyone answered (audit F-027). Cross-user requests use Rahat's recorded routing and current
+  permissions.
 
 **Done when:** assistance can recover relevant context and continue authorised
 work without memory replacing school facts or execution machinery becoming a

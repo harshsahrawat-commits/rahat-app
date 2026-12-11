@@ -1,6 +1,6 @@
 /**
  * The words of cover (docs/timetable.md): the Cover page for whoever
- * arranges cover, "I can't come today" on a teacher's home page, the item in
+ * arranges cover, "Can't come" on a teacher's home page, the item in
  * "Waiting for you", and the cover suggestions in School set-up. Plain
  * apostrophes, sentence case, no exclamation marks. Rahat's own suggestion is
  * tagged "Rahat" with a one-line reason (the owner's product rule). The
@@ -210,13 +210,13 @@ export function coverCopy(t: Terms) {
       periodTeaches: (period: string, lesson: string) => `${period} (${lesson})`,
       reason: "Reason",
       reasonNone: "Not given",
-      reasonHint: "Seen only by the teacher, whoever arranges substitutions, the principal and the admin. Never by the substitute.",
+      reasonHint: "Seen only by the teacher, whoever approves their leave, whoever arranges substitutions for their classes, the principal and the admin. Never by the substitute.",
       /** "Mark a teacher absent" today: what they said, for whoever approves their leave (optional). */
       theirWords: "What they said (optional)",
       theirWordsHint: "Seen only by them, whoever approves their leave, the principal and the admin.",
     },
     cantCome: {
-      heading: "I can't come today",
+      heading: "Can't come",
       hint: "Today is for an emergency, with its reason: whoever arranges substitutions for your classes sees it at once and chooses who takes each one. A day ahead is leave, so it goes to whoever approves your leave.",
       /** With no kind of leave offered, a day ahead stays an absence (AbsenceForm). */
       hintNoLeave: "Say which days, or which periods today. Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.",
@@ -305,7 +305,7 @@ export function coverCopy(t: Terms) {
           : `Their last day is ${lastDay}. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on ${dayAfter}.`,
       action: "See the lessons",
     },
-    arrange: "Arrange substitutions for absent teachers",
+    arrange: "Arrange substitutions",
     waiting: {
       what: (n: number, when: string) => (n === 1 ? `1 period needs a substitute ${when}` : `${n} periods need a substitute ${when}`),
       detail: (names: string) => `${names} ${names.includes(" and ") ? "are" : "is"} away.`,
@@ -422,11 +422,11 @@ export function coverCopy(t: Terms) {
       heading: "Substitution suggestions",
       intro:
         "How Rahat chooses whom to suggest when a teacher is away. It always suggests someone free in that period, and whoever arranges substitutions confirms every one.",
-      maxADay: "Most substitutions Rahat suggests for one teacher in a day",
-      maxADayHint: "A whole number from 1 to 8. Leave it empty for 2.",
+      maxADay: "Daily limit",
+      maxADayHint: "The most substitutions Rahat suggests for one teacher in a day. A whole number from 1 to 8. Leave it empty for 2.",
       principal: "The principal",
-      principalNever: "Never suggest the principal",
-      principalLast: "Suggest the principal only when nobody else is free",
+      principalNever: "Never offer the principal as a substitute",
+      principalLast: "Offer the principal last, only when nobody else is free",
       order: "After someone free, put first",
       orderKnows: "Someone who already teaches the class or the subject",
       orderFewest: "Whoever has substituted least this month",

@@ -1,5 +1,5 @@
 /**
- * "Download all for printing" (the documents' core, pull request 11, part c,
+ * "Download all" (the documents' core, pull request 11, part c,
  * second half; the owner's answer 3a of 3 November 2026): every report card
  * issued for a Section and term, in roll-number order, as one PDF to print
  * and hand over at the parent-teacher meeting.

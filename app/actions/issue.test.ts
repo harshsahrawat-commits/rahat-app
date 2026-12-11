@@ -3,7 +3,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 import { DOCUMENTS_WORDS, ISSUE_WORDS } from "@/lib/documents/words";
 
 /**
- * Issue and Show it to the family, as server actions, with Supabase, "who
+ * Issue and Show family, as server actions, with Supabase, "who
  * is asking" and the issuing itself mocked: the address is checked first,
  * the person is read again before anything is done, the school comes from
  * the address, and the page is refreshed after. The issuing is

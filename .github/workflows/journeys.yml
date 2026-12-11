@@ -1,0 +1,147 @@
+# User journeys: Rahat used in a real browser the way a parent, a teacher or
+# the principal uses it, each signed in as themselves, checking that what one
+# person does reaches the next (docs/user-journeys.md).
+#
+# When it runs (the owner, 9 December 2026, "go as recommended": 1b and 2a):
+#   - On every pull request to main while the repository is public, on GitHub's
+#     machines, which are free for a public repository.
+#   - Not on a pull request while the repository is private (at night, when the
+#     Mac takes the two required checks). The Mac cannot run the journeys: its
+#     runner has no Docker on purpose, and a stack, a build and a browser beside
+#     it would break the 15% free-memory rule. The jobs are skipped, and GitHub
+#     counts a skipped check as passed.
+#   - Every morning at 6:30 AM IST (01:00 UTC) on main, on GitHub's machines
+#     whatever the visibility, so whatever merged overnight is walked before the
+#     day starts. Its summary lists the commits merged since the last morning
+#     run that passed, so a journey that now fails points at the night's merges.
+#   - By hand, from the Actions tab.
+#   - Never on a pull request of the rules robot (branch shared-rules-copy),
+#     which changes only the two shared copies (CLAUDE.md).
+#
+# For its first week it only warns: it is not in main's ruleset
+# (.github/rulesets/main.json), so a red "User journeys" does not stop a merge.
+# After the trial week, on the owner's go, it joins the ruleset by the name of
+# its last job, "User journeys", which passes only when every journey passed
+# and is skipped (so counts as passed) exactly when the journeys are.
+#
+# The journeys run one at a time in each of two jobs side by side (--shard), on
+# a test stack made for the run (.github/actions/test-stack), and a journey that
+# fails is never run again to look for a pass (journeys/playwright.config.ts,
+# retries 0). Each person's last screen, and on a failure their video, stay in
+# the run's artifacts for 14 days.
+
+name: User journeys
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    # 6:30 AM IST every day. GitHub may start a scheduled run some minutes late.
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+# A new commit on a pull request replaces the run of the one before it; a
+# morning run is never cut short.
+concurrency:
+  group: journeys-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    name: Walk the journeys (${{ matrix.shard }} of 2)
+    if: github.event_name != 'pull_request' || (!github.event.repository.private && github.head_ref != 'shared-rules-copy')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # One half failing must not cancel the other: the builder needs every
+      # failing journey named, not only the first.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Start Rahat on a test stack
+        uses: ./.github/actions/test-stack
+
+      - name: Walk the journeys
+        run: npm run journeys -- --shard=${{ matrix.shard }}/2
+
+      - name: Keep each person's last screen and, on a failure, their video
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: journeys-${{ matrix.shard }}-of-2
+          path: |
+            journeys/results/
+            journeys/report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  user-journeys:
+    name: User journeys
+    needs: walk
+    if: always() && (github.event_name != 'pull_request' || (!github.event.repository.private && github.head_ref != 'shared-rules-copy'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To find the last morning run that passed.
+      actions: read
+    steps:
+      - name: Checkout repository
+        if: github.event_name == 'schedule'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Only a help for whoever reads the morning run: if GitHub's API or the
+      # history cannot be read, the summary says so and the verdict below is
+      # still decided by the journeys alone.
+      - name: List what merged since the last morning run that passed
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          WALK_RESULT: ${{ needs.walk.result }}
+        run: |
+          last=$(gh api "repos/$REPOSITORY/actions/workflows/journeys.yml/runs?branch=main&event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || echo unknown)
+          {
+            echo "## Morning run on main, $(TZ=Asia/Kolkata date '+%-d %B %Y, %-I:%M %p IST')"
+            echo
+            if [ "$WALK_RESULT" = success ]; then echo "Every journey passed."; else echo "**A journey failed.** The two \"Walk the journeys\" jobs name it and its step; the artifacts keep each person's last screen and video."; fi
+            echo
+            if [ "$last" = unknown ]; then
+              echo "GitHub did not say which morning run last passed, so the night's merges are not listed."
+            elif [ -z "$last" ]; then
+              echo "No earlier morning run has passed yet, so there is nothing to compare with."
+            elif [ "$last" = "$GITHUB_SHA" ]; then
+              echo "Nothing merged since the last morning run that passed (${last:0:7})."
+            else
+              echo "Merged since the last morning run that passed (${last:0:7}):"
+              echo
+              git log --format='- %h %s' "$last..$GITHUB_SHA" || echo "(The commits could not be listed.)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pass only when every journey passed
+        env:
+          WALK_RESULT: ${{ needs.walk.result }}
+        run: |
+          if [ "$WALK_RESULT" = success ]; then
+            echo "Every journey passed."
+            exit 0
+          fi
+          echo "::error::A journey failed or could not run ($WALK_RESULT). Open the two \"Walk the journeys\" jobs: each failure starts with the step it stopped at, and the run's artifacts keep each person's last screen and video."
+          exit 1

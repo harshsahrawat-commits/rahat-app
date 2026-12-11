@@ -365,7 +365,8 @@ describe("the words of the new cards and pages", () => {
   const words = classesWords(DEFAULT_TERMS);
 
   it("sum up attendance this term", () => {
-    expect(words.termLead(TERM2, 94)).toBe("94% present");
+    // One decimal since Harsh's decision of 8 December 2026 (#1237); it was "94% present".
+    expect(words.termLead(TERM2, 94.6)).toBe("94.6% present");
     expect(words.termLine(TERM2, null, 38, TODAY)).toBe("Term II so far · register taken on 38 days");
     expect(words.termLine(TERM1, null, 120, TODAY)).toBe("Term I · register taken on 120 days");
     expect(words.termLead(TERM2, null)).toBe("Not taken yet");
@@ -373,7 +374,7 @@ describe("the words of the new cards and pages", () => {
     expect(words.termLine(null, TERM3, 0, TODAY)).toBe("Term III starts on 1 January 2027");
     expect(words.termLine(null, null, 0, TODAY)).toBe("No terms are set for this session yet");
     expect(words.termTitle("4-A", "Term II")).toBe("Attendance in 4-A, Term II");
-    expect(words.termSummary(94, 38)).toBe("94% present, over the 38 days the register was taken.");
+    expect(words.termSummary(94.6, 38)).toBe("94.6% present, over the 38 days the register was taken.");
     expect(words.termDates(TERM2, TODAY)).toBe("Term II: 1 October to 3 November 2026, so far.");
     expect(words.termDates(TERM1, "2026-09-30")).toBe("Term I: 1 April to 30 September 2026.");
   });
@@ -397,6 +398,7 @@ describe("the words of the new cards and pages", () => {
     expect(words.noticesLine("Science fair on Friday")).toBe("Latest: Science fair on Friday");
     expect(words.noticesLine(null)).toBe("What its families were told, newest first");
     expect(words.noticesTitle("4-A")).toBe("Notices to 4-A's families");
+    expect(words.noticesBack("4-A")).toBe("4-A notices");
     expect(words.noticeReach(32, "4-A")).toBe("Reached 32 families in 4-A");
     expect(words.noticeReach(1, "4-A")).toBe("Reached 1 family in 4-A");
     expect(words.noticeDone(20, 32, "14 November 2026")).toBe("20 of 32 done · deadline 14 November 2026");
@@ -448,5 +450,44 @@ describe("the words of the new cards and pages", () => {
       "Absent: Meera Joshi (roll 18) and Vivaan Singh (roll 30).",
     );
     expect(words.absentList(["A", "B", "C"])).toBe("Absent: A, B and C.");
+  });
+});
+
+describe("one decimal on a Section's and a Class's attendance this term (Harsh, 8 December 2026, issue #1237)", () => {
+  const words = classesWords(DEFAULT_TERMS);
+  /** `n` marks for one child on days in a row from 1 October 2026, `present` of them present. */
+  const marks = (studentId: string, n: number, present: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      student_id: studentId,
+      day: new Date(Date.UTC(2026, 9, 1 + i)).toISOString().slice(0, 10),
+      status: i < present ? "present" : "absent",
+    }));
+
+  it("Aarav, present on 2 of the 3 days marked this term, reads 66.6% in 4-A's table, cut down and never 66.7%", () => {
+    const aarav = termAttendanceOf(children, marks("c2", 3, 2)).children[0]!;
+    expect(aarav.percent).toBe(66.6);
+    expect(words.termPercent(aarav.percent)).toBe("66.6%");
+    expect(words.termPercent(null)).toBe("—");
+  });
+
+  it("4-A's own figure, 7 present of 9 marked days, reads 77.7% present on its card, its page and the Class's side-by-side table", () => {
+    const section = termAttendanceOf(children, marks("c2", 9, 7));
+    expect(section.percent).toBe(77.7);
+    expect(words.termLead(TERM2, section.percent)).toBe("77.7% present");
+    expect(words.termSummary(section.percent, section.days)).toBe("77.7% present, over the 9 days the register was taken.");
+    expect(words.attendanceCell(section.percent)).toBe("77.7% present");
+  });
+
+  it("a round figure keeps its decimal, so the column lines up: every day present reads 100.0%", () => {
+    const counted = termAttendanceOf(children, marks("c2", 4, 4));
+    expect(words.termPercent(counted.children[0]!.percent)).toBe("100.0%");
+    expect(words.termLead(TERM2, counted.percent)).toBe("100.0% present");
+    expect(words.attendanceCell(80)).toBe("80.0% present");
+  });
+
+  it("lowest first puts Diya at 66.6% before Aarav at 67.0%, which whole numbers showed as the same 67%", () => {
+    const counted = termAttendanceOf(children, [...marks("c2", 100, 67), ...marks("c3", 3, 2)]).children;
+    expect(counted.map((c) => c.percent)).toEqual([67, 66.6, null]);
+    expect(lowestFirst(counted).map((c) => c.studentId)).toEqual(["c3", "c2", "c10"]);
   });
 });

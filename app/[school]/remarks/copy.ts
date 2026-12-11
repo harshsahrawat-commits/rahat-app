@@ -17,6 +17,18 @@ import { formatDate } from "@/lib/dates";
 /** The most a remark holds (remarks_body_check): about 300 words. */
 export const REMARK_MAX = 2000;
 
+/**
+ * A brother or sister on the "About the child" panel, as remark_child_siblings()
+ * answers: the Class today while at school, or, once they have left, the last
+ * day and the reason the office recorded (#1250).
+ */
+export type Sibling = { name: string; label: string | null; leftOn: string | null; reason: string | null };
+
+/** One row of remark_child_siblings() as the panel shows it: the last day and the reason travel with the name (#1250). */
+export function siblingFromRow(row: { full_name: string; class_label: string | null; left_on: string | null; leaving_reason: string | null }): Sibling {
+  return { name: row.full_name, label: row.class_label, leftOn: row.left_on, reason: row.leaving_reason };
+}
+
 const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString("en-IN")} ${many}`);
 
 export const REMARKS_COPY = {
@@ -64,9 +76,9 @@ export const REMARKS_COPY = {
     cardsReady: (cards: number, term: string) =>
       `${count(cards, "report card", "report cards")} for ${term} issued and not yet shown to families.`,
     hint: "Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty. The term's issued report cards reach the families in the same tap.",
-    button: "Share this meeting's remarks with families",
-    buttonWithCards: "Share this meeting's remarks and report cards with families",
-    buttonCardsOnly: "Show the report cards to families",
+    button: "Share remarks",
+    buttonWithCards: "Share remarks & cards",
+    buttonCardsOnly: "Share cards",
     termLabel: "Report cards for",
     termOption: (term: string, cards: number) => `${term} (${count(cards, "card", "cards")})`,
     question: (remarks: number) =>
@@ -90,7 +102,7 @@ export const REMARKS_COPY = {
   writer: {
     tabTitle: (name: string) => `Remark about ${name} — Rahat`,
     title: (name: string) => `Remark about ${name}`,
-    whole: "As a whole",
+    whole: "Overall",
     which: "Which remark",
     label: (first: string, subject: string | null) => (subject ? `Your ${subject} remark about ${first}` : `Your remark about ${first} as a whole`),
     hint: "Strengths, what to work on, and how home can help.",
@@ -106,7 +118,7 @@ export const REMARKS_COPY = {
     cancel: "Cancel",
     notYours: "You don't write remarks about this child.",
     notYoursHint: "A teacher writes remarks about the children they teach or look after.",
-    backTo: { list: "Back to the list", child: "Back to the child's page", yourClass: "Your Class", remarks: "Remarks" },
+    backTo: { list: "List", child: "Child", yourClass: "Your Class", remarks: "Remarks" },
   },
 
   about: {
@@ -129,8 +141,14 @@ export const REMARKS_COPY = {
     noNotes: (first: string) => `You haven't written any notes about ${first}.`,
     /** The day as it was in India: a remark shared at 1 am belongs to that day, not the one before. */
     sharedOn: (iso: string) => `Shared ${formatDate(istDayOf(iso))}`,
-    family: "Brothers and sisters at school",
-    sibling: (name: string, label: string | null) => (label ? `${name}, ${label}` : name),
+    family: "Brothers and sisters",
+    /**
+     * One brother or sister: at school, the name and the Class today; once they
+     * have left, the last day and the reason the office recorded, as "Riya
+     * Sharma, left on 31 Mar 2026: Passed Class XII" (Harsh, 8 December 2026, #1250).
+     */
+    sibling: (s: Sibling) =>
+      s.leftOn ? `${s.name}, left on ${formatDate(s.leftOn)}${s.reason ? `: ${s.reason}` : ""}` : s.label ? `${s.name}, ${s.label}` : s.name,
   },
 
   child: {

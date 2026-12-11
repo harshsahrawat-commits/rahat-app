@@ -10,7 +10,7 @@
  * will change, brothers and sisters included, since a parent's sign-in covers
  * all their children at the school. The admin changes it too (#1025).
  * The actions revalidate the school's pages, so the page redraws with the
- * change (useSetupAction). Arriving from "Admit a child" (step 9b), it first
+ * change (useSetupAction). Arriving from "Admit child" (step 9b), it first
  * says what admitting did to the sign-in (?signIn=). On a record whose
  * admission was taken back as entered in error (`takenBack`, #894) nothing is
  * given or changed, so no welcome names a child who never joined; a sign-in
@@ -70,7 +70,7 @@ export default function ParentSignIn({
   isAdmin: boolean;
   /** What admitting just did to the sign-in, from the address. */
   arrived?: Arrival | null;
-  /** The record's admission was taken back: only "Take the sign-in away" is offered. */
+  /** The record's admission was taken back: only "Remove sign-in" is offered. */
   takenBack?: boolean;
 }) {
   const done = applicationCopy(DEFAULT_TERMS).parentSignIn.done;
@@ -182,17 +182,34 @@ export default function ParentSignIn({
                       {p.signsIn ? (
                         <>
                           {takenBack ? null : (
-                            <SecondaryButton type="button" busy={action.pending} onClick={() => start("change", p)}>
+                            <SecondaryButton
+                              type="button"
+                              busy={action.pending}
+                              aria-label={words.actionsAria.change(firstName(p.name))}
+                              onClick={() => start("change", p)}
+                            >
                               {words.actions.change}
                             </SecondaryButton>
                           )}
-                          <SecondaryButton type="button" busy={action.pending} onClick={() => start("take", p)}>
+                          <SecondaryButton
+                            type="button"
+                            busy={action.pending}
+                            aria-label={words.actionsAria.take(firstName(p.name))}
+                            onClick={() => start("take", p)}
+                          >
                             {words.actions.take}
                           </SecondaryButton>
                         </>
                       ) : takenBack ? null : (
-                        <SecondaryButton type="button" busy={action.pending} onClick={() => start("give", p)}>
-                          {holders.length > 0 ? words.actions.giveInstead(firstName(p.name)) : words.actions.give(firstName(p.name))}
+                        <SecondaryButton
+                          type="button"
+                          busy={action.pending}
+                          aria-label={
+                            holders.length > 0 ? words.actionsAria.giveInstead(firstName(p.name)) : words.actionsAria.give(firstName(p.name))
+                          }
+                          onClick={() => start("give", p)}
+                        >
+                          {holders.length > 0 ? words.actions.giveInstead : words.actions.give}
                         </SecondaryButton>
                       )}
                     </div>
@@ -204,7 +221,7 @@ export default function ParentSignIn({
                       <TextField
                         id={`sign-in-email-${p.guardianId}`}
                         type="email"
-                        label={words.form.email(firstName(p.name))}
+                        label={words.form.email}
                         hint={words.form.emailHint}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}

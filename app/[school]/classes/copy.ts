@@ -8,6 +8,7 @@
  */
 
 import type { DayCounts } from "@/lib/attendance/register";
+import { shownPercent } from "@/lib/attendance-rules/count";
 import { peopleCount } from "@/lib/notices/compose";
 import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import type { Terms } from "@/lib/terms";
@@ -32,6 +33,8 @@ export function classesWords(terms: Terms) {
     intro: `Every ${terms.Class} in the school, in order. Open one to see its ${terms.Sections} and how each is doing today.`,
     notForYou: "This page is for the principal and the school's admin.",
     notForYouHint: "A Class teacher finds their own class in Your Class.",
+    /** A Section's read-only attendance page, which the office also opens by a link (F-035). */
+    attendanceNotForYou: "This page is for the principal, the school's admin and the office.",
     noSession: `The school's current session isn't set yet, so there are no ${terms.Sections} to show. The admin sets it in School set-up.`,
     noClasses: `No ${terms.Classes} are set up yet. The admin adds them in School set-up.`,
     tile: (sections: number, placed: number) =>
@@ -60,7 +63,7 @@ export function classesWords(terms: Terms) {
     compareIntro: `From the marks teachers have published and from the registers. Each mark is counted as on the ${terms.Section}'s own pages and opens them; attendance opens the ${terms.Section}'s page for a term, when one is chosen.`,
     compareTable: (name: string) => `${name}'s ${terms.Sections} side by side`,
     attendanceRow: (term: string | null) => (term ? `Attendance, ${term}` : "Attendance, this session"),
-    attendanceCell: (percent: number | null) => (percent === null ? "Not taken yet" : `${percent}% present`),
+    attendanceCell: (percent: number | null) => (percent === null ? "Not taken yet" : `${shownPercent(percent)} present`),
     // No reason given: the admin may have taken attendance away from this person for one Section of their own Class.
     attendanceNotYours: "You don't read its register",
     attendanceNotYoursLine: (label: string) => `Those who take or see ${label}'s register do`,
@@ -123,7 +126,7 @@ export function classesWords(terms: Terms) {
     resultsLine: (latest: { subject: string; test: string } | null) => (latest ? `Latest: ${latest.subject}, ${latest.test}` : "A test shows once its teacher publishes it"),
     termCard: "Attendance this term",
     termLead: (term: TermWords | null, percent: number | null) =>
-      term === null ? "No term yet" : percent === null ? "Not taken yet" : `${percent}% present`,
+      term === null ? "No term yet" : percent === null ? "Not taken yet" : `${shownPercent(percent)} present`,
     termLine: (term: TermWords | null, next: TermWords | null, taken: number, today: string) => {
       if (term === null) return next ? `${next.name} starts on ${dayInWords(next.startsOn) ?? next.startsOn}` : "No terms are set for this session yet";
       return `${term.name}${term.endsOn >= today ? " so far" : ""} · register taken on ${days(taken)}`;
@@ -180,7 +183,7 @@ export function classesWords(terms: Terms) {
     takenBy: (names: string[]) => `Taken by ${names.join(" and ")}.`,
     // Said under "Attendance not taken yet.", so it gives the reason only.
     notTaken: "The staff who take this class's attendance mark it in the register.",
-    openRegister: "Open the register to mark or change it",
+    openRegister: "Attendance register",
     closedToday: `No school today for this ${terms.Class}, by the school calendar.`,
     groups: {
       absent: "Absent",
@@ -196,7 +199,7 @@ export function classesWords(terms: Terms) {
     termDates: (term: TermWords, until: string) =>
       `${term.name}: ${rangeInWords(term.startsOn, until)}${term.endsOn > until ? ", so far" : ""}.`,
     termSummary: (percent: number | null, taken: number) =>
-      percent === null ? "The register has nothing for this term yet." : `${percent}% present, over the ${days(taken)} the register was taken.`,
+      percent === null ? "The register has nothing for this term yet." : `${shownPercent(percent)} present, over the ${days(taken)} the register was taken.`,
     termNone: (next: TermWords | null) =>
       next ? `${next.name} starts on ${dayInWords(next.startsOn) ?? next.startsOn}. Attendance shows here from then.` : "No terms are set for this session yet. The admin sets them in School set-up.",
     termChoose: "Term",
@@ -204,6 +207,8 @@ export function classesWords(terms: Terms) {
     byRoll: "By roll number",
     lowestFirst: "Lowest attendance first",
     termCols: { roll: "Roll", name: "Name", present: "Present", absent: "Absent", leave: "On leave", days: "Days marked", percent: "Attendance" },
+    /** A child's figure in the table: one decimal, as everywhere else (#1237); a dash with no marked day. */
+    termPercent: (percent: number | null) => (percent === null ? "—" : shownPercent(percent)),
     termHint: "A day on leave counts as a day not present, as on the report card. Each name opens the child's page.",
 
     // Who teaches a Section, opened from its card.
@@ -220,6 +225,8 @@ export function classesWords(terms: Terms) {
     // The notices a Section's families were sent, opened from its card. The
     // principal and the admin read them; only their sender withdraws one.
     noticesTitle: (label: string) => `Notices to ${label}'s families`,
+    /** The link back to it from one notice. */
+    noticesBack: (label: string) => `${label} notices`,
     noticesTab: (label: string) => `Notices to ${label}'s families — Rahat`,
     noticesIntro: (label: string) =>
       `Every notice that reached the families of the children in ${label} this session, whoever sent it, newest first. Each opens the notice and how it's going.`,
@@ -340,7 +347,7 @@ export function classesWords(terms: Terms) {
         : `${children(n)} got under ${pass}%, which is under ${passMarks} of ${outOf}. By roll number.`,
     absentList: (names: string[]) => `Absent: ${listInWords(names)}.`,
     absentName: (name: string, roll: string | null) => (roll ? `${name} (roll ${roll})` : name),
-    everyMark: "See every child's mark in Results",
+    everyMark: "All marks",
     noTestMarks: "This test has no marks to count yet.",
   };
 }

@@ -15,7 +15,7 @@
  *   document (lib/documents/editor/edits.ts), checked here first: records
  *   Rahat keeps, the editor's schema, and never a block that still holds a
  *   place for the admin to settle. Carried out at once with Undo, and never
- *   put in use: that stays the admin's own "Put these changes in use".
+ *   put in use: that stays the admin's own "Use changes".
  *
  * Every read and every change runs under the admin's own sign-in. The reads
  * are handed in, so the tests run without a database.
@@ -175,7 +175,7 @@ export function layoutTools(ctx: StaffToolContext, reads: LayoutReads = REAL_LAY
     name: CHANGE_LAYOUT_TOOL,
     does: "draft",
     description:
-      "Changes the school layout open on the admin's screen in School set-up, Documents (a report card stage, or one of the school's documents), as the admin asks in words: replaces one block, puts new blocks after one, or adds them at the end. Only the layout's draft changes: when there is none, one is made from the version in use, as the page's Make changes does. It is saved at once and shows on the admin's page, with Undo on its card for 30 minutes; nothing is used for any report card or document until the admin presses Put these changes in use on the page, which you never do: tell them to when they are happy. Read the layout with read_layout first; name the block by its reference from that read or by a few words it holds; to replace a block give its fingerprint from that read; to take a block out, replace it with no words. Write the new words in Markdown, with records' places as {{key}} from read_layout's records, keeping the layout's own words except what the admin asked to change. One change per call: for changes in several places, call it once for each.",
+      "Changes the school layout open on the admin's screen in School set-up, Documents (a report card stage, or one of the school's documents), as the admin asks in words: replaces one block, puts new blocks after one, or adds them at the end. Only the layout's draft changes: when there is none, one is made from the version in use, as the page's Make changes does. It is saved at once and shows on the admin's page, with Undo on its card for 30 minutes; nothing is used for any report card or document until the admin presses Use changes on the page, which you never do: tell them to when they are happy. Read the layout with read_layout first; name the block by its reference from that read or by a few words it holds; to replace a block give its fingerprint from that read; to take a block out, replace it with no words. Write the new words in Markdown, with records' places as {{key}} from read_layout's records, keeping the layout's own words except what the admin asked to change. One change per call: for changes in several places, call it once for each.",
     input: z.object({
       operation: z.enum(EDIT_OPERATIONS).describe("replace one block, insert_after one block, or append at the end"),
       target: z.string().trim().min(1).max(200).nullable().describe("The block's reference from read_layout, or a few words it holds; null only to append"),

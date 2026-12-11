@@ -2,8 +2,8 @@
 
 /**
  * Taking a notice back, for its sender (Q4, the owner, 29 October 2026): a
- * notice is never edited. "Withdraw" takes it out of every list; "Withdraw
- * and correct" does the same and opens "Write a notice" filled in from it, to
+ * notice is never edited. "Withdraw" takes it out of every list; "Withdraw &
+ * edit" does the same and opens "Write a notice" filled in from it, to
  * be sent again as a new notice. Each asks once, in plain words, before
  * anything happens (the two-step of ../../admin/ui/buttons.tsx), and the page
  * then loads afresh.

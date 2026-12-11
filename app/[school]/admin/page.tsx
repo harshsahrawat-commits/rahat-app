@@ -6,9 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { GUIDE_PARTS, isWritten } from "@/lib/school/welcome-guide-rules";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 import { BELL_COPY } from "@/lib/waiting/items";
-import { GUESS_COPY } from "@/lib/habits/guesses";
-import PutItBack from "@/components/app/PutItBack";
-import HabitsNotice from "@/components/app/HabitsNotice";
 import QuietLine from "@/components/app/QuietLine";
 import WaitingCard from "@/components/app/WaitingCard";
 import PromiseDoneButton from "@/components/app/PromiseDoneButton";
@@ -17,7 +14,6 @@ import RecheckButtons from "@/components/app/RecheckButtons";
 import DatedRecheckButtons from "@/components/app/DatedRecheckButtons";
 import ClearButton from "@/components/app/ClearButton";
 import { staffWaiting } from "../waiting";
-import { readShowsHabitsNotice } from "../me/habits/read";
 import { calendarCopy } from "./calendar/copy";
 import { DEFAULT_DOCUMENT_FONT, DOCUMENT_FONTS, isDocumentFont } from "@/lib/documents/fonts";
 import { readLetterheadSettings } from "@/lib/documents/look";
@@ -39,11 +35,10 @@ import { readSetupGaps } from "./setup-gaps";
 // lib/waiting/setup-items.ts), so the admin sees them on landing (the owner,
 // 29 October 2026: a safeguard). The Who teaches what line reads its counts
 // from the same reads (./setup-gaps.ts), so the line and the list agree.
-// Once the admin's own month has switched habits' tie-break on, work equally
-// urgent and due the same day is in the order they usually open it, with its
-// line and "Put it back" under the list, as on the home page; and the first
-// time Rahat changes anything for them, habits' one-time notice under the
-// introduction (components/app/HabitsNotice.tsx).
+// Nothing here changes by itself from what the admin did: "Waiting for you"
+// keeps its own order, never the admin's usual one, and there is no notice
+// that Rahat arranged something, since it never does for the admin (audit
+// F-254, lib/habits/adapts.ts).
 export default async function AdminOverview({
   params,
 }: {
@@ -55,14 +50,7 @@ export default async function AdminOverview({
   const copy = ADMIN_COPY.overview;
   const status = copy.status;
   const supabase = await createClient();
-  const [waiting, habitsNotice] = await Promise.all([
-    staffWaiting(school),
-    // Habits' one-time notice, as on the home page; a failed read leaves it out.
-    readShowsHabitsNotice(supabase, found.id).catch((e: unknown) => {
-      console.error("[admin] habits notice read failed:", e);
-      return false;
-    }),
-  ]);
+  const waiting = await staffWaiting(school);
   if (!waiting) notFound();
 
   // Plain queries, no embeds: schools and academic_sessions point at each
@@ -264,7 +252,6 @@ export default async function AdminOverview({
         {copy.title}
       </h1>
       <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro(terms)}</p>
-      {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={found.id} /> : null}
 
       <section aria-labelledby="waiting" className="mt-12">
         <h2 id="waiting" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
@@ -296,9 +283,6 @@ export default async function AdminOverview({
         ) : (
           <QuietLine short={BELL_COPY.quiet} sentence={BELL_COPY.none} className="mt-3 text-[18px] leading-[1.55]" />
         )}
-        {waiting.order ? (
-          <PutItBack className="mt-2" change={waiting.order} line={GUESS_COPY.order} label={GUESS_COPY.orderPutBack} />
-        ) : null}
       </section>
 
       <h2 className="mt-12 font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
