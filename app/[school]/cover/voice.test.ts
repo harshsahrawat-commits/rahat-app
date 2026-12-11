@@ -7,6 +7,6 @@ describe("the voice line that confirms an action whose card has gone", () => {
 
   it("scrolls into view, only as far as needed, when its words change", () => {
     expect(source).toMatch(/useEffect\(\(\) => \{\s*if \(said\) line\.current\?\.scrollIntoView\?\.\(\{ block: "nearest" \}\);\s*\}, \[said\]\);/);
-    expect(source).toMatch(/<div ref=\{line\}/);
+    expect(source).toMatch(/<div ref=\{line\} className=\{said \? `\$\{className\} scroll-mt-28` : undefined\}>/);
   });
 });

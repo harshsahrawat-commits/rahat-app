@@ -51,7 +51,8 @@ export function CoverVoice({ children }: { children: ReactNode }) {
  * before it speaks, so a screen reader hears it. When its words change it
  * scrolls into view only if it sits outside the window (#926), because the
  * browser keeps the person's place when the card they pressed disappears, and
- * on a long list the line would otherwise stay out of sight.
+ * on a long list the line would otherwise stay out of sight. The top margin
+ * keeps it clear of the header and the bars fixed at the top of the page.
  */
 export function VoiceLine({ className }: { className: string }) {
   const said = useContext(VoiceContext)?.said ?? null;
@@ -60,7 +61,7 @@ export function VoiceLine({ className }: { className: string }) {
     if (said) line.current?.scrollIntoView?.({ block: "nearest" });
   }, [said]);
   return (
-    <div ref={line} className={said ? className : undefined}>
+    <div ref={line} className={said ? `${className} scroll-mt-28` : undefined}>
       <FormMessage done={said} />
     </div>
   );
