@@ -2,7 +2,7 @@
 
 /**
  * The claims to check, or those decided (docs/admissions.md, step 15):
- * "Check against Rahat's records" for the office, the filters, and a card per
+ * "Check records" for the office, the filters, and a card per
  * claim. Each card shows the claim and what the family said, Rahat's finding,
  * the family's address and parents to compare with, and the proof beside it;
  * the office accepts it (a typed locality with its band) or refuses it with a

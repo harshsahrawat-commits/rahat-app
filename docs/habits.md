@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-12-09 at 98573b1
+verified: 2026-12-09 at 40ffd5f
 ---
 # Habits: screens that learn each person's usual work
 
@@ -26,9 +26,8 @@ A good staff room knows its people without being told. The Class teacher of
 8-B is at the register at 8:10; on Tuesdays she covers 7-C's first period; the
 office opens the applications every morning in admission season and never in
 July. Habits are Rahat noticing the same things and quietly putting each
-person's usual work one tap away. On Tuesday morning Ritu's "Take attendance
-for another class" already shows 7-C, with one line, "Rahat chose 7-C because
-you take its register most Tuesdays", and "Put it back" beside it. The pages
+person's usual work one tap away. On Tuesday morning Ritu's "Another Section" already shows 7-C, with one line, "Rahat chose 7-C because
+you take its register most Tuesdays", and "Undo" beside it. The pages
 she opens deep in the school sit as Quick links under the side menu's own
 places. The children she opened this week sit in "Recent" above the full list.
 Nothing in the menu moves, nothing is hidden, and nobody describes their
@@ -115,11 +114,11 @@ a habit, or if another page reads one without asking `screensAdapt()` first.
 
 | Place | By hand | What Rahat adds | From when |
 | --- | --- | --- | --- |
-| Quick links, in the side menu | "Pin this page", up to four | A suggested page in a place the pins leave empty, marked "Suggested", with Keep and Remove | Pins from the first day; suggestions after the month, once a habit earns one |
+| Quick links, in the side menu | "Pin", up to four | A suggested page in a place the pins leave empty, marked "Suggested", with Keep and Remove | Pins from the first day; suggestions after the month, once a habit earns one |
 | Recent, above long lists | Nothing needed | The records of one kind the person opened last, each removable; the list below keeps the school's order | The first day |
 | "Last opened", on pickers | Nothing needed | A tag on the one card of a picker the person opened last | The first day |
 | Remembered choices | Nothing needed | A picker or filter opens on the person's last choice, shown as chosen, reset in one step | The first day |
-| The class chooser by the day | Choosing a class | "Take attendance for another class" opens on the Section the person takes on this weekday most weeks, with its line and "Put it back" | When the person's own score passes |
+| The class chooser by the day | Choosing a class | "Another Section" opens on the Section the person takes on this weekday most weeks, with its line and "Undo" | When the person's own score passes |
 | Same-day work in their order | Nothing needed | In "Waiting for you", work equally urgent and due the same day in the order the person usually opens it, in place of the alphabetical last step | When the person's own score passes |
 
 **Quick links** (decision 9; `lib/habits/quick-links.ts`,
@@ -150,7 +149,7 @@ of the records of one kind the person opened last, newest first, each once,
 six at most (five in the class chooser), above:
 
 - the Students page, under its search box (and not while searching);
-- "Take attendance for another class" on the home page, as the chooser's first
+- "Another Section" on the home page, as the chooser's first
   group, counting only a Section's register.
 
 Each item has "Remove", which hides it at once without moving the page; it
@@ -164,8 +163,7 @@ Remarks pages.
 
 **Remembered choices** (`lib/habits/choices.ts`, `lib/habits/remember.ts`,
 `app/api/habits/choice`). A picker or filter opens on the person's last choice,
-shown as the chosen value and reset in one step: the Section in "Take
-attendance for another class", the applications list's session, Class and
+shown as the chosen value and reset in one step: the Section in "Another Section", the applications list's session, Class and
 status, and the entry Class on the claims page. The value is kept as the person's own arrangement row, and
 the page checks it against what it offers today, so a removed Class or a
 session no longer offered is simply not applied. A choice that fails to save
@@ -179,7 +177,7 @@ switches it on as a change Rahat made:
 
 - *The class chooser by the day.* On a weekday when the person usually takes
   another Section's register, the chooser opens on that Section, "Rahat chose
-  7-C because you take its register most Tuesdays", with "Put it back: don't
+  7-C because you take its register most Tuesdays", with "Undo: don't
   choose 7-C by the day". A Section they take every day (their own Class's,
   waiting for them) is never the guess. The line goes once they choose
   another. It is on only for someone whose Section depends on the day: for
@@ -190,7 +188,7 @@ switches it on as a change Rahat made:
   the person usually opens those pages, instead of alphabetically (decision 6,
   31 October 2026). Habit breaks ties only, and never hides an item. The line,
   "Rahat put work due the same day in the order you usually open it.", with
-  "Put it back", shows only on a day the habit moved something.
+  "Undo", shows only on a day the habit moved something.
 
 The page guesses by the same rules the night scored, from the habits of the
 person's latest summary, so what the person sees is what was measured.
@@ -239,7 +237,7 @@ again.
   missing on 28 nights in a row before it goes. On a whole-school holiday or
   exam day in the school calendar nothing is counted and nothing changes, so
   a break or an exam week flips nothing, and a suggestion or guess whose four
-  weeks after "Put it back" end on such a day waits for the next school day.
+  weeks after "Undo" end on such a day waits for the next school day.
 - "Forget this": the visits before the habit was forgotten no longer count
   towards it; for a weekday's habit only that weekday's, so the same page at
   the same hour on another weekday keeps its own habit. The visits stay, for
@@ -294,7 +292,7 @@ hours find nothing to do. Nobody signed in can run it or any of its parts.
 
 Every change Rahat made carries one short factual line about what the person
 did, never a feeling and never so specific that it feels like watching, and
-"Put it back" (or "Remove" on a suggested link) beside it. One tap undoes it,
+"Undo" (or "Remove" on a suggested link) beside it. One tap undoes it,
 and Rahat remembers: a change put back is not offered again for four weeks,
 and after two of the same, that person's bar for it rises (section 3).
 
@@ -302,19 +300,17 @@ and after two of the same, that person's bar for it rises (section 3).
 `app/[school]/me/habits/`, `lib/habits/arrangement.ts`), opened from My
 details. Nobody else sees it, as its first line says. It lists:
 
-- **What Rahat changed for you**: every change in force, each with "Put it
-  back".
+- **What Rahat changed for you**: every change in force, each with "Undo".
 - **What Rahat has noticed**: every shown habit in words, "Most Tuesdays
   around 9 am, you open 7-C register", each with "Forget this". A page the
   person can no longer open is said without its name.
-- **Turn it off**: the two exits, kept apart (decision 10). "Stop changing my
-  screens" puts back everything Rahat changed and changes nothing more, and
+- **Turn it off**: the two exits, kept apart (decision 10). "Stop arranging" puts back everything Rahat changed and changes nothing more, and
   keeps what was noticed. "Forget everything", after a confirmation, removes
   the record, the summaries and the history, keeps the switch, so nothing is
   recorded again, and keeps the pages the person pinned. Either way the
   person's own pins are never touched.
-- Once either exit is on, **Turned off**, what it means, and "Let Rahat
-  arrange my screens again" (decision 17): after "Stop" Rahat picks up where it
+- Once either exit is on, **Turned off**, what it means, and "Start arranging"
+  (decision 17): after "Stop" Rahat picks up where it
   left off; after "Forget everything" it learns from the next visit, with a new
   month.
 
@@ -332,7 +328,7 @@ month appears on the home page.
 Rahat changes something for a person, one line under the greeting on the home
 page (never for the admin, whose screens stay as they are): "Rahat has
 started arranging a few things for you, from how you use it. Each one says
-why, with "Put it back" beside it.", with "See what changed" (the habits page)
+why, with "Undo" beside it.", with "What changed" (the habits page)
 and "OK". Either press keeps it from showing again, kept as a remembered
 choice.
 
@@ -366,7 +362,7 @@ school.
   switched on for exactly those who passed, the Quick link rules (only from a
   shown habit, never the register or a menu page or a document, one a week,
   never replacing a pin), "Forget this" for one habit and for one weekday's,
-  four weeks away after "Put it back", nothing changing on a holiday, the
+  four weeks away after "Undo", nothing changing on a holiday, the
   exits, the counts through the 90-day deletion, a leaver's last day counted
   and their rows gone on the seventh day, and that nobody signed in can run
   it. It runs in `npm run test:rls` and in CI's RLS integration check.
@@ -396,7 +392,7 @@ it.
 
 | # | Decision | The owner's answer |
 | --- | --- | --- |
-| 1 | Quiet, or asked first | Quiet: Rahat adds a change and says why, with "Put it back" in one tap; it never asks first, because asking is itself an interruption |
+| 1 | Quiet, or asked first | Quiet: Rahat adds a change and says why, with "Undo" in one tap; it never asks first, because asking is itself an interruption |
 | 2 | Where a person lands | Always the home page, the admin at School set-up. The home page's top block was to change once a day; on 31 October 2026 (Q1 a) there is no such block: a usual page becomes a suggested Quick link, and habit breaks ties in "Waiting for you", so the home page keeps its two sections |
 | 3 | A visitor counter | Changed on 25 October 2026: Plausible is off every page, the website included (#329). A counter of Rahat's own is built only if needed, with its data in Rahat's database; until then nothing counts visits except habits' own record of staff pages. Confirmed by Harsh on 5 Dec 2026 (audit F-311), adding that only the Rahat team would see its numbers |
 | 4 | Keeping | Three tiers: raw visits 90 days; each person's habit summary while they are at the school (removed seven days after their last day, the build plan's decision 8); the no-names counts for good |
@@ -405,14 +401,14 @@ it.
 | 7 | The silent month | Only for the guesses (suggested Quick links, the class chooser by the day, the order); Recent, "Last opened" and remembered choices from the first day |
 | 8 | Pass mark | 80% per person over at least 20 occasions across three weeks, beating plain recency, for anything that changes what leads or what a picker opens on; a suggested Quick link on at least half the days the person opened Rahat in the last three weeks, on at least 5 of them in 3 different weeks |
 | 9 | Quick links | Four; pinned by hand first; a suggestion fills an empty place only and never replaces a pin; under the school's places in the side menu (Q2 a, 31 October 2026). The owner's choice (a), 1 November 2026: never suggest a page the side menu already holds; pinning one by hand is still allowed (migration `20261101230000_habits_links_outside_menu.sql`, with Workspace added by `20261102040000`, Classes by `20261103220000`, Your chats by `20261104160000`, Messages by `20261110170000`, My pay and Salaries by `20261116190000`, Cover by `20261116213000`, Leave by `20261117090000`, and Feedback and ideas by `20261201180000`). A page about one record is suggested only with its record |
-| 10 | The habits page | Two exits kept apart, "Stop changing my screens" and "Forget everything"; "Put it back" (one change) worded apart from "Forget this" (the habit) |
+| 10 | The habits page | Two exits kept apart, "Stop arranging" and "Forget everything"; "Undo" (one change) worded apart from "Forget this" (the habit) |
 | 11 | The gate | The planted-habits school year as an automated test and a walkthrough on the Mac; real teachers first use habits at the first pilot school (Q4, 31 October 2026) |
 | 12 | Who sees the no-names counts | The Rahat team only; in a small school a count by kind is a count by person |
 | 13 | Parents | Out entirely in version 1 (Q3 a, 31 October 2026): nothing adapts on the parent side, and the one record of a parent's visits is the "last looked" mark that dates their "New" tags (decided by Harsh on 5 Dec 2026, audit F-076: not even that mark; not built yet) |
 | 14 | Telling people during the month | One line on the habits page only; nothing on the home page |
 | 15 | Default arrangement | Rahat's own home page, the same in every school, filled from what the person holds (26 October 2026); no admin-set default pins |
 | 16 | The page's name | "How Rahat arranges your screens" |
-| 17 | The way back from an exit | Yes: "Let Rahat arrange my screens again" turns either exit off; after "Stop" Rahat picks up where it left off, after "Forget everything" it starts a fresh month (the owner's "go", 1 November 2026, in the thread that built habits) |
+| 17 | The way back from an exit | Yes: "Start arranging" turns either exit off; after "Stop" Rahat picks up where it left off, after "Forget everything" it starts a fresh month (the owner's "go", 1 November 2026, in the thread that built habits) |
 | 18 | The admin's screens | Fixed: nothing adapts for the school's admin, who can see everything, and Rahat arranges their School set-up so everything is easy to find (decided by Harsh on 5 Dec 2026, audit F-254). The fixed screens are built (section 2); the arranging of School set-up is not built yet |
 
 Applied without asking, and changeable later: habits follow the person, not the device; a habit never names
@@ -498,7 +494,7 @@ repository; the findings habits rest on are these.
   adjust it even slightly raised use from 32% to 73 to 76% (2018), and how
   much they could adjust barely mattered. Extra suggestions that can be
   ignored are forgiven; something hidden that was needed is not (Kocielnik and
-  colleagues 2019). Hence "Put it back" on everything and never hiding or
+  colleagues 2019). Hence "Undo" on everything and never hiding or
   demoting.
 - **The "because" line is one short factual line beside a control.** Gmail:
   "Important mainly because of the people in the conversation"; Drive: "Based
@@ -589,11 +585,11 @@ the owner's answers Q1 to Q5). Built on 1 November 2026, in this order:
 | #462 | The nightly summary on the clock, held to the plain rule on the simulated school year (migration `20261101120000`) |
 | #463 | Recent and "Last opened" |
 | #464 | Remembered choices |
-| #465 | Quick links in the side menu, with "Pin this page", Keep and Remove |
-| #469 | The class chooser by the day and same-day work in the person's order, each with "Put it back" |
+| #465 | Quick links in the side menu, with "Pin", Keep and Remove |
+| #469 | The class chooser by the day and same-day work in the person's order, each with "Undo" |
 | #471 | "How Rahat arranges your screens", with undo, forget and the two exits, and the one-time notice |
 | #481 | NextGen's demo months |
-| #484 | "Put it back" and "Forget this" kept at the end of every row on the habits page (#482) |
+| #484 | "Undo" and "Forget this" kept at the end of every row on the habits page (#482) |
 | #486 | Quick links never suggest a page the side menu holds (migration `20261101230000`) |
 
 Since then the side menu's new places joined that list with the pull requests

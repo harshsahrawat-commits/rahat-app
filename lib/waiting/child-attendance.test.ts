@@ -83,7 +83,7 @@ describe("an absence before today: For your information for 30 days", () => {
         detail: "Marked at 10:30 am in 4-A's register.",
         arrivedAt: "2026-10-30T05:00:00Z",
         href: "/parent/children/stu-1#register",
-        action: "See the register",
+        action: "Attendance register",
       },
     ]);
   });

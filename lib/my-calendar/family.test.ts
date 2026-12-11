@@ -142,7 +142,7 @@ describe("familyCalendarDays", () => {
       at: "16:00",
       label: "4 pm to 5 pm",
       whose: "For Aarav Sharma",
-      join: "Join on Google Meet",
+      join: "Join Meet",
       organiser: "Mrs Sharma",
       repeat: "Every Saturday until Saturday, 27 March 2027",
       cancelled: null,

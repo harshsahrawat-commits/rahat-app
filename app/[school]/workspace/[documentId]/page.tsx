@@ -17,7 +17,7 @@
  * far, are read here as the person (lib/documents/issued.ts). Everyone else
  * who may edit it sees Send to be issued (part b): whether it waits to be
  * issued, or was sent back and with what note, is read here too
- * (lib/documents/requests.ts). "Open and issue" in Waiting for you opens
+ * (lib/documents/requests.ts). "Issue" in Waiting for you opens
  * the page with Issue already open (?issue=1). "Correct it" on an issued
  * copy, here or on the child's page, opens it with that copy named
  * (?correct=<id>, part c), so the next Issue replaces it, from this

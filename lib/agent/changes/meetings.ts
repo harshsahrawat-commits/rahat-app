@@ -33,7 +33,7 @@ import { z } from "zod";
 import { addDays } from "@/lib/calendar/days";
 import { joinNames } from "@/lib/notices/parent-items";
 import { linkOk, MEETING_AUDIENCES, MEETING_FORM_WORDS, MEETING_LIMITS, tidyLink } from "@/lib/my-calendar/meeting-form";
-import { linkService, repeatWords, timesWords, weekdaysWords } from "@/lib/my-calendar/meetings";
+import { joinWords, repeatWords, timesWords, weekdaysWords } from "@/lib/my-calendar/meetings";
 import { clockWords, dateWords, readClock } from "../schedule";
 import type { ChangeField, ChangeSpec } from "./spec";
 
@@ -141,13 +141,12 @@ export function meetingWhenLine(p: Pick<AddMeeting, "startsOn" | "at" | "minutes
   return `Every ${weekdaysWords(weekdays)}, ${times}, from ${dateWords(p.startsOn)} until ${dateWords(p.untilOn)}`;
 }
 
-/** "Join on Google Meet: https://meet.google.com/…", "In Room 12", both, or that there is neither yet. */
+/** "Join Meet: https://meet.google.com/…", "In Room 12", both, or that there is neither yet. */
 function whereLines(p: Pick<AddMeeting, "link" | "place">): string[] {
   const out: string[] = [];
   if (p.link) {
     const link = tidyLink(p.link);
-    const service = linkService(link);
-    out.push(service ? `Join on ${service}: ${link}` : `Join: ${link}`);
+    out.push(`${joinWords(link)}: ${link}`);
   }
   if (p.place) out.push(`In ${p.place}`);
   return out.length > 0 ? out : [MEETING_CARD_WORDS.nowhere];
@@ -172,7 +171,7 @@ const addFields = (p: AddMeeting): readonly ChangeField[] => [
   { key: "title", label: MEETING_FORM_WORDS.name, kind: "text", hint: MEETING_FORM_WORDS.nameHint },
   { key: "startsOn", label: p.days === null ? MEETING_FORM_WORDS.day : MEETING_FORM_WORDS.firstDay, kind: "date" },
   { key: "at", label: MEETING_FORM_WORDS.starts, kind: "text", hint: "A time of day, such as 4 pm or 7:30 am." },
-  { key: "minutes", label: "How long, in minutes", kind: "number", hint: MEETING_FORM_WORDS.lengthTypedHint },
+  { key: "minutes", label: "Minutes", kind: "number", hint: MEETING_FORM_WORDS.lengthTypedHint },
   ...(p.days !== null
     ? [
         ...MEET_DAYS.map((d): ChangeField => ({ key: `days.${d}`, label: DAY_LABEL[d], kind: "check" })),

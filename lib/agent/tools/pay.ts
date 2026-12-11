@@ -56,7 +56,7 @@ const NOT_RECEIVED = `If a month's salary has not reached this person, paid on t
 const lineWords = (lines: PayLine[]) => lines.map((l) => ({ label: l.label, amount: formatRupees(l.amount) }));
 
 export function payTools(ctx: StaffToolContext, reads: PayReads = REAL_PAY_READS): AnyRahatTool[] {
-  const payslipLink = (month: string): PageLink => ({ href: `/${ctx.slug}/pay/${monthSlug(month)}`, title: `Open your payslip for ${monthWords(month)}` });
+  const payslipLink = (month: string): PageLink => ({ href: `/${ctx.slug}/pay/${monthSlug(month)}`, title: `${monthWords(month)} payslip` });
   const myPayLink: PageLink = { href: `/${ctx.slug}/pay`, title: `Open ${PAY_WORDS.title}` };
 
   const myPay: RahatTool<{ month: string | null }> = {

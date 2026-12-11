@@ -10,7 +10,7 @@ import { readHabitsExit, readHabitsPage } from "./read";
 
 // "How Rahat arranges your screens" (habits, capability 4; docs/habits.md,
 // decisions 10, 14 and 16), reached from My details and from the one-time
-// notice: everything Rahat changed for the person with "Put it back", every
+// notice: everything Rahat changed for the person with "Undo", every
 // habit it noticed with "Forget this", and the two exits kept apart. During
 // the person's first month it says only that Rahat is learning. The person's
 // own rows alone: nobody else sees this page, the admin included. The admin's
@@ -31,7 +31,7 @@ export default async function HabitsPage({ params }: { params: Promise<{ school:
   // Rahat's lists, unless an exit is in force or the person's month is not
   // over and nothing has been noticed or changed yet.
   const quiet = page.learning && page.changes.length === 0 && page.habits.length === 0;
-  // For the admin, "Stop changing my screens" means nothing, so only "Forget everything" turns anything off.
+  // For the admin, "Stop arranging" means nothing, so only "Forget everything" turns anything off.
   const off = adapts ? page.exit !== null : page.exit === "forget_everything";
 
   return (

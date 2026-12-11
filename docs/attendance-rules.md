@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-09 at 08e04675
+verified: 2026-12-09 at 3af613b0
 ---
 # Attendance rules for each Class
 
@@ -262,7 +262,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   are below a line, large ("4 below"), how many are close ("9 close to the
   line"), and one line for each Class with either ("Class 10: 3 below, 5
   close"), each child counted once at the worst of their Class's rules, with
-  "See the list". The principal of the whole school has it beside the other
+  "See list". The principal of the whole school has it beside the other
   tiles; the admin has it too, the one tile on their home
   (`readRulesTile` in `app/[school]/classes/attendance-rules-read.ts`, words
   in `lib/attendance-rules/school.ts`).
@@ -307,8 +307,7 @@ download. The Board's own form comes later, as its own small flow.
   only (a rule of the school's own, or a removed one, is not found), reached
   from "Shortage list" under the rule's counts on the list once its
   day has passed, and from "For your information": "Shortage list for Class
-  10: the children under the Board's 75% on 1 January 2027", with "See the
-  list", from midnight in India on the day after the rule's day (the school
+  10: the children under the Board's 75% on 1 January 2027", with "See list", from midnight in India on the day after the rule's day (the school
   year's last, for a rule that names none), for 30 days, for the admin and
   the principal of the whole school, as the tile is; it is kept by the Class
   and the day, so a change to the rule that keeps its day does not bring a
@@ -448,7 +447,19 @@ in the onboarding week Rahat's week-two plan lists the rules under "What
 Rahat will set up" and applies them through the same save (capability 6,
 A12).
 
-Decided by Harsh on 5 Dec 2026 (audit F-169): any month's attendance register
-downloads as Excel and as PDF, so the office can hand 4-A's November register
-to an inspector. Not built yet: only the shortage list downloads, as a CSV
-file.
+Decided by Harsh on 5 Dec 2026 (audit F-169), built: any month's attendance
+register of a Section downloads as a PDF or an Excel file, so the office can
+hand 4-A's November register to an inspector. Both of a Section's attendance
+pages (the one where the Class teacher takes it, and the read-only one under
+Classes) offer "Download a month", with "PDF" and "Excel", to its Class
+teacher, the principal, the admin and the office
+(`mayDownloadRegister`, `lib/attendance/register-download.ts`); never to
+another teacher, who reads every Section's marks but does not keep it, nor to
+someone covering it for a day. The file has a row for each child with their
+roll number and a column for each school day up to today (and any day that
+holds a mark), each cell P present, A absent, L leave, ML medical leave or
+– not marked (blank on a day the child was not placed in the Section; a mark
+wins over the place), and each child's totals at the end
+(`lib/attendance/month-register.ts`; the route is
+`app/api/sections/[sectionId]/attendance-register/route.ts`). The shortage
+list still downloads as a CSV file.

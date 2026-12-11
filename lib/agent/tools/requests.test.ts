@@ -250,8 +250,8 @@ describe("my_messages and read_message", () => {
       ],
     });
     expect(done.links).toEqual([
-      { href: `/dev-school/messages/${REQ}`, title: "Open the conversation: Take 4-A's register today?" },
-      { href: `/dev-school/messages/${uid(21)}`, title: "Open the conversation: Old one" },
+      { href: `/dev-school/messages/${REQ}`, title: "Conversation: Take 4-A's register today?" },
+      { href: `/dev-school/messages/${uid(21)}`, title: "Conversation: Old one" },
     ]);
     expect(r.names).toHaveBeenCalledWith(ctx, [AARAV]);
     const open = await tool("my_messages", r).run({ open: true }, undefined);

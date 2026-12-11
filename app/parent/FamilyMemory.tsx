@@ -119,6 +119,7 @@ function SchoolMemory({ group, named }: { group: ChildGroup; named: boolean }) {
             onClick={() => setOpen(null)}
             className="inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-primary underline-offset-4 hover:text-primary-hover hover:underline"
           >
+            <span aria-hidden="true">←&nbsp;</span>
             {CARD_COPY.back}
           </button>
           <h3 className="mt-2 text-[22px] font-semibold leading-[1.25] text-text">{heading ?? CARD_COPY.nothingHere}</h3>

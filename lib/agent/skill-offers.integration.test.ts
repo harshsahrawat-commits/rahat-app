@@ -315,7 +315,7 @@ dbDescribe("skills from habits: the pattern count and the offer", () => {
     expect((await offersOf(KHAN))[0]).toMatchObject({ card_id: null, declined_until: addDays(await today(), 28) });
   });
 
-  it("offers nothing while Stop changing my screens is on, and forgets the offers with everything else", async () => {
+  it("offers nothing while Stop arranging is on, and forgets the offers with everything else", async () => {
     // Mr Rao kept his: it stays kept through the exit.
     await asStaff(RAO, "select stop_changing_my_screens($1)", [SCHOOL]);
     // Ms Khan's declined offer is cleared once its four weeks pass while the exit is on.

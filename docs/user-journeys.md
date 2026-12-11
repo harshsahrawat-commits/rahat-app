@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-09 at 6fdfce9
+verified: 2026-12-09 at 08e0467
 ---
 # The user journeys
 
@@ -40,12 +40,13 @@ the product map (`walks()` in `journeys/kit.ts`).
 | 7 | A new family applies and the office admits the child: Omkar (office; admits children) opens this session's admission form to parents; the Guptas apply on the public form for Vihaan, Class IV, and get a reference and a private code; Omkar admits him into 4-A from Applications; the Guptas' application page says Admitted; Vihaan is on 4-A's class attendance page for Tarun | `journeys/welcome.journey.ts` | Yes |
 | 8 | Salaries reach each person's own payslip: Sunita's My pay says last month is not paid yet; Arun (Accounts; looks after salaries) ticks her paid; her My pay says paid and her payslip opens; Tarun cannot open hers | `journeys/accounts.journey.ts` | Yes |
 | 9 | An issued document can be checked by anyone: Anita (admin) sets the number prefix; Priya writes a bonafide certificate for Aarav (child in 4-A) in her Workspace and issues it; the PDF carries its check code; a visitor types the code on Check a school document and reads that it is genuine, issued by Dev School today, with nothing about the child | `journeys/principal.journey.ts` | Yes |
+| 10 | A term's report cards reach the family: Anita sets the number prefix; Tarun (Class teacher of 4-A) sends 4-A's cards to the principal; Priya issues Aarav's; Pooja (parent of Aarav) does not see it yet; after the meeting Tarun shares the remarks and cards; Pooja finds the card under Documents on Aarav's page | `journeys/principal.journey.ts` | Yes |
 | 11 | A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who teaches Science in 8-A; Ravi signs in with the six-digit code sent to his email and lands on Dev School's home; under Marks he finds Science, 8-A; School set-up tells him it is for the school's admin | `journeys/welcome.journey.ts` | Yes |
 | 12 | An attendance rule finds a child below it: Anita sets the school's own rule for Class IV at 98%; Priya's Attendance rules list shows Aarav (never above 95.5% once 10 days are marked) below it, and the journey stands aside before 14 April, when Rahat gives no verdict yet; from Your Class, Tarun opens the letter to Aarav's family | `journeys/admin.journey.ts` | Yes |
 | 13 | Feedback reaches the Rahat team: Tarun sends an idea under Feedback and ideas; Tara (Rahat team; on no school's staff) signs in with her password, finds it in Dev School's case file, and cannot open Dev School's Students page | `journeys/team.journey.ts` | Yes |
 | 14 | The doors stay shut: Omar (principal at Other School) on Dev School's Students page, Pooja on Diya's page, a visitor not signed in on Dev School's home | `journeys/doors.journey.ts` | Yes |
 
-Journey 10 (report cards) follows in the next pull request of the same plan.
+All 14 journeys of the plan are in place.
 
 Journeys that add people to the school (7 and 11) live in
 `journeys/welcome.journey.ts`, which runs last: Playwright takes the files in

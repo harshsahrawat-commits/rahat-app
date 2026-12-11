@@ -44,7 +44,7 @@ export const CIRCULARS_TILE_WORDS = {
   nothingToAct: "Nothing to act on",
   couldntCheck: "Rahat couldn't check CBSE's site today.",
   failed: "Couldn't read the CBSE circulars. Reload the page to try again.",
-  see: "See every circular",
+  see: "All circulars",
 } as const;
 
 /** Whether a "Waiting for you" item is a circular to act on (lib/board-circulars/items.ts gives its key). */

@@ -3,7 +3,7 @@
 /**
  * The Hide switch of "What's happening in school" on the staff home (Q2, the
  * owner, 29 October 2026): on by default; Hide takes the section off this
- * person's home page, and "Show what's happening in school" brings it back.
+ * person's home page, and "Show what's happening" brings it back.
  * Only their own page changes (app/actions/notices.ts, showSchoolNews).
  */
 

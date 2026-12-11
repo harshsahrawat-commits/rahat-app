@@ -22,7 +22,7 @@ import { INFO_DAYS, type InfoItem } from "./information";
 export const CALENDAR_ITEM_COPY = {
   detail: "School calendar",
   forChildren: (names: string) => `School calendar · For ${names}`,
-  action: "See the calendar",
+  action: "See calendar",
 } as const;
 
 /** One announcement: what the admin agreed to say, and when. */

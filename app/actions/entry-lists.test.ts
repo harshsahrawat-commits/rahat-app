@@ -87,7 +87,7 @@ describe("the database's refusals, in words", () => {
     ["build_entry_list", "entry_list_published", "This list is published and fixed. Reload the page."],
     ["publish_entry_list", "entry_list_forms_open", "Forms are still open. Publish the list once they have closed."],
     ["publish_entry_list", "entry_list_draw_pending", "This list needs a draw of lots before it can be published."],
-    ["publish_entry_list", "entry_list_stale", "The applications or their claims changed since the list was built. Build it again, then publish."],
+    ["publish_entry_list", "entry_list_stale", "The applications or their claims changed since the list was built. Rebuild, then publish."],
     ["publish_entry_list", "entry_list_changed", "The list was built again a moment ago. Reload the page to see it."],
   ])("%s: %s", async (fn, hint, words) => {
     as("office", { [`rpc.${fn}`]: { error: { code: "23514", hint } } });
@@ -224,7 +224,7 @@ describe("the email to the families once the list is up (step 17)", () => {
 
   it("refuses before the day, an unpublished list, and anyone who doesn't admit children", async () => {
     as("office", { "rpc.start_entry_list_notice": { error: { code: "23514", hint: "entry_list_not_public" } } });
-    expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: false, error: "The list is not up until its day. Email the families then." });
+    expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: false, error: "The list is not up until its day. Email families then." });
     as("office", { "rpc.start_entry_list_notice": { error: { code: "23514", hint: "entry_list_not_published" } } });
     expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: false, error: "Publish the list before emailing the families." });
     for (const kind of ["admin", "teacher"] as const) {

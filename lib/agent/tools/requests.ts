@@ -230,7 +230,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
       const shown = rows.slice(0, MESSAGES_SHOWN);
       const names = await reads.names(ctx, [...new Set(shown.map(childOf).filter((id): id is string => id !== null))]);
       const departments = await departmentsFor(reads, ctx, staffId, shown);
-      const links: PageLink[] = shown.slice(0, LINKS_SHOWN).map((r) => ({ href: href(r.id), title: `Open the conversation: ${r.title}` }));
+      const links: PageLink[] = shown.slice(0, LINKS_SHOWN).map((r) => ({ href: href(r.id), title: `Conversation: ${r.title}` }));
       return {
         output: {
           conversations: shown.map((r) => {
@@ -291,7 +291,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
           ...(r.state === "open" ? { mayStill: (Object.keys(MAY) as (keyof ConversationActions)[]).filter((k) => can[k]).map((k) => MAY[k]) } : {}),
         },
         line: `${messages.length} ${messages.length === 1 ? "message" : "messages"}`,
-        links: [{ href: href(r.id), title: `Open the conversation: ${r.title}` }],
+        links: [{ href: href(r.id), title: `Conversation: ${r.title}` }],
       };
     },
   };

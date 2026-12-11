@@ -52,7 +52,7 @@ describe("turnsFrom", () => {
   });
 
   it("keeps the buttons under the answer they came with", () => {
-    const link = { href: "/parent/notices/n-1", title: "Open the notice: Trip forms" };
+    const link = { href: "/parent/notices/n-1", title: "Notice: Trip forms" };
     const turns = turnsFrom([
       { author: "person", body: "Anything to do?", stopped: false },
       { author: "rahat", body: "The trip form needs your Done.", stopped: false, links: [link] },

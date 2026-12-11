@@ -5,7 +5,6 @@
     ],
     "app/[school]/calendar/EntryButton.tsx": [
       "Open the School calendar",
-      "See your reminders",
       "See your scheduled tasks"
     ],
     "app/[school]/calendar/SchoolCalendar.tsx": [
@@ -54,43 +53,12 @@
     "app/[school]/marks/TestDetailsForm.tsx": [
       "Marks due by"
     ],
-    "app/[school]/me/GiveNotice.tsx": [
-      "A note for the admin",
-      "Your last day"
-    ],
-    "app/[school]/me/SignaturePhoto.tsx": [
-      "Choose a photo",
-      "Replace the photo",
-      "Saving the photo…"
-    ],
-    "app/[school]/me/habits/HabitsControls.tsx": [
-      "Let Rahat arrange my screens again",
-      "Put it back",
-      "Stop changing my screens"
-    ],
-    "app/[school]/me/habits/page.tsx": [
-      "← Back to My details"
-    ],
     "app/[school]/me/page.tsx": [
-      "See how Rahat arranges your screens",
       "See my pay",
       "Your scheduled tasks",
       "← Back to your home"
     ],
-    "app/[school]/memory/MemoryFilterForm.tsx": [
-      "Search your memory",
-      "Show what is no longer true"
-    ],
-    "app/[school]/memory/page.tsx": [
-      "Back to all of My memory",
-      "Open your skills"
-    ],
     "app/[school]/memory/skills/SkillItem.tsx": [
-      "Approve for all staff",
-      "Edit the steps",
-      "Hide older versions",
-      "Its steps, one a line",
-      "Save the steps",
       "Use this version again"
     ],
     "app/[school]/messages/[requestId]/RegisterNoteControls.tsx": [
@@ -98,12 +66,6 @@
     ],
     "app/[school]/messages/[requestId]/page.tsx": [
       "Who teaches what"
-    ],
-    "app/[school]/page.tsx": [
-      "Ask the admin",
-      "See each teacher's substitutions",
-      "See every circular",
-      "See the list"
     ],
     "app/[school]/pay/page.tsx": [
       "← Back to your home"
@@ -147,9 +109,6 @@
     "app/parent/FamilyEntryButton.tsx": [
       "Open the School calendar"
     ],
-    "app/parent/FamilyMemory.tsx": [
-      "Back to all of My memory"
-    ],
     "app/parent/LeavingSection.tsx": [
       "Taking it back…"
     ],
@@ -158,7 +117,6 @@
       "Nothing in particular"
     ],
     "app/parent/MemoryNote.tsx": [
-      "Correct this note",
       "No longer true"
     ],
     "app/parent/ParentConversation.tsx": [
@@ -166,11 +124,6 @@
     ],
     "app/parent/ResultsSection.tsx": [
       "Session Every session"
-    ],
-    "app/parent/me/SignaturePhotos.tsx": [
-      "Choose a photo",
-      "Replace the photo",
-      "Saving the photo…"
     ],
     "app/parent/me/page.tsx": [
       "← Back to your home"
@@ -212,17 +165,8 @@
     "components/app/AskRahat.tsx": [
       "Continue in panel"
     ],
-    "components/app/HabitsNotice.tsx": [
-      "See what changed"
-    ],
     "components/app/PromiseDoneButton.tsx": [
       "Not a promise"
-    ],
-    "components/app/PutItBack.tsx": [
-      "Put it back"
-    ],
-    "components/app/QuickLinks.tsx": [
-      "Pin this page"
     ],
     "components/app/ReminderButtons.tsx": [
       "In an hour"
@@ -235,11 +179,7 @@
       "What Rahat did for you"
     ],
     "components/app/rahat-card.tsx": [
-      "See your reminders",
       "See your scheduled tasks"
-    ],
-    "components/app/rahat-scheduled.tsx": [
-      "Open the chat"
     ],
     "components/documents/sheet/SheetGrid.tsx": [
       "What the cell holds: a value, or a formula starting with ="
@@ -249,12 +189,7 @@
       "Nothing in particular"
     ],
     "components/memory/NoteItem.tsx": [
-      "Correct this note",
-      "No longer true",
-      "Not done after all"
-    ],
-    "components/memory/PreferenceBox.tsx": [
-      "Add how you like to work"
+      "No longer true"
     ],
     "components/memory/PromiseDone.tsx": [
       "Not a promise"
