@@ -180,10 +180,20 @@ export function recordItem(row: OwnRecordRow): MemoryItem {
 const newestFirst = (a: MemoryItem, b: MemoryItem) =>
   a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : a.view.entryId.localeCompare(b.view.entryId);
 
-/** Every note, promise and note on record, newest first; preferences are kept apart. */
-export function memoryItems(diary: readonly DiaryRow[], record: readonly OwnRecordRow[], sectionWord: string): MemoryItem[] {
+/**
+ * Every note, promise and note on record, newest first; preferences are kept
+ * apart. A promise Rahat picked up from one of the person's notes (`byRahat`,
+ * the ids of those entries) is left out: it repeats the note's own words, and
+ * it shows under "Promises" instead (#488).
+ */
+export function memoryItems(
+  diary: readonly DiaryRow[],
+  record: readonly OwnRecordRow[],
+  sectionWord: string,
+  byRahat: ReadonlySet<string> = new Set(),
+): MemoryItem[] {
   const items = [
-    ...diary.filter((r) => r.kind !== "preference").map((r) => diaryItem(r, sectionWord)),
+    ...diary.filter((r) => r.kind !== "preference" && !byRahat.has(r.entry_id)).map((r) => diaryItem(r, sectionWord)),
     ...record.map(recordItem),
   ];
   return items.sort(newestFirst);

@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-09 at a6cec41
+verified: 2026-12-11 at 3af613b
 ---
 # Memory: what Rahat remembers for each person
 
@@ -236,7 +236,10 @@ and 3 (a) of 1 November).
   again when corrected.
 - **What the person sees**: the promise on their Promises and in "Waiting for
   you", in the note's own words (answer 1 (a)), marked "Rahat picked this up
-  from your note", with "Not a promise", which takes it off for good. Each note
+  from your note", with "Not a promise", which takes it off for good. Its
+  buttons read "Not a promise" then "Done" on every screen. A promise Rahat
+  picked up is kept off the child's card on My memory and out of its count,
+  since it repeats the note it came from (#488). Each note
   is read once, corrections included (`rahat_promise_reads`).
 - **Only while Rahat has its TypeSafe key** (`TYPESAFE_API_KEY`, in Vercel's
   Production variables as a Secret since 2 November 2026). The note goes

@@ -161,11 +161,12 @@ export default async function MyMemoryPage({
     child_name: r.students?.full_name ?? null,
   }));
 
-  const items = memoryItems(diary, record, terms.Section);
+  const rahatPromiseIds = new Set((readData(rahatRows) ?? []).map((r) => r.id));
+  const items = memoryItems(diary, record, terms.Section, rahatPromiseIds);
   const ways = preferences(diary, terms.Section);
   // A search reaches the preferences too; the cards keep them on their own card.
   const { items: kept, way } = searchItems(mode === "search" ? searchPool(items, ways) : items, filter, hits);
-  const promises = comingUp(diary, today, new Set((readData(rahatRows) ?? []).map((r) => r.id)));
+  const promises = comingUp(diary, today, rahatPromiseIds);
   const isAdmin = isAdminRole(actor.role);
   const skills = readData(skillRows) ?? [];
   const skillsInUse = skills.filter((k) => k.status === "active").length;

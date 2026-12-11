@@ -81,6 +81,15 @@ describe("memoryItems", () => {
     ]);
   });
 
+  it("leaves a promise Rahat picked up off the child's card, so one sentence never shows twice (#488)", () => {
+    const rows = [
+      diary({ entry_id: "note", student_id: "aarav", child_name: "Aarav Gupta", body: "I'll ring Aarav's mother tomorrow about the picnic." }),
+      diary({ entry_id: "promise", kind: "commitment", student_id: "aarav", child_name: "Aarav Gupta", due_on: "2026-11-06", body: "I'll ring Aarav's mother tomorrow about the picnic." }),
+    ];
+    expect(memoryItems(rows, [], "Section").map((i) => i.view.entryId)).toEqual(["note", "promise"]);
+    expect(memoryItems(rows, [], "Section", new Set(["promise"])).map((i) => i.view.entryId)).toEqual(["note"]);
+  });
+
   it("names what it cannot show: a child the person no longer teaches, an application, a colleague", () => {
     const items = memoryItems(
       [
