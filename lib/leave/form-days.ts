@@ -1,5 +1,5 @@
 /**
- * The days the staff forms let a person choose: "I can't come today" on the
+ * The days the staff forms let a person choose: "Can't come" on the
  * home page and "Mark a teacher absent" on the Substitution page
  * (app/[school]/cover/AbsenceForm.tsx), and Apply for leave and Record leave
  * for someone on the Leave page (app/[school]/leave/ApplyForm.tsx).
@@ -34,7 +34,7 @@ export type FormDays = {
 };
 
 /**
- * "I can't come today" (her own) and "Mark a teacher absent" (a colleague's).
+ * "Can't come" (her own) and "Mark a teacher absent" (a colleague's).
  * `leftOn` is the last day of whoever is away: her own, or the colleague
  * chosen (null while nobody is). `keepsLeave` is true for her own form at a
  * school that keeps leave: a day ahead is then leave, sent to apply_leave()

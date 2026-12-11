@@ -4,7 +4,7 @@ import { absenceFormDays, emergencyCanRunLonger, leaveFormDays } from "./form-da
 // The days the staff forms let a person choose (#1124). Monday 30 November
 // 2026. Mrs Gupta is serving her notice and her last day is Wednesday
 // 2 December; Mr Verma has no last day set. The school keeps leave, so her
-// own day ahead on "I can't come today" is leave.
+// own day ahead on "Can't come" is leave.
 
 const MON = "2026-11-30";
 const WED = "2026-12-02";

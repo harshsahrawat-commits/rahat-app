@@ -241,7 +241,7 @@ export default function DocumentPage({
   const [copyId, setCopyId] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [schoolTemplate, setSchoolTemplate] = useState(slidesTemplate?.isThis === true);
-  // The server's answer wins when it changes, after Put it back or a colleague's choice.
+  // The server's answer wins when it changes, after Restore or a colleague's choice.
   const serverSaysTemplate = slidesTemplate?.isThis === true;
   useEffect(() => setSchoolTemplate(serverSaysTemplate), [serverSaysTemplate]);
   const [busy, setBusy] = useState<string | null>(null);
