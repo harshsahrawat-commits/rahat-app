@@ -12080,6 +12080,16 @@
     },
     {
      "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "not-found",
+     "note": "A rule that is not one of this school's Board rules, or an address that is not a rule's id: 'This page doesn't exist.' The sample school has no Board rule, so its sample visit is this one",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:73",
+     "text": "if (!list) notFound();"
+    },
+    {
+     "people": [
       "teacher",
       "office",
       "counselor",
@@ -22067,6 +22077,20 @@
     },
     {
      "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Every member of staff who is still at the school, as every sample person is, or whose days after their last day are over: 'This page doesn't exist.'",
+     "at": "app/[school]/your-time/page.tsx:69",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
       "parent"
      ],
      "result": "refused",
@@ -22134,6 +22158,20 @@
      "note": "Only in the days after their last day at the school (two unless School set-up's Notice period says otherwise; my_leaving_days()), and then every other address of the school brings them here. While they are still at the school, or once those days are over, 'This page doesn't exist.' A month with no payslip of theirs, or an address that is not a month, is not found.",
      "at": "app/[school]/your-time/pay/[month]/page.tsx:25",
      "text": "const actor = await leaverForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Every member of staff who is still at the school, as every sample person is, or whose days after their last day are over: 'This page doesn't exist.'",
+     "at": "app/[school]/your-time/pay/[month]/page.tsx:26",
+     "text": "if (!actor) notFound();"
     },
     {
      "people": [
@@ -22212,6 +22250,20 @@
      "note": "Only in the days after their last day at the school (two unless School set-up's Notice period says otherwise; my_leaving_days()), and then every other address of the school brings them here. While they are still at the school, or once those days are over, 'This page doesn't exist.' Any other conversation is not found.",
      "at": "app/[school]/your-time/messages/[requestId]/page.tsx:24",
      "text": "const actor = await leaverForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Every member of staff who is still at the school, as every sample person is, or whose days after their last day are over: 'This page doesn't exist.'",
+     "at": "app/[school]/your-time/messages/[requestId]/page.tsx:25",
+     "text": "if (!actor) notFound();"
     },
     {
      "people": [
