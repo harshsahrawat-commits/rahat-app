@@ -7,7 +7,8 @@
  * it (decision 4), the heads' go-ahead as the owner records it, and the two
  * answers the plan waits on from him: whether Rahat is building each thing
  * it does not do yet for this school, for every school or not at all, and which account the heads chose
- * where the school said two things.
+ * where the school said two things; and who each line of the rulebook is
+ * for (audit F-045).
  *
  * MADE BY PLAIN CODE, ON THE SERVER. A version is made here from the case as
  * it stands (lib/adapting/plan.ts, N8), never from anything the screen sends
@@ -47,11 +48,13 @@ import {
   PLAN_COPY,
   planBody,
   planNow,
+  ruleForChoices,
+  rulesView,
   samePlan,
   savedPlan,
   type PlanCase,
 } from "@/app/team/[school]/plan/plan-view";
-import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
+import { caseAdd, caseChange, caseRows, caseWhoFor } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
 import { libraryFoundFits } from "@/lib/adapting/library-found";
@@ -76,16 +79,17 @@ function refresh(m: Of) {
 
 /** The case as the plan reads it, and its versions; a failed read is a failure, never an empty case. */
 async function readCase(m: Of): Promise<{ ok: true; c: PlanCase; plans: Plans } | Refusal> {
-  const [people, sources, findings, contradictions, links, proposals, plans] = await Promise.all([
+  const [people, sources, findings, contradictions, links, proposals, whoFor, plans] = await Promise.all([
     caseRows(m.supabase, "case_people", m.caseId),
     caseRows(m.supabase, "case_sources", m.caseId),
     caseRows(m.supabase, "case_findings", m.caseId),
     caseRows(m.supabase, "case_contradictions", m.caseId),
     caseRows(m.supabase, "case_contradiction_findings", m.caseId),
     caseRows(m.supabase, "case_proposals", m.caseId),
+    caseWhoFor(m.supabase, m.caseId),
     readPlans(m),
   ]);
-  for (const read of [people, sources, findings, contradictions, links, proposals]) {
+  for (const read of [people, sources, findings, contradictions, links, proposals, whoFor]) {
     if (read.error) return failed("reading the case for its plan", read.error);
   }
   if (!plans.ok) return plans;
@@ -99,6 +103,7 @@ async function readCase(m: Of): Promise<{ ok: true; c: PlanCase; plans: Plans } 
       contradictions: contradictions.data!,
       links: links.data!,
       proposals: proposals.data!,
+      whoFor: whoFor.data!,
     },
     plans,
   };
@@ -337,6 +342,34 @@ export async function chooseCaseAccount(slug: string, input: { contradictionId?:
     chosen_at: findingId === null ? null : new Date().toISOString(),
   });
   if (changed.error) return failed("recording the heads' choice", changed.error);
+  if (changed.data === null) return refuse(r.gone);
+  refresh(m);
+  return done;
+}
+
+/**
+ * Marks who the rulebook line made from a finding is for (audit F-045):
+ * everyone, one of the school's kinds of staff account in use, or the
+ * holders of one responsibility, as the case's list names them.
+ */
+export async function markCaseRuleFor(slug: string, input: { findingId?: unknown; forWho?: unknown }): Promise<PlanResult> {
+  if (!isCaseId(input?.findingId)) return refuse(r.gone);
+  if (typeof input.forWho !== "string") return refuse(r.whoFor);
+  const m = await caseMemberOfCase(slug);
+  if (!m.ok) return m;
+  const read = await readCase(m);
+  if (!read.ok) return read;
+  const id = input.findingId.toLowerCase();
+  const rule = rulesView(read.c).find((f) => f.id === id);
+  if (!rule) return refuse(r.notRule);
+  const forWho = ruleForChoices(read.c.whoFor).find((o) => o.value === input.forWho)?.value;
+  if (forWho === undefined) return refuse(r.whoFor);
+  if (rule.forWho === forWho) return done;
+  const changed = await caseChange(m.supabase, "case_findings", m.caseId, id, {
+    for_kind: forWho.startsWith("kind:") ? forWho.slice(5) : null,
+    for_code: forWho.startsWith("code:") ? forWho.slice(5) : null,
+  });
+  if (changed.error) return failed("marking who a rule is for", changed.error);
   if (changed.data === null) return refuse(r.gone);
   refresh(m);
   return done;
