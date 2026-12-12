@@ -133,6 +133,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       alreadySet: (n: number) =>
         n === 1 ? "1 row is already in the week, so it is left as it is." : `${n} rows are already in the week, so they are left as they are.`,
       nothingNew: "The week already matches this file.",
+      nothingCanChange: "Nothing in this file can change the week.",
       ending: (n: number) =>
         n === 1
           ? "1 lesson in the week is not in this file, so it comes off the week when the change starts."

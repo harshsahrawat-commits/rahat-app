@@ -307,6 +307,23 @@ describe("saveTimetableUpload", () => {
     expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
   });
 
+  it("says nothing in the file can change the week, not that it already matches, when a dated change holds every day of the only new row", async () => {
+    const supabase = setup({
+      "lessons.select": paged([
+        // Another teacher's lessons for 4-A's Monday Period 1, one ending on 30 November and one starting after it and running on: they hold every day of the box, and stay.
+        { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-04-01", valid_to: "2026-11-30" },
+        { id: id(21), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-12-01", valid_to: null },
+      ]),
+    });
+    const form = csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]);
+    expect(await checkTimetableUpload("sunrise", SESSION, form)).toMatchObject({ ok: true, ready: 0, ending: 0, left: 2, held: 1 });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error: "Nothing in this file can change the week.",
+    });
+    expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
+  });
+
   it("names the row the database refused, and saves none of the others", async () => {
     setup({
       "rpc.replace_timetable": {

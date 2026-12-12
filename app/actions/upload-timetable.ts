@@ -308,7 +308,7 @@ export async function saveTimetableUpload(slug: string, sessionId: string, form:
   const { reading } = read;
   // The file is checked again here: a row that stopped matching since saves nothing.
   if (reading.problems.length > 0) return { ok: false, error: w.fixFirst(reading.problems.length) };
-  if (reading.lessons.length === 0 && reading.ending === 0) return { ok: false, error: w.nothingNew };
+  if (reading.lessons.length === 0 && reading.ending === 0) return { ok: false, error: reading.held > 0 ? w.nothingCanChange : w.nothingNew };
 
   // The whole sheet goes in one call: the week from that day becomes the file.
   const replaced = await actor.supabase.rpc("replace_timetable", {

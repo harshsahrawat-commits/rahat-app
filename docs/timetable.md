@@ -226,8 +226,11 @@ the week, teacher and room alike, is counted and left as it is.
 
 **The file replaces the week** from the day a change starts (today while the
 session runs), as Harsh decided on 5 Dec 2026 (audit F-157): the check says
-how many lessons are ready, how many are already in the week and how many
-the file takes off, and the button reads "Replace week". The whole sheet goes
+how many lessons are ready, how many are already in the week, how many the
+file takes off, how many dated lessons it leaves and how many rows cannot be
+added because a dated change holds all of their days; the button reads
+"Replace week" and is not offered for a file whose only new rows are held,
+which the page answers with "Nothing in this file can change the week.". The whole sheet goes
 in one call, `replace_timetable()` (migration `20261209190000`), so the week
 takes all of it or none. From that day:
 

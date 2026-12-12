@@ -183,7 +183,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
           ) : checked.ready > 0 ? (
             <p className="text-text">{w.ready(checked.ready)}</p>
           ) : checked.ending === 0 ? (
-            <p className="text-text">{w.nothingNew}</p>
+            <p className="text-text">{checked.held > 0 ? w.nothingCanChange : w.nothingNew}</p>
           ) : null}
           {checked.problems.length === 0 && checked.ending > 0 ? <p className="text-text">{w.ending(checked.ending)}</p> : null}
           {checked.problems.length === 0 && checked.left > 0 ? <p className="text-muted">{w.left(checked.left)}</p> : null}
