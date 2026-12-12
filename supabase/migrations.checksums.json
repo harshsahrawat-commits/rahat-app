@@ -193,6 +193,7 @@
     "20261208140000_only_the_admin_edits_staff_details.sql": "sha256:359392b8dd933a2d4829a43bebd2256b08f3e4ae226c5f5e658283154ecc1957",
     "20261208150000_why_a_teacher_is_away_only_through_absence_reasons.sql": "sha256:d4ae05655443549720176a8b71706b687919e5abd99b732005eaac1b2a67db77",
     "20261208190000_only_teachers_take_the_attendance_register_for_a_day.sql": "sha256:3f12910304397bcff5bf7eb2b92bedfb9a9ef6112d8885db543185064efb20da",
-    "20261208200000_a_brother_or_sister_who_left_shows_when_and_why.sql": "sha256:f5035e6c4107e13268f6c250a53a02c4bbe78b0281a7b5c8e54f2beefe5b040b"
+    "20261208200000_a_brother_or_sister_who_left_shows_when_and_why.sql": "sha256:f5035e6c4107e13268f6c250a53a02c4bbe78b0281a7b5c8e54f2beefe5b040b",
+    "20261211230000_staff_handover_package.sql": "sha256:ea6a50c78883be43f39eccc10175cea997d1e3afde639f4bb7a522d639fe9ff2"
   }
 }
