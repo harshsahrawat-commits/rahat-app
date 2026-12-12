@@ -135,6 +135,19 @@ async function inTransaction<T>(db: Sql, fn: () => Promise<T>): Promise<T> {
 class Refused extends Error {}
 
 /** A school row as JSON, the way case_applied_changes keeps it and a put back compares it. */
+/**
+ * Whether a row reads as the applying left it. A column added after the record was saved (such as who a
+ * rulebook line is for, 20261209180000) is missing from the saved copy: it counts as unchanged while it is
+ * still empty, and as a change once it holds a value (review of #1352). Compared in the database, so a value
+ * reads the same however it was written.
+ */
+export async function sameAsApplied(db: Sql, now: Record<string, unknown>, after: Record<string, unknown>): Promise<boolean> {
+  const sql = `select (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
+                         from jsonb_each($1::jsonb) as e
+                        where $2::jsonb ? e.key or e.value <> 'null'::jsonb) = $2::jsonb as same`;
+  return (await db.query(sql, [JSON.stringify(now), JSON.stringify(after)])).rows[0]!.same as boolean;
+}
+
 async function rowOf(db: Sql, table: AppliedTable, id: string): Promise<Record<string, unknown> | null> {
   const got = await db.query(`select to_jsonb(t.*) as row from public.${table} t where t.id = $1`, [id]);
   return (got.rows[0]?.row as Record<string, unknown>) ?? null;
@@ -400,8 +413,7 @@ export async function putBackPlan(db: Sql, slug: string): Promise<PutBackResult>
         const table = ch.table_name;
         const id = ch.row_key.id;
         const now = await rowOf(db, table, id);
-        // Compared in the database, so a value reads the same however it was written.
-        const same = now !== null && ((await db.query("select $1::jsonb = $2::jsonb as same", [JSON.stringify(now), JSON.stringify(ch.after)])).rows[0]!.same as boolean);
+        const same = now !== null && (await sameAsApplied(db, now, ch.after));
         const why = !same ? APPLY_DB_WORDS.changedSince : await putBackOne(db, table, id, ch.before, office, applicationId);
         if (why !== null) {
           // The record holds only 'put_back' and 'changed_since', so a row left because the school now depends

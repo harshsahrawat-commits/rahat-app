@@ -1,18 +1,76 @@
--- Reverse of 20261209170000_each_school_sets_its_leave_year_and_long_leave.sql:
--- the leave year as 20261117060000 counted it (the academic session, or
--- April to March), a plan for a leave of 15 days or more again, and every
--- function that counted the year as its latest migration left it. The
--- school's leave-year rules, its long-leave setting and the new functions
--- go; the events that recorded a change stay, as the ledger always does.
+-- Each school sets its leave year and how long a leave needs a plan (audit
+-- F-278, part 1; build plan D-4; the owner's pick D2 and the coordinator's
+-- readings of 9 December 2026).
+--
+-- WHY THIS EXISTS. Every school's leave year was its academic session (or
+-- April to March when a day fell in none), and a leave needed a plan for her
+-- classes when it ran longer than two weeks. Schools differ: some count leave
+-- from January to December, and some want a plan from 10 days. So:
+--   * Mrs Rao (admin) chooses the month the leave year begins, or keeps the
+--     academic session. Set before any leave is counted, the new year holds
+--     at once: chosen in December 2026 with nothing counted, Mrs Sharma's
+--     (teacher; Class teacher of 3-A) Casual days start again on Friday
+--     1 January 2027. Set once leave is counted, the current leave year
+--     stays as it is, so no day already counted moves: the stretch from its
+--     end to the new rule's first start is one short leave year, with each
+--     kind's days a year in proportion, rounded to the half day (1 April to
+--     31 December 2027 is 9 of Casual's 12).
+--   * Mrs Rao chooses from how many days a leave gets a plan (15 by
+--     default, today's "longer than two weeks"). It holds at once: with 10,
+--     Mrs Sharma's 12-day leave gets a plan.
+--   * A school that sets nothing keeps today's rules exactly.
+--
+-- WHAT IT DOES. One expand step: nothing the deployed app uses changes shape.
+--   1 leave_year_rules: from which day a school's leave years begin on the
+--     first of a month (or follow the academic sessions again), written only
+--     by set_leave_year(). Every member of the school's staff reads it.
+--   2 leave_session_year_start() and leave_session_year_end(): the old count
+--     by the academic sessions, kept word for word. leave_year_start() and
+--     leave_year_end() follow the rule in force on a day, and with no rule
+--     are the old count exactly. leave_year_allowance(): a kind's days a
+--     year in a leave year, in proportion for a short year.
+--   3 leave_year_of(): the leave year of a day and its share of a full year,
+--     for the screens, which no longer work it out themselves.
+--   4 set_leave_year(): the admin's choice, at once or from the next leave
+--     year as above; a change that waits replaces any change still waiting.
+--   5 The setting long_leave_plan_days (2 to 90 days, 15 by default) joins
+--     school_setting_is_valid(); long_leave_plan_days() reads it.
+--   6 leave_balances(), leave_without_pay_days(), leave_settle_sick_days()
+--     and leave_give_freed_sick_days() count a short year's days through
+--     leave_year_allowance(); apply_long_leave_plan() takes a leave of the
+--     school's length or more. Each is a copy of its latest version with only
+--     that changed.
+--
+-- Its reverse is supabase/reverse/20261209183000_each_school_sets_its_leave_year_and_long_leave.sql.
 
-drop function public.set_leave_year(uuid, integer);
-drop function public.leave_year_of(uuid, date);
+-- ─── 1 the school's leave year rules ────────────────────────────────────────
 
--- ─── the year as 20261117060000 counted it ──────────────────────────────────
+create table public.leave_year_rules (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  -- The first day this rule counts leave years from.
+  from_day date not null,
+  -- The month each leave year begins on its first day; empty follows the
+  -- academic sessions, as before any rule.
+  starts_month smallint check (starts_month between 1 and 12),
+  set_at timestamptz not null default now(),
+  set_by uuid not null,
+  unique (school_id, from_day),
+  foreign key (set_by, school_id) references public.staff (id, school_id)
+);
+alter table public.leave_year_rules enable row level security;
+revoke all on public.leave_year_rules from anon, authenticated;
+grant select on public.leave_year_rules to authenticated;
+create policy leave_year_rules_read on public.leave_year_rules
+  for select to authenticated using (public.is_school_staff(school_id));
+comment on table public.leave_year_rules is
+  'From which day a school''s leave years begin on the first of a month, or follow its academic sessions again (audit F-278, 9 December 2026). Written only by set_leave_year(); every member of the school''s staff reads it.';
 
--- The first day of the leave year a day falls in: its academic session's
--- first day, or 1 April when it falls in no session (Indian schools' year).
-create or replace function public.leave_year_start(p_school uuid, p_day date) returns date
+-- ─── 2 the leave year a day falls in ────────────────────────────────────────
+
+-- The old count, word for word: the academic session a day falls in, or
+-- April to March when it falls in none.
+create function public.leave_session_year_start(p_school uuid, p_day date) returns date
 language sql stable security definer set search_path = '' as $$
   select coalesce(
     (select s.starts_on from public.academic_sessions s
@@ -21,10 +79,9 @@ language sql stable security definer set search_path = '' as $$
     make_date(extract(year from p_day)::int - case when extract(month from p_day) < 4 then 1 else 0 end, 4, 1)
   );
 $$;
-revoke execute on function public.leave_year_start(uuid, date) from public, anon, authenticated, service_role;
+revoke execute on function public.leave_session_year_start(uuid, date) from public, anon, authenticated, service_role;
 
--- The leave year's last day, for the year that starts on a day.
-create or replace function public.leave_year_end(p_school uuid, p_starts date) returns date
+create function public.leave_session_year_end(p_school uuid, p_starts date) returns date
 language sql stable security definer set search_path = '' as $$
   select coalesce(
     (select s.ends_on from public.academic_sessions s
@@ -33,11 +90,290 @@ language sql stable security definer set search_path = '' as $$
     (p_starts + interval '1 year' - interval '1 day')::date
   );
 $$;
+revoke execute on function public.leave_session_year_end(uuid, date) from public, anon, authenticated, service_role;
+
+-- The first day of the leave year a day falls in: by the rule in force that
+-- day, never before the rule's own first day; with no rule, the old count.
+create or replace function public.leave_year_start(p_school uuid, p_day date) returns date
+language sql stable security definer set search_path = '' as $$
+  select case
+    when r.from_day is null then public.leave_session_year_start(p_school, p_day)
+    when r.starts_month is null then greatest(r.from_day, public.leave_session_year_start(p_school, p_day))
+    else greatest(r.from_day, make_date(
+      extract(year from p_day)::int - case when extract(month from p_day) < r.starts_month then 1 else 0 end,
+      r.starts_month, 1))
+  end
+  from (select 1) one
+  left join lateral (
+    select y.from_day, y.starts_month from public.leave_year_rules y
+    where y.school_id = p_school and y.from_day <= p_day
+    order by y.from_day desc limit 1
+  ) r on true;
+$$;
+revoke execute on function public.leave_year_start(uuid, date) from public, anon, authenticated, service_role;
+
+-- The leave year's last day, for the year that starts on a day: by the rule
+-- in force then, and never past the day before a later rule's first day.
+create or replace function public.leave_year_end(p_school uuid, p_starts date) returns date
+language sql stable security definer set search_path = '' as $$
+  select least(
+    case
+      when r.from_day is null then public.leave_session_year_end(p_school, p_starts)
+      when r.starts_month is null then public.leave_session_year_end(p_school, public.leave_session_year_start(p_school, p_starts))
+      else make_date(
+        extract(year from p_starts)::int + case when extract(month from p_starts) >= r.starts_month then 1 else 0 end,
+        r.starts_month, 1) - 1
+    end,
+    (select min(y.from_day) - 1 from public.leave_year_rules y where y.school_id = p_school and y.from_day > p_starts)
+  )
+  from (select 1) one
+  left join lateral (
+    select y.from_day, y.starts_month from public.leave_year_rules y
+    where y.school_id = p_school and y.from_day <= p_starts
+    order by y.from_day desc limit 1
+  ) r on true;
+$$;
 revoke execute on function public.leave_year_end(uuid, date) from public, anon, authenticated, service_role;
 
--- ─── the counting functions, as their latest migrations left them ──────────
+-- A kind's days a year in the leave year that starts on a day. A short year,
+-- the first of a rule that begins between its own years' starts, has the
+-- days in proportion to a full year of that rule, rounded to the half day;
+-- every other year has them all. Kinds with days each time, or none, keep
+-- theirs.
+create function public.leave_year_allowance(p_school uuid, p_starts date, p_allowance text, p_days numeric)
+returns numeric
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_month smallint;
+  v_natural date;
+  v_full_end date;
+begin
+  if p_days is null or p_allowance is distinct from 'year' then
+    return p_days;
+  end if;
+  select y.starts_month into v_month from public.leave_year_rules y
+  where y.school_id = p_school and y.from_day = p_starts;
+  if not found then
+    return p_days;
+  end if;
+  if v_month is null then
+    v_natural := public.leave_session_year_start(p_school, p_starts);
+    v_full_end := public.leave_session_year_end(p_school, v_natural);
+  else
+    v_natural := make_date(
+      extract(year from p_starts)::int - case when extract(month from p_starts) < v_month then 1 else 0 end,
+      v_month, 1);
+    v_full_end := (v_natural + interval '1 year')::date - 1;
+  end if;
+  if v_natural = p_starts then
+    return p_days;
+  end if;
+  return round(p_days * (public.leave_year_end(p_school, p_starts) - p_starts + 1)
+               / (v_full_end - v_natural + 1) * 2) / 2;
+end;
+$$;
+revoke execute on function public.leave_year_allowance(uuid, date, text, numeric) from public, anon, authenticated, service_role;
 
--- From 20261117060000.
+-- ─── 3 the leave year, for the screens ──────────────────────────────────────
+
+-- The leave year a day falls in, its share of a full year (1 for a full
+-- year), the month the school's rule in force that day begins leave years in
+-- (null for the academic sessions), and the next rule waiting after that day
+-- (its first day and month): School set-up › Leave reads it rather than work
+-- any of it out again. Only the school's staff ask.
+create function public.leave_year_of(p_school uuid, p_day date)
+returns table (starts_on date, ends_on date, share numeric, starts_month smallint, next_from date, next_month smallint)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_start date;
+  v_now record;
+  v_next record;
+begin
+  if p_day is null or not public.is_school_staff(p_school) then
+    raise exception 'only the school''s staff read its leave year'
+      using errcode = 'insufficient_privilege', hint = 'leave_not_staff';
+  end if;
+  v_start := public.leave_year_start(p_school, p_day);
+  select y.starts_month into v_now from public.leave_year_rules y
+  where y.school_id = p_school and y.from_day <= p_day
+  order by y.from_day desc limit 1;
+  select y.from_day, y.starts_month into v_next from public.leave_year_rules y
+  where y.school_id = p_school and y.from_day > p_day
+  order by y.from_day limit 1;
+  return query select v_start, public.leave_year_end(p_school, v_start),
+                      public.leave_year_allowance(p_school, v_start, 'year', 120) / 120,
+                      v_now.starts_month, v_next.from_day, v_next.starts_month;
+end;
+$$;
+revoke execute on function public.leave_year_of(uuid, date) from public, anon;
+grant execute on function public.leave_year_of(uuid, date) to authenticated;
+comment on function public.leave_year_of(uuid, date) is
+  'The leave year a day falls in, by the school''s rule (leave_year_rules), its share of a full year (1, or less for a short year), the month of the rule in force that day (null for the academic sessions) and the next rule waiting. Read by the school''s staff.';
+
+-- ─── 4 the admin chooses ────────────────────────────────────────────────────
+
+-- Mrs Rao chooses the month the leave year begins (1 to 12), or the academic
+-- sessions (null). With no leave counted from the earlier of the current
+-- leave year's start and the new rule's, it holds from the new rule's year
+-- that today falls in. Otherwise it holds from the day after the later of
+-- the current leave year and the leave year of the last leave already
+-- applied for (or of anyone's own days set ahead), so no day already counted
+-- moves: Mrs Sharma's Casual leave applied for May 2027 keeps the year it
+-- was counted in, a change already waiting included. Asking for the rule in
+-- force before that day calls off every change waiting after it. Returns the
+-- day the new rule holds from, or null when nothing new was needed.
+create function public.set_leave_year(p_school uuid, p_month integer) returns date
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := public.my_staff_id(p_school);
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_start date;
+  v_end date;
+  v_new date;
+  v_last date;
+  v_from date;
+  v_prev record;
+begin
+  if v_me is null or not public.is_admin(p_school) then
+    raise exception 'only the admin sets the leave year'
+      using errcode = 'insufficient_privilege', hint = 'leave_not_yours';
+  end if;
+  if p_month is not null and p_month not between 1 and 12 then
+    raise exception 'a leave year begins in a month from 1 to 12'
+      using errcode = 'check_violation', hint = 'leave_year_month';
+  end if;
+  -- One change at a time for a school.
+  perform 1 from public.schools s where s.id = p_school for update;
+
+  v_start := public.leave_year_start(p_school, v_today);
+  v_end := public.leave_year_end(p_school, v_start);
+  v_new := case
+    when p_month is null then public.leave_session_year_start(p_school, v_today)
+    else make_date(extract(year from v_today)::int - case when extract(month from v_today) < p_month then 1 else 0 end, p_month, 1)
+  end;
+  -- The last day already counted: leave applied for (not withdrawn,
+  -- declined or cancelled, which count no day), or anyone's own days set
+  -- for a leave year.
+  select greatest(
+    (select max(l.ends_on) from public.staff_leaves l
+      where l.school_id = p_school and l.state not in ('withdrawn', 'declined', 'cancelled')
+        and l.ends_on >= least(v_start, v_new)),
+    (select max(sd.year_starts_on) from public.leave_staff_days sd
+      where sd.school_id = p_school and sd.year_starts_on >= least(v_start, v_new))
+  ) into v_last;
+  if v_last is null then
+    v_from := v_new;
+  else
+    v_from := greatest(v_end, public.leave_year_end(p_school, public.leave_year_start(p_school, v_last))) + 1;
+  end if;
+
+  -- Every change from that day goes; the rule then in force before it stays.
+  delete from public.leave_year_rules y where y.school_id = p_school and y.from_day >= v_from;
+  select y.starts_month into v_prev from public.leave_year_rules y
+  where y.school_id = p_school and y.from_day < v_from
+  order by y.from_day desc limit 1;
+  if p_month is not distinct from v_prev.starts_month then
+    v_from := null;
+  else
+    insert into public.leave_year_rules (school_id, from_day, starts_month, set_by)
+    values (p_school, v_from, p_month, v_me);
+  end if;
+  insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+  values (p_school, v_me, 'school', p_school, 'leave_year.set',
+          jsonb_build_object('starts_month', p_month, 'from_day', v_from));
+  return v_from;
+end;
+$$;
+revoke execute on function public.set_leave_year(uuid, integer) from public, anon;
+grant execute on function public.set_leave_year(uuid, integer) to authenticated;
+comment on function public.set_leave_year(uuid, integer) is
+  'The admin chooses the month the leave year begins, or the academic sessions (null): at once when no leave is counted, otherwise from the leave year after the current one and the one of the last leave already applied for, the stretch to the new rule''s first start being a short year with days in proportion (audit F-278, 9 December 2026). Returns the day it holds from.';
+
+-- ─── 5 from how many days a leave gets a plan ───────────────────────────────
+-- As 20261130120000 left it, with long_leave_plan_days.
+
+create or replace function public.school_setting_is_valid(setting text, value jsonb)
+  returns boolean
+  language sql immutable set search_path = '' as $$
+  select case setting
+    when 'term_for_class' then value in ('"Class"'::jsonb, '"Grade"'::jsonb, '"Standard"'::jsonb)
+    when 'term_for_section' then value in ('"Section"'::jsonb, '"Division"'::jsonb)
+    when 'pass_mark_percent' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 1 and 100 and value::numeric = trunc(value::numeric)
+      end
+    when 'quiet_hours' then
+      case when jsonb_typeof(value) <> 'object' then false
+           else coalesce(
+             jsonb_typeof(value -> 'from') = 'string'
+             and jsonb_typeof(value -> 'to') = 'string'
+             and (value ->> 'from') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+             and (value ->> 'to') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+             and (value ->> 'from') <> (value ->> 'to')
+             and (value - 'from' - 'to') = '{}'::jsonb,
+             false)
+      end
+    when 'parents_may_message' then value in ('"all_staff"'::jsonb, '"child_staff"'::jsonb)
+    when 'standing_answer_hours' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 168 and value::numeric = trunc(value::numeric)
+      end
+    when 'cover_max_a_day' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 1 and 8 and value::numeric = trunc(value::numeric)
+      end
+    when 'cover_principal' then value in ('"never"'::jsonb, '"last"'::jsonb)
+    when 'cover_order' then value in ('"knows_the_class"'::jsonb, '"fewest_covers"'::jsonb)
+    when 'late_work_step_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 1 and 5 and value::numeric = trunc(value::numeric)
+      end
+    when 'staff_notice_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 180 and value::numeric = trunc(value::numeric)
+      end
+    when 'family_notice_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 60 and value::numeric = trunc(value::numeric)
+      end
+    when 'leaver_access_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 14 and value::numeric = trunc(value::numeric)
+      end
+    when 'long_leave_plan_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 2 and 90 and value::numeric = trunc(value::numeric)
+      end
+    else false
+  end;
+$$;
+comment on function public.school_setting_is_valid(text, jsonb) is
+  'The settings a school can choose, and their allowed values. Mirrors lib/settings/registry.ts; the RLS suite checks the two agree. Only ever widen it: a CHECK is not re-run on stored rows, so to narrow it, migrate the rows and drop and re-add the constraint in the same migration. Widened by 20261104120000 with quiet_hours, by 20261110150000 with parents_may_message and standing_answer_hours, by 20261115060000 with cover_max_a_day, cover_principal and cover_order, by 20261128100000 with late_work_step_days, by 20261130120000 with staff_notice_days, family_notice_days and leaver_access_days, and by 20261209183000 with long_leave_plan_days.';
+
+-- From how many days a leave gets a plan for her classes: the school's
+-- setting, or 15 (today's "longer than two weeks").
+create function public.long_leave_plan_days(p_school uuid) returns integer
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    -- Through numeric: a whole number stored as 10.0 passes
+    -- school_setting_is_valid() but is no integer literal.
+    (select (ss.value #>> '{}')::numeric::integer from public.school_settings ss
+      where ss.school_id = p_school and ss.key = 'long_leave_plan_days'),
+    15);
+$$;
+revoke execute on function public.long_leave_plan_days(uuid) from public, anon, authenticated, service_role;
+
+-- ─── 6 counting a short year, and the plan's length ─────────────────────────
+
+-- As 20261117060000 made it, but a short leave year's days a year are in
+-- proportion (leave_year_allowance()).
+-- One person's days of each leave type in the leave year a day falls in:
+-- what they have (the type's, or their own), what they took (before Rahat
+-- and since), what is waiting for a decision, and what is left. Left can go
+-- below nothing: those days are leave without pay (decision 3). A type with
+-- days each time shows its days and what was taken this year; one counting
+-- against nothing shows only what was taken. Read by the person, whoever
+-- approves her leave today, the principal and the admin.
 create or replace function public.leave_balances(p_school uuid, p_staff uuid, p_day date)
 returns table (
   leave_type_id uuid, name text, paid boolean, allowance text, retired boolean,
@@ -82,11 +418,11 @@ begin
     group by l.leave_type_id
   )
   select t.id, t.name, t.paid, t.allowance, t.retired_at is not null,
-         case when t.allowance = 'none' then null else coalesce(sd.days, t.days) end,
+         case when t.allowance = 'none' then null else coalesce(sd.days, public.leave_year_allowance(p_school, v_start, t.allowance, t.days)) end,
          coalesce(sd.taken_before, 0) + coalesce(c.taken, 0),
          coalesce(w.w, 0),
          case when t.allowance = 'year'
-              then coalesce(sd.days, t.days) - coalesce(sd.taken_before, 0) - coalesce(c.taken, 0) end,
+              then coalesce(sd.days, public.leave_year_allowance(p_school, v_start, t.allowance, t.days)) - coalesce(sd.taken_before, 0) - coalesce(c.taken, 0) end,
          v_start, v_end
   from public.leave_types t
   -- A person's own days and days before Rahat are for yearly types only, as
@@ -105,7 +441,13 @@ grant execute on function public.leave_balances(uuid, uuid, date) to authenticat
 comment on function public.leave_balances(uuid, uuid, date) is
   'One person''s days of each leave type in the leave year of a day: allowed, taken, waiting and left; below nothing means leave without pay (the owner, 17 November 2026, decisions 2 and 3). Read by the person, her approvers, the principal and the admin.';
 
--- From 20261117060000.
+-- As 20261117060000 made it, but a short leave year's days a year are in
+-- proportion (leave_year_allowance()).
+-- Each person's days of leave without pay in a month, for whoever looks
+-- after salaries (decision A): the days of an unpaid type, and the days of a
+-- paid type beyond what the person has, counted in the order they fall (a
+-- yearly type over its leave year, a type with days each time over that one
+-- leave). Duty leave never counts. One number per person: no type, no note.
 create or replace function public.leave_without_pay_days(p_school uuid, p_month date)
 returns table (staff_id uuid, days numeric)
 language plpgsql stable security definer set search_path = '' as $$
@@ -139,7 +481,7 @@ begin
   ),
   run as (
     select c.*,
-           coalesce(sd.days, c.type_days) as allowed,
+           coalesce(sd.days, public.leave_year_allowance(p_school, c.yr, c.allowance, c.type_days)) as allowed,
            case when c.allowance = 'year' then coalesce(sd.taken_before, 0) else 0 end
              + sum(c.amount) over (
                  partition by c.staff_id, c.leave_type_id,
@@ -172,8 +514,8 @@ grant execute on function public.leave_without_pay_days(uuid, date) to authentic
 comment on function public.leave_without_pay_days(uuid, date) is
   'Each person''s days of leave without pay in a month, for whoever looks after salaries: unpaid leave, and paid leave beyond the days a person has (the owner, 17 November 2026, decisions 3 and A). Numbers only.';
 
-
--- From 20261121090000.
+-- As 20261121090000 made it, but a short leave year's days a year are in
+-- proportion (leave_year_allowance()).
 create or replace function public.leave_settle_sick_days(p_absence uuid, p_from date, p_to date) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -246,7 +588,7 @@ begin
       elsif v_need > 0 then
         v_yr := public.leave_year_start(v_a.school_id, v_day);
         for v_t in
-          select t.id, coalesce(sd.days, t.days) as allowed, coalesce(sd.taken_before, 0) as before
+          select t.id, coalesce(sd.days, public.leave_year_allowance(v_a.school_id, v_yr, t.allowance, t.days)) as allowed, coalesce(sd.taken_before, 0) as before
           from public.leave_types t
           left join public.leave_staff_days sd
             on sd.leave_type_id = t.id and sd.staff_id = v_a.staff_id and sd.year_starts_on = v_yr
@@ -307,7 +649,9 @@ end;
 $$;
 revoke execute on function public.leave_settle_sick_days(uuid, date, date) from public, anon, authenticated, service_role;
 
--- From 20261121210000.
+-- As 20261121210000 made it, but a short leave year's days a year are in
+-- proportion (leave_year_allowance()). Called only by decide_emergency_pay()
+-- and correct_emergency_pay(), which hold the person's lock.
 create or replace function public.leave_give_freed_sick_days(p_school uuid, p_staff uuid, p_from date, p_except uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -380,7 +724,7 @@ begin
           and v_d.day between o.starts_on and least(o.ends_on, coalesce(o.back_on - 1, o.ends_on))
       );
       for v_t in
-        select t.id, coalesce(sd.days, t.days) as allowed, coalesce(sd.taken_before, 0) as before
+        select t.id, coalesce(sd.days, public.leave_year_allowance(p_school, v_yr, t.allowance, t.days)) as allowed, coalesce(sd.taken_before, 0) as before
         from public.leave_types t
         left join public.leave_staff_days sd
           on sd.leave_type_id = t.id and sd.staff_id = p_staff and sd.year_starts_on = v_yr
@@ -460,7 +804,8 @@ end;
 $$;
 revoke execute on function public.leave_give_freed_sick_days(uuid, uuid, date, uuid) from public, anon, authenticated, service_role;
 
--- From 20261122010000: a plan only for a leave of 15 days or more.
+-- As 20261122010000 made it, but a plan is for a leave of the school's
+-- long_leave_plan_days or more (15 by default, as before).
 create or replace function public.apply_long_leave_plan(p_absence uuid, p_groups jsonb, p_class_teachers jsonb)
 returns integer
 language plpgsql
@@ -528,8 +873,8 @@ begin
     raise exception 'you do not arrange cover for her classes'
       using errcode = 'insufficient_privilege', hint = 'plan_not_yours';
   end if;
-  if v_a.ends_on - v_a.starts_on + 1 <= 14 then
-    raise exception 'a plan is for a leave longer than two weeks'
+  if v_a.ends_on - v_a.starts_on + 1 < public.long_leave_plan_days(v_a.school_id) then
+    raise exception 'a plan is for a leave of the school''s long-leave length or more'
       using errcode = 'check_violation', hint = 'plan_not_long';
   end if;
   -- Days already under way keep their teacher: from tomorrow at the earliest.
@@ -714,69 +1059,3 @@ revoke execute on function public.apply_long_leave_plan(uuid, jsonb, jsonb) from
 grant execute on function public.apply_long_leave_plan(uuid, jsonb, jsonb) to authenticated;
 comment on function public.apply_long_leave_plan(uuid, jsonb, jsonb) is
   'Apply on the plan for a long leave, all or nothing: hands her teaching groups ([{group, staff}]) and Class teacher posts ([{section, staff}]) to colleagues from her first day (tomorrow once it has begun) to her last, calling off covers of those lessons then, with every guard''s check made. By whoever arranges cover for a Section of each, or the admin; never herself; each once.';
-
--- ─── the settings, as 20261130120000 left them ──────────────────────────────
-
-delete from public.school_settings where key = 'long_leave_plan_days';
-drop function public.long_leave_plan_days(uuid);
-
-create or replace function public.school_setting_is_valid(setting text, value jsonb)
-  returns boolean
-  language sql immutable set search_path = '' as $$
-  select case setting
-    when 'term_for_class' then value in ('"Class"'::jsonb, '"Grade"'::jsonb, '"Standard"'::jsonb)
-    when 'term_for_section' then value in ('"Section"'::jsonb, '"Division"'::jsonb)
-    when 'pass_mark_percent' then
-      case when jsonb_typeof(value) <> 'number' then false
-           else value::numeric between 1 and 100 and value::numeric = trunc(value::numeric)
-      end
-    when 'quiet_hours' then
-      case when jsonb_typeof(value) <> 'object' then false
-           else coalesce(
-             jsonb_typeof(value -> 'from') = 'string'
-             and jsonb_typeof(value -> 'to') = 'string'
-             and (value ->> 'from') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
-             and (value ->> 'to') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
-             and (value ->> 'from') <> (value ->> 'to')
-             and (value - 'from' - 'to') = '{}'::jsonb,
-             false)
-      end
-    when 'parents_may_message' then value in ('"all_staff"'::jsonb, '"child_staff"'::jsonb)
-    when 'standing_answer_hours' then
-      case when jsonb_typeof(value) <> 'number' then false
-           else value::numeric between 0 and 168 and value::numeric = trunc(value::numeric)
-      end
-    when 'cover_max_a_day' then
-      case when jsonb_typeof(value) <> 'number' then false
-           else value::numeric between 1 and 8 and value::numeric = trunc(value::numeric)
-      end
-    when 'cover_principal' then value in ('"never"'::jsonb, '"last"'::jsonb)
-    when 'cover_order' then value in ('"knows_the_class"'::jsonb, '"fewest_covers"'::jsonb)
-    when 'late_work_step_days' then
-      case when jsonb_typeof(value) <> 'number' then false
-           else value::numeric between 1 and 5 and value::numeric = trunc(value::numeric)
-      end
-    when 'staff_notice_days' then
-      case when jsonb_typeof(value) <> 'number' then false
-           else value::numeric between 0 and 180 and value::numeric = trunc(value::numeric)
-      end
-    when 'family_notice_days' then
-      case when jsonb_typeof(value) <> 'number' then false
-           else value::numeric between 0 and 60 and value::numeric = trunc(value::numeric)
-      end
-    when 'leaver_access_days' then
-      case when jsonb_typeof(value) <> 'number' then false
-           else value::numeric between 0 and 14 and value::numeric = trunc(value::numeric)
-      end
-    else false
-  end;
-$$;
-comment on function public.school_setting_is_valid(text, jsonb) is
-  'The settings a school can choose, and their allowed values. Mirrors lib/settings/registry.ts; the RLS suite checks the two agree. Only ever widen it: a CHECK is not re-run on stored rows, so to narrow it, migrate the rows and drop and re-add the constraint in the same migration. Widened by 20261104120000 with quiet_hours, by 20261110150000 with parents_may_message and standing_answer_hours, by 20261115060000 with cover_max_a_day, cover_principal and cover_order, by 20261128100000 with late_work_step_days, and by 20261130120000 with staff_notice_days, family_notice_days and leaver_access_days.';
-
--- ─── what the forward migration added ───────────────────────────────────────
-
-drop function public.leave_year_allowance(uuid, date, text, numeric);
-drop function public.leave_session_year_end(uuid, date);
-drop function public.leave_session_year_start(uuid, date);
-drop table public.leave_year_rules;
