@@ -933,10 +933,19 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
     )
   ).flat();
   const lessons = new Map(lessonRows.map((l) => [l.id, l] as const));
-  // Those the person covers or whose lesson is theirs; then, for a Class teacher, those whose group reaches one of their Sections.
+  // Those the person covers or whose lesson is theirs, or that they confirmed and that went because the teacher is back
+  // (./news.ts); then, for a Class teacher, those whose group reaches one of their Sections.
+  const mineBack = covers.filter((c) => c.confirmed_by === staffId && c.cancelled_why === "absence_withdrawn");
   const direct = covers.filter((c) => {
     const l = lessons.get(c.lesson_id);
-    return l !== undefined && (c.staff_id === staffId || l.staff_id === staffId);
+    return (
+      l !== undefined &&
+      (c.staff_id === staffId ||
+        l.staff_id === staffId ||
+        mineBack.includes(c) ||
+        // A later substitution of the same lesson and day, which says she is away again (./news.ts).
+        mineBack.some((m) => m !== c && m.lesson_id === c.lesson_id && m.on_date === c.on_date))
+    );
   });
   const rest = covers.filter((c) => lessons.has(c.lesson_id) && !direct.includes(c));
   let inMyClass: typeof covers = [];

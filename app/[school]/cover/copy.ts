@@ -361,6 +361,17 @@ export function coverCopy(t: Terms) {
       /** `left`: the lesson's teacher has left the school by that day (L6b), so is not away but gone. */
       inClassDetail: (lesson: string, teacher: string, times: string, left: boolean) => `${lesson} · ${teacher} ${left ? "has left the school" : "is away"} · ${times}`,
       openClass: "Open Your Class",
+      /**
+       * Whoever confirmed a substitution, once the teacher it was for says she
+       * is back herself (or her leave is shortened) and it is called off
+       * (audit F-177; the Substitution in Charge stays aware, F-281).
+       */
+      arrangedOff: (teacher: string, when: string) => `${teacher} is back ${when}`,
+      arrangedOffDetail: (off: readonly { substitute: string; period: string; lesson: string }[]) =>
+        off.length === 1
+          ? `${off[0]!.substitute}'s substitution for ${off[0]!.period}, ${off[0]!.lesson} is called off.`
+          : `${off.length} substitutions are called off: ${off.map((o) => `${o.substitute} for ${o.period}, ${o.lesson}`).join("; ")}.`,
+      openSubstitution: "Open Substitution",
     },
     /**
      * A card Rahat raises when the calendar changes under a cover
