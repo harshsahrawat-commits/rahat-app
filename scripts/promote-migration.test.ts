@@ -109,13 +109,31 @@ describe("Check 1: a ready pull request goes through with nothing from Harsh", (
   });
 });
 
-describe("Check 2: the job stops if the pull request's head is not the named commit", () => {
+describe("Check 2: the job stops unless the pull request is open, into main, from this repository and at the named commit", () => {
   it("stops when a new commit landed on the pull request after it was named", () => {
     const pr = readyPullRequest();
     pr.pull.head.sha = OLDER;
     const result = checkCandidate(pr);
     expect(result.migration).toBeNull();
     expect(result.problems.join(" ")).toContain(`head is ${OLDER}`);
+  });
+
+  it("stops when the pull request was closed without merging", () => {
+    const pr = readyPullRequest();
+    pr.pull.state = "closed";
+    expect(checkCandidate(pr)).toEqual({ migration: null, problems: ["The pull request is closed, not open."] });
+  });
+
+  it("stops when the pull request goes into another branch than main", () => {
+    const pr = readyPullRequest();
+    pr.pull.base.ref = "develop";
+    expect(checkCandidate(pr)).toEqual({ migration: null, problems: ["The pull request goes into develop, not main."] });
+  });
+
+  it("stops when the pull request comes from someone else's copy of the repository", () => {
+    const pr = readyPullRequest();
+    pr.pull.head.repo = { full_name: "someone/rahat-app" };
+    expect(checkCandidate(pr)).toEqual({ migration: null, problems: ["The pull request comes from another repository."] });
   });
 });
 
@@ -287,6 +305,16 @@ describe("Check 6: the job stops if the dry run lists anything but the pull requ
     ]);
   });
 
+  it("stops when the pull request only edits an existing reverse instead of adding one", () => {
+    const files = migrationFiles().map((file) =>
+      file.filename.startsWith("supabase/reverse/") ? { ...file, status: "modified" } : file,
+    );
+    expect(pickMigration(files)).toEqual({
+      migration: null,
+      problems: [`The pull request has no reverse for ${MIGRATION} (supabase/reverse/${MIGRATION}).`],
+    });
+  });
+
   it("stops when the pull request adds no migration", () => {
     expect(pickMigration([{ filename: "app/page.tsx", status: "modified" }]).problems).toEqual([
       "The pull request adds no migration.",
@@ -364,6 +392,11 @@ describe("Check 10: after the push the job confirms production and writes the re
     expect(checkPushed(answer, MIGRATION)).toEqual([]);
   });
 
+  it("stops when the push answered as a dry run, which applies nothing", () => {
+    const answer = cli({ upToDate: false, dryRun: true, migrations: [MIGRATION], seeds: [], roles: [] });
+    expect(checkPushed(answer, MIGRATION)).toEqual([`The push did not report ${MIGRATION} applied.`]);
+  });
+
   it("stops when the CLI reports the migration failed", () => {
     const answer = cli({ _tag: "Error", error: { code: "DbPushApplyError", message: 'ERROR: relation "two" already exists (SQLSTATE 42P07)' } });
     expect(checkPushed(answer, MIGRATION)[0]).toContain("already exists");
@@ -371,6 +404,12 @@ describe("Check 10: after the push the job confirms production and writes the re
 
   it("accepts a second dry run that finds production up to date", () => {
     expect(checkUpToDate(cli({ upToDate: true, dryRun: true, migrations: [], seeds: [], roles: [] }))).toEqual([]);
+  });
+
+  it("stops when the second dry run says up to date but still lists a migration to apply", () => {
+    expect(checkUpToDate(cli({ upToDate: true, dryRun: true, migrations: [MIGRATION], seeds: [], roles: [] }))).toEqual([
+      "After the push, production is still not up to date.",
+    ]);
   });
 
   it("stops when production is still not up to date after the push", () => {
