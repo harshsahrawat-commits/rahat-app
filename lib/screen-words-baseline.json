@@ -23,17 +23,10 @@
       "Kind of leave",
       "Note for whoever approves it (optional)"
     ],
-    "app/[school]/leave/ApprovedLeave.tsx": [
-      "Change last day"
-    ],
     "app/[school]/leave/EmergencyToDecide.tsx": [
       "Keep it waiting",
       "Leave without pay",
       "Make it leave without pay"
-    ],
-    "app/[school]/leave/MyLeave.tsx": [
-      "Change last day",
-      "I'm back today"
     ],
     "app/[school]/leave/ToDecide.tsx": [
       "Keep it waiting"

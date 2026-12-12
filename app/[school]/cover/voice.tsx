@@ -3,8 +3,8 @@
 /**
  * One voice for the actions of cover (#856): only the latest action's words
  * show, as on School set-up's timetable lists (#847). An action whose row,
- * card or list item goes once it is done (Call off, Back after all, "I can
- * come after all") says its words on the voice's line, which stays on the
+ * card or list item goes once it is done (Call off, Cancel absence) says
+ * its words on the voice's line, which stays on the
  * page; an action whose form stays (Confirm, Mark absent, "I can't come
  * today") says them beside its button. Either way a new action clears what
  * an earlier one said, so "1 cover confirmed." never sits beside a cover just

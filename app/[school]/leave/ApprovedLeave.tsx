@@ -5,12 +5,11 @@
  * approved leave, running or still to come, of the people whose leave they
  * approve, each with the one button it carries today: Cancel leave before it
  * begins, "Back today" while it runs (leaveAction() in lib/leave/view.ts,
- * the rule her own row follows). Once cover is arranged for days still to
- * come, she can no longer end her leave herself and is told to ask whoever
- * approves it (leave_end_check(), leave_has_cover), so this is where they
- * do it: the database lets her approver through at any time. She is told in
- * "For your information" (./info-items.ts). A leave with a day still to give
- * up also carries "Change last day" (./LastDayForm.tsx), for someone who told
+ * the rule her own row follows). She can end her own leave at any time, and
+ * so can they (leave_end_check(); audit F-177): this is where they do it for
+ * someone who told them instead. She is told in "For your information"
+ * (./info-items.ts). A leave with a day still to give
+ * up also carries "Shorten leave" (./LastDayForm.tsx), for someone who told
  * them she will be back sooner; the row then stays, with its new last day.
  *
  * The row goes once its leave is ended, so its words are said on the page's

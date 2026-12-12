@@ -51788,12 +51788,12 @@
     },
     {
      "action": "leave.cancelLeave",
-     "at": "app/[school]/leave/ApprovedLeave.tsx:23",
+     "at": "app/[school]/leave/ApprovedLeave.tsx:22",
      "from": "screen"
     },
     {
      "action": "leave.leaveBackToday",
-     "at": "app/[school]/leave/ApprovedLeave.tsx:23",
+     "at": "app/[school]/leave/ApprovedLeave.tsx:22",
      "from": "screen"
     },
     {
@@ -59294,12 +59294,12 @@
     },
     {
      "action": "cover.reportMyAbsence",
-     "at": "lib/agent/changes/cover-run.ts:27",
+     "at": "lib/agent/changes/cover-run.ts:26",
      "from": "screen"
     },
     {
      "action": "cover.withdrawAbsence",
-     "at": "lib/agent/changes/cover-run.ts:27",
+     "at": "lib/agent/changes/cover-run.ts:26",
      "from": "screen"
     },
     {

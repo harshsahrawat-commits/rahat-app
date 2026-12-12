@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-12-09 at 04f99d08
+verified: 2026-12-12 at 8dd7c156
 ---
 # Staff leave
 
@@ -93,7 +93,7 @@ what Apply handed over comes back to her from her first day back, and her
 colleagues, her approver and the in-charge are told; nobody presses a second
 time. Both halves are built: an early ending gives back what Apply handed
 over ("The plan for a long leave", "Coming back early"), and she names an
-earlier last day ahead of time with "Change last day" ("One leave",
+earlier last day ahead of time with "Shorten leave" ("One leave",
 `change_leave_last_day()`; "The Leave page"). It is built on these readings
 of his words, which stand unless he says otherwise:
 the change is to an earlier last day only, and a longer leave is a new
@@ -267,19 +267,18 @@ checking inside:
 
 A sick day's leave ends only when she says she is back ("I'm back" on the
 Substitution page), since one absence may have made several leaves
-(`leave_sick_day`). Once cover is arranged for days still to come, she cancels
-or ends her leave herself only if she arranges her own cover, as
-`withdraw_absence()` asks; otherwise her approver does (`leave_has_cover`).
-Decided by Harsh on 5 Dec 2026 (audit F-177): she can always shorten her own leave,
-and whoever approves it can too; her classes come back to her and each
-substitute is told. "Change last day" ahead of time already does this. Not
-built yet: once a substitution is arranged she cannot end or cancel her leave
-herself.
+(`leave_sick_day`). Decided by Harsh on 5 Dec 2026 (audit F-177) and built
+since 20261209130000: she can always cancel, end or shorten her own leave,
+also once substitutions are arranged for days still to come, and whoever
+approves it can too; her classes come back to her and each substitute is
+told. Until then she could only if she arranged her own cover, and was
+otherwise refused (`leave_has_cover`); "Shorten leave" ahead of time was
+never refused.
 Someone nobody approves leave for (`leave_approvers()` is empty for them
 today, the principal) may end hers at any time (migration 20261121090000,
 #895): her covers still to come are called off, and whoever covered is told.
 The same rule holds when the absence an approved leave made is withdrawn
-("Back after all" on the Substitution page): this migration replaces
+("Cancel absence" on the Substitution page): this migration replaces
 `withdraw_absence()` so that such an absence ends only by her or whoever
 approves her leave (`leave_not_yours`), never by whoever arranges her cover
 alone, since withdrawing it ends the leave (`staff_absences_end_leave`).
@@ -290,7 +289,7 @@ Hints, put into words by the screens: `leave_not_staff`, `leave_not_yours`,
 `leave_key`, `leave_type`, `leave_when`, `leave_half`, `leave_note`,
 `leave_after_leaving`, `leave_overlap`, `leave_already_away`, `leave_unknown`,
 `leave_decided`, `leave_reason`, `leave_started`, `leave_not_started`,
-`leave_sick_day`, `leave_has_cover`, `leave_last_day`, `leave_last_day_past`,
+`leave_sick_day`, `leave_last_day`, `leave_last_day_past`,
 `leave_days`, `leave_year`; for an
 emergency, `emergency_unknown`, `emergency_not_yours`, `emergency_decided`,
 `emergency_when`, `emergency_nothing`, and `report_absence()`'s
@@ -464,8 +463,8 @@ the follow-up of #919):
 - **What the screens promise.** An emergency comes off the kinds of leave
   the school takes sick days from (`emergency_order`), while one of them
   has the day left, so the words say that, not "your paid leave". The row on
-  her Leave page says "An absence at short notice ends when you say you can
-  come after all", whatever the reason. Someone who teaches nothing sends
+  her Leave page says "An absence at short notice ends when you press Cancel
+  absence on your home page", whatever the reason. Someone who teaches nothing sends
   the whole day only, on the Leave page and in the Rahat bar, and the Leave
   page's form says "If you teach, \"Can't come\" on your home page also
   takes some periods of today".
@@ -619,10 +618,8 @@ pinning it by hand is still allowed):
   like a last day named ahead, and an approver may not read her absence, so
   the leave's own row tells them apart (`saidAhead()` in
   `lib/leave/view.ts`: its last day falls after the day it was said on).
-  Once cover is
-  arranged for days still to come, the person can no longer end their leave
-  themselves and is told to ask whoever approves it (`leave_end_check()`,
-  `leave_has_cover`), so their approver ends it here; the person reads
+  The person can end their own leave at any time, and their approver can
+  end it here for them (`leave_end_check()`; audit F-177); the person reads
   "Your leave was cancelled" or "Your leave now ends early" in For your
   information, except when "Back today" is pressed on the leave's last day
   once the school day has begun, which changes no leave row and so tells
@@ -672,9 +669,9 @@ pinning it by hand is still allowed):
 - **Your leave:** their leave of the last year and still to come, what waits
   or is coming first, each with where it stands and the one button it
   carries today (`leaveAction()` in `lib/leave/view.ts`): Take back an
-  application, Cancel an approved leave not yet begun, "I'm back today"
+  application, Cancel an approved leave not yet begun, "Back today"
   while one runs. An approved leave with a day to give up also carries
-  "Change last day" (`lastDayChoices()`): the date offers today or its first
+  "Shorten leave" (`lastDayChoices()`): the date offers today or its first
   day, whichever is later, to the day before its last, and on saving they
   read "Saved. Your last day of leave is Friday 12 February. Whoever
   approves your leave, whoever arranges substitutions and the colleagues
@@ -684,7 +681,7 @@ pinning it by hand is still allowed):
   closed. Said on its last day once the school day had begun, the
   button goes and the leave reads "Back today, after the school day began,
   so today still counts" (its absence has ended, read by their own staff
-  row); the same on any other day of it, when tomorrow is their day back. A sick day's leave ends only when they say they can come after all,
+  row); the same on any other day of it, when tomorrow is their day back. A sick day's leave ends only when they press "Cancel absence"
   on the home page.
 
 The admin's account takes no leave, so the admin sees only what waits for
@@ -771,13 +768,13 @@ What leave changes on the screens that were there before it:
 - **The Substitution page:** a teacher away on approved leave reads "On leave"
   where others read "Said so on Rahat" (`DayAbsence.source` `leave`), never
   the kind, which whoever arranges cover may not see. Marking her back ends
-  her leave, so "Back after all" is offered only to her and whoever approves
+  her leave, so "Cancel absence" is offered only to her and whoever approves
   her leave (`staff_i_approve_leave()`, asked only when someone that day is on
   leave), with "Their leave ends from now", or on a day of a leave not yet
   begun "Their leave hasn't started, so all of it is cancelled"
   (`staff_absences_end_leave` cancels it whole); anyone else reads "Ended by
   them or whoever approves their leave". `withdraw_absence()`'s leave hints
-  (`leave_not_yours`, `leave_has_cover`, `leave_sick_day`) are worded in the
+  (`leave_not_yours`, `leave_sick_day`) are worded in the
   Leave page's own words (`app/[school]/cover/refusals.ts`,
   `LEAVE_END_HINTS`).
 - **"Can't come",** on the home page: a day ahead is leave. Once
@@ -792,7 +789,7 @@ What leave changes on the screens that were there before it:
   day. The Rahat bar's "I can't come" sends a later day to Apply for leave
   the same way ([From the Rahat bar](#from-the-rahat-bar)).
 - **"You said you're away"** under it lists an absence her approved leave
-  made as "On leave" with "Open Leave", in place of "I can come after all",
+  made as "On leave" with "Open Leave", in place of "Cancel absence",
   since the Leave page cancels it or ends it with the right days given back;
   the heading reads "You're away" once one is there.
 - **My calendar:** her own approved leave, a sick day's included, across the

@@ -16,7 +16,7 @@
  * with nobody to approve it, while it has not begun (cancelLeave()). A leave
  * decided or begun since is left as it is and the person is told so:
  * cancelling an approved leave is theirs to press on the Leave page, and
- * ending one that has begun is "I'm back today" there, never an Undo.
+ * ending one that has begun is "Back today" there, never an Undo.
  *
  * The actions are handed in, so the tests run without a database.
  */
@@ -57,7 +57,7 @@ export const LEAVE_REFUSED = {
   passed: "The first day on this card has passed, so nothing was sent. Ask Rahat again for the days still to come.",
   notFound: "Rahat can't find the leave it applied for.",
   // Undo cancels only a leave that has not begun; one that starts today is ended from the Leave page (#913).
-  begun: "This leave has already begun, so Undo can't cancel it. To end it, open Leave and press \"I'm back today\".",
+  begun: "This leave has already begun, so Undo can't cancel it. To end it, open Leave and press \"Back today\".",
 } as const;
 
 const str = (v: unknown) => (typeof v === "string" ? v : null);

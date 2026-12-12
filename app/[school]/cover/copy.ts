@@ -129,8 +129,8 @@ export function coverCopy(t: Terms) {
     onLeave: "On leave",
     noLessons: `No lessons in your ${t.Classes} that day.`,
     back: {
-      button: "Back after all",
-      aria: (name: string) => `Mark ${name} back after all`,
+      button: "Cancel absence",
+      aria: (name: string) => `Cancel ${name}'s absence`,
       question: (name: string) => `Mark ${name} back? Substitutions for periods still to come are called off.`,
       questionLeave: (name: string) => `Mark ${name} back? Their leave ends from now, and substitutions for periods still to come are called off.`,
       /** A leave not yet begun is cancelled whole when its absence is withdrawn (staff_absences_end_leave). */
@@ -269,10 +269,9 @@ export function coverCopy(t: Terms) {
         doneSaved: "Saved. See where it stands on the Leave page.",
         pickType: LEAVE_COPY.errors.pickType,
       },
-      takeBack: "I can come after all",
-      takeBackAria: (when: string) => `I can come after all: ${when}`,
-      takenBack: "Taken back.",
-      covered: "A substitution is arranged, so ask whoever arranged it to undo it.",
+      takeBack: "Cancel absence",
+      takeBackAria: (when: string) => `Cancel your absence: ${when}`,
+      takenBack: "Cancelled. Anyone taking your lessons is told you're back.",
     },
     /**
      * A teacher whose last day has passed, whose lessons nobody has taken
@@ -413,6 +412,7 @@ export function coverCopy(t: Terms) {
       staffLeft: "Someone you chose has left the school by then.",
       staffAway: "Someone you chose is away then.",
       staffBusy: "Someone you chose already teaches or substitutes in another class in that period.",
+      staffPrincipal: "This school doesn't ask the principal to substitute. Choose someone else.",
       atThatMoment: "Someone changed the timetable at that moment. Press Confirm again.",
       stale: "This page is out of date. Reload it and try again.",
       tryAgain: "Rahat couldn't save that just now. Try again.",

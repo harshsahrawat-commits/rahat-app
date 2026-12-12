@@ -46,7 +46,10 @@ import { familyPackage, transferClockState, type PackageRow } from "../lib/leavi
 import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
-import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
+import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
+import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
+import { todayInIndia } from "../lib/attendance/register";
+import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
@@ -27478,6 +27481,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const ARR = "00000000-8484-8484-8484-000000000001"; // Teacher, Substitution in Charge for Class III
     const SUB = "00000000-8484-8484-8484-000000000002"; // Teacher, free in period 1, teaches 3-B in period 2
     const T3 = "00000000-8484-8484-8484-000000000003"; // Teacher, teaches 3-B in period 1
+    const VP = "00000000-8484-8484-8484-0000000000c2"; // Vice Principal, in charge of Class III only
     const staffOf = (uid: string, school = S1) =>
       insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
 
@@ -27926,6 +27930,110 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mrs Kapoor, the principal, is refused as a new substitute while the school says never, even from a page opened before the switch, keeps what she already takes, and is confirmed while it allows; the Substitution page offers her exactly then (#1238)", async () => {
+      await inTx(async (as) => {
+        const wk = await week();
+        const p1 = await staffOf(P1);
+        await as(TPRI);
+        await report(wk.tpri, wk.d, wk.d);
+        await as(ARR);
+        await report(wk.t3, wk.d, wk.d, null, "training");
+        const item = (lesson: string, staff: string): Item => ({ lesson, on_date: wk.d, kind: "supervision", staff });
+        const setting = async (value: string | null) => {
+          await as(null);
+          await client.query("delete from school_settings where school_id = $1 and key = 'cover_principal'", [S1]);
+          if (value) await client.query("insert into school_settings (school_id, key, value) values ($1, 'cover_principal', $2::jsonb)", [S1, JSON.stringify(value)]);
+          await as(ARR);
+        };
+        // The page's side: who "the principal" is, read as the page reads it, and whom it offers.
+        const thePrincipal = async (staff: string) => {
+          await as(null);
+          const row = one(await client.query<{ role: string }>("select role from staff where id = $1", [staff]));
+          const some = (
+            await client.query(
+              `select 1 from responsibility_assignments where school_id = $3 and staff_id = $1 and code = 'in_charge'
+                 and class_level_ids is not null and valid_from <= $2::date and (valid_to is null or valid_to >= $2::date)`,
+              [staff, wk.d, S1],
+            )
+          ).rowCount;
+          await as(ARR);
+          return isThePrincipal(row.role, (some ?? 0) > 0);
+        };
+        const offered = async (staff: string, principal: "never" | "last") => {
+          const c: CoverCandidate = {
+            staffId: staff, name: "x", isPrincipal: await thePrincipal(staff), busy: new Set(), away: new Set(),
+            sections: new Set(), subjects: new Set(), coversThisMonth: 0, coversThatDay: 0,
+          };
+          const need = { lessonId: wk.lTpri2, periodId: wk.p2, startsAt: "08:40", teacherId: wk.tpri, sectionIds: [s.secPriA], subjectId: "x" };
+          return choicesFor(need, [c], { maxADay: 2, principal, order: "knows_the_class" }).length === 1;
+        };
+
+        // The school has not chosen: never, its default.
+        await setting(null);
+        expect(await confirmHint([item(wk.lTpri2, p1)])).toBe("cover_staff_principal");
+        expect(await offered(p1, "never")).toBe(false);
+        // Mrs Rao, the admin, allows it: Mrs Kapoor is offered last and can be confirmed.
+        await setting("last");
+        expect(await offered(p1, "last")).toBe(true);
+        const [held] = await confirm([item(wk.lTpri2, p1)]);
+        // She switches it off again. The page Mr Mehta opened before still offers Mrs Kapoor for 3-B's
+        // Period 1; confirming her there is refused, while the substitution she already holds stands.
+        await setting("never");
+        expect(await confirmHint([item(wk.lT31, p1)])).toBe("cover_staff_principal");
+        expect(await confirmHint([item(wk.lTpri2, p1), item(wk.lT31, p1)])).toBe("cover_staff_principal");
+        expect(await confirm([item(wk.lTpri2, p1)])).toEqual([held]);
+        // The page still lists her for the lesson she takes, so changing only its kind is accepted.
+        const [teaches] = await confirm([{ ...item(wk.lTpri2, p1), kind: "substitute" }]);
+        expect(teaches).not.toBe(held);
+        // The school closed that day and her substitution was called off; reopened, its card puts it back.
+        await as(null);
+        await client.query("update substitutions set cancelled_at = now(), cancelled_by = $2, cancelled_why = 'school_closed' where id = $1", [teaches, wk.arr]);
+        await as(ARR);
+        expect(await confirm([{ ...item(wk.lTpri2, p1), kind: "substitute" }])).toHaveLength(1);
+
+        // Someone on the Principal kind of account who is in charge of only some Classes is not
+        // "the principal": the page offers her, and the database accepts her.
+        await as(null);
+        await addStaff(VP, S1, "principal", "vp");
+        const vp = await staffOf(VP);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, 'in_charge', $3, '2026-04-01')`,
+          [S1, vp, [s.lvl3]],
+        );
+        await as(ARR);
+        expect(await offered(vp, "never")).toBe(true);
+        // Another kind of responsibility does not make Mrs Kapoor "in charge of only some Classes":
+        // with one for Class III she is still the principal, refused and not offered under never.
+        await as(null);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, 'examination_duty', $3, '2026-04-01')`,
+          [S1, p1, [s.lvl3]],
+        );
+        await as(ARR);
+        expect(await confirmHint([item(wk.lT31, p1)])).toBe("cover_staff_principal");
+        expect(await offered(p1, "never")).toBe(false);
+        // The Vice Principal's Substitution in Charge counts through its last day and not after it:
+        // ended the day before, she is the principal again, refused and not offered; ended that day, accepted.
+        const vpEnds = async (offset: number) => {
+          await as(null);
+          await client.query(
+            "update responsibility_assignments set valid_to = $3::date + $4::int where school_id = $1 and staff_id = $2 and code = 'in_charge'",
+            [S1, vp, wk.d, offset],
+          );
+          await as(ARR);
+        };
+        await vpEnds(-1);
+        expect(await confirmHint([item(wk.lT31, vp)])).toBe("cover_staff_principal");
+        expect(await offered(vp, "never")).toBe(false);
+        await vpEnds(0);
+        expect(await confirmHint([item(wk.lT31, vp)])).toBe("no error");
+        expect(await offered(vp, "never")).toBe(true);
+        expect(await confirm([item(wk.lT31, vp)])).toHaveLength(1);
+      });
+    });
+
     it("confirming cover: the lesson's own in-charge, its teacher away, the one covering present and free; a change replaces, and all or nothing", async () => {
       await inTx(async (as) => {
         const wk = await week();
@@ -28014,33 +28122,68 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("she is back: by herself only before cover is arranged, by her in-charge at any time, cancelling the covers still to come", async () => {
+    it("Mrs Sharma cancels her absence after Mr Arun is confirmed as her substitute: her lesson is hers again and his substitution is called off because she is back, and her Substitution in Charge may do the same (F-177)", async () => {
       await inTx(async (as) => {
         const wk = await week();
+        // Mrs Sharma (TPRI) says she is away; Mr Arun (SUB) is confirmed for her lesson.
         await as(TPRI);
         const away = await report(wk.tpri, wk.d, wk.d);
         await as(ARR);
         const t3Away = await report(wk.t3, wk.d, wk.d);
-        const [cover] = await confirm([{ lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub }]);
-        await as(TPRI);
-        expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("absence_has_cover");
+        const [cover, t3Cover] = await confirm([
+          { lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub },
+          { lesson: wk.lT31, on_date: wk.d, kind: "substitute", staff: wk.arr },
+        ]);
+        // Mr Arun does not take her absence back for her.
         await as(SUB);
         expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("absence_not_yours");
-        await as(ARR);
+        // She presses "Cancel absence" herself, although a substitute is confirmed (until 8 December 2026: absence_has_cover).
+        await as(TPRI);
         expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("no error");
         await as(null);
-        expect(one(await client.query("select cancelled_why from substitutions where id = $1", [cover])).cancelled_why).toBe("absence_withdrawn");
-        expect(one(await client.query("select withdrawn_by = $2 as by_arr from staff_absences where id = $1", [away, wk.arr])).by_arr).toBe(true);
-        // Saying it again changes nothing; she may withdraw her own with no cover.
-        await as(ARR);
+        // His substitution is called off as she is back, by her: the reason his news reads "Mrs Sharma is back." (news.ts).
+        expect(one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [cover]))).toEqual({
+          cancelled_why: "absence_withdrawn",
+          cancelled_by: wk.tpri,
+        });
+        expect(one(await client.query("select withdrawn_by from staff_absences where id = $1", [away])).withdrawn_by).toBe(wk.tpri);
+        // Saying it again changes nothing; whoever arranges substitutions takes back a teacher's absence at any time.
+        await as(TPRI);
         expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("no error");
-        await as(T3);
+        await as(ARR);
         expect(await hintFrom("select withdraw_absence($1)", [t3Away])).toBe("no error");
+        await as(null);
+        expect(one(await client.query("select withdrawn_by from staff_absences where id = $1", [t3Away])).withdrawn_by).toBe(wk.arr);
+        expect(one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [t3Cover]))).toEqual({
+          cancelled_why: "absence_withdrawn",
+          cancelled_by: wk.arr,
+        });
         await as(P2);
         expect(await hintFrom("select withdraw_absence($1)", [t3Away])).toBe("absence_unknown");
         // Once back, a cover for her is refused.
         await as(ARR);
         expect(await confirmHint([{ lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub }])).toBe("cover_teacher_present");
+      });
+    });
+
+    it("Mrs Sharma cancels her absence partway through: Mr Arun's substitution already taught stays and counts, and only the one still to come is called off (F-177)", async () => {
+      await inTx(async (as) => {
+        const wk = await week();
+        await as(TPRI);
+        const away = await report(wk.tpri, wk.d, wk.d);
+        await as(ARR);
+        const [taught, toCome] = await confirm([
+          { lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub },
+          { lesson: wk.lTpri2, on_date: wk.d, kind: "substitute", staff: wk.t3 },
+        ]);
+        // Mr Arun's lesson was taught yesterday: the same substitution, a day already past.
+        await as(null);
+        await client.query("update substitutions set on_date = on_date - 7 where id = $1", [taught]);
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("no error");
+        await as(null);
+        expect(one(await client.query("select cancelled_at is null as stays from substitutions where id = $1", [taught])).stays).toBe(true);
+        expect(one(await client.query("select cancelled_why from substitutions where id = $1", [toCome])).cancelled_why).toBe("absence_withdrawn");
       });
     });
 
@@ -28722,6 +28865,225 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           expect(await runs()).toBe(before + 2);
         });
+      });
+    });
+
+    // C-4 (audit F-281, 20261209140000): parents see a substitution in their child's Section as a quiet line, on the day.
+    describe("parents see a substitution as a quiet line (C-4, audit F-281)", () => {
+      const READ =
+        "select ref_id, on_day::text, section_label, subject, period, kind, substitute from parent_child_substitutions($1)";
+      const nameOf = async (id: string) => one(await client.query<{ n: string }>("select full_name as n from staff where id = $1", [id])).n;
+      const absent = (staff: string, from: string, to: string, by: string) =>
+        insId(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, source, reported_by, request_key)
+           values ($1, $2, $3::date, $4::date, 'personal', 'in_charge', $5, gen_random_uuid()) returning id`,
+          [S1, staff, from, to, by],
+        );
+      const substitution = (lesson: string, day: string, absence: string, kind: string, staff: string, by: string) =>
+        insId(
+          `insert into substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by)
+           values ($1, $2, $3::date, $4, $5, $6, $7) returning id`,
+          [S1, lesson, day, absence, kind, staff, by],
+        );
+      /** Signed in as the admin: the whole school, or some Classes, closed or opened today; back as the owner. */
+      const calendarToday = async (as: (uid: string | null) => Promise<void>, kind: "closed" | "open", classes: string[] = []) => {
+        const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+        await as(ADM);
+        // The calendar starts with the school's week: every Saturday a school day, Sunday never.
+        await client.query("select save_calendar_week($1, null, 'all')", [s.sess1]);
+        await client.query("select save_calendar_days($1, $2::jsonb, null) as ids", [
+          s.sess1,
+          JSON.stringify([{ kind, name: "Today", starts_on: today, ends_on: today, whole_school: classes.length === 0, class_level_ids: classes, replaces: null }]),
+        ]);
+        await client.query("set constraints all immediate");
+        await client.query("set constraints all deferred");
+        await as(null);
+      };
+      // A Sunday is closed unless the school opens it, and a closed day shows no substitution: open it, so the cases that read a line run on every day.
+      const openIfSunday = async (as: (uid: string | null) => Promise<void>) => {
+        const sunday = one(await client.query<{ sun: boolean }>(`select extract(isodow from ${TODAY}) = 7 as sun`)).sun;
+        if (sunday) await calendarToday(as, "open");
+      };
+
+      // The substitutions here are written straight into the table, dated today, so the cases run on
+      // every day of the week, Sunday included; in use only confirm_cover() writes one, and it
+      // refuses a date that is not its lesson's weekday (cover_lesson_not_that_day).
+      it("check 1: on the day, the mother of a child in 3-A reads that Mr Arun takes 3-A's Period 2 as substitute, and a substitution on another day is not read today", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, wk.d, wk.arr);
+          const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await substitution(wk.lTpri1, wk.d, away, "substitute", wk.sub, wk.arr);
+          const subName = await nameOf(wk.sub);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows).toEqual([
+            { ref_id: sub, on_day: today, section_label: "3-A", subject: "English", period: "Period 2", kind: "substitute", substitute: subName },
+          ]);
+          // It reached the family on the day, not before.
+          const arrived = one(
+            await client.query<{ onTheDay: boolean }>(
+              "select arrived_at >= (on_day::timestamp at time zone 'Asia/Kolkata') as \"onTheDay\" from parent_child_substitutions($1)",
+              [s.stuPriA],
+            ),
+          );
+          expect(arrived.onTheDay).toBe(true);
+          // The parent's screen keeps today's lines by the app's own India day: it agrees with the database's.
+          const rows = (
+            await client.query(
+              `select ref_id, on_day::text, section_label, subject, period, starts_at::text, kind, substitute,
+                      to_char(arrived_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as arrived_at
+                 from parent_child_substitutions($1)`,
+              [s.stuPriA],
+            )
+          ).rows;
+          expect(todayInIndia(new Date())).toBe(today);
+          const lines = substitutionItems({ id: s.stuPriA, fullName: "Aarav Sharma" }, toChildSubstitutions(rows), todayInIndia(new Date()));
+          expect(lines.map((l) => l.what)).toEqual([`English, Period 2: taken today by ${subName} as substitute`]);
+        });
+      });
+
+      it("check 2: the line never says why Mrs Sharma is away, nor who is away", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          const tpriName = await nameOf(wk.tpri);
+          await as(GPAR);
+          const rows = (await client.query<{ row: Record<string, unknown> }>("select to_jsonb(x) as row from parent_child_substitutions($1) x", [s.stuPriA])).rows;
+          expect(rows).toHaveLength(1);
+          expect(Object.keys(rows[0]!.row).sort()).toEqual(
+            ["arrived_at", "kind", "on_day", "period", "ref_id", "section_label", "starts_at", "subject", "substitute"],
+          );
+          const text = JSON.stringify(rows);
+          expect(text).not.toContain("personal");
+          expect(text).not.toContain(away);
+          expect(text).not.toContain(tpriName);
+        });
+      });
+
+      it("check 3: parents of 3-B, whose lessons did not change, read nothing of 3-A's substitution, and only their own child's; nobody else reads it", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR2);
+          expect((await client.query(READ, [s.stuPriB])).rowCount).toBe(0);
+          // 3-B's own supervision today is 3-B's family's alone.
+          await as(null);
+          const awayB = await absent(wk.t3, today, today, wk.arr);
+          const supB = await substitution(wk.lT31, today, awayB, "supervision", wk.tsec, wk.arr);
+          await as(GPAR2);
+          expect((await client.query(READ, [s.stuPriB])).rows.map((r) => [r.ref_id, r.kind])).toEqual([[supB, "supervision"]]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows.map((r) => r.section_label)).toEqual(["3-A"]);
+          // Another family, staff, the admin and another school's principal read nothing of 3-A's child.
+          for (const uid of [GPAR2, GPAR3, TPRI, ARR, ADM, OFF, P2]) {
+            await as(uid);
+            expect((await client.query(READ, [s.stuPriA])).rowCount, uid).toBe(0);
+          }
+          // A no takes it away again.
+          await as(null);
+          await client.query("update student_guardians set denied_at = now(), denied_by = $1 where student_id = $2", [GPAR, s.stuPriA]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("check 4: a substitution called off before the day, or a lesson of a custom group, is not read", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await client.query(
+            "update substitutions set cancelled_at = now(), cancelled_by = $2, cancelled_why = 'absence_withdrawn' where id = $1",
+            [sub, wk.tpri],
+          );
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+          // A custom group's lesson (a batch of some of 3-A): Rahat cannot tell which families it reaches, so none reads it.
+          await as(null);
+          const p3 = await insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 3', '09:20', '10:00') returning id",
+            [S1, s.sess1],
+          );
+          const batch = await insId(
+            "insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', 'English batch 2') returning id",
+            [S1, s.sess1, s.subjS1],
+          );
+          await client.query(
+            "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+            [S1, batch, s.sess1, s.secPriA],
+          );
+          const lBatch = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, '2026-04-01') returning id`,
+            [S1, s.sess1, p3, wk.w, batch, wk.tpri],
+          );
+          await substitution(lBatch, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("check 5: on a day the calendar closed after the substitution was confirmed, parents read nothing, as the staff screens show nothing", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows.map((r) => r.ref_id)).toEqual([sub]);
+          await calendarToday(as, "closed", [s.lvl3]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("check 6: Aarav moved from 3-A to 3-B today, so his mother reads nothing of 3-A's substitution", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows.map((r) => r.ref_id)).toEqual([sub]);
+          // His place in 3-A ended yesterday and his place in 3-B starts today.
+          await as(null);
+          await client.query(`select public.move_student($1, $2, ${TODAY})`, [s.enrPriA, s.secPriB]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("check 7: a child who has left the school, archived, is read about by no one", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await as(null);
+          await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("parent_child_substitutions is for signed-in people only", async () => {
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.parent_child_substitutions(uuid)', 'execute') as ok", [role])).ok;
+        expect(await can("authenticated")).toBe(true);
+        expect(await can("anon")).toBe(false);
       });
     });
   });
@@ -29894,7 +30256,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           begun ? { state: "approved", back_on: addDays(today, 1) } : { state: "cancelled", back_on: null },
         );
 
-        // Cover arranged for a day still to come: she no longer ends it herself, her approver may.
+        // Cover arranged for a day still to come: she still ends it herself (F-177; until 8 December 2026 only her approver could).
         const f = await openDay(5);
         const period = await insId(
           "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 7', '13:00', '13:40') returning id",
@@ -29916,20 +30278,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             JSON.stringify([{ lesson, on_date: f, kind: "substitute", staff: p.tsec }]),
           ])
         ).rows.map((r) => r.id);
-        await as(TPRI);
-        expect(await hintFrom("select cancel_leave($1)", [covered])).toBe("leave_has_cover");
         // Its absence ends only as the leave does: not by whoever arranges
         // her cover alone (the principal here, who does not approve her leave).
         await as(null);
         const coveredAbsence = (await leaveRow(covered)).absence_id;
-        await as(TPRI);
-        expect(await hintFrom("select withdraw_absence($1)", [coveredAbsence])).toBe("leave_has_cover");
         await as(P1);
         expect(await hintFrom("select withdraw_absence($1)", [coveredAbsence])).toBe("leave_not_yours");
-        await as(VP);
-        await client.query("select withdraw_absence($1)", [coveredAbsence]);
+        await as(TPRI);
+        expect(await hintFrom("select cancel_leave($1)", [covered])).toBe("no error");
         await as(null);
-        expect(await leaveRow(covered)).toMatchObject({ state: "cancelled", ended_by: p.vp });
+        expect(await leaveRow(covered)).toMatchObject({ state: "cancelled", ended_by: p.tpri });
         expect(one(await client.query("select cancelled_why from substitutions where id = $1", [sub])).cancelled_why).toBe("absence_withdrawn");
       });
     });
@@ -33448,6 +33806,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mrs Sharma shortens her leave to an earlier last day: the later day's substitutions are called off because she is back, each of those substitutes is told, and the last day's substitution stands; her Leave approver can do the same (F-177)", async () => {
+      for (const who of [TPRI, VP]) {
+        await inTx(async (as) => {
+          const p = await plan(as);
+          const leave = await leaveOf(p.absence);
+          // A second substitute, Mr Arun (REL), takes her lesson a week after her new last day.
+          const later = addDays(p.d, 7);
+          const arun = p.rel;
+          await as(ARR);
+          const laterCover = one(
+            await client.query<{ id: string }>("select confirm_cover($1, $2::jsonb) as id", [
+              S1,
+              JSON.stringify([{ lesson: p.lTpri1, on_date: later, kind: "substitute", staff: arun }]),
+            ]),
+          ).id;
+          await as(who);
+          expect(await hintFrom(LAST, [leave, p.d]), who).toBe("no error");
+          await as(null);
+          const by = who === TPRI ? p.tpri : p.vp;
+          expect(
+            (await client.query("select id, staff_id, cancelled_why, cancelled_by from substitutions where id = any($1::uuid[]) order by on_date", [[p.cover, laterCover]])).rows,
+            who,
+          ).toEqual([
+            { id: p.cover, staff_id: p.sub, cancelled_why: null, cancelled_by: null },
+            { id: laterCover, staff_id: arun, cancelled_why: "absence_withdrawn", cancelled_by: by },
+          ]);
+          expect(await leaveRow(p.absence), who).toEqual({ state: "approved", ends_on: p.to, back_on: addDays(p.d, 1), ended_by: by });
+        });
+      }
+    });
+
     it("a new last day gives back what Apply handed over from the day after; she may still be back sooner, or cancel the leave before it starts", async () => {
       await inTx(async (as) => {
         const p = await plan(as);
@@ -33485,6 +33874,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await lessonsOf(s.grpPriA)).every((r) => r.staff_id === p.tpri)).toBe(true);
         expect((await classTeachers()).every((r) => r.staff_id === p.tpri)).toBe(true);
         expect((await record()).map((r) => r.ended_on)).toEqual([p.from, p.from]);
+      });
+    });
+
+    it("Mrs Sharma presses Back today on her running leave although a substitute is confirmed for a later day: the leave ends and that substitution is called off because she is back (F-177)", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        const leave = await leaveOf(p.absence);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        // Her leave began ten days ago (moved with the triggers off); Mr Arun (SUB) is still confirmed for p.d, a day to come.
+        await as(null);
+        await client.query("set local session_replication_role = replica");
+        await client.query("update staff_leaves set starts_on = $2 where id = $1", [leave, addDays(today, -10)]);
+        await client.query("update staff_absences set starts_on = $2 where id = $1", [p.absence, addDays(today, -10)]);
+        await client.query("set local session_replication_role = origin");
+        await as(TPRI);
+        expect(await hintFrom("select leave_back_today($1)", [leave])).toBe("no error");
+        await as(null);
+        expect([today, addDays(today, 1)]).toContain((await leaveRow(p.absence)).back_on);
+        expect(one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [p.cover]))).toEqual({
+          cancelled_why: "absence_withdrawn",
+          cancelled_by: p.tpri,
+        });
       });
     });
 

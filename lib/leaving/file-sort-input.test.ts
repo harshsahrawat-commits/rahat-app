@@ -5,12 +5,13 @@
 // file or a damaged one left unread, so the file is not sure.
 
 import { Document, Packer, Paragraph, TextRun } from "docx";
-import { strToU8 } from "fflate";
+import { strToU8, zipSync } from "fflate";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { sheetFromRows } from "@/lib/sheets/rahat";
+import { emptyDeck } from "@/lib/slides/edit";
 import { deckFromOutline, type SlideOutline } from "@/lib/slides/rahat";
-import { findPassage } from "./file-sort";
+import { findPassage, SORT_TEXT_MAX } from "./file-sort";
 import { rahatFileInput, uploadInput } from "./file-sort-input";
 
 const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -100,5 +101,109 @@ describe("reading each kind of working file for Rahat's sort (check 12)", () => 
   it("leaves an older Office file, or a damaged one, unread, so the file is not sure", async () => {
     expect(await uploadInput("old.doc", strToU8("anything"), "application/msword")).toBeNull();
     expect(await uploadInput("broken.docx", strToU8("not a Word file"), WORD)).toBeNull();
+  });
+});
+
+// A note for another part can sit anywhere in a file: at the bottom of a long
+// sheet, at the end of a long cell, on a hidden tab, far to the right, or in
+// a slide's speaker notes. The sort reads the whole file, never the
+// Workspace's on-screen preview; a file too long for one read is too large,
+// so it is not sure and goes as today, never sorted on its first part only.
+describe("reading the whole of a leaver's working file, never only its first part (check 12)", () => {
+  const ZOO = "Diya Rao: her parents asked that she not travel on the zoo trip.";
+  const rahatSheet = (cells: Record<string, { v: string }>, rows = 1000, cols = 52) => ({
+    type: "sheet",
+    version: 1,
+    tabs: [{ id: "t1", name: "Notes", rows, cols, cells }],
+  });
+
+  it("reads a long cell of a Rahat sheet to its end, with none of Rahat's own 'cut here' words", () => {
+    const long = `${"Fee reminders and the PTM list. ".repeat(90)}${ZOO}`;
+    const words = text(rahatFileInput("PTM notes", "sheet", rahatSheet({ C4: { v: long } })));
+    expect(words).toContain(ZOO);
+    expect(words).not.toContain("cut here");
+  });
+
+  it("reads a Rahat sheet too long for one read as too large, so it is not sure, never as its first rows", () => {
+    const cells: Record<string, { v: string }> = {};
+    for (let r = 1; r <= 300; r++) cells[`A${r}`] = { v: `${"Week plan line. ".repeat(100)}row ${r}` };
+    cells.A300 = { v: ZOO };
+    const words = text(rahatFileInput("Hindi 6-B tracker", "sheet", rahatSheet(cells))) ?? "";
+    expect(words.includes(ZOO) || words.length > SORT_TEXT_MAX).toBe(true);
+    expect(words.length > SORT_TEXT_MAX).toBe(true);
+  });
+
+  it("reads an uploaded Excel file to its last row and column, hidden tabs and long cells included", async () => {
+    const ExcelJS = (await import("exceljs")).default;
+    const book = new ExcelJS.Workbook();
+    const marks = book.addWorksheet("Marks");
+    for (let r = 1; r <= 700; r++) marks.getRow(r).getCell(1).value = `Student ${r}`;
+    marks.getRow(650).getCell(2).value = ZOO;
+    marks.getRow(3).getCell(42).value = "Column AP: Aarav's inhaler is in the drawer.";
+    marks.getRow(4).getCell(2).value = `${"Remarks for the PTM. ".repeat(40)}Call Kabir's father.`;
+    book.addWorksheet("Private", { state: "hidden" }).getCell("A1").value = "Hidden tab: Meera has a fee waiver.";
+    const file = new Uint8Array(await book.xlsx.writeBuffer());
+    const words = text(await uploadInput("Class 6-B register.xlsx", file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+    expect(words).toContain(ZOO);
+    expect(words).toContain("Column AP: Aarav's inhaler is in the drawer.");
+    expect(words).toContain("Call Kabir's father.");
+    expect(words).toContain("Hidden tab: Meera has a fee waiver.");
+  });
+
+  it("reads an uploaded CSV and text file in full, however long", async () => {
+    const rows = Array.from({ length: 700 }, (_, i) => `Student ${i + 1},18`);
+    rows[649] = `"${ZOO}",18`;
+    expect(text(await uploadInput("marks.csv", strToU8(rows.join("\n")), "text/csv"))).toContain(ZOO);
+    const long = `${"Lesson notes. ".repeat(16_000)}${ZOO}`;
+    expect(text(await uploadInput("notes.txt", strToU8(long), "text/plain"))).toContain(ZOO);
+  });
+
+  it("reads an uploaded PowerPoint file's speaker notes, and every slide and line", async () => {
+    const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+    const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const shape = (ph: string | null, lines: string[]) =>
+      `<p:sp><p:nvSpPr><p:cNvPr id="2" name="s"/><p:cNvSpPr/><p:nvPr>${ph ? `<p:ph type="${ph}"/>` : ""}</p:nvPr></p:nvSpPr><p:txBody>${lines.map((l) => `<a:p><a:r><a:t>${l}</a:t></a:r></a:p>`).join("")}</p:txBody></p:sp>`;
+    const slides = 210;
+    const files: Record<string, Uint8Array> = {
+      "ppt/presentation.xml": strToU8(`<p:presentation ${NS}><p:sldIdLst>${Array.from({ length: slides }, (_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 1}"/>`).join("")}</p:sldIdLst></p:presentation>`),
+      "ppt/_rels/presentation.xml.rels": strToU8(
+        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${Array.from({ length: slides }, (_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/slide" Target="slides/slide${i + 1}.xml"/>`).join("")}</Relationships>`,
+      ),
+    };
+    for (let n = 1; n <= slides; n++) {
+      const lines = n === 2 ? Array.from({ length: 90 }, (_, i) => `Point ${i + 1}`) : [`Words of slide ${n}`];
+      files[`ppt/slides/slide${n}.xml`] = strToU8(`<p:sld ${NS}><p:cSld><p:spTree>${shape("title", [`Slide title ${n}`])}${shape(null, lines)}</p:spTree></p:cSld></p:sld>`);
+    }
+    files["ppt/slides/_rels/slide3.xml.rels"] = strToU8(
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdN" Type="${REL}/notesSlide" Target="../notesSlides/notesSlide1.xml"/></Relationships>`,
+    );
+    files["ppt/notesSlides/notesSlide1.xml"] = strToU8(`<p:notes ${NS}><p:cSld><p:spTree>${shape("sldImg", [])}${shape("body", ["Call Aarav's mother about his inhaler."])}</p:spTree></p:cSld></p:notes>`);
+    const words = text(await uploadInput("6-B PTM slides.pptx", zipSync(files), "application/vnd.openxmlformats-officedocument.presentationml.presentation"));
+    expect(words).toContain("Speaker notes: Call Aarav's mother about his inhaler.");
+    expect(words).toContain("Point 90");
+    expect(words).toContain("Words of slide 210");
+  });
+
+  it("reads an uploaded PowerPoint file whose notes link points nowhere real without stopping, its notes left out", async () => {
+    const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+    const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
+    for (const target of ["/__proto__", "/constructor", "/toString", "../notesSlides/missing.xml"]) {
+      const file = zipSync({
+        "ppt/presentation.xml": strToU8(`<p:presentation ${NS}><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>`),
+        "ppt/_rels/presentation.xml.rels": strToU8(`<Relationships xmlns="${RELS}"><Relationship Id="rId1" Type="${REL}/slide" Target="slides/slide1.xml"/></Relationships>`),
+        "ppt/slides/slide1.xml": strToU8(`<p:sld ${NS}><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Zoo trip forms</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`),
+        "ppt/slides/_rels/slide1.xml.rels": strToU8(`<Relationships xmlns="${RELS}"><Relationship Id="rIdN" Type="${REL}/notesSlide" Target="${target}"/></Relationships>`),
+      });
+      const words = text(await uploadInput("PTM.pptx", file, "application/vnd.openxmlformats-officedocument.presentationml.presentation"));
+      expect(words).toContain("Zoo trip forms");
+      expect(words).not.toContain("Speaker notes");
+    }
+  });
+
+  it("asks nothing about an empty sheet, presentation or CSV file: it is not sure", async () => {
+    expect(rahatFileInput("Untitled sheet", "sheet", rahatSheet({}, 100, 26))).toBeNull();
+    expect(rahatFileInput("Untitled presentation", "slides", emptyDeck(() => "s1"))).toBeNull();
+    expect(await uploadInput("empty.csv", strToU8("\n\n"), "text/csv")).toBeNull();
   });
 });

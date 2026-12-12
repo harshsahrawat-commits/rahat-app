@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-09 at 04f99d08
+verified: 2026-12-12 at 261584db
 ---
 # The timetable and cover
 
@@ -63,13 +63,13 @@ all the recommendations for the eight questions"):
 5. Rahat suggests in this order: free that period, then already teaches that
    Section or that subject, then fewest substitutions this month. At most two substitutions a
    day, and never the principal. The school can change these.
-6. The substitute, the absent teacher and the Section's Class teacher are told.
-   Parents are not. Decided by Harsh on 5 Dec 2026 (audit F-281), in place of
-   "Parents are not": the child's parents are told too, as one line under "For
-   your information" with no alert ("Maths, Period 2: taken today by Mr Arun
-   as substitute"), never the reason the teacher is away; and whoever holds
-   Substitution in Charge is kept aware of every substitution Rahat suggests.
-   Not built yet: parents are not told ([Telling people](#telling-people)).
+6. The substitute, the absent teacher and the Section's Class teacher are told,
+   and so are the child's parents, on the day, as one line under "For your
+   information" with no alert ("Maths, Period 2: taken today by Mr Arun as
+   substitute"), never the reason the teacher is away nor who is away; and
+   whoever holds Substitution in Charge is kept aware of every substitution
+   Rahat suggests (Harsh, 5 Dec 2026, audit F-281; built since
+   20261209140000, [Telling people](#telling-people)).
 7. A cover is a substitute, or supervision (someone sits with the class).
    Merging, cancelling and swapping periods come later.
 8. Rahat counts covers per teacher each month for the principal. Pay stays
@@ -99,8 +99,7 @@ later); one set of bell times per school per session; every lesson belongs to a
 teaching group; lessons are dated; an absence is one day or a run of days, and
 some periods only for a single day; cover is arranged for today and the next 14
 days; a confirmed cover can be changed or called off and the record keeps both;
-a teacher withdraws her own absence only until cover is confirmed; the reason
-for an absence is never shown to a substitute.
+the reason for an absence is never shown to a substitute.
 
 Decided by Harsh on 5 Dec 2026, in place of two of these readings:
 
@@ -109,9 +108,9 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
   Not built yet: only the admin enters it.
 - She can always shorten her own leave, and whoever approves her leave can
   too; her classes come back to her from that day and each substitute is told
-  (audit F-177). "Change last day" ahead of time already does this
-  ([Leave](leave.md)). Not built yet: once a substitution is confirmed she can
-  no longer withdraw her own absence ([Absences](#absences)).
+  (audit F-177). Built since 20261209130000: she cancels her own absence, or
+  cancels or ends her own leave, at any time, also once a substitution is
+  confirmed ([Absences](#absences); "Shorten leave" in [Leave](leave.md)).
 
 ## The week: bell times, rooms and lessons
 
@@ -352,14 +351,16 @@ checking inside, and by the leave functions for an approved leave
   Hints: `absence_not_staff`, `absence_not_yours`, `absence_when`,
   `absence_after_leaving`, `absence_periods`, `absence_reason`,
   `absence_already`, `absence_note`.
-- `withdraw_absence(absence)`: she is back. She may withdraw her own only while
-  no cover for it is still to come; whoever arranges her cover may at any time,
-  which calls off the covers still to come (`absence_withdrawn`) and keeps
-  those already taught. Hints: `absence_unknown`, `absence_when`,
-  `absence_has_cover`, `absence_not_yours`. An absence her approved leave made
-  (source `leave`) is withdrawn only by her or whoever approves her leave, as
-  ending the leave, with the leave's hints `leave_not_yours` and
-  `leave_has_cover` (replaced in `20261117060000`; `docs/leave.md`).
+- `withdraw_absence(absence)`: she is back. She, or whoever arranges her
+  cover, may withdraw it at any time (since `20261209130000`, audit F-177;
+  before then she could only while no cover for it was still to come,
+  `absence_has_cover`), which calls off the covers still to come
+  (`absence_withdrawn`), telling each substitute she is back, and keeps those
+  already taught. Hints: `absence_unknown`, `absence_when`,
+  `absence_not_yours`. An absence her approved leave made (source `leave`) is
+  withdrawn only by her or whoever approves her leave, as ending the leave,
+  with the leave's hints `leave_not_yours` and `leave_sick_day`
+  (`docs/leave.md`).
 
 ## Cover
 
@@ -469,9 +470,9 @@ inside each save, so the screens only propose.
   a later day, the form asks the kind of leave, the whole day or half of one
   day, and a note instead, and applies for it (`apply_leave()`; `docs/leave.md`,
   "What leave changes elsewhere"). Below it, "You said you're away" lists
-  her absences still to come, each with "I can come after all"
-  (`withdraw_absence()`), refused once a cover of a later period is arranged;
-  its "Taken back." shows under the list, since its line goes, and clears the
+  her absences still to come, each with "Cancel absence"
+  (`withdraw_absence()`), also once a substitute is confirmed;
+  its words show under the list, since its line goes, and clears the
   form's "Sent." (#856). An absence her approved leave made reads "On leave"
   with "Open Leave" instead, and the heading reads "You're away".
   `app/[school]/cover/AbsenceForm.tsx` and `MyAbsences.tsx`, read by
@@ -596,9 +597,14 @@ and then last in the list (`choicesFor`). Decided by Harsh on 5 Dec 2026 (audit
 F-259): the principal is never the substitute unless the school switches it on.
 Whoever already covers a period stays in its list, the principal too, so the page
 still shows who it is. The setting shapes what Rahat suggests and what the page and
-the Rahat bar offer; `confirm_cover()` does not read it, so a page left open from
-before the setting changed, or a request sent straight to it, could still confirm
-the principal (#1238). A substitute teaches the lesson, so only someone who
+the Rahat bar offer, and since migration 20261209120000 `confirm_cover()` holds it
+too (#1238): while it is `never`, or unset, it refuses the principal
+(`cover_staff_principal`), so a page left open from before the setting was
+switched off cannot confirm her; a substitution she already holds, confirmed
+again unchanged, stands. "The principal" is counted the same way on both sides:
+someone on the Principal kind of account who is not in charge of only some
+Classes that day (`isThePrincipal()` in `lib/timetable/cover-day.ts`; the tenant
+suite compares the two). A substitute teaches the lesson, so only someone who
 teaches the subject is suggested as one; anyone else supervises. "This month"
 is the covers confirmed and not called off in the day's calendar month, and a
 person's covers in the day are theirs that day, each of a lesson taught on its
@@ -708,7 +714,7 @@ sign-in, and each change is a card the person approves.
   card as the press's key; a card for some periods of a day sends nothing
   once the first of them is over on that day, since `report_absence()` does
   not ask. Undo
-  is "I can come after all" (`withdrawAbsence()`) while the absence is as
+  is "Cancel absence" (`withdrawAbsence()`) while the absence is as
   Rahat left it: once it was taken back, or a cover of it arranged, Undo
   leaves it and says so, never calling that cover off. A cover of theirs it
   called off stays called off. Some periods are named from today's session's
@@ -794,10 +800,19 @@ database change: covers, lessons, bell times and names are read by all staff.
 `readCoverNews()` in `app/[school]/cover/read.ts` reads the school's covers of
 today and the next 14 days, standing or called off, and keeps those that
 concern the person; `coverNews()` in `app/[school]/cover/news.ts` makes the
-items, read once per request for both lists (`news-reads.ts`). Parents are not
-told yet. Decided by Harsh on 5 Dec 2026 (audit F-281): the child's parents get
-one line under "For your information", with no alert and never the reason
-("Maths, Period 2: taken today by Mr Arun as substitute"). Not built yet.
+items, read once per request for both lists (`news-reads.ts`).
+Parents read through their own function, since a parent reads no staff rows
+(Harsh, 5 Dec 2026, audit F-281; migration 20261209140000):
+`parent_child_substitutions()` carries the confirmation gate and answers, for
+today in India only, the substitutions still standing for the lessons of the
+child's own Section; `lib/waiting/substitution-items.ts` makes one line each
+under "For your information", with no alert, and GET `/api/parent/waiting`
+reads it. On Monday 14 December Aarav's mother reads "Maths, Period 2: taken
+today by Mr Arun as substitute" ("…: Mr Arun sits with the class today" for
+supervision); parents of 3-B read nothing of it, and a substitution called off
+before the day is gone. It never says why or who is away. Reading: a custom
+group's lesson (a batch of some children) is left out, because Rahat records
+no list of which children are in a custom group.
 Nobody is told of a cover they confirmed or called off themselves.
 A cover still standing on a day the school calendar closed after it was
 confirmed makes no item, as on My calendar, until whoever arranges it
@@ -853,10 +868,14 @@ separate bell times for a wing or shift. Leave writes its own absences
 
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
-telling parents of a substitution (audit F-281); a new upload replacing the
-year's timetable (audit F-157); a teacher always able to end her own leave or absence herself once a
-substitution is confirmed (audit F-177); and
+a new upload replacing the
+year's timetable (audit F-157); and
 making the timetable as a responsibility any employee can hold (audit F-250).
+Built since 20261209140000: telling parents of a substitution, as a quiet
+line on the day (audit F-281), left out on a day the calendar closed after it was
+confirmed, as the staff screens leave it out.
+Built since 20261209130000: a teacher always able to end her own leave or
+absence herself once a substitution is confirmed (audit F-177).
 Built since 20261209110000: the name "Substitution in Charge" (audit F-260).
 Built since 20261208100000: who takes a Section's attendance register (its
 Class teacher, the teacher she names for the day, the admin, and then the

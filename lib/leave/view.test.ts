@@ -35,7 +35,7 @@ const leave = (o: Partial<LeaveView> = {}): LeaveView => ({
   ...o,
 });
 
-describe("Change last day", () => {
+describe("Shorten leave", () => {
   const approved = (o: Partial<LeaveView> = {}) => leave({ state: "approved", startsOn: "2026-11-10", endsOn: "2026-11-30", ...o });
 
   it("offers today, or its first day when later, up to the day before its last", () => {

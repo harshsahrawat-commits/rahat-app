@@ -6,11 +6,16 @@ import { coverCopy } from "./copy";
 import { LEAVE_COPY } from "../leave/copy";
 import { COVER_HINTS, LEAVE_END_HINTS, RECHECK_HINTS, coverRefusal, recheckRefusalWords, refusalWords } from "./refusals";
 
-// The absence and cover functions' hints (migration 20261115060000, and
+// The absence and cover functions' hints (migration 20261115060000;
 // report_absence() again in 20261121090000, which gave it the person's own
-// words), each put into words: a new hint there is added here, or a refusal
-// would read "try again".
-const MIGRATION = ["20261115060000_timetable_and_cover.sql", "20261121090000_emergency_leave.sql"]
+// words; confirm_cover() again in 20261209120000, which refuses the
+// principal while the school says never), each put into words: a new hint
+// there is added here, or a refusal would read "try again".
+const MIGRATION = [
+  "20261115060000_timetable_and_cover.sql",
+  "20261121090000_emergency_leave.sql",
+  "20261209120000_the_principal_substitutes_only_when_the_school_allows.sql",
+]
   .map((file) => readFileSync(path.join(__dirname, "../../../supabase/migrations", file), "utf8"))
   .join("\n");
 const E = coverCopy(DEFAULT_TERMS).errors;
@@ -50,6 +55,14 @@ describe("cover refusals", () => {
     expect(new Set(raised(body("leave_end_check"), "leave"))).toEqual(new Set(LEAVE_END_HINTS));
   });
 
+  it("no longer refuses her own absence or leave once a substitute is confirmed (F-177)", () => {
+    const now = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261209130000_she_cancels_her_own_absence_or_leave_at_any_time.sql"), "utf8");
+    const raised = [...now.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]);
+    expect(raised).not.toContain("absence_has_cover");
+    expect(raised).not.toContain("leave_has_cover");
+    for (const hint of raised) expect([...COVER_HINTS, ...LEAVE_END_HINTS]).toContain(hint);
+  });
+
   it("says who ends a leave in the Leave page's own words", () => {
     expect(refusalWords({ hint: "leave_not_yours" }, E, "withdraw")).toBe(LEAVE_COPY.errors.notYoursEnd);
     expect(refusalWords({ hint: "leave_has_cover" }, E, "withdraw")).toBe(LEAVE_COPY.errors.hasCover);
@@ -72,6 +85,10 @@ describe("cover refusals", () => {
 
   it("tells whoever confirms that a chosen period ended to reload, and whoever calls one off only that it is over", () => {
     expect(refusalWords({ hint: "cover_past" }, E, "confirm")).toBe(E.pastChosen);
+    // A page opened before the school switched the principal off still offers her (#1238).
+    expect(refusalWords({ hint: "cover_staff_principal" }, E, "confirm")).toBe(
+      "This school doesn't ask the principal to substitute. Choose someone else.",
+    );
     expect(refusalWords({ hint: "cover_past" }, E, "cancel")).toBe(E.past);
   });
 });

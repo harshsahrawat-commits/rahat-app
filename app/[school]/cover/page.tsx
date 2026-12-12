@@ -114,7 +114,7 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
           </details>
 
           <h2 className="mt-10 font-heading text-[26px] font-semibold text-text">{copy.awayOn(dayNamed(day))}</h2>
-          {/* Where Call off and Back after all speak, since the row or card they were in goes (#856). */}
+          {/* Where Call off and Cancel absence speak, since the row or card they were in goes (#856). */}
           <VoiceLine className="mt-3" />
           {page.periods.length === 0 ? (
             <p className="mt-3 text-[18px] text-text">{copy.noPeriods}</p>

@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-11 at 3af613b
+verified: 2026-12-12 at 261584db
 ---
 # Memory: what Rahat remembers for each person
 
@@ -95,7 +95,9 @@ under the same kind of row rules as marks and health:
 `memory_copy_made`, `rahat_promise` and `not_a_promise`. Reading:
 `my_memory_list`, `memory_about`, `application_notes`, `place_as_of`,
 `child_timeline` (the last two made faster by `20261101140000_memory_reads_once.sql`)
-and, for parents, `parent_child_changes` (`20261101160000`).
+and, for parents, `parent_child_changes` (`20261101160000`); today's
+substitutions in a child's Section come from `parent_child_substitutions`
+(`20261209140000`, `docs/timetable.md`).
 
 **Who reads what: the database answers**, as for every record.
 

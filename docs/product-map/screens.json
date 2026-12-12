@@ -1094,7 +1094,7 @@
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
     "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, Calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment…' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button",
-    "For whoever arranges substitutions, 'Arrange substitutions' under Waiting for you; for anyone who teaches, 'Can't come', folded: 'Say which days, or which periods today. Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.', From and To, For ('The whole day' or 'Some periods', each period with the lesson the person teaches then: 'Period 2 (English, 3-A)'), Reason and 'Send'; then 'You said you're away' with each absence still to come ('Tomorrow, the whole day') and 'I can come after all'"
+    "For whoever arranges substitutions, 'Arrange substitutions' under Waiting for you; for anyone who teaches, 'Can't come', folded: 'Say which days, or which periods today. Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.', From and To, For ('The whole day' or 'Some periods', each period with the lesson the person teaches then: 'Period 2 (English, 3-A)'), Reason and 'Send'; then 'You said you're away' with each absence still to come ('Tomorrow, the whole day') and 'Cancel absence'"
    ],
    "actions": [
     {
@@ -1200,8 +1200,8 @@
      "at": "app/[school]/cover/AbsenceForm.tsx:401"
     },
     {
-     "label": "I can come after all",
-     "does": "Takes the absence back while no substitution of a period still to come is arranged; once one is: 'A substitution is arranged, so ask whoever arranged it to undo it.' An absence the person's approved leave made reads 'On leave' with 'Open Leave' instead",
+     "label": "Cancel absence",
+     "does": "Takes the absence back at any time, also once a substitute is confirmed: substitutions of periods still to come are called off and each substitute reads that the teacher is back (audit F-177). An absence the person's approved leave made reads 'On leave' with 'Open Leave' instead",
      "calls": "app/actions/cover.withdrawAbsence",
      "at": "app/[school]/cover/MyAbsences.tsx:84"
     },
@@ -1983,7 +1983,7 @@
     "The heading 'Substitution' and 'Who is away, and who takes their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest substitutions this month. Nothing is a substitution until you confirm it.'",
     "A strip of days, 'Today', 'Tomorrow', then 'Thu 19' and on to 14 days ahead, each with '2 away' when teachers in the person's Sections are away then; the day shown is filled",
     "'Mark a teacher absent', folded: Teacher (those who teach in the person's Sections), From and To (today up to 14 days ahead, at most 31 days), For: 'The whole day' or 'Some periods' (one day only) with the periods to tick, Reason ('Not given', Unwell, Personal, Training, School duty, Other: 'Seen only by the teacher, whoever approves their leave, whoever arranges substitutions for their classes, the principal and the admin. Never by the substitute.') and 'Mark absent'",
-    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Back after all', or 'Back since 10:05 am' for an absence taken back that day, whose periods that began before then still need a substitute",
+    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Cancel absence', or 'Back since 10:05 am' for an absence taken back that day, whose periods that began before then still need a substitute",
     "In each card a table of their lessons there in the order the day runs: the period and its times, the lesson ('English, 3-A') and its room, and the substitution: 'Over' once the period has ended today; 'Mr Mehta, substitute' with 'Change' and 'Call off' once confirmed; otherwise a choice of everyone free then ('No one yet', a name, '(principal)', ', 2 substitutions that day'), and 'Substitute (teaches the lesson)' or 'Supervision (sits with the class)'",
     "Under a period that needs a substitute, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest substitutions this month (1).', or 'Nobody is free in Period 1 within the school's substitution rules. You may still choose someone.'; the choice opens on it",
     "'Mr Das has left the school, so this needs a substitute again.' when whoever was to cover it has left",
@@ -2013,7 +2013,7 @@
      "at": "app/[school]/cover/CoverDay.tsx:364"
     },
     {
-     "label": "Back after all (then Mark back)",
+     "label": "Cancel absence (then Mark back)",
      "does": "The teacher is back from now: substitutions for periods still to come are called off, and those already taught stay on record. A teacher on approved leave reads 'On leave'; only whoever approves their leave is offered this, since it ends the leave ('Their leave ends from now', or for a leave not yet begun 'Their leave hasn't started, so all of it is cancelled'), and anyone else reads 'Ended by them or whoever approves their leave.'",
      "calls": "app/actions/cover.withdrawAbsence",
      "at": "app/[school]/cover/CoverDay.tsx:410"
@@ -2097,17 +2097,17 @@
    "route": "/[school]/leave",
    "name": "Leave",
    "area": "Staff",
-   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose substitutions the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
+   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'Back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose substitutions the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
    "shows": [
     "The heading 'Leave' and 'Your days left, applying for leave, and your leave this year.'",
     "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.' An application whose days have all passed carries Decline only, with 'Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.'",
-    "Under it, while any is running or still to come, 'Approved leave': 'Leave you approve that is running or still to come. End one here when someone's plans change: once their substitutions are arranged, they can no longer end it themselves.', then a row for each, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · On leave now' or '· Still to come', and Cancel leave before it begins or 'Back today' while it runs. A sick day is not listed: it ends on the person's home page",
+    "Under it, while any is running or still to come, 'Approved leave': 'Leave you approve that is running or still to come. End one here when someone tells you their plans changed.', then a row for each, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · On leave now' or '· Still to come', and Cancel leave before it begins or 'Back today' while it runs. A sick day is not listed: it ends on the person's home page",
     "Under it, folded, 'Record leave for someone': 'For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.', with Who and the same fields as Apply",
     "For whoever approves the leave of someone away longer than two weeks, or arranges substitutions for their classes once it is approved, 'Plans for long leave': 'For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.', then a card for each, the soonest first: 'Asha Sharma', '1 December 2026 to 31 March 2027', 'Waiting for your decision' for an application, and 'See the plan'",
     "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
     "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Kind of leave, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
     "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave · Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
-    "An emergency's leave still running: 'An absence at short notice ends when you say you can come after all, on your home page.'",
+    "An emergency's leave still running: 'An absence at short notice ends when you press Cancel absence on your home page.'",
     "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Open School set-up › Leave'"
    ],
    "actions": [
@@ -2125,12 +2125,12 @@
     },
     {
      "label": "Cancel",
-     "does": "Cancels an approved leave not yet begun; its absence goes, and its lessons no longer need a substitute. Refused once substitution is arranged, unless the person arranges their own substitution",
+     "does": "Cancels an approved leave not yet begun; its absence goes, and its lessons no longer need a substitute. She cancels it at any time, also once substitution is arranged",
      "calls": "app/actions/leave.cancelLeave",
      "at": "app/[school]/leave/MyLeave.tsx:65"
     },
     {
-     "label": "I'm back today",
+     "label": "Back today",
      "does": "Ends a leave that is running: the days from the return no longer count, and substitutions still to come are called off",
      "calls": "app/actions/leave.leaveBackToday",
      "at": "app/[school]/leave/MyLeave.tsx:74"
@@ -2149,7 +2149,7 @@
     },
     {
      "label": "Cancel leave (Approved leave)",
-     "does": "Whoever approves a person's leave cancels their approved leave before it begins, also once substitution is arranged, when the person can no longer cancel it themselves. Its absence goes and its lessons no longer need a substitute; the person reads 'Your leave was cancelled' in For your information",
+     "does": "Whoever approves a person's leave cancels their approved leave before it begins, also once substitution is arranged. Its absence goes and its lessons no longer need a substitute; the person reads 'Your leave was cancelled' in For your information",
      "calls": "app/actions/leave.cancelLeave",
      "at": "app/[school]/leave/ApprovedLeave.tsx:61"
     },
@@ -12081,6 +12081,16 @@
     },
     {
      "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "not-found",
+     "note": "A rule that is not one of this school's Board rules, or an address that is not a rule's id: 'This page doesn't exist.' The sample school has no Board rule, so its sample visit is this one",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:73",
+     "text": "if (!list) notFound();"
+    },
+    {
+     "people": [
       "teacher",
       "office",
       "counselor",
@@ -17332,7 +17342,7 @@
     }
    ],
    "differences": "A parent with a school waiting for an answer sees only the confirmation questions, one school at a time. With one confirmed child they go straight to that child's page. With two or more they see the list grouped by school. With nothing linked they see 'Nothing linked yet'. A member of staff with no family here is taken to their own home; a member of staff who is also a parent sees only their own children, and has 'Staff side' in the side menu.",
-   "asBuilt": "The list is the person's own confirmed children only (parent_children_display), never everyone their rules let them read; a member of staff with no family here is sent to /app (#202, gap 5). The 'switch account type' between the staff and parent sides is decided but not built. A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. A parent gets a sign-in, and a pending link to the child, when the office accepts the child's application (docs/admissions.md, step 9); a child admitted directly ('Admit a child') gives no parent a sign-in yet. The header wordmark is not a link. A move and a new Class teacher come from parent_child_changes() (migration 20261101160000), which carries the confirmation gate: a move is a place begun in the 30 days after one that ended as a Section change; a new Class teacher is one whose responsibility began in the 30 days, on or after the child's place in that Section began (a child who moved in hears it in the move), and who has not left."
+   "asBuilt": "The list is the person's own confirmed children only (parent_children_display), never everyone their rules let them read; a member of staff with no family here is sent to /app (#202, gap 5). The 'switch account type' between the staff and parent sides is decided but not built. A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. A parent gets a sign-in, and a pending link to the child, when the office accepts the child's application (docs/admissions.md, step 9); a child admitted directly ('Admit a child') gives no parent a sign-in yet. The header wordmark is not a link. A move and a new Class teacher come from parent_child_changes() (migration 20261101160000), which carries the confirmation gate: a move is a place begun in the 30 days after one that ended as a Section change; a new Class teacher is one whose responsibility began in the 30 days, on or after the child's place in that Section began (a child who moved in hears it in the move), and who has not left. A substitution in the child's Section today comes from parent_child_substitutions() (migration 20261209140000), which carries the confirmation gate: one line under For your information on the day, such as 'Maths, Period 2: taken today by Mr Arun as substitute', never why or who is away, gone once called off; a custom group's lesson is left out."
   },
   {
    "route": "/parent/me",
@@ -17712,7 +17722,7 @@
     }
    ],
    "differences": "The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
-   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. Today's line follows the calendar of the child's Class in the session of the child's place that day (parent_child_calendar, migration 20261030140000, with the day's Classes added by 20261030160000), worked out in the browser for the day in India; until the school's calendar exists, 'Today's attendance isn't marked yet' also shows on a holiday. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in. A move and a new Class teacher come from parent_child_changes() (migration 20261101160000), which carries the confirmation gate: a move is a place begun in the 30 days after one that ended as a Section change; a new Class teacher is one whose responsibility began in the 30 days, on or after the child's place in that Section began (a child who moved in hears it in the move), and who has not left. Documents come from parent_child_documents() (migration 20261103160000), gated by is_guardian_of(): printed issues the school showed the family, each with the number of the copy it corrects (when the family saw that one too) and of the correction that replaced it; the PDF is handed over by Rahat's server after the family's own list names it, never by a link to the bucket."
+   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. Today's line follows the calendar of the child's Class in the session of the child's place that day (parent_child_calendar, migration 20261030140000, with the day's Classes added by 20261030160000), worked out in the browser for the day in India; until the school's calendar exists, 'Today's attendance isn't marked yet' also shows on a holiday. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in. A move and a new Class teacher come from parent_child_changes() (migration 20261101160000), which carries the confirmation gate: a move is a place begun in the 30 days after one that ended as a Section change; a new Class teacher is one whose responsibility began in the 30 days, on or after the child's place in that Section began (a child who moved in hears it in the move), and who has not left. A substitution in the child's Section today comes from parent_child_substitutions() (migration 20261209140000), which carries the confirmation gate: one line under For your information on the day, such as 'Maths, Period 2: taken today by Mr Arun as substitute', never why or who is away, gone once called off; a custom group's lesson is left out. Documents come from parent_child_documents() (migration 20261103160000), gated by is_guardian_of(): printed issues the school showed the family, each with the number of the copy it corrects (when the family saw that one too) and of the correction that replaced it; the PDF is handed over by Rahat's server after the family's own list names it, never by a link to the bucket."
   },
   {
    "route": "/parent/guide",
@@ -22062,6 +22072,20 @@
     },
     {
      "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Every member of staff who is still at the school, as every sample person is, or whose days after their last day are over: 'This page doesn't exist.'",
+     "at": "app/[school]/your-time/page.tsx:69",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
       "parent"
      ],
      "result": "refused",
@@ -22129,6 +22153,20 @@
      "note": "Only in the days after their last day at the school (two unless School set-up's Notice period says otherwise; my_leaving_days()), and then every other address of the school brings them here. While they are still at the school, or once those days are over, 'This page doesn't exist.' A month with no payslip of theirs, or an address that is not a month, is not found.",
      "at": "app/[school]/your-time/pay/[month]/page.tsx:25",
      "text": "const actor = await leaverForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Every member of staff who is still at the school, as every sample person is, or whose days after their last day are over: 'This page doesn't exist.'",
+     "at": "app/[school]/your-time/pay/[month]/page.tsx:26",
+     "text": "if (!actor) notFound();"
     },
     {
      "people": [
@@ -22207,6 +22245,20 @@
      "note": "Only in the days after their last day at the school (two unless School set-up's Notice period says otherwise; my_leaving_days()), and then every other address of the school brings them here. While they are still at the school, or once those days are over, 'This page doesn't exist.' Any other conversation is not found.",
      "at": "app/[school]/your-time/messages/[requestId]/page.tsx:24",
      "text": "const actor = await leaverForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Every member of staff who is still at the school, as every sample person is, or whose days after their last day are over: 'This page doesn't exist.'",
+     "at": "app/[school]/your-time/messages/[requestId]/page.tsx:25",
+     "text": "if (!actor) notFound();"
     },
     {
      "people": [

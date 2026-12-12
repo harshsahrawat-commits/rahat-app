@@ -203,7 +203,7 @@ describe("apply_for_leave", () => {
     expect(out.card?.proposal).toMatchObject({ principal: true });
     const away = await apply(reads({ me: vi.fn(async () => ({ id: ME, principal: true })), away: vi.fn(async () => true) }), {});
     expect(away.card).toBeUndefined();
-    expect(away.output).toMatchObject({ notProposed: expect.stringContaining("I can come after all") });
+    expect(away.output).toMatchObject({ notProposed: expect.stringContaining("Cancel absence") });
     // Anyone else's application waits for whoever approves it, so their absences are not asked.
     const teacher = reads();
     expect((await apply(teacher, {})).card?.proposal).not.toHaveProperty("principal");
