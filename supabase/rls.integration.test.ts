@@ -28885,6 +28885,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
            values ($1, $2, $3::date, $4, $5, $6, $7) returning id`,
           [S1, lesson, day, absence, kind, staff, by],
         );
+      /** Signed in as the admin: the whole school, or some Classes, closed or opened today; back as the owner. */
+      const calendarToday = async (as: (uid: string | null) => Promise<void>, kind: "closed" | "open", classes: string[] = []) => {
+        const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+        await as(ADM);
+        // The calendar starts with the school's week: every Saturday a school day, Sunday never.
+        await client.query("select save_calendar_week($1, null, 'all')", [s.sess1]);
+        await client.query("select save_calendar_days($1, $2::jsonb, null) as ids", [
+          s.sess1,
+          JSON.stringify([{ kind, name: "Today", starts_on: today, ends_on: today, whole_school: classes.length === 0, class_level_ids: classes, replaces: null }]),
+        ]);
+        await client.query("set constraints all immediate");
+        await client.query("set constraints all deferred");
+        await as(null);
+      };
+      // A Sunday is closed unless the school opens it, and a closed day shows no substitution: open it, so the cases that read a line run on every day.
+      const openIfSunday = async (as: (uid: string | null) => Promise<void>) => {
+        const sunday = one(await client.query<{ sun: boolean }>(`select extract(isodow from ${TODAY}) = 7 as sun`)).sun;
+        if (sunday) await calendarToday(as, "open");
+      };
 
       // The substitutions here are written straight into the table, dated today, so the cases run on
       // every day of the week, Sunday included; in use only confirm_cover() writes one, and it
@@ -28892,6 +28911,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       it("check 1: on the day, the mother of a child in 3-A reads that Mr Arun takes 3-A's Period 2 as substitute, and a substitution on another day is not read today", async () => {
         await inTx(async (as) => {
           const wk = await week();
+          await openIfSunday(as);
           const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
           const away = await absent(wk.tpri, today, wk.d, wk.arr);
           const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
@@ -28927,6 +28947,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       it("check 2: the line never says why Mrs Sharma is away, nor who is away", async () => {
         await inTx(async (as) => {
           const wk = await week();
+          await openIfSunday(as);
           const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
           const away = await absent(wk.tpri, today, today, wk.arr);
           await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
@@ -28947,6 +28968,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       it("check 3: parents of 3-B, whose lessons did not change, read nothing of 3-A's substitution, and only their own child's; nobody else reads it", async () => {
         await inTx(async (as) => {
           const wk = await week();
+          await openIfSunday(as);
           const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
           const away = await absent(wk.tpri, today, today, wk.arr);
           await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
@@ -29005,6 +29027,52 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, s.sess1, p3, wk.w, batch, wk.tpri],
           );
           await substitution(lBatch, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("check 5: on a day the calendar closed after the substitution was confirmed, parents read nothing, as the staff screens show nothing", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows.map((r) => r.ref_id)).toEqual([sub]);
+          await calendarToday(as, "closed", [s.lvl3]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("check 6: Aarav moved from 3-A to 3-B today, so his mother reads nothing of 3-A's substitution", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows.map((r) => r.ref_id)).toEqual([sub]);
+          // His place in 3-A ended yesterday and his place in 3-B starts today.
+          await as(null);
+          await client.query(`select public.move_student($1, $2, ${TODAY})`, [s.enrPriA, s.secPriB]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("check 7: a child who has left the school, archived, is read about by no one", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await openIfSunday(as);
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const away = await absent(wk.tpri, today, today, wk.arr);
+          await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
+          await as(null);
+          await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
           await as(GPAR);
           expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
         });

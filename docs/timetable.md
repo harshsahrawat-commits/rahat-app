@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-12 at eec65557
+verified: 2026-12-12 at 261584db
 ---
 # The timetable and cover
 
@@ -872,7 +872,8 @@ a new upload replacing the
 year's timetable (audit F-157); and
 making the timetable as a responsibility any employee can hold (audit F-250).
 Built since 20261209140000: telling parents of a substitution, as a quiet
-line on the day (audit F-281).
+line on the day (audit F-281), left out on a day the calendar closed after it was
+confirmed, as the staff screens leave it out.
 Built since 20261209130000: a teacher always able to end her own leave or
 absence herself once a substitution is confirmed (audit F-177).
 Built since 20261209110000: the name "Substitution in Charge" (audit F-260).

@@ -89,6 +89,9 @@ as $$
   join public.substitutions sb
     on sb.lesson_id = l.id and sb.school_id = l.school_id
    and sb.on_date = t.d and sb.cancelled_at is null
+   -- Not on a day the calendar closed after it was confirmed, which whoever
+   -- arranges it has not yet answered (the staff screens show nothing of it either).
+   and not public.calendar_closes_lesson(l.id, t.d)
   join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
   join public.subjects subj on subj.id = g.subject_id and subj.school_id = g.school_id
   join public.staff st on st.id = sb.staff_id and st.school_id = sb.school_id
