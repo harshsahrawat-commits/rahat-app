@@ -87,6 +87,9 @@ export type EmergencyNewsRow = {
   /** Whoever decided it, by name. */
   deciderName: string | null;
   decidedAt: string;
+  /** When the admin last corrected the answer, and who (audit F-058); `pay` is then the corrected answer. */
+  correctedAt?: string | null;
+  correctorName?: string | null;
 };
 
 const EMERGENCY = coverCopy(DEFAULT_TERMS).cantCome.emergency;
@@ -152,12 +155,29 @@ export function emergencyWaitingItems(slug: string, items: readonly EmergencyToD
 
 const after = (at: string, since: string) => Date.parse(at) >= Date.parse(since);
 
-/** Her own news: the decision on each emergency of hers made since then. */
+/**
+ * Her own news: the decision on each emergency of hers made since then, or,
+ * once the admin has corrected it since then, the correction alone, which is
+ * what stands (audit F-058). Each correction is an item of its own, so one
+ * she cleared does not hide the next.
+ */
 export function myEmergencyNews(slug: string, rows: readonly EmergencyNewsRow[], since: string): InfoItem[] {
   const I = LEAVE_COPY.info;
   return rows.flatMap((e): InfoItem[] => {
-    if (!after(e.decidedAt, since)) return [];
     const when = datesInWords(e.startsOn, e.endsOn, null);
+    if (e.correctedAt && after(e.correctedAt, since)) {
+      return [
+        {
+          key: `leave-emergency:${e.absenceId}:corrected:${e.correctedAt}`,
+          what: I.emergencyCorrected(e.pay === "paid", when),
+          detail: I.correctedBy(emergencyReasonWords(e.reason), e.correctorName ?? null),
+          arrivedAt: e.correctedAt,
+          href: `/${slug}/leave`,
+          action: I.action,
+        },
+      ];
+    }
+    if (!after(e.decidedAt, since)) return [];
     return [
       {
         key: `leave-emergency:${e.absenceId}:${e.pay}`,

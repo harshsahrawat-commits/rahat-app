@@ -12,7 +12,10 @@
  * everyone is the Salaries page's, with reads of its own.
  *
  * A third read, readMyPaidNews, gives the home page's "For your
- * information" line once a month of the person's own pay is paid.
+ * information" line once a month of the person's own pay is paid. A fourth,
+ * readLeaveCorrectionsAfterPay, gives whoever looks after salaries the
+ * admin's corrections of a short-notice absence made after its month was
+ * ticked paid (audit F-058).
  *
  * A failed read throws, through readData(), so a page shows "couldn't load"
  * rather than an empty My pay.
@@ -104,4 +107,27 @@ export async function readMyPaidNews(actor: Pick<StaffActor, "supabase" | "schoo
         .limit(PAGE),
     ) ?? []
   );
+}
+
+export type LeaveCorrectionRow = {
+  absence_id: string;
+  staff_id: string;
+  staff_name: string;
+  month: string;
+  starts_on: string;
+  ends_on: string;
+  pay: string;
+  corrected_at: string;
+  corrector_name: string | null;
+};
+
+/**
+ * The admin's corrections of a short-notice absence made since a moment,
+ * one row for each month already ticked paid when it was made, from
+ * leave_corrections_after_pay() (migration 20261209150000), which answers
+ * only whoever looks after salaries here and nobody else, so it is asked
+ * for everyone. A failed read throws (readData).
+ */
+export async function readLeaveCorrectionsAfterPay(actor: Pick<StaffActor, "supabase" | "schoolId">, since: string): Promise<LeaveCorrectionRow[]> {
+  return readData(await actor.supabase.rpc("leave_corrections_after_pay", { p_school: actor.schoolId, p_since: since })) ?? [];
 }

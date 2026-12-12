@@ -5845,6 +5845,8 @@ export type Database = {
       leave_emergencies: {
         Row: {
           absence_id: string
+          corrected_at: string | null
+          corrected_by: string | null
           created_at: string
           decided_at: string | null
           decided_by: string | null
@@ -5858,6 +5860,8 @@ export type Database = {
         }
         Insert: {
           absence_id: string
+          corrected_at?: string | null
+          corrected_by?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -5871,6 +5875,8 @@ export type Database = {
         }
         Update: {
           absence_id?: string
+          corrected_at?: string | null
+          corrected_by?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -5888,6 +5894,13 @@ export type Database = {
             columns: ["absence_id", "school_id"]
             isOneToOne: true
             referencedRelation: "staff_absences"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_emergencies_corrected_by_fkey"
+            columns: ["corrected_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
           },
           {
@@ -12520,6 +12533,21 @@ export type Database = {
         Returns: string
       }
       decide_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
+      correct_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
+      leave_corrections_after_pay: {
+        Args: { p_school: string; p_since: string }
+        Returns: {
+          absence_id: string
+          corrected_at: string
+          corrector_name: string | null
+          ends_on: string
+          month: string
+          pay: string
+          staff_id: string
+          staff_name: string
+          starts_on: string
+        }[]
+      }
       decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null }; Returns: undefined }
       decline_request: {
         Args: { p_reason: string; p_request_id: string; p_words?: string }

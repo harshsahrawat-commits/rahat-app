@@ -24,9 +24,7 @@
       "Note for whoever approves it (optional)"
     ],
     "app/[school]/leave/EmergencyToDecide.tsx": [
-      "Keep it waiting",
-      "Leave without pay",
-      "Make it leave without pay"
+      "Keep it waiting"
     ],
     "app/[school]/leave/ToDecide.tsx": [
       "Keep it waiting"

@@ -31342,6 +31342,265 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // The admin corrects a mistaken paid-or-unpaid answer (D-2, audit F-058; the owner's decision, 8 December 2026).
+    const CORRECT = "select correct_emergency_pay($1, $2)";
+    const correctHint = (absence: string, paid: boolean) => hintFrom(CORRECT, [absence, paid]);
+
+    it("Mrs Kapoor makes Mrs Sharma's emergency unpaid leave by mistake; Mrs Rao (admin) presses Correct and it counts as paid leave again, with no unpaid day in its month; corrected back, the paid day is given back; only the admin corrects, and the approver still decides once", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [a] = await pastOpenDays(1);
+        const month = `${a!.slice(0, 7)}-01`;
+        const E = await pastEmergency(p.tpri, a!, a!, "family_emergency", "My father was taken to hospital.");
+        const paidKinds = await counts(E);
+        expect(paidKinds.length).toBeGreaterThan(0);
+        expect(paidKinds.every((t) => t === "casual" || t === "medical")).toBe(true);
+        await giveAbility(OFF, "pay.manage");
+        const unpaidDays = async () => {
+          await as(OFF);
+          const rows = (
+            await client.query<{ days: number }>("select days::float8 as days from leave_without_pay_days($1, $2::date) where staff_id = $3", [S1, month, p.tpri])
+          ).rows;
+          await as(null);
+          return rows.map((r) => r.days);
+        };
+        const row = async () =>
+          one(await client.query("select pay, decided_by, corrected_by from leave_emergencies where absence_id = $1", [E]));
+
+        // Nobody corrects an answer not given yet: until then it is her approver's to decide.
+        await as(ADM);
+        expect(await correctHint(E, false)).toBe("emergency_undecided");
+
+        // Mrs Kapoor (her approver) chooses Unpaid leave by mistake.
+        await as(VP);
+        await client.query(PAY, [E, false]);
+        await as(null);
+        expect(await counts(E)).toEqual(paidKinds.map(() => "without_pay"));
+        expect(await unpaidDays()).toEqual([1]);
+
+        // She cannot change her own answer a second time, and nobody but the admin corrects it.
+        await as(VP);
+        expect(await payHint(E, true)).toBe("emergency_decided");
+        for (const uid of [VP, TPRI, P1, OFF, TSEC]) {
+          await as(uid);
+          expect(await correctHint(E, true), uid).toBe("emergency_not_admin");
+        }
+        await as(GPAR);
+        expect(await correctHint(E, true)).toBe("emergency_unknown");
+        await as(ADM);
+        expect(await correctHint(randomUUID(), true)).toBe("emergency_unknown");
+
+        // Mrs Rao (admin) corrects it to paid leave: the day counts as paid leave, and its month shows no unpaid day.
+        await client.query(CORRECT, [E, true]);
+        await as(null);
+        expect(await counts(E)).toEqual(paidKinds);
+        expect(await unpaidDays()).toEqual([]);
+        expect(await row()).toEqual({ pay: "paid", decided_by: p.vp, corrected_by: p.adm });
+        // The same answer again is quiet; her approver still cannot change it.
+        await as(ADM);
+        expect(await correctHint(E, true)).toBe("no error");
+        await as(VP);
+        expect(await payHint(E, false)).toBe("emergency_decided");
+
+        // The other way round: corrected to unpaid leave, the paid day it used is given back.
+        await as(ADM);
+        await client.query(CORRECT, [E, false]);
+        await as(null);
+        expect(await counts(E)).toEqual(paidKinds.map(() => "without_pay"));
+        expect(await unpaidDays()).toEqual([1]);
+        expect(await row()).toEqual({ pay: "unpaid", decided_by: p.vp, corrected_by: p.adm });
+        const left = one(
+          await client.query<{ n: number }>(
+            "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $3::date) where leave_type_id in ($4, $5)",
+            [S1, p.tpri, a, p.casual, p.medical],
+          ),
+        ).n;
+        expect(left).toBe(0);
+
+        // Each correction is in the school's record of what happened.
+        expect(
+          (
+            await client.query(
+              "select action, payload->>'pay' as pay, actor_id from events where entity_id = $1 and action = 'leave_emergency.corrected' order by id",
+              [E],
+            )
+          ).rows,
+        ).toEqual([
+          { action: "leave_emergency.corrected", pay: "paid", actor_id: p.adm },
+          { action: "leave_emergency.corrected", pay: "unpaid", actor_id: p.adm },
+        ]);
+        // Nobody writes the correction into the row by hand.
+        await as(ADM);
+        expect((await attempt("update leave_emergencies set corrected_by = $2, corrected_at = now() where absence_id = $1", [E, p.adm]))?.code).toBe("42501");
+      });
+    });
+
+    it("an admin's correction made after the month's salary was ticked paid reaches whoever looks after salaries, and only them; one made before the tick, or of a month not ticked paid, does not", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [a] = await pastOpenDays(1);
+        const month = `${a!.slice(0, 7)}-01`;
+        const E = await pastEmergency(p.tpri, a!, a!, "unwell", "A fever.");
+        await as(VP);
+        await client.query(PAY, [E, false]);
+        await as(null);
+        await giveAbility(OFF, "pay.manage");
+        const since = "now() - interval '1 day'";
+        const told = async (uid: string) => {
+          await as(uid);
+          const rows = (
+            await client.query<{ absence_id: string; staff_name: string; month: string; pay: string; corrector_name: string; starts_on: string; ends_on: string }>(
+              `select absence_id, staff_name, month::text, pay, corrector_name, starts_on::text, ends_on::text from leave_corrections_after_pay($1, ${since})`,
+              [S1],
+            )
+          ).rows;
+          await as(null);
+          return rows;
+        };
+
+        // The month is not ticked paid: a correction changes the count before anyone pays it, so nobody needs telling.
+        await as(ADM);
+        await client.query(CORRECT, [E, true]);
+        expect(await told(OFF)).toEqual([]);
+        await as(null);
+
+        // The month is ticked paid, then the admin corrects it again: whoever looks after salaries is told.
+        const batch = await insId(
+          `insert into pay_batches (school_id, month, source, recorded_by, saved, unchanged) values ($1, $2::date, 'ticks', $3, 1, 0) returning id`,
+          [S1, month, p.off],
+        );
+        await client.query(
+          "insert into payslips (school_id, batch_id, staff_id, month, version, paid_on, created_at) values ($1, $2, $3, $4::date, 1, $5::date, clock_timestamp())",
+          [S1, batch, p.tpri, month, a],
+        );
+        expect(await told(OFF)).toEqual([]);
+        await as(ADM);
+        await client.query(CORRECT, [E, false]);
+        const names = one(
+          await client.query<{ her: string; admin: string }>(
+            "select (select full_name from staff where id = $1) as her, (select full_name from staff where id = $2) as admin",
+            [p.tpri, p.adm],
+          ),
+        );
+        expect(await told(OFF)).toEqual([
+          { absence_id: E, staff_name: names.her, month, pay: "unpaid", corrector_name: names.admin, starts_on: a, ends_on: a },
+        ]);
+        // Nobody else is told: not she, her approver, the principal or the admin.
+        for (const uid of [TPRI, VP, P1, ADM, TSEC]) expect(await told(uid), uid).toEqual([]);
+
+        const before = await told(OFF);
+        // A later version not yet paid is the one in force: the next correction is not told, the one before still is.
+        await client.query(
+          "insert into payslips (school_id, batch_id, staff_id, month, version, paid_on, created_at) values ($1, $2, $3, $4::date, 2, null, clock_timestamp())",
+          [S1, batch, p.tpri, month],
+        );
+        await as(ADM);
+        await client.query(CORRECT, [E, true]);
+        expect(await told(OFF)).toEqual(before);
+      });
+    });
+
+    it("a correction to unpaid leave hands the paid day it frees to her later emergency, and whoever looks after salaries is told of that emergency's month too, once it was paid", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [a, b] = await pastOpenDays(2);
+        const year = (await yearOf(a!)).s;
+        for (const [type, n] of [[p.casual, 1], [p.medical, 0]] as const) {
+          await client.query(
+            "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)",
+            [S1, p.tpri, type, year, n, p.adm],
+          );
+        }
+        // X takes her one Casual day; Z, the next day, finds none left.
+        const X = await pastEmergency(p.tpri, a!, a!, "unwell", "A fever.");
+        const Z = await pastEmergency(p.tpri, b!, b!, "other", "The house flooded.");
+        expect([await counts(X), await counts(Z)]).toEqual([["casual"], ["without_pay"]]);
+        await as(VP);
+        await client.query(PAY, [X, true]);
+        await as(null);
+        await giveAbility(OFF, "pay.manage");
+        // Z's month is ticked paid before the correction.
+        const zMonth = `${b!.slice(0, 7)}-01`;
+        const batch = await insId(
+          `insert into pay_batches (school_id, month, source, recorded_by, saved, unchanged) values ($1, $2::date, 'ticks', $3, 1, 0) returning id`,
+          [S1, zMonth, p.off],
+        );
+        await client.query(
+          "insert into payslips (school_id, batch_id, staff_id, month, version, paid_on, created_at) values ($1, $2, $3, $4::date, 1, $5::date, clock_timestamp())",
+          [S1, batch, p.tpri, zMonth, b],
+        );
+        await as(ADM);
+        await client.query(CORRECT, [X, false]);
+        await as(null);
+        expect([await counts(X), await counts(Z)]).toEqual([["without_pay"], ["casual"]]);
+        // The correction names the months whose leave it changed: X's and Z's.
+        const months = one(
+          await client.query<{ months: string[] }>(
+            "select array(select jsonb_array_elements_text(payload -> 'months')) as months from events where entity_id = $1 and action = 'leave_emergency.corrected'",
+            [X],
+          ),
+        ).months;
+        expect(months).toEqual([...new Set([`${a!.slice(0, 7)}-01`, zMonth])].sort());
+        await as(OFF);
+        const told = (
+          await client.query<{ absence_id: string; month: string }>("select absence_id, month::text from leave_corrections_after_pay($1, now() - interval '1 day')", [S1])
+        ).rows;
+        expect(told).toContainEqual({ absence_id: X, month: zMonth });
+      });
+    });
+
+    it("with no paid leave day left, Mrs Rao cannot make an unpaid emergency paid: it stays unpaid leave, as it would have been", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [a] = await pastOpenDays(1);
+        const E = await pastEmergency(p.tpri, a!, a!, "unwell", "A fever.");
+        await as(VP);
+        await client.query(PAY, [E, false]);
+        await as(null);
+        const year = (await yearOf(a!)).s;
+        for (const type of [p.casual, p.medical]) {
+          await client.query(
+            `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, 0, $5)
+             on conflict (staff_id, leave_type_id, year_starts_on) do update set days = 0`,
+            [S1, p.tpri, type, year, p.adm],
+          );
+        }
+        await as(ADM);
+        expect(await correctHint(E, true)).toBe("emergency_no_days");
+        await as(null);
+        expect((await counts(E)).every((t) => t === "without_pay")).toBe(true);
+        expect(one(await client.query("select pay, corrected_by from leave_emergencies where absence_id = $1", [E]))).toEqual({ pay: "unpaid", corrected_by: null });
+      });
+    });
+
+    it("a correction can come at any time: an emergency decided more than 14 days ago is still corrected by the admin", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const day = one(
+          await client.query<{ d: string }>(
+            `select g::date::text as d from generate_series(${TODAY} - 60, ${TODAY} - 20, interval '1 day') g
+              where school_open_on($1, g::date) and leave_year_start($1, g::date) = leave_year_start($1, ${TODAY} - 20)
+              order by g desc limit 1`,
+            [S1],
+          ),
+        ).d;
+        const E = await pastEmergency(p.tpri, day, day, "other", "The house flooded.");
+        const paidKinds = await counts(E);
+        // As decide_emergency_pay() left it then, within its 14 days: unpaid leave.
+        await client.query("update leave_emergencies set pay = 'unpaid', decided_by = $2, decided_at = now() - interval '30 days' where absence_id = $1", [E, p.vp]);
+        await client.query(
+          "update staff_leaves set leave_type_id = (select id from leave_types where school_id = $2 and built_in_key = 'without_pay') where absence_id = $1 and state = 'approved'",
+          [E, S1],
+        );
+        await as(VP);
+        expect(await payHint(E, true)).toBe("emergency_decided");
+        await as(ADM);
+        await client.query(CORRECT, [E, true]);
+        await as(null);
+        expect(await counts(E)).toEqual(paidKinds);
+      });
+    });
+
     it("a principal nobody approves ends her own leave at any time, also once someone else has arranged her cover; the cover is called off (#895)", async () => {
       await inTx(async (as) => {
         const p = await people();
@@ -43042,6 +43301,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "decide_emergency_pay(uuid,boolean)",
         // Every report of a day, for whoever decides it (20261121210000): answers for the caller.
         "leave_emergency_reports(uuid[])",
+        // The admin corrects a paid-or-unpaid answer, and whoever looks after salaries hears of one after the tick (D-2): checks inside.
+        "correct_emergency_pay(uuid,boolean)",
+        "leave_corrections_after_pay(uuid,timestamp with time zone)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [

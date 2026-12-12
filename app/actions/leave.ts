@@ -23,7 +23,9 @@
  * own leave from today is never applied for, but sent with its reason as an
  * absence (app/actions/cover.ts), and whoever approves her leave decides
  * once whether it stays paid leave or becomes leave without pay
- * (decide_emergency_pay(), which keeps who decided and when).
+ * (decide_emergency_pay(), which keeps who decided and when); the admin may
+ * correct that answer (correct_emergency_pay(), migration 20261209150000,
+ * which writes each correction to the events ledger).
  */
 
 import { revalidatePath } from "next/cache";
@@ -184,7 +186,7 @@ export async function changeLeaveLastDay(slug: string, leaveId: string, lastOn: 
   return { ok: true };
 }
 
-/** "Paid leave" or "Leave without pay" for an emergency of today, by whoever approves her leave, once. */
+/** "Paid leave" or "Unpaid leave" for an emergency of today, by whoever approves her leave, once. */
 export async function decideEmergencyPay(slug: string, absenceId: string, paid: boolean): Promise<LeaveResult> {
   if (!isUuid(absenceId) || typeof paid !== "boolean") return { ok: false, error: E.stale };
   const g = await gate(slug);
@@ -193,6 +195,27 @@ export async function decideEmergencyPay(slug: string, absenceId: string, paid: 
   if (error) {
     const words = emergencyRefusalWords(error, E);
     if (words === E.tryAgain) console.error("[leave] decide_emergency_pay failed:", error);
+    return { ok: false, error: words };
+  }
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * "Correct" by the school's admin: makes an emergency's decided answer paid
+ * leave or unpaid leave, in either direction and at any time (audit F-058;
+ * the owner, 8 December 2026). correct_emergency_pay() (migration
+ * 20261209150000) checks that the caller is the admin, moves the leave days,
+ * and writes the correction to the events ledger.
+ */
+export async function correctEmergencyPay(slug: string, absenceId: string, paid: boolean): Promise<LeaveResult> {
+  if (!isUuid(absenceId) || typeof paid !== "boolean") return { ok: false, error: E.stale };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { error } = await g.actor.supabase.rpc("correct_emergency_pay", { p_absence: absenceId, p_paid: paid });
+  if (error) {
+    const words = emergencyRefusalWords(error, E);
+    if (words === E.tryAgain) console.error("[leave] correct_emergency_pay failed:", error);
     return { ok: false, error: words };
   }
   refresh();

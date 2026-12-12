@@ -12,7 +12,9 @@
  *
  * Same-day emergency leave (migration 20261121090000) added
  * decide_emergency_pay(), whose emergency_ hints are worded here too
- * (EMERGENCY_HINTS); refusals.test.ts keeps that list equal to them.
+ * (EMERGENCY_HINTS); refusals.test.ts keeps that list equal to them. The
+ * admin's correction, correct_emergency_pay() (migration 20261209150000),
+ * adds three (CORRECTION_HINTS), kept equal to that migration's the same way.
  *
  * Pure: no Supabase, no React.
  */
@@ -108,7 +110,10 @@ export function leaveRefusalWords(error: DbError, E: LeaveCopy["errors"], step: 
 /** The hints decide_emergency_pay() raises (migration 20261121090000). */
 export const EMERGENCY_HINTS = ["emergency_unknown", "emergency_not_yours", "emergency_decided", "emergency_when", "emergency_nothing"] as const;
 
-/** The words for a refusal of "Paid leave" or "Leave without pay". */
+/** The hints of the admin's correction, correct_emergency_pay() (migration 20261209150000). */
+export const CORRECTION_HINTS = ["emergency_unknown", "emergency_not_admin", "emergency_undecided", "emergency_no_days"] as const;
+
+/** The words for a refusal of "Paid leave" or "Unpaid leave", or of the admin's "Correct". */
 export function emergencyRefusalWords(error: DbError, E: LeaveCopy["errors"]): string {
   if (!error) return E.tryAgain;
   switch (error.hint) {
@@ -120,6 +125,12 @@ export function emergencyRefusalWords(error: DbError, E: LeaveCopy["errors"]): s
       return E.emergencyWhen;
     case "emergency_nothing":
       return E.emergencyNothing;
+    case "emergency_not_admin":
+      return E.emergencyNotAdmin;
+    case "emergency_undecided":
+      return E.emergencyUndecided;
+    case "emergency_no_days":
+      return E.emergencyNoDays;
     case "emergency_unknown":
       return E.stale;
   }

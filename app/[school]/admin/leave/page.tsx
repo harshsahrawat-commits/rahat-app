@@ -12,7 +12,9 @@ import { todayInIndia } from "../subjects/logic";
 import { leaveSetupCopy } from "./copy";
 import LeaveTypesManager from "./LeaveTypesManager";
 import PersonDays from "./PersonDays";
+import ShortNoticeCorrections from "./ShortNoticeCorrections";
 import {
+  readDecidedEmergencies,
   readLeaveApprovers,
   readLeaveStaff,
   readLeaveTypes,
@@ -65,9 +67,10 @@ export default async function LeaveSetupPage({
   ]);
   const personId = typeof asked === "string" && isUuid(asked) ? asked : null;
   const person = staff.find((s) => s.id === personId) ?? null;
-  const [rows, withOwn]: [PersonDaysRow[], typeof staff] = await Promise.all([
+  const [rows, withOwn, decided]: [PersonDaysRow[], typeof staff, Awaited<ReturnType<typeof readDecidedEmergencies>>] = await Promise.all([
     person ? readPersonDays(supabase, found.id, person.id, today, year.startsOn) : Promise.resolve([]),
     readPeopleWithOwnDays(supabase, found.id, year.startsOn, staff),
+    person ? readDecidedEmergencies(supabase, found.id, person.id, types) : Promise.resolve([]),
   ]);
   const usual = Object.fromEntries(
     types.filter((t) => t.allowance === "year" && t.days !== null).map((t) => [t.id, t.days as number] as const),
@@ -130,6 +133,7 @@ export default async function LeaveSetupPage({
         yearStartsOn={year.startsOn}
         withOwn={withOwn}
       />
+      <ShortNoticeCorrections school={found.slug} terms={terms} person={person} items={decided} />
     </div>
   );
 }
