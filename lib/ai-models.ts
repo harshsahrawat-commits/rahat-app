@@ -226,6 +226,25 @@ export const LETTERHEAD_EFFORT = "medium";
 export const LETTERHEAD_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5"] as const;
 
 /**
+ * The model that sorts a leaving member of staff's working files to the
+ * parts of her work (lib/leaving/file-sort.ts; docs/leaving-plan.md, Part
+ * 11): for each file, the part it mainly serves and any passage another
+ * part's new holder must have. Sonnet 5.5 (DEFAULT_MODEL), approved by the
+ * owner on 12 December 2026 after two test rounds on his Mac with it at
+ * FILE_SORT_EFFORT: 60 of 60 files to the right part, 33 of 33 hidden
+ * passages found, one harmless extra line, at about US$0.005 a file (`npm
+ * run files:sort`). Measure on that bank before changing it.
+ */
+export const FILE_SORT_MODEL = DEFAULT_MODEL;
+
+/**
+ * Sent with FILE_SORT_MODEL. "medium" rather than "low": a wrong guess sends
+ * a file, which can name children, to the wrong colleague, and a file can be
+ * several pages long. The level both test rounds ran at.
+ */
+export const FILE_SORT_EFFORT = "medium";
+
+/**
  * US dollars per million tokens in and out, for the cost the by-hand checks
  * report (the same overview, 3 November 2026; Haiku 5.5's price is for
  * prompts of 100,000 tokens or fewer, which every Rahat reading is).

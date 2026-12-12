@@ -1,16 +1,16 @@
 ---
-purpose: The agreed plan for what Rahat does when a member of staff or a child leaves the school, with the owner's decisions of 29 November 2026, the design, the pull requests in order and the eleven checks they must pass
-read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
+purpose: The agreed plan for what Rahat does when a member of staff or a child leaves the school, with the owner's decisions of 29 November 2026, the design, the pull requests in order and the twenty-one checks they must pass
+read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card, the staff handover package, a leaver's working files and who receives them), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-12-09 at a790d24
+verified: 2026-12-12 at 5114478
 ---
 # When someone leaves the school
 
 The owner planned this on 29 November 2026 and decided every question that
-evening (section 7), adding the staff handover package later that night (Part 10). This file is the plan: what Rahat does today when a member
+evening (section 7), adding the staff handover package later that night (Part 10) and, on 12 December 2026, how her working files follow each part (Part 11). This file is the plan: what Rahat does today when a member
 of staff or a child leaves (sections 2 and 3), the design (section 5), the
-sixteen pull requests that build it (section 6) and the eleven checks they must
+seventeen pull requests that build it (section 6) and the twenty-one checks they must
 pass (section 8). The checks are the owner's answers written as scenes; a
 builder writes a failing test for a check before the code and never changes a
 check's expected answer to make a test pass. A check that looks wrong goes to
@@ -133,7 +133,7 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 - The admin picks, or mixes the two, and presses Apply once. The handover takes effect from the day after the last day. When a new teacher joins, "Give remaining" hands over what was left. Until something is applied, her periods show on the Substitution page as needing a substitute each day, so nothing goes untaught unnoticed (#1106).
 - **How far Rahat moves other teachers' lessons** (question A, answer a). Rahat gives each Section to a colleague who is free in its periods. Where nobody is free, it proposes moving one or two of a colleague's own lessons to another period, as a swap the admin approves ("Move Mr Verma's 8-A Hindi on Tuesday from period 3 to period 6, so he can take 6-C"). It never moves a lesson the admin did not approve, and it never rebuilds the whole week. What is left is the new teacher's job. Rahat's timetable maker stays for later, as decided on 15 November; Harsh added on 5 December 2026 (audit F-251) that once a school's onboarding week shows how it makes its timetable, Rahat will build it from those rules (not built yet). For a long absence he asked (audit F-253) that Rahat work like a smart meeting scheduler, matching the free periods of everyone who can take the lessons through the week and proposing the substitutes' whole schedule, so the Substitution in Charge need not work it out by hand; the plan for a long leave (`docs/leave.md`, "The plan for a long leave") and this plan's sharing among colleagues both work from colleagues' free periods in this way.
 
-**Part 4. The list before saving.** Before the last day is saved, the page lists everything that depends on the person, with where each piece goes. Signatures she still has to give, her open notices and her working files go to whoever holds her post next, or to the admin (question 3, #1107, #1108, #1109). Decided by Harsh on 5 Dec 2026 (audit F-068): her working files go to whoever takes over her work; when her responsibilities are shared among several colleagues, each receives the files for the part they take, and once a final replacement joins, the whole of her working files passes to them. Not built yet: today all her files go to one person. The same list is built for a child.
+**Part 4. The list before saving.** Before the last day is saved, the page lists everything that depends on the person, with where each piece goes. Signatures she still has to give, her open notices and her working files go to whoever holds her post next, or to the admin (question 3, #1107, #1108, #1109). Decided by Harsh on 5 Dec 2026 (audit F-068): her working files go to whoever takes over her work; when her responsibilities are shared among several colleagues, each receives the files for the part they take, and once a final replacement joins, the whole of her working files passes to them. On 12 December 2026 Harsh settled how (Part 11): Rahat sorts each file into one of her parts, and each file follows its part's current holder, so a final replacement receives the files of the parts they take. Not built yet: today all her files go to one person. The same list is built for a child.
 
 **Part 5. "Before your last day"** (question 5). From the day her last day is saved, the person's own home page lists only what she alone can finish: marks to enter, report card remarks, documents to sign, notices still collecting answers, and the handover note for each part of her work (Part 10).
 
@@ -165,6 +165,16 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 - **Her handover note.** During the notice period, "Before your last day" (Part 5) asks her to write a few lines for each part: what is half-done, what to watch, whom to ask. It is the one thing in the package only she can give.
 - **What it never holds:** her private diary, her chats with Rahat, her own skills and habits, her leave and her pay. Those stay hers, as `docs/memory.md` decision 3 keeps them.
 - **When and who.** The package is kept up to date through the notice period, and each part opens to its new holder on the day the handover takes effect, the day after the last day. It is a page in Rahat and one PDF download, like the transfer package. Each part shows only what its new holder may see in their new post; the admin sees every part.
+
+**Part 11. Her working files follow each part of her work** (Harsh, audit F-068 on 5 December 2026, and his answers of 12 December 2026, which he approved to build at 01:29 UTC after two test rounds). Part 4 hands every working file to one person today. From this part, the files follow the parts of Part 10:
+- **Rahat sorts, the leaver never does.** When her last day is saved, Rahat reads each of her working files and puts it under one of her parts ("6-A Hindi worksheets, Term 2" under Hindi, 6-A), with a one-line reason the admin sees. One direct call to Claude Sonnet 5.5 at medium effort for each file (`FILE_SORT_MODEL` in `lib/ai-models.ts`, `sortWorkingFile()` in `lib/leaving/file-sort.ts`), as `docs/ai-execution-rules.md` says for a bounded job.
+- **A file that serves two parts** (Harsh's answer (a)): the whole file goes to its main part, and a passage another part's holder has to act on, or must know to do that part's work, goes to that holder alone, as its own Rahat document titled "From Sunita Gupta's 'Hindi plan, 6-B'" and tagged Rahat with the reason. A line that only mentions another Section, such as "7-A is one chapter ahead", is not such a passage (the instruction was tightened for this after the second test round).
+- **Rahat checks every answer before it counts.** Each part named must be one of hers, and each passage must be in the file word for word (spaces, line breaks and capitals set aside). Where any check fails, or Claude says it is not sure, declines or cannot be reached, the file is "not sure" and goes as today: the admin's pick, else the Class teacher post's next holder, else the admin. Not-sure files are listed first for the admin. A PDF or a scanned page is sent as it is, so a passage found in one cannot be checked word for word and makes the file not sure.
+- **The admin decides last.** On the leaver's page, up to the end of her last day, the admin can change a file's part or drop a passage. Mrs Gupta sees where each file will go and cannot change it.
+- **Each file follows its part's current holder.** A part's files and passages pass on the day the handover takes effect and move again whenever that part moves, so a final replacement who takes a part receives its files then.
+- **What never passes:** her diary, her chats with Rahat, her leave and her pay, as Part 10 says.
+- **How it was tested before it was built.** Two rounds of made-up files on Claude Sonnet 5.5 at medium: 60 of 60 files under the right part, 33 of 33 hidden passages found, and one harmless extra line, the "7-A is one chapter ahead" case above, at about US$0.005 a file. The files and their answers are kept in `lib/leaving/file-sort-bank/`, and `npm run files:sort` runs them again against Claude with a real key (paid, about US$0.30 for both rounds).
+- **Built so far:** the sorting call and its checks (L17b). Not built yet: where the sort is kept and how the files pass (L17a), and the admin's "Working files" card (L17c); until then all her files still go to one person, as Part 4 says.
 
 ## 6. Build order, as pull requests
 
@@ -201,7 +211,15 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 | L13 | Later payslips and the relieving letter emailed to the leaver (Part 9). Built: `lib/leaving/after-days.ts`, described in `docs/leaving.md`, "Later payslips and the relieving letter by email" | no | In order, after L10, L11 and L4 |
 | L15 | "Before your last day" on the leaver's home page (Part 5). Built: `lib/leaving/before-last-day.ts`, described in `docs/leaving.md`, "Before your last day"; the handover note waits for L16 | no | In order, after L7; Mac browser check |
 
-That is 16 pull requests, 8 of them with a database change. Numbers follow the order in which each can start.
+**The working files follow her parts (Part 11; Harsh, 12 December 2026)**
+
+| # | Pull request | Database change | Mark |
+|---|---|---|---|
+| L17a | Where Rahat's sort of each working file is kept (its part, reason, not sure, the admin's change) with each passage and who dropped it; the files and passages passing to each part's current holder, moving again when a part moves; the passage as its own Rahat document | yes; a sensitive change (children's data) | In order, after L16a (#1200), database slot; Mac |
+| L17b | The sorting call: one direct call to Claude Sonnet 5.5 for each file, the checks on its answer, the bank of made-up files and the paid run against them (`lib/leaving/file-sort.ts`); then reading each kind of working file into it | no | Parallel |
+| L17c | The admin's "Working files" card on the leaver's page (Rahat's part and reason, the passages, not-sure files first, Change and Drop) and the leaver's read-only view | no | In order, after L17a, L17b and L16b to L16d (the same page); Mac browser check |
+
+That is 17 pull requests, 9 of them with a database change. Numbers follow the order in which each can start.
 
 ## 7. Decided by the owner on 29 November 2026
 
@@ -246,6 +264,17 @@ night.
 9. A new table that names a member of staff, a child or a family cannot merge until it says what happens on a last day.
 10. Moving Mrs Gupta's last day to Sunday 31 January 2027 gives January back to her: the handovers start on Monday 1 February instead.
 11. Mrs Gupta's last day is Thursday 31 December. On Friday 1 January Mr Verma, who takes Hindi in 6-A and 6-C, opens Rahat's handover package for those two Sections: their periods, the tests held and still to come with the marks entered so far, what is still open about them, her working files for them and her handover note. When the new Hindi teacher joins and the admin presses "Give remaining", she gets the parts for 6-B and 7-B and for the Class teacher post of 6-B. Neither of them sees Mrs Gupta's diary or her chats with Rahat.
+
+12. When Mrs Gupta's last day is saved, Rahat puts each of her working files under one of her parts: "6-A Hindi worksheets, Term 2" under Hindi, 6-A, and "6-B PTM notes" under Class teacher of 6-B, each with a one-line reason the admin sees.
+13. "Hindi plan, 6-B" holds a paragraph about Aarav's inhaler. The file goes under Hindi, 6-B, and the paragraph alone goes under Class teacher of 6-B.
+14. On Friday 1 January, the day after her last day, Mr Verma, who took Hindi 6-A, receives "6-A Hindi worksheets, Term 2" and nothing about 6-B. Ms Kapoor, Class teacher of 6-B from that day, receives the inhaler paragraph as its own Rahat document, titled "From Sunita Gupta's 'Hindi plan, 6-B'" and tagged Rahat with the reason; the rest of the plan is not in it.
+15. A line in the 7-B Hindi plan that only says "7-A is one chapter ahead" goes to nobody else.
+16. A file Rahat is not sure of goes as today: the admin's pick, else the Class teacher post's next holder, else the admin. The admin sees it listed first.
+17. Before her last day, the admin moves "Unit Test 2 marks draft" from Hindi, 6-C to Hindi, 6-A, and it goes to Mr Verma.
+18. Before her last day, the admin drops the inhaler passage, and Ms Kapoor receives nothing from that file.
+19. Mrs Gupta sees where each file will go but cannot change it.
+20. Mr Verma takes Hindi 6-A and 6-C, and Mrs Iyer is Class teacher of 6-B from Friday 1 January. On Monday 11 January Ms Kapoor joins and becomes Class teacher of 6-B. From that day the 6-B Class teacher files and passages are Ms Kapoor's, not Mrs Iyer's, and Mr Verma keeps the Hindi files.
+21. Nobody receives Mrs Gupta's diary, her chats with Rahat, her leave or her pay.
 
 ## 9. Issues
 
