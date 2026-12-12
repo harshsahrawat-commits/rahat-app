@@ -81,7 +81,7 @@
     "happy-dom": "21.0.4",
     "lucide-react": "^1.61.0",
     "mammoth": "1.13.0",
-    "next": "^15.5.28",
+    "next": "^15.5.29",
     "puppeteer-core": "25.13.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.5",
