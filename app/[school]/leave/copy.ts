@@ -166,7 +166,7 @@ export const LEAVE_COPY = {
   plans: {
     heading: "Plans for long leave",
     intro:
-      "For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.",
+      "For a long leave (15 days or more, unless the school set another length), of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.",
     waiting: "Waiting for your decision",
     open: "See the plan",
     openAria: (name: string, when: string) => `See Rahat's plan for ${name}'s leave, ${when}`,
@@ -305,7 +305,7 @@ export const LEAVE_COPY = {
     planNotYours: "You don't arrange substitutions for this person's classes, so you can't apply their plan. Reload the page.",
     planChanged: "The plan changed since you opened it. Reload the page to see it as it is now, then apply it.",
     planNothing: "There is nothing here for you to apply.",
-    planNotLong: "This leave is two weeks or shorter, so it has no plan.",
+    planNotLong: "This leave is shorter than the school's long leave, so it has no plan.",
     planOver: "Their leave ends today, so there is nothing left to hand over.",
     planApplied: "Some of this is already applied. Reload the page to see it.",
     planTimetable: "Their timetable or Class teacher post changed since the plan was made. Reload the page for a new plan.",

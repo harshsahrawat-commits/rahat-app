@@ -8,7 +8,7 @@
  * admin's account takes no leave of its own, so the admin sees only what
  * waits for them and the way to School set-up › Leave.
  *
- * "Plans for long leave" lists the leave longer than two weeks of the people
+ * "Plans for long leave" lists the long leave (the school's length) of the people
  * whose leave they approve and of the teachers whose cover they arrange,
  * each opening Rahat's plan for it (./plan/page.tsx).
  *

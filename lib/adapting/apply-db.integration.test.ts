@@ -30,6 +30,7 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
   let db: pg.Client;
   let schoolId: string;
   let caseId: string;
+  let officeKind: string;
 
   const one = async (sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows[0]!;
   const financeMembers = async () =>
@@ -77,14 +78,16 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     const own = [caseId, schoolId];
     const handbook = (await one("insert into public.case_sources (case_id, school_id, kind, via, title) values ($1, $2, 'document', 'document', 'Staff handbook') returning id", own))
       .id as string;
-    const finding = (sentence: string, outcome: string, place: string | null) =>
+    const finding = (sentence: string, outcome: string, place: string | null, forKind: string | null = null) =>
       db.query(
-        `insert into public.case_findings (case_id, school_id, source_id, page, kind, read_kind, sentence, read_sentence, words, outcome, place)
-         values ($1, $2, $3, 1, 'written_policy', 'written_policy', $4, $4, 'as written', $5, $6)`,
-        [...own, handbook, sentence, outcome, place],
+        `insert into public.case_findings (case_id, school_id, source_id, page, kind, read_kind, sentence, read_sentence, words, outcome, place, for_kind)
+         values ($1, $2, $3, 1, 'written_policy', 'written_policy', $4, $4, 'as written', $5, $6, $7)`,
+        [...own, handbook, sentence, outcome, place, forKind],
       );
     await finding("Mrs Rao is the exam in-charge.", "fits", "responsibilities");
-    await finding("Payslips are checked by the principal before they go out.", "written_down", null);
+    // The team marked this one for the office (audit F-045).
+    officeKind = (await one("select id from public.staff_kinds where school_id = $1 and built_in_key = 'office'", [schoolId])).id as string;
+    await finding("Payslips are checked by the principal before they go out.", "written_down", null, officeKind);
   }, testLimit(180_000));
 
   afterAll(async () => {
@@ -111,6 +114,14 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
       { place: "responsibilities", words: "Mrs Rao is the exam in-charge.", applied_words: "Mrs Rao is the exam in-charge.", removed_at: null },
       { place: "procedure", words: "Payslips are checked by the principal before they go out.", applied_words: "Payslips are checked by the principal before they go out.", removed_at: null },
     ]);
+    // The payslips rule goes in for the office, as the plan the heads read said ("For: Office."); the exam rule for everyone.
+    const forWhom = await db.query("select words, for_kind, for_code from public.school_rulebook where school_id = $1 order by words", [schoolId]);
+    expect(forWhom.rows).toEqual([
+      { words: "Mrs Rao is the exam in-charge.", for_kind: null, for_code: null },
+      { words: "Payslips are checked by the principal before they go out.", for_kind: officeKind, for_code: null },
+    ]);
+    const saved = (await one("select body from public.case_plans where id = $1", [plan])).body as { plan: { procedures: { text: string; forWho?: string }[] } };
+    expect(saved.plan.procedures).toEqual([{ text: "Payslips are checked by the principal before they go out.", whoSays: null, forWho: expect.any(String) }]);
     expect((await one("select is_on from public.departments where id = $1", [finance.id])).is_on).toBe(true);
     const members = await db.query(
       "select st.full_name, m.valid_from::text from public.department_members m join public.staff st on st.id = m.staff_id where m.department_id = $1",
@@ -177,7 +188,7 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
   });
 
   it("counts a rulebook line saved before lines said who they are for as untouched while nobody has marked it, and as changed once the admin marks it for the office", async () => {
-    const row = (await one("select to_jsonb(r.*) as row from public.school_rulebook r where r.school_id = $1 order by r.place limit 1", [schoolId])).row as Record<string, unknown>;
+    const row = (await one("select to_jsonb(r.*) as row from public.school_rulebook r where r.school_id = $1 and r.for_kind is null and r.for_code is null order by r.place limit 1", [schoolId])).row as Record<string, unknown>;
     expect(row).toMatchObject({ for_kind: null, for_code: null });
     // As applying saved it before 20261209180000: the same line, without the two columns.
     const savedBefore = Object.fromEntries(Object.entries(row).filter(([k]) => k !== "for_kind" && k !== "for_code"));

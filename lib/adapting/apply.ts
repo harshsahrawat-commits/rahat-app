@@ -22,7 +22,7 @@
  */
 
 import { planBody, planNow, readingsInPlan, samePlan, savedPlan, type PlanCase, type SavedPlan } from "@/app/team/[school]/plan/plan-view";
-import type { PlanCheck } from "./plan";
+import type { PlanCheck, RuleLine } from "./plan";
 
 /** One version of the plan, as the case keeps it. */
 export type PlanVersion = { id: string; version_no: number; body: unknown; go_ahead_at: string | null };
@@ -37,8 +37,8 @@ export type ReadingInPlan = { id: string; kind: string; body: unknown };
 export type Batch = {
   planId: string;
   version: number;
-  /** The school's rulebook: one line each, with where in Rahat it belongs, and no word of who backs it. */
-  rulebook: { place: string; words: string }[];
+  /** The school's rulebook: one line each, with where in Rahat it belongs and who it is for, and no word of who backs it. */
+  rulebook: RuleLine[];
   /** The people the owner named for Finance, by name, as the version keeps them (decision 19). */
   finance: string[];
   /** The readings the team checked against the file, which the plan took in, oldest first. */

@@ -5,19 +5,20 @@
  * pull request A11): making the next version with his lines on Finance and
  * on who will be able to see what, his check of the newest version, the
  * heads' go-ahead, his answer on each thing Rahat does not do yet, and the
- * heads' choice where the school said two things. Every action makes the
+ * heads' choice where the school said two things, and who each rule is for
+ * (audit F-045). Every action makes the
  * plan from the case on the server (app/actions/case-plan.ts); the screen
  * sends only what the owner typed or chose.
  */
 
 import { useState } from "react";
-import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, recordCasePlanGoAhead, type PlanField } from "@/app/actions/case-plan";
+import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, markCaseRuleFor, recordCasePlanGoAhead, type PlanField } from "@/app/actions/case-plan";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, SelectField, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
 import type { LibraryMark, OwnerAnswer } from "@/lib/adapting/plan";
 import { useCaseAction } from "../useCaseAction";
 import { GO_AHEAD_FROM_CHARS, LIBRARY_FOUND_CHARS, PLAN_COPY } from "./plan-copy";
-import type { ChoiceView, GapView, VersionView } from "./plan-view";
+import type { ChoiceView, GapView, RuleFor, RuleView, VersionView } from "./plan-view";
 
 const w = PLAN_COPY;
 
@@ -312,6 +313,43 @@ export function HeadsChoices({ slug, choices }: { slug: string; choices: readonl
     <ul className="mt-4 space-y-3">
       {choices.map((c) => (
         <HeadsChoice key={c.id} slug={slug} choice={c} />
+      ))}
+    </ul>
+  );
+}
+
+/** Who one rule is for: saved as soon as the team picks another. */
+function RuleForPick({ slug, rule, choices }: { slug: string; rule: RuleView; choices: readonly { value: RuleFor; label: string }[] }) {
+  const { pending, any, run } = useCaseAction<PlanField>();
+  return (
+    <li className="rounded-md border border-border p-4">
+      <p className="text-[16px] leading-[1.5] text-text">{rule.sentence}</p>
+      <SelectField
+        id={`rule-for-${rule.id}`}
+        label={w.rules.label}
+        frameClassName="mt-2"
+        value={rule.forWho}
+        onChange={(e) => run(() => markCaseRuleFor(slug, { findingId: rule.id, forWho: e.target.value }))}
+        disabled={pending}
+        width="w-full"
+      >
+        {choices.map((c) => (
+          <option key={c.value} value={c.value}>
+            {c.label}
+          </option>
+        ))}
+      </SelectField>
+      <FormMessage error={any} />
+    </li>
+  );
+}
+
+export function RulesFor({ slug, rules, choices }: { slug: string; rules: readonly RuleView[]; choices: readonly { value: RuleFor; label: string }[] }) {
+  if (rules.length === 0) return <p className="mt-3 text-[15px] leading-[1.5] text-muted">{w.rules.none}</p>;
+  return (
+    <ul className="mt-4 space-y-3">
+      {rules.map((r) => (
+        <RuleForPick key={r.id} slug={slug} rule={r} choices={choices} />
       ))}
     </ul>
   );

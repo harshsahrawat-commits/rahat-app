@@ -1,6 +1,6 @@
 /**
  * The plan for a long leave (docs/leave.md, "The plan for a long leave"):
- * for one leave longer than two weeks, Rahat's suggestion by the school's
+ * for one long leave (the school's length), Rahat's suggestion by the school's
  * rules of who takes each of her classes, who stands in as Class teacher of
  * her Section, and how many periods a week are left for a temporary teacher
  * (lib/leave/long-leave-plan.ts). For whoever approves her leave, from her

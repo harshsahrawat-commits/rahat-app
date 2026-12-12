@@ -19,6 +19,7 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
 import { addDays } from "@/lib/calendar/days";
 import { isLongLeave } from "@/lib/leave/long-leave-plan";
+import { readSchoolSettings } from "@/lib/settings/read";
 import {
   balanceInWords,
   isLeaveHalf,
@@ -399,7 +400,7 @@ export async function readLeaveToEnd(
 }
 
 /**
- * A leave longer than two weeks, not yet over, that the person sees Rahat's
+ * A long leave (the school's long_leave_plan_days or more), not yet over, that the person sees Rahat's
  * plan for (docs/leave.md, "The plan for a long leave"): her name and dates
  * only, never the kind or her note, since the in-charge who arranges her
  * cover sees the same plan.
@@ -419,24 +420,25 @@ export async function readLongLeavesIApprove(
   const { supabase, schoolId } = actor;
   const approve = people ?? (await readPeopleIApprove(supabase, schoolId, today));
   if (approve.length === 0) return [];
-  const rows =
-    readData(
-      await supabase
-        .from("staff_leaves")
-        .select("staff_id, starts_on, ends_on, back_on, state")
-        .eq("school_id", schoolId)
-        .in(
-          "staff_id",
-          approve.map((p) => p.id),
-        )
-        .gte("ends_on", today)
-        .order("starts_on"),
-    ) ?? [];
+  const [leavesRes, settings] = await Promise.all([
+    supabase
+      .from("staff_leaves")
+      .select("staff_id, starts_on, ends_on, back_on, state")
+      .eq("school_id", schoolId)
+      .in(
+        "staff_id",
+        approve.map((p) => p.id),
+      )
+      .gte("ends_on", today)
+      .order("starts_on"),
+    readSchoolSettings(supabase, schoolId),
+  ]);
+  const rows = readData(leavesRes) ?? [];
   const nameOf = new Map(approve.map((p) => [p.id, p.name] as const));
   return rows.flatMap((r) => {
     if (r.state !== "applied" && r.state !== "approved") return [];
     const endsOn = r.back_on !== null && addDays(r.back_on, -1) < r.ends_on ? addDays(r.back_on, -1) : r.ends_on;
-    if (endsOn < today || !isLongLeave(r.starts_on, endsOn)) return [];
+    if (endsOn < today || !isLongLeave(r.starts_on, endsOn, settings.longLeavePlanDays)) return [];
     return [{ staffId: r.staff_id, name: nameOf.get(r.staff_id) ?? "A member of staff", startsOn: r.starts_on, endsOn, waiting: r.state === "applied" }];
   });
 }

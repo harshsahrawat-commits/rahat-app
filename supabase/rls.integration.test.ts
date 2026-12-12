@@ -52,6 +52,7 @@ import { todayInIndia } from "../lib/attendance/register";
 import { markDated, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { isLongLeave } from "../lib/leave/long-leave-plan";
 import { leaveTypeChoices } from "../lib/leave/view";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
@@ -2390,6 +2391,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         61,
         180,
         181,
+        // A long leave's plan: 1 and 2 days, 90 and 91 (20261209183000).
+        1,
+        90,
+        91,
       ];
       for (const key of [...SETTING_KEYS, "colour"]) {
         for (const value of candidates) {
@@ -32629,6 +32634,324 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ).toEqual([false, true, true, true, false, true, false, true, false, true, false]);
       });
     });
+
+    // Each school sets its leave year (20261209183000, audit F-278).
+    type Kept = { key: string; allowed: number | null; starts: string; ends: string };
+    const keptOn = async (staff: string, day: string): Promise<Kept[]> =>
+      (
+        await client.query<Kept>(
+          `select t.built_in_key as key, b.days_allowed::float8 as allowed, b.year_starts_on::text as starts, b.year_ends_on::text as ends
+             from leave_balances($1, $2, $3::date) b join leave_types t on t.id = b.leave_type_id
+            where t.built_in_key in ('casual', 'medical', 'maternity') order by t.built_in_key`,
+          [S1, staff, day],
+        )
+      ).rows;
+    const setYear = async (month: number | null) =>
+      one(await client.query<{ d: string | null }>("select set_leave_year($1, $2)::text as d", [S1, month])).d;
+    const shareOf = async (day: string) =>
+      one(await client.query<{ s: string; e: string; share: number }>("select starts_on::text as s, ends_on::text as e, share::float8 as share from leave_year_of($1, $2::date)", [S1, day]));
+    const pad = (n: number) => String(n).padStart(2, "0");
+
+    it("a school that sets nothing keeps today's rules: the leave year is its academic session (or April to March), every year is a full one, and a leave needs a plan from 15 days", async () => {
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        const old = one(
+          await client.query<{ s: string; e: string }>(
+            "select leave_session_year_start($1, $2::date)::text as s, leave_session_year_end($1, leave_session_year_start($1, $2::date))::text as e",
+            [S1, today],
+          ),
+        );
+        expect(await yearOf(today)).toEqual(old);
+        expect(one(await client.query<{ n: number }>("select long_leave_plan_days($1) as n", [S1])).n).toBe(15);
+        await as(TPRI);
+        expect(await shareOf(today)).toEqual({ ...old, share: 1 });
+        expect((await keptOn(await staffOf(TPRI), today)).map((r) => r.allowed)).toEqual([12, 182, 10]);
+      });
+    });
+
+    it("before the school starts on Rahat, Mrs Rao (admin) sets the leave year to begin on 1 January: it holds at once, and Mrs Sharma's (teacher; Class teacher of 3-A) Casual leave days start again on 1 January", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const y = Number(today.slice(0, 4));
+        // Nothing is counted at the school yet.
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from staff_leaves where school_id = $1", [S1])).n).toBe(0);
+        await as(ADM);
+        expect(await setYear(1)).toBe(`${y}-01-01`);
+        await as(TPRI);
+        const thisYear = await keptOn(p.tpri, today);
+        expect(thisYear.map((r) => [r.key, r.allowed, r.starts, r.ends])).toEqual([
+          ["casual", 12, `${y}-01-01`, `${y}-12-31`],
+          ["maternity", 182, `${y}-01-01`, `${y}-12-31`],
+          ["medical", 10, `${y}-01-01`, `${y}-12-31`],
+        ]);
+        const nextJan = `${y + 1}-01-01`;
+        expect((await keptOn(p.tpri, nextJan)).find((r) => r.key === "casual")).toEqual({ key: "casual", allowed: 12, starts: nextJan, ends: `${y + 1}-12-31` });
+        expect(await shareOf(nextJan)).toEqual({ s: nextJan, e: `${y + 1}-12-31`, share: 1 });
+        // The admin's change is on the record, and every member of staff reads the rule.
+        const rules = (await client.query<{ from_day: string; starts_month: number }>("select from_day::text, starts_month from leave_year_rules where school_id = $1", [S1])).rows;
+        expect(rules).toEqual([{ from_day: `${y}-01-01`, starts_month: 1 }]);
+        await as(null);
+        const ev = (
+          await client.query<{ payload: unknown }>("select payload from events where school_id = $1 and action = 'leave_year.set'", [S1])
+        ).rows.map((r) => r.payload);
+        expect(ev).toEqual([{ starts_month: 1, from_day: `${y}-01-01` }]);
+      });
+    });
+
+    it("once leave is counted, Mrs Rao's change leaves this leave year as it is; the stretch to the new rule's first start is one short leave year, 9 of Casual's 12 days and 7.5 of Medical's 10 for nine months, and the years after it are full", async () => {
+      // Its session as seeded (1 April to 31 March), so the short year is April to December whatever today is.
+      keepYear();
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const before = await yearOf(today);
+        const d = await openDay(3);
+        await as(TPRI);
+        await apply(p.tpri, p.casual, d, d);
+        const takenBefore = await takenOf(p.tpri, d);
+        // The new leave years begin nine months after this one ends: Mrs Rao's 1 January after an April to March year.
+        const after = addDays(before.e, 1);
+        const am = Number(after.slice(5, 7));
+        const m = ((am - 1 + 9) % 12) + 1;
+        const startsAgain = `${Number(after.slice(0, 4)) + (m <= am ? 1 : 0)}-${pad(m)}-01`;
+        await as(ADM);
+        expect(await setYear(m)).toBe(after);
+        // What School set-up > Leave reads: the rule in force today (none: the sessions) and the change waiting.
+        const ruleOf = async (day: string) =>
+          one(
+            await client.query<{ month: number | null; next_from: string | null; next_month: number | null }>(
+              "select starts_month as month, next_from::text, next_month from leave_year_of($1, $2::date)",
+              [S1, day],
+            ),
+          );
+        expect(await ruleOf(today)).toEqual({ month: null, next_from: after, next_month: m });
+        expect(await ruleOf(after)).toEqual({ month: m, next_from: null, next_month: null });
+        await as(null);
+        // This leave year stays as it was, with every day already counted.
+        expect(await yearOf(today)).toEqual(before);
+        await as(TPRI);
+        expect(await takenOf(p.tpri, d)).toEqual(takenBefore);
+        expect((await keptOn(p.tpri, today)).map((r) => r.allowed)).toEqual([12, 182, 10]);
+        // The short year.
+        const short = await keptOn(p.tpri, after);
+        expect(short.map((r) => [r.key, r.allowed, r.starts, r.ends])).toEqual([
+          ["casual", 9, after, addDays(startsAgain, -1)],
+          ["maternity", 182, after, addDays(startsAgain, -1)],
+          ["medical", 7.5, after, addDays(startsAgain, -1)],
+        ]);
+        expect((await shareOf(after)).share).toBeLessThan(1);
+        // From then on, full years from the new month.
+        const full = await keptOn(p.tpri, startsAgain);
+        expect(full.map((r) => [r.key, r.allowed, r.starts])).toEqual([
+          ["casual", 12, startsAgain],
+          ["maternity", 182, startsAgain],
+          ["medical", 10, startsAgain],
+        ]);
+        expect(full[0].ends).toBe(addDays(`${Number(startsAgain.slice(0, 4)) + 1}-${pad(m)}-01`, -1));
+        // Mrs Rao changes her mind before anything is counted in the next leave year: the academic session again calls the waiting change off.
+        await as(ADM);
+        expect(await setYear(null)).toBe(null);
+        await as(null);
+        expect(await yearOf(after)).toEqual(
+          one(
+            await client.query<{ s: string; e: string }>(
+              "select leave_session_year_start($1, $2::date)::text as s, leave_session_year_end($1, leave_session_year_start($1, $2::date))::text as e",
+              [S1, after],
+            ),
+          ),
+        );
+
+        // She sets it again, and then the days a person had taken before Rahat for the short year, which starts on its own first day.
+        await as(ADM);
+        expect(await setYear(m)).toBe(after);
+        await client.query("select set_leave_staff_days($1, $2, $3, $4::date, null, 2)", [S1, p.tpri, p.casual, after]);
+        await as(TPRI);
+        expect((await takenOf(p.tpri, after)).find((r) => r.key === "casual")?.taken).toBe(2);
+      });
+    });
+
+    // Mrs Sharma's leave approved for a later leave year, put straight in so the case does not hang on how far ahead today allows.
+    const leaveAhead = async (staff: string, type: string, on: string, by: string) =>
+      client.query(
+        `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, decided_by, decided_at, request_key)
+         values ($1, $2, $3, $4, $4, 'recorded', 'approved', $5, $5, now(), gen_random_uuid())`,
+        [S1, staff, type, on, by],
+      );
+
+    it("Mrs Sharma (teacher; Class teacher of 3-A) already has Casual leave approved in the next leave year: Mrs Rao's (admin) change waits until the year after it, so that leave keeps the full year and the 12 days it was counted in", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const before = await yearOf(today);
+        const next = addDays(before.e, 1);
+        const nextYear = await yearOf(next);
+        const d = await openOnOrAfter(addDays(next, 20));
+        await as(null);
+        await leaveAhead(p.tpri, p.casual, d, p.vp);
+        await as(TPRI);
+        const counted = await keptOn(p.tpri, d);
+        expect(counted.find((r) => r.key === "casual")).toEqual({ key: "casual", allowed: 12, starts: nextYear.s, ends: nextYear.e });
+        const takenThen = await takenOf(p.tpri, d);
+        // Mrs Rao picks a month nine months after the next leave year begins.
+        const am = Number(next.slice(5, 7));
+        const m = ((am - 1 + 9) % 12) + 1;
+        await as(ADM);
+        expect(await setYear(m)).toBe(addDays(nextYear.e, 1));
+        await as(TPRI);
+        expect(await keptOn(p.tpri, d)).toEqual(counted);
+        expect(await takenOf(p.tpri, d)).toEqual(takenThen);
+        expect((await keptOn(p.tpri, addDays(nextYear.e, 1))).find((r) => r.key === "casual")?.allowed).toBeLessThan(12);
+      });
+    });
+
+    it("Mrs Sharma's (teacher; Class teacher of 3-A) leaves that were declined, withdrawn or cancelled count no day: Mrs Rao's (admin) change to 1 January still holds at once", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const y = Number(today.slice(0, 4));
+        const d = await openDay(3);
+        // One leave of each state that counts nothing, put straight in as each ends.
+        await as(null);
+        const dead = async (state: string, decided: boolean, ended: boolean) =>
+          client.query(
+            `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, decided_by, decided_at, ended_by, ended_at, request_key)
+             values ($1, $2, $3, $4, $4, 'applied', $5, $2, $6, case when $7::boolean then now() end, $8, case when $9::boolean then now() end, gen_random_uuid())`,
+            [S1, p.tpri, p.casual, d, state, decided ? p.vp : null, decided, ended ? p.tpri : null, ended],
+          );
+        await dead("declined", true, false);
+        await dead("withdrawn", false, true);
+        await dead("cancelled", true, true);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from staff_leaves where school_id = $1 and state not in ('declined', 'withdrawn', 'cancelled')", [S1])).n).toBe(0);
+        await as(ADM);
+        expect(await setYear(1)).toBe(`${y}-01-01`);
+        await as(TPRI);
+        expect((await keptOn(p.tpri, today)).find((r) => r.key === "casual")).toEqual({ key: "casual", allowed: 12, starts: `${y}-01-01`, ends: `${y}-12-31` });
+      });
+    });
+
+    it("Mrs Sharma's (teacher; Class teacher of 3-A) leave across the end of this leave year, ended early when she came back before it ended, counts only to the day before she came back: Mrs Rao's (admin) change waits for the next leave year, not the one after", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const before = await yearOf(today);
+        const after = addDays(before.e, 1);
+        // Six days before this leave year ends to ten days into the next; back three days before it ends.
+        await as(null);
+        await client.query(
+          `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, back_on, source, state, applied_by, decided_by, decided_at, ended_by, ended_at, request_key)
+           values ($1, $2, $3, $4, $5, $6, 'recorded', 'approved', $7, $7, now(), $7, now(), gen_random_uuid())`,
+          [S1, p.tpri, p.casual, addDays(before.e, -6), addDays(before.e, 10), addDays(before.e, -3), p.vp],
+        );
+        const am = Number(after.slice(5, 7));
+        const m = ((am - 1 + 9) % 12) + 1;
+        await as(ADM);
+        expect(await setYear(m)).toBe(after);
+      });
+    });
+
+    it("Mrs Sharma's (teacher; Class teacher of 3-A) leave across the start of this leave year, ended early when she came back before it began, counts nothing in it: Mrs Rao's (admin) change to this month holds at once", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const before = await yearOf(today);
+        // Seven days before this leave year begins to nine days into it; back four days before it begins.
+        await as(null);
+        await client.query(
+          `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, back_on, source, state, applied_by, decided_by, decided_at, ended_by, ended_at, request_key)
+           values ($1, $2, $3, $4, $5, $6, 'recorded', 'approved', $7, $7, now(), $7, now(), gen_random_uuid())`,
+          [S1, p.tpri, p.casual, addDays(before.s, -7), addDays(before.s, 9), addDays(before.s, -4), p.vp],
+        );
+        await as(ADM);
+        expect(await setYear(Number(today.slice(5, 7)))).toBe(`${today.slice(0, 7)}-01`);
+      });
+    });
+
+    it("Mrs Rao (admin) has set Mrs Sharma's (teacher; Class teacher of 3-A) own 15 Casual days for this leave year and nobody has applied for leave: her change to another month waits for the next leave year, and the 15 days stay", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const before = await yearOf(today);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from staff_leaves where school_id = $1", [S1])).n).toBe(0);
+        await as(ADM);
+        await client.query("select set_leave_staff_days($1, $2, $3, $4::date, 15, 0)", [S1, p.tpri, p.casual, before.s]);
+        // A month other than the one this leave year begins in, so the change is a real one.
+        const m = (Number(before.s.slice(5, 7)) % 12) + 1;
+        expect(await setYear(m)).toBe(addDays(before.e, 1));
+        await as(null);
+        expect(await yearOf(today)).toEqual(before);
+        await as(TPRI);
+        expect((await keptOn(p.tpri, today)).find((r) => r.key === "casual")).toEqual({ key: "casual", allowed: 15, starts: before.s, ends: before.e });
+      });
+    });
+
+    it("once Mrs Sharma's leave is approved inside a change still waiting, the change holds for that year: Mrs Rao picking the academic session or another month again changes only the years after it, and her leave keeps 9 of Casual's 12 days", async () => {
+      // Its session as seeded (1 April to 31 March), so the short year is April to December whatever today is.
+      keepYear();
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const before = await yearOf(today);
+        const d0 = await openDay(3);
+        await as(TPRI);
+        await apply(p.tpri, p.casual, d0, d0);
+        const after = addDays(before.e, 1);
+        const am = Number(after.slice(5, 7));
+        const m = ((am - 1 + 9) % 12) + 1;
+        const startsAgain = `${Number(after.slice(0, 4)) + (m <= am ? 1 : 0)}-${pad(m)}-01`;
+        await as(ADM);
+        expect(await setYear(m)).toBe(after);
+        // Her leave in the short year, approved.
+        await as(null);
+        const d = await openOnOrAfter(addDays(after, 20));
+        await leaveAhead(p.tpri, p.casual, d, p.vp);
+        await as(TPRI);
+        const inShort = await keptOn(p.tpri, d);
+        expect(inShort.find((r) => r.key === "casual")).toEqual({ key: "casual", allowed: 9, starts: after, ends: addDays(startsAgain, -1) });
+        // The academic session again: the short year stays, and the sessions come back after it.
+        await as(ADM);
+        expect(await setYear(null)).toBe(startsAgain);
+        await as(TPRI);
+        expect(await keptOn(p.tpri, d)).toEqual(inShort);
+        // Another month: still only after the short year, which keeps its days.
+        const m2 = (m % 12) + 1;
+        await as(ADM);
+        expect(await setYear(m2)).toBe(startsAgain);
+        await as(TPRI);
+        expect(await keptOn(p.tpri, d)).toEqual(inShort);
+        await as(null);
+        const rules = (await client.query<{ from_day: string; starts_month: number | null }>(
+          "select from_day::text, starts_month from leave_year_rules where school_id = $1 order by from_day", [S1],
+        )).rows;
+        expect(rules).toEqual([
+          { from_day: after, starts_month: m },
+          { from_day: startsAgain, starts_month: m2 },
+        ]);
+      });
+    });
+
+    it("only the admin sets the leave year, to a month from 1 to 12 or the academic session; staff read the school's rule and nobody else does", async () => {
+      await inTx(async (as) => {
+        await people();
+        for (const uid of [TPRI, OFF, P1, P2, GPAR]) {
+          await as(uid);
+          expect(await hintFrom("select set_leave_year($1, 1)", [S1]), uid).toMatch(/leave_not_yours|42501/);
+        }
+        await as(ADM);
+        for (const m of [0, 13]) expect(await hintFrom("select set_leave_year($1, $2)", [S1, m])).toBe("leave_year_month");
+        expect(await hintFrom("insert into leave_year_rules (school_id, from_day, starts_month, set_by) values ($1, '2027-01-01', 1, $2)", [S1, await staffOf(ADM)])).not.toBe("no error");
+        await setYear(4);
+        await as(TPRI);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from leave_year_rules")).n).toBe(1);
+        expect(await hintFrom("select * from leave_year_of($1, current_date)", [S1])).toBe("no error");
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from leave_year_rules")).n, uid).toBe(0);
+          expect(await hintFrom("select * from leave_year_of($1, current_date)", [S1]), uid).toBe("leave_not_staff");
+        }
+      });
+    });
   });
 
   describe("departments (20261120220000)", () => {
@@ -34511,6 +34834,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The admin may apply it too.
         await as(ADM);
         expect(await applyPlan(p.absence, group)).toBe(1);
+      });
+    });
+
+    it("Mrs Rao (admin) sets a plan from 10 days: Mrs Sharma's (teacher; Class teacher of 3-A) 12-day leave then gets a plan, which the usual 15 days would not, and the Leave page's list says the same", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        const group = [{ group: s.grpPriA, staff: p.rel }];
+        const from = addDays(p.to, 5);
+        const to = addDays(p.to, 16);
+        const twelve = await approvedLeave(as, TPRI, p.tpri, await leaveType("casual"), from, to);
+        const planDays = async () => one(await client.query<{ n: number }>("select long_leave_plan_days($1) as n", [S1])).n;
+        await as(ARR);
+        expect(await applyHint(twelve, group)).toBe("plan_not_long");
+        await as(null);
+        expect(isLongLeave(from, to, await planDays())).toBe(false);
+
+        await as(ADM);
+        await client.query("insert into school_settings (school_id, key, value) values ($1, 'long_leave_plan_days', '10')", [S1]);
+        await as(null);
+        expect(await planDays()).toBe(10);
+        // The same whole number stored as 10.0 passes the setting's check, and still reads as 10.
+        await client.query("update school_settings set value = '10.0'::jsonb where school_id = $1 and key = 'long_leave_plan_days'", [S1]);
+        await as(null);
+        expect(await planDays()).toBe(10);
+        expect(isLongLeave(from, to, await planDays())).toBe(true);
+        await as(ARR);
+        expect(await applyPlan(twelve, group)).toBe(1);
+        await as(null);
+        // A leave of exactly 10 days is long enough at 10, and the Leave page lists it too.
+        const ten = await approvedLeave(as, TPRI, p.tpri, await leaveType("casual"), addDays(to, 20), addDays(to, 29));
+        expect(isLongLeave(addDays(to, 20), addDays(to, 29), await planDays())).toBe(true);
+        await as(ARR);
+        expect(await applyPlan(ten, group)).toBe(1);
+        await as(null);
+        // A leave of 9 days is still too short at 10.
+        const nine = await approvedLeave(as, TPRI, p.tpri, await leaveType("casual"), addDays(to, 5), addDays(to, 13));
+        await as(ARR);
+        expect(await applyHint(nine, group)).toBe("plan_not_long");
+        await as(null);
+        expect(isLongLeave(addDays(to, 5), addDays(to, 13), await planDays())).toBe(false);
       });
     });
 

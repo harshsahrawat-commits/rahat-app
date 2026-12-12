@@ -15594,11 +15594,12 @@
     "Across a wide screen, two columns: the newest version in the wider one, the owner's forms beside it",
     "Before any version: 'No version of the plan has been made yet.' and under 'What keeps this version from the heads' what the case lacks now ('Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.', 'One finding is not sorted yet.', 'Your answer is needed on something Rahat does not do yet: \"…\"')",
     "The newest version: 'Version 2, made on 28 November 2026', 'The heads gave their go-ahead on 29 November 2026: Mrs Kapoor and Mr Verma.' once recorded, 'You checked it on 28 November 2026.' (or 'Ready for your check.' when nothing keeps it from the heads), 'What keeps this version from the heads' as a list, and 'Lines that hold the name of someone chosen' ('A name in a line can be set-up … Read each before the heads do, in case a line was written as who said it.'), each as 'Mrs Kapoor: \"…\"'",
-    "In a box, 'The plan as the heads read it': 'The plan for Sunrise School', 'Made on 28 November 2026.', then 'What Rahat will set up' with a heading for each place in Rahat ('Staff', 'The timetable', 'The salary sheet', …, 'Settings' last), 'Who handles finance' (the names, or 'Nobody yet.') and 'Who will be able to see what'; 'How this school does things'; 'Where the school said two things' ('For each, please choose the one Rahat should follow.') with each thing and what was said; and 'What Rahat does not do yet', each with 'Rahat would need: …' and 'Rahat is building this for every school.' or 'This is not planned.'. A line backed by a role reads 'The leave form is not used (three Class teachers say so).'",
+    "In a box, 'The plan as the heads read it': 'The plan for Sunrise School', 'Made on 28 November 2026.', then 'What Rahat will set up' with a heading for each place in Rahat ('Staff', 'The timetable', 'The salary sheet', …, 'Settings' last), 'Who handles finance' (the names, or 'Nobody yet.') and 'Who will be able to see what'; 'How this school does things'; 'Where the school said two things' ('For each, please choose the one Rahat should follow.') with each thing and what was said; and 'What Rahat does not do yet', each with 'Rahat would need: …' and 'Rahat is building this for every school.' or 'This is not planned.'. A line backed by a role reads 'The leave form is not used (three Class teachers say so).' A rule for some of the staff only ends 'For: Office.'",
     "'Earlier versions': each folded away under its heading, with where it stood and its document",
     "'New version' ('Rahat makes the plan from the case as it stands now, with the lines below. A version never changes once made: a change is the next version.'), 'The case has changed since version 2 was made.' or 'Version 2 is still what the case makes.', then 'Finance people' ('Who will be in Finance and can sign in. One name a line. The plan does not go to the heads without at least one.'), 'Access' ('Who will be able to see what. One change a line, in plain words.'), both filled from the newest version, and 'Make version 3'",
     "'Your answer on what Rahat does not do yet': each such finding with 'Rahat would need: …' and 'Build here', 'Build for all' and 'Not planned', or the answer given ('Your answer: this is not planned.') with 'Edit answer'; unanswered first; or 'Nothing in the case needs this answer.'",
-    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'Heads chose' under each, or 'The heads chose this, recorded on 28 November 2026.' with 'Withdraw choice'; or 'The school has not said two things anywhere in the case.'"
+    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'Heads chose' under each, or 'The heads chose this, recorded on 28 November 2026.' with 'Withdraw choice'; or 'The school has not said two things anywhere in the case.'",
+    "'Who each rule is for' ('Each rule goes into the school's rulebook. Staff read only the rules that are for them: everyone, one kind of staff, or whoever holds a responsibility.'): each finding that becomes a rule, with 'For' and a list of 'Everyone', the school's kinds of staff account in use and the responsibilities, or 'Nothing in the case becomes a rule yet.'"
    ],
    "actions": [
     {
@@ -15630,6 +15631,12 @@
      "does": "Records which of the things the school said the heads chose, or takes the choice back. Rahat never chooses one itself.",
      "calls": "app/actions/case-plan.chooseCaseAccount",
      "at": "app/team/[school]/plan/PlanForms.tsx:191"
+    },
+    {
+     "label": "For",
+     "does": "Saves who the rule made from a finding is for as soon as the team picks it: everyone, one of the school's kinds of staff account in use, or whoever holds a responsibility (audit F-045). The plan says it after the line, and applying writes the rule for them.",
+     "calls": "app/actions/case-plan.markCaseRuleFor",
+     "at": "app/team/[school]/plan/PlanForms.tsx:332"
     }
    ],
    "leadsTo": [
