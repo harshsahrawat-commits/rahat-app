@@ -31,6 +31,8 @@
 --     Each correction is written to the events ledger with the months whose
 --     leave it changed: its own, and those of her later emergencies that
 --     took the paid days it freed.
+--     Only the database writes that line: a guard refuses it from the API's
+--     roles, so nobody can write a correction in the admin's name.
 --   3 leave_corrections_after_pay(): for whoever looks after salaries
 --     (pay.manage) here, each correction made since a moment, one row for
 --     each month it changed whose payslip, as it stood at the correction,
@@ -107,9 +109,9 @@ begin
   update public.leave_emergencies
      set pay = v_pay, corrected_by = v_me, corrected_at = v_at
    where absence_id = v_e.absence_id;
+  select t.id into v_unpaid from public.leave_types t
+  where t.school_id = v_e.school_id and t.built_in_key = 'without_pay';
   if v_pay = 'unpaid' then
-    select t.id into v_unpaid from public.leave_types t
-    where t.school_id = v_e.school_id and t.built_in_key = 'without_pay';
     update public.staff_leaves l
        set leave_type_id = v_unpaid
       from public.leave_types t
@@ -120,9 +122,23 @@ begin
     -- that were without pay only because none was left (#919).
     perform public.leave_give_freed_sick_days(v_e.school_id, v_e.staff_id, v_e.starts_on, v_e.absence_id);
   else
-    -- No longer decided unpaid, its days take the paid days she still has,
-    -- the soonest first, with her other emergencies from that day on that
-    -- were without pay only for want of days.
+    -- No longer decided unpaid, its days take paid days again, the soonest
+    -- first, as when she reported them. The days its unpaid answer had
+    -- handed on to her later emergencies come back first: every paid day of
+    -- her emergencies from its first day on returns to the pool, and the
+    -- pool is handed out again in day order, so this absence, being the
+    -- earlier, takes its days back and a later one is without pay again
+    -- only for want of days (review of #1350). Only the kinds an emergency
+    -- takes today go back, the very kinds leave_give_freed_sick_days()
+    -- hands out, so no day changes to a kind it could not have had.
+    update public.staff_leaves l
+       set leave_type_id = v_unpaid
+      from public.leave_types t
+     where t.id = l.leave_type_id and t.school_id = l.school_id and t.paid
+       and t.emergency_order is not null and t.retired_at is null
+       and l.school_id = v_e.school_id and l.staff_id = v_e.staff_id
+       and l.source = 'emergency' and l.state = 'approved'
+       and l.starts_on >= v_e.starts_on;
     perform public.leave_give_freed_sick_days(v_e.school_id, v_e.staff_id, v_e.starts_on, null);
     -- With no paid day left to take, it would stay unpaid leave in all but
     -- name, so it is refused, as the approver's answer is (emergency_nothing).
@@ -164,6 +180,30 @@ revoke execute on function public.correct_emergency_pay(uuid, boolean) from publ
 grant execute on function public.correct_emergency_pay(uuid, boolean) to authenticated;
 comment on function public.correct_emergency_pay(uuid, boolean) is
   'The school''s admin corrects whoever approves her leave''s paid-or-unpaid answer on a same-day emergency, in either direction and at any time (audit F-058; the owner, 8 December 2026). Unpaid moves its paid days to Leave without pay and hands the freed days on, as decide_emergency_pay() does; paid gives its days the paid days she still has. Written to the events ledger.';
+
+-- Only the database writes a correction's line. events_member_insert lets
+-- any member of staff add a line to the ledger through the API, and a line
+-- of this kind written there would reach whoever looks after salaries as the
+-- admin's correction (review of #1350). correct_emergency_pay() is security
+-- definer, so its insert runs as the function's owner, not as one of the
+-- API's roles, as department_member_removed_line_guard() (20261122040000)
+-- does for its line. Callable by no one: a trigger.
+create function public.leave_emergency_corrected_line_guard() returns trigger
+  language plpgsql set search_path = '' as $$
+begin
+  if new.action = 'leave_emergency.corrected'
+     and current_user in ('anon', 'authenticated', 'service_role') then
+    raise exception 'only the database records that an answer was corrected'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.leave_emergency_corrected_line_guard() from public, anon, authenticated, service_role;
+create trigger leave_emergency_corrected_line_guard
+  before insert on public.events
+  for each row when (new.action = 'leave_emergency.corrected')
+  execute function public.leave_emergency_corrected_line_guard();
 
 -- ─── 3 whoever looks after salaries hears of a correction after the tick ────
 

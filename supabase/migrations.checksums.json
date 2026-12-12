@@ -200,6 +200,6 @@
     "20261209120000_the_principal_substitutes_only_when_the_school_allows.sql": "sha256:1484a77347065652005058d7ad466aa2c2747f83dd6df572e5a30e0fe23a7074",
     "20261209130000_she_cancels_her_own_absence_or_leave_at_any_time.sql": "sha256:129c3308e93a6b084015a2df1cb2da58b6b4f1da05645c48b39eda4b9fbc0bec",
     "20261209140000_parents_see_a_substitution_as_a_quiet_line.sql": "sha256:f05ec65da54ab83df25edbc370ae81a2ca62d0bf022163ff5da47b43beb6c1f4",
-    "20261209150000_the_admin_corrects_an_emergency_pay_answer.sql": "sha256:0dd13402ff4d2445aff6388e5ff2bd91fb36fca24b0587381c8f2a6d1eab8b6d"
+    "20261209150000_the_admin_corrects_an_emergency_pay_answer.sql": "sha256:22d78ef44463b618c161d75ea9b9baa57cf557dbf481c8aa1f441fecd232b267"
   }
 }

@@ -31573,6 +31573,63 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mrs Kapoor's mistaken Unpaid leave handed Mrs Sharma's last Casual day to her later absence; Mrs Rao (admin) presses Correct and the first absence takes its day back, and the later one is without pay again", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [a, b] = await pastOpenDays(2);
+        const year = (await yearOf(a!)).s;
+        for (const [type, n] of [[p.casual, 1], [p.medical, 0]] as const) {
+          await client.query(
+            "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)",
+            [S1, p.tpri, type, year, n, p.adm],
+          );
+        }
+        // X takes her one Casual day; Z, the next day, finds none left.
+        const X = await pastEmergency(p.tpri, a!, a!, "unwell", "A fever.");
+        const Z = await pastEmergency(p.tpri, b!, b!, "other", "The house flooded.");
+        expect([await counts(X), await counts(Z)]).toEqual([["casual"], ["without_pay"]]);
+        // Mrs Kapoor presses Unpaid leave on X by mistake: X is without pay, and Z takes the Casual day X freed.
+        await as(VP);
+        await client.query(PAY, [X, false]);
+        await as(null);
+        expect([await counts(X), await counts(Z)]).toEqual([["without_pay"], ["casual"]]);
+        // Mrs Rao corrects X to paid leave: it takes its day back, and Z is without pay again, as when she reported them.
+        await as(ADM);
+        await client.query(CORRECT, [X, true]);
+        await as(null);
+        expect([await counts(X), await counts(Z)]).toEqual([["casual"], ["without_pay"]]);
+        // And back again: corrected to unpaid, the day goes to Z once more.
+        await as(ADM);
+        await client.query(CORRECT, [X, false]);
+        await as(null);
+        expect([await counts(X), await counts(Z)]).toEqual([["without_pay"], ["casual"]]);
+      });
+    });
+
+    it("nobody writes a correction's line into the school's record by hand: Mrs Sharma (teacher) cannot put one there in Mrs Rao's (admin) name, nor can Mrs Rao herself", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [a] = await pastOpenDays(1);
+        const E = await pastEmergency(p.tpri, a!, a!, "unwell", "A fever.");
+        for (const uid of [TPRI, ADM]) {
+          await as(uid);
+          const err = await attempt(
+            `insert into events (school_id, actor_id, entity_type, entity_id, action, payload, created_at)
+             values ($1, $2, 'staff_absence', $3, 'leave_emergency.corrected', $4::jsonb, now() + interval '300 days')`,
+            [S1, p.adm, E, JSON.stringify({ pay: "paid", months: [`${a!.slice(0, 7)}-01`] })],
+          );
+          expect(err?.code, uid).toBe("42501");
+        }
+        // The admin's own Correct still writes it.
+        await as(VP);
+        await client.query(PAY, [E, false]);
+        await as(ADM);
+        await client.query(CORRECT, [E, true]);
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from events where entity_id = $1 and action = 'leave_emergency.corrected'", [E])).n).toBe(1);
+      });
+    });
+
     it("a correction can come at any time: an emergency decided more than 14 days ago is still corrected by the admin", async () => {
       await inTx(async (as) => {
         const p = await people();
