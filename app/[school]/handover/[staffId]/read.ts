@@ -10,17 +10,22 @@
  * Server-only.
  */
 
-import { describeGroups } from "@/app/[school]/marks/read";
+import { describeGroups, type MarkGroup } from "@/app/[school]/marks/read";
+import type { HoldItem } from "@/lib/leaving/handover-contents";
 import { packageParts, type PackageRow, type PartKind, type PartView } from "@/lib/leaving/handover-package";
+import { todayInIndia } from "@/lib/attendance/register";
+import { isAdminRole } from "@/lib/roles";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
+import { readClassPart } from "./contents-read";
 
 export type HandoverPage = {
   leaverName: string;
   leftOn: string | null;
   isLeaver: boolean;
-  parts: PartView[];
+  /** Each part, with what it holds (L16c), read as the person looking. */
+  parts: (PartView & { contents: HoldItem[] })[];
   files: { id: string; title: string }[];
   /** How many files passed on: the admin sees the count and who has them, never their names. */
   fileCount: number;
@@ -28,7 +33,7 @@ export type HandoverPage = {
   filesTo: string | null;
 };
 
-export async function readHandover(actor: StaffActor, leaverId: string): Promise<HandoverPage | null> {
+export async function readHandover(actor: StaffActor, slug: string, leaverId: string): Promise<HandoverPage | null> {
   const { supabase, schoolId } = actor;
   const [rowsRes, leaverRes, filesRes] = await Promise.all([
     supabase.rpc("handover_package", { p_school: schoolId, p_leaver: leaverId }),
@@ -83,9 +88,24 @@ export async function readHandover(actor: StaffActor, leaverId: string): Promise
     leaverName: leaver.full_name?.trim() || leaver.email || "",
     leftOn: leaver.left_on,
     isLeaver: leaver.id === actor.staffId,
-    parts: packageParts(rows, names),
+    parts: await withContents(actor, slug, packageParts(rows, names), groups, leaver.id === actor.staffId),
     files: docs.map((d) => ({ id: d.id, title: d.title })).sort((a, b) => a.title.localeCompare(b.title, "en")),
     fileCount: passed.length,
     filesTo,
   };
+}
+
+/** Each part with what it holds, read as the person looking; parts are read side by side. */
+async function withContents(actor: StaffActor, slug: string, parts: PartView[], groups: readonly MarkGroup[], isLeaver: boolean): Promise<HandoverPage["parts"]> {
+  const today = todayInIndia();
+  const isAdmin = isAdminRole(actor.role);
+  const viewer = { ...actor, isAdmin, seesOpenRemarks: !isAdmin || isLeaver };
+  const groupOf = new Map(groups.map((g) => [g.id, g] as const));
+  return Promise.all(
+    parts.map(async (p) => {
+      const group = p.part === "group" ? groupOf.get(p.ref) : undefined;
+      const contents = group ? await readClassPart(viewer, slug, group, today) : [];
+      return { ...p, contents };
+    }),
+  );
 }
