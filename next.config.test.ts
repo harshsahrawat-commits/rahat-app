@@ -109,12 +109,13 @@ describe("next.config server actions — room for a whole document", () => {
 // so a key with unescaped brackets matches nothing and the function ships
 // without Chromium.
 describe("next.config file tracing — the PDF printer", () => {
-  it("gives the download route, a Workspace document's page (Issue prints there), a payslip's PDF route, the PDF of a school's week-two plan, a month's Salaries page (a leaver's payslip email prints there), the signing page (a completed signing prints there), a notice's page (a copy given in answer prints there), a Section's report cards page (Issue and Issue all print there), Rahat's clock (a leaving child's progress record and cover page print there) and a parent's signing of a notice's form (its stamp and its certificate print there) the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
+  it("gives the download route, a Workspace document's page (Issue prints there), a payslip's PDF route, a leaver's handover PDF, the PDF of a school's week-two plan, a month's Salaries page (a leaver's payslip email prints there), the signing page (a completed signing prints there), a notice's page (a copy given in answer prints there), a Section's report cards page (Issue and Issue all print there), Rahat's clock (a leaving child's progress record and cover page print there) and a parent's signing of a notice's form (its stamp and its certificate print there) the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
     const { default: picomatch } = (await import("next/dist/compiled/picomatch" as string)) as { default: (glob: string, o: object) => (s: string) => boolean };
     for (const [route, file] of [
       ["/api/documents/[documentId]/download", "route.ts"],
       ["/[school]/workspace/[documentId]", "page.tsx"],
       ["/api/pay/[payslipId]/pdf", "route.ts"],
+      ["/api/handover/[staffId]/pdf", "route.ts"],
       ["/api/team/plans/[planId]/pdf", "route.ts"],
       ["/[school]/salaries/[month]", "page.tsx"],
       ["/[school]/signing/[signingId]", "page.tsx"],

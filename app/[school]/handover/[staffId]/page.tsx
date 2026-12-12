@@ -9,7 +9,7 @@
  * nothing to is told there is nothing here for them.
  *
  * Under each part's note, what the part holds (L16c), read as the person
- * looking; the PDF comes in L16d.
+ * looking; "Download PDF" prints the same parts (L16d, check 9).
  */
 
 import type { Metadata } from "next";
@@ -18,13 +18,13 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { HANDOVER_WORDS as W, writesNotes } from "@/lib/leaving/handover-package";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
-import { dayWithWeekday } from "@/lib/school/dates";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
 import HandoverNote from "./HandoverNote";
 import PartContents from "./PartContents";
-import { readHandover } from "./read";
+import DownloadHandover from "./DownloadHandover";
+import { introOf, readHandover } from "./read";
 
 export const metadata: Metadata = { title: W.tabTitle };
 
@@ -45,15 +45,17 @@ export default async function HandoverPage({ params }: { params: Promise<{ schoo
     );
   }
 
-  const lastDay = view.leftOn ? (dayWithWeekday(view.leftOn) ?? view.leftOn) : "";
   const writes = writesNotes(view.isLeaver, view.leftOn, today);
   const admin = isAdminRole(actor.role);
-  const intro = view.isLeaver ? W.introLeaver(lastDay) : admin ? W.introAdmin(view.leaverName, lastDay) : W.introHolder(view.leaverName);
+  const intro = introOf(view, admin);
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{W.heading(view.leaverName)}</h1>
       <p className={`mt-3 text-[17px] leading-[1.55] text-muted ${PROSE}`}>{intro}</p>
+      <div className="mt-5">
+        <DownloadHandover schoolId={actor.schoolId} staffId={staffId.toLowerCase()} />
+      </div>
 
       <ul className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
         {view.parts.map((p) => (

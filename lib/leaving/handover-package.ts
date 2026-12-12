@@ -56,6 +56,16 @@ export const HANDOVER_WORDS = {
     action: "Open",
   },
   adminLink: "Open handover",
+  download: "Download PDF",
+  preparing: "Making PDF…",
+  printNote: "Note",
+  printMade: (day: string) => `Made by Rahat on ${day}. It holds only the parts you can see.`,
+  pdf: {
+    signIn: "Sign in to download this handover.",
+    gone: "There is nothing here for you to download.",
+    tooMany: "That's a lot of downloads in a minute. Wait a moment and try again.",
+    failed: "Couldn't make the PDF just now. Try again.",
+  },
   errors: {
     notLeaving: "Notes can be written only up to the end of your last day.",
     notYours: "That is not a part of your work.",

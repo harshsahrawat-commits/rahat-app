@@ -12,7 +12,9 @@
 
 import { describeGroups, type MarkGroup } from "@/app/[school]/marks/read";
 import type { HoldItem } from "@/lib/leaving/handover-contents";
-import { packageParts, type PackageRow, type PartKind, type PartView } from "@/lib/leaving/handover-package";
+import { HANDOVER_WORDS as W, packageParts, type PackageRow, type PartKind, type PartView } from "@/lib/leaving/handover-package";
+import type { PrintedHandover } from "@/lib/leaving/handover-print";
+import { dayWithWeekday } from "@/lib/school/dates";
 import { todayInIndia } from "@/lib/attendance/register";
 import { isAdminRole } from "@/lib/roles";
 import { sectionLabel } from "@/lib/school/labels";
@@ -119,4 +121,23 @@ async function withContents(actor: StaffActor, slug: string, parts: PartView[], 
       return { ...p, contents: await contentsOf(p) };
     }),
   );
+}
+
+/** The words above the parts: the leaver's, the admin's, or a new holder's. */
+export function introOf(view: HandoverPage, admin: boolean): string {
+  const lastDay = view.leftOn ? (dayWithWeekday(view.leftOn) ?? view.leftOn) : "";
+  return view.isLeaver ? W.introLeaver(lastDay) : admin ? W.introAdmin(view.leaverName, lastDay) : W.introHolder(view.leaverName);
+}
+
+/** What the PDF prints: exactly the parts and files the page shows the same person (check 9). */
+export function printedFrom(view: HandoverPage, admin: boolean, school: string, today: string): PrintedHandover {
+  return {
+    school,
+    leaverName: view.leaverName,
+    intro: introOf(view, admin),
+    parts: view.parts.map((p) => ({ title: p.title, takers: p.takers, note: p.note, contents: p.contents })),
+    files: view.isLeaver ? null : view.files.map((f) => f.title),
+    filesLine: admin ? (view.filesTo && view.fileCount > 0 && view.files.length === 0 ? W.filesAdmin(view.fileCount, view.filesTo) : null) : W.noFilesYou,
+    madeOn: dayWithWeekday(today) ?? today,
+  };
 }

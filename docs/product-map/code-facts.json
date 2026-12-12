@@ -51081,7 +51081,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${f.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/handover/[staffId]/page.tsx:87",
+     "at": "app/[school]/handover/[staffId]/page.tsx:89",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -51532,12 +51532,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/page.tsx:50",
+     "at": "app/[school]/handover/[staffId]/page.tsx:49",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/read.ts:101",
+     "at": "app/[school]/handover/[staffId]/read.ts:103",
      "from": "screen"
     },
     {
@@ -51854,6 +51854,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/handover/*/pdf",
+     "at": "app/[school]/handover/[staffId]/DownloadHandover.tsx:23",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/due",
      "at": "components/app/DueRunner.tsx:31",
