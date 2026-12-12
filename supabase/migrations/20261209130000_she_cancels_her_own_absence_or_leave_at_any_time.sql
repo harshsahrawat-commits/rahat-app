@@ -23,7 +23,7 @@
 -- Nothing changes shape, and the deployed app still words both old hints, so
 -- this is safe before its code.
 --
--- Its reverse is supabase/reverse/20261209020000_she_cancels_her_own_absence_or_leave_at_any_time.sql.
+-- Its reverse is supabase/reverse/20261209130000_she_cancels_her_own_absence_or_leave_at_any_time.sql.
 
 set lock_timeout = '10s';
 

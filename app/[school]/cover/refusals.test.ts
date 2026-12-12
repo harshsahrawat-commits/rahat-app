@@ -56,7 +56,7 @@ describe("cover refusals", () => {
   });
 
   it("no longer refuses her own absence or leave once a substitute is confirmed (F-177)", () => {
-    const now = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261209020000_she_cancels_her_own_absence_or_leave_at_any_time.sql"), "utf8");
+    const now = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261209130000_she_cancels_her_own_absence_or_leave_at_any_time.sql"), "utf8");
     const raised = [...now.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]);
     expect(raised).not.toContain("absence_has_cover");
     expect(raised).not.toContain("leave_has_cover");

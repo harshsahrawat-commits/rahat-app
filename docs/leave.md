@@ -268,7 +268,7 @@ checking inside:
 A sick day's leave ends only when she says she is back ("I'm back" on the
 Substitution page), since one absence may have made several leaves
 (`leave_sick_day`). Decided by Harsh on 5 Dec 2026 (audit F-177) and built
-since 20261209020000: she can always cancel, end or shorten her own leave,
+since 20261209130000: she can always cancel, end or shorten her own leave,
 also once substitutions are arranged for days still to come, and whoever
 approves it can too; her classes come back to her and each substitute is
 told. Until then she could only if she arranged her own cover, and was

@@ -108,7 +108,7 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
   Not built yet: only the admin enters it.
 - She can always shorten her own leave, and whoever approves her leave can
   too; her classes come back to her from that day and each substitute is told
-  (audit F-177). Built since 20261209020000: she cancels her own absence, or
+  (audit F-177). Built since 20261209130000: she cancels her own absence, or
   cancels or ends her own leave, at any time, also once a substitution is
   confirmed ([Absences](#absences); "Shorten leave" in [Leave](leave.md)).
 
@@ -352,7 +352,7 @@ checking inside, and by the leave functions for an approved leave
   `absence_after_leaving`, `absence_periods`, `absence_reason`,
   `absence_already`, `absence_note`.
 - `withdraw_absence(absence)`: she is back. She, or whoever arranges her
-  cover, may withdraw it at any time (since `20261209020000`, audit F-177;
+  cover, may withdraw it at any time (since `20261209130000`, audit F-177;
   before then she could only while no cover for it was still to come,
   `absence_has_cover`), which calls off the covers still to come
   (`absence_withdrawn`), telling each substitute she is back, and keeps those
@@ -862,7 +862,7 @@ from the school's own rules, learned in its onboarding week (audit F-251);
 telling parents of a substitution (audit F-281); a new upload replacing the
 year's timetable (audit F-157); and
 making the timetable as a responsibility any employee can hold (audit F-250).
-Built since 20261209020000: a teacher always able to end her own leave or
+Built since 20261209130000: a teacher always able to end her own leave or
 absence herself once a substitution is confirmed (audit F-177).
 Built since 20261209110000: the name "Substitution in Charge" (audit F-260).
 Built since 20261208100000: who takes a Section's attendance register (its
