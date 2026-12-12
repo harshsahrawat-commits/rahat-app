@@ -40,6 +40,9 @@
 # the owner's own line in its thread names the migration and the commit.
 
 name: Promote migration
+# Names each run by its pull request, so the thread that started it can find
+# it in the list of runs and follow it to the end.
+run-name: "Promote migration: ${{ inputs.pr && format('pull request #{0} at {1}', inputs.pr, inputs.sha) || 'connection check from main' }}${{ inputs.dry_run && ', dry run only' || '' }}"
 
 on:
   workflow_dispatch:
@@ -170,6 +173,7 @@ jobs:
           exit "$status"
 
       - name: Check production after the push
+        id: after
         if: steps.push.outcome == 'success'
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -178,7 +182,10 @@ jobs:
           (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase db push --dry-run --skip-vault --output-format json \
             --workdir "$GITHUB_WORKSPACE/candidate" --db-url "$DATABASE_ADDRESS" < /dev/null > after.json) || status=$?
           node trusted/scripts/promote-migration.mjs up-to-date "$RUNNER_TEMP/after.json"
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://app.userahat.com/api/health || true)
+          # A healthy answer may be kept at the edge for 30 seconds
+          # (app/api/health/route.ts), so this run's own query string makes
+          # the request reach the app itself.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://app.userahat.com/api/health?after-push=$GITHUB_RUN_ID" || true)
           if [ "$code" != "200" ]; then
             echo "::error::app.userahat.com/api/health answered $code after the push, not 200."
             exit 1
@@ -195,5 +202,6 @@ jobs:
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           JOB_STATUS: ${{ job.status }}
           PUSH_OUTCOME: ${{ steps.push.outcome }}
+          AFTER_OUTCOME: ${{ steps.after.outcome }}
           MIGRATION: ${{ steps.check.outputs.migration }}
         run: node trusted/scripts/promote-migration.mjs report

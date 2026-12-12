@@ -20,6 +20,8 @@ const INDEPENDENT_REVIEWERS = ["By the reviewer thread.", "By a second session."
 const SHA = /^[0-9a-f]{40}$/;
 const MIGRATION = /^supabase\/migrations\/(\d{14}_[a-z0-9_]+\.sql)$/;
 const CARRIED = /^Carried over from the clean review of ([0-9a-f]{40}):/;
+/** A clean review's line: "No findings." alone, or followed by a note on the same line. */
+const NO_FINDINGS = /^(\*\*)?No findings\.(\*\*)?(\s|$)/;
 
 /**
  * Reads the job's inputs. A run with no pull request is a connection check:
@@ -111,7 +113,7 @@ export function findCleanReview(comments, sha, owner) {
         ],
       };
     }
-    const withFindings = list.filter((lines) => !lines.includes("No findings."));
+    const withFindings = list.filter((lines) => !lines.some((line) => NO_FINDINGS.test(line)));
     if (withFindings.length > 0) {
       return { ok: false, chain, problems: [`The review of ${current} has findings; it is not clean.`] };
     }
@@ -284,18 +286,22 @@ export function checkUpToDate(text) {
  * The comment the job writes on the pull request when it ends, so the thread
  * and the owner read the result where the change lives.
  *
- * @param {{ jobStatus: string, pushOutcome: string, dryRun: boolean, migration: string, sha: string, runUrl: string }} run
- *   jobStatus is GitHub's job.status; pushOutcome is the push step's outcome
- *   ("success", "failure", "cancelled" or "skipped", or "" when it never started).
+ * @param {{ jobStatus: string, pushOutcome: string, afterOutcome?: string, dryRun: boolean, migration: string, sha: string, runUrl: string }} run
+ *   jobStatus is GitHub's job.status; pushOutcome and afterOutcome are the
+ *   outcomes of the push step and of the check after it ("success",
+ *   "failure", "cancelled" or "skipped", or "" when it never started).
  * @returns {string}
  */
-export function reportText({ jobStatus, pushOutcome, dryRun, migration, sha, runUrl }) {
+export function reportText({ jobStatus, pushOutcome, afterOutcome = "", dryRun, migration, sha, runUrl }) {
   const pushStarted = pushOutcome === "success" || pushOutcome === "failure" || pushOutcome === "cancelled";
   if (jobStatus === "success" && dryRun) {
     return `Promote migration, dry run only: production would receive exactly \`${migration}\` from ${sha}. Nothing was pushed.\n\nRun: ${runUrl}`;
   }
   if (jobStatus === "success" && pushOutcome === "success") {
     return `Promote migration: \`${migration}\` is live in production from ${sha}. A second dry run found production up to date, and app.userahat.com/api/health answered 200.\n\nRun: ${runUrl}`;
+  }
+  if (pushOutcome === "success" && afterOutcome !== "success") {
+    return `Promote migration pushed \`${migration}\` from ${sha}, and the CLI reported it applied, but the check after the push did not pass (a second dry run, or app.userahat.com/api/health). Read the run before anything else, and attempt no repair alone (CLAUDE.md, "How a change moves").\n\nRun: ${runUrl}`;
   }
   if (pushStarted) {
     return `Promote migration failed during or after the push${migration ? ` of \`${migration}\`` : ""} from ${sha}. Production may hold part of it: read the run before anything else, and attempt no repair alone (CLAUDE.md, "How a change moves").\n\nRun: ${runUrl}`;

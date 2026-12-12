@@ -192,6 +192,18 @@ describe("Check 5: the job stops without a clean review of that commit from Hars
     ]);
   });
 
+  it("counts a clean review whose \"No findings.\" line goes on with a note", () => {
+    const withNote = review(HEAD, "By the reviewer thread.", [
+      "No findings. Two lines of CLAUDE.md changed (113 and 121) and nothing else.",
+    ]);
+    expect(findCleanReview([withNote], HEAD, OWNER)).toEqual({ ok: true, chain: [HEAD], problems: [] });
+  });
+
+  it("does not count a line that only starts like \"No findings\"", () => {
+    const unclear = review(HEAD, "By the reviewer thread.", ["No findings yet; one question below."]);
+    expect(findCleanReview([unclear], HEAD, OWNER).ok).toBe(false);
+  });
+
   it("does not count the builder's own run of the review command", () => {
     const own = review(HEAD, "By the review command, started by the builder.", ["No findings."]);
     expect(findCleanReview([own], HEAD, OWNER).ok).toBe(false);
@@ -367,14 +379,18 @@ describe("Check 10: after the push the job confirms production and writes the re
     ]);
   });
 
-  it("checks the health address after the push", () => {
-    expect(WORKFLOW).toContain("https://app.userahat.com/api/health");
+  it("checks the health address after the push, past any answer kept at the edge", () => {
+    expect(WORKFLOW).toContain('"https://app.userahat.com/api/health?after-push=$GITHUB_RUN_ID"');
+  });
+
+  it("names each run by its pull request, so the thread can follow its own run", () => {
+    expect(WORKFLOW).toMatch(/\nrun-name: "Promote migration: \$\{\{ inputs\.pr && format\('pull request #\{0\} at \{1\}'/);
   });
 
   const run = { migration: MIGRATION, sha: HEAD, runUrl: "https://github.com/x/actions/runs/1" };
 
   it("says the migration is live when the push and the checks after it passed", () => {
-    expect(reportText({ ...run, jobStatus: "success", pushOutcome: "success", dryRun: false })).toContain(
+    expect(reportText({ ...run, jobStatus: "success", pushOutcome: "success", afterOutcome: "success", dryRun: false })).toContain(
       `\`${MIGRATION}\` is live in production from ${HEAD}`,
     );
   });
@@ -385,10 +401,16 @@ describe("Check 10: after the push the job confirms production and writes the re
     );
   });
 
-  it("warns that production may hold part of it when the job failed during or after the push", () => {
-    expect(reportText({ ...run, jobStatus: "failure", pushOutcome: "success", dryRun: false })).toContain(
+  it("warns that production may hold part of it when the push itself failed", () => {
+    expect(reportText({ ...run, jobStatus: "failure", pushOutcome: "failure", dryRun: false })).toContain(
       "Production may hold part of it",
     );
+  });
+
+  it("says the push went through but the check after it failed, without calling it half applied", () => {
+    const text = reportText({ ...run, jobStatus: "failure", pushOutcome: "success", afterOutcome: "failure", dryRun: false });
+    expect(text).toContain(`pushed \`${MIGRATION}\` from ${HEAD}, and the CLI reported it applied, but the check after the push did not pass`);
+    expect(text).not.toContain("Production may hold part of it");
   });
 
   it("says nothing was pushed after a dry run", () => {

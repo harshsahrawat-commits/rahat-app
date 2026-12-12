@@ -111,6 +111,7 @@ async function report() {
   const body = reportText({
     jobStatus: process.env.JOB_STATUS ?? "",
     pushOutcome: process.env.PUSH_OUTCOME ?? "",
+    afterOutcome: process.env.AFTER_OUTCOME ?? "",
     dryRun: process.env.INPUT_DRY_RUN === "true",
     migration: process.env.MIGRATION ?? "",
     sha: process.env.INPUT_SHA ?? "",
