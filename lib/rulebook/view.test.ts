@@ -43,7 +43,7 @@ const kindNames = new Map([
 describe("School rules for a member of staff", () => {
   it("shows Mr Dev (teacher; Maths, Class 6) 'Apply for leave two days ahead', a line for everyone, under the plan's own heading", () => {
     expect(rulebookView([leaveAhead], null)).toEqual([
-      { heading: "Staff leave", lines: [{ id: "r1", words: "Apply for leave two days ahead", applied: null, forWho: "everyone", forLine: null, takenOut: null }] },
+      { heading: "Staff leave", lines: [{ id: "r1", words: "Apply for leave two days ahead", applied: null, forWho: "everyone", forLine: null, forName: null, takenOut: null }] },
     ]);
   });
 
@@ -59,7 +59,7 @@ describe("School rules for a member of staff", () => {
 
   it("shows Mrs Das (office) the fees line, and nobody but the admin who a line is for", () => {
     expect(rulebookView([fees], null)).toEqual([
-      { heading: W.procedures, lines: [{ id: "r2", words: "The office collects fees in the first week", applied: null, forWho: `kind:${OFFICE}`, forLine: null, takenOut: null }] },
+      { heading: W.procedures, lines: [{ id: "r2", words: "The office collects fees in the first week", applied: null, forWho: `kind:${OFFICE}`, forLine: null, forName: null, takenOut: null }] },
     ]);
   });
 
@@ -91,6 +91,8 @@ describe("School rules for the admin", () => {
       { whoFor, kindNames: new Map([...kindNames, [retired, "Driver"]]) },
     );
     expect(view[0]!.lines.map((l) => l.forLine)).toEqual(["For: Driver.", `For: ${W.unknownWho}.`]);
+    // The For box names the retired kind too, as the one choice outside the lists.
+    expect(view[0]!.lines.map((l) => l.forName)).toEqual(["Driver", W.unknownWho]);
   });
 
   it("offers her everyone, then the school's kinds in use, then the responsibilities", () => {

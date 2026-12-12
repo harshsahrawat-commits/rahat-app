@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
  * admin, and only the admin, who each line is for and the corrections.
  */
 
-const page = readFileSync(join(process.cwd(), "app/[school]/rules/page.tsx"), "utf8");
+const code = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
+const page = code("app/[school]/rules/page.tsx");
 
 describe("the School rules page", () => {
   it("reads the rulebook through the person's own session, so the database decides which lines they read", () => {
@@ -23,6 +24,15 @@ describe("the School rules page", () => {
     expect(page).toMatch(/admin \? readWhoFor\(actor\.supabase, actor\.schoolId\) : null/);
     expect(page).toMatch(/rulebookView\(rows, who\)/);
     expect(page).toMatch(/admin \? \(\s*<AdminRule /);
+  });
+
+  it("tells Mr Dev (teacher; Maths, Class 6) that none of the rules are for him when the read holds none, and keeps 'no rules yet' for the admin of a school with none", () => {
+    expect(page).toMatch(/\{admin \? WORDS\.none : WORDS\.noneForYou\}/);
+  });
+
+  it("names a retired kind in the admin's For box rather than 'no longer in the lists'", () => {
+    const rule = code("app/[school]/rules/AdminRule.tsx");
+    expect(rule).toMatch(/label: line\.forName \?\? W\.unknownWho/);
   });
 
   it("turns away anyone who is not on the school's staff", () => {

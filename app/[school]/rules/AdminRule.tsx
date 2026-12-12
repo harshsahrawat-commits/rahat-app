@@ -28,8 +28,9 @@ export default function AdminRule({ school, line, choices }: { school: string; l
       if (done.ok) after?.();
       else setError(done.error);
     });
-  // A line for someone the lists no longer hold keeps its own value, so the select shows it until she picks another.
-  const options = choices.some((c) => c.value === line.forWho) ? choices : [...choices, { value: line.forWho, label: W.unknownWho }];
+  // A line for someone the lists no longer hold keeps its own value, so the select shows it, named as it was (a
+  // retired kind keeps its name), until she picks another.
+  const options = choices.some((c) => c.value === line.forWho) ? choices : [...choices, { value: line.forWho, label: line.forName ?? W.unknownWho }];
 
   return (
     <li className={`rounded-xl border border-border p-5 ${line.takenOut ? "bg-surface/50" : "bg-surface"}`}>

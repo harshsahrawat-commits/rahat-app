@@ -12,12 +12,14 @@
 export const RULEBOOK_MAX = 2000;
 
 export const RULEBOOK_WORDS = {
-  /** The side menu's row and the page's heading (Harsh's own name for the page, 8 December 2026). */
+  /** The page's heading, and its row in the side menu once that is added (Harsh's own name for the page, 8 December 2026). */
   heading: "School rules",
   intro: "The rules your school's heads agreed when your school started on Rahat, the ones that apply to you.",
   adminIntro:
     "Every rule your school's heads agreed when your school started on Rahat. Each member of staff reads the ones for them; you read them all, the ones taken out too, and only you can correct one.",
   none: "Your school has no rules written down in Rahat yet. The Rahat team writes them with your school's heads when the school starts on Rahat.",
+  /** For anyone but the admin, who reads only the lines for them: true whether the school has none or none is theirs. */
+  noneForYou: "No rules are written down for you in Rahat yet.",
   /** Where a line of how the school does things sits, after Rahat's own places. */
   procedures: "How this school does things",
   /** Who a line is for, under it on the admin's list. */
@@ -43,5 +45,6 @@ export const RULEBOOK_WORDS = {
     gone: "That rule is not in the rulebook. Reload the page.",
     whoFor: "Choose who the rule is for from the list.",
     failed: "Couldn't save it just now. Try again.",
+    signIn: "Your sign-in has ended. Sign in again, then try once more.",
   },
 } as const;

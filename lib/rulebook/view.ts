@@ -46,6 +46,8 @@ export type RuleLineView = {
   forWho: RuleFor;
   /** "For: Office." for the admin; null for anyone else, who reads only the lines for them. */
   forLine: string | null;
+  /** Who it is for in words ("Office", a retired kind's own name too) for the admin; null for anyone else. */
+  forName: string | null;
   /** "Taken out on 9 December 2026. Only you see it." for a line the admin took out; else null. */
   takenOut: string | null;
 };
@@ -124,6 +126,7 @@ export function rulebookView(rows: readonly RulebookRow[], admin: { whoFor: WhoF
       applied: admin && row.words !== row.applied_words ? row.applied_words : null,
       forWho,
       forLine: admin ? W.forLine(whoLabel(forWho, admin)) : null,
+      forName: admin ? whoLabel(forWho, admin) : null,
       takenOut: admin && row.removed_at !== null ? W.takenOutLine(dayInWords(todayInIndia(new Date(row.removed_at))) ?? row.removed_at) : null,
     });
     groups.set(heading, group);

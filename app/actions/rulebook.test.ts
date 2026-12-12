@@ -104,6 +104,21 @@ describe("what is refused", () => {
     expect(await correctRule({ school: "dev-school", id: LINE, words: "Fine" })).toEqual({ ok: false, error: E.notAdmin });
   });
 
+  it("asks her to sign in again when her sign-in has ended, since trying again cannot work", async () => {
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
+    expect(await takeOutRule({ school: "dev-school", id: LINE, out: true })).toEqual({ ok: false, error: E.signIn });
+  });
+
+  it("says try again, and sends nothing, when the school's lists cannot be read while she changes who a rule is for", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "user-rao" },
+      responses: { "staff_kinds.select": { data: null, error: { code: "08006", message: "down" } } },
+    });
+    mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "dev-school", staffId: "staff-rao", role: "admin" } });
+    expect(await setRuleFor({ school: "dev-school", id: LINE, forWho: `kind:${OFFICE}` })).toEqual({ ok: false, error: E.failed });
+    expect(updated(supabase).values).toBeUndefined();
+  });
+
   it("says the line is gone when the update reached none, and that something failed on an error", async () => {
     as("admin", { data: [], error: null });
     expect(await correctRule({ school: "dev-school", id: LINE, words: "Fine" })).toEqual({ ok: false, error: E.gone });

@@ -31,7 +31,7 @@ async function adminFor(input: { school?: unknown; id?: unknown }): Promise<{ ok
   if (typeof input?.school !== "string" || input.school.length === 0 || input.school.length > 100) return { ok: false, error: E.failed };
   if (typeof input.id !== "string" || !ID.test(input.id)) return { ok: false, error: E.gone };
   const found = await staffForAction(input.school);
-  if (!found.ok) return { ok: false, error: found.refusal === "not_staff" ? E.notAdmin : E.failed };
+  if (!found.ok) return { ok: false, error: found.refusal === "not_staff" ? E.notAdmin : found.refusal === "sign_in" ? E.signIn : E.failed };
   if (!isAdminRole(found.actor.role)) return { ok: false, error: E.notAdmin };
   return { ok: true, actor: found.actor, id: input.id.toLowerCase() };
 }
@@ -62,7 +62,14 @@ export async function setRuleFor(input: { school: string; id: string; forWho: st
   if (typeof input?.forWho !== "string") return { ok: false, error: E.whoFor };
   const who = await adminFor(input);
   if (!who.ok) return who;
-  const { whoFor } = await readWhoFor(who.actor.supabase, who.actor.schoolId);
+  // A failed read of the school's lists says try again, never a crash of her page (#142).
+  let whoFor;
+  try {
+    ({ whoFor } = await readWhoFor(who.actor.supabase, who.actor.schoolId));
+  } catch (e) {
+    console.error("[rulebook] reading who a rule can be for failed:", e instanceof Error ? e.message : e);
+    return { ok: false, error: E.failed };
+  }
   const forWho = ruleForChoices(whoFor).find((c) => c.value === input.forWho)?.value;
   if (forWho === undefined) return { ok: false, error: E.whoFor };
   return change(who.actor, who.id, {
