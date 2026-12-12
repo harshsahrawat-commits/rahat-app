@@ -14,6 +14,7 @@ import {
   filterItems,
   memoryCards,
   memoryItems,
+  withoutOpenRahatPromises,
   memoryMode,
   PAGE_SIZE,
   preferences,
@@ -162,17 +163,19 @@ export default async function MyMemoryPage({
   }));
 
   const items = memoryItems(diary, record, terms.Section);
+  const promises = comingUp(diary, today, new Set((readData(rahatRows) ?? []).map((r) => r.id)));
+  // The cards leave out a promise Rahat picked up that still shows under "Promises"; a search finds it.
+  const cardItems = withoutOpenRahatPromises(items, promises);
   const ways = preferences(diary, terms.Section);
   // A search reaches the preferences too; the cards keep them on their own card.
-  const { items: kept, way } = searchItems(mode === "search" ? searchPool(items, ways) : items, filter, hits);
-  const promises = comingUp(diary, today, new Set((readData(rahatRows) ?? []).map((r) => r.id)));
+  const { items: kept, way } = searchItems(mode === "search" ? searchPool(items, ways) : cardItems, filter, hits);
   const isAdmin = isAdminRole(actor.role);
   const skills = readData(skillRows) ?? [];
   const skillsInUse = skills.filter((k) => k.status === "active").length;
   const skillsToAnswer = isAdmin ? skills.filter((k) => k.scope === "school" && k.status === "waiting").length : 0;
   const filtered = filter.words !== "" || filter.about !== "" || filter.closed;
   // The heading of the one card whose whole list shows; null when the person holds nothing on it.
-  const focusHeading = mode === "card" ? cardHeading(filter.about, items.find((i) => i.card === filter.about)) : null;
+  const focusHeading = mode === "card" ? cardHeading(filter.about, cardItems.find((i) => i.card === filter.about)) : null;
 
   // Each child's Section today, for the cards ("8-B, 3 notes"), read only when the cards show.
   const childIds = mode === "cards" ? [...new Set(kept.flatMap((i) => (i.card.startsWith("child:") && i.childId ? [i.childId] : [])))] : [];
