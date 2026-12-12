@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card, the staff handover package, a leaver's working files and who receives them), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-12-12 at 261584d
+verified: 2026-12-12 at bb7dfac
 ---
 # When someone leaves the school
 
@@ -174,7 +174,7 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 - **Each file follows its part's current holder.** A part's files and passages pass on the day the handover takes effect and move again whenever that part moves, so a final replacement who takes a part receives its files then.
 - **What never passes:** her diary, her chats with Rahat, her leave and her pay, as Part 10 says.
 - **How it was tested before it was built.** Two rounds of made-up files on Claude Sonnet 5.5 at medium: 60 of 60 files under the right part, 33 of 33 hidden passages found, and one harmless extra line, the "7-A is one chapter ahead" case above, at about US$0.005 a file. Run again through the built code with the tightened instruction on 12 December 2026: 60 of 60, 33 of 33, nothing to the wrong colleague, US$0.26. The files and their answers are kept in `lib/leaving/file-sort-bank/`, and `npm run files:sort` runs them again against Claude with a real key (paid, about US$0.30 for both rounds).
-- **Built so far:** the sorting call and its checks (L17b). Not built yet: where the sort is kept and how the files pass (L17a), and the admin's "Working files" card (L17c); until then all her files still go to one person, as Part 4 says.
+- **Built so far:** the sorting call and its checks, and reading each kind of working file for it (L17b, `lib/leaving/file-sort-input.ts`): a Rahat document, sheet or presentation and an uploaded Word, Excel, CSV, PowerPoint or text file as their words, the whole file with its hidden tabs and speaker notes rather than the Workspace's preview, a PDF or a picture as it is; an older .doc, .xls or .ppt, a damaged file, one with no words or one too long for one sort is not sure. Not built yet: where the sort is kept and how the files pass (L17a), and the admin's "Working files" card (L17c); until then all her files still go to one person, as Part 4 says.
 
 ## 6. Build order, as pull requests
 

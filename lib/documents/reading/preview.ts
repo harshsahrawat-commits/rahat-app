@@ -15,15 +15,24 @@ import { readWord } from "./word";
 
 export type PreviewReading = { ok: true; preview: FilePreview } | { ok: false; problem: PreviewProblem };
 
-/** A text file's words: UTF-8, or UTF-16 when it starts with that mark, as Windows' Notepad may save it. */
-export function readText(file: Uint8Array): PreviewReading {
+/**
+ * A text file's words, all of them: UTF-8, or UTF-16 when it starts with that
+ * mark, as Windows' Notepad may save it; null when it is not text.
+ */
+export function textOf(file: Uint8Array): string | null {
   let text: string;
   if (file[0] === 0xff && file[1] === 0xfe) text = new TextDecoder("utf-16le").decode(file.subarray(2));
   else if (file[0] === 0xfe && file[1] === 0xff) text = new TextDecoder("utf-16be").decode(file.subarray(2));
   else text = new TextDecoder("utf-8").decode(file);
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   // A file full of nothing characters is not text, whatever its name says.
-  if (text.includes("\u0000")) return { ok: false, problem: "unreadable" };
+  return text.includes("\u0000") ? null : text;
+}
+
+/** A text file's words, as many as the Workspace shows. */
+export function readText(file: Uint8Array): PreviewReading {
+  const text = textOf(file);
+  if (text === null) return { ok: false, problem: "unreadable" };
   const cut = text.length > TEXT_CHARS;
   return { ok: true, preview: { kind: "text", text: cut ? text.slice(0, TEXT_CHARS) : text, cut } };
 }
