@@ -42299,7 +42299,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("the staff handover package: each part of a leaver's work opens to whoever took it, with her note (20261203150000)", () => {
+  describe("the staff handover package: each part of a leaver's work opens to whoever took it, with her note (20261211230000)", () => {
     // The leaving plan's L16 answer key (/mnt/project-files/planning/leaving/L16-plan-3-dec.md, approved by Harsh on
     // 3 December 2026). Mrs Gupta teaches Hindi to 6-A, 6-B, 6-C, 7-A and 7-B and is Class teacher of 6-B. In the checks
     // her last day is Thursday 31 December 2026 and Ms Kapoor joins on Monday 11 January; here her last day is L, 28
@@ -42422,6 +42422,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await write(GUPTA, w.L, "class_teacher", w.sec6b, `  ${NOTE}  `);
         expect((await partsOn(w.gupta, w.L, GUPTA)).find((r) => r.part === "class_teacher")?.note).toBe(NOTE);
         expect(await hintFrom("select write_handover_note_on($1, $2, $3::date, 'class_teacher', $4, 'Later')", [S1, GUPTA, w.H, w.sec6b])).toBe("handover_not_leaving");
+        // From the day after, her own package is closed to her too: no part, holder or note.
+        expect(await partsOn(w.gupta, w.H, GUPTA)).toEqual([]);
         // The screens' way in, as her, today.
         await as(GUPTA);
         await client.query("select write_handover_note($1, 'group', $2, 'Chapter 7 is half-done')", [S1, w.g6a]);
@@ -42547,8 +42549,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Mr Bose heads Finance and holds Payslips from the day after.
         await client.query("update department_members set is_head = true, head_from = $3::date where department_id = $1 and staff_id = $2", [finance, bose, H]);
         await client.query(
-          "insert into department_member_jobs (school_id, member_id, job_id) select $1, m.id, $2 from department_members m where m.department_id = $3 and m.staff_id = $4",
-          [S1, payslips, finance, bose],
+          `insert into department_member_jobs (school_id, member_id, job_id, created_at)
+           select $1, m.id, $2, ($5::date + time '09:00') at time zone 'Asia/Kolkata' from department_members m where m.department_id = $3 and m.staff_id = $4`,
+          [S1, payslips, finance, bose, H],
         );
         expect(await partsOn(nair, L, BOSE)).toEqual([]);
         expect((await partsOn(nair, H, BOSE)).map((r) => [r.part, r.ref, r.dept_id, r.opens_on, r.note])).toEqual(
@@ -42654,6 +42657,102 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await partsOn(w.gupta, w.H, VERMA)).find((r) => r.ref === w.g6a)?.note).toBeNull();
         await client.query("update staff set left_on = $2::date where id = $1", [w.verma, addDays(w.H, 20)]);
         expect(await partsOn(w.gupta, addDays(w.H, 21), VERMA)).toEqual([]);
+      });
+    });
+
+    it("a stand-in Class teacher of 6-B opens its part only while she holds the post: Ms Kapoor, stand-in from 11 January for 20 days, loses it once Mr Rao holds the post, and Mr Rao opens it from his first day", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await write(GUPTA, w.today, "class_teacher", w.sec6b, NOTE);
+        const rao = await staffOf(RAO);
+        await client.query("update responsibility_assignments set valid_to = $2::date where section_id = $1 and code = 'class_teacher'", [w.sec6b, w.L]);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
+           values ($1, $2, 'class_teacher', $3, $4::date, $5::date), ($1, $6, 'class_teacher', $3, $7::date, null)`,
+          [S1, w.kapoor, w.sec6b, w.K, addDays(w.K, 19), rao, addDays(w.K, 20)],
+        );
+        const post = (rows: Row[]) => rows.filter((r) => r.part === "class_teacher").map((r) => [r.opens_on, r.note]);
+        expect(post(await partsOn(w.gupta, addDays(w.K, 5), KAPOOR))).toEqual([[w.K, NOTE]]);
+        expect(post(await partsOn(w.gupta, addDays(w.K, 5), RAO))).toEqual([]);
+        expect(post(await partsOn(w.gupta, addDays(w.K, 30), KAPOOR))).toEqual([]);
+        expect(post(await partsOn(w.gupta, addDays(w.K, 30), RAO))).toEqual([[addDays(w.K, 20), NOTE]]);
+        expect((await partsOn(w.gupta, addDays(w.K, 30), ADM)).filter((r) => r.part === "class_teacher").map((r) => r.holder_id)).toEqual([rao]);
+      });
+    });
+
+    it("when the admin moves every 6-A Hindi lesson Apply gave Mr Verma to Mrs Iyer, from her first lesson Mrs Iyer opens the 6-A part and Mr Verma no longer does", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await write(GUPTA, w.today, "group", w.g6a, "Chapter 7 is half-done");
+        const moved = addDays(w.H, 10);
+        const lessons = (
+          await client.query<{ period_id: string; weekday: number }>(
+            "select period_id, weekday from lessons where teaching_group_id = $1 and staff_id = $2",
+            [w.g6a, w.verma],
+          )
+        ).rows;
+        expect(lessons.length).toBeGreaterThan(0);
+        await client.query("update lessons set valid_to = $3::date where teaching_group_id = $1 and staff_id = $2", [w.g6a, w.verma, addDays(moved, -1)]);
+        for (const l of lessons) {
+          await client.query(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, $7::date)`,
+            [S1, s.sess1, l.period_id, l.weekday, w.g6a, w.iyer, moved],
+          );
+        }
+        expect(mine(await partsOn(w.gupta, addDays(w.H, 5), IYER))).toEqual([["group", w.g7a]]);
+        expect(mine(await partsOn(w.gupta, addDays(w.H, 5), VERMA))).toEqual([["group", w.g6a], ["group", w.g6c]].sort((a, b) => a[1]!.localeCompare(b[1]!)));
+        const day = addDays(w.H, 20);
+        expect(mine(await partsOn(w.gupta, day, VERMA))).toEqual([["group", w.g6c]]);
+        const iyer = await partsOn(w.gupta, day, IYER);
+        expect(new Set(iyer.map((r) => `${r.ref}:${r.opens_on}`))).toEqual(new Set([`${w.g6a}:${moved}`, `${w.g7a}:${w.H}`]));
+        expect(iyer.find((r) => r.ref === w.g6a)?.note).toBe("Chapter 7 is half-done");
+      });
+    });
+
+    it("Mr Bose, in Finance since April and given Mrs Nair's Payslips job on 20 January, takes its part from 20 January and has the home-page line from then for 14 days; a colleague who held Payslips with her on her last day takes nothing", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await addStaff(NAIR, S1, "office", "nair16");
+        await addStaff(BOSE, S1, "office", "bose16");
+        const [nair, bose, admin] = [await staffOf(NAIR), await staffOf(BOSE), await staffOf(ADM)];
+        const today = one(await client.query<{ d: string }>("select (now() at time zone 'Asia/Kolkata')::date::text as d")).d;
+        const L = addDays(today, 28);
+        const given = addDays(L, 20);
+        const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [finance]);
+        const memberOf = (staff: string) =>
+          insId("insert into department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, '2026-04-01') returning id", [S1, finance, staff]);
+        const [placeNair, placeBose, placeAdmin] = [await memberOf(nair), await memberOf(bose), await memberOf(admin)];
+        // Mrs Nair and the admin both hold Payslips on her last day; Mr Bose is given it on 20 January.
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id, created_at) values ($1, $2, $3, '2026-04-01'), ($1, $4, $3, '2026-04-01')", [S1, placeNair, payslips, placeAdmin]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id, created_at) values ($1, $2, $3, ($4::date + time '10:00') at time zone 'Asia/Kolkata')", [S1, placeBose, payslips, given]);
+        await client.query("update departments set is_on = true where id = $1", [finance]);
+        await client.query("update staff set left_on = $2::date where id = $1", [nair, L]);
+        expect(await partsOn(nair, addDays(given, -1), BOSE)).toEqual([]);
+        expect((await partsOn(nair, given, BOSE)).map((r) => [r.part, r.ref, r.opens_on])).toEqual([["job", payslips, given]]);
+        expect((await partsOn(nair, given, ADM)).map((r) => [r.part, r.holder_id, r.opens_on])).toEqual([["job", bose, given]]);
+        const lineOn = async (day: string) => (await client.query("select parts, opens_on::text from my_handovers_on($1, $2::date, $3)", [S1, day, BOSE])).rows;
+        expect(await lineOn(given)).toEqual([{ parts: 1, opens_on: given }]);
+        expect(await lineOn(addDays(given, 13))).toHaveLength(1);
+        expect(await lineOn(addDays(given, 14))).toEqual([]);
+      });
+    });
+
+    it("when Mrs Gupta's last day is the last day of the session (31 March), from 1 April every part of her package waits with the admin and nobody else opens any of it, because next session's teachers are chosen afresh (Harsh, 3 December 2026)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await write(GUPTA, w.today, "class_teacher", w.sec6b, NOTE);
+        const end = one(await client.query<{ d: string }>("select ends_on::text as d from academic_sessions where id = $1", [s.sess1])).d;
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gupta, end]);
+        const after = addDays(end, 1);
+        const admin = await partsOn(w.gupta, after, ADM);
+        expect(admin).toHaveLength(6);
+        expect(admin.every((r) => r.holder_id === null)).toBe(true);
+        expect(admin.find((r) => r.part === "class_teacher")?.note).toBe(NOTE);
+        for (const uid of [VERMA, IYER, KAPOOR, RAO, GUPTA]) {
+          expect(await partsOn(w.gupta, after, uid), uid).toEqual([]);
+        }
       });
     });
   });

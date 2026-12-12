@@ -1,4 +1,4 @@
--- Reverse of 20261203150000_staff_handover_package.sql: the staff handover
+-- Reverse of 20261211230000_staff_handover_package.sql: the staff handover
 -- package's functions and the handover_notes table are dropped. The notes
 -- leavers wrote go with the table, so on a database that holds any, find
 -- them first (select count(*) from handover_notes) and decide with the owner

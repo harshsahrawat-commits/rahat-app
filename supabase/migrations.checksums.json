@@ -186,7 +186,6 @@
     "20261202230000_staff_last_days.sql": "sha256:0656587e64ddfc74817b8c8f2d92b1a1ba6c04e05519b4d1a3c2b4caecdd6182",
     "20261203090000_relieving_letter.sql": "sha256:ab6aa310d141f9bfebc224ac59371618dcd5769f41ac20041327a048a13647a5",
     "20261203120000_leaver_day_after_card.sql": "sha256:809917bdb28337130b0576310edb8b45f34a455084e63fbf6837efe9a05ffb8c",
-    "20261203150000_staff_handover_package.sql": "sha256:f6a6b525a66196363815c10314209cdf8b8cb8fc3e3ed9ddf4764bf0abc6e4a5",
     "20261208100000_who_takes_the_attendance_register.sql": "sha256:b06504f7ecc4fea05ec42cbf645c045cee5c94412b45306bace73eb2ec2649f9",
     "20261208110000_admin_sees_published_marks_only.sql": "sha256:c6916af14e95b2eb9dda1bd7d9598835f940edc4d15c61a9ba9c7ff02048a97d",
     "20261208120000_who_sees_a_childs_brothers_and_sisters.sql": "sha256:d18de3643d69fba9e23dadbf2441962daeda742c5968f9f2b82cd7b4428cff3a",
@@ -194,6 +193,7 @@
     "20261208140000_only_the_admin_edits_staff_details.sql": "sha256:359392b8dd933a2d4829a43bebd2256b08f3e4ae226c5f5e658283154ecc1957",
     "20261208150000_why_a_teacher_is_away_only_through_absence_reasons.sql": "sha256:d4ae05655443549720176a8b71706b687919e5abd99b732005eaac1b2a67db77",
     "20261208190000_only_teachers_take_the_attendance_register_for_a_day.sql": "sha256:3f12910304397bcff5bf7eb2b92bedfb9a9ef6112d8885db543185064efb20da",
-    "20261208200000_a_brother_or_sister_who_left_shows_when_and_why.sql": "sha256:f5035e6c4107e13268f6c250a53a02c4bbe78b0281a7b5c8e54f2beefe5b040b"
+    "20261208200000_a_brother_or_sister_who_left_shows_when_and_why.sql": "sha256:f5035e6c4107e13268f6c250a53a02c4bbe78b0281a7b5c8e54f2beefe5b040b",
+    "20261211230000_staff_handover_package.sql": "sha256:0e3c0e897a4c849daccd4e6667f94934caf9283b763c60bd351a2880df4f0184"
   }
 }

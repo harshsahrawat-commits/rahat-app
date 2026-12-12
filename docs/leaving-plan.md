@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-12-09 at a790d24
+verified: 2026-12-11 at 3af613b
 ---
 # When someone leaves the school
 
@@ -190,7 +190,7 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 | L10 | What a family keeps for 90 days, and the two days' "Your time at the school" page for staff (Parts 8 and 9, answer C; #453). The family's 90 days are built (migration `20261202200000`), and so is erasing the family's diary and Rahat's records of them seven days after (migration `20261202210000`), both described in `docs/leaving.md`, "What a family keeps". The staff's last days are built in the database (migration `20261202230000`, `docs/leaving.md`, "A member of staff's last days"), and so are the "Your time at the school" page and School set-up's box for the days (L10b part 2) | yes; a sensitive change (signing in, children's data), reviewed on Opus 5.5 at high | In order, after L8; Mac |
 | L11 | The relieving letter, Rahat's first document about a member of staff (Part 9). Built in the database (migration `20261203090000`) and on the screens (L11b, with no database change), described in `docs/leaving.md`, "The relieving letter" | yes | In order, after L10; Mac |
 | L14 | The day-after card in the admin's "Waiting for you", moving up the line if ignored (Part 6). Built: migration `20261203120000` and the card, the leaver's page and the principal's "Ask admin", described in `docs/leaving.md`, "The day-after card"; the open links it does not count are #1192 | yes | In order, after L11 and L2; Mac |
-| L16 | The staff handover package: a part for each piece handed over, her handover note from "Before your last day", the page and the PDF, each part opening to its new holder (Part 10). In four pull requests: the database first (L16a, migration `20261203150000`, described in `docs/leaving.md`, "The staff handover package"), then the note boxes and the page (L16b), what each part holds (L16c) and the PDF (L16d), with no database change | yes (where her handover notes are kept) | In order, after L7, L12 and L15; Mac |
+| L16 | The staff handover package: a part for each piece handed over, her handover note from "Before your last day", the page and the PDF, each part opening to its new holder (Part 10). In four pull requests: the database first (L16a, migration `20261211230000`, described in `docs/leaving.md`, "The staff handover package"), then the note boxes and the page (L16b), what each part holds (L16c) and the PDF (L16d), with no database change | yes (where her handover notes are kept) | In order, after L7, L12 and L15; Mac |
 
 **Screens with no database change, each as soon as what it needs has merged**
 

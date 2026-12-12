@@ -80,12 +80,16 @@ declare
   v_left date;
   v_leaver_user uuid;
   v_sees_all boolean;
+  v_day date;
 begin
   select st.left_on, st.user_id into v_left, v_leaver_user
     from public.staff st where st.id = p_leaver and st.school_id = p_school;
   if p_today is null or p_user is null or v_left is null then
     return;
   end if;
+  -- The day a taker must still hold a piece on: today, or the day after her
+  -- last day while that is still to come.
+  v_day := greatest(p_today, v_left + 1);
 
   -- The school's admin on that day sees every part; so does she, up to the
   -- end of her last day, while she writes her notes.
@@ -137,45 +141,66 @@ begin
        and m.valid_from <= v_left and (m.valid_to is null or m.valid_to >= v_left)
   ),
   takers as (
-    -- A class: whoever Apply or "Give her the rest" gave it to, from that day.
+    -- Whoever holds each piece now: on today, or on the day after her last
+    -- day while that is still to come. Someone who held a piece for a while
+    -- and has given it up no longer counts (#1200 review), and the day a
+    -- taker's part opens is the day they began to hold it.
+    --
+    -- A class: the colleague Apply or "Give her the rest" gave it to, from
+    -- that day, while a lesson of it Apply gave them still runs ...
     select 'group'::text as part, c.teaching_group_id as ref, c.staff_id as holder_id, c.from_on as from_on
       from public.notice_plan_changes c
      where c.school_id = p_school and c.leaver_id = p_leaver and c.kind = 'group' and c.last_change <> 'given_back'
+       and exists (
+         select 1 from public.lessons l
+           join public.academic_sessions ses on ses.id = l.session_id and ses.school_id = l.school_id
+          where l.school_id = p_school and l.teaching_group_id = c.teaching_group_id and l.staff_id = c.staff_id
+            and coalesce(l.valid_to, ses.ends_on) >= v_day)
     union all
-    -- ... else, for a class Apply handed to nobody, a colleague whose own
-    -- lessons of it begin after her last day.
+    -- ... else, when nobody Apply named still teaches it, each colleague
+    -- whose own lessons of it begin after her last day and still run.
     select 'group', l.teaching_group_id, l.staff_id, l.valid_from
       from public.lessons l
       join public.academic_sessions ses on ses.id = l.session_id and ses.school_id = l.school_id
      where l.school_id = p_school and l.staff_id <> p_leaver and l.valid_from > v_left
-       and coalesce(l.valid_to, ses.ends_on) >= l.valid_from
+       and coalesce(l.valid_to, ses.ends_on) >= v_day
        and l.teaching_group_id in (select p.ref from parts p where p.part = 'group')
        and not exists (
          select 1 from public.notice_plan_changes c
+           join public.lessons cl on cl.school_id = c.school_id and cl.teaching_group_id = c.teaching_group_id and cl.staff_id = c.staff_id
+           join public.academic_sessions cses on cses.id = cl.session_id and cses.school_id = cl.school_id
           where c.school_id = p_school and c.leaver_id = p_leaver and c.kind = 'group'
-            and c.teaching_group_id = l.teaching_group_id and c.last_change <> 'given_back')
+            and c.teaching_group_id = l.teaching_group_id and c.last_change <> 'given_back'
+            and coalesce(cl.valid_to, cses.ends_on) >= v_day)
     union all
-    -- A Class teacher post: whoever holds it after her last day.
+    -- A Class teacher post: whoever holds it now, from their first day in it.
     select 'class_teacher', ra.section_id, ra.staff_id, ra.valid_from
       from public.responsibility_assignments ra
      where ra.school_id = p_school and ra.code = 'class_teacher' and ra.staff_id <> p_leaver
-       and (ra.valid_to is null or ra.valid_to > v_left)
+       and (ra.valid_to is null or ra.valid_to >= v_day)
        and ra.section_id in (select p.ref from parts p where p.part = 'class_teacher')
     union all
-    -- A headship: whoever heads the department after her last day.
+    -- A headship: whoever heads the department now, from their first day as head.
     select 'head', m.department_id, m.staff_id, m.head_from
       from public.department_members m
      where m.school_id = p_school and m.is_head and m.staff_id <> p_leaver
-       and least(coalesce(m.head_to, 'infinity'::date), coalesce(m.valid_to, 'infinity'::date)) > v_left
+       and least(coalesce(m.head_to, 'infinity'::date), coalesce(m.valid_to, 'infinity'::date)) >= v_day
        and m.department_id in (select p.ref from parts p where p.part = 'head')
     union all
-    -- A job: whoever holds it in the department after her last day.
-    select 'job', j.job_id, m.staff_id, m.valid_from
-      from public.department_member_jobs j
-      join public.department_members m on m.id = j.member_id and m.school_id = j.school_id
-     where j.school_id = p_school and m.staff_id <> p_leaver
-       and (m.valid_to is null or m.valid_to > v_left)
-       and j.job_id in (select p.ref from parts p where p.part = 'job')
+    -- A job: whoever holds it in the department now, from the day they were
+    -- given it (in India time, never before they joined the department). A
+    -- colleague who held it beside her on her last day took nothing from her.
+    select 'job', x.job_id, x.staff_id, x.given_on
+      from (
+        select j.job_id, m.staff_id, m.valid_to,
+               greatest(m.valid_from, (j.created_at at time zone 'Asia/Kolkata')::date) as given_on
+          from public.department_member_jobs j
+          join public.department_members m on m.id = j.member_id and m.school_id = j.school_id
+         where j.school_id = p_school and m.staff_id <> p_leaver
+           and j.job_id in (select p.ref from parts p where p.part = 'job')
+      ) x
+     where x.given_on > v_left
+       and (x.valid_to is null or x.valid_to >= v_day)
   ),
   holders as (
     -- A taker counts only while on the staff, from the day it opens (or
@@ -215,7 +240,7 @@ end;
 $$;
 revoke execute on function public.handover_parts_on(uuid, uuid, date, uuid) from public, anon, authenticated, service_role;
 comment on function public.handover_parts_on(uuid, uuid, date, uuid) is
-  'A leaving member of staff''s handover package as a user may see it on a day (L16): one row for each part of her work on her last day (a class, a Class teacher post, a headship or a job of a switched-on department) and each person who took it from the day after (or one with nobody), with the day it opens to them and her newest note. The admin sees every row, she sees every row up to the end of her last day, anyone else only the rows naming them from the day they open while on the staff. Called only by handover_package(), my_handovers() and write_handover_note_on().';
+  'A leaving member of staff''s handover package as a user may see it on a day (L16): one row for each part of her work on her last day (a class, a Class teacher post, a headship or a job of a switched-on department) and each person who holds it now, having taken it after her last day (or one with nobody), with the day it opens to them and her newest note. The admin sees every row, she sees every row up to the end of her last day, anyone else only the rows naming them from the day they open while on the staff. Called only by handover_package(), my_handovers() and write_handover_note_on().';
 
 -- ─── §3 for the package page ───────────────────────────────────────────────
 
