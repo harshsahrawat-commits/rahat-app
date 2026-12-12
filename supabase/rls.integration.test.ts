@@ -28001,6 +28001,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         await as(ARR);
         expect(await offered(vp, "never")).toBe(true);
+        // Another kind of responsibility does not make Mrs Kapoor "in charge of only some Classes":
+        // with one for Class III she is still the principal, refused and not offered under never.
+        await as(null);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, 'examination_duty', $3, '2026-04-01')`,
+          [S1, p1, [s.lvl3]],
+        );
+        await as(ARR);
+        expect(await confirmHint([item(wk.lT31, p1)])).toBe("cover_staff_principal");
+        expect(await offered(p1, "never")).toBe(false);
+        // The Vice Principal's Substitution in Charge counts through its last day and not after it:
+        // ended the day before, she is the principal again, refused and not offered; ended that day, accepted.
+        const vpEnds = async (offset: number) => {
+          await as(null);
+          await client.query(
+            "update responsibility_assignments set valid_to = $3::date + $4::int where school_id = $1 and staff_id = $2 and code = 'in_charge'",
+            [S1, vp, wk.d, offset],
+          );
+          await as(ARR);
+        };
+        await vpEnds(-1);
+        expect(await confirmHint([item(wk.lT31, vp)])).toBe("cover_staff_principal");
+        expect(await offered(vp, "never")).toBe(false);
+        await vpEnds(0);
+        expect(await confirmHint([item(wk.lT31, vp)])).toBe("no error");
+        expect(await offered(vp, "never")).toBe(true);
         expect(await confirm([item(wk.lT31, vp)])).toHaveLength(1);
       });
     });
