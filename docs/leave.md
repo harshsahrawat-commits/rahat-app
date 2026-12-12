@@ -1,5 +1,5 @@
 ---
-purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
+purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
 verified: 2026-12-12 at 57374042
@@ -136,8 +136,10 @@ Decided by Harsh on 5 Dec 2026, in place of some of these readings:
   works in, who then approves it (`leave_approvers()`).
 - Training or a workshop the school sends her to is applied for ahead as
   Duty leave, which costs no leave days; one she chooses for herself is an
-  ordinary application with that reason, which whoever approves her leave
-  decides (audit F-178).
+  ordinary application she marks "Training", which whoever approves her leave
+  decides: "Paid leave" approves it as she applied, off her paid leave days,
+  as an emergency's paid answer does, and "Unpaid leave" approves it as
+  Leave without pay (audit F-178; migration 20261209160000).
 - The kinds of leave and their days are each school's own, told in its
   onboarding week; the six kinds below are only what a new school starts
   with (audit F-277).
@@ -223,18 +225,25 @@ through `staff_on_leave()`. No parent reads any of it.
 Written only through these functions, each granted to signed-in people and
 checking inside:
 
-- `apply_leave(school, staff, type, starts, ends, half, note, key)`: she
+- `apply_leave(school, staff, type, starts, ends, half, note, key, reason)`: she
   herself applies for today up to a year ahead (the screens and the Rahat
   bar offer from tomorrow: today is an emergency); it waits for whoever approves
   her leave, or is approved at once when nobody could. Whoever approves her
   leave may record one for her from a month back, approved at once (a driver
   who never signs in). Refuses days she is already on leave or waiting for
   leave, and, for an approved leave, days she is already marked away. A second
-  press with the same key returns the same leave.
+  press with the same key returns the same leave. `reason` (default none) is
+  `training` for a training she chose (`staff_leaves.reason`): only she applies
+  for one, never an approver for her, only when someone approves her leave (a
+  principal nobody approves chooses the kind herself), and only with a kind that uses her paid
+  days (paid, with an allowance), so her approver's "Paid leave" means just
+  that (`leave_training`).
 - `withdraw_leave(leave)`: she takes back an application nobody has decided.
-- `decide_leave(leave, approve, reason)`: whoever approves her leave today
+- `decide_leave(leave, approve, reason, unpaid)`: whoever approves her leave today
   approves or declines; the first to decide settles it. A reason goes only with
-  a decline. Approving checks again what `apply_leave()` checked: a sick day's
+  a decline. `unpaid` (default false) approves a training she chose as Leave
+  without pay, which then counts in the month's days without pay; only such a
+  training, and only as an approval (`leave_training`). Approving checks again what `apply_leave()` checked: a sick day's
   leave made while hers waited already counts that day (`leave_overlap`), and
   a standing absence is refused (`leave_already_away`), so one day never counts
   twice.
@@ -635,7 +644,11 @@ pinning it by hand is still allowed):
   kind for them (`leave_balances()` on its first day), who else is away then
   (`staff_on_leave()`, at most 63 days from its first day) and their note.
   Approve takes one press; Decline asks for an optional reason they read, at
-  most 300 characters. An application whose last day has passed cannot be
+  most 300 characters. A training they chose says so, and carries "Paid
+  leave" (approved as they applied) and "Unpaid leave" (approved as Leave
+  without pay) in place of Approve; on Apply she ticks "Training", which
+  offers only the kinds that use her paid days, and her own list marks it.
+  An application whose last day has passed cannot be
   approved (`decide_leave()`, `leave_when`), so it carries no Approve and
   says to decline it and then record the days: recording while it still
   waits is refused as an overlap (`apply_leave()`, `leave_overlap`). The

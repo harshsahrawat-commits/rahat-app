@@ -10452,6 +10452,7 @@ export type Database = {
           id: string
           leave_type_id: string
           note: string | null
+          reason: string | null
           request_key: string
           school_id: string
           source: string
@@ -10474,6 +10475,7 @@ export type Database = {
           id?: string
           leave_type_id: string
           note?: string | null
+          reason?: string | null
           request_key: string
           school_id: string
           source: string
@@ -10496,6 +10498,7 @@ export type Database = {
           id?: string
           leave_type_id?: string
           note?: string | null
+          reason?: string | null
           request_key?: string
           school_id?: string
           source?: string
@@ -12155,6 +12158,7 @@ export type Database = {
           p_school: string
           p_staff: string
           p_starts: string
+          p_reason?: string | null
           p_type: string
         }
         Returns: string
@@ -12548,7 +12552,7 @@ export type Database = {
           starts_on: string
         }[]
       }
-      decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null }; Returns: undefined }
+      decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null; p_unpaid?: boolean }; Returns: undefined }
       decline_request: {
         Args: { p_reason: string; p_request_id: string; p_words?: string }
         Returns: undefined

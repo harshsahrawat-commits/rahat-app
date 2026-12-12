@@ -19,12 +19,17 @@ const CORRECTION_MIGRATION = readFileSync(
   path.join(MIGRATIONS, readdirSync(MIGRATIONS).find((f) => f.endsWith("_the_admin_corrects_an_emergency_pay_answer.sql"))!),
   "utf8",
 );
+// A training she chose: apply_leave() and decide_leave() made again with its own hint (D-3, audit F-178).
+const TRAINING_MIGRATION = readFileSync(
+  path.join(MIGRATIONS, readdirSync(MIGRATIONS).find((f) => f.endsWith("_the_approver_decides_pay_for_a_chosen_training.sql"))!),
+  "utf8",
+);
 const SET_UP_ONLY = ["leave_days", "leave_year"];
 const E = LEAVE_COPY.errors;
 
 describe("leave refusals", () => {
   it("knows exactly the leave hints the migration raises, but School set-up's own", () => {
-    const raised = [...(MIGRATION + LAST_DAY_MIGRATION).matchAll(/hint = '(leave_[a-z_]+)'/g)].map((m) => m[1]).filter((h) => !SET_UP_ONLY.includes(h!));
+    const raised = [...(MIGRATION + LAST_DAY_MIGRATION + TRAINING_MIGRATION).matchAll(/hint = '(leave_[a-z_]+)'/g)].map((m) => m[1]).filter((h) => !SET_UP_ONLY.includes(h!));
     expect(new Set(raised)).toEqual(new Set(LEAVE_HINTS));
   });
 
