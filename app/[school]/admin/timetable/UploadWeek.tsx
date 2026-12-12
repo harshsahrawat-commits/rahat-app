@@ -21,7 +21,7 @@ import { timetableCopy } from "./copy";
 
 const H3 = "font-heading font-semibold text-text text-[20px] leading-[1.25] tracking-tight";
 
-type Checked = { ready: number; alreadySet: number; ending: number; left: number; problems: { row: number; words: string }[] };
+type Checked = { ready: number; alreadySet: number; ending: number; left: number; held: number; problems: { row: number; words: string }[] };
 
 export default function UploadWeek({ school, sessionId, terms }: { school: string; sessionId: string; terms: Terms }) {
   const w = timetableCopy(terms).upload;
@@ -98,7 +98,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
         }
         return checkTimetableUpload(school, sessionId, data);
       },
-      { onDone: (result) => setChecked({ ready: result.ready, alreadySet: result.alreadySet, ending: result.ending, left: result.left, problems: result.problems }) },
+      { onDone: (result) => setChecked({ ready: result.ready, alreadySet: result.alreadySet, ending: result.ending, left: result.left, held: result.held, problems: result.problems }) },
     );
   }
 
@@ -187,6 +187,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
           ) : null}
           {checked.problems.length === 0 && checked.ending > 0 ? <p className="text-text">{w.ending(checked.ending)}</p> : null}
           {checked.problems.length === 0 && checked.left > 0 ? <p className="text-muted">{w.left(checked.left)}</p> : null}
+          {checked.problems.length === 0 && checked.held > 0 ? <p className="text-muted">{w.held(checked.held)}</p> : null}
           {checked.alreadySet > 0 ? <p className="text-muted">{w.alreadySet(checked.alreadySet)}</p> : null}
           {checked.problems.length > 0 ? (
             <ul aria-label={w.problemsLabel} className="mt-2 divide-y divide-border rounded-md border border-border bg-bg">

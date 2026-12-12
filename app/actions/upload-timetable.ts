@@ -52,7 +52,7 @@ const MAX_COLUMNS = 20;
 type Refusal = { ok: false; error: string };
 
 export type UploadCheck =
-  | { ok: true; ready: number; alreadySet: number; ending: number; left: number; problems: { row: number; words: string }[] }
+  | { ok: true; ready: number; alreadySet: number; ending: number; left: number; held: number; problems: { row: number; words: string }[] }
   | Refusal;
 
 export type UploadSaved = { ok: true; saved: number; alreadySet: number; ended: number } | Refusal;
@@ -248,6 +248,7 @@ export async function checkTimetableUpload(slug: string, sessionId: string, form
     alreadySet: reading.alreadySet,
     ending: reading.ending,
     left: reading.left,
+    held: reading.held,
     problems: reading.problems.map((p) => ({ row: p.row, words: problemWords(p, w) })),
   };
 }

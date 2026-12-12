@@ -28957,12 +28957,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           markDated(rows, await today()),
           { day: await today(), leftOn, sessionEnd, groupInfo },
         );
-        return { ready: weighed.ready.length, alreadySet: weighed.alreadySet, ending: weighed.ending };
+        return { ready: weighed.ready.length, held: weighed.held, alreadySet: weighed.alreadySet, ending: weighed.ending };
       }
       /** The same counts from what replace_timetable() answers it did. */
       const asDone = (done: Record<string, unknown>) => ({
         // A row the week carries on counts as a lesson to add, as the page's check says.
-        ready: Number(done.added) + Number(done.held) + Number(done.carried_on),
+        ready: Number(done.added) + Number(done.carried_on),
+        held: Number(done.held),
         alreadySet: Number(done.already_set) - Number(done.carried_on),
         ending: Number(done.ended) + Number(done.removed),
       });

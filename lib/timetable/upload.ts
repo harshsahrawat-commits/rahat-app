@@ -117,7 +117,7 @@ export function markDated<L extends { valid_from: string; valid_to: string | nul
 }
 
 export type UploadReading =
-  | { ok: true; sheet: UploadLesson[]; lessons: UploadLesson[]; alreadySet: number; ending: number; left: number; problems: UploadProblem[] }
+  | { ok: true; sheet: UploadLesson[]; lessons: UploadLesson[]; alreadySet: number; ending: number; left: number; held: number; problems: UploadProblem[] }
   | { ok: false; problem: "noHeader" | "empty" | "tooMany" };
 
 /**
@@ -350,8 +350,8 @@ export function readUploadedWeek(
     sheet.push(lesson);
   });
 
-  const { ready: lessons, alreadySet, ending, left } = weighAgainstWeek(sheet, lists.lessons, lists);
-  return { ok: true, sheet, lessons, alreadySet, ending, left, problems };
+  const { ready: lessons, alreadySet, ending, left, held } = weighAgainstWeek(sheet, lists.lessons, lists);
+  return { ok: true, sheet, lessons, alreadySet, ending, left, held, problems };
 }
 
 /**
@@ -369,7 +369,7 @@ export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "perio
   sheet: readonly R[],
   week: UploadLists["lessons"],
   limits: { day?: string; leftOn?: ReadonlyMap<string, string | null>; sessionEnd?: string; groupInfo?: UploadLists["groupInfo"] } = {},
-): { ready: R[]; alreadySet: number; ending: number; left: number } {
+): { ready: R[]; alreadySet: number; ending: number; left: number; held: number } {
   const keyOf = (l: R) =>
     asItStands({ teaching_group_id: l.groupId, period_id: l.periodId, weekday: l.weekday, staff_id: l.staffId, room_id: l.roomId });
   const copies = new Map<string, (typeof week)[number][]>();
@@ -402,7 +402,7 @@ export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "perio
   const day = limits.day;
   const ready = sheet.filter((l) => {
     const have = copies.get(keyOf(l));
-    if (!have) return true;
+    if (!have) return day === undefined || fills(l, day, null);
     if (day === undefined) return false;
     const first = have.reduce((m, c) => ((c.valid_from ?? day) < m ? (c.valid_from ?? day) : m), "9999-12-31");
     if (first > day && fills(l, day, addDay(first, -1))) return true;
@@ -412,9 +412,12 @@ export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "perio
     }
     return false;
   });
+  // A row the week does not have, whose days a dated change holds all: the save adds nothing for it.
+  const held = day === undefined ? 0 : sheet.filter((l) => !copies.has(keyOf(l)) && !fills(l, day, null)).length;
   return {
     ready,
-    alreadySet: sheet.length - ready.length,
+    held,
+    alreadySet: sheet.length - ready.length - held,
     ending: week.filter((l) => !l.dated && !inSheet.has(asItStands(l))).length,
     left: holders.length,
   };

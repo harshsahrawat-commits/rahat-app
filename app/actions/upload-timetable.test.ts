@@ -100,7 +100,7 @@ describe("checkTimetableUpload", () => {
       ready: 1,
       alreadySet: 0,
       ending: 0,
-      left: 0,
+      left: 0, held: 0,
       problems: [{ row: 3, words: 'No period is called "Period 9" in this session.' }],
     });
     expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
@@ -116,7 +116,7 @@ describe("checkTimetableUpload", () => {
     sheet.addRow(["Mon", "1", "4 A", "mathematics", "sara@school.test", ""]);
     const form = new FormData();
     form.set("file", new File([new Uint8Array(await book.xlsx.writeBuffer())], "week.xlsx"));
-    expect(await checkTimetableUpload("sunrise", SESSION, form)).toEqual({ ok: true, ready: 1, alreadySet: 0, ending: 0, left: 0, problems: [] });
+    expect(await checkTimetableUpload("sunrise", SESSION, form)).toEqual({ ok: true, ready: 1, alreadySet: 0, ending: 0, left: 0, held: 0, problems: [] });
   });
 
   it("says how many lessons the file takes off the week, and leaves an exam day's dated change out of that count", async () => {
@@ -135,7 +135,7 @@ describe("checkTimetableUpload", () => {
       ready: 0,
       alreadySet: 1,
       ending: 1,
-      left: 1,
+      left: 1, held: 0,
       problems: [],
     });
   });
@@ -274,7 +274,7 @@ describe("saveTimetableUpload", () => {
       ready: 0,
       alreadySet: 0,
       ending: 0,
-      left: 0,
+      left: 0, held: 0,
       problems: [
         {
           row: 2,
