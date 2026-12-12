@@ -38265,6 +38265,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("with nobody given Leave approver or Substitution in Charge, Mr Verma (principal) does both jobs and reads the rules for them; once Mrs Kapoor (counselor) and Mr Dev (teacher) are Leave approvers, the leave rule is theirs and no longer his (20261209180000)", async () => {
+        await inTx(async (as) => {
+          const staffId = async (uid: string) => one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+          // As a school starts: nobody holds either job, so the principal answers leave and arranges substitutions.
+          await client.query("delete from responsibility_assignments where school_id = $1 and code in ('leave_approver', 'arrangement_in_charge')", [S1]);
+          const line = async (words: string, forCode: string) =>
+            await insId("insert into school_rulebook (school_id, place, words, for_code) values ($1, 'procedure', $2, $3) returning id", [S1, words, forCode]);
+          const leave = await line("A leave request is answered within a day.", "leave_approver");
+          const substitutions = await line("Substitutions are posted by 8:00.", "arrangement_in_charge");
+          const seen = async () => (await client.query<{ id: string }>("select id from school_rulebook where id = any($1)", [[leave, substitutions]])).rows.map((r) => r.id).sort();
+
+          await as(P1);
+          expect((await client.query("select public.staff_i_approve_leave()")).rows.length).toBeGreaterThan(0);
+          expect(await seen()).toEqual([leave, substitutions].sort());
+          // A teacher does neither job, and the other school's principal reads none of this school's lines.
+          for (const uid of [TSEC, P2]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([]);
+          }
+
+          // Mrs Kapoor (counselor) and Mr Dev (teacher) are made Leave approvers for the whole school, each answering the
+          // other's leave too: they answer everyone's leave now, and the principal nobody's.
+          await as(null);
+          for (const uid of [CNS, TSEC]) {
+            await client.query(
+              "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'leave_approver', '2026-04-01')",
+              [S1, await staffId(uid)],
+            );
+          }
+          for (const uid of [CNS, TSEC]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([leave]);
+          }
+          await as(P1);
+          expect((await client.query("select public.staff_i_approve_leave()")).rows).toEqual([]);
+          expect(await seen()).toEqual([substitutions]);
+        });
+      });
+
       it("the school rules for each person: Mr Dev (teacher) reads the line for everyone but not the office's, Mrs Das (office) reads the office's, and Mrs Rao (admin) reads every line (20261209180000)", async () => {
         await inTx(async (as) => {
           const kindOf = async (school: string, key: string) =>
@@ -38310,9 +38349,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Whoever approves leave today reads the approvers' line; a past approver does not.
           await as(CNS);
           expect(await seen()).toEqual(only(everyone, approvers));
-          // The principal is neither a teacher nor the office: the line for everyone only.
+          // The principal is neither a teacher nor the office. Nobody else can answer Mrs Kapoor's own leave, so the
+          // principal does, and the approvers' line is hers too (leave_approvers(); review of #1352).
           await as(P1);
-          expect(await seen()).toEqual(only(everyone));
+          expect(await seen()).toEqual(only(everyone, approvers));
           // Mrs Rao (admin) reads every line, the one taken out included.
           await as(ADM);
           expect(await seen()).toEqual(only(everyone, fees, lessons, approvers, gone));
