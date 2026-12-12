@@ -663,11 +663,13 @@ principal approves all leave"):
   with a link to the Staff page, where it is given like any responsibility.
 - **The leave year:** the year holding today, from `leave_year_of()`: its
   academic session, the month it begins in, or a short year; then any change
-  waiting for the next leave year, and the short year it makes. "Begins"
-  chooses a month or Academic session, and "Long leave" the days a leave needs
-  for a plan (2 to 90, empty for Rahat's 15; the setting
-  `long_leave_plan_days`), each with Save (`LeaveYearSettings.tsx`;
-  `setLeaveYear()`, `saveLongLeavePlanDays()`).
+  waiting for the next leave year, and the short year it makes; then whether
+  a holiday inside one leave counts, and each change to it waiting, from
+  `leave_holidays_of()`, the form showing the one made last. "Begins" chooses
+  a month or Academic session, "Holidays" Counted or Not counted, and "Long
+  leave" the days a leave needs for a plan (2 to 90, empty for Rahat's 15;
+  the setting `long_leave_plan_days`), each with Save (`LeaveYearSettings.tsx`;
+  `setLeaveYear()`, `setLeaveHolidays()`, `saveLongLeavePlanDays()`).
 - **Kinds of leave:** each with its summary ("Paid · 12 days a year · school
   days counted · First for a sick day"). The admin renames one, changes
   whether it is paid, its days a year or each time or none, and which days
