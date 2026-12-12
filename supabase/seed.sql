@@ -33,10 +33,10 @@
 --   4. you land on http://localhost:3000/dev-school (the admin lands on
 --      http://localhost:3000/dev-school/admin)
 --
--- A MEMBER OF THE RAHAT TEAM signs in the same way, as   team@rahat.test   or
--- with a password at http://localhost:3000/sign-in/team/password: that address
--- and the password   rahat-team-local   (made up, for this stack only). Either
--- way they land on /team: Rahat's own people, who are on no school's staff and
+-- A MEMBER OF THE RAHAT TEAM signs in only with a password, at
+-- http://localhost:3000/sign-in/team/password: team@rahat.test   and the
+-- password   rahat-team-local   (made up, for this stack only); no emailed
+-- code opens a team account (audit F-106). They land on /team: Rahat's own people, who are on no school's staff and
 -- are the only ones who read a school's onboarding case file
 -- (docs/adapting-plan.md, section 5.1). Dev School has a case file open and
 -- Other School has none, so the team's home shows both.

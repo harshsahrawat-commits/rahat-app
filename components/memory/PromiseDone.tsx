@@ -22,14 +22,6 @@ export default function PromiseDone({ slug, entryId, what, byRahat = false }: { 
   return (
     <div className="-ml-1 mt-auto pt-1">
       <div className="flex flex-wrap items-center gap-x-2">
-        <TextButton
-          type="button"
-          busy={action.pending}
-          aria-label={COPY.doneLabel(what)}
-          onClick={() => action.run(() => markCommitmentDone(slug, entryId, true))}
-        >
-          {action.pending ? COPY.saving : COPY.done}
-        </TextButton>
         {byRahat ? (
           <TextButton
             type="button"
@@ -40,6 +32,14 @@ export default function PromiseDone({ slug, entryId, what, byRahat = false }: { 
             {COPY.notAPromise}
           </TextButton>
         ) : null}
+        <TextButton
+          type="button"
+          busy={action.pending}
+          aria-label={COPY.doneLabel(what)}
+          onClick={() => action.run(() => markCommitmentDone(slug, entryId, true))}
+        >
+          {action.pending ? COPY.saving : COPY.done}
+        </TextButton>
       </div>
       <FormMessage error={action.error} />
     </div>

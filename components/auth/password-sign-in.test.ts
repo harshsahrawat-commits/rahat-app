@@ -2,6 +2,9 @@
 // (components/auth/password-sign-in.ts). The form itself is checked in a
 // browser; vitest here cannot render a component.
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { TEAM_PASSWORD_SIGN_IN, TEAM_SIGN_IN } from "@/lib/feature-flags";
 import {
@@ -65,6 +68,23 @@ describe("teamSignInHref", () => {
     for (const next of [undefined, "", "https://evil.example.com", "//evil.example.com", "/\\evil.example.com", "/a b"]) {
       expect(teamSignInHref(TEAM_PASSWORD_SIGN_IN, next), String(next)).toBe("/sign-in/team/password");
     }
+  });
+});
+
+describe("a Rahat team member who forgets the password (audit F-106)", () => {
+  const page = readFileSync(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), "../../app/sign-in/team/password/page.tsx"),
+    "utf8",
+  );
+
+  it("is told that only Rahat sets a new one", () => {
+    expect(COPY.forgotten).toBe("Forgotten your password? Ask Rahat to set a new one for you.");
+  });
+
+  it("is offered no emailed code instead, because a code no longer opens a team account", () => {
+    expect(Object.keys(COPY)).not.toContain("codeInstead");
+    expect(page).not.toMatch(/\bTEAM_SIGN_IN\b/);
+    expect(page).not.toMatch(/<Link\b/);
   });
 });
 
