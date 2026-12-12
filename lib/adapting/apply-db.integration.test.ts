@@ -188,7 +188,7 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
   });
 
   it("counts a rulebook line saved before lines said who they are for as untouched while nobody has marked it, and as changed once the admin marks it for the office", async () => {
-    const row = (await one("select to_jsonb(r.*) as row from public.school_rulebook r where r.school_id = $1 order by r.place limit 1", [schoolId])).row as Record<string, unknown>;
+    const row = (await one("select to_jsonb(r.*) as row from public.school_rulebook r where r.school_id = $1 and r.for_kind is null and r.for_code is null order by r.place limit 1", [schoolId])).row as Record<string, unknown>;
     expect(row).toMatchObject({ for_kind: null, for_code: null });
     // As applying saved it before 20261209180000: the same line, without the two columns.
     const savedBefore = Object.fromEntries(Object.entries(row).filter(([k]) => k !== "for_kind" && k !== "for_code"));
