@@ -166,7 +166,7 @@ export async function reportMyAbsence(slug: string, input: Omit<AbsenceInput, "s
   return saveAbsence(g.actor, g.actor.staffId, input);
 }
 
-/** "I can come after all" by the teacher, or "Back after all" by whoever arranges her cover. */
+/** "Cancel absence": by the teacher at any time (audit F-177), or by whoever arranges her cover. */
 export async function withdrawAbsence(slug: string, absenceId: string): Promise<CoverResult> {
   if (!isUuid(absenceId)) return { ok: false, error: E.stale };
   const g = await gate(slug);

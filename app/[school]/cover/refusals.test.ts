@@ -55,6 +55,14 @@ describe("cover refusals", () => {
     expect(new Set(raised(body("leave_end_check"), "leave"))).toEqual(new Set(LEAVE_END_HINTS));
   });
 
+  it("no longer refuses her own absence or leave once a substitute is confirmed (F-177)", () => {
+    const now = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261209130000_she_cancels_her_own_absence_or_leave_at_any_time.sql"), "utf8");
+    const raised = [...now.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]);
+    expect(raised).not.toContain("absence_has_cover");
+    expect(raised).not.toContain("leave_has_cover");
+    for (const hint of raised) expect([...COVER_HINTS, ...LEAVE_END_HINTS]).toContain(hint);
+  });
+
   it("says who ends a leave in the Leave page's own words", () => {
     expect(refusalWords({ hint: "leave_not_yours" }, E, "withdraw")).toBe(LEAVE_COPY.errors.notYoursEnd);
     expect(refusalWords({ hint: "leave_has_cover" }, E, "withdraw")).toBe(LEAVE_COPY.errors.hasCover);

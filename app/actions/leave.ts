@@ -156,7 +156,7 @@ export async function cancelLeave(slug: string, leaveId: string): Promise<LeaveR
   return { ok: true };
 }
 
-/** "I'm back today": a leave running ends, and the days from her return no longer count. */
+/** "Back today": a leave running ends, and the days from her return no longer count. */
 export async function leaveBackToday(slug: string, leaveId: string): Promise<LeaveResult> {
   if (!isUuid(leaveId)) return { ok: false, error: E.stale };
   const g = await gate(slug);
@@ -168,7 +168,7 @@ export async function leaveBackToday(slug: string, leaveId: string): Promise<Lea
 }
 
 /**
- * "Change last day": an approved leave ends on an earlier day, said ahead of time by her or whoever approves her
+ * "Shorten leave": an approved leave ends on an earlier day, said ahead of time by her or whoever approves her
  * leave (change_leave_last_day(), migration 20261122020000). That one change shortens the leave and its absence,
  * calls off the substitutions after it and gives back what Apply handed over; everyone concerned reads it in
  * "For your information".

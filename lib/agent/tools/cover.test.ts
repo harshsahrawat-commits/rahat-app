@@ -190,7 +190,7 @@ describe("report_absence", () => {
     const out = await run(reads({}, { absences: [absence({ periodIds: [pid(3)] })] }), { from: "2026-11-18", periods: ["Period 3"] });
     expect(out.card).toBeUndefined();
     expect(out.output).toEqual({
-      notProposed: 'This person already said they can\'t come on Wednesday 18 November, Period 3. To change it, they press "I can come after all" beside it on their home page, then tell Rahat again.',
+      notProposed: 'This person already said they can\'t come on Wednesday 18 November, Period 3. To change it, they press "Cancel absence" beside it on their home page, then tell Rahat again.',
     });
     // An approved leave's absence has no take-back button: the Leave page ends it.
     const onLeave = await run(reads({}, { absences: [absence({ source: "leave" })] }), { from: "2026-11-18" });

@@ -141,7 +141,7 @@ describe("applying from the card", () => {
     const cases: [Record<string, unknown>, { state: string; startsOn: string; endsOn: string; ownApproval: boolean }][] = [
       // Approved by whoever approves their leave since: theirs to cancel on the Leave page.
       [{ approved: false }, { state: "approved", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false }],
-      // Approved as they applied, but begun: "I'm back today" on the Leave page.
+      // Approved as they applied, but begun: "Back today" on the Leave page.
       [{ approved: true }, { state: "approved", startsOn: "2026-11-17", endsOn: "2026-11-17", ownApproval: true }],
       // Approved by whoever approves their leave and begun: the same words.
       [{ approved: false }, { state: "approved", startsOn: "2026-11-17", endsOn: "2026-11-17", ownApproval: false }],

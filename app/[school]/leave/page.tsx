@@ -1,7 +1,7 @@
 /**
  * The Leave page (docs/leave.md, "The Leave page"), every member of staff's:
  * her days left of each kind of leave, Apply, and her leave of the last year
- * and still to come with Take back, Cancel and "I'm back today". For whoever
+ * and still to come with Take back, Cancel and "Back today". For whoever
  * approves leave, "To decide" comes first, with Approve and Decline, then
  * the approved leave of the people they approve, to cancel or end early, and
  * "Record leave for someone" for a person who told them instead. The
@@ -63,7 +63,7 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
       ) : null}
 
       <CoverVoice>
-        {/* Where Take back, Cancel, "I'm back today", Approve, Decline and an approver's Cancel and "Back today" speak, since the row or card they were in goes. */}
+        {/* Where Take back, Cancel, "Back today", Approve, Decline and an approver's Cancel and "Back today" speak, since the row or card they were in goes. */}
         <VoiceLine className="mt-4" />
 
         {approves || page.toDecide.length > 0 || page.emergencies.length > 0 ? (
