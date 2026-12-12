@@ -25,7 +25,9 @@
  * (lib/waiting/meeting-items.ts; the My calendar plan, pull request 4);
  * these for their information only, and what the school told the family
  * about a note on a child, a teacher's words or Rahat's plain fact
- * (lib/waiting/told-items.ts; memory's idea B). Today's meetings and classes also sit
+ * (lib/waiting/told-items.ts; memory's idea B), and a substitution in a
+ * child's Section on its day, as a quiet line (lib/waiting/substitution-items.ts;
+ * audit F-281). Today's meetings and classes also sit
  * in "Waiting for you" until they end, unless every child invited can't come,
  * and come back with the lists for the bar ten minutes before (pull request
  * 5; lib/my-calendar/soon.ts). A teacher's questions add
@@ -61,6 +63,7 @@ import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/cale
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { documentItems } from "@/lib/waiting/document-items";
 import { toldItems } from "@/lib/waiting/told-items";
+import { substitutionItems, type ChildSubstitution } from "@/lib/waiting/substitution-items";
 import type { ToldToFamily } from "@/lib/memory/tellings";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { familyMeetingInfoItems } from "@/lib/waiting/meeting-items";
@@ -148,6 +151,7 @@ export function familyLists(
   notes: ReadonlyMap<string, readonly ToldToFamily[]> = new Map(),
   leaves: ReadonlyMap<string, readonly ChildLeave[]> = new Map(),
   now: Date = new Date(),
+  substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -176,6 +180,7 @@ export function familyLists(
       ...childChangeItems(child, changes.get(child.id) ?? [], today),
       ...documentItems(child, documents.get(child.id) ?? [], today),
       ...toldItems(child, notes.get(child.id) ?? [], today),
+      ...substitutionItems(child, substitutions.get(child.id) ?? [], today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -234,6 +239,7 @@ export function possibleKeys(
   meetings: readonly FamilyMeeting[] = [],
   requests: readonly RequestSummary[] = [],
   notes: ReadonlyMap<string, readonly ToldToFamily[]> = new Map(),
+  substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -245,6 +251,7 @@ export function possibleKeys(
       ...childChangeItems(child, changes.get(child.id) ?? [], today),
       ...documentItems(child, documents.get(child.id) ?? [], today),
       ...toldItems(child, notes.get(child.id) ?? [], today),
+      ...substitutionItems(child, substitutions.get(child.id) ?? [], today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,

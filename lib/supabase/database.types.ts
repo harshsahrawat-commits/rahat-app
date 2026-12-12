@@ -13578,6 +13578,20 @@ export type Database = {
           section_label: string | null
         }[]
       }
+      parent_child_substitutions: {
+        Args: { stu: string }
+        Returns: {
+          arrived_at: string
+          kind: string
+          on_day: string
+          period: string
+          ref_id: string
+          section_label: string
+          starts_at: string
+          subject: string
+          substitute: string
+        }[]
+      }
       // Kept by hand: replaces and replaced_by are empty for a document that
       // corrects nothing the family saw, or that nothing has replaced, and
       // term for anything but a report card; Postgres records no nullability
