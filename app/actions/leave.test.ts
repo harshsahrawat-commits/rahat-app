@@ -16,6 +16,7 @@ const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
+import { LEAVE_COPY } from "@/app/[school]/leave/copy";
 import { applyLeave, cancelLeave, correctEmergencyPay, decideEmergencyPay, decideLeave, leaveBackToday, withdrawLeave } from "./leave";
 
 const SCHOOL = "11111111-1111-4111-8111-111111111111";
@@ -137,6 +138,34 @@ describe("decideLeave", () => {
     expect(await decideLeave("sunrise", "nope", true, null)).toEqual({ ok: false, error: "This page is out of date. Reload it and try again." });
     expect(mockStaffForAction).not.toHaveBeenCalled();
     expect(await decideLeave("sunrise", LEAVE, true, null)).toEqual({ ok: false, error: "It has already been decided or taken back. Reload the page." });
+  });
+});
+
+describe("a training she chose (D-3, audit F-178)", () => {
+  it("Mrs Sharma marks a workshop she chose as a training, and only her own application carries it", async () => {
+    const supabase = setup({ "rpc.apply_leave": { data: LEAVE }, "staff_leaves.select": { data: { state: "applied" } } });
+    expect(await applyLeave("sunrise", { ...MINE, training: true })).toEqual({ ok: true, approved: false, leaveId: LEAVE });
+    expect(supabase.callsFor("rpc.apply_leave")[0]!.args[0]).toMatchObject({ p_staff: SHARMA, p_type: CASUAL, p_reason: "training" });
+    // Leave recorded for someone is never a training to decide.
+    expect(await applyLeave("sunrise", { ...MINE, staffId: MEHTA, training: true })).toEqual({ ok: false, error: LEAVE_COPY.errors.training });
+    expect(supabase.callsFor("rpc.apply_leave")).toHaveLength(1);
+  });
+
+  it("Mrs Kapoor approves it as Paid leave or as Unpaid leave; Unpaid leave is only ever an approval", async () => {
+    const supabase = setup();
+    expect(await decideLeave("sunrise", LEAVE, true, null)).toEqual({ ok: true });
+    expect(await decideLeave("sunrise", LEAVE, true, null, true)).toEqual({ ok: true });
+    expect(await decideLeave("sunrise", LEAVE, false, null, true)).toEqual({ ok: false, error: LEAVE_COPY.errors.trainingDecide });
+    expect(supabase.callsFor("rpc.decide_leave").map((c) => c.args[0])).toEqual([
+      { p_leave: LEAVE, p_approve: true, p_reason: null },
+      { p_leave: LEAVE, p_approve: true, p_reason: null, p_unpaid: true },
+    ]);
+  });
+
+  it("words the database's refusal of a training", async () => {
+    setup({ "rpc.apply_leave": { error: { code: "23514", hint: "leave_training" } }, "rpc.decide_leave": { error: { code: "23514", hint: "leave_training" } } });
+    expect(await applyLeave("sunrise", { ...MINE, training: true })).toEqual({ ok: false, error: LEAVE_COPY.errors.training });
+    expect(await decideLeave("sunrise", LEAVE, true, null, true)).toEqual({ ok: false, error: LEAVE_COPY.errors.trainingDecide });
   });
 });
 

@@ -51,6 +51,7 @@ import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitu
 import { todayInIndia } from "../lib/attendance/register";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { leaveTypeChoices } from "../lib/leave/view";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -31601,6 +31602,176 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // The approver decides paid or unpaid for a training she chose (D-3, audit F-178; the owner, 5 December 2026).
+    const APPLY_TRAINING = "select apply_leave($1, $2, $3, $4::date, $5::date, null, null, gen_random_uuid(), $6) as id";
+    const applyTraining = async (staff: string, type: string, day: string, reason: string | null = "training") =>
+      one(await client.query<{ id: string }>(APPLY_TRAINING, [S1, staff, type, day, day, reason])).id;
+    const applyTrainingHint = (staff: string, type: string, day: string, reason: string | null = "training") =>
+      hintFrom(APPLY_TRAINING, [S1, staff, type, day, day, reason]);
+    const DECIDE_PAY = "select decide_leave($1, $2, null, $3)";
+    type Taken = { key: string; name: string; taken: number };
+    const takenOf = async (staff: string, day: string): Promise<Taken[]> =>
+      (
+        await client.query<Taken>(
+          `select t.built_in_key as key, b.name, b.days_taken::float8 as taken
+             from leave_balances($1, $2, $3::date) b join leave_types t on t.id = b.leave_type_id
+            where t.built_in_key in ('casual', 'medical', 'duty', 'without_pay') order by b.name`,
+          [S1, staff, day],
+        )
+      ).rows;
+    const kindOf = async (leave: string) =>
+      one(
+        await client.query<{ key: string; name: string; reason: string | null; state: string }>(
+          `select t.built_in_key as key, t.name, l.reason, l.state
+             from staff_leaves l join leave_types t on t.id = l.leave_type_id where l.id = $1`,
+          [leave],
+        ),
+      );
+
+    it("Mrs Sharma applies ahead for Duty leave for a CBSE workshop the school sends her to: her Casual and Medical leave days are untouched, and the school's leave list shows Duty leave", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const d = await openDay(3);
+        await as(TPRI);
+        const before = await takenOf(p.tpri, d);
+        const id = await apply(p.tpri, p.duty, d, d, { note: "CBSE workshop on the new syllabus." });
+        await as(VP);
+        await decide(id, true);
+        await as(TPRI);
+        expect(await kindOf(id)).toEqual({ key: "duty", name: "Duty leave", reason: null, state: "approved" });
+        const after = await takenOf(p.tpri, d);
+        for (const key of ["casual", "medical"]) {
+          expect(after.find((r) => r.key === key)?.taken, key).toBe(before.find((r) => r.key === key)?.taken);
+        }
+        expect(after.find((r) => r.key === "duty")?.taken).toBe(1);
+        // The school's leave list, as her approver and the admin read it, names the kind she is away on.
+        for (const uid of [VP, ADM]) {
+          await as(uid);
+          const listed = (
+            await client.query<{ name: string }>(
+              `select t.name from staff_leaves l join leave_types t on t.id = l.leave_type_id
+                where l.school_id = $1 and l.staff_id = $2 and l.starts_on = $3::date`,
+              [S1, p.tpri, d],
+            )
+          ).rows;
+          expect(listed.map((r) => r.name), uid).toEqual(["Duty leave"]);
+        }
+      });
+    });
+
+    it("for a workshop she chose herself, Mrs Sharma applies giving that as her reason; Mrs Kapoor approves it as Paid leave, which uses one of her paid leave days, or as Unpaid leave, which uses none and counts in the month's unpaid days", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const d = await openDay(3);
+        const e = await openOnOrAfter(addDays(d, 1));
+        await giveAbility(OFF, "pay.manage");
+        const unpaidIn = async (day: string) => {
+          await as(OFF);
+          const rows = (
+            await client.query<{ days: number }>(
+              "select days::float8 as days from leave_without_pay_days($1, $2::date) where staff_id = $3",
+              [S1, `${day.slice(0, 7)}-01`, p.tpri],
+            )
+          ).rows;
+          await as(null);
+          return rows.reduce((n, r) => n + r.days, 0);
+        };
+        const casualTaken = async (day: string) => {
+          await as(TPRI);
+          const n = (await takenOf(p.tpri, day)).find((r) => r.key === "casual")!.taken;
+          await as(null);
+          return n;
+        };
+        const casualBefore = await casualTaken(d);
+        const unpaidBefore = await unpaidIn(e);
+
+        // Paid leave: approved as she applied, off her Casual leave days.
+        await as(TPRI);
+        const paid = await applyTraining(p.tpri, p.casual, d);
+        expect(await kindOf(paid)).toEqual({ key: "casual", name: "Casual leave", reason: "training", state: "applied" });
+        await as(VP);
+        await client.query(DECIDE_PAY, [paid, true, false]);
+        await as(null);
+        expect(await kindOf(paid)).toEqual({ key: "casual", name: "Casual leave", reason: "training", state: "approved" });
+        expect(await casualTaken(d)).toBe(casualBefore + 1);
+
+        // Unpaid leave: approved as Leave without pay, so no Casual day is used and the day counts as unpaid.
+        await as(TPRI);
+        const unpaid = await applyTraining(p.tpri, p.casual, e);
+        await as(VP);
+        await client.query(DECIDE_PAY, [unpaid, true, true]);
+        await as(null);
+        expect(await kindOf(unpaid)).toEqual({ key: "without_pay", name: "Leave without pay", reason: "training", state: "approved" });
+        expect(await casualTaken(e)).toBe(casualBefore + 1);
+        expect(await unpaidIn(e)).toBe(unpaidBefore + 1);
+        // Both made her away, as any approved leave does.
+        const absences = await client.query("select absence_id from staff_leaves where id = any($1::uuid[]) and absence_id is not null", [[paid, unpaid]]);
+        expect(absences.rowCount).toBe(2);
+      });
+    });
+
+    it("the Apply form offers a training she chose exactly the kinds of leave the database takes it with", async () => {
+      await inTx(async (as) => {
+        await people();
+        const d = await openDay(3);
+        // The list the Leave page and the home page send to the form (leaveTypeChoices(), as read.ts builds it).
+        const kinds = leaveTypeChoices(
+          (
+            await client.query<{ id: string; name: string; retired_at: string | null; paid: boolean; allowance: string }>(
+              "select id, name, retired_at::text, paid, allowance from leave_types where school_id = $1 order by sort_order, name",
+              [S1],
+            )
+          ).rows,
+        );
+        expect(kinds.length).toBeGreaterThan(0);
+        const me = await staffOf(TPRI);
+        await as(TPRI);
+        for (const k of kinds) {
+          await client.query("savepoint training_kind");
+          expect(await applyTrainingHint(me, k.id, d), k.name).toBe(k.paidDays ? "no error" : "leave_training");
+          await client.query("rollback to savepoint training_kind");
+        }
+        expect(kinds.filter((k) => k.paidDays).map((k) => k.name)).toEqual(["Casual leave", "Medical leave", "Maternity leave", "Paternity leave"]);
+      });
+    });
+
+    it("a training she chose is hers to apply for, with a kind of leave that uses her paid days, and only such a training is approved as Unpaid leave; the app's earlier calls still work", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const d = await openDay(3);
+        const e = await openOnOrAfter(addDays(d, 1));
+        await as(TPRI);
+        // Not with Duty leave (the school sends her) or Leave without pay (nothing to decide), nor another reason.
+        expect(await applyTrainingHint(p.tpri, p.duty, d)).toBe("leave_training");
+        expect(await applyTrainingHint(p.tpri, p.unpaid, d)).toBe("leave_training");
+        expect(await applyTrainingHint(p.tpri, p.casual, d, "other")).toBe("leave_training");
+        // Her approver records leave as paid or unpaid already: no training to decide.
+        await as(VP);
+        expect(await applyTrainingHint(p.tpri, p.casual, d)).toBe("leave_training");
+        // The principal, whom nobody approves, has nobody to decide it: her leave is approved as she applies.
+        await as(P1);
+        expect(await applyTrainingHint(p.p1, p.casual, d)).toBe("leave_training");
+        expect(await hintFrom(APPLY, applyArgs(p.p1, p.casual, d, d, {}))).toBe("no error");
+        // An ordinary application is never turned into unpaid leave, and a decline is only a decline.
+        await as(TPRI);
+        const ordinary = await apply(p.tpri, p.casual, d, d);
+        const training = await applyTraining(p.tpri, p.medical, e);
+        await as(VP);
+        expect(await hintFrom(DECIDE_PAY, [ordinary, true, true])).toBe("leave_training");
+        expect(await hintFrom(DECIDE_PAY, [training, false, true])).toBe("leave_training");
+        expect(await hintFrom(DECIDE_PAY, [training, true, null])).toBe("leave_training");
+        // The deployed app's calls, with neither new argument: as before, approved as she applied.
+        await decide(ordinary, true);
+        await decide(training, true);
+        await as(null);
+        expect(await kindOf(ordinary)).toEqual({ key: "casual", name: "Casual leave", reason: null, state: "approved" });
+        expect(await kindOf(training)).toEqual({ key: "medical", name: "Medical leave", reason: "training", state: "approved" });
+        // Nobody writes the reason by hand.
+        await as(TPRI);
+        expect(await hintFrom("update staff_leaves set reason = 'training' where id = $1", [ordinary])).not.toBe("no error");
+      });
+    });
+
     it("a principal nobody approves ends her own leave at any time, also once someone else has arranged her cover; the cover is called off (#895)", async () => {
       await inTx(async (as) => {
         const p = await people();
@@ -43288,9 +43459,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "leave_days(uuid,text,date,date,text)",
         "leave_without_pay_days(uuid,date)",
         "staff_on_leave(uuid,date,date)",
-        "apply_leave(uuid,uuid,uuid,date,date,text,text,uuid)",
+        "apply_leave(uuid,uuid,uuid,date,date,text,text,uuid,text)",
         "withdraw_leave(uuid)",
-        "decide_leave(uuid,boolean,text)",
+        "decide_leave(uuid,boolean,text,boolean)",
         "cancel_leave(uuid)",
         "leave_back_today(uuid)",
         "change_leave_last_day(uuid,date)",
