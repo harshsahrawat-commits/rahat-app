@@ -13,6 +13,7 @@
 import { dayInIndia } from "@/lib/attendance-rules/section";
 import { todayInIndia } from "@/lib/attendance/register";
 import { LOOSE_ORDER, type LooseEnd } from "@/lib/leaving/day-after-card";
+import { filesPassed, partChoices, workingFiles, type WorkingFilesView } from "@/lib/leaving/working-files";
 import type { BackItem, StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
 import { sectionLabel } from "@/lib/school/labels";
@@ -268,5 +269,26 @@ export async function readFilesReceiver(supabase: ServerSupabase, schoolId: stri
       .map((x) => ({ id: x.id, name: nameOf(x) }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     earlier: chosen ? { id: chosen.id, name: nameOf(chosen) } : null,
+  };
+}
+
+/**
+ * Where each of a leaver's working files goes (F-068, L17c): Rahat's sort
+ * as the admin reads it (file_sort_for()), the parts Change offers
+ * (file_parts_for(), none once Change no longer works) and whether her
+ * files have passed. All the database's answers, read as the admin.
+ */
+export async function readWorkingFiles(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<WorkingFilesView> {
+  const [sortRes, partsRes] = await Promise.all([
+    supabase.rpc("file_sort_for", { p_school: schoolId, p_leaver: staffId }),
+    supabase.rpc("file_parts_for", { p_school: schoolId, p_leaver: staffId }),
+  ]);
+  const rows = readData(sortRes) ?? [];
+  // Whether her files have passed is the database's answer, never worked out here.
+  const passed = filesPassed(rows);
+  return {
+    files: workingFiles(rows, { passed }),
+    parts: partChoices(readData(partsRes) ?? []),
+    passed,
   };
 }

@@ -39,6 +39,8 @@ import { StaffRow, type DesignationOption, type KindOption, type NoticeRule, typ
 import type { DutyItem, TeachingItem } from "../work-read";
 import FilesReceiver from "./FilesReceiver";
 import type { FilesReceiverView } from "./leaving-read";
+import WorkingFiles from "./WorkingFiles";
+import { WORKING_FILES_WORDS, type WorkingFilesView } from "@/lib/leaving/working-files";
 import LeavingStands from "./LeavingStands";
 
 export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
@@ -67,6 +69,7 @@ export default function PersonManager({
   abilitiesOpen,
   stands,
   files,
+  workingFiles,
 }: {
   school: string;
   terms: Terms;
@@ -88,6 +91,8 @@ export default function PersonManager({
   stands: StandItem[];
   /** Who receives their working files (L7a); null with no last day or no sign-in. */
   files: FilesReceiverView | null;
+  /** Where Rahat sends each of their working files (F-068, L17c); null with no last day or no sign-in. */
+  workingFiles: WorkingFilesView | null;
 }) {
   const copy = staffCopy(terms);
   const router = useRouter();
@@ -113,6 +118,14 @@ export default function PersonManager({
       </section>
       {person.leftOn ? <LeavingStands name={person.name} leftOn={person.leftOn} items={stands} /> : null}
       {person.leftOn && files ? <FilesReceiver school={school} staffId={person.id} view={files} /> : null}
+      {person.leftOn && workingFiles ? (
+        <WorkingFiles
+          school={school}
+          staffId={person.id}
+          view={workingFiles}
+          intro={workingFiles.passed ? WORKING_FILES_WORDS.introAfter : WORKING_FILES_WORDS.introAdmin}
+        />
+      ) : null}
 
       <div className="flex flex-col gap-10 @min-[44rem]:grid @min-[44rem]:grid-cols-2 @min-[44rem]:gap-x-16 @min-[44rem]:gap-y-10">
         <TeachingPart school={school} copy={copy} person={person} teaching={teaching} roles={roles} onSaid={setAnnounce} />
