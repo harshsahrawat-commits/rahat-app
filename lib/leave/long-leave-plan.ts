@@ -1,7 +1,8 @@
 /**
  * The plan for a long leave, made by rules (docs/leave.md, "Still to
  * build"; the owner's decision 5 and his answer B(c) of 17 November 2026):
- * when a teacher is away for longer than two weeks, Rahat suggests to
+ * when a teacher is away for the school's long-leave length or more (15
+ * days unless it chose another, School set-up › Leave), Rahat suggests to
  * whoever approves her leave and to whoever arranges cover for her classes
  * who takes each of her teaching groups for those weeks, who stands in as
  * Class teacher of her Section, and how many periods a week are left for a
@@ -38,12 +39,14 @@ import type { CoverOrder, CoverPrincipal } from "@/lib/settings/registry";
 import { daysBetween } from "@/lib/calendar/days";
 import type { DayGroup, DayLesson } from "@/lib/timetable/cover-day";
 
-/** A leave longer than this many days gets a plan ("longer than two weeks"). */
-export const LONG_LEAVE_DAYS = 14;
-
-/** Whether a leave from `startsOn` to `endsOn` is long enough for a plan. */
-export function isLongLeave(startsOn: string, endsOn: string): boolean {
-  return daysBetween(startsOn, endsOn) + 1 > LONG_LEAVE_DAYS;
+/**
+ * Whether a leave from `startsOn` to `endsOn` is long enough for a plan: the
+ * school's long_leave_plan_days or more, every day counted (15 unless the
+ * school chose another, audit F-278). apply_long_leave_plan() refuses a
+ * shorter one by the same count.
+ */
+export function isLongLeave(startsOn: string, endsOn: string, planDays: number): boolean {
+  return daysBetween(startsOn, endsOn) + 1 >= planDays;
 }
 
 /** One period of the week: Monday is 1. */

@@ -120,7 +120,7 @@ async function ofTeachersIArrange<A extends AbsenceSpan>(
  */
 export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, today: string): Promise<LongLeave[]> {
   const { supabase, schoolId, staffId } = actor;
-  const mine = await sectionsIArrange(supabase, schoolId);
+  const [mine, settings] = await Promise.all([sectionsIArrange(supabase, schoolId), readSchoolSettings(supabase, schoolId)]);
   if (mine.size === 0) return [];
   const absences = (
     await allPages((a, b) =>
@@ -135,7 +135,7 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
         .order("id")
         .range(a, b),
     )
-  ).filter((r) => r.staff_id !== staffId && isLongLeave(r.starts_on, r.ends_on));
+  ).filter((r) => r.staff_id !== staffId && isLongLeave(r.starts_on, r.ends_on, settings.longLeavePlanDays));
   if (absences.length === 0) return [];
 
   const theirs = await ofTeachersIArrange(supabase, schoolId, mine, absences, today);
