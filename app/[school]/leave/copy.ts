@@ -43,6 +43,10 @@ export const LEAVE_COPY = {
     done: "Sent. You'll see the answer here.",
     doneApproved: "Approved and recorded.",
     doneSaved: "Saved. See where it stands under Your leave.",
+    /** A training or workshop she chose herself (F-178): her approver decides whether it is paid. */
+    training: "Training",
+    trainingHint: "Tick this for a training or workshop you chose yourself: whoever approves your leave decides whether it is paid leave or unpaid leave. Training the school sends you to is Duty leave.",
+    trainingTypes: "Choose a kind of leave that uses your paid days.",
     /**
      * From = today: an emergency (docs/leave.md, "Same-day emergency leave"),
      * sent as "Can't come" is, with its reason and her words.
@@ -80,6 +84,9 @@ export const LEAVE_COPY = {
     backDone: "Welcome back. The days from your return no longer count.",
     backDoneLastDay: "Welcome back. Substitutions for periods still to come today are called off.",
     sickDayHint: "An absence at short notice ends when you press Cancel absence on your home page.",
+    /** A training she chose (F-178): approved as paid leave it keeps its kind, as unpaid leave it is Leave without pay. */
+    training: "A training you chose.",
+    trainingWaiting: "A training you chose: whoever approves your leave decides whether it is paid leave or unpaid leave.",
     /** "Shorten leave": she reports back ahead of time (./LastDayForm.tsx). */
     lastDay: {
       open: "Shorten leave",
@@ -106,6 +113,14 @@ export const LEAVE_COPY = {
     alsoAway: (names: string) => `Also away then: ${names}`,
     nobodyElse: "Nobody else is away then.",
     note: (note: string) => `Note: ${note}`,
+    /** A training she chose (F-178): Paid leave approves it as applied, Unpaid leave as Leave without pay. */
+    training: (type: string) => `A training they chose. Paid leave takes it from their ${type}; unpaid leave uses none of their paid days.`,
+    paid: "Paid leave",
+    paidAria: (name: string, when: string) => `Approve ${name}'s training for ${when} as paid leave`,
+    unpaid: "Unpaid leave",
+    unpaidAria: (name: string, when: string) => `Approve ${name}'s training for ${when} as unpaid leave`,
+    approvedPaid: (name: string) => `Approved as paid leave. ${name} will see it, and their lessons come up for substitution.`,
+    approvedUnpaid: (name: string) => `Approved as unpaid leave. ${name} will see it, and their lessons come up for substitution.`,
     approve: "Approve",
     approveAria: (name: string, when: string) => `Approve ${name}'s leave for ${when}`,
     approved: (name: string) => `Approved. ${name} will see it, and their lessons come up for substitution.`,
@@ -322,6 +337,8 @@ export const LEAVE_COPY = {
     alreadyAway: "This person is already marked away on some of those days. Once they're back, try again.",
     alreadyAwayMine: "You're already marked away on some of those days. Once you're back, try again.",
     decided: "It has already been decided or taken back. Reload the page.",
+    training: "A training you chose is applied for with a kind of leave that uses your paid days, such as Casual leave, and only when someone approves your leave; if nobody does, apply with the kind you choose. Training the school sends you to is Duty leave.",
+    trainingDecide: "Only a training they chose can be approved as unpaid leave. Reload the page.",
     notApproved: "Only approved leave is cancelled. Reload the page.",
     started: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead.",
     notStarted: "It hasn't started yet. Cancel it instead.",

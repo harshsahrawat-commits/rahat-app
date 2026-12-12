@@ -41,6 +41,7 @@ export const LEAVE_HINTS = [
   "leave_has_cover",
   "leave_last_day",
   "leave_last_day_past",
+  "leave_training",
 ] as const;
 
 export type LeaveHint = (typeof LEAVE_HINTS)[number];
@@ -97,6 +98,8 @@ export function leaveRefusalWords(error: DbError, E: LeaveCopy["errors"], step: 
       return E.lastDay;
     case "leave_last_day_past":
       return E.lastDayPast;
+    case "leave_training":
+      return step === "decide" ? E.trainingDecide : E.training;
     case "at_that_moment":
       return E.atThatMoment;
     case "leave_key":

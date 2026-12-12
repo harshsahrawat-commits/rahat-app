@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@/lib/calendar/days";
 import {
+  leaveTypeChoices,
   applyWindow,
   balanceInWords,
   datesInWords,
@@ -182,5 +183,23 @@ describe("the days a leave may start on", () => {
   it("is today up to a year ahead, or from a month back for an approver recording one", () => {
     expect(applyWindow(TODAY, false)).toEqual({ from: TODAY, to: "2027-11-18" });
     expect(applyWindow(TODAY, true)).toEqual({ from: "2026-10-17", to: "2027-11-18" });
+  });
+});
+
+describe("the kinds a training she chose may use (D-3, audit F-178)", () => {
+  it("Casual and Medical leave use her paid days; Duty leave, Leave without pay and a retired kind are not offered for it", () => {
+    const rows = [
+      { id: "c", name: "Casual leave", retired_at: null, paid: true, allowance: "year" },
+      { id: "m", name: "Medical leave", retired_at: null, paid: true, allowance: "year" },
+      { id: "d", name: "Duty leave", retired_at: null, paid: true, allowance: "none" },
+      { id: "w", name: "Leave without pay", retired_at: null, paid: false, allowance: "none" },
+      { id: "o", name: "Old leave", retired_at: "2026-11-01T00:00:00Z", paid: true, allowance: "year" },
+    ];
+    expect(leaveTypeChoices(rows)).toEqual([
+      { id: "c", name: "Casual leave", paidDays: true },
+      { id: "m", name: "Medical leave", paidDays: true },
+      { id: "d", name: "Duty leave", paidDays: false },
+      { id: "w", name: "Leave without pay", paidDays: false },
+    ]);
   });
 });

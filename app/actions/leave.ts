@@ -26,6 +26,12 @@
  * (decide_emergency_pay(), which keeps who decided and when); the admin may
  * correct that answer (correct_emergency_pay(), migration 20261209150000,
  * which writes each correction to the events ledger).
+ *
+ * A training she chose herself (audit F-178; migration 20261209160000): she
+ * applies with a paid kind of leave and marks it a training (apply_leave()'s
+ * p_reason), and whoever approves her leave approves it as paid leave, as
+ * she applied, or as unpaid leave (decide_leave()'s p_unpaid), which makes
+ * it Leave without pay.
  */
 
 import { revalidatePath } from "next/cache";
@@ -74,6 +80,8 @@ export type LeaveInput = {
   note: string | null;
   /** The form's own id for this press, so a second press saves nothing new. */
   key: string;
+  /** A training or workshop she chose herself: her approver decides whether it is paid. Hers only, never recorded. */
+  training?: boolean;
 };
 
 /** "Apply", or "Record leave" by whoever approves the person's leave. */
@@ -88,6 +96,7 @@ export async function applyLeave(slug: string, input: LeaveInput): Promise<Leave
   const note = input.note?.trim() || null;
   if (note !== null && note.length > FIELD_LIMITS.leaveNote) return { ok: false, error: E.note };
   if (!isUuid(input.key)) return { ok: false, error: E.stale };
+  if (input.training && step !== "apply") return { ok: false, error: E.training };
 
   // Her own leave from today is an emergency, sent with its reason as an absence
   // (docs/leave.md, "Same-day emergency leave"): never an application.
@@ -105,6 +114,7 @@ export async function applyLeave(slug: string, input: LeaveInput): Promise<Leave
     p_half: input.half,
     p_note: note,
     p_key: input.key,
+    ...(input.training ? { p_reason: "training" } : {}),
   });
   if (error) return refused(error, step, "apply_leave");
   refresh();
@@ -134,14 +144,24 @@ export async function withdrawLeave(slug: string, leaveId: string): Promise<Leav
   return { ok: true };
 }
 
-/** "Approve", or "Decline" with an optional reason she reads. */
-export async function decideLeave(slug: string, leaveId: string, approve: boolean, reason: string | null): Promise<LeaveResult> {
+/**
+ * "Approve", or "Decline" with an optional reason she reads. For a training
+ * she chose, "Paid leave" approves it as she applied and "Unpaid leave"
+ * (`unpaid`) approves it as Leave without pay.
+ */
+export async function decideLeave(slug: string, leaveId: string, approve: boolean, reason: string | null, unpaid = false): Promise<LeaveResult> {
   if (!isUuid(leaveId)) return { ok: false, error: E.stale };
+  if (unpaid && !approve) return { ok: false, error: E.trainingDecide };
   const why = approve ? null : reason?.trim() || null;
   if (why !== null && why.length > FIELD_LIMITS.leaveDeclineReason) return { ok: false, error: E.reason };
   const g = await gate(slug);
   if (!g.ok) return g;
-  const { error } = await g.actor.supabase.rpc("decide_leave", { p_leave: leaveId, p_approve: approve, p_reason: why });
+  const { error } = await g.actor.supabase.rpc("decide_leave", {
+    p_leave: leaveId,
+    p_approve: approve,
+    p_reason: why,
+    ...(unpaid ? { p_unpaid: true } : {}),
+  });
   if (error) return refused(error, "decide", "decide_leave");
   refresh();
   return { ok: true };
