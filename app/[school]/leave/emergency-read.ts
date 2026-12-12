@@ -239,7 +239,7 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
 }
 
 /**
- * The decisions on her own emergencies made since a moment, by her own staff
+ * The decisions on her own emergencies made or corrected since a moment, by her own staff
  * row, each worded with the days its leave still counts (her own leave rows,
  * which she reads), so coming back early shows in the news as on the
  * approver's card. "Stays paid leave" names only the paid days, never those
@@ -250,17 +250,16 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
  */
 export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string): Promise<EmergencyNewsRow[]> {
   const { supabase, schoolId, staffId } = actor;
-  const rows =
-    readData(
-      await supabase
-        .from("leave_emergencies")
-        .select("absence_id, starts_on, ends_on, reason, pay, decided_by, decided_at")
-        .eq("school_id", schoolId)
-        .eq("staff_id", staffId)
-        .gte("decided_at", since),
-    ) ?? [];
+  // Decided since then, or corrected by the admin since then (audit F-058), each once.
+  const columns = "absence_id, starts_on, ends_on, reason, pay, decided_by, decided_at, corrected_by, corrected_at";
+  const decided = supabase.from("leave_emergencies").select(columns).eq("school_id", schoolId).eq("staff_id", staffId).gte("decided_at", since);
+  const corrected = supabase.from("leave_emergencies").select(columns).eq("school_id", schoolId).eq("staff_id", staffId).gte("corrected_at", since);
+  const [decidedRes, correctedRes] = await Promise.all([decided, corrected]);
+  const byAbsence = new Map((readData(decidedRes) ?? []).map((r) => [r.absence_id, r] as const));
+  for (const r of readData(correctedRes) ?? []) byAbsence.set(r.absence_id, r);
+  const rows = [...byAbsence.values()];
   if (rows.length === 0) return [];
-  const deciders = [...new Set(rows.flatMap((r) => (r.decided_by ? [r.decided_by] : [])))];
+  const deciders = [...new Set(rows.flatMap((r) => [r.decided_by, r.corrected_by].filter((id): id is string => Boolean(id))))];
   const [namesRes, leavesRes, typesRes] = await Promise.all([
     deciders.length === 0 ? null : supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", deciders),
     supabase
@@ -295,6 +294,8 @@ export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "
         pay: r.pay,
         deciderName: r.decided_by ? (nameOf.get(r.decided_by) ?? null) : null,
         decidedAt: r.decided_at,
+        correctedAt: r.corrected_at ?? null,
+        correctorName: r.corrected_by ? (nameOf.get(r.corrected_by) ?? null) : null,
       },
     ];
   });

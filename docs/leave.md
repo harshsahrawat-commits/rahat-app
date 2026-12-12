@@ -1,8 +1,8 @@
 ---
-purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
+purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-12-12 at 8dd7c156
+verified: 2026-12-12 at 57374042
 ---
 # Staff leave
 
@@ -73,9 +73,10 @@ waits for nobody: she is away at once and cover starts at once. Whoever
 approves her leave reads the reason and decides once: paid leave, or leave
 without pay. Decided by Harsh on 5 Dec 2026 (audit F-058), in place of "never
 changed": a genuine mistake is corrected by the admin, and her paid days are
-given back. Not built yet: nobody can change the answer once given. Until
-then, and if nobody decides, it counts as
-paid. "Can't come" drops Personal, Training and School duty as
+given back. Built by migration 20261209150000 (D-2): the admin's "Correct"
+on School set-up › Leave, in either direction and at any time ("Same-day
+emergency leave" below). Until someone decides, and if nobody does, it
+counts as paid. "Can't come" drops Personal, Training and School duty as
 same-day reasons, and Apply on the Leave page for today is sent the same way.
 Readings he confirmed at 22:56Z: her words are read only by her approvers,
 the principal and the admin; with no paid days left there is nothing to
@@ -381,7 +382,7 @@ before it sends is refused):
   which whoever arranges cover reads.
 - `leave_emergencies` is read by herself, whoever approves her leave today,
   the principal and the admin (`staff_leaves`' readers), and written only by
-  `report_absence()` and `decide_emergency_pay()`.
+  `report_absence()`, `decide_emergency_pay()` and `correct_emergency_pay()`.
 - `decide_emergency_pay(absence, paid)`: whoever approves her leave today
   decides once (`emergency_not_yours`); the same answer again changes
   nothing, another is refused (`emergency_decided`); within 14 days of the
@@ -394,6 +395,44 @@ before it sends is refused):
   meanwhile is not missed. Nobody approves the principal's leave, so hers
   stays paid, unless her school gave someone Leave approver for the whole
   school or for a Class she works in (each school's choice, decided by Harsh on 5 Dec 2026, audit F-056).
+- **The admin corrects a mistaken answer** (migration 20261209150000; audit
+  F-058, decided by Harsh on 5 and 8 Dec 2026). Mrs Kapoor, Mrs Sharma's
+  Leave approver, presses Unpaid leave by mistake; Mrs Rao (admin) presses
+  "Correct" beside it under **Away at short notice** on School set-up ›
+  Leave, which, for the person chosen under "One person's days", lists every
+  short-notice absence whose answer was given, at any time, with who decided
+  it, any correction and what it counts as now, and confirms with "Make
+  paid" or "Make unpaid". `correct_emergency_pay(absence, paid)`
+  runs for the school's admin only (`emergency_not_admin`), for an answer
+  already given (`emergency_undecided`; until then it is the approver's), in
+  either direction and with no time limit; the same answer again changes
+  nothing. Unpaid leave moves its paid days to Leave without pay and hands
+  the freed days on, as the approver's answer does; paid leave first takes
+  back the paid days her short-notice absences from its first day on were
+  given (those a mistaken Unpaid answer handed to a later absence among
+  them), then hands them out again, the soonest day first
+  (`leave_give_freed_sick_days()`), so the corrected absence takes its day
+  back and the later one is without pay again; a day with none left stays
+  leave without pay, as when she reported it; with no paid day left at all
+  it is refused (`emergency_no_days`), as the approver's answer is. Only the
+  database writes a correction's line in the events ledger: a trigger
+  (`leave_emergency_corrected_line_guard`) refuses one written through the
+  API by anyone, the admin included, so nobody can put a false correction
+  in front of whoever looks after salaries. `corrected_by` and `corrected_at`
+  keep who corrected it last; `decided_by` and `decided_at` keep the
+  approver's own answer, which she still cannot change (`emergency_decided`).
+  It takes the same locks as `decide_emergency_pay()` and writes
+  `leave_emergency.corrected` to the events ledger, with the months whose
+  leave it changed: its own, and those of her later emergencies that took
+  the paid days it freed. The month's unpaid days on Salaries follow by
+  themselves (`leave_without_pay_days()` counts the leave rows). She is told
+  in For your information. When her payslip for one of those months was
+  already ticked paid at the moment of the correction, whoever looks after
+  salaries is told too ("Mrs Sharma's leave changed after December 2026 was
+  paid", opening that month's Salaries page;
+  `leave_corrections_after_pay()`, which answers only pay.manage holders and
+  leaves out the admin who made the correction). Rahat calculates no pay, so
+  putting the money right stays outside Rahat.
 - **A freed paid day goes on** (migration 20261121210000, #919). Once a
   without-pay answer has given paid days back,
   `leave_give_freed_sick_days()` (internal) hands them to her
@@ -629,8 +668,8 @@ pinning it by hand is still allowed):
   approve still counting some paid leave, within 14 days of its last day,
   with the name, the days, the reason, the person's words, what it counts as
   now and the last day to decide, and two buttons: Paid leave (one press)
-  and Leave without pay (asked once more, since it is never changed; the
-  admin correcting a genuine mistake, audit F-058, is not built yet). Then,
+  and Unpaid leave (asked once more with "Make unpaid", since only the admin
+  can correct it afterwards). Then,
   folded, **Record leave for someone**, for a person
   whose leave they approve who told them instead: approved at once, from a
   month back to a year ahead. Someone whose last day at the school is before
@@ -721,7 +760,8 @@ Elsewhere:
   time, since each line's key carries the day), and the
   decision on their emergency ("Your absence stays paid leave", or "is now
   leave without pay", with who decided, and the days it still counts once
-  they came back early); and for whoever approves leave, a
+  they came back early), and the admin's correction of it ("Your absence is
+  now paid leave", "· corrected by Mrs Rao"), which stands in its place; and for whoever approves leave, a
   same-day absence of someone whose leave they approve ("away at short
   notice", "Counts as Casual leave"), a leave cancelled, or a return before
   its end, also one said ahead ("Mrs Sharma's leave now ends early, on

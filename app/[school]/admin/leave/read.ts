@@ -1,7 +1,8 @@
 /**
  * Reads School set-up › Leave shares (docs/leave.md): the school's kinds of
  * leave, who holds "Leave approver" today, the leave year a day falls in,
- * and one person's days. Server-only (the request's Supabase client); a
+ * one person's days, and that person's short-notice absences whose
+ * paid-or-unpaid answer was given, for the admin to correct (audit F-058). Server-only (the request's Supabase client); a
  * failed read throws (readData) to the area's "couldn't load" screen, never
  * a half list.
  */
@@ -187,4 +188,87 @@ export async function readPeopleWithOwnDays(
     ) ?? [];
   const ids = new Set(rows.map((r) => r.staff_id));
   return staff.filter((s) => ids.has(s.id));
+}
+
+/** One short-notice absence whose paid-or-unpaid answer is given, for "Correct" (audit F-058). */
+export type DecidedEmergency = {
+  absenceId: string;
+  startsOn: string;
+  endsOn: string;
+  paid: boolean;
+  deciderName: string | null;
+  correctorName: string | null;
+  correctedAt: string | null;
+  /** The kinds of leave it counts as now, in the school's order: "Casual leave", "Leave without pay". */
+  countsAs: string[];
+};
+
+/** Absences per read of their leave, so an address never grows too long. */
+const CHUNK = 100;
+
+/**
+ * Every short-notice absence of one person whose answer was given, at any
+ * time (a correction has no time limit), the latest first: the admin reads
+ * every row of leave_emergencies (its row rule), the staff's names, and the
+ * person's leave rows of those absences, so the list shows what each counts
+ * as now. A person's short-notice absences are a few a year, and every one
+ * is read: a page at a time, and their leave in chunks. A failed read
+ * throws (readData), never a half list.
+ */
+export async function readDecidedEmergencies(supabase: ServerSupabase, schoolId: string, staffId: string, types: readonly LeaveType[]): Promise<DecidedEmergency[]> {
+  type Row = { absence_id: string; starts_on: string; ends_on: string; pay: string | null; decided_by: string | null; corrected_by: string | null; corrected_at: string | null };
+  const rows: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page =
+      readData(
+        await supabase
+          .from("leave_emergencies")
+          .select("absence_id, starts_on, ends_on, pay, decided_by, corrected_by, corrected_at")
+          .eq("school_id", schoolId)
+          .eq("staff_id", staffId)
+          .not("pay", "is", null)
+          .order("starts_on", { ascending: false })
+          .order("absence_id", { ascending: true })
+          .range(from, from + 999),
+      ) ?? [];
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  if (rows.length === 0) return [];
+  const people = [...new Set(rows.flatMap((r) => [r.decided_by, r.corrected_by].filter((id): id is string => Boolean(id))))];
+  const names = people.length === 0 ? [] : (readData(await supabase.from("staff").select("id, full_name, email").eq("school_id", schoolId).in("id", people)) ?? []);
+  const nameOf = new Map(names.map((n) => [n.id, n.full_name ?? n.email ?? ""] as const));
+  const kindsOf = new Map<string, Set<string>>();
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const leaves =
+      readData(
+        await supabase
+          .from("staff_leaves")
+          .select("absence_id, leave_type_id")
+          .eq("school_id", schoolId)
+          .eq("staff_id", staffId)
+          .eq("source", "emergency")
+          .eq("state", "approved")
+          .in(
+            "absence_id",
+            rows.slice(i, i + CHUNK).map((r) => r.absence_id),
+          ),
+      ) ?? [];
+    for (const l of leaves) {
+      if (!l.absence_id) continue;
+      const kinds = kindsOf.get(l.absence_id) ?? new Set<string>();
+      kinds.add(l.leave_type_id);
+      kindsOf.set(l.absence_id, kinds);
+    }
+  }
+  return rows.map((r) => ({
+    absenceId: r.absence_id,
+    startsOn: r.starts_on,
+    endsOn: r.ends_on,
+    paid: r.pay === "paid",
+    deciderName: r.decided_by ? nameOf.get(r.decided_by) || null : null,
+    correctorName: r.corrected_by ? nameOf.get(r.corrected_by) || null : null,
+    correctedAt: r.corrected_at,
+    countsAs: types.filter((t) => kindsOf.get(r.absence_id)?.has(t.id)).map((t) => t.name),
+  }));
 }

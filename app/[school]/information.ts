@@ -39,7 +39,10 @@
  * (lib/waiting/rahat-told-item.ts, read in lib/memory/tellings.ts; memory's
  * idea B), and a month of the person's own pay once it is paid, "October
  * salary paid on 1 November", never the amount (lib/waiting/pay-item.ts, read
- * in lib/pay/reads.ts by the person's own staff row; docs/pay.md),
+ * in lib/pay/reads.ts by the person's own staff row; docs/pay.md), and, for
+ * whoever looks after salaries, the admin's correction of a short-notice
+ * absence made after its month was ticked paid (lib/waiting/pay-correction-item.ts,
+ * read in lib/pay/reads.ts; audit F-058),
  * the covers that concern the person before their day: one they cover, or
  * its calling off; one of their own lessons, or its calling off; and one in
  * a Section they are Class teacher of (./cover/news.ts, read in
@@ -101,7 +104,8 @@ import { meetingInfoItems } from "@/lib/waiting/meeting-items";
 import { rahatToldItem } from "@/lib/waiting/rahat-told-item";
 import { readRahatToldMine } from "@/lib/memory/tellings";
 import { payPaidItems } from "@/lib/waiting/pay-item";
-import { readMyPaidNews } from "@/lib/pay/reads";
+import { payCorrectionItems } from "@/lib/waiting/pay-correction-item";
+import { readLeaveCorrectionsAfterPay, readMyPaidNews } from "@/lib/pay/reads";
 import { myEmergencyNews } from "./leave/emergencies";
 import { approverLeaveNews, myLeaveNews } from "./leave/info-items";
 import { readLeaveNews } from "./leave/read";
@@ -147,7 +151,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -169,6 +173,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     staffRequestNews(slug),
     readRahatToldMine(supabase, schoolId, actor.staffId, since),
     readMyPaidNews(actor, since),
+    // Answers only whoever looks after salaries: the admin's corrections after a month was paid (D-2, audit F-058).
+    readLeaveCorrectionsAfterPay(actor, since),
     staffCoverNews(slug),
     readLeaveNews(actor, since, today),
     readPlanNews(actor, since),
@@ -214,6 +220,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...(conversations?.information ?? []),
     ...rahatTold.map((t) => rahatToldItem(slug, t)),
     ...payPaidItems(slug, paid, today),
+    ...payCorrectionItems(slug, payCorrections),
     ...(covers?.information ?? []),
     ...myLeaveNews(slug, leave.mine, since),
     ...myEmergencyNews(slug, leave.emergencies, since),

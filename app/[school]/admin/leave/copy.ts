@@ -155,5 +155,27 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
         year: "These days couldn't be saved for this leave year. Reload the page. If today falls between two academic sessions, set them once the next session has begun.",
       },
     },
+
+    // The admin corrects a mistaken paid-or-unpaid answer (audit F-058; the owner, 8 December 2026).
+    corrections: {
+      heading: "Away at short notice",
+      intro:
+        "When someone is away at short notice, whoever approves their leave decides once whether it is paid leave or unpaid leave. If that answer was a mistake, correct it here, at any time. Their days and their month's unpaid days follow, and they are told. If that month's salary was already ticked paid, whoever looks after salaries is told too.",
+      choose: "Choose someone under One person's days to see their short-notice absences.",
+      none: (name: string) => `No short-notice absence of ${name}'s has been decided.`,
+      listLabel: (name: string) => `${name}'s short-notice absences`,
+      answer: (paid: boolean) => (paid ? "Paid leave" : "Unpaid leave"),
+      decidedBy: (name: string | null) => (name ? `Decided by ${name}` : "Decided"),
+      correctedBy: (name: string | null, day: string) => (name ? `Corrected by ${name} on ${day}` : `Corrected on ${day}`),
+      countsNow: (types: string) => `Counts now as ${types}.`,
+      correct: "Correct",
+      correctAria: (name: string, when: string) => `Correct ${name}'s absence on ${when}`,
+      makePaid: "Make paid",
+      makeUnpaid: "Make unpaid",
+      cancel: "Cancel",
+      paidSays: (name: string) => `${name}'s absence becomes paid leave, using the paid days they have left. They will see it.`,
+      unpaidSays: (name: string) => `${name}'s absence becomes unpaid leave, and the paid days it used are given back. They will see it.`,
+      done: (name: string) => `Corrected. ${name} will see it.`,
+    },
   };
 }
