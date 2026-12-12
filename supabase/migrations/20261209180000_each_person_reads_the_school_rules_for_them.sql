@@ -107,7 +107,8 @@ comment on function public.school_rulebook_guard() is
 -- person signed in at that school today: everyone's when both are empty;
 -- their own kind's; or a responsibility they hold today. Two jobs fall to
 -- the principal for anyone no holder reaches (everyone, when nobody is
--- given them, as a school starts; a Leave approver's own leave always):
+-- given them, as a school starts; a Leave approver's own leave when no
+-- other holder reaches her):
 -- answering leave (leave_approvers(), 20261117060000) and arranging
 -- substitutions (sections_i_arrange(), 20261115060000). A line for those
 -- jobs is for whoever does the job at that school today, as those functions
