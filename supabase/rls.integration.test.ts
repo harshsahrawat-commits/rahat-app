@@ -34332,20 +34332,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a rule is checked: the Board's line for Classes 10 and 12, a school's own stricter than the board's, a day inside the year", async () => {
+    it("Mrs Rao saves Class 10's own line at 70%, below the board's 75%, and the board's own line at 70% too: a board informs, never refuses (F-158)", async () => {
       keepYear();
       await inTx(async (as) => {
         const ten = await insClassLevel(S1, "Class X", "10", 10);
         await as(ADM);
-        expect(await saveHint(ten, { min: 74 })).toBe("attendance_rule_board_floor");
-        // Another Class's board rule may be lower, and a school's own rule for Class 10 is not the Board's.
-        await save(s.lvl3, { min: 60 });
         const board = await save(ten, { min: 75 });
-        expect(await saveHint(ten, { setBy: "school", min: 75 })).toBe("attendance_rule_not_stricter");
-        await save(ten, { setBy: "school", min: 80 });
-        expect(await saveHint(ten, { setBy: "board", min: 80 })).toBe("attendance_rule_school_lower");
-        expect(await saveHint(ten, { setBy: "board", min: 85 })).toBe("attendance_rule_school_lower");
-        expect(await rulesSeen()).toContain(board);
+        // The school's own line below the board's, then equal to it.
+        const own = await save(ten, { setBy: "school", min: 70 });
+        expect(await rulesSeen()).toEqual(expect.arrayContaining([board, own]));
+        await save(ten, { setBy: "school", min: 75 });
+        // The board's own line for Class 10 entered as 70%, below CBSE's 75%, and a board's line above the school's own.
+        const boardSeventy = await save(ten, { min: 70 });
+        expect(await rulesSeen()).toContain(boardSeventy);
+        await save(ten, { min: 85 });
+      });
+    });
+
+    it("a rule is checked: a whole percentage, a day inside the year, close and where it comes from", async () => {
+      keepYear();
+      await inTx(async (as) => {
+        await as(ADM);
         // The fields.
         expect(await saveHint(s.lvl7, { setBy: "class" })).toBe("attendance_rule_kind");
         expect(await saveHint(s.lvl7, { setBy: null })).toBe("attendance_rule_kind");
