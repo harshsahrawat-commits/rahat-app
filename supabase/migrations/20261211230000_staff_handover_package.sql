@@ -23,7 +23,7 @@
 --      Apply handed over for her), each Class teacher post, each headship and
 --      each job of a switched-on department. Each part has one row for each
 --      person who took it from the day after her last day (whoever Apply or
---      "Give her the rest" gave a class to, else a colleague whose own lessons
+--      "Give remaining" gave a class to, else a colleague whose own lessons
 --      of the class begin after her last day when Apply handed it to nobody;
 --      whoever holds the Class teacher post, the headship or the job from
 --      then on), opening on the day they took it and never before the day
@@ -146,7 +146,7 @@ begin
     -- and has given it up no longer counts (#1200 review), and the day a
     -- taker's part opens is the day they began to hold it.
     --
-    -- A class: the colleague Apply or "Give her the rest" gave it to, from
+    -- A class: the colleague Apply or "Give remaining" gave it to, from
     -- that day, while a lesson of it Apply gave them still runs ...
     select 'group'::text as part, c.teaching_group_id as ref, c.staff_id as holder_id, c.from_on as from_on
       from public.notice_plan_changes c

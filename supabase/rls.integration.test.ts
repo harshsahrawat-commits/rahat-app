@@ -42399,7 +42399,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await as(null);
       return { today, L, H: addDays(L, 1), K, gupta, verma, iyer, kapoor, sec6b, g6a, g6b, g6c, g7a, g7b };
     }
-    /** "Give her the rest": the admin gives Ms Kapoor what is left, from her first day. */
+    /** "Give remaining": the admin gives Ms Kapoor what is left, from her first day. */
     const giveTheRest = async (w: World, as: (uid: string | null) => Promise<void>) => {
       await as(ADM);
       await client.query("select apply_notice_plan($1, $2::jsonb, $3::jsonb)", [
@@ -42489,7 +42489,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 5: when Ms Kapoor joins on Monday 11 January and the admin presses Give her the rest, from that day she sees Hindi in 6-B and 7-B and the Class teacher post of 6-B with Mrs Gupta's note, and not 6-A, 6-C or 7-A", async () => {
+    it("check 5: when Ms Kapoor joins on Monday 11 January and the admin presses Give remaining, from that day she sees Hindi in 6-B and 7-B and the Class teacher post of 6-B with Mrs Gupta's note, and not 6-A, 6-C or 7-A", async () => {
       await inTx(async (as) => {
         const w = await world(as);
         await write(GUPTA, w.today, "class_teacher", w.sec6b, NOTE);
