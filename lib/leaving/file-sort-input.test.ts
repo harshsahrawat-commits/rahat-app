@@ -184,6 +184,23 @@ describe("reading the whole of a leaver's working file, never only its first par
     expect(words).toContain("Words of slide 210");
   });
 
+  it("reads an uploaded PowerPoint file whose notes link points nowhere real without stopping, its notes left out", async () => {
+    const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+    const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
+    for (const target of ["/__proto__", "/constructor", "/toString", "../notesSlides/missing.xml"]) {
+      const file = zipSync({
+        "ppt/presentation.xml": strToU8(`<p:presentation ${NS}><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>`),
+        "ppt/_rels/presentation.xml.rels": strToU8(`<Relationships xmlns="${RELS}"><Relationship Id="rId1" Type="${REL}/slide" Target="slides/slide1.xml"/></Relationships>`),
+        "ppt/slides/slide1.xml": strToU8(`<p:sld ${NS}><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Zoo trip forms</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`),
+        "ppt/slides/_rels/slide1.xml.rels": strToU8(`<Relationships xmlns="${RELS}"><Relationship Id="rIdN" Type="${REL}/notesSlide" Target="${target}"/></Relationships>`),
+      });
+      const words = text(await uploadInput("PTM.pptx", file, "application/vnd.openxmlformats-officedocument.presentationml.presentation"));
+      expect(words).toContain("Zoo trip forms");
+      expect(words).not.toContain("Speaker notes");
+    }
+  });
+
   it("asks nothing about an empty sheet, presentation or CSV file: it is not sure", async () => {
     expect(rahatFileInput("Untitled sheet", "sheet", rahatSheet({}, 100, 26))).toBeNull();
     expect(rahatFileInput("Untitled presentation", "slides", emptyDeck(() => "s1"))).toBeNull();

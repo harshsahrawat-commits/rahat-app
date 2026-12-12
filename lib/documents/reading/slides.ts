@@ -103,14 +103,17 @@ export type SlideWords = SlideView & { notes: string[] };
  * the words of that page's body placeholder.
  */
 function notesOf(parts: Record<string, Uint8Array>, slide: string): string[] {
-  const rels = parts[slide.replace(/^ppt\/slides\//, "ppt/slides/_rels/") + ".rels"];
+  // Only the file's own parts: a name such as "__proto__" in a crafted file must not reach the object's prototype.
+  const own = (name: string) => (Object.hasOwn(parts, name) ? parts[name]! : null);
+  const rels = own(slide.replace(/^ppt\/slides\//, "ppt/slides/_rels/") + ".rels");
   if (!rels) return [];
   for (const r of strFromU8(rels).matchAll(/<Relationship\b[^>]*>/g)) {
     if (!/\bType="[^"]*\/notesSlide"/.test(r[0])) continue;
     const target = r[0].match(/\bTarget="([^"]+)"/)?.[1];
     if (!target) continue;
     const part = target.startsWith("/") ? target.slice(1) : `ppt/${target.replace(/^(\.\.\/)+/, "")}`;
-    const xml = parts[part] ? strFromU8(parts[part]!) : "";
+    const notes = own(part);
+    const xml = notes ? strFromU8(notes) : "";
     return [...xml.matchAll(/<p:sp\b[\s\S]*?<\/p:sp>/g)].filter((sp) => /<p:ph\b[^>]*type="body"/.test(sp[0])).flatMap((sp) => paragraphs(sp[0]));
   }
   return [];
