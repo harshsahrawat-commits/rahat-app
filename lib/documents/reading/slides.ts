@@ -73,19 +73,65 @@ function slideOrder(parts: Record<string, Uint8Array>): string[] {
   return listed.length > 0 ? listed : all;
 }
 
+/** One slide's title and its other words. */
+function slideView(parts: Record<string, Uint8Array>, name: string, i: number): SlideView {
+  const xml = strFromU8(parts[name]!);
+  const found = titleOf(xml);
+  // The title is shown once, above the slide's other words.
+  return { number: i + 1, title: found?.title ?? null, lines: paragraphs(found ? xml.replace(found.shape, "") : xml) };
+}
+
+const SLIDE_PART = /^ppt\/slides\/slide\d+\.xml$/;
+
 export function readSlides(file: Uint8Array): SlidesReading {
-  const parts = unzipWithinLimits(
-    file,
-    (name) => name === "ppt/presentation.xml" || name === "ppt/_rels/presentation.xml.rels" || /^ppt\/slides\/slide\d+\.xml$/.test(name),
-  );
+  const parts = unzipWithinLimits(file, (name) => name === "ppt/presentation.xml" || name === "ppt/_rels/presentation.xml.rels" || SLIDE_PART.test(name));
   if (!parts || !parts["ppt/presentation.xml"]) return { ok: false, problem: "unreadable" };
   const order = slideOrder(parts);
   const slides = order.slice(0, SLIDES_SHOWN).map((name, i): SlideView => {
-    const xml = strFromU8(parts[name]!);
-    const found = titleOf(xml);
-    // The title is shown once, above the slide's other words.
-    const lines = paragraphs(found ? xml.replace(found.shape, "") : xml);
-    return { number: i + 1, title: found?.title ?? null, lines: lines.slice(0, LINES_PER_SLIDE) };
+    const view = slideView(parts, name, i);
+    return { ...view, lines: view.lines.slice(0, LINES_PER_SLIDE) };
   });
   return { ok: true, slides, moreSlides: Math.max(0, order.length - SLIDES_SHOWN) };
+}
+
+/** A slide with all its words and its speaker notes' words. */
+export type SlideWords = SlideView & { notes: string[] };
+
+/**
+ * The speaker notes of a slide: the notes page its relationships name
+ * (ppt/slides/_rels/slideN.xml.rels, a relationship of type notesSlide), and
+ * the words of that page's body placeholder.
+ */
+function notesOf(parts: Record<string, Uint8Array>, slide: string): string[] {
+  const rels = parts[slide.replace(/^ppt\/slides\//, "ppt/slides/_rels/") + ".rels"];
+  if (!rels) return [];
+  for (const r of strFromU8(rels).matchAll(/<Relationship\b[^>]*>/g)) {
+    if (!/\bType="[^"]*\/notesSlide"/.test(r[0])) continue;
+    const target = r[0].match(/\bTarget="([^"]+)"/)?.[1];
+    if (!target) continue;
+    const part = target.startsWith("/") ? target.slice(1) : `ppt/${target.replace(/^(\.\.\/)+/, "")}`;
+    const xml = parts[part] ? strFromU8(parts[part]!) : "";
+    return [...xml.matchAll(/<p:sp\b[\s\S]*?<\/p:sp>/g)].filter((sp) => /<p:ph\b[^>]*type="body"/.test(sp[0])).flatMap((sp) => paragraphs(sp[0]));
+  }
+  return [];
+}
+
+/**
+ * Every slide of an uploaded PowerPoint file with all its words and its
+ * speaker notes, with none of the Workspace's limits on what it shows, for
+ * Rahat's sort of a leaver's working files (lib/leaving/file-sort-input.ts);
+ * null when the file cannot be read.
+ */
+export function readSlideWords(file: Uint8Array): SlideWords[] | null {
+  const parts = unzipWithinLimits(
+    file,
+    (name) =>
+      name === "ppt/presentation.xml" ||
+      name === "ppt/_rels/presentation.xml.rels" ||
+      SLIDE_PART.test(name) ||
+      /^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(name) ||
+      /^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(name),
+  );
+  if (!parts || !parts["ppt/presentation.xml"]) return null;
+  return slideOrder(parts).map((name, i) => ({ ...slideView(parts, name, i), notes: notesOf(parts, name) }));
 }
