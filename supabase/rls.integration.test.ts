@@ -13080,7 +13080,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // a teacher's responsibility; the owner, 3 October 2026) since #64,
         // the Substitution in Charge since 20261115060000, the Leave
         // approver since 20261117060000, and the Timetable in Charge since
-        // 20261209050000 (Harsh, audit F-250).
+        // 20261209160000 (Harsh, audit F-250).
         expect(resp.rows.length).toBe(13);
         expect(resp.rows.find((r) => r.code === "timetable_in_charge")?.scope).toBe("classes");
         expect(resp.rows.find((r) => r.code === "arrangement_in_charge")?.scope).toBe("classes");
@@ -29194,7 +29194,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    // C-6 (audit F-250, 20261209050000): the admin gives "Timetable in Charge" for some Classes; its holder enters those weeks.
+    // C-6 (audit F-250, 20261209160000): the admin gives "Timetable in Charge" for some Classes; its holder enters those weeks.
     describe("entering the timetable is a job the admin gives: Timetable in Charge (C-6, audit F-250)", () => {
       const REPLACE = "select replace_timetable($1, $2, $3::jsonb) as done";
       /** T3 (Mr Dev here) is given Timetable in Charge for Class 7 (7-A), from the session's start. */

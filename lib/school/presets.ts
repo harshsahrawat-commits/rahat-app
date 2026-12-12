@@ -106,7 +106,7 @@ export const PRESET_RESPONSIBILITIES: readonly PresetResponsibility[] = [
   { kind: "principal", code: "leave_approver", label: "Leave approver", scope: "classes" },
   // Enters the week of its Classes, on the grid or by upload, beside the
   // admin; bell times and rooms stay the admin's (audit F-250, named by
-  // Harsh on 8 December 2026; migration 20261209050000; docs/timetable.md).
+  // Harsh on 8 December 2026; migration 20261209160000; docs/timetable.md).
   { kind: "principal", code: "timetable_in_charge", label: "Timetable in Charge", scope: "classes" },
   { kind: "teacher", code: "head_of_department", label: "Head of department", scope: "subject" },
   { kind: "teacher", code: "subject_coordinator", label: "Subject coordinator", scope: "subject" },

@@ -1,4 +1,4 @@
--- Reverse of 20261209050000_timetable_in_charge.sql: the timetable is the
+-- Reverse of 20261209160000_timetable_in_charge.sql: the timetable is the
 -- admin's alone again. Refused while anyone holds Timetable in Charge today or
 -- from a later day, so no school loses a job it gave without being told; the
 -- admin ends those first, and the ended ones go with the preset.
@@ -14,7 +14,7 @@ begin
   if exists (select 1 from public.responsibility_assignments
              where code = 'timetable_in_charge'
                and (valid_to is null or valid_to >= (now() at time zone 'Asia/Kolkata')::date)) then
-    raise exception 'someone holds Timetable in Charge; end it before reversing 20261209050000';
+    raise exception 'someone holds Timetable in Charge; end it before reversing 20261209160000';
   end if;
 end;
 $$;

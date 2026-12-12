@@ -34,7 +34,7 @@
 --
 -- Safe for the app deployed before it: a new preset nobody holds yet, new
 -- functions and policies that only add a writer, and the same checks for
--- the admin. REVERSE: supabase/reverse/20261209050000_timetable_in_charge.sql.
+-- the admin. REVERSE: supabase/reverse/20261209160000_timetable_in_charge.sql.
 
 set lock_timeout = '10s';
 

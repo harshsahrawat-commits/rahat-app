@@ -105,7 +105,7 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
 
 - Making the timetable is an add-on responsibility the school can give to any
   employee, settled with each school in its onboarding week (audit F-250).
-  Built in the database since 20261209050000: the admin gives "Timetable in
+  Built in the database since 20261209160000: the admin gives "Timetable in
   Charge" for some Classes or the whole school, and its holder enters and
   uploads the week of those Classes only ([Who enters the
   week](#who-enters-the-week)); its screens come next, and until then only
@@ -331,7 +331,7 @@ too.
 
 The responsibility `timetable_in_charge` ("Timetable in Charge", Harsh's
 name, 8 Dec 2026, audit F-250) is one of the Principal kind's presets
-(`lib/school/presets.ts`, migration 20261209050000), given on the Staff page
+(`lib/school/presets.ts`, migration 20261209160000), given on the Staff page
 for some Classes or the whole school, with dates, like any other. While it
 runs, its holder adds, changes, ends and removes the lessons of every
 teaching group whose Sections all lie in those Classes (`lessons`'
@@ -939,7 +939,7 @@ separate bell times for a wing or shift. Leave writes its own absences
 
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251).
-Built in the database since 20261209050000, screens next: making the
+Built in the database since 20261209160000, screens next: making the
 timetable as a responsibility any employee can hold, "Timetable in Charge"
 (audit F-250).
 Built since 20261209150000: a new upload replacing the year's timetable, with
