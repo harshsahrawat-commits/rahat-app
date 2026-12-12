@@ -59,7 +59,7 @@
 -- Safe for the app deployed before it: a new function, and one more reason a
 -- substitution may be called off, which no row carries until the new upload
 -- runs. Its reverse is
--- supabase/reverse/20261209040000_a_new_timetable_upload_replaces_the_year.sql.
+-- supabase/reverse/20261209150000_a_new_timetable_upload_replaces_the_year.sql.
 
 set lock_timeout = '10s';
 

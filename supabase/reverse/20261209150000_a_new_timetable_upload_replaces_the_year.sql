@@ -1,4 +1,4 @@
--- Reverse of migration 20261209040000_a_new_timetable_upload_replaces_the_year.sql:
+-- Reverse of migration 20261209150000_a_new_timetable_upload_replaces_the_year.sql:
 -- takes out the timetable upload's replace and the reason it calls a
 -- substitution off, leaving the schema as the migrations before it left it.
 --

@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-12 at 261584db
+verified: 2026-12-12 at bb7dfac4
 ---
 # The timetable and cover
 
@@ -228,7 +228,7 @@ the week, teacher and room alike, is counted and left as it is.
 session runs), as Harsh decided on 5 Dec 2026 (audit F-157): the check says
 how many lessons are ready, how many are already in the week and how many
 the file takes off, and the button reads "Replace week". The whole sheet goes
-in one call, `replace_timetable()` (migration `20261209040000`), so the week
+in one call, `replace_timetable()` (migration `20261209150000`), so the week
 takes all of it or none. From that day:
 
 - a lesson the file has exactly (group, period, day, teacher and room) stays
@@ -423,7 +423,7 @@ another teacher, or moved a colleague's own lesson to another period for an
 approved swap, and since migration `20261201130000` also when a leaver's last
 day moved later or was cleared, or the admin gave her lesson to another
 teacher or ended it, for a substitute still to come with no absence behind it,
-`docs/leaving.md`), and since migration `20261209040000`
+`docs/leaving.md`), and since migration `20261209150000`
 `timetable_replaced`, when a new timetable upload took its lesson off from the
 day it was saved. One live cover per lesson and
 date. Every member of staff reads
@@ -914,7 +914,7 @@ Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
 and making the timetable as a responsibility any employee can hold (audit
 F-250).
-Built since 20261209040000: a new upload replacing the year's timetable, with
+Built since 20261209150000: a new upload replacing the year's timetable, with
 an exam or event day's change left as a dated change (audit F-157).
 Built since 20261209140000: telling parents of a substitution, as a quiet
 line on the day (audit F-281), left out on a day the calendar closed after it was

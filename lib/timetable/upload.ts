@@ -46,7 +46,7 @@ export type UploadLists = {
    * leaves as it is (audit F-157): a lesson with a last day that is not the
    * same lesson paused and starting again later (an exam day's lessons, a
    * colleague's for a long leave, a leaving teacher's up to her last day).
-   * replace_timetable() (migration 20261209040000) decides the same.
+   * replace_timetable() (migration 20261209150000) decides the same.
    */
   lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; dated?: boolean }[];
   /** Every member of staff's name, for a lesson already set by someone who no longer teaches. */
@@ -102,7 +102,7 @@ export function asItStands(l: { teaching_group_id: string; period_id: string; we
  * leaver's class handed on from her last day). The same lesson stopped and
  * taken up again is the week's own lesson, paused, and not a dated change.
  * `lessons` is every lesson of the session, ended ones included.
- * replace_timetable() (migration 20261209040000) decides the same.
+ * replace_timetable() (migration 20261209150000) decides the same.
  */
 export function markDated<L extends { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from: string; valid_to: string | null }>(
   lessons: readonly L[],
@@ -366,7 +366,7 @@ export function readUploadedWeek(
 
 /**
  * What a sheet does to the week, as replace_timetable() (migration
- * 20261209040000) decides it: a row the week has as it stands (teacher and
+ * 20261209150000) decides it: a row the week has as it stands (teacher and
  * room alike), a dated change included, is already set; any other row is
  * ready to add; and every lesson the sheet does not have, but a dated change,
  * comes off. The tenant suite compares these counts with the database's.
