@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-09 at 04f99d08
+verified: 2026-12-12 at f75860cc
 ---
 
 # Operations
@@ -363,7 +363,7 @@ The read-only connection cannot see these, so the owner read them in the Supabas
 | CAPTCHA protection | **On** since 25 October 2026 (Attack Protection → Bot and Abuse Protection): Turnstile by Cloudflare, with the Rahat widget's secret key ("The robot check on sign-in", below). That day a code request with no token answered `400 captcha_failed`, and the team sign-in page, which sends a token, still reached the code step. Locally it is on too (`[auth.captcha]` in `supabase/config.toml`) |
 | Cloudflare Turnstile widget | "Rahat", in the owner's Cloudflare account, made on 25 October 2026: hostnames `app.userahat.com` and `userahat.com`, mode Managed, no pre-clearance. Its site key is `TURNSTILE_SITE_KEY` in Vercel; its secret key is in Supabase (above) and is `TURNSTILE_SECRET_KEY` in Vercel |
 | Site URL and redirect list | Never recorded (#4) |
-| Auth hook: Custom Access Token | **Off: not yet set on production.** The owner switches it on right after migration `20261209100000` is live: Postgres function `public.check_sign_in` (Authentication → Hooks), matching `[auth.hook.custom_access_token]` locally, so the Rahat team signs in with its password only ("The Rahat team's accounts"). Change this row to On once it is |
+| Auth hook: Custom Access Token | **On** (the owner switched it on in the dashboard on 12 December 2026, after migration `20261209100000` went live): Postgres function `public.check_sign_in` (Authentication → Hooks), matching `[auth.hook.custom_access_token]` locally, so the Rahat team signs in with its password only ("The Rahat team's accounts") |
 
 Every sign-in sends one email, so the limit that applies first is Resend's 100 a day. That is enough for the demo and for staff, most of whom stay signed in through "Remember device". It is not enough for a real school's parents or for a first morning when every teacher signs in at once, so Resend's paid plan (or another provider) is on the first-school checklist, #135.
 
