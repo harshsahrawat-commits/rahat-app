@@ -150,7 +150,7 @@ export async function POST(request: Request) {
     ...(feedback.errors === 0 && (feedback.did === "nothing" || feedback.did === "skipped" || feedback.did === "running") ? [] : [feedbackOutcome(feedback)]),
     // The sort counts only in an hour it had files: most hours there are none,
     // and an idle "ok" would turn a run whose every other part failed into a "partial".
-    ...(!fileSort.listFailed && fileSort.sorted + fileSort.notSure + fileSort.failed === 0 ? [] : [fileSortOutcome(fileSort)]),
+    ...(!fileSort.listFailed && fileSort.sorted + fileSort.notSure + fileSort.failed + fileSort.callsFailed === 0 ? [] : [fileSortOutcome(fileSort)]),
   );
 
   if (started.data) {

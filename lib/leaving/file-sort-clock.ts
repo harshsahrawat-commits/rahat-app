@@ -27,6 +27,9 @@ type Db = SupabaseClient<Database>;
 /** Files one hour sorts at most. */
 export const FILES_PER_HOUR = 30;
 
+/** The longest passage the database keeps (leaver_file_pieces_passage_check). */
+export const PASSAGE_MAX = 4000;
+
 /** One file to sort, as leaver_files_to_sort() gives it. */
 export type FileToSort = Database["public"]["Functions"]["leaver_files_to_sort"]["Returns"][number];
 
@@ -53,6 +56,8 @@ export type FileSortClock = {
   notSure: number;
   /** Files whose answer could not be kept (the database refused it). */
   failed: number;
+  /** Files whose download or sort failed, kept as failed for the next hour to try again (three tries a version). */
+  callsFailed: number;
   /** Files left for the next hour because the hour's time ran out. */
   waiting: number;
   inputTokens: number;
@@ -90,7 +95,7 @@ async function inputOf(f: FileToSort, deps: FileSortDeps): Promise<SortInput | n
 }
 
 export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<FileSortClock> {
-  const r: FileSortClock = { listFailed: false, sorted: 0, notSure: 0, failed: 0, waiting: 0, inputTokens: 0, outputTokens: 0 };
+  const r: FileSortClock = { listFailed: false, sorted: 0, notSure: 0, failed: 0, callsFailed: 0, waiting: 0, inputTokens: 0, outputTokens: 0 };
   const list = await db.rpc("leaver_files_to_sort", { p_limit: FILES_PER_HOUR });
   if (list.error) {
     console.error("[clock] listing leavers' files to sort failed:", list.error.code, list.error.message);
@@ -112,45 +117,63 @@ export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<File
     }
     r.inputTokens += answer.usage?.inputTokens ?? 0;
     r.outputTokens += answer.usage?.outputTokens ?? 0;
-    const saved = await db.rpc("save_file_sort", {
-      p_school: f.school_id,
-      p_leaver: f.leaver_id,
-      p_document: f.document_id,
-      p_version: f.version_no,
-      p_part_key: answer.partKey,
-      p_reason: answer.reason,
-      p_unsure: answer.partKey === null ? (answer.unsure ?? "model") : null,
-      p_pieces: answer.pieces.map((p) => ({ partKey: p.partKey, passage: p.passage, reason: p.reason })),
-    });
+    // A passage longer than the database keeps fails a check like any other:
+    // the file is not sure and goes as before, its other passages still go.
+    if (answer.pieces.some((p) => p.passage.length > PASSAGE_MAX)) {
+      answer = { ...answer, partKey: null, unsure: "check", pieces: answer.pieces.filter((p) => p.passage.length <= PASSAGE_MAX) };
+    }
+    const keep = (a: typeof answer) =>
+      db.rpc("save_file_sort", {
+        p_school: f.school_id,
+        p_leaver: f.leaver_id,
+        p_document: f.document_id,
+        p_version: f.version_no,
+        p_part_key: a.partKey,
+        p_reason: a.reason,
+        p_unsure: a.partKey === null ? (a.unsure ?? "model") : null,
+        p_pieces: a.pieces.map((p) => ({ partKey: p.partKey, passage: p.passage, reason: p.reason })),
+      });
+    const saved = await keep(answer);
     if (saved.error) {
       console.error("[clock] keeping a file's sort failed:", saved.error.code, saved.error.message);
       r.failed += 1;
-    } else if (saved.data === true) {
-      if (answer.partKey === null) r.notSure += 1;
-      else r.sorted += 1;
+      // Kept as failed instead, so the file counts against its three tries and
+      // a refused answer is not paid for again every hour until her last day.
+      await keep({ partKey: null, reason: "", pieces: [], unsure: "failed" });
+      continue;
     }
+    if (saved.data !== true) continue;
+    if (answer.unsure === "failed") r.callsFailed += 1;
+    else if (answer.partKey === null) r.notSure += 1;
+    else r.sorted += 1;
   }
   const problems = [
     r.listFailed ? "the list of files to sort could not be read" : null,
     r.failed > 0 ? `${r.failed} answers could not be kept` : null,
+    r.callsFailed > 0 ? `${r.callsFailed} files could not be read or sorted, and are tried again next hour` : null,
   ].filter((p) => p !== null);
   console.log(
-    `[clock] leavers' files: ${r.sorted} sorted, ${r.notSure} not sure, ${r.waiting} left for the next hour, ${r.inputTokens} tokens in, ${r.outputTokens} out. Problem report: ${problems.length === 0 ? "none" : problems.join("; ")}`,
+    `[clock] leavers' files: ${r.sorted} sorted, ${r.notSure} not sure, ${r.callsFailed} failed, ${r.waiting} left for the next hour, ${r.inputTokens} tokens in, ${r.outputTokens} out. Problem report: ${problems.length === 0 ? "none" : problems.join("; ")}`,
   );
   return r;
 }
 
 export function fileSortOutcome(r: FileSortClock): "ok" | "partial" | "failed" {
   if (r.listFailed) return "failed";
-  if (r.failed === 0) return "ok";
+  if (r.failed === 0 && r.callsFailed === 0) return "ok";
   return r.sorted + r.notSure > 0 ? "partial" : "failed";
 }
 
-/** The clock's real readers: the Workspace's bucket, as service_role. */
+/**
+ * The clock's real reader: the Workspace's bucket, as service_role. Storage
+ * failing throws, so the file is kept as failed and tried again next hour;
+ * only bytes that came back are judged readable or not.
+ */
 export function downloadFrom(db: Db): (storagePath: string) => Promise<Uint8Array | null> {
   return async (storagePath) => {
     const got = await db.storage.from(WORKSPACE_BUCKET).download(storagePath);
-    if (got.error || !got.data) return null;
+    if (got.error) throw new Error("download failed");
+    if (!got.data) return null;
     return new Uint8Array(await got.data.arrayBuffer());
   };
 }

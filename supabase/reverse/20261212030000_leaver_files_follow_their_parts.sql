@@ -110,6 +110,8 @@ drop function public.documents_follow_parts_on(integer, date);
 drop function public.documents_pass_on_leavers_on(integer, date);
 drop function public.leaver_excerpt_body(text);
 drop function public.file_excerpt_from(uuid);
+drop function public.file_parts_for(uuid, uuid);
+drop function public.file_parts_on(uuid, uuid, date, uuid);
 drop function public.file_sort_for(uuid, uuid);
 drop function public.file_sort_on(uuid, uuid, date, uuid);
 drop function public.drop_file_piece(uuid, uuid, boolean);
@@ -128,6 +130,7 @@ drop function public.leaver_part_holders_on(uuid, uuid, date);
 alter table public.leaver_files
   drop constraint leaver_files_holders_check,
   drop column followed_at,
+  drop column part_documents,
   drop column passed_holders;
 drop table public.leaver_file_pieces;
 drop table public.leaver_file_sorts;

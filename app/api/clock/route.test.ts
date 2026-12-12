@@ -121,7 +121,7 @@ const BOARD_READING = { read: 0, failed: 0, waiting: 0 };
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
 const LEAVERS = { failed: false, passed: 1, moved: 0 };
-const FILE_SORT = { listFailed: false, sorted: 2, notSure: 1, failed: 0, waiting: 0, inputTokens: 3000, outputTokens: 200 };
+const FILE_SORT = { listFailed: false, sorted: 2, notSure: 1, failed: 0, callsFailed: 0, waiting: 0, inputTokens: 3000, outputTokens: 200 };
 const NO_FILES = { ...FILE_SORT, sorted: 0, notSure: 0 };
 const TRANSFER = { issued: 2, failed: 0 };
 
@@ -392,6 +392,9 @@ describe("POST /api/clock", () => {
 
     vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...NO_FILES, listFailed: true });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", fileSort: { listFailed: true } });
+    // Every call to Claude failing is the sort's part failing, not an idle hour.
+    vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...NO_FILES, callsFailed: 3 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", fileSort: { callsFailed: 3 } });
   });
 
   it("leaves the sort out of the run's word in an hour with no files to sort, so every other part failing is still a 500", async () => {

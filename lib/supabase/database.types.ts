@@ -6899,6 +6899,7 @@ export type Database = {
           chosen_by: string | null
           chosen_id: string | null
           followed_at: string | null
+          part_documents: string[]
           passed_at: string | null
           passed_documents: string[]
           passed_holders: Json
@@ -6911,6 +6912,7 @@ export type Database = {
           chosen_by?: string | null
           chosen_id?: string | null
           followed_at?: string | null
+          part_documents?: string[]
           passed_at?: string | null
           passed_documents?: string[]
           passed_holders?: Json
@@ -6923,6 +6925,7 @@ export type Database = {
           chosen_by?: string | null
           chosen_id?: string | null
           followed_at?: string | null
+          part_documents?: string[]
           passed_at?: string | null
           passed_documents?: string[]
           passed_holders?: Json
@@ -12898,10 +12901,29 @@ export type Database = {
       }
       file_readable: { Args: { p_file: string }; Returns: boolean }
       // Kept by hand as nullable: a file Rahat has not read yet has no part, holder or answer.
+      file_parts_for: {
+        Args: { p_leaver: string; p_school: string }
+        Returns: {
+          holder_name: string | null
+          label: string
+          part: string
+          ref: string
+        }[]
+      }
+      file_parts_on: {
+        Args: { p_leaver: string; p_school: string; p_today: string; p_user: string }
+        Returns: {
+          holder_name: string
+          label: string
+          part: string
+          ref: string
+        }[]
+      }
       file_sort_for: {
         Args: { p_leaver: string; p_school: string }
         Returns: {
           by: string | null
+          can_change: boolean
           document_id: string
           holder_id: string | null
           holder_name: string | null
@@ -12920,6 +12942,7 @@ export type Database = {
         Args: { p_leaver: string; p_school: string; p_today: string; p_user: string }
         Returns: {
           by: string
+          can_change: boolean
           document_id: string
           holder_id: string
           holder_name: string

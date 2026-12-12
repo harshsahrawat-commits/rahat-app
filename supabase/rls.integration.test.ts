@@ -43450,6 +43450,115 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(one(await client.query<{ passed_at: string | null }>("select passed_at from leaver_files where staff_id = $1", [w.gupta])).passed_at).toBeNull();
       });
     });
+
+    it("a file Mrs Gupta changes after Rahat sorted it goes as before, to Mr Rao whom the admin chose, and the inhaler passage Rahat found in its older words goes to nobody; it never follows a part later; the admin's own choice for another file still stands after she changes it", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.kapoor, w.H, null);
+        await client.query("update staff set joined_on = null where id = $1", [w.kapoor]);
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        const marks = await doc("Unit Test 2 marks draft", "Roll 1: 21/25");
+        await sort(w, plan, `group:${w.g6a}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
+        await sort(w, marks, `group:${w.g6c}`);
+        await as(ADM);
+        await client.query("select change_file_part($1, $2, 'group', $3)", [S1, marks, w.g6a]);
+        await client.query("select choose_files_receiver($1, $2, $3)", [S1, w.gupta, w.rao]);
+        await as(null);
+        // Late on her last day she takes the inhaler lines out of the plan and edits the marks; no clock run sorts them again.
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [plan, S1, JSON.stringify(body("Hindi plan, 6-B, Term 2\nChapter 7 is done.")), GUPTA]);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [marks, S1, JSON.stringify(body("Roll 1: 22/25")), GUPTA]);
+        const view = await viewOn(w, w.today, ADM);
+        expect(view.map((r) => [r.title, r.by, r.label, r.pieces.length])).toEqual([
+          ["Hindi plan, 6-B", null, null, 0],
+          ["Unit Test 2 marks draft", "admin", "Hindi, 6-A", 0],
+        ]);
+        await passOn(w.H);
+        expect(await ownerOf(plan)).toBe(RAO);
+        expect(await ownerOf(marks)).toBe(VERMA);
+        expect(await heldBy(KAPOOR)).toEqual([]);
+        expect(await follow(w.K)).toBe(0);
+        expect(await ownerOf(plan)).toBe(RAO);
+      });
+    });
+
+    it("a 6-B Class teacher file keeps following the post after Mrs Iyer, who received it, changes it: on Monday 11 January it moves to Ms Kapoor with Mrs Iyer's changes", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.iyer, w.H, addDays(w.K, -1));
+        await classTeacher(w, w.kapoor, w.K, null);
+        const ptm = await doc("6-B PTM notes", "Speak to Aarav's mother.");
+        await sort(w, ptm, `class_teacher:${w.sec6b}`);
+        await passOn(w.H);
+        expect(await ownerOf(ptm)).toBe(IYER);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [ptm, S1, JSON.stringify(body("Spoke to Aarav's mother on 5 January.")), IYER]);
+        expect(await follow(w.K)).toBe(1);
+        expect((await heldBy(KAPOOR)).map((d) => [d.title, d.words])).toEqual([["6-B PTM notes", "Spoke to Aarav's mother on 5 January."]]);
+      });
+    });
+
+    it("a file kept while Rahat had no key is tried again once the key is set, however many hours it waited", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
+        for (let i = 0; i < 5; i += 1) await sort(w, sheets, null, [], w.today, "no_key");
+        expect((await client.query("select 1 from leaver_files_to_sort_on(50, $1::date) where document_id = $2", [w.today, sheets])).rowCount).toBe(1);
+      });
+    });
+
+    it("while the school has no admin on Friday 1 January, Mrs Gupta's sorted files wait with her instead of going as before; they go to each part's holder once an admin is back", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.kapoor, w.H, null);
+        await client.query("update staff set joined_on = null where id = $1", [w.kapoor]);
+        const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        await sort(w, sheets, `group:${w.g6a}`);
+        await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
+        await client.query("update staff set left_on = $3::date where user_id = $1 and school_id = $2", [ADM, S1, w.L]);
+        await passOn(w.H);
+        expect(await ownerOf(sheets)).toBe(GUPTA);
+        expect(await heldBy(KAPOOR)).toEqual([]);
+        await client.query("update staff set left_on = null where user_id = $1 and school_id = $2", [ADM, S1]);
+        await passOn(w.H);
+        expect(await ownerOf(sheets)).toBe(VERMA);
+        expect((await heldBy(KAPOOR)).map((d) => d.words)).toEqual([INHALER]);
+      });
+    });
+
+    it("the admin's card shows Change and Drop only up to the end of her last day, and Change lists her six parts by name with who takes each; Mrs Gupta and colleagues get no list", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
+        await sort(w, sheets, `group:${w.g6a}`);
+        const canChange = async (day: string, uid: string) =>
+          (await client.query<{ can_change: boolean }>("select can_change from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, day, uid])).rows.map((r) => r.can_change);
+        expect(await canChange(w.today, ADM)).toEqual([true]);
+        expect(await canChange(w.L, ADM)).toEqual([true]);
+        expect(await canChange(w.H, ADM)).toEqual([false]);
+        expect(await canChange(w.today, GUPTA)).toEqual([false]);
+        type PartRow = { part: string; ref: string; label: string; holder_name: string | null };
+        const partsOn = async (day: string, uid: string) =>
+          (await client.query<PartRow>("select part, ref, label, holder_name from file_parts_on($1, $2, $3::date, $4)", [S1, w.gupta, day, uid])).rows;
+        expect((await partsOn(w.today, ADM)).map((p) => [p.label, p.holder_name])).toEqual([
+          ["Class teacher of 6-B", null],
+          ["Hindi, 6-A", "Rohit Verma"],
+          ["Hindi, 6-B", null],
+          ["Hindi, 6-C", "Rohit Verma"],
+          ["Hindi, 7-A", "Meera Iyer"],
+          ["Hindi, 7-B", null],
+        ]);
+        expect((await partsOn(w.today, ADM)).find((p) => p.label === "Hindi, 6-A")).toMatchObject({ part: "group", ref: w.g6a });
+        expect(await partsOn(w.H, ADM)).toEqual([]);
+        expect(await partsOn(w.today, GUPTA)).toEqual([]);
+        expect(await partsOn(w.today, VERMA)).toEqual([]);
+        await as(ADM);
+        expect((await client.query("select 1 from file_parts_for($1, $2)", [S1, w.gupta])).rowCount).toBe(6);
+        expect((await client.query<{ can_change: boolean }>("select can_change from file_sort_for($1, $2)", [S1, w.gupta])).rows).toEqual([{ can_change: true }]);
+        await as(GUPTA);
+        expect((await client.query("select 1 from file_parts_for($1, $2)", [S1, w.gupta])).rowCount).toBe(0);
+        expect((await attempt("select * from file_parts_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, ADM]))?.code).toBe("42501");
+      });
+    });
   });
 
   describe("function privileges — nothing full-power is open to everyone", () => {
