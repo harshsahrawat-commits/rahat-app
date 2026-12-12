@@ -1,6 +1,6 @@
 ---
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
+read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days)
 kind: living
 verified: 2026-12-12 at 57374042
 ---
@@ -145,9 +145,10 @@ Decided by Harsh on 5 Dec 2026, in place of some of these readings:
   with (audit F-277).
 - Whether a holiday between two days of leave counts (the "sandwich" rule),
   when the leave year runs, and how long a leave must be to get a plan are
-  each school's own choice (audit F-278). Not built yet: Rahat has no
-  sandwich rule, the leave year is the academic session, and a long leave is
-  fixed at 15 days or more.
+  each school's own choice (audit F-278). The database keeps each school's
+  leave year and long-leave length (migration 20261209170000, below), and the
+  admin's box for them on School set-up > Leave is the next change; the
+  sandwich rule is not built yet, so Rahat has none.
 
 ## Leave types
 
@@ -180,9 +181,36 @@ of the type's (a teacher who joined in October), and the days they took that
 year before the school used Rahat. Read by the person and the admin; written
 only by `set_leave_staff_days()`.
 
-The leave year is the academic session a day falls in, or April to March when
-it falls in none (`leave_year_start()`, `leave_year_end()`). Harsh decided on
-5 Dec 2026 that it is each school's own choice (audit F-278); not built yet.
+The leave year is each school's own choice (Harsh, 5 Dec 2026, audit F-278;
+migration 20261209170000). `leave_year_rules` holds the admin's choices, each
+from a day: the month leave years begin in (1 to 12), or none for the academic
+sessions. A school with no row keeps the old count: the academic session a day
+falls in, or April to March when it falls in none (`leave_session_year_start()`,
+`leave_session_year_end()`). `leave_year_start()` and `leave_year_end()` take
+the rule in force on a day, and a year never runs past the day the next rule
+begins. Every member of staff reads the rules; only `set_leave_year()` writes
+them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.
+
+- **Before any leave is counted** (no leave, other than withdrawn or
+  declined, ending on or after the current year's start or the new rule's,
+  and nobody's own days for such a year), the new year holds at once: Mrs Rao
+  sets January before the school starts, and Mrs Sharma's Casual days start
+  again on Fri 1 Jan 2027.
+- **Once leave is counted**, this leave year stays as it is and the new rule
+  begins the day after it ends, or after the leave year of the last leave
+  already applied for (or anyone's own days set for a later year), when that
+  is later: Mrs Sharma's Casual leave approved for May 2027 keeps the year and
+  the 12 days it was counted in, a change already waiting included. The
+  stretch until the new rule's first start is one short leave year: from
+  1 April 2027 to 31 December 2027 under January, with each yearly kind's
+  days in proportion, rounded to the half day (9 of Casual's 12, 7.5 of
+  Medical's 10; `leave_year_allowance()`; a person's own days for that year
+  are taken as set).
+- **Choosing the rule in force again** takes back a change still waiting,
+  from the day after the last leave year anything is counted in.
+- `leave_year_of()` gives any member of staff the leave year of a day, its
+  share of a full year, the month of the rule in force that day and the next
+  change waiting, so the screens never work any of it out themselves.
 
 ## Who approves
 
@@ -684,7 +712,8 @@ pinning it by hand is still allowed):
   `lib/leave/form-days.ts`, whose limits the tenant-isolation suite compares
   with `apply_leave()` and `report_absence()`; #1124).
 - **Plans for long leave**, for whoever approves the leave of someone away
-  longer than two weeks, or arranges cover for their classes once it is
+  as long as the school's long leave or longer (15 days unless the admin set
+  another length), or arranges cover for their classes once it is
   approved: each with their name and dates, opening Rahat's plan ("The plan
   for a long leave" below).
 - **Your days:** the leave year, and a card for each kind not retired: "7 of
@@ -914,10 +943,12 @@ leave's days, and the day after her last everything is hers again by itself.
 Her approver sees the plan and what was applied, and applies nothing. Until
 it is applied, substitutions for each day are still confirmed on the
 Substitution page, up to
-14 days ahead. A leave is long when it is longer than two weeks
-(`LONG_LEAVE_DAYS`, 15 days or more counting its first and last). Harsh
-decided on 5 Dec 2026 that each school chooses how long a leave must be to
-get a plan (audit F-278); not built yet.
+14 days ahead. A leave is long when it lasts the school's long leave or more,
+counting its first and last day: 15 days unless the admin set another length
+from 2 to 90 (Harsh, 5 Dec 2026, audit F-278; the school's setting
+`long_leave_plan_days`, read by `long_leave_plan_days()` in the
+database and `isLongLeave()` in `lib/leave/long-leave-plan.ts`, which the
+tenant-isolation suite compares). A new length holds at once.
 
 - **Where:** "Plans for long leave" on the Leave page lists each one the
   person sees, with her name and dates and "Waiting for your decision" for
@@ -1009,7 +1040,7 @@ get a plan (audit F-278); not built yet.
   `rahat.checked_writer`, which can only turn checks on). Refused: someone
   who arranges cover for no Section of the class (or the post's Section) and
   is not the admin (`plan_not_yours`), she herself (`plan_own`), an unknown
-  leave (`plan_unknown`), a leave of two weeks or less (`plan_not_long`) or
+  leave (`plan_unknown`), a leave shorter than the school's long leave (`plan_not_long`) or
   already over (`plan_leave_over`), a class or post applied already
   (`plan_applied_already`), a colleague who is her, the admin account or
   not on the school's staff (`plan_colleague`, the same people the plan

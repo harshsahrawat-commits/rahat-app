@@ -6167,6 +6167,48 @@ export type Database = {
           },
         ]
       }
+      leave_year_rules: {
+        Row: {
+          from_day: string
+          id: string
+          school_id: string
+          set_at: string
+          set_by: string
+          starts_month: number | null
+        }
+        Insert: {
+          from_day: string
+          id?: string
+          school_id: string
+          set_at?: string
+          set_by: string
+          starts_month?: number | null
+        }
+        Update: {
+          from_day?: string
+          id?: string
+          school_id?: string
+          set_at?: string
+          set_by?: string
+          starts_month?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_year_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_year_rules_set_by_school_id_fkey"
+            columns: ["set_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       lessons: {
         Row: {
           created_at: string
@@ -13004,7 +13046,24 @@ export type Database = {
         Args: { p_month: string; p_school: string }
         Returns: { days: number; staff_id: string }[]
       }
+      leave_session_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
+      leave_session_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
+      leave_year_allowance: {
+        Args: { p_allowance: string; p_days: number; p_school: string; p_starts: string }
+        Returns: number
+      }
       leave_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
+      leave_year_of: {
+        Args: { p_day: string; p_school: string }
+        Returns: {
+          ends_on: string
+          next_from: string
+          next_month: number
+          share: number
+          starts_month: number
+          starts_on: string
+        }[]
+      }
       leave_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
       leaver_cards: {
         Args: { p_school: string }
@@ -13071,6 +13130,7 @@ export type Database = {
       // Called only inside the admission's last-day trigger (no grant to anyone).
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
+      long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_pay: {
         Args: { p_items: Json; p_key: string; p_month: string; p_school: string }
@@ -14565,6 +14625,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_leave_year: { Args: { p_month: number | null; p_school: string }; Returns: string | null }
       set_notice_level: {
         Args: {
           p_confidence: number
