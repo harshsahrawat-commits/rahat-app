@@ -48,6 +48,9 @@ function Row({ slug, today, leave }: { slug: string; today: string; leave: Leave
           {leave.typeName} · {when}
         </p>
         <p className="mt-0.5 text-[15px] leading-[1.45] text-muted">{leaveStatus(leave, today)}</p>
+        {leave.training ? (
+          <p className="mt-0.5 text-[15px] leading-[1.45] text-muted">{leave.state === "applied" ? M.trainingWaiting : M.training}</p>
+        ) : null}
         {leave.state === "declined" && leave.declineReason ? (
           <p className="mt-0.5 text-[15px] leading-[1.45] text-text">{M.reason(leave.declineReason)}</p>
         ) : null}

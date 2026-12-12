@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LEAVE_COPY } from "./copy";
-import { EMERGENCY_HINTS, LEAVE_HINTS, emergencyRefusalWords, leaveRefusal, leaveRefusalWords } from "./refusals";
+import { CORRECTION_HINTS, EMERGENCY_HINTS, LEAVE_HINTS, emergencyRefusalWords, leaveRefusal, leaveRefusalWords } from "./refusals";
 
 // The leave functions' hints (migration 20261117060000), each put into words:
 // a new hint there is added here, or a refusal would read "try again". The
@@ -13,12 +13,23 @@ const MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migration
 const EMERGENCY_MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261121090000_emergency_leave.sql"), "utf8");
 // "Shorten leave": change_leave_last_day()'s own hints (migration 20261122020000).
 const LAST_DAY_MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261122020000_change_leave_last_day.sql"), "utf8");
+// The admin's correction (audit F-058), found by its name.
+const MIGRATIONS = path.join(__dirname, "../../../supabase/migrations");
+const CORRECTION_MIGRATION = readFileSync(
+  path.join(MIGRATIONS, readdirSync(MIGRATIONS).find((f) => f.endsWith("_the_admin_corrects_an_emergency_pay_answer.sql"))!),
+  "utf8",
+);
+// A training she chose: apply_leave() and decide_leave() made again with its own hint (D-3, audit F-178).
+const TRAINING_MIGRATION = readFileSync(
+  path.join(MIGRATIONS, readdirSync(MIGRATIONS).find((f) => f.endsWith("_the_approver_decides_pay_for_a_chosen_training.sql"))!),
+  "utf8",
+);
 const SET_UP_ONLY = ["leave_days", "leave_year"];
 const E = LEAVE_COPY.errors;
 
 describe("leave refusals", () => {
   it("knows exactly the leave hints the migration raises, but School set-up's own", () => {
-    const raised = [...(MIGRATION + LAST_DAY_MIGRATION).matchAll(/hint = '(leave_[a-z_]+)'/g)].map((m) => m[1]).filter((h) => !SET_UP_ONLY.includes(h!));
+    const raised = [...(MIGRATION + LAST_DAY_MIGRATION + TRAINING_MIGRATION).matchAll(/hint = '(leave_[a-z_]+)'/g)].map((m) => m[1]).filter((h) => !SET_UP_ONLY.includes(h!));
     expect(new Set(raised)).toEqual(new Set(LEAVE_HINTS));
   });
 
@@ -64,6 +75,13 @@ describe("leave refusals", () => {
     expect(emergencyRefusalWords({ code: "40P01" }, E)).toBe(E.atThatMoment);
     expect(emergencyRefusalWords({ code: "08006" }, E)).toBe(E.tryAgain);
     expect(emergencyRefusalWords(null, E)).toBe(E.tryAgain);
+  });
+
+  it("knows exactly the hints correct_emergency_pay() raises, each in words of its own", () => {
+    const raised = [...CORRECTION_MIGRATION.matchAll(/hint = '(emergency_[a-z_]+)'/g)].map((m) => m[1]);
+    expect(new Set(raised)).toEqual(new Set(CORRECTION_HINTS));
+    for (const hint of CORRECTION_HINTS) expect(emergencyRefusalWords({ hint }, E), hint).not.toBe(E.tryAgain);
+    expect(emergencyRefusalWords({ hint: "emergency_not_admin" }, E)).toBe("Only the admin corrects a decision. Reload the page.");
   });
 
   it("the leave migration's own hints leave the emergency ones out, and the other way round", () => {

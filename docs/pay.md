@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-09 at 861f7d7
+verified: 2026-12-12 at 57374042
 ---
 # Salaries
 
@@ -406,6 +406,20 @@ month the person has a payslip for, checked by their own staff row
   payslip in force: a correction that keeps the day paid is the same news
   (its key is the month and the day), a new day is new news, and a month
   put back to "not paid yet" has no line.
+- **A leave answer corrected after the month was paid.** When the admin
+  corrects a short-notice absence from unpaid to paid leave or back
+  (docs/leave.md, "Same-day emergency leave"; audit F-058) after that
+  person's payslip for a month whose leave the correction changed (its own,
+  or a later short-notice absence's that took a paid day it freed) was
+  ticked paid, whoever looks after
+  salaries reads "Mrs Sharma's leave changed after December 2026 was paid", with
+  "Monday 14 December is now paid leave · corrected by Mrs Rao" and "Open
+  Salaries", which opens that month's Salaries page and its days without pay
+  as they are now (`lib/waiting/pay-correction-item.ts`, read by
+  `readLeaveCorrectionsAfterPay()` from `leave_corrections_after_pay()`,
+  which answers only pay.manage holders, never the admin who made the
+  correction). Rahat calculates no pay, so any change to the money is made
+  outside Rahat.
 - **The principal's tile.** The principal's home page opens with "Your
   school at a glance", the whole school as tiles (the owner's rule for
   principals). Its salaries tile says "58 of 60" and "staff paid for October

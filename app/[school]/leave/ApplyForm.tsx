@@ -21,6 +21,11 @@
  * and cover starts. Today is worked out again when she presses (#909), by
  * the server's clock from the moment the page was drawn, so a device set to
  * the wrong date cannot move it (#919).
+ *
+ * "Training" marks a training or workshop she chose herself (audit F-178):
+ * the kinds of leave then offered are those that use her paid days, and her
+ * approver decides whether it is paid leave or unpaid leave. Training the
+ * school sends her to is Duty leave, with no mark.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -32,6 +37,7 @@ import { offeredFrom } from "@/lib/timetable/cover-day";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { PrimaryButton } from "../admin/ui/buttons";
+import CheckChip from "../admin/ui/CheckChip";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
 import { EMERGENCY_REASONS, coverCopy } from "../cover/copy";
 import { useCoverAction } from "../cover/voice";
@@ -84,6 +90,7 @@ export default function ApplyForm(props: Props) {
   const [to, setTo] = useState(opensOn);
   const [length, setLength] = useState<Length>("whole");
   const [note, setNote] = useState("");
+  const [training, setTraining] = useState(false);
   const [reason, setReason] = useState("");
   const [words, setWords] = useState("");
   const key = useRef<string | null>(null);
@@ -131,6 +138,8 @@ export default function ApplyForm(props: Props) {
     if (emergency) return sendEmergency();
     if (recording && !person) return action.setError(LEAVE_COPY.errors.pickPerson);
     if (!type) return action.setError(LEAVE_COPY.errors.pickType);
+    const asTraining = !recording && training;
+    if (asTraining && !types.find((t) => t.id === type)?.paidDays) return action.setError(a.trainingTypes);
     key.current ??= crypto.randomUUID();
     const pressKey = key.current;
     const name = props.mode === "record" ? (props.people.find((p) => p.id === person)?.name ?? "") : "";
@@ -144,6 +153,7 @@ export default function ApplyForm(props: Props) {
           half: oneDay && length !== "whole" ? length : null,
           note: note.trim() || null,
           key: pressKey,
+          ...(asTraining ? { training: true } : {}),
         }),
       {
         // The principal's own leave, with nobody to approve it, is approved as she applies.
@@ -160,6 +170,7 @@ export default function ApplyForm(props: Props) {
           key.current = null;
           setLength("whole");
           setNote("");
+          setTraining(false);
           if (recording) setPerson("");
         },
       },
@@ -202,10 +213,28 @@ export default function ApplyForm(props: Props) {
         </SelectField>
       ) : null}
 
+      {emergency || recording ? null : (
+        <div className="space-y-2">
+          <CheckChip
+            checked={training}
+            readOnly={action.pending}
+            onChange={() => {
+              const next = !training;
+              changed(setTraining)(next);
+              // Only a kind that uses her paid days stays chosen for a training.
+              if (next && type && !types.find((t) => t.id === type)?.paidDays) setType("");
+            }}
+          >
+            {a.training}
+          </CheckChip>
+          <p className="text-[15px] leading-[1.45] text-muted">{a.trainingHint}</p>
+        </div>
+      )}
+
       {emergency ? null : (
         <SelectField id={`${id}-type`} label={a.type} value={type} onChange={(e) => changed(setType)(e.target.value)}>
           <option value="">{a.chooseType}</option>
-          {types.map((t) => (
+          {types.filter((t) => recording || !training || t.paidDays).map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
             </option>
