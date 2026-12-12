@@ -188,8 +188,9 @@ begin
        and m.department_id in (select p.ref from parts p where p.part = 'head')
     union all
     -- A job: whoever holds it in the department now, from the day they were
-    -- given it (in India time, never before they joined the department). A
-    -- colleague who held it beside her on her last day took nothing from her.
+    -- given it (in India time, never before they joined the department), so
+    -- a colleague given it during her notice period takes it from the day
+    -- after her last day, as the day-after card counts them.
     select 'job', x.job_id, x.staff_id, x.given_on
       from (
         select j.job_id, m.staff_id, m.valid_to,
@@ -199,8 +200,7 @@ begin
          where j.school_id = p_school and m.staff_id <> p_leaver
            and j.job_id in (select p.ref from parts p where p.part = 'job')
       ) x
-     where x.given_on > v_left
-       and (x.valid_to is null or x.valid_to >= v_day)
+     where x.valid_to is null or x.valid_to >= v_day
   ),
   holders as (
     -- A taker counts only while on the staff, from the day it opens (or

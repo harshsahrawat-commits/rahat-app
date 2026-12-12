@@ -42710,7 +42710,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Mr Bose, in Finance since April and given Mrs Nair's Payslips job on 20 January, takes its part from 20 January and has the home-page line from then for 14 days; a colleague who held Payslips with her on her last day takes nothing", async () => {
+    it("Mr Bose, in Finance since April and given Mrs Nair's Payslips job on 20 January, takes its part from 20 January and has the home-page line from then for 14 days; a colleague given Payslips during her notice period takes it from the day after her last day", async () => {
       await inTx(async (as) => {
         await as(null);
         await addStaff(NAIR, S1, "office", "nair16");
@@ -42718,24 +42718,68 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const [nair, bose, admin] = [await staffOf(NAIR), await staffOf(BOSE), await staffOf(ADM)];
         const today = one(await client.query<{ d: string }>("select (now() at time zone 'Asia/Kolkata')::date::text as d")).d;
         const L = addDays(today, 28);
+        const H = addDays(L, 1);
         const given = addDays(L, 20);
         const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
         const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [finance]);
         const memberOf = (staff: string) =>
           insId("insert into department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, '2026-04-01') returning id", [S1, finance, staff]);
         const [placeNair, placeBose, placeAdmin] = [await memberOf(nair), await memberOf(bose), await memberOf(admin)];
-        // Mrs Nair and the admin both hold Payslips on her last day; Mr Bose is given it on 20 January.
-        await client.query("insert into department_member_jobs (school_id, member_id, job_id, created_at) values ($1, $2, $3, '2026-04-01'), ($1, $4, $3, '2026-04-01')", [S1, placeNair, payslips, placeAdmin]);
-        await client.query("insert into department_member_jobs (school_id, member_id, job_id, created_at) values ($1, $2, $3, ($4::date + time '10:00') at time zone 'Asia/Kolkata')", [S1, placeBose, payslips, given]);
+        const giveOn = (member: string, day: string) =>
+          client.query("insert into department_member_jobs (school_id, member_id, job_id, created_at) values ($1, $2, $3, ($4::date + time '10:00') at time zone 'Asia/Kolkata')", [S1, member, payslips, day]);
+        await giveOn(placeNair, "2026-04-01");
+        await giveOn(placeBose, given);
         await client.query("update departments set is_on = true where id = $1", [finance]);
         await client.query("update staff set left_on = $2::date where id = $1", [nair, L]);
         expect(await partsOn(nair, addDays(given, -1), BOSE)).toEqual([]);
         expect((await partsOn(nair, given, BOSE)).map((r) => [r.part, r.ref, r.opens_on])).toEqual([["job", payslips, given]]);
         expect((await partsOn(nair, given, ADM)).map((r) => [r.part, r.holder_id, r.opens_on])).toEqual([["job", bose, given]]);
-        const lineOn = async (day: string) => (await client.query("select parts, opens_on::text from my_handovers_on($1, $2::date, $3)", [S1, day, BOSE])).rows;
-        expect(await lineOn(given)).toEqual([{ parts: 1, opens_on: given }]);
-        expect(await lineOn(addDays(given, 13))).toHaveLength(1);
-        expect(await lineOn(addDays(given, 14))).toEqual([]);
+        const lineOn = async (day: string, uid: string) => (await client.query("select parts, opens_on::text from my_handovers_on($1, $2::date, $3)", [S1, day, uid])).rows;
+        expect(await lineOn(given, BOSE)).toEqual([{ parts: 1, opens_on: given }]);
+        expect(await lineOn(addDays(given, 13), BOSE)).toHaveLength(1);
+        expect(await lineOn(addDays(given, 14), BOSE)).toEqual([]);
+        // The admin is given Payslips 11 days before her last day: it opens to them on the day after.
+        await giveOn(placeAdmin, addDays(L, -11));
+        // The admin's package lists both holders, each from their own day.
+        expect(new Set((await partsOn(nair, H, ADM)).map((r) => `${r.holder_id}:${r.opens_on}`))).toEqual(new Set([`${admin}:${H}`, `${bose}:${given}`]));
+        expect(await lineOn(H, ADM)).toEqual([{ parts: 1, opens_on: H }]);
+      });
+    });
+
+    it("a stand-in head of Finance after Mrs Nair's last day loses her headship part once another head takes over, and a colleague whose place in Finance has ended no longer holds her Payslips job", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await addStaff(NAIR, S1, "office", "nair16");
+        await addStaff(BOSE, S1, "office", "bose16");
+        const [nair, bose, admin] = [await staffOf(NAIR), await staffOf(BOSE), await staffOf(ADM)];
+        const today = one(await client.query<{ d: string }>("select (now() at time zone 'Asia/Kolkata')::date::text as d")).d;
+        const L = addDays(today, 28);
+        const H = addDays(L, 1);
+        const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [finance]);
+        const placeNair = await insId(
+          "insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from, head_to) values ($1, $2, $3, '2026-04-01', true, '2026-04-01', $4::date) returning id",
+          [S1, finance, nair, L],
+        );
+        // Mr Bose heads Finance as a stand-in for 10 days, then the admin heads it; Mr Bose holds Payslips until his place ends.
+        const placeBose = await insId(
+          "insert into department_members (school_id, department_id, staff_id, valid_from, valid_to, is_head, head_from, head_to) values ($1, $2, $3, '2026-04-01', $5::date, true, $4::date, $6::date) returning id",
+          [S1, finance, bose, H, addDays(H, 20), addDays(H, 9)],
+        );
+        await client.query(
+          "insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from) values ($1, $2, $3, '2026-04-01', true, $4::date)",
+          [S1, finance, admin, addDays(H, 10)],
+        );
+        for (const [member, day] of [[placeNair, "2026-04-01"], [placeBose, H]] as const) {
+          await client.query("insert into department_member_jobs (school_id, member_id, job_id, created_at) values ($1, $2, $3, ($4::date + time '10:00') at time zone 'Asia/Kolkata')", [S1, member, payslips, day]);
+        }
+        await client.query("update departments set is_on = true where id = $1", [finance]);
+        await client.query("update staff set left_on = $2::date where id = $1", [nair, L]);
+        expect((await partsOn(nair, addDays(H, 5), BOSE)).map((r) => r.part)).toEqual(["head", "job"]);
+        expect((await partsOn(nair, addDays(H, 15), BOSE)).map((r) => r.part)).toEqual(["job"]);
+        expect((await partsOn(nair, addDays(H, 15), ADM)).filter((r) => r.part === "head").map((r) => [r.holder_id, r.opens_on])).toEqual([[admin, addDays(H, 10)]]);
+        expect(await partsOn(nair, addDays(H, 25), BOSE)).toEqual([]);
+        expect((await partsOn(nair, addDays(H, 25), ADM)).filter((r) => r.part === "job").map((r) => r.holder_id)).toEqual([null]);
       });
     });
 
