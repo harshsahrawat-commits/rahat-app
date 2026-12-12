@@ -20,7 +20,11 @@
  *     cover's news; one called off because she is back is no news to her;
  *   - the Class teacher of the Section, in "For your information": "Ms Rao
  *     covers Period 2 in 3-A on Thursday 19 November", opening Your Class,
- *     until the day has passed, and gone once called off.
+ *     until the day has passed, and gone once called off;
+ *   - whoever confirmed it, once it is called off because the teacher is
+ *     back by someone else's press (she may say so herself at any time,
+ *     audit F-177): "Mrs Sharma is back tomorrow", opening the Substitution
+ *     page on that day, until the day has passed.
  * Nobody is told what they did themselves: a cover they confirmed, or one
  * they called off; nor that a cover was called off once it was given to the
  * same person again. A cover's news arrives when it was confirmed or called
@@ -169,6 +173,8 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
     }
   }
 
+  /** Whoever confirmed them: the substitutions one press called off because the teacher is back, by that press. */
+  const arrangedOff = new Map<string, CoverNewsRow[]>();
   for (const r of rows) {
     // Whoever called it off knows, except when it went as a side effect of saying a colleague is back from a long leave
     // (plan_ended, leave_plan_end()): the approver who pressed "Back today" may be the substitute of a class that came back.
@@ -204,7 +210,27 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
         href: calendarDay(slug, r.onDate),
         action: w.seeCalendar,
       });
+    } else if (r.confirmedBy === f.me && r.cancelledWhy === "absence_withdrawn" && r.teacherId !== f.me) {
+      // She said she is back herself, or someone ended her leave early, since a teacher may at any time (audit F-177):
+      // whoever arranged the substitution is told, so they are not left planning around it (F-281). Not once anyone was
+      // confirmed for that lesson and day again since: she is away again, and the newer substitution speaks for it.
+      if (rows.some((l) => l !== r && l.lessonId === r.lessonId && l.onDate === r.onDate && Date.parse(l.confirmedAt) >= offAt)) continue;
+      const key = `${r.teacherId}|${r.onDate}|${r.cancelledAt}`;
+      arrangedOff.set(key, [...(arrangedOff.get(key) ?? []), r]);
     }
+  }
+  // One item for each press that called them off, however many periods it freed: the earliest period first.
+  for (const group of arrangedOff.values()) {
+    const sorted = [...group].sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
+    const first = sorted[0]!;
+    information.push({
+      key: `cover-arranged-off:${[...group].map((r) => r.id).sort()[0]}`,
+      what: w.arrangedOff(first.teacher, whenSaid(first.onDate, f.today)),
+      detail: w.arrangedOffDetail(sorted.map((r) => ({ substitute: r.substitute, period: r.period, lesson: r.lesson }))),
+      arrivedAt: first.cancelledAt!,
+      href: first.onDate === f.today ? `/${slug}/cover` : `/${slug}/cover?on=${first.onDate}`,
+      action: w.openSubstitution,
+    });
   }
   return { waiting, information };
 }

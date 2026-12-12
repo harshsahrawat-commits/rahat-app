@@ -1440,12 +1440,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -2304,12 +2304,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -3170,12 +3170,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -4051,12 +4051,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -4987,12 +4987,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -5894,12 +5894,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -6788,12 +6788,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -7744,12 +7744,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -8698,12 +8698,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -9692,12 +9692,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -10627,12 +10627,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -11517,12 +11517,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -12385,12 +12385,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "screen"
     },
     {
@@ -13274,12 +13274,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -14163,12 +14163,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -15152,12 +15152,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -16132,12 +16132,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -17154,12 +17154,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -18049,12 +18049,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -18969,12 +18969,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -19894,12 +19894,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -20844,12 +20844,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -21759,12 +21759,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -22627,12 +22627,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -23521,12 +23521,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -24433,12 +24433,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -25253,12 +25253,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -26071,12 +26071,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -26878,12 +26878,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -27703,12 +27703,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -28570,12 +28570,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -29415,12 +29415,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -30259,12 +30259,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -31056,12 +31056,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -31883,12 +31883,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -32729,12 +32729,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -33559,12 +33559,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -34439,12 +34439,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "screen"
     },
     {
@@ -35286,12 +35286,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -36078,12 +36078,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -36925,12 +36925,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -37729,12 +37729,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -38553,12 +38553,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -39341,12 +39341,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -40155,12 +40155,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -40968,12 +40968,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -41781,12 +41781,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -42609,12 +42609,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -43402,12 +43402,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -44206,12 +44206,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -45016,12 +45016,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -45925,12 +45925,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -46714,12 +46714,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -47527,12 +47527,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -48346,12 +48346,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -49169,12 +49169,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -49956,12 +49956,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -50764,12 +50764,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -51571,12 +51571,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -52408,12 +52408,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -53211,12 +53211,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -54058,12 +54058,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -54856,12 +54856,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -55644,12 +55644,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -56502,12 +56502,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -57318,12 +57318,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -58174,12 +58174,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -59057,12 +59057,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -60051,12 +60051,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -61088,12 +61088,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -61895,12 +61895,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -62809,12 +62809,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -63641,12 +63641,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -64455,12 +64455,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -65347,12 +65347,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "screen"
     },
     {
@@ -66227,12 +66227,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -67055,12 +67055,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -67855,12 +67855,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -68669,12 +68669,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -69501,12 +69501,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -70300,12 +70300,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -71120,12 +71120,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -71937,12 +71937,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -72709,12 +72709,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -73517,12 +73517,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -74365,12 +74365,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -75216,12 +75216,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -76041,12 +76041,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -76900,12 +76900,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -77831,12 +77831,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -78754,12 +78754,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -79568,12 +79568,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -80487,12 +80487,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -81519,12 +81519,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -82477,12 +82477,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -83292,12 +83292,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -84075,12 +84075,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -84918,12 +84918,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
@@ -85725,12 +85725,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/news-reads.ts:28",
+     "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/cover/news-reads.ts:30",
+     "at": "app/[school]/cover/news-reads.ts:31",
      "from": "layout"
     },
     {
