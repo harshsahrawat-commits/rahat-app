@@ -6,7 +6,26 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { bookListItem, noticeIsOpen, openItem, periodsItem, publishedOnly, remarksItem, testItems, type HeldTest } from "./handover-contents";
+import {
+  attendanceItem,
+  bookListItem,
+  childRemarksItem,
+  childrenItem,
+  documentsItem,
+  healthItem,
+  jobsItem,
+  leaveItem,
+  noticeIsOpen,
+  openItem,
+  periodsItem,
+  publishedOnly,
+  remarksItem,
+  requestsItem,
+  sectionTestsItem,
+  testItems,
+  warningsItem,
+  type HeldTest,
+} from "./handover-contents";
 
 const TODAY = "2027-01-01";
 const counts = (marked: number, absent: number, total: number) => ({ marked, absent, missing: total - marked - absent, total });
@@ -51,6 +70,7 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
 
   it("tells the admin, who cannot read remarks not yet shared, that only their writer sees them, instead of counting every child as missing one", () => {
     expect(remarksItem("/dps/remarks/groups/g", ["a", "b"], null).lines).toEqual([{ text: "Remarks not yet shared are seen only by the teacher who writes them." }]);
+    expect(childRemarksItem("/dps/remarks/sections/b", ["s1", "s2"], null).lines).toEqual([{ text: "Remarks not yet shared are seen only by the Class teacher." }]);
   });
 
   it("shows the Class's book list with a link to each page", () => {
@@ -106,5 +126,128 @@ describe("what the admin finds in a class part (published marks only, F1)", () =
   it("shows every test to an admin who keeps the class's marks, and to every teacher", () => {
     expect(publishedOnly(true, true)).toBe(false);
     expect(publishedOnly(false, false)).toBe(false);
+  });
+});
+
+describe("what Ms Kapoor finds in the part for Class teacher of 6-B from Monday 11 January", () => {
+  const TODAY_K = "2027-01-11";
+  const KIDS = [
+    { studentId: "s1", name: "Aarav Sharma", rollNo: "1" },
+    { studentId: "s2", name: "Diya Nair", rollNo: "2" },
+    { studentId: "s3", name: "Rohan Gupta", rollNo: "3" },
+  ];
+
+  it("lists the children of 6-B with their roll numbers, each opening the child's page", () => {
+    expect(childrenItem("dps", KIDS).lines).toEqual([
+      { text: "1. Aarav Sharma", href: "/dps/students/s1" },
+      { text: "2. Diya Nair", href: "/dps/students/s2" },
+      { text: "3. Rohan Gupta", href: "/dps/students/s3" },
+    ]);
+  });
+
+  it("lists only the children with a health note to know, in roll order", () => {
+    const item = healthItem(KIDS, [
+      { studentId: "s3", allergies: null, conditions: "Asthma", notes: "Inhaler in the bag" },
+      { studentId: "s1", allergies: "Peanuts", conditions: null, notes: null },
+      { studentId: "s2", allergies: " ", conditions: null, notes: null },
+    ]);
+    expect(item.lines.map((l) => l.text)).toEqual(["Aarav Sharma: allergies: Peanuts", "Rohan Gupta: conditions: Asthma; Inhaler in the bag"]);
+  });
+
+  it("gives the Section's attendance this term and the children below the Class's rule, lowest first", () => {
+    const item = attendanceItem({
+      term: "Term 2",
+      days: 60,
+      percent: 91.46,
+      minPercent: 75,
+      children: [
+        { name: "Aarav Sharma", percent: 98 },
+        { name: "Diya Nair", percent: 74.9 },
+        { name: "Rohan Gupta", percent: 70 },
+      ],
+    });
+    expect(item.lines.map((l) => l.text)).toEqual(["91.5% present in Term 2, over 60 days marked", "Rohan Gupta: 70.0%, below 75%", "Diya Nair: 74.9%, below 75%"]);
+  });
+
+  it("says when the register has not been taken this term", () => {
+    expect(attendanceItem({ term: "Term 2", days: 0, percent: null, minPercent: 75, children: [] }).lines).toEqual([{ text: "The register has not been taken this term yet." }]);
+  });
+
+  it("lists this session's attendance warnings, the latest first", () => {
+    const item = warningsItem(KIDS, [
+      { studentId: "s3", sentAt: "2026-11-02T06:00:00Z", presentDays: 120, markedDays: 170 },
+      { studentId: "s2", sentAt: "2026-12-07T06:00:00Z", presentDays: 140, markedDays: 190 },
+      { studentId: "elsewhere", sentAt: "2026-12-08T06:00:00Z", presentDays: 1, markedDays: 2 },
+    ]);
+    expect(item.lines.map((l) => l.text)).toEqual([
+      "Diya Nair: warned on Monday, 7 December 2026 (present 140 of 190 days)",
+      "Rohan Gupta: warned on Monday, 2 November 2026 (present 120 of 170 days)",
+    ]);
+  });
+
+  it("dates a warning sent at 00:30 India time on Friday 4 December as the 4th, not the day before", () => {
+    const item = warningsItem(KIDS, [{ studentId: "s2", sentAt: "2026-12-03T19:00:00Z", presentDays: 140, markedDays: 190 }]);
+    expect(item.lines[0].text).toBe("Diya Nair: warned on Friday, 4 December 2026 (present 140 of 190 days)");
+  });
+
+  it("lists leave told ahead that has not ended, and leaves out leave taken back or over", () => {
+    const item = leaveItem(
+      KIDS,
+      [
+        { studentId: "s1", startsOn: "2027-01-18", endsOn: "2027-01-22", withdrawnAt: null },
+        { studentId: "s2", startsOn: "2027-01-12", endsOn: "2027-01-12", withdrawnAt: null },
+        { studentId: "s3", startsOn: "2027-01-13", endsOn: "2027-01-14", withdrawnAt: "2027-01-05T10:00:00Z" },
+        { studentId: "s3", startsOn: "2027-01-04", endsOn: "2027-01-08", withdrawnAt: null },
+      ],
+      TODAY_K,
+    );
+    expect(item.lines.map((l) => l.text)).toEqual(["Diya Nair: Tuesday, 12 January 2027", "Aarav Sharma: 18 January to 22 January 2027"]);
+  });
+
+  it("lists documents asked for and not issued, and documents sent for signing and not signed", () => {
+    const item = documentsItem(KIDS, [
+      { kind: "signing", title: "Transfer certificate", studentId: "s2", on: "2027-01-08T05:00:00Z" },
+      { kind: "asked", title: "Bonafide certificate", studentId: "s1", on: "2027-01-05T05:00:00Z" },
+    ]);
+    expect(item.lines.map((l) => l.text)).toEqual([
+      "Bonafide certificate for Aarav Sharma, asked on Tuesday, 5 January 2027: waiting to be issued",
+      "Transfer certificate for Diya Nair, sent on Friday, 8 January 2027: waiting to be signed",
+    ]);
+  });
+
+  it("counts each class's tests in the Section without naming a test, the same for the admin as for a teacher", () => {
+    const item = sectionTestsItem([{ label: "Hindi, 6-B", tests: TESTS }], TODAY_K);
+    expect(item.lines).toEqual([{ text: "Hindi, 6-B: 3 tests held, 2 published; 2 to come" }]);
+  });
+
+  it("counts the children with no remark as a whole yet for the next parents' meeting", () => {
+    expect(childRemarksItem("/dps/remarks/sections/b", ["s1", "s2", "s3"], new Set(["s2"])).lines[0].text).toBe(
+      "2 of 3 children have no remark as a whole yet for the next parents' meeting.",
+    );
+  });
+});
+
+describe("what Mr Bose finds in the Finance parts from Friday 1 January", () => {
+  it("lists Finance's open requests, the longest waiting first", () => {
+    const item = requestsItem("dps", [
+      { id: "r2", title: "Salary not received", askerName: "Ravi Rao", sentOn: "2026-12-30" },
+      { id: "r1", title: "Form 16", askerName: "Anita Sharma", sentOn: "2026-12-21" },
+    ]);
+    expect(item.lines).toEqual([
+      { text: "Form 16, from Anita Sharma, sent Monday, 21 December 2026", href: "/dps/messages/r1" },
+      { text: "Salary not received, from Ravi Rao, sent Wednesday, 30 December 2026", href: "/dps/messages/r2" },
+    ]);
+  });
+
+  it("names the Payslips job and what it does, after what Finance is for", () => {
+    const item = jobsItem({ name: "Finance", purpose: "Salaries and fees" }, [
+      { name: "Payslips", builtInKey: "payslips" },
+      { name: "Fee receipts", builtInKey: null },
+    ]);
+    expect(item.lines.map((l) => l.text)).toEqual([
+      "Finance is for: Salaries and fees",
+      "Fee receipts: messages sent to this job come to whoever holds it.",
+      "Payslips: questions from staff about their salary come to whoever holds this job.",
+    ]);
   });
 });

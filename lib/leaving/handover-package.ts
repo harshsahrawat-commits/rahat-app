@@ -91,6 +91,8 @@ export type PartView = {
   key: string;
   part: PartKind;
   ref: string;
+  /** The department a job belongs to (a headship's department is its ref). */
+  deptId: string | null;
   title: string;
   /** "Taken by Rohit Verma from Friday, 1 January 2027", one line for each person, or the waiting line. */
   takers: string[];
@@ -129,7 +131,7 @@ export function packageParts(rows: readonly PackageRow[], names: PartNames): Par
     const key = `${r.part}:${r.ref}`;
     let view = byKey.get(key);
     if (!view) {
-      view = { key, part: r.part, ref: r.ref, title: partTitle(r, names), takers: [], note: r.note };
+      view = { key, part: r.part, ref: r.ref, deptId: r.deptId, title: partTitle(r, names), takers: [], note: r.note };
       byKey.set(key, view);
     }
     if (r.holderId && r.opensOn) view.takers.push(W.takenBy(r.holderName ?? "", dayWithWeekday(r.opensOn) ?? r.opensOn));

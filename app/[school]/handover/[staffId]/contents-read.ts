@@ -12,12 +12,25 @@
  * Server-only.
  */
 
-import { readGroupTests, type MarkGroup } from "@/app/[school]/marks/read";
+import { readSectionView } from "@/app/[school]/classes/read";
+import { readTermAttendance } from "@/app/[school]/classes/section-parts";
+import { describeGroups, readGroupTests, type MarkGroup } from "@/app/[school]/marks/read";
 import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
 import { LINK_SECONDS } from "@/lib/school/welcome-guide";
 import {
+  attendanceItem,
   bookListItem,
+  childRemarksItem,
+  childrenItem,
+  CONTENTS_WORDS,
+  documentsItem,
+  healthItem,
+  jobsItem,
+  leaveItem,
   openItem,
+  requestsItem,
+  sectionTestsItem,
+  warningsItem,
   periodsItem,
   publishedOnly,
   remarksItem,
@@ -141,16 +154,39 @@ export async function readBookLists(actor: StaffActor, classLevelIds: readonly s
   });
 }
 
-/** Notices sent to a class or to its Sections, and messages about its Sections, as the person may read them. */
-export async function readOpen(actor: StaffActor, slug: string, groupId: string | null, sectionIds: readonly string[], today: string): Promise<HoldItem> {
+/**
+ * Notices sent to a class, to its Sections or to their children, and messages about the Sections or the children,
+ * as the person may read them.
+ */
+export async function readOpen(
+  actor: StaffActor,
+  slug: string,
+  groupId: string | null,
+  sectionIds: readonly string[],
+  today: string,
+  childIds: readonly string[] = [],
+  heading?: string,
+): Promise<HoldItem> {
   const { supabase, schoolId } = actor;
   const select = "id, title, due_on, withdrawn_at";
-  const [byGroup, bySection, messages] = await Promise.all([
+  const [byGroup, bySection, byChild, aboutChild, messages] = await Promise.all([
     groupId
       ? supabase.from("notices").select(select).eq("school_id", schoolId).eq("teaching_group_id", groupId).is("withdrawn_at", null).gte("due_on", today).then(readData)
       : [],
     sectionIds.length > 0
       ? supabase.from("notices").select(select).eq("school_id", schoolId).in("section_id", [...sectionIds]).is("withdrawn_at", null).gte("due_on", today).then(readData)
+      : [],
+    childIds.length > 0
+      ? supabase.from("notices").select(select).eq("school_id", schoolId).in("student_id", [...childIds]).is("withdrawn_at", null).gte("due_on", today).then(readData)
+      : [],
+    childIds.length > 0
+      ? supabase
+          .from("requests")
+          .select("id, title, asker_name, state, last_message_at")
+          .eq("school_id", schoolId)
+          .in("about_student_id", [...childIds])
+          .eq("state", "open")
+          .then(readData)
       : [],
     sectionIds.length > 0
       ? supabase
@@ -162,12 +198,13 @@ export async function readOpen(actor: StaffActor, slug: string, groupId: string 
           .then(readData)
       : [],
   ]);
-  const notices = [...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at }));
+  const notices = [...(byGroup ?? []), ...(bySection ?? []), ...(byChild ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at }));
   return openItem(
     slug,
     notices,
-    (messages ?? []).map((m) => ({ id: m.id, title: m.title, askerName: m.asker_name, state: m.state, lastMessageAt: m.last_message_at })),
+    [...(messages ?? []), ...(aboutChild ?? [])].map((m) => ({ id: m.id, title: m.title, askerName: m.asker_name, state: m.state, lastMessageAt: m.last_message_at })),
     today,
+    heading,
   );
 }
 
@@ -204,5 +241,158 @@ export async function readClassPart(viewer: ContentsViewer, slug: string, group:
     remarksItem(`/${slug}/remarks/groups/${group.id}`, remarks.children, remarks.withRemark),
     bookListItem(books),
     open,
+  ];
+}
+
+/** The Class's attendance rule this session, if it has one. */
+async function readMinPercent(actor: StaffActor, classLevelId: string, sessionId: string): Promise<{ min: number | null; ruleIds: string[] }> {
+  const rules =
+    readData(
+      await actor.supabase
+        .from("attendance_rules")
+        .select("id, min_percent")
+        .eq("school_id", actor.schoolId)
+        .eq("session_id", sessionId)
+        .eq("class_level_id", classLevelId)
+        .is("removed_at", null),
+    ) ?? [];
+  return { min: rules.length > 0 ? Math.max(...rules.map((r) => Number(r.min_percent))) : null, ruleIds: rules.map((r) => r.id) };
+}
+
+/** Documents for some children asked for and not issued, or sent for signing and not signed. */
+async function readWaitingDocuments(actor: StaffActor, childIds: readonly string[]) {
+  const { supabase, schoolId } = actor;
+  if (childIds.length === 0) return [];
+  const [asked, issued] = await Promise.all([
+    supabase.from("document_issue_requests").select("title, student_id, sent_at").eq("school_id", schoolId).in("student_id", [...childIds]).is("closed_at", null).then(readData),
+    supabase.from("issued_documents").select("id, title, student_id").eq("school_id", schoolId).in("student_id", [...childIds]).then(readData),
+  ]);
+  const issuedOf = new Map((issued ?? []).map((d) => [d.id, d] as const));
+  const signings =
+    issuedOf.size === 0
+      ? []
+      : (readData(
+          await supabase
+            .from("document_signings")
+            .select("issue_id, sent_at")
+            .eq("school_id", schoolId)
+            .in("issue_id", [...issuedOf.keys()])
+            .is("completed_at", null)
+            .is("withdrawn_at", null),
+        ) ?? []);
+  return [
+    ...(asked ?? []).flatMap((a) => (a.student_id ? [{ kind: "asked" as const, title: a.title, studentId: a.student_id, on: a.sent_at }] : [])),
+    ...signings.flatMap((g) => {
+      const d = issuedOf.get(g.issue_id);
+      return d?.student_id ? [{ kind: "signing" as const, title: d.title, studentId: d.student_id, on: g.sent_at }] : [];
+    }),
+  ];
+}
+
+/**
+ * A Class teacher part: the Section's tests this session class by class, the remarks about each child as a whole
+ * still to write, the Class's book list, the families' messages and notices still open, the children with their
+ * roll numbers, health notes to know, attendance this term and open warnings, leave told ahead, and documents
+ * waiting to be issued or signed.
+ */
+export async function readClassTeacherPart(viewer: ContentsViewer, slug: string, sectionId: string, today: string): Promise<HoldItem[]> {
+  const { supabase, schoolId } = viewer;
+  const view = await readSectionView(viewer, sectionId, today);
+  if (!view) return [];
+  const childIds = view.children.map((c) => c.studentId);
+  const children = view.children.map((c) => ({ studentId: c.studentId, name: c.name, rollNo: c.rollNo }));
+  const groupIds = (readData(await supabase.from("teaching_group_sections").select("teaching_group_id").eq("school_id", schoolId).eq("section_id", sectionId)) ?? []).map(
+    (l) => l.teaching_group_id,
+  );
+  const [groups, attendance, rule, health, leaves, remarks, books, open, docs] = await Promise.all([
+    describeGroups(viewer, groupIds),
+    readTermAttendance(viewer, view, today, null),
+    readMinPercent(viewer, view.classId, view.sessionId),
+    childIds.length > 0
+      ? supabase.from("student_health").select("student_id, allergies, conditions, notes").eq("school_id", schoolId).in("student_id", childIds).then(readData)
+      : [],
+    childIds.length > 0
+      ? supabase.from("student_leaves").select("student_id, starts_on, ends_on, withdrawn_at").eq("school_id", schoolId).in("student_id", childIds).gte("ends_on", today).then(readData)
+      : [],
+    childIds.length > 0 && viewer.seesOpenRemarks
+      ? supabase.from("remarks").select("student_id").eq("school_id", schoolId).is("subject_id", null).is("shared_at", null).in("student_id", childIds).then(readData)
+      : [],
+    readBookLists(viewer, [view.classId]),
+    readOpen(viewer, slug, null, [sectionId], today, childIds, CONTENTS_WORDS.open.familiesHeading),
+    readWaitingDocuments(viewer, childIds),
+  ]);
+  const [tests, warnings] = await Promise.all([
+    Promise.all(groups.map(async (g) => ({ label: g.label, tests: await readGroupTests(viewer, g.id) }))),
+    rule.ruleIds.length > 0 && childIds.length > 0
+      ? supabase
+          .from("attendance_warnings")
+          .select("student_id, sent_at, present_days, marked_days")
+          .eq("school_id", schoolId)
+          .in("rule_id", rule.ruleIds)
+          .in("student_id", childIds)
+          .then(readData)
+      : [],
+  ]);
+  return [
+    sectionTestsItem(tests, today),
+    childRemarksItem(`/${slug}/remarks/sections/${sectionId}`, childIds, viewer.seesOpenRemarks ? new Set((remarks ?? []).map((r) => r.student_id)) : null),
+    bookListItem(books),
+    open,
+    childrenItem(slug, children),
+    healthItem(
+      children,
+      (health ?? []).map((h) => ({ studentId: h.student_id, allergies: h.allergies, conditions: h.conditions, notes: h.notes })),
+    ),
+    attendanceItem({
+      term: attendance.term?.name ?? null,
+      days: attendance.days,
+      percent: attendance.percent,
+      children: attendance.children.map((c) => ({ name: c.name, percent: c.percent })),
+      minPercent: rule.min,
+    }),
+    warningsItem(
+      children,
+      (warnings ?? []).map((w) => ({ studentId: w.student_id, sentAt: w.sent_at, presentDays: w.present_days, markedDays: w.marked_days })),
+    ),
+    leaveItem(
+      children,
+      (leaves ?? []).map((l) => ({ studentId: l.student_id, startsOn: l.starts_on, endsOn: l.ends_on, withdrawnAt: l.withdrawn_at })),
+      today,
+    ),
+    documentsItem(children, docs),
+  ];
+}
+
+/**
+ * A department part, for its headship or one of its jobs: the requests still open (to the department, or to the
+ * job), and the jobs with what each does (every job of the department for its head, the one job for its holder).
+ */
+export async function readDepartmentPart(viewer: ContentsViewer, slug: string, part: { part: "head" | "job"; ref: string; deptId: string | null }): Promise<HoldItem[]> {
+  const { supabase, schoolId } = viewer;
+  const deptId = part.part === "head" ? part.ref : part.deptId;
+  if (!deptId) return [];
+  const recipients = supabase.from("request_recipients").select("request_id").eq("school_id", schoolId).eq("current", true);
+  const [dept, jobs, toUs] = await Promise.all([
+    supabase.from("departments").select("name, purpose").eq("school_id", schoolId).eq("id", deptId).maybeSingle().then(readData),
+    (part.part === "head"
+      ? supabase.from("department_jobs").select("name, built_in_key").eq("school_id", schoolId).eq("department_id", deptId).is("retired_at", null)
+      : supabase.from("department_jobs").select("name, built_in_key").eq("school_id", schoolId).eq("id", part.ref)
+    ).then(readData),
+    (part.part === "head" ? recipients.eq("department_id", deptId) : recipients.eq("job_id", part.ref)).then(readData),
+  ]);
+  const ids = [...new Set((toUs ?? []).map((r) => r.request_id))];
+  const open =
+    ids.length === 0
+      ? []
+      : (readData(await supabase.from("requests").select("id, title, asker_name, sent_on").eq("school_id", schoolId).in("id", ids).eq("state", "open")) ?? []);
+  return [
+    requestsItem(
+      slug,
+      open.map((r) => ({ id: r.id, title: r.title, askerName: r.asker_name, sentOn: r.sent_on })),
+    ),
+    jobsItem(
+      part.part === "head" && dept ? dept : null,
+      (jobs ?? []).map((j) => ({ name: j.name, builtInKey: j.built_in_key })),
+    ),
   ];
 }

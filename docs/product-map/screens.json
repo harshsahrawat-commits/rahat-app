@@ -2363,6 +2363,13 @@
      "toNote": "a class part: the class's remarks"
     },
     {
+     "label": "Remarks to write",
+     "to": "/[school]/remarks/sections/[sectionId]",
+     "when": "Under each part's note, for whoever the database shows the part to",
+     "at": "app/[school]/handover/[staffId]/PartContents.tsx:27",
+     "toNote": "a Class teacher part: the Section's remarks"
+    },
+    {
      "label": "A notice's line (Open notices and messages)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Under each part's note, for whoever the database shows the part to",
@@ -2373,6 +2380,13 @@
      "to": "/[school]/messages/[requestId]",
      "when": "Under each part's note, for whoever the database shows the part to",
      "at": "app/[school]/handover/[staffId]/PartContents.tsx:27"
+    },
+    {
+     "label": "A child's name (Children)",
+     "to": "/[school]/students/[studentId]",
+     "when": "Under each part's note, for whoever the database shows the part to",
+     "at": "app/[school]/handover/[staffId]/PartContents.tsx:27",
+     "toNote": "a Class teacher part"
     }
    ],
    "access": [
