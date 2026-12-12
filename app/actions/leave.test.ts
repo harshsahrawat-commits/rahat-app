@@ -16,7 +16,7 @@ const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
-import { applyLeave, cancelLeave, decideEmergencyPay, decideLeave, leaveBackToday, withdrawLeave } from "./leave";
+import { applyLeave, cancelLeave, correctEmergencyPay, decideEmergencyPay, decideLeave, leaveBackToday, withdrawLeave } from "./leave";
 
 const SCHOOL = "11111111-1111-4111-8111-111111111111";
 const SHARMA = "22222222-2222-4222-8222-222222222222";
@@ -201,9 +201,29 @@ describe("decideEmergencyPay", () => {
     expect(await decideEmergencyPay("sunrise", "x", true)).toEqual({ ok: false, error: "This page is out of date. Reload it and try again." });
     expect(mockStaffForAction).not.toHaveBeenCalled();
     setup({ "rpc.decide_emergency_pay": { error: { code: "23514", hint: "emergency_decided" } } });
-    expect(await decideEmergencyPay("sunrise", LEAVE, true)).toEqual({ ok: false, error: "It has already been decided, and a decision isn't changed. Reload the page." });
+    expect(await decideEmergencyPay("sunrise", LEAVE, true)).toEqual({ ok: false, error: "It has already been decided. Only the admin can correct it now. Reload the page." });
     setup({ "rpc.decide_emergency_pay": { error: { code: "23514", hint: "emergency_when" } } });
     expect(await decideEmergencyPay("sunrise", LEAVE, false)).toEqual({ ok: false, error: "The 14 days to decide have passed, so it stays paid leave." });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("correctEmergencyPay", () => {
+  it("Mrs Rao's Correct sends the corrected answer to correct_emergency_pay(), then redraws", async () => {
+    const supabase = setup();
+    expect(await correctEmergencyPay("sunrise", LEAVE, true)).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.correct_emergency_pay")[0]!.args[0]).toEqual({ p_absence: LEAVE, p_paid: true });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("refuses a malformed press before asking anyone, and words the database's refusals: only the admin corrects, and only a decided answer", async () => {
+    setup();
+    expect(await correctEmergencyPay("sunrise", "x", true)).toEqual({ ok: false, error: "This page is out of date. Reload it and try again." });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    setup({ "rpc.correct_emergency_pay": { error: { code: "42501", hint: "emergency_not_admin" } } });
+    expect(await correctEmergencyPay("sunrise", LEAVE, true)).toEqual({ ok: false, error: "Only the admin corrects a decision. Reload the page." });
+    setup({ "rpc.correct_emergency_pay": { error: { code: "23514", hint: "emergency_undecided" } } });
+    expect(await correctEmergencyPay("sunrise", LEAVE, false)).toEqual({ ok: false, error: "Nobody has decided it yet, so there is nothing to correct. Reload the page." });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });

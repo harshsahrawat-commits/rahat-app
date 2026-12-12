@@ -71,8 +71,8 @@ describe("the Leave page reads only the person's own leave and that of the peopl
 
   it("same-day emergencies are read for the people she approves, or for herself, and their leave only through those", () => {
     const emergencies = emergencyReads.split('.from("leave_emergencies")').slice(1);
-    // Every report of a day reported more than once, to decide, and the decisions on her own.
-    expect(emergencies.length).toBe(3);
+    // Every report of a day reported more than once, to decide, and the decisions on her own, made or corrected since (D-2).
+    expect(emergencies.length).toBe(4);
     for (const chain of emergencies) {
       const query = chain.slice(0, chain.search(/;/) + 1);
       expect(query).toMatch(/\.eq\("school_id", schoolId\)/);
