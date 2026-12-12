@@ -272,8 +272,7 @@
     "lib/recheck/registry.ts": [
       "covers counted this month",
       "coversTaught(), lib/timetable/cover-count.ts: a cover of a lesson the school does not teach that day is not counted",
-      "staff_leaving_stands(), migration 20261123120000: the substitutions they are to take after their last day, each with ...",
-      "whoever arranges cover for the lesson's Section (the Arrangement in-charge, or the principal)"
+      "staff_leaving_stands(), migration 20261123120000: the substitutions they are to take after their last day, each with ..."
     ],
     "lib/requests/gate-run.ts": [
       "( children ), covered by : with one child unmarked, once all were marked, closed by ; Rahat's line time(s) over three...",

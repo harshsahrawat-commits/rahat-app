@@ -124,7 +124,7 @@ export function looseLine(item: LooseEnd): { what: string; then: string } {
     case "substitution":
       return {
         what: `Substitution: ${item.lesson}, ${day(item.on)}`,
-        then: "It still names them, and nobody is set to arrange another substitute for that class: give someone Arrangement in-charge.",
+        then: "It still names them, and nobody is set to arrange another substitute for that class: give someone Substitution in Charge.",
       };
     case "signature":
       return {
