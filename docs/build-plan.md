@@ -550,10 +550,11 @@ new member of staff or parent adds a space.
   order, one exact commit at a time (`CLAUDE.md`, "How a change moves"). While
   production holds no real school data, a Claude Code thread applies it itself
   once its review is clean and its checks green, after testing its reverse,
-  on the one line from the owner that the Mac's own rules ask for, and
-  reports it afterwards (`CLAUDE.md`, "Claude Code projects"; the owner,
+  through the GitHub job "Promote migration", with no line from the owner,
+  and reports it afterwards (`CLAUDE.md`, "Claude Code projects"; the owner,
   29 October 2026; the go for each migration of 5 December 2026 ended on
-  8 December 2026). So
+  8 December 2026, and the one line the Mac still asked for on
+  12 December 2026). So
   migrations queue across all lanes; everything without a
   migration runs side by side.
 - **Two lanes.** Two lanes of work that share no files run side by side
