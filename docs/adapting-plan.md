@@ -1057,9 +1057,10 @@ teacher, and is Finance switched on with someone in it who can sign in
   decide it: the principal for anyone no holder reaches, a Leave approver's
   own leave included), and the admin
   every line, the ones taken out included (Harsh, 5 Dec 2026, audit F-045;
-  migration 20261209180000). Not built yet: the plan showing who a line is
-  for and applying carrying it to the line, and a school screen that shows
-  the rulebook. Only the admin corrects a line's words or who it is for, or
+  migration 20261209180000). The team picks it under "Who each rule is for"
+  on the plan's page; the plan the heads read says "For: Office." after
+  such a line, and applying writes the line for them. Not built yet: a
+  school screen that shows the rulebook. Only the admin corrects a line's words or who it is for, or
   takes it out (or back in), each stamped with who and when (taken out now,
   never on a day of their choosing), and the words as applied
   are kept beside a correction. Nobody at the school adds or deletes a line,

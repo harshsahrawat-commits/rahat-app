@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
 import { CASE_COPY } from "@/app/team/[school]/case-view";
 import { PLAN_COPY, planBody, planNow, type PlanCase } from "@/app/team/[school]/plan/plan-view";
-import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, recordCasePlanGoAhead } from "./case-plan";
+import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, markCaseRuleFor, recordCasePlanGoAhead } from "./case-plan";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -75,7 +75,7 @@ const version = (n: number, over: Record<string, unknown> = {}, made: { finance:
   ...over,
 });
 
-function setup(rows: Record<string, unknown[]> = {}, answers: Record<string, Answer> = {}, opts: { user?: { id: string } | null; onTeam?: boolean; plans?: () => unknown[] } = {}) {
+function setup(rows: Record<string, unknown[]> = {}, answers: Record<string, Answer> = {}, opts: { user?: { id: string } | null; onTeam?: boolean; plans?: () => unknown[]; whoFor?: unknown } = {}) {
   const all: Record<string, unknown[]> = { case_people: people, case_sources: sources, case_findings: [], case_contradictions: [], case_contradiction_findings: [], case_proposals: [], case_plans: [], ...rows };
   const forTable = (fn: string, saved: (sent: Sent) => unknown) => (chain: CallRecord[]) => {
     const sent = chain[0]!.args[0] as Sent;
@@ -89,6 +89,7 @@ function setup(rows: Record<string, unknown[]> = {}, answers: Record<string, Ans
       "rpc.case_rows": forTable("case_rows", (sent) => (sent.p_table === "case_plans" && opts.plans ? opts.plans() : (all[sent.p_table] ?? []))),
       "rpc.case_add": forTable("case_add", (sent) => ({ id: id(99), ...sent.p_row })),
       "rpc.case_change": forTable("case_change", (sent) => ({ id: sent.p_id, ...sent.p_change })),
+      "rpc.case_who_for": { data: opts.whoFor ?? { kinds: [], responsibilities: [] } },
     },
   });
   mockCreateClient.mockResolvedValue(supabase);
@@ -329,5 +330,41 @@ describe("the owner's answers the plan waits on", () => {
     const back = setup(chosen);
     expect(await chooseCaseAccount("sunrise", { contradictionId: id(40), findingId: null })).toEqual({ ok: true, value: undefined });
     expect(sent(back, "case_change", "case_contradictions")[0]!.p_change).toEqual({ chosen_finding_id: null, chosen_at: null });
+  });
+});
+
+describe("who each rule is for (audit F-045)", () => {
+  const OFFICE = id(70);
+  const WHO = { kinds: [{ id: OFFICE, name: "Office" }], responsibilities: [{ code: "leave_approver", name: "Leave approver" }] };
+  const rows = { case_findings: [finding(30, { sentence: "The office collects fees in the first week." }), finding(31, { outcome: "gap" })] };
+
+  it("marks the fees rule for the office, then for whoever approves leave, then for everyone again", async () => {
+    const s = setup(rows, {}, { whoFor: WHO });
+    expect(await markCaseRuleFor("sunrise", { findingId: id(30), forWho: `kind:${OFFICE}` })).toEqual({ ok: true, value: undefined });
+    expect(sent(s, "case_change", "case_findings")[0]).toMatchObject({ p_id: id(30), p_change: { for_kind: OFFICE, for_code: null } });
+    const t = setup(rows, {}, { whoFor: WHO });
+    expect(await markCaseRuleFor("sunrise", { findingId: id(30), forWho: "code:leave_approver" })).toEqual({ ok: true, value: undefined });
+    expect(sent(t, "case_change", "case_findings")[0]).toMatchObject({ p_change: { for_kind: null, for_code: "leave_approver" } });
+    const u = setup({ case_findings: [finding(30, { for_kind: OFFICE })] }, {}, { whoFor: WHO });
+    expect(await markCaseRuleFor("sunrise", { findingId: id(30), forWho: "everyone" })).toEqual({ ok: true, value: undefined });
+    expect(sent(u, "case_change", "case_findings")[0]).toMatchObject({ p_change: { for_kind: null, for_code: null } });
+  });
+
+  it("refuses a kind or a responsibility the school's list does not hold, and a finding that is no rule", async () => {
+    const s = setup(rows, {}, { whoFor: WHO });
+    expect(await markCaseRuleFor("sunrise", { findingId: id(30), forWho: `kind:${id(71)}` })).toEqual({ ok: false, error: r.whoFor });
+    setup(rows, {}, { whoFor: WHO });
+    expect(await markCaseRuleFor("sunrise", { findingId: id(30), forWho: "code:bus_duty" })).toEqual({ ok: false, error: r.whoFor });
+    setup(rows, {}, { whoFor: WHO });
+    expect(await markCaseRuleFor("sunrise", { findingId: id(31), forWho: `kind:${OFFICE}` })).toEqual({ ok: false, error: r.notRule });
+    expect(sent(s, "case_change", "case_findings")).toEqual([]);
+    expect(sent(last!, "case_change", "case_findings")).toEqual([]);
+  });
+
+  it("tells anyone not on the team the page doesn't exist, and marks nothing", async () => {
+    const s = setup(rows, {}, { onTeam: false, whoFor: WHO });
+    const answer = await markCaseRuleFor("sunrise", { findingId: id(30), forWho: `kind:${OFFICE}` });
+    expect(answer.ok).toBe(false);
+    expect(sent(s, "case_change", "case_findings")).toEqual([]);
   });
 });

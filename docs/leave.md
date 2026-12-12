@@ -190,8 +190,9 @@ the rule in force on a day, and a year never runs past the day the next rule
 begins. Every member of staff reads the rules; only `set_leave_year()` writes
 them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.
 
-- **Before any leave is counted** (no leave, other than withdrawn or
-  declined, ending on or after the current year's start or the new rule's,
+- **Before any leave is counted** (no leave, other than withdrawn,
+  declined or cancelled, ending on or after the current year's start or the
+  new rule's, a leave ended early counting to the day before she came back,
   and nobody's own days for such a year), the new year holds at once: Mrs Rao
   sets January before the school starts, and Mrs Sharma's Casual days start
   again on Fri 1 Jan 2027.

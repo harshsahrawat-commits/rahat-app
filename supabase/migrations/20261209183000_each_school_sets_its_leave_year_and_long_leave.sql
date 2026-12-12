@@ -252,12 +252,13 @@ begin
     else make_date(extract(year from v_today)::int - case when extract(month from v_today) < p_month then 1 else 0 end, p_month, 1)
   end;
   -- The last day already counted: leave applied for (not withdrawn,
-  -- declined or cancelled, which count no day), or anyone's own days set
-  -- for a leave year.
+  -- declined or cancelled, which count no day) up to its last day, or the
+  -- day before she came back from one ended early; or anyone's own days
+  -- set for a leave year.
   select greatest(
-    (select max(l.ends_on) from public.staff_leaves l
+    (select max(coalesce(l.back_on - 1, l.ends_on)) from public.staff_leaves l
       where l.school_id = p_school and l.state not in ('withdrawn', 'declined', 'cancelled')
-        and l.ends_on >= least(v_start, v_new)),
+        and coalesce(l.back_on - 1, l.ends_on) >= least(v_start, v_new)),
     (select max(sd.year_starts_on) from public.leave_staff_days sd
       where sd.school_id = p_school and sd.year_starts_on >= least(v_start, v_new))
   ) into v_last;
