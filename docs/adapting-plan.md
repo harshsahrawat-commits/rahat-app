@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-09 at 04f99d08
+verified: 2026-12-12 at 57374042
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1036,19 +1036,32 @@ teacher, and is Finance switched on with someone in it who can sign in
   and the columns that find the row, a plain line for the Rahat team ("Added
   Mrs Sharma to the staff"), and the row before (none when the batch added
   it) and after; a row that names a school names this one. Nothing in it changes but the outcome of putting back, filled
-  once: put back, or left as it was because it changed since. It never names
+  once: put back, or left as it was because it changed since (a column the
+  table gained after the row was saved counts as a change only once it holds
+  a value: `sameAsApplied()` in `lib/adapting/apply-db.ts`). It never names
   a case table or the team's list, and a row carrying another school's id is
   refused. Both are case tables like A1's: nobody holds a right on them, the
   team reads them through `case_rows()`, and nothing on a screen adds to them.
 - **The school's rulebook** is `school_rulebook`, one line a row, with where
   in Rahat it belongs (a place of the plan, or `procedure`) and no name of
-  who said it. Every member of staff reads the lines in use, and the admin
-  also the ones taken out. Decided by Harsh on 5 Dec 2026 (audit F-045): each
-  member of staff reads the lines that apply to them. Not built yet: today
-  every member of staff can read every line in use, and no school screen
-  shows the rulebook. Only the admin corrects a line's words or takes it
-  out (or back in), each stamped with who and when (taken out now, never on a
-  day of their choosing), and the words as applied
+  who said it. Each line says who it is for: everyone on staff, one kind of
+  staff account (`for_kind`: teachers, the office) or whoever holds one
+  responsibility today (`for_code`, such as `leave_approver`), never both;
+  the Rahat team marks it on the finding (`case_findings`, through
+  `case_change()`) while writing the plan, choosing from the school's kinds
+  in use and the responsibilities by name (`case_who_for()`, the same
+  list the applying reads through `school_who_for()`). Each member of staff reads the
+  lines in use that are for them (`rulebook_line_is_mine()`; a line for
+  Leave approver or Substitution in Charge is also for whoever does that job
+  at that school today as `leave_approvers()` and `sections_i_arrange()`
+  decide it: the principal for anyone no holder reaches, a Leave approver's
+  own leave included), and the admin
+  every line, the ones taken out included (Harsh, 5 Dec 2026, audit F-045;
+  migration 20261209180000). Not built yet: the plan showing who a line is
+  for and applying carrying it to the line, and a school screen that shows
+  the rulebook. Only the admin corrects a line's words or who it is for, or
+  takes it out (or back in), each stamped with who and when (taken out now,
+  never on a day of their choosing), and the words as applied
   are kept beside a correction. Nobody at the school adds or deletes a line,
   parents and the Rahat team read none of it, and nothing is deleted. Lines
   are added only by applying the plan.
