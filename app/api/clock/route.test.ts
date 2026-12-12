@@ -13,6 +13,7 @@ import { runTransferClock } from "@/lib/leaving/transfer-clock";
 import { runBoardClock } from "@/lib/board-circulars/watch";
 import { runReaderClock } from "@/lib/board-circulars/reader";
 import { runFeedbackClock } from "@/lib/feedback/clock";
+import { runFileSortClock } from "@/lib/leaving/file-sort-clock";
 
 // The address the database calls each hour. What is tested is its contract:
 // nothing runs without a long enough secret or with a wrong one, each run is a
@@ -21,7 +22,8 @@ import { runFeedbackClock } from "@/lib/feedback/clock";
 // habits' is lib/habits/clock.test.ts, the Workspace's is
 // lib/documents/clock.test.ts, Rahat's own records' is lib/agent/clock.test.ts,
 // requests' is lib/requests/clock.test.ts, a leaver's files' is lib/leaving/clock.test.ts,
-// the review of feedback's is lib/feedback/clock.test.ts.
+// the review of feedback's is lib/feedback/clock.test.ts, Rahat's sort of a
+// leaver's files is lib/leaving/file-sort-clock.test.ts.
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/memory/operations", () => ({ memoryCopy: vi.fn(() => null) }));
 vi.mock("@/lib/memory/clock", async (importOriginal) => {
@@ -59,6 +61,10 @@ vi.mock("@/lib/leaving/clock", async (importOriginal) => {
 vi.mock("@/lib/leaving/transfer-clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/leaving/transfer-clock")>();
   return { ...actual, runTransferClock: vi.fn() };
+});
+vi.mock("@/lib/leaving/file-sort-clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/leaving/file-sort-clock")>();
+  return { ...actual, runFileSortClock: vi.fn() };
 });
 vi.mock("@/lib/documents/issuing", () => ({ fileServerPdf: vi.fn(), printIssue: vi.fn() }));
 vi.mock("@/lib/recheck/clock", async (importOriginal) => {
@@ -114,7 +120,9 @@ const BOARD = { outcome: "unchanged" as const, kept: 0, notFetched: 0 };
 const BOARD_READING = { read: 0, failed: 0, waiting: 0 };
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
-const LEAVERS = { failed: false, passed: 1 };
+const LEAVERS = { failed: false, passed: 1, moved: 0 };
+const FILE_SORT = { listFailed: false, sorted: 2, notSure: 1, failed: 0, waiting: 0, inputTokens: 3000, outputTokens: 200 };
+const NO_FILES = { ...FILE_SORT, sorted: 0, notSure: 0 };
 const TRANSFER = { issued: 2, failed: 0 };
 
 const FEEDBACK = { did: "nothing" as const, reason: null, pieces: 0, groups: 0, errors: 0 };
@@ -153,6 +161,7 @@ beforeEach(() => {
   vi.mocked(runBoardClock).mockReset().mockResolvedValue({ ...BOARD });
   vi.mocked(runReaderClock).mockReset().mockResolvedValue({ ...BOARD_READING });
   vi.mocked(runFeedbackClock).mockReset().mockResolvedValue({ ...FEEDBACK });
+  vi.mocked(runFileSortClock).mockReset().mockResolvedValue({ ...FILE_SORT });
   vi.stubEnv("RAHAT_CLOCK_SECRET", SECRET);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -194,7 +203,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -205,7 +214,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -248,11 +257,12 @@ describe("POST /api/clock", () => {
     vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
     vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
     vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
-    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0 });
+    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0, moved: 0 });
     vi.mocked(runTransferClock).mockResolvedValueOnce({ issued: 0, failed: 1 });
     vi.mocked(runBoardClock).mockResolvedValueOnce({ outcome: "failed", kept: 0, notFetched: 0 });
     vi.mocked(runReaderClock).mockResolvedValueOnce({ read: 0, failed: 1, waiting: 0 });
     vi.mocked(runFeedbackClock).mockResolvedValueOnce({ ...FEEDBACK, errors: 1 });
+    vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...NO_FILES, listFailed: true });
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ ok: false, outcome: "failed" });
@@ -266,8 +276,9 @@ describe("POST /api/clock", () => {
       vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
       vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
       vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
-    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0 });
+    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0, moved: 0 });
     vi.mocked(runTransferClock).mockResolvedValueOnce({ issued: 0, failed: 1 });
+    vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...NO_FILES });
     };
     wireRuns();
     // Switched off: neither part runs.
@@ -303,11 +314,12 @@ describe("POST /api/clock", () => {
       vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
       vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
       vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
-      vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0 });
+      vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0, moved: 0 });
       vi.mocked(runTransferClock).mockResolvedValueOnce({ issued: 0, failed: 1 });
       vi.mocked(runBoardClock).mockResolvedValueOnce({ outcome: "failed", kept: 0, notFetched: 0 });
       vi.mocked(runReaderClock).mockResolvedValueOnce({ read: 0, failed: 1, waiting: 0 });
       vi.mocked(runFeedbackClock).mockResolvedValueOnce(idle);
+      vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...NO_FILES });
       const res = await call(`Bearer ${SECRET}`);
       expect(res.status).toBe(500);
       expect(await res.json()).toMatchObject({ ok: false, outcome: "failed", feedback: { did: idle.did } });
@@ -339,7 +351,7 @@ describe("POST /api/clock", () => {
     expect(vi.mocked(runRequestsClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runRecheckClock).mock.invocationCallOrder[0]);
 
     vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
-    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0 });
+    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0, moved: 0 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", recheck: { failed: true } });
   });
 
@@ -360,6 +372,45 @@ describe("POST /api/clock", () => {
 
     vi.mocked(runTransferClock).mockResolvedValueOnce({ issued: 0, failed: 1 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", transfer: { failed: 1 } });
+  });
+
+  it("sorts leavers' working files last, before the same moment to stop, and waits for no sort past ten seconds before the function is stopped", async () => {
+    wireRuns();
+    const before = Date.now();
+    await call(`Bearer ${SECRET}`);
+    expect(vi.mocked(runFeedbackClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runFileSortClock).mock.invocationCallOrder[0]);
+    const deps = vi.mocked(runFileSortClock).mock.calls[0]![1]!;
+    expect(deps.stopBy).toBe(vi.mocked(runHabitsClock).mock.calls[0]![1]!.stopBy);
+    expect(deps.endBy - before).toBeGreaterThanOrEqual(170_000 - 1_000);
+    expect(deps.endBy - deps.stopBy).toBe(20_000);
+  });
+
+  it("calls a run partial when the sort's answers could not be kept or its list could not be read", async () => {
+    wireRuns();
+    vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...FILE_SORT, failed: 1 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", fileSort: { failed: 1 } });
+
+    vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...NO_FILES, listFailed: true });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", fileSort: { listFailed: true } });
+  });
+
+  it("leaves the sort out of the run's word in an hour with no files to sort, so every other part failing is still a 500", async () => {
+    wireRuns();
+    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 3 });
+    vi.mocked(runHabitsClock).mockResolvedValueOnce({ ...HABITS, nights: 0, callsFailed: 1 });
+    vi.mocked(runDocumentsClock).mockResolvedValueOnce({ ...DOCUMENTS, purged: 0, erased: 0, callsFailed: 1 });
+    vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
+    vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
+    vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
+    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0, moved: 0 });
+    vi.mocked(runTransferClock).mockResolvedValueOnce({ issued: 0, failed: 1 });
+    vi.mocked(runBoardClock).mockResolvedValueOnce({ outcome: "failed", kept: 0, notFetched: 0 });
+    vi.mocked(runReaderClock).mockResolvedValueOnce({ read: 0, failed: 1, waiting: 0 });
+    vi.mocked(runFeedbackClock).mockResolvedValueOnce({ ...FEEDBACK, errors: 1 });
+    vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...NO_FILES, waiting: 0 });
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ ok: false, outcome: "failed", fileSort: { sorted: 0 } });
   });
 
   it("calls a run partial when the Workspace's part failed or left uploads for the next hour", async () => {

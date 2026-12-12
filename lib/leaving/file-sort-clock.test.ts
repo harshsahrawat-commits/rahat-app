@@ -1,0 +1,201 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import type { FileSort } from "./file-sort";
+import { FILES_PER_HOUR, fileSortOutcome, partsOf, runFileSortClock, type FileSortDeps, type FileToSort } from "./file-sort-clock";
+
+// Rahat sorts a leaver's working files on its clock (L17a; migration
+// 20261212030000). Which files are listed, and whether an answer is kept, is
+// the database's (leaver_files_to_sort(), save_file_sort(); tested in
+// supabase/rls.integration.test.ts); here the database and Claude are stand-ins,
+// and what is tested is what the clock sends between them.
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "log").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+const PARTS = [
+  { key: "group:g1", label: "Hindi, 6-A" },
+  { key: "class_teacher:s1", label: "Class teacher of 6-B" },
+];
+
+const file = (over: Partial<FileToSort> = {}): FileToSort => ({
+  school_id: "school-1",
+  leaver_id: "leaver-1",
+  leaver_name: "Mrs Gupta",
+  document_id: "doc-1",
+  kind: "document",
+  title: "6-A Hindi poems",
+  version_no: 2,
+  body: { type: "doc", content: [] },
+  storage_path: null,
+  content_type: null,
+  parts: PARTS,
+  ...over,
+});
+
+type Answer = { data: unknown; error: { code: string; message: string } | null };
+
+/** A stand-in database: the list, then each save's answer. */
+function dbWith(list: Answer, save: (args: Record<string, unknown>) => Answer = () => ({ data: true, error: null })) {
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => (name === "leaver_files_to_sort" ? list : save(args)));
+  const saves = () => rpc.mock.calls.filter(([name]) => name === "save_file_sort").map(([, args]) => args);
+  return { db: { rpc } as unknown as SupabaseClient<Database>, rpc, saves };
+}
+
+const SORTED: FileSort = {
+  partKey: "group:g1",
+  reason: "Poems for 6-A's Hindi lessons.",
+  pieces: [{ partKey: "class_teacher:s1", passage: "Riya's inhaler is in the office.", reason: "A note on a child of 6-B." }],
+  unsure: null,
+  usage: { inputTokens: 1200, outputTokens: 90 },
+};
+
+function deps(over: Partial<FileSortDeps> = {}): FileSortDeps {
+  return {
+    sort: vi.fn(async () => SORTED),
+    readRahat: vi.fn((title: string) => ({ kind: "text" as const, title, text: "Poems" })),
+    readUpload: vi.fn(async (title: string) => ({ kind: "text" as const, title, text: "Scanned notes" })),
+    download: vi.fn(async () => new Uint8Array([1, 2, 3])),
+    stopBy: Date.now() + 60_000,
+    endBy: Date.now() + 90_000,
+    ...over,
+  };
+}
+
+describe("Rahat sorting a leaver's working files on its clock", () => {
+  it("asks for at most an hour's files, sorts each to one of her parts with its passages for other parts, and keeps the answer", async () => {
+    const { db, rpc, saves } = dbWith({ data: [file()], error: null });
+    const d = deps();
+    const r = await runFileSortClock(db, d);
+    expect(rpc).toHaveBeenCalledWith("leaver_files_to_sort", { p_limit: FILES_PER_HOUR });
+    expect(d.sort).toHaveBeenCalledWith("Mrs Gupta", PARTS, { kind: "text", title: "6-A Hindi poems", text: "Poems" });
+    expect(saves()).toEqual([
+      {
+        p_school: "school-1",
+        p_leaver: "leaver-1",
+        p_document: "doc-1",
+        p_version: 2,
+        p_part_key: "group:g1",
+        p_reason: "Poems for 6-A's Hindi lessons.",
+        p_unsure: null,
+        p_pieces: [{ partKey: "class_teacher:s1", passage: "Riya's inhaler is in the office.", reason: "A note on a child of 6-B." }],
+      },
+    ]);
+    expect(r).toEqual({ listFailed: false, sorted: 1, notSure: 0, failed: 0, waiting: 0, inputTokens: 1200, outputTokens: 90 });
+    expect(fileSortOutcome(r)).toBe("ok");
+  });
+
+  it("keeps a file Rahat is not sure of as not sure, with why, and the passages it did check", async () => {
+    const piece = { partKey: "class_teacher:s1", passage: "Riya's inhaler is in the office.", reason: "A note on a child of 6-B." };
+    const { db, saves } = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null });
+    const sort = vi
+      .fn()
+      .mockResolvedValueOnce({ partKey: null, reason: "It could be either.", pieces: [piece], unsure: "model" })
+      .mockResolvedValueOnce({ partKey: null, reason: "", pieces: [], unsure: "refused" });
+    const r = await runFileSortClock(db, deps({ sort }));
+    expect(saves().map((s) => [s.p_part_key, s.p_unsure, s.p_pieces])).toEqual([
+      [null, "model", [piece]],
+      [null, "refused", []],
+    ]);
+    expect(r).toMatchObject({ sorted: 0, notSure: 2 });
+  });
+
+  it("keeps a file Rahat cannot read as not sure (unreadable) without asking Claude, so it goes as files always went", async () => {
+    const { db, saves } = dbWith({ data: [file({ kind: "document", body: null }), file({ document_id: "doc-2", kind: "letter" })], error: null });
+    const d = deps({ readRahat: vi.fn(() => null) });
+    const r = await runFileSortClock(db, d);
+    expect(d.sort).not.toHaveBeenCalled();
+    expect(saves().map((s) => [s.p_document, s.p_part_key, s.p_unsure])).toEqual([
+      ["doc-1", null, "unreadable"],
+      ["doc-2", null, "unreadable"],
+    ]);
+    expect(r).toMatchObject({ notSure: 2, failed: 0 });
+  });
+
+  it("reads an upload from its stored bytes with its kind of file, and an upload whose bytes cannot be had is unreadable", async () => {
+    const upload = file({ kind: "upload", body: null, storage_path: "school-1/a.pdf", content_type: "application/pdf" });
+    const { db, saves } = dbWith({ data: [upload, { ...upload, document_id: "doc-2", storage_path: "school-1/b.pdf" }], error: null });
+    const download = vi.fn().mockResolvedValueOnce(new Uint8Array([1, 2, 3])).mockResolvedValueOnce(null);
+    const d = deps({ download });
+    await runFileSortClock(db, d);
+    expect(download).toHaveBeenNthCalledWith(1, "school-1/a.pdf");
+    expect(d.readUpload).toHaveBeenCalledTimes(1);
+    expect(d.readUpload).toHaveBeenCalledWith("6-A Hindi poems", new Uint8Array([1, 2, 3]), "application/pdf");
+    expect(saves().map((s) => s.p_unsure)).toEqual([null, "unreadable"]);
+  });
+
+  it("keeps a file whose download threw as failed, so the next hour tries it again", async () => {
+    const upload = file({ kind: "upload", body: null, storage_path: "school-1/a.pdf", content_type: "application/pdf" });
+    const { db, saves } = dbWith({ data: [upload], error: null });
+    await runFileSortClock(db, deps({ download: vi.fn(async () => Promise.reject(new Error("network"))) }));
+    expect(saves().map((s) => [s.p_part_key, s.p_unsure])).toEqual([[null, "failed"]]);
+  });
+
+  it("starts no file after the hour's moment to stop, and counts the rest as left for the next hour", async () => {
+    const { db, saves } = dbWith({ data: [file(), file({ document_id: "doc-2" }), file({ document_id: "doc-3" })], error: null });
+    const d = deps({ stopBy: Date.now() - 1 });
+    const r = await runFileSortClock(db, d);
+    expect(d.sort).not.toHaveBeenCalled();
+    expect(saves()).toEqual([]);
+    expect(r).toMatchObject({ sorted: 0, waiting: 3 });
+    expect(fileSortOutcome(r)).toBe("ok");
+  });
+
+  it("stops waiting for Claude when the run must end, and keeps that file as failed for the next hour", async () => {
+    vi.useFakeTimers();
+    const { db, saves } = dbWith({ data: [file()], error: null });
+    const never = new Promise<FileSort>(() => {});
+    const running = runFileSortClock(db, deps({ sort: vi.fn(() => never), stopBy: Date.now() + 60_000, endBy: Date.now() + 5_000 }));
+    await vi.advanceTimersByTimeAsync(5_000);
+    const r = await running;
+    expect(saves().map((s) => [s.p_part_key, s.p_unsure])).toEqual([[null, "failed"]]);
+    expect(r).toMatchObject({ notSure: 1 });
+  });
+
+  it("counts an answer the database would not keep as failed, and the hour as partial while others were kept", async () => {
+    let n = 0;
+    const { db } = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null }, () =>
+      n++ === 0 ? { data: null, error: { code: "P0001", message: "files_not_her_part" } } : { data: true, error: null },
+    );
+    const r = await runFileSortClock(db, deps());
+    expect(r).toMatchObject({ sorted: 1, failed: 1 });
+    expect(fileSortOutcome(r)).toBe("partial");
+    expect(fileSortOutcome({ ...r, sorted: 0 })).toBe("failed");
+  });
+
+  it("counts nothing for an answer the database turned away as no longer wanted (the admin chose, or her last day passed)", async () => {
+    const { db } = dbWith({ data: [file()], error: null }, () => ({ data: false, error: null }));
+    const r = await runFileSortClock(db, deps());
+    expect(r).toMatchObject({ sorted: 0, notSure: 0, failed: 0 });
+    expect(fileSortOutcome(r)).toBe("ok");
+  });
+
+  it("calls the hour failed when the list could not be read, and sorts nothing", async () => {
+    const { db, rpc } = dbWith({ data: null, error: { code: "42501", message: "permission denied" } });
+    const d = deps();
+    const r = await runFileSortClock(db, d);
+    expect(r.listFailed).toBe(true);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(d.sort).not.toHaveBeenCalled();
+    expect(fileSortOutcome(r)).toBe("failed");
+  });
+
+  it("logs counts and a problem report, never a name or a file's title", async () => {
+    const { db } = dbWith({ data: [file()], error: null });
+    await runFileSortClock(db, deps());
+    const lines = vi.mocked(console.log).mock.calls.map((c) => c.join(" "));
+    expect(lines.join("\n")).toContain("Problem report: none");
+    expect(lines.join("\n")).not.toMatch(/Gupta|Hindi poems/);
+  });
+
+  it("takes her parts from the list's key and label pairs, and nothing else", () => {
+    expect(partsOf([...PARTS, { key: 1, label: "x" }, "junk", null])).toEqual(PARTS);
+    expect(partsOf(null)).toEqual([]);
+  });
+});

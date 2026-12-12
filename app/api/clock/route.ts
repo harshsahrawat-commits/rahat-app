@@ -8,6 +8,9 @@ import { memoryCopy } from "@/lib/memory/operations";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
 import { runTransferClock, transferOutcome } from "@/lib/leaving/transfer-clock";
+import { downloadFrom, fileSortOutcome, runFileSortClock } from "@/lib/leaving/file-sort-clock";
+import { sortWorkingFile } from "@/lib/leaving/file-sort";
+import { rahatFileInput, uploadInput } from "@/lib/leaving/file-sort-input";
 import { fileServerPdf, printIssue } from "@/lib/documents/issuing";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { boardOutcome, runBoardClock } from "@/lib/board-circulars/watch";
@@ -30,8 +33,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * under a cover (lib/recheck/clock.ts), then, once a day, CBSE's new
  * circulars (lib/board-circulars/watch.ts) and, in the morning's first
  * hours, their two plain lines (lib/board-circulars/reader.ts), then the
- * fortnightly review of Feedback and ideas (lib/feedback/clock.ts), each
- * reported on its own.
+ * fortnightly review of Feedback and ideas (lib/feedback/clock.ts), then
+ * Rahat's sort of leavers' working files to the parts of their work
+ * (lib/leaving/file-sort-clock.ts), each reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -114,6 +118,18 @@ export async function POST(request: Request) {
     : { read: 0, failed: 0, waiting: 0 };
   // The fortnightly review of feedback: one quick call to Anthropic's batches at most, so last.
   const feedback = await runFeedbackClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  // Leavers' working files, each to the part of her work it goes with: a few
+  // Claude calls, started only before the moment to stop and never waited for
+  // past ten seconds before the function is stopped, so last. Files left over
+  // wait for the next hour; her last day is usually weeks away.
+  const fileSort = await runFileSortClock(db, {
+    sort: sortWorkingFile,
+    readRahat: rahatFileInput,
+    readUpload: uploadInput,
+    download: downloadFrom(db),
+    stopBy: runStarted + STOP_STARTING_MS,
+    endBy: runStarted + maxDuration * 1000 - 10_000,
+  });
   const outcome = runOutcome(
     memoryOutcome(memory),
     habitsOutcome(habits),
@@ -132,19 +148,22 @@ export async function POST(request: Request) {
     // nothing is due or its batch is still running, and an idle "ok" would turn
     // a run whose every other part failed into a "partial", as the circulars'.
     ...(feedback.errors === 0 && (feedback.did === "nothing" || feedback.did === "skipped" || feedback.did === "running") ? [] : [feedbackOutcome(feedback)]),
+    // The sort counts only in an hour it had files: most hours there are none,
+    // and an idle "ok" would turn a run whose every other part failed into a "partial".
+    ...(!fileSort.listFailed && fileSort.sorted + fileSort.notSure + fileSort.failed === 0 ? [] : [fileSortOutcome(fileSort)]),
   );
 
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";
