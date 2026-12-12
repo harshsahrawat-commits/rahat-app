@@ -1053,7 +1053,9 @@ teacher, and is Finance switched on with someone in it who can sign in
   list the applying reads through `school_who_for()`). Each member of staff reads the
   lines in use that are for them (`rulebook_line_is_mine()`; a line for
   Leave approver or Substitution in Charge is also for whoever does that job
-  today with nobody given it, the principal), and the admin
+  at that school today as `leave_approvers()` and `sections_i_arrange()`
+  decide it: the principal for anyone no holder reaches, a Leave approver's
+  own leave included), and the admin
   every line, the ones taken out included (Harsh, 5 Dec 2026, audit F-045;
   migration 20261209180000). Not built yet: the plan showing who a line is
   for and applying carrying it to the line, and a school screen that shows

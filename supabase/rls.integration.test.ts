@@ -38284,6 +38284,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(uid);
             expect(await seen(), uid).toEqual([]);
           }
+          // Mr Verma also teaches at the other school, where nobody holds either job either: its lines for them are its
+          // principal's, not his, though he does both jobs here.
+          await as(null);
+          await client.query("delete from responsibility_assignments where school_id = $1 and code in ('leave_approver', 'arrangement_in_charge')", [S2]);
+          await client.query("insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'teacher', 'p1', 'p1@example.test')", [S2, P1]);
+          const theirs = [
+            await insId("insert into school_rulebook (school_id, place, words, for_code) values ($1, 'procedure', 'Leave is answered by noon.', 'leave_approver') returning id", [S2]),
+            await insId("insert into school_rulebook (school_id, place, words, for_code) values ($1, 'procedure', 'Substitutions go up by 7:45.', 'arrangement_in_charge') returning id", [S2]),
+          ].sort();
+          const seenThere = async () => (await client.query<{ id: string }>("select id from school_rulebook where id = any($1)", [theirs])).rows.map((r) => r.id).sort();
+          await as(P1);
+          expect(await seen()).toEqual([leave, substitutions].sort());
+          expect(await seenThere()).toEqual([]);
+          await as(P2);
+          expect(await seenThere()).toEqual(theirs);
 
           // Mrs Kapoor (counselor) and Mr Dev (teacher) are made Leave approvers for the whole school, each answering the
           // other's leave too: they answer everyone's leave now, and the principal nobody's.
