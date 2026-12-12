@@ -1,8 +1,8 @@
 ---
-purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-09 at 40ffd5f
+verified: 2026-12-09 at 04f99d08
 ---
 # The timetable and cover
 
@@ -46,7 +46,7 @@ all the recommendations for the eight questions"):
    (audit F-251): once a school tells the Rahat team in its onboarding week
    how it makes its timetables, Rahat builds them from those rules. Not built
    yet.
-3. "Arrangement in-charge" is a responsibility the admin gives to several
+3. "Arrangement in-charge" (since 20261209110000 "Substitution in Charge") is a responsibility the admin gives to several
    people, each for their own Classes (the primary coordinator for Class 3, the
    senior coordinator for Class 11), or the whole school. The principal
    arranges cover for any Class nobody holds. Rahat suggests, the in-charge
@@ -267,7 +267,7 @@ The guards check the admin's writes. A signed-in caller who is not the admin
 is refused by the tables' own rules, so `lessons_guard()`, like the guards on
 teaching assignments and responsibilities, lets that caller's row by. The
 exceptions are Apply on the plan for a long leave (`apply_long_leave_plan()`,
-migration 20261121160000, `docs/leave.md`), run by the Arrangement in-charge,
+migration 20261121160000, `docs/leave.md`), run by the Substitution in Charge,
 and giving that plan back when her leave ends early (`leave_plan_end()`,
 migration 20261122010000), run for whoever said she was back, and Apply on
 the plan for a leaver's notice period (`apply_notice_plan()`, with the
@@ -278,20 +278,22 @@ only turn checks on.
 
 ## Who arranges cover
 
-The responsibility `arrangement_in_charge` ("Arrangement in-charge") is one of
+The responsibility `arrangement_in_charge` ("Substitution in Charge") is one of
 the Principal kind's presets (`lib/school/presets.ts`), given on the Staff page
 for some Classes or the whole school, with dates, like any other.
 
 Decided by Harsh on 5 Dec 2026 (audit F-260): it is called "Substitution in Charge",
 an add-on responsibility the school can give to any employee, and who holds
-it is settled with each school in its onboarding week. The admin can already
-give it to anyone. Not built yet: the screens and the code still call it
-"Arrangement in-charge".
+it is settled with each school in its onboarding week. The admin can give it
+to anyone. Migration 20261209110000 renamed the preset in every school whose
+list still read "Arrangement in-charge" (a school that renamed it keeps its
+own name) and in the list a new school starts with; the code
+`arrangement_in_charge`, which the functions below read, stays.
 
 - `sections_i_arrange()` lists the Sections the signed-in person arranges cover
-  for today: those of the Classes their Arrangement in-charge covers (every
+  for today: those of the Classes their Substitution in Charge covers (every
   Section when it names no Class), and, for the principal, those of every Class
-  that no current Arrangement in-charge holds.
+  that no current Substitution in Charge holds.
 - `schools_i_arrange()` lists the schools where they arrange cover for any
   Section, or are the principal.
 - `arranges_for_staff()` and `arranges_for_lesson()` answer the same question
@@ -852,10 +854,10 @@ separate bell times for a wing or shift. Leave writes its own absences
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251);
 telling parents of a substitution (audit F-281); a new upload replacing the
-year's timetable (audit F-157); the name "Substitution in Charge" (audit
-F-260); a teacher always able to end her own leave or absence herself once a
+year's timetable (audit F-157); a teacher always able to end her own leave or absence herself once a
 substitution is confirmed (audit F-177); and
 making the timetable as a responsibility any employee can hold (audit F-250).
+Built since 20261209110000: the name "Substitution in Charge" (audit F-260).
 Built since 20261208100000: who takes a Section's attendance register (its
 Class teacher, the teacher she names for the day, the admin, and then the
 first teacher to teach the Section that day; audit F-046, with F-266 of 5 Dec
