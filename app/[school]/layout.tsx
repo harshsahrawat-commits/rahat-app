@@ -198,7 +198,7 @@ export default async function SchoolLayout({
   // The side menu shows the person's name, and the parent side to someone who
   // is also a parent (never the admin). A failed read of either only leaves
   // the menu plainer; the page is not stopped for it. The places the person
-  // has (Your Class, Classes, Marks, Remarks, Notices, Cover, Admissions,
+  // has (Your Class, Classes, Marks, Remarks, Notices, Substitution, Admissions,
   // Salaries, School set-up) are read beside them (./menu-reach.ts); Rahat's
   // bar reads the same.
   const today = todayInIndia();

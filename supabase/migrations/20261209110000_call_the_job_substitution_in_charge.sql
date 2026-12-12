@@ -21,7 +21,7 @@
 -- Mr Mehta, Substitution in Charge for Classes 1 to 5, keeps the job for
 -- Classes 1 to 5.
 --
--- REVERSE: supabase/reverse/20261209000000_call_the_job_substitution_in_charge.sql.
+-- REVERSE: supabase/reverse/20261209110000_call_the_job_substitution_in_charge.sql.
 
 set lock_timeout = '10s';
 

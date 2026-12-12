@@ -46,7 +46,7 @@ all the recommendations for the eight questions"):
    (audit F-251): once a school tells the Rahat team in its onboarding week
    how it makes its timetables, Rahat builds them from those rules. Not built
    yet.
-3. "Arrangement in-charge" (since 20261209000000 "Substitution in Charge") is a responsibility the admin gives to several
+3. "Arrangement in-charge" (since 20261209110000 "Substitution in Charge") is a responsibility the admin gives to several
    people, each for their own Classes (the primary coordinator for Class 3, the
    senior coordinator for Class 11), or the whole school. The principal
    arranges cover for any Class nobody holds. Rahat suggests, the in-charge
@@ -285,7 +285,7 @@ for some Classes or the whole school, with dates, like any other.
 Decided by Harsh on 5 Dec 2026 (audit F-260): it is called "Substitution in Charge",
 an add-on responsibility the school can give to any employee, and who holds
 it is settled with each school in its onboarding week. The admin can give it
-to anyone. Migration 20261209000000 renamed the preset in every school whose
+to anyone. Migration 20261209110000 renamed the preset in every school whose
 list still read "Arrangement in-charge" (a school that renamed it keeps its
 own name) and in the list a new school starts with; the code
 `arrangement_in_charge`, which the functions below read, stays.
@@ -857,7 +857,7 @@ telling parents of a substitution (audit F-281); a new upload replacing the
 year's timetable (audit F-157); a teacher always able to end her own leave or absence herself once a
 substitution is confirmed (audit F-177); and
 making the timetable as a responsibility any employee can hold (audit F-250).
-Built since 20261209000000: the name "Substitution in Charge" (audit F-260).
+Built since 20261209110000: the name "Substitution in Charge" (audit F-260).
 Built since 20261208100000: who takes a Section's attendance register (its
 Class teacher, the teacher she names for the day, the admin, and then the
 first teacher to teach the Section that day; audit F-046, with F-266 of 5 Dec

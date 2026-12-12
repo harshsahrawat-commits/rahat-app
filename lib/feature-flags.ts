@@ -67,8 +67,8 @@ export function robotCheckSiteKey(env: Env = process.env): string | null {
 export const TEAM_SIGN_IN = "/sign-in/team";
 
 /**
- * Where a member of the Rahat team signs in with a password instead of an
- * emailed code (the owner, 24 November 2026). Rahat gives a password only to a
+ * Where a member of the Rahat team signs in, with a password only: no
+ * emailed code opens a team account (the owner, 24 November 2026; audit F-106). Rahat gives a password only to a
  * team account: `npm run team:password` refuses any account that is not on the
  * team (docs/operations.md, "The Rahat team's accounts"). Linked from
  * TEAM_SIGN_IN, and kept out of search engines like it.

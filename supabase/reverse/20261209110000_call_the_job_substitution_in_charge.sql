@@ -1,4 +1,4 @@
--- Reverse of 20261209000000_call_the_job_substitution_in_charge.sql:
+-- Reverse of 20261209110000_call_the_job_substitution_in_charge.sql:
 -- seed_default_responsibilities() is put back as 20261117060000 made it, so a
 -- new school starts with "Arrangement in-charge" again, and every school's
 -- preset that reads "Substitution in Charge" reads "Arrangement in-charge"

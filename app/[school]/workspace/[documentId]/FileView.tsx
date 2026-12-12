@@ -219,7 +219,7 @@ export default function FileView({
         </div>
       ) : null}
 
-      {/* A deleted file's page says so above, with Put it back. */}
+      {/* A deleted file's page says so above, with Restore. */}
       {deleted ? null : kind === "old" ? (
         <Note>{words.old}</Note>
       ) : shown.state === "loading" ? (

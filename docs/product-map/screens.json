@@ -1828,13 +1828,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:341"
+     "at": "app/[school]/memory/page.tsx:344"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:403"
+     "at": "app/[school]/memory/page.tsx:406"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1852,7 +1852,7 @@
      "label": "Open skills",
      "to": "/[school]/memory/skills",
      "when": "The cards show (nothing searched, no card opened)",
-     "at": "app/[school]/memory/page.tsx:269"
+     "at": "app/[school]/memory/page.tsx:272"
     }
    ],
    "access": [
@@ -1876,7 +1876,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
-     "at": "app/[school]/memory/page.tsx:80",
+     "at": "app/[school]/memory/page.tsx:81",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -4699,7 +4699,8 @@
     "One row for each Class in the school's order, with 'Board's rule' and 'School's own rule' side by side: '75%, counted up to 1 January 2027' (or 'the last day of the school year'), 'close at 5 school days left to miss' and 'From: CBSE circular of 4 August 2025', or 'None'",
     "At a school whose board says CBSE, for Classes numbered 10 and 12 with no Board's rule: 'CBSE asks for 75% in Classes 10 and 12, counted up to 1 January 2027. Nothing changes until you save it.' with 'Use CBSE'; where last school year had a rule and this one has none: 'Last school year: 80%.' with 'Use again'",
     "'Set rule' (under Board's rule) or 'Add rule' (under School's own rule), or Change and Remove for a rule there, opens a form under the row: Least attendance (%), Counted to (optional, inside the school year), Close (school days, 5 to start) and Source (optional), with 'Save rule' and Cancel",
-    "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters, 'The Board's rule for Classes 10 and 12 is never under 75%.', 'Your own rule adds to the Board's 75%, so make it higher than 75%.' and 'Your own rule for this Class is 80%, and it must stay higher than the Board's. Change or remove it first.'",
+    "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters",
+    "A line below its board's saves and is pointed out beside it: 'CBSE asks for 75% in Class 10, so this line is below the board's.' (Classes 10 and 12 at a CBSE school), or 'The Board's rule for this Class is 80%, so this line is below the board's.' (a school's own line under the Board's rule recorded beside it)",
     "Remove asks first: 'Remove the Board's rule for Class X? Rahat keeps it on record as removed.' with 'Remove rule' and Cancel; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
    ],
    "actions": [
@@ -4903,7 +4904,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Built in attendance rules' first pull request (docs/attendance-rules.md). The parent's, the school's and the Rahat bar's screens come in the next three. The board's rule for Classes 10 and 12 is never under 75%, and a school's own rule is stricter than the board's beside it, refused in the database too (save_attendance_rule)."
+   "asBuilt": "Built in attendance rules' first pull request (docs/attendance-rules.md). The parent's, the school's and the Rahat bar's screens come in the next three. A line below its board's (CBSE's 75% for Classes 10 and 12, or the Board's rule recorded beside a school's own) saves, and the page points it out beside the line; Rahat never refuses it (audit F-158)."
   },
   {
    "route": "/[school]/admin/calendar",
@@ -18897,7 +18898,7 @@
     "'Didn't get it in two minutes? Check the spelling, or ask your school's office.' (for a number: 'Didn't get it in two minutes? Check the number, or ask your school's office which number they have for you.'), then either 'Resend code' or the countdown 'You can ask for a new code in N seconds.'. After a resend: 'If there's a Rahat account, a new code is on its way. Only the newest one works.'",
     "'Change email' or 'Change number'",
     "The robot check: Cloudflare's 'I'm not a robot' check. On step one it runs as the page opens, above 'Send code'; on step two it runs only when 'Resend code' is pressed, under the 'Didn't get it' line. Invisible unless Cloudflare is unsure about the visitor, when it shows a 'Verify you are human' box to tick. Only where a site key is set (always on the local stack; on production once TURNSTILE_SITE_KEY is set).",
-    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then choose Resend code.', 'Couldn't check the code. Check your connection and try again.' An address with no account, one never confirmed, or one asked for twice within a minute gets no problem sentence: it moves on to step two like any other (#352).",
+    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then choose Resend code.', 'Couldn't check the code. Check your connection and try again.' An address with no account, one never confirmed, or one asked for twice within a minute gets no problem sentence: it moves on to step two like any other (#352). A Rahat team account moves on to step two too, and its code, though right, gets 'That code didn't work…' like a wrong one: no emailed code opens a team account (audit F-106, check_sign_in() in migration 20261209100000).",
     "Messages carried in the address. For a failed emailed link: already used or expired, opened in a different window or device, or not accepted, each ending 'Enter your email and we'll send you a six-digit code to type here.' For an ended session: signed out because this device isn't remembered, or signed out after 90 days on this device.",
     "Under the form: 'On the Rahat team? Use password', the last words a link to the team's password sign-in"
    ],
@@ -19005,14 +19006,14 @@
    "route": "/sign-in/team/password",
    "name": "Sign in — Rahat",
    "area": "Getting in",
-   "purpose": "Where a member of the Rahat team signs in with their email and password instead of an emailed code (the owner, 24 November 2026). Rahat gives a password only to a team account, by npm run team:password; staff and parents sign in with the code. Linked from /sign-in/team and kept out of search engines.",
+   "purpose": "Where a member of the Rahat team signs in with their email and password (the owner, 24 November 2026), the team's only way in: no emailed code opens a team account (audit F-106, check_sign_in() in migration 20261209100000). Rahat gives a password only to a team account, by npm run team:password; staff and parents sign in with the code. Linked from /sign-in/team and kept out of search engines.",
    "shows": [
     "Heading 'Sign in to Rahat.'",
     "The line 'For the Rahat team. Enter your email and your password.'",
     "An 'Email' box (placeholder name@example.com), a 'Password' box whose letters are hidden, a 'Remember device' tick box with the hint 'Stays signed in on this device for 90 days. Don't tick this on a shared computer.', and a 'Sign in' button ('Signing in…' while working, including while the robot check finishes)",
     "The robot check: Cloudflare's 'I'm not a robot' check, above 'Sign in', running as the page opens. Invisible unless Cloudflare is unsure about the visitor, when it shows a 'Verify you are human' box to tick. Only where a site key is set (always on the local stack; on production once TURNSTILE_SITE_KEY is set).",
     "Problems: 'That doesn't look like an email. Try again?', 'Enter your password.', 'That email and password don't match. Check both and try again.' (also for an address with no account, so the page never says which addresses have one; the password box is emptied), 'Too many tries. Wait a few minutes, then try again.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Couldn't sign in. Check your connection and try again.'",
-    "Under the form: 'Forgotten your password? Use code', the last words a link back to /sign-in/team"
+    "Under the form: 'Forgotten your password? Ask Rahat to set a new one for you.' (no link: only npm run team:password sets a new one)"
    ],
    "actions": [
     {
@@ -19052,12 +19053,6 @@
      "to": "/app",
      "when": "when a signed-in person opens this page",
      "at": "lib/supabase/middleware.ts:204"
-    },
-    {
-     "label": "Use code",
-     "to": "/sign-in/team",
-     "when": "pressed; carries the remembered address",
-     "at": "app/sign-in/team/password/page.tsx:37"
     }
    ],
    "access": [
@@ -19088,7 +19083,7 @@
     }
    ],
    "differences": "Only signed-out people see it. For anyone not on the Rahat team it signs nobody in, unless they have set a password on their own account themselves (#1022).",
-   "asBuilt": "Always open, whatever SIGN_IN_OPEN says, like /sign-in/team. Knowing the address lets no one in: Rahat gives a password only to a team account (team:password refuses every other), and Supabase answers an unknown address and a wrong password alike. Supabase itself still lets a signed-in person set a password on their own account, which opens only that account (#1022). Supabase refuses a password sign-in without the robot check's token where its CAPTCHA protection is on, as it refuses a request for a code. The emailed code still works for a team account, so a forgotten password locks nobody out. Without the remember tick, the sign-in ends after 12 hours. A stronger sign-in for the team before the first real school is #1003."
+   "asBuilt": "Always open, whatever SIGN_IN_OPEN says, like /sign-in/team. Knowing the address lets no one in: Rahat gives a password only to a team account (team:password refuses every other), and Supabase answers an unknown address and a wrong password alike. Supabase itself still lets a signed-in person set a password on their own account, which opens only that account (#1022). Supabase refuses a password sign-in without the robot check's token where its CAPTCHA protection is on, as it refuses a request for a code. A team member who forgets the password is locked out until `npm run team:password` sets a new one: no emailed code opens a team account (audit F-106). Without the remember tick, the sign-in ends after 12 hours. A stronger sign-in for the team before the first real school is #1003."
   },
   {
    "route": "/sign-up",

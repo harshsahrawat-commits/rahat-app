@@ -26,7 +26,9 @@ begin
   -- databases side by side: a role another suite is making at that moment,
   -- or one row changed by two at once ("tuple concurrently updated"), is
   -- already done, not a failure.
-  foreach r in array array['anon', 'authenticated', 'service_role'] loop
+  -- supabase_auth_admin is the role Supabase's sign-in service runs as; it
+  -- runs the check before every sign-in (20261209100000).
+  foreach r in array array['anon', 'authenticated', 'service_role', 'supabase_auth_admin'] loop
     begin
       if not exists (select from pg_roles where rolname = r) then execute format('create role %I', r); end if;
     exception when duplicate_object or unique_violation or internal_error then null;
