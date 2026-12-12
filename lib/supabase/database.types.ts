@@ -6184,6 +6184,90 @@ export type Database = {
           },
         ]
       }
+      leaver_file_pieces: {
+        Row: {
+          dropped_at: string | null
+          dropped_by: string | null
+          excerpt_id: string | null
+          id: string
+          part: string
+          passage: string
+          reason: string
+          ref: string
+          school_id: string
+          sort_id: string
+        }
+        Insert: {
+          dropped_at?: string | null
+          dropped_by?: string | null
+          excerpt_id?: string | null
+          id?: string
+          part: string
+          passage: string
+          reason?: string
+          ref: string
+          school_id: string
+          sort_id: string
+        }
+        Update: {
+          dropped_at?: string | null
+          dropped_by?: string | null
+          excerpt_id?: string | null
+          id?: string
+          part?: string
+          passage?: string
+          reason?: string
+          ref?: string
+          school_id?: string
+          sort_id?: string
+        }
+        Relationships: []
+      }
+      leaver_file_sorts: {
+        Row: {
+          at: string
+          by: string
+          changed_by: string | null
+          document_id: string
+          id: string
+          leaver_id: string
+          part: string | null
+          reason: string
+          ref: string | null
+          school_id: string
+          unsure: string | null
+          version_no: number
+        }
+        Insert: {
+          at?: string
+          by: string
+          changed_by?: string | null
+          document_id: string
+          id?: string
+          leaver_id: string
+          part?: string | null
+          reason?: string
+          ref?: string | null
+          school_id: string
+          unsure?: string | null
+          version_no?: number
+        }
+        Update: {
+          at?: string
+          by?: string
+          changed_by?: string | null
+          document_id?: string
+          id?: string
+          leaver_id?: string
+          part?: string | null
+          reason?: string
+          ref?: string | null
+          school_id?: string
+          unsure?: string | null
+          version_no?: number
+        }
+        Relationships: []
+      }
       lessons: {
         Row: {
           created_at: string
@@ -6814,8 +6898,10 @@ export type Database = {
           chosen_at: string | null
           chosen_by: string | null
           chosen_id: string | null
+          followed_at: string | null
           passed_at: string | null
           passed_documents: string[]
+          passed_holders: Json
           passed_to: string | null
           school_id: string
           staff_id: string
@@ -6824,8 +6910,10 @@ export type Database = {
           chosen_at?: string | null
           chosen_by?: string | null
           chosen_id?: string | null
+          followed_at?: string | null
           passed_at?: string | null
           passed_documents?: string[]
+          passed_holders?: Json
           passed_to?: string | null
           school_id: string
           staff_id: string
@@ -6834,8 +6922,10 @@ export type Database = {
           chosen_at?: string | null
           chosen_by?: string | null
           chosen_id?: string | null
+          followed_at?: string | null
           passed_at?: string | null
           passed_documents?: string[]
+          passed_holders?: Json
           passed_to?: string | null
           school_id?: string
           staff_id?: string
@@ -12232,6 +12322,15 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
+      change_file_part: {
+        Args: { p_document: string; p_part: string | null; p_ref: string | null; p_school: string }
+        Returns: undefined
+      }
+      // Called only inside change_file_part() (no grant to anyone).
+      change_file_part_on: {
+        Args: { p_document: string; p_part: string; p_ref: string; p_school: string; p_today: string; p_user: string }
+        Returns: undefined
+      }
       change_leave_last_day: { Args: { p_last_on: string; p_leave: string }; Returns: undefined }
       cancel_meeting: { Args: { p_meeting_id: string }; Returns: undefined }
       cancel_meeting_day: { Args: { p_meeting_id: string; p_on: string }; Returns: undefined }
@@ -12626,6 +12725,8 @@ export type Database = {
       documents_file_in_use: { Args: { p_file: string }; Returns: boolean }
       // Called only inside the documents functions (no grant to anyone).
       documents_fingerprint: { Args: { p_body: Json }; Returns: string }
+      documents_follow_parts: { Args: { p_limit: number }; Returns: number }
+      documents_follow_parts_on: { Args: { p_limit: number; p_today: string }; Returns: number }
       // Called only inside the documents functions (no grant to anyone).
       documents_for_change: {
         Args: { p_document: string; p_need: string }
@@ -12665,12 +12766,21 @@ export type Database = {
       documents_layout_body_ok: { Args: { p_body: Json; p_unplaced: Json }; Returns: boolean }
       // p_student kept by hand as nullable: empty asks about a school-wide document.
       documents_may_issue: { Args: { p_student: string | null; s: string }; Returns: boolean }
+      documents_pass_on_leavers_on: { Args: { p_limit: number; p_today: string }; Returns: number }
       // Rahat's server only (the service role).
       documents_purge_deleted: { Args: { p_limit?: number }; Returns: number }
       // Called only inside the documents functions (no grant to anyone).
       documents_staff_check: { Args: { s: string }; Returns: string }
       // Rahat's server only (the service role).
       documents_uploads_erased: { Args: { p_files: string[] }; Returns: number }
+      drop_file_piece: {
+        Args: { p_drop?: boolean; p_piece: string; p_school: string }
+        Returns: undefined
+      }
+      drop_file_piece_on: {
+        Args: { p_drop: boolean; p_piece: string; p_school: string; p_today: string; p_user: string }
+        Returns: undefined
+      }
       end_enrollment: {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
@@ -12782,7 +12892,48 @@ export type Database = {
       }
       // Called only inside the review's functions (no grant to anyone).
       feedback_team_only: { Args: Record<PropertyKey, never>; Returns: undefined }
+      file_excerpt_from: {
+        Args: { p_document: string }
+        Returns: { file_title: string; label: string; leaver_name: string; reason: string }[]
+      }
       file_readable: { Args: { p_file: string }; Returns: boolean }
+      // Kept by hand as nullable: a file Rahat has not read yet has no part, holder or answer.
+      file_sort_for: {
+        Args: { p_leaver: string; p_school: string }
+        Returns: {
+          by: string | null
+          document_id: string
+          holder_id: string | null
+          holder_name: string | null
+          kind: string
+          label: string | null
+          part: string | null
+          pieces: Json
+          reason: string
+          ref: string | null
+          sorted_at: string | null
+          title: string
+          unsure: string | null
+        }[]
+      }
+      file_sort_on: {
+        Args: { p_leaver: string; p_school: string; p_today: string; p_user: string }
+        Returns: {
+          by: string
+          document_id: string
+          holder_id: string
+          holder_name: string
+          kind: string
+          label: string
+          part: string
+          pieces: Json
+          reason: string
+          ref: string
+          sorted_at: string
+          title: string
+          unsure: string
+        }[]
+      }
       files_receiver_choices: { Args: { p_school: string; p_staff: string }; Returns: string[] }
       // Rahat's server only (the service role).
       finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
@@ -13059,6 +13210,61 @@ export type Database = {
           things: number
         }[]
       }
+      leaver_excerpt_body: { Args: { p_passage: string }; Returns: Json }
+      leaver_file_is_sortable: {
+        Args: { d: Database["public"]["Tables"]["workspace_documents"]["Row"] }
+        Returns: boolean
+      }
+      leaver_file_sort_now: {
+        Args: { p_leaver: string; p_school: string }
+        Returns: {
+          at: string
+          by: string
+          document_id: string
+          part: string
+          rahat_sort: string
+          reason: string
+          ref: string
+          unsure: string
+        }[]
+      }
+      leaver_files_admin_on: {
+        Args: { p_school: string; p_today: string; p_user: string }
+        Returns: boolean
+      }
+      // Kept by hand as nullable: an upload has no body, a Rahat document no stored file.
+      leaver_files_to_sort: {
+        Args: { p_limit: number }
+        Returns: {
+          body: Json | null
+          content_type: string | null
+          document_id: string
+          kind: string
+          leaver_id: string
+          leaver_name: string
+          parts: Json
+          school_id: string
+          storage_path: string | null
+          title: string
+          version_no: number
+        }[]
+      }
+      leaver_files_to_sort_on: {
+        Args: { p_limit: number; p_today: string }
+        Returns: {
+          body: Json
+          content_type: string
+          document_id: string
+          kind: string
+          leaver_id: string
+          leaver_name: string
+          parts: Json
+          school_id: string
+          storage_path: string
+          title: string
+          version_no: number
+        }[]
+      }
       // Kept by hand as nullable: each kind of row fills only its own columns.
       leaver_loose_ends: {
         Args: { p_school: string; p_staff: string }
@@ -13083,6 +13289,17 @@ export type Database = {
           period_id: string | null
           ref: string | null
           title: string | null
+        }[]
+      }
+      leaver_part_holders_on: {
+        Args: { p_day: string; p_leaver: string; p_school: string }
+        Returns: {
+          holder_id: string
+          holder_name: string
+          holder_user: string
+          label: string
+          part: string
+          ref: string
         }[]
       }
       // Called only inside the last-day triggers (no grant to anyone).
@@ -14379,6 +14596,33 @@ export type Database = {
           p_school_id: string
         }
         Returns: number
+      }
+      save_file_sort: {
+        Args: {
+          p_document: string
+          p_leaver: string
+          p_part_key: string | null
+          p_pieces: Json
+          p_reason: string
+          p_school: string
+          p_unsure: string | null
+          p_version: number
+        }
+        Returns: boolean
+      }
+      save_file_sort_on: {
+        Args: {
+          p_document: string
+          p_leaver: string
+          p_part_key: string
+          p_pieces: Json
+          p_reason: string
+          p_school: string
+          p_today: string
+          p_unsure: string
+          p_version: number
+        }
+        Returns: boolean
       }
       save_layout_draft: {
         Args: {
