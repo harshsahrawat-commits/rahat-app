@@ -7,10 +7,11 @@
  * come from.
  *
  * TWO KINDS OF RULE for a Class in a school year, at most one of each: the
- * board's, and the school's own. A board's rule for a Class numbered 10 or 12
- * is never under 75% (F4: "prevent a proposed lower board-eligibility
- * threshold"). A school's own rule beside a board's rule is stricter than it,
- * or it would say nothing the board's does not.
+ * board's, and the school's own. Any line from 1 to 100 saves. A board's rule
+ * informs and is never enforced (audit F-158, Harsh, 5 December 2026: "I
+ * don't want Rahat to enforce a rule ... Rahat should only make the school
+ * aware"), so boardGap() says where a line is below the board's, and nothing
+ * refuses it.
  *
  * PROPOSALS, NEVER SWITCHED ON. For a school whose board says CBSE, the
  * Classes numbered 10 and 12 get CBSE's rule proposed: 75%, counted up to the
@@ -24,9 +25,9 @@
 
 import type { RuleKind } from "./count";
 
-/** The Classes whose board rule has a floor: Board exams are in Classes 10 and 12. */
+/** The Classes that sit a Board exam: Classes 10 and 12. */
 export const BOARD_EXAM_LEVELS: readonly number[] = [10, 12];
-/** A board's rule for those Classes is never under this. */
+/** CBSE's least attendance for those Classes; a line under it is pointed out, never refused. */
 export const BOARD_FLOOR = 75;
 /** "Close" when a rule names none. */
 export const CLOSE_DAYS_USUAL = 5;
@@ -117,10 +118,7 @@ export type CheckedRule =
         | "until_wrong"
         | "until_outside"
         | "close_wrong"
-        | "source_too_long"
-        | "board_floor"
-        | "not_stricter"
-        | "school_lower";
+        | "source_too_long";
       field: "value" | "endsOn" | "capacity" | "description" | null;
     };
 
@@ -135,18 +133,13 @@ function isRealDay(text: string): boolean {
 }
 
 /**
- * Checks a rule as typed, for a Class (its number) in a school year, beside
- * the Class's rule of the other kind, if it has one.
+ * Checks a rule as typed, for a school year. A line below the board's is not
+ * a mistake (audit F-158): boardGap() points it out after it is saved.
  */
 export function checkRule(
   setBy: unknown,
   draft: RuleDraft,
-  context: {
-    session: { startsOn: string; endsOn: string };
-    standardLevel: number | null;
-    /** The Class's live rule of the other kind this school year: its least attendance. */
-    otherPercent: number | null;
-  },
+  context: { session: { startsOn: string; endsOn: string } },
 ): CheckedRule {
   if (setBy !== "board" && setBy !== "school") return { ok: false, reason: "kind", field: null };
   const percentText = String(draft?.minPercent ?? "").trim();
@@ -172,17 +165,68 @@ export function checkRule(
   const source = String(draft?.source ?? "").trim().replace(/\s+/g, " ");
   if (source.length > SOURCE_MOST) return { ok: false, reason: "source_too_long", field: "description" };
 
-  if (setBy === "board" && sitsBoardExam(context.standardLevel) && minPercent < BOARD_FLOOR) {
-    return { ok: false, reason: "board_floor", field: "value" };
-  }
-  if (context.otherPercent !== null && setBy === "school" && minPercent <= context.otherPercent) {
-    return { ok: false, reason: "not_stricter", field: "value" };
-  }
-  if (context.otherPercent !== null && setBy === "board" && minPercent >= context.otherPercent) {
-    return { ok: false, reason: "school_lower", field: "value" };
-  }
   return {
     ok: true,
     rule: { setBy, minPercent, countedUntil: untilText === "" ? null : untilText, closeDays, source: source === "" ? null : source },
   };
+}
+
+/** Where a saved line is below its board's: what School set-up says beside it. */
+export type BoardGap =
+  /** CBSE asks for 75% in Classes 10 and 12, and this line is lower. */
+  | { kind: "board_asks"; boardName: "CBSE"; percent: number; level: number }
+  /** The school's own line is lower than the board's line recorded for the same Class. */
+  | { kind: "below_board_rule"; percent: number };
+
+/**
+ * Whether a saved line is below its board's, and how (audit F-158: Rahat
+ * makes the school aware, "Here's how you might be deviating", and never
+ * refuses). Rahat knows CBSE's own line for Classes 10 and 12; for any other
+ * board, or any other Class, it compares a school's own line with the
+ * board's line the admin recorded beside it. Null when the line is at or
+ * above the board's.
+ */
+export function boardGap(rule: {
+  setBy: RuleKind;
+  minPercent: number;
+  /** The Class's number. */
+  standardLevel: number | null;
+  /** The school's board, as the admin typed it on Settings. */
+  board: string | null;
+  /** The board's line recorded for the same Class this school year, if any. */
+  boardPercent: number | null;
+}): BoardGap | null {
+  const cbse = isCbse(rule.board) && sitsBoardExam(rule.standardLevel) ? CBSE_RULE.minPercent : null;
+  const recorded = rule.setBy === "school" ? rule.boardPercent : null;
+  // The higher of the two lines is named, so the admin hears of the wider gap:
+  // a board line she recorded at 80% is named before CBSE's 75%.
+  if (recorded !== null && rule.minPercent < recorded && (cbse === null || recorded > cbse)) {
+    return { kind: "below_board_rule", percent: recorded };
+  }
+  if (cbse !== null && rule.minPercent < cbse) {
+    return { kind: "board_asks", boardName: "CBSE", percent: cbse, level: rule.standardLevel as number };
+  }
+  if (recorded !== null && rule.minPercent < recorded) {
+    return { kind: "below_board_rule", percent: recorded };
+  }
+  return null;
+}
+
+/**
+ * One Class's two lines beside its board's, as the rules page shows them
+ * (audit F-158, check 2): the board's own line against CBSE's, and the
+ * school's own line against the higher of CBSE's and the board's line
+ * recorded beside it. Null for a line not saved or at or above the board's.
+ */
+export function classBoardGaps(c: {
+  standardLevel: number | null;
+  board: string | null;
+  boardRule: { min_percent: number } | null;
+  schoolRule: { min_percent: number } | null;
+}): { board: BoardGap | null; school: BoardGap | null } {
+  const gap = (setBy: RuleKind, r: { min_percent: number } | null) =>
+    r
+      ? boardGap({ setBy, minPercent: r.min_percent, standardLevel: c.standardLevel, board: c.board, boardPercent: c.boardRule?.min_percent ?? null })
+      : null;
+  return { board: gap("board", c.boardRule), school: gap("school", c.schoolRule) };
 }
