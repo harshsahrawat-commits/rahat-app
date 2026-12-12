@@ -89,16 +89,27 @@ export type LeaveYear = {
   short: boolean;
   /** The month leave years begin in today (1 to 12), or null for the academic sessions. */
   month: number | null;
-  /** A change the admin made once leave was counted, waiting for a later leave year. */
-  next: { fromDay: string; month: number | null; endsOn: string; share: number } | null;
+  /**
+   * The changes the admin made once leave was counted, each waiting for a
+   * later leave year, soonest first. Two can wait: a change kept because
+   * something is counted in its year, and the one she saved after it.
+   */
+  waiting: WaitingChange[];
 };
+
+/** One change waiting: the day it begins, its month (null: the academic sessions), and its first leave year. */
+export type WaitingChange = { fromDay: string; month: number | null; endsOn: string; share: number };
+
+// No school keeps this many changes waiting; the cap only stops a loop if the
+// database ever named a day that pointed back to itself.
+const MOST_WAITING = 24;
 
 /**
  * The leave year a day falls in, as leave_year_of() counts it in the
  * database (the school's leave_year_rules, or its academic sessions, or
- * April to March), the month of the rule in force and any change waiting for
- * a later leave year. The page never works the year or the rule out itself
- * (audit F-278, 9 December 2026).
+ * April to March), the month of the rule in force and every change waiting
+ * for a later leave year. The page never works the year or the rule out
+ * itself (audit F-278, 9 December 2026).
  */
 export async function readLeaveYear(supabase: ServerSupabase, schoolId: string, day: string): Promise<LeaveYear> {
   const yearOf = async (on: string) => {
@@ -122,17 +133,22 @@ export async function readLeaveYear(supabase: ServerSupabase, schoolId: string, 
       ) ?? [];
     session = sessions[0]?.name ?? null;
   }
-  const next = year.next_from ? await yearOf(year.next_from) : null;
+  // leave_year_of() names only the soonest change waiting; ask again from
+  // each one's first day until none is left.
+  const waiting: WaitingChange[] = [];
+  let at = year;
+  while (at.next_from && waiting.length < MOST_WAITING) {
+    const then = await yearOf(at.next_from);
+    waiting.push({ fromDay: at.next_from, month: at.next_month ?? null, endsOn: then.ends_on, share: Number(then.share) });
+    at = then;
+  }
   return {
     startsOn: year.starts_on,
     endsOn: year.ends_on,
     session,
     short: Number(year.share) < 1,
     month,
-    next:
-      next && year.next_from
-        ? { fromDay: year.next_from, month: year.next_month ?? null, endsOn: next.ends_on, share: Number(next.share) }
-        : null,
+    waiting,
   };
 }
 

@@ -32265,7 +32265,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("once Mrs Sharma's leave is approved inside a change still waiting, the change holds for that year: Mrs Rao picking the academic session or another month again changes only the years after it, and her leave keeps 9 of Casual's 12 days", async () => {
+    it("once Mrs Sharma's leave is approved inside a change still waiting, the change holds for that year: Mrs Rao picking the academic session or another month again changes only the years after it, and her leave keeps 9 of Casual's 12 days, and the Leave page can read both changes waiting", async () => {
       // Its session as seeded (1 April to 31 March), so the short year is April to December whatever today is.
       keepYear();
       await inTx(async (as) => {
@@ -32307,6 +32307,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { from_day: after, starts_month: m },
           { from_day: startsAgain, starts_month: m2 },
         ]);
+        // What School set-up > Leave reads: leave_year_of() names the soonest change waiting, and asked again from its first day, the next one.
+        await as(ADM);
+        const nextOf = async (day: string) =>
+          one(await client.query<{ next_from: string | null; next_month: number | null }>("select next_from::text, next_month from leave_year_of($1, $2::date)", [S1, day]));
+        expect(await nextOf(today)).toEqual({ next_from: after, next_month: m });
+        expect(await nextOf(after)).toEqual({ next_from: startsAgain, next_month: m2 });
+        expect(await nextOf(startsAgain)).toEqual({ next_from: null, next_month: null });
       });
     });
 

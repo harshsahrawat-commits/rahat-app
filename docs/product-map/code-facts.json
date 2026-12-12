@@ -10960,7 +10960,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/leave/page.tsx:128",
+     "at": "app/[school]/admin/leave/page.tsx:112",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -11437,12 +11437,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/leave/page.tsx:59",
+     "at": "app/[school]/admin/leave/page.tsx:60",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/leave/page.tsx:43",
+     "at": "app/[school]/admin/leave/page.tsx:44",
      "from": "screen"
     },
     {

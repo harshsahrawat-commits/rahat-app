@@ -12,6 +12,7 @@ import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
 import { todayInIndia } from "../subjects/logic";
 import { leaveSetupCopy } from "./copy";
+import { leaveYearLines } from "./year-lines";
 import LeaveTypesManager from "./LeaveTypesManager";
 import LeaveYearSettings from "./LeaveYearSettings";
 import PersonDays from "./PersonDays";
@@ -79,24 +80,7 @@ export default async function LeaveSetupPage({
   const usual = Object.fromEntries(
     types.filter((t) => t.allowance === "year" && t.days !== null).map((t) => [t.id, t.days as number] as const),
   );
-  const from = dayInWords(year.startsOn) ?? year.startsOn;
-  const to = dayInWords(year.endsOn) ?? year.endsOn;
-  const monthName = (m: number | null) => (m === null ? null : copy.year.months[m - 1]);
-  const yearLine = year.short
-    ? copy.year.short(monthName(year.month), from, to)
-    : year.month !== null
-      ? copy.year.month(monthName(year.month)!, from, to)
-      : year.session
-        ? copy.year.session(year.session, from, to)
-        : copy.year.aprilToMarch(from, to);
-  const next = year.next;
-  const nextFrom = next ? (dayInWords(next.fromDay) ?? next.fromDay) : "";
-  const nextLines = next
-    ? [
-        next.month === null ? copy.year.nextSession(nextFrom) : copy.year.nextMonth(nextFrom, monthName(next.month)!),
-        ...(next.share < 1 ? [copy.year.nextShort(nextFrom, dayInWords(next.endsOn) ?? next.endsOn)] : []),
-      ]
-    : [];
+  const { yearLine, waitingLines, formMonth } = leaveYearLines(year, copy, (d) => dayInWords(d) ?? d);
 
   return (
     <div>
@@ -136,7 +120,7 @@ export default async function LeaveSetupPage({
             {copy.year.heading}
           </h2>
           <p className="mt-3 text-[15px] leading-[1.55] text-muted">{yearLine}</p>
-          {nextLines.map((line) => (
+          {waitingLines.map((line) => (
             <p key={line} className="mt-2 text-[15px] leading-[1.55] text-text">
               {line}
             </p>
@@ -144,7 +128,7 @@ export default async function LeaveSetupPage({
           <LeaveYearSettings
             school={found.slug}
             terms={terms}
-            month={next ? next.month : year.month}
+            month={formMonth}
             planDays={settings.longLeavePlanDays === DEFAULT_SETTINGS.longLeavePlanDays ? null : settings.longLeavePlanDays}
           />
         </section>

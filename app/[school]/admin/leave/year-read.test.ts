@@ -55,7 +55,7 @@ describe("the leave year School set-up > Leave shows", () => {
       session: "2026-27",
       short: false,
       month: null,
-      next: null,
+      waiting: [],
     });
   });
 
@@ -75,8 +75,25 @@ describe("the leave year School set-up > Leave shows", () => {
       session: "2026-27",
       short: false,
       month: null,
-      next: { fromDay: "2027-04-01", month: 1, endsOn: "2027-12-31", share: 0.75 },
+      waiting: [{ fromDay: "2027-04-01", month: 1, endsOn: "2027-12-31", share: 0.75 }],
     });
+  });
+
+  it("with January kept for 1 April 2027, because leave is counted in that short year, and Academic session saved after it for 1 January 2028, the page reads both changes, the later one last", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "rpc.leave_year_of": yearsBy({
+          "2026-12-12": { starts_on: "2026-04-01", ends_on: "2027-03-31", share: 1, starts_month: null, next_from: "2027-04-01", next_month: 1 },
+          "2027-04-01": { starts_on: "2027-04-01", ends_on: "2027-12-31", share: 0.75, starts_month: 1, next_from: "2028-01-01", next_month: null },
+          "2028-01-01": { starts_on: "2028-01-01", ends_on: "2028-03-31", share: 0.25, ...NONE },
+        }),
+        "academic_sessions.select": { data: [{ name: "2026-27" }] },
+      },
+    });
+    expect((await readLeaveYear(supabase as never, SCHOOL, "2026-12-12")).waiting).toEqual([
+      { fromDay: "2027-04-01", month: 1, endsOn: "2027-12-31", share: 0.75 },
+      { fromDay: "2028-01-01", month: null, endsOn: "2028-03-31", share: 0.25 },
+    ]);
   });
 
   it("in that short year the page says January holds and the year is short, and asks for no session name", async () => {
@@ -91,7 +108,7 @@ describe("the leave year School set-up > Leave shows", () => {
       session: null,
       short: true,
       month: 1,
-      next: null,
+      waiting: [],
     });
     expect(supabase.callsFor("academic_sessions")).toEqual([]);
   });
@@ -105,12 +122,13 @@ describe("the leave year School set-up > Leave shows", () => {
 });
 
 describe("Mrs Rao (admin) sets the leave year and the long leave on School set-up > Leave", () => {
-  it("the page reads the leave year and the school's settings, and hands the form the month waiting or holding and the school's own plan length", () => {
+  it("the page reads the leave year and the school's settings, and hands the form the last month waiting, or the one holding, and the school's own plan length", () => {
     const page = code("app/[school]/admin/leave/page.tsx");
     expect(page).toMatch(/readLeaveYear\(supabase, found\.id, today\)/);
     expect(page).toMatch(/readSchoolSettings\(supabase, found\.id\)/);
+    expect(page).toMatch(/const \{ yearLine, waitingLines, formMonth \} = leaveYearLines\(year, copy, \(d\) => dayInWords\(d\) \?\? d\);/);
     expect(page).toMatch(
-      /<LeaveYearSettings\s+school=\{found\.slug\}\s+terms=\{terms\}\s+month=\{next \? next\.month : year\.month\}\s+planDays=\{settings\.longLeavePlanDays === DEFAULT_SETTINGS\.longLeavePlanDays \? null : settings\.longLeavePlanDays\}\s*\/>/,
+      /<LeaveYearSettings\s+school=\{found\.slug\}\s+terms=\{terms\}\s+month=\{formMonth\}\s+planDays=\{settings\.longLeavePlanDays === DEFAULT_SETTINGS\.longLeavePlanDays \? null : settings\.longLeavePlanDays\}\s*\/>/,
     );
   });
 
