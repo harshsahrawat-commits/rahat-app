@@ -17,7 +17,9 @@ import { createSchool, parseCreateArgs } from "@/scripts/school-import/school-cr
 import { importPackage } from "@/scripts/school-import/school-import.mjs";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { APPLY_WORDS } from "./apply";
-import { APPLY_DB_WORDS, applyPlan, putBackPlan, readSchoolCase, sameAsApplied } from "./apply-db";
+import { whoForFromRows } from "@/lib/rulebook/view";
+import { APPLY_DB_WORDS, applyPlan, putBackPlan, readSchoolCase } from "./apply-db";
+import { whoForOf } from "./who-for";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
 const dbDescribe = BASE ? describe : describe.skip;
@@ -340,5 +342,28 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     expect((await one("select count(*)::int as n from public.case_applications where case_id = $1", [caseId])).n).toBe(before);
     expect((await one("select count(*)::int as n from public.school_rulebook where school_id = $1", [schoolId])).n).toBe(rules);
     expect(await financeMembers()).toEqual([]);
+  });
+  it("offers the admin on School rules the same people a rule can be for as the plan's own list: the school's own word for a responsibility, nothing it stopped using, no retired kind", async () => {
+    // The school calls the Class teacher by its own word, stopped using Examination in-charge, and retired a kind of account.
+    await db.query("insert into public.vocab (school_id, domain, code, label, sort_order) values ($1, 'responsibility', 'class_teacher', 'Form tutor', 0)", [schoolId]);
+    await db.query("update public.vocab set archived_at = now() where school_id = $1 and domain = 'responsibility' and code = 'examination_in_charge'", [schoolId]);
+    const retired = (await one("insert into public.staff_kinds (school_id, name, status) values ($1, 'Driver', 'retired') returning id", [schoolId])).id as string;
+    try {
+      const kinds = (await db.query("select id, name, status from public.staff_kinds where school_id = $1", [schoolId])).rows;
+      const vocab = (
+        await db.query("select code, label, sort_order, archived_at, school_id from public.vocab where domain = 'responsibility' and (school_id is null or school_id = $1)", [schoolId])
+      ).rows;
+      const database = whoForOf((await one("select public.school_who_for($1) as w", [schoolId])).w);
+      const page = whoForFromRows(kinds, vocab, schoolId);
+      expect(page).toEqual(database);
+      expect(page.responsibilities.find((r) => r.code === "class_teacher")?.name).toBe("Form tutor");
+      expect(page.responsibilities.map((r) => r.code)).not.toContain("examination_in_charge");
+      expect(page.responsibilities.length).toBeGreaterThan(5);
+      expect(page.kinds.map((k) => k.id)).not.toContain(retired);
+    } finally {
+      await db.query("delete from public.vocab where school_id = $1 and domain = 'responsibility' and code = 'class_teacher'", [schoolId]);
+      await db.query("update public.vocab set archived_at = null where school_id = $1 and domain = 'responsibility' and code = 'examination_in_charge'", [schoolId]);
+      await db.query("delete from public.staff_kinds where id = $1", [retired]);
+    }
   });
 });
