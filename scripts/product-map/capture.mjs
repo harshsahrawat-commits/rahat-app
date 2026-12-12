@@ -381,7 +381,10 @@ async function ownMeeting(page, address) {
  * Class from the principal's Classes, a subject and a test from how the
  * teacher's Section is doing, and the teacher's own Workspace document and
  * meeting when they have one (the seed has neither, so those pages are then
- * opened for one that does not exist).
+ * opened for one that does not exist). Since #1308 also: a month with a
+ * payslip from the teacher's My pay, and a Board rule from the principal's
+ * Attendance rules when the school has one (the seed has none, so a rule's
+ * shortage list is then opened for a rule that does not exist).
  */
 async function sampleIds(contexts, args) {
   const ids = {};
@@ -414,6 +417,10 @@ async function sampleIds(contexts, args) {
   // A Workspace document and a meeting are seen only by the person who made them (and whom they share them with).
   ids.documentAddress = pickLink(await linksOn(teacherPage, `${args.base}/${SCHOOL}/workspace`), /\/workspace\/[0-9a-f-]{36}$/);
   ids.meetingAddress = await ownMeeting(teacherPage, `${args.base}/${SCHOOL}/calendar`);
+  // A month with a payslip, from My pay: the seed records the three months before this one for every sample member
+  // of staff, so the same month opens each one's own payslip, the admin's Salaries month and the teacher's line in it.
+  const month = await findLink(teacherPage, `${args.base}/${SCHOOL}/pay`, new RegExp(`^/${SCHOOL}/pay/\\d{4}-\\d{2}$`));
+  ids.payMonth = month.pick.split("/").pop();
   await teacherPage.close();
   // A parent with one child is taken straight to that child's page.
   const parentPage = await open("parent");
@@ -455,6 +462,12 @@ async function sampleIds(contexts, args) {
   await settle(principalPage);
   ids.noticeAddress = await principalPage.$$eval("a[href*='/notices/']", (as) =>
     as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/notices\/[0-9a-f-]{36}$/.test(h)) ?? null,
+  );
+  // A Board rule's shortage list, when the school has a Board rule (the seed has none, so the page is then opened for
+  // a rule that does not exist).
+  ids.ruleAddress = pickLink(
+    await linksOn(principalPage, `${args.base}/${SCHOOL}/classes/attendance-rules`),
+    new RegExp(`^/${SCHOOL}/classes/attendance-rules/[0-9a-f-]{36}$`),
   );
   await principalPage.close();
   const officePage = await open("office");
@@ -498,6 +511,19 @@ function visitsFor(routes, ids) {
     "/[school]/admin/documents/school-documents/[layoutId]":
       ids.layoutAddress ?? `/${SCHOOL}/admin/documents/school-documents/${NOWHERE}`,
     "/check/[code]": `/check/${UNKNOWN_CODE}`,
+    "/[school]/pay/[month]": `/${SCHOOL}/pay/${ids.payMonth}`,
+    "/[school]/salaries/[month]": `/${SCHOOL}/salaries/${ids.payMonth}`,
+    // The sample teacher, whose payslip the month holds.
+    "/[school]/salaries/[month]/[staffId]": `/${SCHOOL}/salaries/${ids.payMonth}/${ids.staffId}`,
+    "/[school]/admin/timetable/teachers/[staffId]": `/${SCHOOL}/admin/timetable/teachers/${ids.staffId}`,
+    "/[school]/classes/attendance-rules/[ruleId]": ids.ruleAddress ?? `/${SCHOOL}/classes/attendance-rules/${NOWHERE}`,
+    // The seed holds no signing: the page's "doesn't exist" for everyone.
+    "/[school]/signing/[signingId]": `/${SCHOOL}/signing/${NOWHERE}`,
+    "/team/[school]/sources/[source]": `/team/${SCHOOL}/sources/no-such-source`,
+    // Every sample member of staff is still at the school, so the pages of the days after a last day are not found
+    // for them (screens.json says so beside what a leaver sees).
+    "/[school]/your-time/pay/[month]": `/${SCHOOL}/your-time/pay/${ids.payMonth}`,
+    "/[school]/your-time/messages/[requestId]": `/${SCHOOL}/your-time/messages/${NOWHERE}`,
   };
   const fill = (route) =>
     sample[route] ??
