@@ -52,7 +52,7 @@ const MAX_COLUMNS = 20;
 type Refusal = { ok: false; error: string };
 
 export type UploadCheck =
-  | { ok: true; ready: number; alreadySet: number; ending: number; problems: { row: number; words: string }[] }
+  | { ok: true; ready: number; alreadySet: number; ending: number; left: number; problems: { row: number; words: string }[] }
   | Refusal;
 
 export type UploadSaved = { ok: true; saved: number; alreadySet: number; ended: number } | Refusal;
@@ -205,9 +205,11 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
       .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
     rooms: roomsRes.data ?? [],
-    lessons: markDated(lessons, day, leftOn, sessionEnd),
+    lessons: markDated(lessons, day),
     leftOn,
     sessionEnd,
+    day,
+    groupInfo: new Map(groups.map((g) => [g.id, { whole: g.kind === "whole_section", sections: groupSections.filter((gs) => gs.teaching_group_id === g.id).map((gs) => gs.section_id) }] as const)),
     staffNames: names,
   };
 }
@@ -245,6 +247,7 @@ export async function checkTimetableUpload(slug: string, sessionId: string, form
     ready: reading.lessons.length,
     alreadySet: reading.alreadySet,
     ending: reading.ending,
+    left: reading.left,
     problems: reading.problems.map((p) => ({ row: p.row, words: problemWords(p, w) })),
   };
 }
@@ -271,7 +274,7 @@ function clashWords(error: { code?: string; message?: string; hint?: string }): 
 }
 
 /** What replace_timetable() answers it did. */
-type ReplaceDone = { from: string; added: number; already_set: number; held: number; kept: number; ended: number; removed: number; called_off: number };
+type ReplaceDone = { from: string; added: number; already_set: number; held: number; carried_on: number; kept: number; ended: number; removed: number; called_off: number };
 
 /** replace_timetable()'s refusal in the upload's words: a clash names the sheet's row ("... (row 14)"). */
 function replaceRefusal(error: { code?: string; message?: string; hint?: string }, w: Words): string {
@@ -333,6 +336,7 @@ export async function saveTimetableUpload(slug: string, sessionId: string, form:
       valid_from: done.from,
       added: done.added,
       already_set: done.already_set,
+      carried_on: done.carried_on,
       held: done.held,
       ended: done.ended,
       removed: done.removed,
@@ -340,7 +344,7 @@ export async function saveTimetableUpload(slug: string, sessionId: string, form:
     },
   });
   revalidatePath("/[school]", "layout");
-  return { ok: true, saved: done.added, alreadySet: done.already_set, ended: done.ended + done.removed };
+  return { ok: true, saved: done.added + done.carried_on, alreadySet: done.already_set - done.carried_on, ended: done.ended + done.removed };
 }
 
 /**

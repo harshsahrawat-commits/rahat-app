@@ -137,6 +137,10 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         n === 1
           ? "1 lesson in the week is not in this file, so it comes off the week when the change starts."
           : `${n} lessons in the week are not in this file, so they come off the week when the change starts.`,
+      left: (n: number) =>
+        n === 1
+          ? "1 lesson with a last day or a later start, such as an exam day or a leave's lessons, is left as it is. Change it by hand if the file should replace it."
+          : `${n} lessons with a last day or a later start, such as exam days or a leave's lessons, are left as they are. Change them by hand if the file should replace them.`,
       fixFirst: (n: number) =>
         n === 1
           ? "1 row could not be matched. Fix it in the file and check it again; nothing is saved until every row matches."

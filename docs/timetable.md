@@ -236,20 +236,16 @@ takes all of it or none. From that day:
   the school left that lesson out of the week stays without it; only when
   every copy of it has a last day does the row go on after the last one, as
   the file says it continues (up to its teacher's last day);
-- a dated change stays, told by what made it and not by its look alone: a
-  lesson with a last day (an exam or event day's lessons, a colleague's
-  lessons for a teacher's long leave, a leaving teacher's lessons up to her
-  last day) is dated, unless it is the week's own lesson paused (the same
-  lesson starts again after a colleague's lesson that fills the gap exactly,
-  or a colleague's lesson takes the box from the next day to the session's
-  end and its teacher is not leaving on that last day); a lesson starting
-  after that day (a leaver's class handed to a colleague from the day after
-  her last day) is dated, unless it takes up the same lesson that stopped
-  before it across a colleague's lesson that fills the gap exactly. A
-  colleague's lesson that ends on its own teacher's last day is a class
-  handed on, never a pause. Only leave plans, notice plans and leaving set
-  such days, since the Section's week changes from today; a paused lesson is
-  the week's own lesson and is replaced like any other;
+- a dated change stays: any lesson with a last day or starting after that day
+  (an exam or event day's lessons, a colleague's lessons for a teacher's long
+  leave, a leaving teacher's lessons up to her last day and her class handed
+  to a colleague). Only leave plans, notice plans and leaving make them,
+  since the Section's week changes from today. The upload never guesses which
+  of them is the week's own lesson paused around another: it leaves every one
+  and the check says how many it left, for the admin to settle by hand
+  (marking each lesson when its plan creates it is the next change). A row of
+  the file whose only copy in the week starts later is also added for the days
+  before it;
 - every other lesson ends the day before (once taught) or is taken off (not
   taught yet), and its
   substitutions from that day are called off (`timetable_replaced`): the

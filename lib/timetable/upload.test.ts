@@ -89,7 +89,7 @@ describe("readUploadedWeek", () => {
       { row: 4, groupId: "play-nur", periodId: "p1", weekday: 3, staffId: "das1", roomId: null },
     ];
     // The week's one lesson (Sara Khan's Mathematics for 4-B) is not in this file, so it comes off (audit F-157).
-    expect(read).toEqual({ ok: true, alreadySet: 0, ending: 1, problems: [], sheet: rows, lessons: rows });
+    expect(read).toEqual({ ok: true, alreadySet: 0, ending: 1, left: 0, problems: [], sheet: rows, lessons: rows });
   });
 
   it("reads a subject and a teacher copied from the template's Lists sheet", () => {
@@ -248,91 +248,57 @@ describe("which of the week's lessons a new upload leaves as dated changes (audi
     valid_from: from,
     valid_to: to,
   });
-
-  const NOBODY_LEAVING = new Map<string, string | null>();
-  const RAO_LEAVING = new Map<string, string | null>([["rao", "2026-12-31"]]);
+  const DAY = "2026-12-10";
   const SESSION_END = "2027-03-31";
+  const row = (staff: string) => ({ groupId: "g3a", periodId: "p2", weekday: 2 as const, staffId: staff, roomId: null });
 
-  it("keeps Mr Iyer's lessons for Mrs Sharma's long leave, already under way, as a dated change, and her own lesson after it as part of the week", () => {
-    // Mrs Sharma (teacher; Maths, 3-A) is on leave 1 to 31 December; Mr Iyer (teacher) takes her Period 2 for it.
+  it("leaves every lesson with a last day, and every lesson starting after the change day, as a dated change, and never one that runs on from before", () => {
+    // Mrs Sharma (teacher; Maths, 3-A) is on leave 1 to 31 December; Mr Iyer (teacher) takes her Period 2; Mr Dev (teacher) takes it from 1 January.
     const marked = markDated(
-      [lesson("sharma", "2026-04-01", "2026-11-30"), lesson("iyer", "2026-12-01", "2026-12-31"), lesson("sharma", "2027-01-01", null)],
-      "2026-12-10",
-      NOBODY_LEAVING,
-      SESSION_END,
+      [lesson("sharma", "2026-04-01", "2026-11-30"), lesson("iyer", "2026-12-01", "2026-12-31"), lesson("dev", "2027-01-01", null), lesson("arun", "2026-04-01", null), lesson("old", "2026-04-01", "2026-06-30")],
+      DAY,
     );
     expect(marked.map((l) => [l.staff_id, l.dated])).toEqual([
       ["iyer", true],
-      ["sharma", false],
-    ]);
-  });
-
-  it("takes a lesson paused around an exam day and starting again after it for the week's own lesson, not a dated change", () => {
-    const marked = markDated(
-      [lesson("sharma", "2026-04-01", "2026-12-14"), lesson("dev", "2026-12-15", "2026-12-15"), lesson("sharma", "2026-12-16", null)],
-      "2026-12-10",
-      NOBODY_LEAVING,
-      SESSION_END,
-    );
-    expect(marked.map((l) => l.dated)).toEqual([false, true, false]);
-  });
-
-  it("keeps Mr Dev's lessons from the day after Mrs Rao leaves, which her notice plan set, as a dated change, and says nothing of a lesson that ended before the change day", () => {
-    // Mrs Rao (teacher; leaving 31 December) hands 3-A's Period 2 to Mr Dev (teacher) from 1 January.
-    const marked = markDated([lesson("rao", "2026-04-01", "2026-12-31"), lesson("dev", "2027-01-01", null), lesson("old", "2026-04-01", "2026-06-30")], "2026-12-10", RAO_LEAVING, SESSION_END);
-    expect(marked.map((l) => [l.staff_id, l.dated])).toEqual([
-      ["rao", true],
       ["dev", true],
+      ["arun", false],
     ]);
   });
 
-  it("keeps the class a leaving teacher hands to Mr Arun, although Mr Arun taught that lesson for her in April", () => {
-    // Mr Arun (teacher) took Mrs Rao's (teacher; leaving 31 December) 3-A Period 2 in April; from 1 January her notice plan gives it to him for good.
-    const marked = markDated(
-      [lesson("arun", "2026-04-01", "2026-04-30"), lesson("rao", "2026-05-01", "2026-12-31"), lesson("arun", "2027-01-01", null)],
-      "2026-12-10",
-      RAO_LEAVING,
-      SESSION_END,
-    );
-    expect(marked.map((l) => [l.staff_id, l.dated])).toEqual([
-      ["rao", true],
-      ["arun", true],
-    ]);
-  });
-
-  it("takes a teacher's own lessons before a leave that runs to the session's end for the week's own, not a dated change", () => {
-    // Mrs Sharma (teacher; Maths, 3-A) is on leave from 1 December to the session's end; Mr Iyer (teacher) takes her Period 2 for all of it.
-    const marked = markDated(
-      [lesson("sharma", "2026-04-01", "2026-11-30"), lesson("iyer", "2026-12-01", "2027-03-31")],
-      "2026-11-20",
-      NOBODY_LEAVING,
-      SESSION_END,
-    );
-    expect(marked.map((l) => [l.staff_id, l.dated])).toEqual([
-      ["sharma", false],
-      ["iyer", true],
-    ]);
-  });
-
-  it("counts a row whose lessons all have a last day as a lesson to add, up to the teacher's last day", () => {
-    const week = markDated([lesson("sharma", "2026-04-01", "2026-12-14"), lesson("dev", "2026-12-15", null)], "2026-12-10", NOBODY_LEAVING, SESSION_END);
-    const row = (staff: string) => ({ groupId: "g3a", periodId: "p2", weekday: 2 as const, staffId: staff, roomId: null });
+  it("counts a row whose lessons all have a last day as a lesson to add after the last one, up to the teacher's last day", () => {
+    const week = markDated([lesson("sharma", "2026-04-01", "2026-12-14")], DAY);
     // Mrs Sharma's lesson stops on 14 December and the file still has her: the week carries it on from 15 December.
-    expect(weighAgainstWeek([row("sharma")], week, { sessionEnd: SESSION_END })).toEqual({ ready: [row("sharma")], alreadySet: 0, ending: 0 });
+    expect(weighAgainstWeek([row("sharma")], week, { day: DAY, sessionEnd: SESSION_END })).toEqual({ ready: [row("sharma")], alreadySet: 0, ending: 0, left: 0 });
     // Unless her last day is that one: nothing to carry on.
-    expect(weighAgainstWeek([row("sharma")], week, { leftOn: new Map([["sharma", "2026-12-14"]]), sessionEnd: SESSION_END })).toEqual({
+    expect(weighAgainstWeek([row("sharma")], week, { day: DAY, leftOn: new Map([["sharma", "2026-12-14"]]), sessionEnd: SESSION_END })).toEqual({
       ready: [],
       alreadySet: 1,
       ending: 0,
+      left: 0,
     });
   });
 
+  it("does not count a carried-on row when a dated change holds the box to the session's end", () => {
+    // Mrs Sharma's Period 2 stops on 16 December; Mr Dev (teacher) covers it to the session's end, which the file does not have.
+    const week = markDated([lesson("sharma", "2026-04-01", "2026-12-16"), lesson("dev", "2026-12-17", SESSION_END)], DAY);
+    expect(weighAgainstWeek([row("sharma")], week, { day: DAY, sessionEnd: SESSION_END })).toEqual({ ready: [], alreadySet: 1, ending: 0, left: 1 });
+  });
+
+  it("counts a row whose only copy starts later as a lesson to add for the days before it, around a dated change", () => {
+    // Mr Arun's lesson starts 17 December; Mrs Sharma's, to 16 December, is a dated change that holds the box before it.
+    const week = markDated([lesson("sharma", "2026-04-01", "2026-12-16"), lesson("arun", "2026-12-17", null)], DAY);
+    expect(weighAgainstWeek([row("arun")], week, { day: DAY, sessionEnd: SESSION_END })).toEqual({ ready: [], alreadySet: 1, ending: 0, left: 1 });
+    // Without Mrs Sharma's lesson holding the days before, they are Mr Arun's to fill.
+    const bare = markDated([lesson("arun", "2026-12-17", null)], DAY);
+    expect(weighAgainstWeek([row("arun")], bare, { day: DAY, sessionEnd: SESSION_END }).ready).toEqual([row("arun")]);
+  });
+
   it("counts a row the week has as a dated change as already set, and never counts a dated change as coming off", () => {
-    const week = markDated([lesson("rao", "2026-04-01", "2026-12-31"), lesson("dev", "2026-04-01", null)], "2026-12-10", RAO_LEAVING, SESSION_END);
-    const row = (staff: string) => ({ groupId: "g3a", periodId: "p2", weekday: 2 as const, staffId: staff, roomId: null });
+    const week = markDated([lesson("rao", "2026-04-01", "2026-12-31"), lesson("dev", "2026-04-01", null)], DAY);
+    const limits = { day: DAY, leftOn: new Map<string, string | null>([["rao", "2026-12-31"]]), sessionEnd: SESSION_END };
     // Mrs Rao (teacher; leaving on 31 December) is still in the file: already set. Mr Dev's lesson is not: it comes off.
-    expect(weighAgainstWeek([row("rao")], week, { leftOn: RAO_LEAVING, sessionEnd: SESSION_END })).toEqual({ ready: [], alreadySet: 1, ending: 1 });
-    // A file without Mrs Rao leaves her lessons to her last day; Mr Arun's row is ready to add.
-    expect(weighAgainstWeek([row("arun")], week, { leftOn: RAO_LEAVING, sessionEnd: SESSION_END })).toEqual({ ready: [row("arun")], alreadySet: 0, ending: 1 });
+    expect(weighAgainstWeek([row("rao")], week, limits)).toEqual({ ready: [], alreadySet: 1, ending: 1, left: 0 });
+    // A file without Mrs Rao leaves her lessons to her last day; Mr Arun's row is ready to add around them.
+    expect(weighAgainstWeek([row("arun")], week, limits)).toEqual({ ready: [row("arun")], alreadySet: 0, ending: 1, left: 1 });
   });
 });
