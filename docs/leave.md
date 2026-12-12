@@ -444,11 +444,18 @@ before it sends is refused):
   already given (`emergency_undecided`; until then it is the approver's), in
   either direction and with no time limit; the same answer again changes
   nothing. Unpaid leave moves its paid days to Leave without pay and hands
-  the freed days on, as the approver's answer does; paid leave gives its
-  days the paid days she still has, the soonest first
-  (`leave_give_freed_sick_days()`), and a day with none left stays leave
-  without pay, as when she reported it; with no paid day left at all it is
-  refused (`emergency_no_days`), as the approver's answer is. `corrected_by` and `corrected_at`
+  the freed days on, as the approver's answer does; paid leave first takes
+  back the paid days her short-notice absences from its first day on were
+  given (those a mistaken Unpaid answer handed to a later absence among
+  them), then hands them out again, the soonest day first
+  (`leave_give_freed_sick_days()`), so the corrected absence takes its day
+  back and the later one is without pay again; a day with none left stays
+  leave without pay, as when she reported it; with no paid day left at all
+  it is refused (`emergency_no_days`), as the approver's answer is. Only the
+  database writes a correction's line in the events ledger: a trigger
+  (`leave_emergency_corrected_line_guard`) refuses one written through the
+  API by anyone, the admin included, so nobody can put a false correction
+  in front of whoever looks after salaries. `corrected_by` and `corrected_at`
   keep who corrected it last; `decided_by` and `decided_at` keep the
   approver's own answer, which she still cannot change (`emergency_decided`).
   It takes the same locks as `decide_emergency_pay()` and writes
