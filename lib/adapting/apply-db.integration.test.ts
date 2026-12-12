@@ -17,7 +17,7 @@ import { createSchool, parseCreateArgs } from "@/scripts/school-import/school-cr
 import { importPackage } from "@/scripts/school-import/school-import.mjs";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { APPLY_WORDS } from "./apply";
-import { APPLY_DB_WORDS, applyPlan, putBackPlan, readSchoolCase } from "./apply-db";
+import { APPLY_DB_WORDS, applyPlan, putBackPlan, readSchoolCase, sameAsApplied } from "./apply-db";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
 const dbDescribe = BASE ? describe : describe.skip;
@@ -174,6 +174,20 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     expect((await one("select put_back_at is not null as back from public.case_applications where case_id = $1", [caseId])).back).toBe(true);
 
     expect(await putBackPlan(db, SLUG)).toEqual({ ok: false, why: APPLY_DB_WORDS.nothingApplied });
+  });
+
+  it("counts a rulebook line saved before lines said who they are for as untouched while nobody has marked it, and as changed once the admin marks it for the office", async () => {
+    const row = (await one("select to_jsonb(r.*) as row from public.school_rulebook r where r.school_id = $1 order by r.place limit 1", [schoolId])).row as Record<string, unknown>;
+    expect(row).toMatchObject({ for_kind: null, for_code: null });
+    // As applying saved it before 20261209180000: the same line, without the two columns.
+    const savedBefore = Object.fromEntries(Object.entries(row).filter(([k]) => k !== "for_kind" && k !== "for_code"));
+    expect(await sameAsApplied(db, row, savedBefore)).toBe(true);
+    expect(await sameAsApplied(db, row, row)).toBe(true);
+    // Marked for the office since: a change, so putting the plan back leaves it.
+    const office = (await one("select id from public.staff_kinds where school_id = $1 and built_in_key = 'office'", [schoolId])).id as string;
+    expect(await sameAsApplied(db, { ...row, for_kind: office }, savedBefore)).toBe(false);
+    // Its words corrected: a change, as before.
+    expect(await sameAsApplied(db, { ...row, words: "Something else." }, savedBefore)).toBe(false);
   });
 
   it("applies again once put back, with Finance's sign-in counted and the corrected line not added twice", async () => {

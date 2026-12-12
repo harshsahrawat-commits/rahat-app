@@ -1036,7 +1036,9 @@ teacher, and is Finance switched on with someone in it who can sign in
   and the columns that find the row, a plain line for the Rahat team ("Added
   Mrs Sharma to the staff"), and the row before (none when the batch added
   it) and after; a row that names a school names this one. Nothing in it changes but the outcome of putting back, filled
-  once: put back, or left as it was because it changed since. It never names
+  once: put back, or left as it was because it changed since (a column the
+  table gained after the row was saved counts as a change only once it holds
+  a value: `sameAsApplied()` in `lib/adapting/apply-db.ts`). It never names
   a case table or the team's list, and a row carrying another school's id is
   refused. Both are case tables like A1's: nobody holds a right on them, the
   team reads them through `case_rows()`, and nothing on a screen adds to them.
@@ -1049,7 +1051,9 @@ teacher, and is Finance switched on with someone in it who can sign in
   `case_change()`) while writing the plan, choosing from the school's kinds
   in use and the responsibilities by name (`case_who_for()`, the same
   list the applying reads through `school_who_for()`). Each member of staff reads the
-  lines in use that are for them (`rulebook_line_is_mine()`), and the admin
+  lines in use that are for them (`rulebook_line_is_mine()`; a line for
+  Leave approver or Substitution in Charge is also for whoever does that job
+  today with nobody given it, the principal), and the admin
   every line, the ones taken out included (Harsh, 5 Dec 2026, audit F-045;
   migration 20261209180000). Not built yet: the plan showing who a line is
   for and applying carrying it to the line, and a school screen that shows

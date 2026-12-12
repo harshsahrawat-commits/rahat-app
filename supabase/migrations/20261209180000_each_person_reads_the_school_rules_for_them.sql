@@ -105,7 +105,13 @@ comment on function public.school_rulebook_guard() is
 
 -- Whether a line for a kind of staff account or a responsibility is for the
 -- person signed in at that school today: everyone's when both are empty;
--- their own kind's; or a responsibility they hold today.
+-- their own kind's; or a responsibility they hold today. Two jobs fall to
+-- the principal when nobody is given them, as a school starts: answering
+-- leave (leave_approvers(), 20261117060000) and arranging substitutions
+-- (sections_i_arrange(), 20261115060000). A line for those jobs is for
+-- whoever does the job today, as those functions decide it, so with no
+-- Leave approver given Mr Verma (principal), who answers everyone's leave,
+-- reads "A leave request is answered within a day." (review of #1352).
 create function public.rulebook_line_is_mine(p_school uuid, p_kind uuid, p_code text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select case
@@ -116,12 +122,20 @@ language sql stable security definer set search_path = '' as $$
     else exists (
       select 1 from public.my_responsibilities() r
       where r.school_id = p_school and r.code = p_code)
+    or (p_code = 'leave_approver' and exists (
+      select 1 from public.staff_i_approve_leave() a(staff_id)
+      join public.staff st on st.id = a.staff_id
+      where st.school_id = p_school))
+    or (p_code = 'arrangement_in_charge' and exists (
+      select 1 from public.sections_i_arrange() a(section_id)
+      join public.sections sec on sec.id = a.section_id
+      where sec.school_id = p_school))
   end;
 $$;
 revoke execute on function public.rulebook_line_is_mine(uuid, uuid, text) from public, anon;
 grant execute on function public.rulebook_line_is_mine(uuid, uuid, text) to authenticated;
 comment on function public.rulebook_line_is_mine(uuid, uuid, text) is
-  'Whether a rulebook line for everyone (both empty), for a kind of staff account, or for the holders of a responsibility is for the person signed in at that school today (audit F-045). Used by the rulebook''s read policy.';
+  'Whether a rulebook line for everyone (both empty), for a kind of staff account, or for the holders of a responsibility is for the person signed in at that school today (audit F-045); a line for Leave approver or Substitution in Charge is also for whoever does that job today when nobody holds it, the principal. Used by the rulebook''s read policy.';
 
 drop policy school_rulebook_read on public.school_rulebook;
 create policy school_rulebook_read on public.school_rulebook
