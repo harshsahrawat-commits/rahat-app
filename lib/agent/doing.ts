@@ -180,6 +180,9 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   // ── Leave ────────────────────────────────────────────────────────────────
   my_leave: () => "Reading your leave…",
   who_is_on_leave: () => "Checking who is on leave…",
+
+  // ── School rules ─────────────────────────────────────────────────────────
+  school_rules: () => "Reading your school's rules…",
   apply_for_leave: () => "Preparing your leave application…",
 
   // ── My pay ───────────────────────────────────────────────────────────────

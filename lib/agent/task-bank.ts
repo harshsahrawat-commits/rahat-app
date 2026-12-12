@@ -744,6 +744,19 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── School rules (audit F-045) ──────────────────────────────────────────
+  // The seed writes no rulebook lines, so the answer is that none is written
+  // down in Rahat yet; a school's lines arrive when its week-two plan is applied.
+  {
+    id: "rules-1",
+    who: "teacher",
+    lang: "en",
+    words: "What is our school's rule on taking leave during exams?",
+    reads: ["school_rules"],
+    card: null,
+    says: [],
+  },
+
   // ── Notices (pull request 11) ───────────────────────────────────────────
   // The teacher writes to 4-A's parents (its Class teacher), one child's
   // parents within reach and the staff; the principal to the whole school.
