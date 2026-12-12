@@ -481,7 +481,7 @@ describe("arrange_cover", () => {
 
   it("proposes nothing for someone who arranges no cover, a day with no session, a day passed or too far, nobody away, or nothing left to cover", async () => {
     const said = async (page: CoverPage, input: Record<string, unknown> = {}) => (await arrange(withPage(page), input)).output as { notProposed: string };
-    expect((await said({ kind: "not_yours" })).notProposed).toContain("Arrangement in-charge");
+    expect((await said({ kind: "not_yours" })).notProposed).toContain("Substitution in Charge");
     expect((await said({ kind: "no_session", today: "2026-11-17", day: "2026-11-17", days: [] })).notProposed).toBe("No session covers this day, so it has no timetable.");
     expect((await said(PAGE, { day: "2026-11-16" })).notProposed).toContain("has passed");
     expect((await said(PAGE, { day: "2026-12-02" })).notProposed).toBe("Substitutions are arranged for today and the next 14 days.");

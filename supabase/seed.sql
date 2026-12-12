@@ -383,7 +383,7 @@ begin
   --     teaches 4-A most of the day and 8-A's Mathematics in period 4; Sunita
   --     teaches 8-A and 4-A's Hindi in period 5. So each is free in one period
   --     the other teaches, and the Cover page has a suggestion when either is
-  --     away. Nobody is Arrangement in-charge, so the principal arranges cover.
+  --     away. Nobody is Substitution in Charge, so the principal arranges cover.
   insert into public.timetable_periods (school_id, session_id, name, starts_at, ends_at) values
     (dev_school_id, session_id, 'Period 1', '08:00', '08:40'),
     (dev_school_id, session_id, 'Period 2', '08:40', '09:20'),

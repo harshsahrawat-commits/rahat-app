@@ -35,7 +35,7 @@ describe("a leave's last day brought forward, for whoever arranges her substitut
   });
 
   it("is not said twice to someone who also approves her leave, when she changed it herself", () => {
-    // The principal of a school with no Arrangement in-charge approves her leave and arranges every Section.
+    // The principal of a school with no Substitution in Charge approves her leave and arranges every Section.
     const hers = { staffId: "sharma", backOn: "2027-02-13", endedBy: "sharma" };
     expect(shortenedNews("dps", [row()], [hers])).toEqual([]);
     // Another approver changed it: the leave news says nothing to this one, so this line stays.
