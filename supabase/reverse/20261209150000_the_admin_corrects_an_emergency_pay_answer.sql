@@ -1,5 +1,6 @@
 -- Reverse of migration 20261209150000_the_admin_corrects_an_emergency_pay_answer.sql:
--- removes correct_emergency_pay() and leave_corrections_after_pay(), and the
+-- removes correct_emergency_pay(), leave_corrections_after_pay() and the guard
+-- on the correction's line in the events ledger, and the
 -- corrected_by and corrected_at columns of leave_emergencies.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes
@@ -21,6 +22,8 @@
 
 set lock_timeout = '10s';
 
+drop trigger leave_emergency_corrected_line_guard on public.events;
+drop function public.leave_emergency_corrected_line_guard();
 drop function public.leave_corrections_after_pay(uuid, timestamptz);
 drop function public.correct_emergency_pay(uuid, boolean);
 
