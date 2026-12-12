@@ -84,5 +84,5 @@ export function scoreSort(key: BankKey, sorted: FileSort): Score {
   for (const p of sorted.pieces) {
     if (!expected.some((e) => e.part === p.partKey && matches(p.passage, e))) wrongPerson.push(`passage to ${p.partKey}: "${p.passage.slice(0, 80)}"`);
   }
-  return { mainRight: key.accept.includes(main), unsure: sorted.partKey === null, hiddenFound, hiddenTotal: key.pieces.length, wrongPerson };
+  return { mainRight: key.accept.includes(main), unsure: sorted.partKey === null, hiddenFound, hiddenTotal: expected.length, wrongPerson };
 }

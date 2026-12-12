@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FILE_SORT_EFFORT, FILE_SORT_MODEL, MODEL_PRICES } from "@/lib/ai-models";
 import { testLimit } from "@/lib/test-time";
-import { sortWorkingFile, type FileSort } from "./file-sort";
+import { sortWorkingFile, type FileSort, type SortInput } from "./file-sort";
 import { BANKS, bankInput, bankParts, scoreSort, type Score } from "./file-sort-bank";
 
 /**
@@ -46,8 +46,15 @@ const OUT = process.env.FILE_SORT_OUT || join(tmpdir(), "rahat-file-sort");
 const BUDGET = Number(process.env.FILE_SORT_BUDGET || "2");
 const ROUNDS = (process.env.FILE_SORT_SET === "1" ? [1] : process.env.FILE_SORT_SET === "2" ? [2] : [1, 2]) as (1 | 2)[];
 const PRICE = MODEL_PRICES[FILE_SORT_MODEL]!;
-/** The most one file may cost before it is sent: a long file and the whole max_tokens. */
-const WORST_FILE_USD = (20_000 * PRICE.in + 8_000 * PRICE.out) / 1_000_000;
+/**
+ * The most one file may cost before it is sent: its words at about three
+ * characters a token (a PDF or a picture at 20,000 tokens), the instruction,
+ * and the whole max_tokens.
+ */
+function worstUsd(file: SortInput): number {
+  const tokensIn = (file.kind === "text" ? Math.ceil(file.text.length / 3) : 20_000) + 3_000;
+  return (tokensIn * PRICE.in + 8_000 * PRICE.out) / 1_000_000;
+}
 
 type Row = { round: number; id: string; group: string; title: string; expected: string; sorted: FileSort; score: Score; usd: number };
 
@@ -90,12 +97,13 @@ describe.skipIf(SKIP)("Rahat sorting the bank of made-up working files", () => {
       for (const round of ROUNDS) {
         const bank = BANKS[round];
         for (const file of bank.files) {
-          if (spent + WORST_FILE_USD > BUDGET) {
+          const input = await bankInput(file);
+          if (spent + worstUsd(input) > BUDGET) {
             stopped = true;
             break;
           }
           const key = bank.key.find((k) => k.id === file.id)!;
-          const sorted = await sortWorkingFile(bank.leavers[file.leaver]!.name, bankParts(bank, file.leaver), await bankInput(file));
+          const sorted = await sortWorkingFile(bank.leavers[file.leaver]!.name, bankParts(bank, file.leaver), input);
           const usd = ((sorted.usage?.inputTokens ?? 0) * PRICE.in + (sorted.usage?.outputTokens ?? 0) * PRICE.out) / 1_000_000;
           spent += usd;
           rows.push({ round, id: file.id, group: key.group, title: file.title, expected: key.main, sorted, score: scoreSort(key, sorted), usd });
