@@ -28164,6 +28164,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mrs Sharma cancels her absence partway through: Mr Arun's substitution already taught stays and counts, and only the one still to come is called off (F-177)", async () => {
+      await inTx(async (as) => {
+        const wk = await week();
+        await as(TPRI);
+        const away = await report(wk.tpri, wk.d, wk.d);
+        await as(ARR);
+        const [taught, toCome] = await confirm([
+          { lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub },
+          { lesson: wk.lTpri2, on_date: wk.d, kind: "substitute", staff: wk.t3 },
+        ]);
+        // Mr Arun's lesson was taught yesterday: the same substitution, a day already past.
+        await as(null);
+        await client.query("update substitutions set on_date = on_date - 7 where id = $1", [taught]);
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_absence($1)", [away])).toBe("no error");
+        await as(null);
+        expect(one(await client.query("select cancelled_at is null as stays from substitutions where id = $1", [taught])).stays).toBe(true);
+        expect(one(await client.query("select cancelled_why from substitutions where id = $1", [toCome])).cancelled_why).toBe("absence_withdrawn");
+      });
+    });
+
     it("calling off one cover: only whoever arranges it; the row stays", async () => {
       await inTx(async (as) => {
         const wk = await week();

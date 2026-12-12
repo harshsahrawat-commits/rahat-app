@@ -2125,7 +2125,7 @@
     },
     {
      "label": "Cancel",
-     "does": "Cancels an approved leave not yet begun; its absence goes, and its lessons no longer need a substitute. Refused once substitution is arranged, unless the person arranges their own substitution",
+     "does": "Cancels an approved leave not yet begun; its absence goes, and its lessons no longer need a substitute. She cancels it at any time, also once substitution is arranged",
      "calls": "app/actions/leave.cancelLeave",
      "at": "app/[school]/leave/MyLeave.tsx:65"
     },
@@ -2149,7 +2149,7 @@
     },
     {
      "label": "Cancel leave (Approved leave)",
-     "does": "Whoever approves a person's leave cancels their approved leave before it begins, also once substitution is arranged, when the person can no longer cancel it themselves. Its absence goes and its lessons no longer need a substitute; the person reads 'Your leave was cancelled' in For your information",
+     "does": "Whoever approves a person's leave cancels their approved leave before it begins, also once substitution is arranged. Its absence goes and its lessons no longer need a substitute; the person reads 'Your leave was cancelled' in For your information",
      "calls": "app/actions/leave.cancelLeave",
      "at": "app/[school]/leave/ApprovedLeave.tsx:61"
     },
