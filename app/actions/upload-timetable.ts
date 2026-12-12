@@ -6,7 +6,7 @@
  * checkTimetableUpload reads the file and says which rows match and which do
  * not; saveTimetableUpload reads the same file again, saves nothing unless
  * every row matches, and then replaces the week with the file in one call,
- * replace_timetable() (migration 20261209150000), so it takes all of it or
+ * replace_timetable() (migration 20261209190000), so it takes all of it or
  * none. Uploading the week the school already has is the owner's decision 2
  * (15 November 2026); a new upload replacing the year's timetable, from the
  * day it is saved, with an exam day's dated change left as it is, is the

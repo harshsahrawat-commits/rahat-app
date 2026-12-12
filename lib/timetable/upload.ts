@@ -46,7 +46,7 @@ export type UploadLists = {
    * leaves as it is (audit F-157): any lesson with a last day or starting
    * after the change day (an exam day's lessons, a colleague's for a long
    * leave, a leaving teacher's up to her last day).
-   * replace_timetable() (migration 20261209150000) decides the same.
+   * replace_timetable() (migration 20261209190000) decides the same.
    */
   lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from?: string; valid_to?: string | null; dated?: boolean }[];
   /** Each teaching group's kind and Sections, for the days a dated change holds a box (a whole-Section group beside another group of its Section). */
@@ -108,7 +108,7 @@ export function asItStands(l: { teaching_group_id: string; period_id: string; we
  * leave, a leaver's last weeks and her class handed on). The upload never
  * guesses which is the week's own lesson paused around another; it lists how
  * many it left. `lessons` is every lesson of the session, ended ones included.
- * replace_timetable() (migration 20261209150000) decides the same.
+ * replace_timetable() (migration 20261209190000) decides the same.
  */
 export function markDated<L extends { valid_from: string; valid_to: string | null }>(lessons: readonly L[], day: string): (L & { dated: boolean })[] {
   return lessons
@@ -356,7 +356,7 @@ export function readUploadedWeek(
 
 /**
  * What a sheet does to the week, as replace_timetable() (migration
- * 20261209150000) decides it. A row the week has as it stands (teacher and
+ * 20261209190000) decides it. A row the week has as it stands (teacher and
  * room alike), a dated change included, is already set, yet is ready when the
  * days before its first copy, or after its last copy when every copy has a
  * last day, can be filled: around the days a dated change holds the box, and

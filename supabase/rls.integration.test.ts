@@ -28869,7 +28869,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    // C-5 (audit F-157, 20261209150000): a new timetable upload replaces the year's timetable from the day it is saved.
+    // C-5 (audit F-157, 20261209190000): a new timetable upload replaces the year's timetable from the day it is saved.
     describe("a new timetable upload replaces the year's timetable (C-5, audit F-157)", () => {
       type Row = { row: number; group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null };
       const REPLACE = "select replace_timetable($1, $2, $3::jsonb) as done";
