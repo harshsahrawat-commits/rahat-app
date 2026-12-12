@@ -22,20 +22,28 @@
 --     school left that lesson out of the week stays empty; only when every
 --     copy of it has a last day does the row carry on after the last one, as
 --     the sheet says it goes on (up to its teacher's last day);
---   * a dated change stays: a lesson with a last day that the same lesson
---     does not take up again after (an exam day's or an event's lessons, a
+--   * a dated change stays, told by what made it and not by its look alone:
+--     a lesson with a last day (an exam day's or an event's lessons, a
 --     colleague's lessons for a teacher's long leave, a leaving teacher's
---     lessons up to her last day), or one starting after that day that does
---     not take up the same lesson stopped before it (a leaver's class handed
---     to a colleague from the day after her last day). The same lesson
---     stopped and taken up again is the week's own lesson, paused around a
---     dated change, and is replaced like any other;
+--     lessons up to her last day) is dated, unless it is the week's own
+--     lesson paused: the same lesson starts again after a colleague's lesson
+--     that fills the gap exactly, or a colleague's lesson takes the box from
+--     the next day to the session's end and its teacher is not leaving on
+--     that last day; a lesson starting after that day (a leaver's class
+--     handed to a colleague from the day after her last day) is dated,
+--     unless it takes up the same lesson that stopped before it across a
+--     colleague's lesson that fills the gap exactly. A colleague's lesson
+--     that ends on its own teacher's last day is a class handed on, never a
+--     pause. A paused lesson is the week's own and is replaced like any other;
 --   * every other lesson is replaced: one already taught ends the day
 --     before, one not taught yet comes off. Its substitutions still standing
 --     from that day are called off first, as 'timetable_replaced', so the
 --     substitute is told. A lesson not taught yet that a substitution names
 --     stays on record (lessons_remove_guard), so the upload is refused naming
---     it, as the Section's week refuses removing it;
+--     it, as the Section's week refuses removing it. Where only the room
+--     changes (the sheet has the same group, period, day and teacher), the
+--     substitutions still to come are put back on the new lesson, never
+--     called off;
 --   * each other row of the sheet is then added from that day, around the
 --     days a dated change holds its box (the same teacher, the same group,
 --     the same room, or the same Section beside a whole-Section lesson), so
@@ -101,6 +109,9 @@ declare
   v_already int := 0;
   v_held int := 0;
   v_carried int := 0;
+  v_room_only uuid[] := '{}';
+  v_parked uuid[] := '{}';
+  v_ids uuid[];
 begin
   if not public.is_admin(p_school) then
     raise exception 'only the admin replaces the timetable'
@@ -144,13 +155,19 @@ begin
     on pg_temp.replace_timetable_sheet (group_id, period_id, weekday, staff_id);
 
   -- The lessons in force that day or later, each marked: as the sheet has it,
-  -- a dated change, or to be replaced. A dated change is a lesson with a last
-  -- day that the same lesson does not take up again after (an exam day, a
-  -- colleague's lessons for a long leave, a leaver's last weeks), or one that
-  -- starts after that day without taking up the same lesson that stopped
-  -- before it (a leaver's class handed to a colleague from her last day).
-  -- The same lesson stopped and taken up again is the week's own lesson,
-  -- paused around a dated change, and is replaced like any other.
+  -- a dated change, or to be replaced. A dated change is told by what made
+  -- it, never by its look alone:
+  --  * a lesson with a last day (an exam day's, a colleague's for a long
+  --    leave, a leaver's last weeks) is dated, unless it is the week's own
+  --    lesson paused: the same lesson starts again after a colleague's lesson
+  --    that fills the gap exactly, or a colleague's lesson takes the box from
+  --    the next day to the session's end and its teacher is not leaving on
+  --    that last day;
+  --  * a lesson starting after that day (a leaver's class handed on from her
+  --    last day) is dated, unless it takes up the same lesson that stopped
+  --    before it, across a colleague's lesson that fills the gap exactly.
+  -- A colleague's lesson that ends on its own teacher's last day is a class
+  -- handed on, never a pause.
   create temporary table if not exists replace_timetable_week (
     id uuid primary key, valid_from date, valid_to date, as_sheet boolean, dated boolean
   ) on commit drop;
@@ -160,18 +177,44 @@ begin
          exists (select 1 from pg_temp.replace_timetable_sheet x
                  where x.group_id = l.teaching_group_id and x.period_id = l.period_id and x.weekday = l.weekday
                    and x.staff_id = l.staff_id and coalesce(x.room_id, v_none) = coalesce(l.room_id, v_none)),
-         (l.valid_to is not null and not exists (
-            select 1 from public.lessons a
-            where a.school_id = l.school_id and a.session_id = l.session_id
-              and a.teaching_group_id = l.teaching_group_id and a.period_id = l.period_id and a.weekday = l.weekday
-              and a.staff_id = l.staff_id and coalesce(a.room_id, v_none) = coalesce(l.room_id, v_none)
-              and a.valid_from > l.valid_to))
+         (l.valid_to is not null
+          and not exists (
+            -- the same lesson starts again after a colleague's lesson that fills the gap
+            select 1 from public.lessons r
+            join public.lessons b on b.school_id = l.school_id and b.session_id = l.session_id
+              and b.teaching_group_id = l.teaching_group_id and b.period_id = l.period_id and b.weekday = l.weekday
+              and b.valid_from = l.valid_to + 1 and b.valid_to = r.valid_from - 1
+              and b.valid_to is distinct from (select sb.left_on from public.staff sb where sb.id = b.staff_id)
+            where r.school_id = l.school_id and r.session_id = l.session_id
+              and r.teaching_group_id = l.teaching_group_id and r.period_id = l.period_id and r.weekday = l.weekday
+              and r.staff_id = l.staff_id and coalesce(r.room_id, v_none) = coalesce(l.room_id, v_none)
+              and r.valid_from > l.valid_to)
+          and (l.valid_to is not distinct from (select sl.left_on from public.staff sl where sl.id = l.staff_id)
+               or not exists (
+                 -- a colleague takes the box from the next day to the session's end
+                 select 1 from public.lessons b
+                 where b.school_id = l.school_id and b.session_id = l.session_id
+                   and b.teaching_group_id = l.teaching_group_id and b.period_id = l.period_id and b.weekday = l.weekday
+                   and b.staff_id <> l.staff_id and b.valid_from = l.valid_to + 1
+                   and (b.valid_to is null or b.valid_to >= v_session.ends_on)
+                   -- not the lesson this one interrupted, starting again
+                   and not exists (
+                     select 1 from public.lessons e
+                     where e.school_id = b.school_id and e.session_id = b.session_id
+                       and e.teaching_group_id = b.teaching_group_id and e.period_id = b.period_id and e.weekday = b.weekday
+                       and e.staff_id = b.staff_id and coalesce(e.room_id, v_none) = coalesce(b.room_id, v_none)
+                       and e.valid_to = l.valid_from - 1))))
          or (l.valid_from > v_from and not exists (
-            select 1 from public.lessons a
-            where a.school_id = l.school_id and a.session_id = l.session_id
-              and a.teaching_group_id = l.teaching_group_id and a.period_id = l.period_id and a.weekday = l.weekday
-              and a.staff_id = l.staff_id and coalesce(a.room_id, v_none) = coalesce(l.room_id, v_none)
-              and a.valid_to < l.valid_from))
+            -- it takes up the same lesson that stopped before it, across a colleague's lesson that fills the gap
+            select 1 from public.lessons e
+            join public.lessons b on b.school_id = l.school_id and b.session_id = l.session_id
+              and b.teaching_group_id = l.teaching_group_id and b.period_id = l.period_id and b.weekday = l.weekday
+              and b.valid_from = e.valid_to + 1 and b.valid_to = l.valid_from - 1
+              and b.valid_to is distinct from (select sb.left_on from public.staff sb where sb.id = b.staff_id)
+            where e.school_id = l.school_id and e.session_id = l.session_id
+              and e.teaching_group_id = l.teaching_group_id and e.period_id = l.period_id and e.weekday = l.weekday
+              and e.staff_id = l.staff_id and coalesce(e.room_id, v_none) = coalesce(l.room_id, v_none)
+              and e.valid_to < l.valid_from))
   from public.lessons l
   where l.school_id = p_school and l.session_id = p_session
     and (l.valid_to is null or l.valid_to >= v_from);
@@ -187,12 +230,27 @@ begin
     where not w.as_sheet and not w.dated
     order by w.valid_from, w.id
   loop
-    update public.substitutions s
-       set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'timetable_replaced'
-     where s.lesson_id = v_old.id and s.school_id = p_school
-       and s.cancelled_at is null and s.on_date >= v_from;
-    get diagnostics v_n = row_count;
-    v_called_off := v_called_off + v_n;
+    -- Every substitution still to come on this lesson is called off first, as
+    -- the lesson cannot end while one stands. Where only the room changes (the
+    -- sheet has the same group, period, day and teacher) they are put back,
+    -- onto the new lesson, once it is added: they never show as called off.
+    with off as (
+      update public.substitutions s
+         set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'timetable_replaced'
+       where s.lesson_id = v_old.id and s.school_id = p_school
+         and s.cancelled_at is null and s.on_date >= v_from
+      returning s.id
+    )
+    select count(*), coalesce(array_agg(off.id), '{}') into v_n, v_ids from off;
+    if v_old.valid_from < v_from and exists (
+         select 1 from public.lessons o join pg_temp.replace_timetable_sheet x
+           on x.group_id = o.teaching_group_id and x.period_id = o.period_id and x.weekday = o.weekday and x.staff_id = o.staff_id
+         where o.id = v_old.id) then
+      v_room_only := v_room_only || v_old.id;
+      v_parked := v_parked || v_ids;
+    else
+      v_called_off := v_called_off + v_n;
+    end if;
     if v_old.valid_from < v_from then
       update public.lessons set valid_to = v_from - 1 where id = v_old.id;
       v_ended := v_ended + 1;
@@ -278,6 +336,21 @@ begin
       v_held := v_held + 1;
     end if;
   end loop;
+
+  -- A room-only change: the substitutions still to come go back, onto the
+  -- lesson's new copy; any the new copy does not reach stay called off.
+  if cardinality(v_parked) > 0 then
+    update public.substitutions s
+       set lesson_id = n.id, cancelled_at = null, cancelled_by = null, cancelled_why = null
+      from public.lessons o
+      join public.lessons n on n.school_id = o.school_id and n.session_id = o.session_id
+        and n.teaching_group_id = o.teaching_group_id and n.period_id = o.period_id and n.weekday = o.weekday
+        and n.staff_id = o.staff_id and n.id <> o.id and n.valid_from >= v_from
+     where s.id = any(v_parked) and s.lesson_id = o.id and s.school_id = p_school
+       and s.on_date >= n.valid_from and (n.valid_to is null or s.on_date <= n.valid_to);
+    select count(*) into v_n from public.substitutions s where s.id = any(v_parked) and s.cancelled_at is not null;
+    v_called_off := v_called_off + v_n;
+  end if;
 
   return jsonb_build_object(
     'from', v_from,

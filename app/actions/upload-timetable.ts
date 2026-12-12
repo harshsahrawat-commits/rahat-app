@@ -155,11 +155,11 @@ async function sessionDay(supabase: AdminActor["supabase"], schoolId: string, se
   if (!session.data) return { ok: false as const, error: w.errors.changed };
   const day = changeDay(todayInIndia(), { startsOn: session.data.starts_on, endsOn: session.data.ends_on });
   if (!day) return { ok: false as const, error: timetableCopy().week.ended(session.data.name) };
-  return { ok: true as const, day, name: session.data.name };
+  return { ok: true as const, day, name: session.data.name, endsOn: session.data.ends_on };
 }
 
 /** The school's names the file is matched against, read as the admin. Throws on a failed read. */
-async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string): Promise<UploadLists> {
+async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string, sessionEnd: string): Promise<UploadLists> {
   // Read by school and session, never by a list of ids, which a large school's would not fit in a request.
   const [periods, sections, groups, groupSections, assignments, staffRes, kindsRes, roomsRes, subjectsRes, names, lessons] = await Promise.all([
     readPeriods(supabase, schoolId, sessionId),
@@ -189,6 +189,7 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
     teachersOf.set(a.teaching_group_id, set);
   }
 
+  const leftOn = new Map((staffRes.data ?? []).map((s) => [s.id, s.left_on] as const));
   const signsIn = new Set((kindsRes.data ?? []).filter((k) => !k.no_sign_in).map((k) => k.id));
   return {
     periods: periods.map((p) => ({ id: p.id, name: p.name })),
@@ -204,7 +205,9 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
       .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
     rooms: roomsRes.data ?? [],
-    lessons: markDated(lessons, day),
+    lessons: markDated(lessons, day, leftOn, sessionEnd),
+    leftOn,
+    sessionEnd,
     staffNames: names,
   };
 }
@@ -218,7 +221,7 @@ async function readTheFile(actor: AdminActor, sessionId: string, form: FormData,
   if (!rows.ok) return rows;
   let lists: UploadLists;
   try {
-    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day);
+    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day, when.endsOn);
   } catch (error) {
     console.error("[upload-timetable] reading the school's lists failed:", error);
     return { ok: false, error: COULDNT_REACH };
@@ -356,7 +359,7 @@ export async function timetableTemplate(slug: string, sessionId: string): Promis
   if (!when.ok) return when;
   let lists: UploadLists;
   try {
-    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day);
+    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day, when.endsOn);
   } catch (error) {
     console.error("[upload-timetable] reading the school's lists failed:", error);
     return { ok: false, error: COULDNT_REACH };

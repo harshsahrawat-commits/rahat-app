@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-12 at bb7dfac4
+verified: 2026-12-12 at 784336cd
 ---
 # The timetable and cover
 
@@ -236,19 +236,27 @@ takes all of it or none. From that day:
   the school left that lesson out of the week stays without it; only when
   every copy of it has a last day does the row go on after the last one, as
   the file says it continues (up to its teacher's last day);
-- a dated change stays: a lesson with a last day that the same lesson does
-  not take up again after (an exam or event day's lessons, a colleague's
+- a dated change stays, told by what made it and not by its look alone: a
+  lesson with a last day (an exam or event day's lessons, a colleague's
   lessons for a teacher's long leave, a leaving teacher's lessons up to her
-  last day), or one starting after that day that does not take up the same
-  lesson stopped before it (a leaver's class handed to a colleague from the
-  day after her last day). Only leave plans, notice plans and leaving set
-  such days, since the Section's week changes from today; a lesson stopped
-  and taken up again is the week's own lesson, paused around a dated change,
-  and is replaced like any other;
+  last day) is dated, unless it is the week's own lesson paused (the same
+  lesson starts again after a colleague's lesson that fills the gap exactly,
+  or a colleague's lesson takes the box from the next day to the session's
+  end and its teacher is not leaving on that last day); a lesson starting
+  after that day (a leaver's class handed to a colleague from the day after
+  her last day) is dated, unless it takes up the same lesson that stopped
+  before it across a colleague's lesson that fills the gap exactly. A
+  colleague's lesson that ends on its own teacher's last day is a class
+  handed on, never a pause. Only leave plans, notice plans and leaving set
+  such days, since the Section's week changes from today; a paused lesson is
+  the week's own lesson and is replaced like any other;
 - every other lesson ends the day before (once taught) or is taken off (not
   taught yet), and its
   substitutions from that day are called off (`timetable_replaced`): the
-  substitute reads "The new timetable no longer has this lesson.";
+  substitute reads "The new timetable no longer has this lesson."; when only
+  the room changes (the file has the same group, period, day and teacher),
+  its substitutions to come are put back on the new lesson and never called
+  off;
 - each other row of the file is added, around the days a dated change holds
   its box (the same teacher, the same group, the same room, or the same
   Section beside a whole-Section lesson), and no later than its teacher's
