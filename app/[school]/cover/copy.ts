@@ -413,6 +413,7 @@ export function coverCopy(t: Terms) {
       staffLeft: "Someone you chose has left the school by then.",
       staffAway: "Someone you chose is away then.",
       staffBusy: "Someone you chose already teaches or substitutes in another class in that period.",
+      staffPrincipal: "This school doesn't ask the principal to substitute. Choose someone else.",
       atThatMoment: "Someone changed the timetable at that moment. Press Confirm again.",
       stale: "This page is out of date. Reload it and try again.",
       tryAgain: "Rahat couldn't save that just now. Try again.",
