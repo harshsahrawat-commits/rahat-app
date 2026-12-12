@@ -32267,6 +32267,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mrs Sharma's (teacher; Class teacher of 3-A) leave across the start of this leave year, ended early when she came back before it began, counts nothing in it: Mrs Rao's (admin) change to this month holds at once", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const before = await yearOf(today);
+        // Seven days before this leave year begins to nine days into it; back four days before it begins.
+        await as(null);
+        await client.query(
+          `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, back_on, source, state, applied_by, decided_by, decided_at, ended_by, ended_at, request_key)
+           values ($1, $2, $3, $4, $5, $6, 'recorded', 'approved', $7, $7, now(), $7, now(), gen_random_uuid())`,
+          [S1, p.tpri, p.casual, addDays(before.s, -7), addDays(before.s, 9), addDays(before.s, -4), p.vp],
+        );
+        await as(ADM);
+        expect(await setYear(Number(today.slice(5, 7)))).toBe(`${today.slice(0, 7)}-01`);
+      });
+    });
+
     it("Mrs Rao (admin) has set Mrs Sharma's (teacher; Class teacher of 3-A) own 15 Casual days for this leave year and nobody has applied for leave: her change to another month waits for the next leave year, and the 15 days stay", async () => {
       await inTx(async (as) => {
         const p = await people();
