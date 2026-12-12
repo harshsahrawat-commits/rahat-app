@@ -77,6 +77,28 @@ describe("her news of a decision on her emergency", () => {
     expect(news).toEqual([expect.objectContaining({ absenceId: "a1", startsOn: "2026-11-21", endsOn: "2026-11-21", pay: "unpaid", deciderName: "Mr Verma" })]);
   });
 
+  it("an emergency the admin corrected to paid leave is her news, naming who corrected it, with every day it counts", async () => {
+    const news = await readMyEmergencyNews(
+      actor({
+        "leave_emergencies.select": {
+          data: [
+            {
+              absence_id: "a1", starts_on: "2026-12-14", ends_on: "2026-12-14", reason: "family_emergency", pay: "paid",
+              decided_by: "kapoor", decided_at: "2026-12-14T06:00:00Z", corrected_by: "rao", corrected_at: "2026-12-15T06:00:00Z",
+            },
+          ],
+        },
+        "staff.select": { data: [{ id: "kapoor", full_name: "Mrs Kapoor" }, { id: "rao", full_name: "Mrs Rao" }] },
+        "staff_leaves.select": { data: [{ absence_id: "a1", leave_type_id: "casual", starts_on: "2026-12-14", ends_on: "2026-12-14", back_on: null }] },
+        "leave_types.select": { data: [{ id: "casual", paid: true }] },
+      }),
+      "2026-12-10T00:00:00Z",
+    );
+    expect(news).toEqual([
+      expect.objectContaining({ absenceId: "a1", startsOn: "2026-12-14", endsOn: "2026-12-14", pay: "paid", deciderName: "Mrs Kapoor", correctorName: "Mrs Rao", correctedAt: "2026-12-15T06:00:00Z" }),
+    ]);
+  });
+
   it("words the last day the school was open before she came back, not a closed day between (#1041)", async () => {
     // Reported Wednesday 25 to Monday 30 November, back on Saturday the 28th: Friday the 27th was a holiday, so it ran to Thursday.
     const a = actor({
