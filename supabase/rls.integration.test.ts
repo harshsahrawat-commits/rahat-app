@@ -52,6 +52,7 @@ import { todayInIndia } from "../lib/attendance/register";
 import { markDated, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { leaveTypeChoices } from "../lib/leave/view";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -32242,6 +32243,176 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // The approver decides paid or unpaid for a training she chose (D-3, audit F-178; the owner, 5 December 2026).
+    const APPLY_TRAINING = "select apply_leave($1, $2, $3, $4::date, $5::date, null, null, gen_random_uuid(), $6) as id";
+    const applyTraining = async (staff: string, type: string, day: string, reason: string | null = "training") =>
+      one(await client.query<{ id: string }>(APPLY_TRAINING, [S1, staff, type, day, day, reason])).id;
+    const applyTrainingHint = (staff: string, type: string, day: string, reason: string | null = "training") =>
+      hintFrom(APPLY_TRAINING, [S1, staff, type, day, day, reason]);
+    const DECIDE_PAY = "select decide_leave($1, $2, null, $3)";
+    type Taken = { key: string; name: string; taken: number };
+    const takenOf = async (staff: string, day: string): Promise<Taken[]> =>
+      (
+        await client.query<Taken>(
+          `select t.built_in_key as key, b.name, b.days_taken::float8 as taken
+             from leave_balances($1, $2, $3::date) b join leave_types t on t.id = b.leave_type_id
+            where t.built_in_key in ('casual', 'medical', 'duty', 'without_pay') order by b.name`,
+          [S1, staff, day],
+        )
+      ).rows;
+    const kindOf = async (leave: string) =>
+      one(
+        await client.query<{ key: string; name: string; reason: string | null; state: string }>(
+          `select t.built_in_key as key, t.name, l.reason, l.state
+             from staff_leaves l join leave_types t on t.id = l.leave_type_id where l.id = $1`,
+          [leave],
+        ),
+      );
+
+    it("Mrs Sharma applies ahead for Duty leave for a CBSE workshop the school sends her to: her Casual and Medical leave days are untouched, and the school's leave list shows Duty leave", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const d = await openDay(3);
+        await as(TPRI);
+        const before = await takenOf(p.tpri, d);
+        const id = await apply(p.tpri, p.duty, d, d, { note: "CBSE workshop on the new syllabus." });
+        await as(VP);
+        await decide(id, true);
+        await as(TPRI);
+        expect(await kindOf(id)).toEqual({ key: "duty", name: "Duty leave", reason: null, state: "approved" });
+        const after = await takenOf(p.tpri, d);
+        for (const key of ["casual", "medical"]) {
+          expect(after.find((r) => r.key === key)?.taken, key).toBe(before.find((r) => r.key === key)?.taken);
+        }
+        expect(after.find((r) => r.key === "duty")?.taken).toBe(1);
+        // The school's leave list, as her approver and the admin read it, names the kind she is away on.
+        for (const uid of [VP, ADM]) {
+          await as(uid);
+          const listed = (
+            await client.query<{ name: string }>(
+              `select t.name from staff_leaves l join leave_types t on t.id = l.leave_type_id
+                where l.school_id = $1 and l.staff_id = $2 and l.starts_on = $3::date`,
+              [S1, p.tpri, d],
+            )
+          ).rows;
+          expect(listed.map((r) => r.name), uid).toEqual(["Duty leave"]);
+        }
+      });
+    });
+
+    it("for a workshop she chose herself, Mrs Sharma applies giving that as her reason; Mrs Kapoor approves it as Paid leave, which uses one of her paid leave days, or as Unpaid leave, which uses none and counts in the month's unpaid days", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const d = await openDay(3);
+        const e = await openOnOrAfter(addDays(d, 1));
+        await giveAbility(OFF, "pay.manage");
+        const unpaidIn = async (day: string) => {
+          await as(OFF);
+          const rows = (
+            await client.query<{ days: number }>(
+              "select days::float8 as days from leave_without_pay_days($1, $2::date) where staff_id = $3",
+              [S1, `${day.slice(0, 7)}-01`, p.tpri],
+            )
+          ).rows;
+          await as(null);
+          return rows.reduce((n, r) => n + r.days, 0);
+        };
+        const casualTaken = async (day: string) => {
+          await as(TPRI);
+          const n = (await takenOf(p.tpri, day)).find((r) => r.key === "casual")!.taken;
+          await as(null);
+          return n;
+        };
+        const casualBefore = await casualTaken(d);
+        const unpaidBefore = await unpaidIn(e);
+
+        // Paid leave: approved as she applied, off her Casual leave days.
+        await as(TPRI);
+        const paid = await applyTraining(p.tpri, p.casual, d);
+        expect(await kindOf(paid)).toEqual({ key: "casual", name: "Casual leave", reason: "training", state: "applied" });
+        await as(VP);
+        await client.query(DECIDE_PAY, [paid, true, false]);
+        await as(null);
+        expect(await kindOf(paid)).toEqual({ key: "casual", name: "Casual leave", reason: "training", state: "approved" });
+        expect(await casualTaken(d)).toBe(casualBefore + 1);
+
+        // Unpaid leave: approved as Leave without pay, so no Casual day is used and the day counts as unpaid.
+        await as(TPRI);
+        const unpaid = await applyTraining(p.tpri, p.casual, e);
+        await as(VP);
+        await client.query(DECIDE_PAY, [unpaid, true, true]);
+        await as(null);
+        expect(await kindOf(unpaid)).toEqual({ key: "without_pay", name: "Leave without pay", reason: "training", state: "approved" });
+        expect(await casualTaken(e)).toBe(casualBefore + 1);
+        expect(await unpaidIn(e)).toBe(unpaidBefore + 1);
+        // Both made her away, as any approved leave does.
+        const absences = await client.query("select absence_id from staff_leaves where id = any($1::uuid[]) and absence_id is not null", [[paid, unpaid]]);
+        expect(absences.rowCount).toBe(2);
+      });
+    });
+
+    it("the Apply form offers a training she chose exactly the kinds of leave the database takes it with", async () => {
+      await inTx(async (as) => {
+        await people();
+        const d = await openDay(3);
+        // The list the Leave page and the home page send to the form (leaveTypeChoices(), as read.ts builds it).
+        const kinds = leaveTypeChoices(
+          (
+            await client.query<{ id: string; name: string; retired_at: string | null; paid: boolean; allowance: string }>(
+              "select id, name, retired_at::text, paid, allowance from leave_types where school_id = $1 order by sort_order, name",
+              [S1],
+            )
+          ).rows,
+        );
+        expect(kinds.length).toBeGreaterThan(0);
+        const me = await staffOf(TPRI);
+        await as(TPRI);
+        for (const k of kinds) {
+          await client.query("savepoint training_kind");
+          expect(await applyTrainingHint(me, k.id, d), k.name).toBe(k.paidDays ? "no error" : "leave_training");
+          await client.query("rollback to savepoint training_kind");
+        }
+        expect(kinds.filter((k) => k.paidDays).map((k) => k.name)).toEqual(["Casual leave", "Medical leave", "Maternity leave", "Paternity leave"]);
+      });
+    });
+
+    it("a training she chose is hers to apply for, with a kind of leave that uses her paid days, and only such a training is approved as Unpaid leave; the app's earlier calls still work", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const d = await openDay(3);
+        const e = await openOnOrAfter(addDays(d, 1));
+        await as(TPRI);
+        // Not with Duty leave (the school sends her) or Leave without pay (nothing to decide), nor another reason.
+        expect(await applyTrainingHint(p.tpri, p.duty, d)).toBe("leave_training");
+        expect(await applyTrainingHint(p.tpri, p.unpaid, d)).toBe("leave_training");
+        expect(await applyTrainingHint(p.tpri, p.casual, d, "other")).toBe("leave_training");
+        // Her approver records leave as paid or unpaid already: no training to decide.
+        await as(VP);
+        expect(await applyTrainingHint(p.tpri, p.casual, d)).toBe("leave_training");
+        // The principal, whom nobody approves, has nobody to decide it: her leave is approved as she applies.
+        await as(P1);
+        expect(await applyTrainingHint(p.p1, p.casual, d)).toBe("leave_training");
+        expect(await hintFrom(APPLY, applyArgs(p.p1, p.casual, d, d, {}))).toBe("no error");
+        // An ordinary application is never turned into unpaid leave, and a decline is only a decline.
+        await as(TPRI);
+        const ordinary = await apply(p.tpri, p.casual, d, d);
+        const training = await applyTraining(p.tpri, p.medical, e);
+        await as(VP);
+        expect(await hintFrom(DECIDE_PAY, [ordinary, true, true])).toBe("leave_training");
+        expect(await hintFrom(DECIDE_PAY, [training, false, true])).toBe("leave_training");
+        expect(await hintFrom(DECIDE_PAY, [training, true, null])).toBe("leave_training");
+        // The deployed app's calls, with neither new argument: as before, approved as she applied.
+        await decide(ordinary, true);
+        await decide(training, true);
+        await as(null);
+        expect(await kindOf(ordinary)).toEqual({ key: "casual", name: "Casual leave", reason: null, state: "approved" });
+        expect(await kindOf(training)).toEqual({ key: "medical", name: "Medical leave", reason: "training", state: "approved" });
+        // Nobody writes the reason by hand.
+        await as(TPRI);
+        expect(await hintFrom("update staff_leaves set reason = 'training' where id = $1", [ordinary])).not.toBe("no error");
+      });
+    });
+
     it("a principal nobody approves ends her own leave at any time, also once someone else has arranged her cover; the cover is called off (#895)", async () => {
       await inTx(async (as) => {
         const p = await people();
@@ -39165,6 +39336,166 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("with nobody given Leave approver or Substitution in Charge, Mr Verma (principal) does both jobs and reads the rules for them; once Mrs Kapoor (counselor) and Mr Dev (teacher) are Leave approvers, the leave rule is theirs and no longer his (20261209180000)", async () => {
+        await inTx(async (as) => {
+          const staffId = async (uid: string) => one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+          // As a school starts: nobody holds either job, so the principal answers leave and arranges substitutions.
+          await client.query("delete from responsibility_assignments where school_id = $1 and code in ('leave_approver', 'arrangement_in_charge')", [S1]);
+          const line = async (words: string, forCode: string) =>
+            await insId("insert into school_rulebook (school_id, place, words, for_code) values ($1, 'procedure', $2, $3) returning id", [S1, words, forCode]);
+          const leave = await line("A leave request is answered within a day.", "leave_approver");
+          const substitutions = await line("Substitutions are posted by 8:00.", "arrangement_in_charge");
+          const seen = async () => (await client.query<{ id: string }>("select id from school_rulebook where id = any($1)", [[leave, substitutions]])).rows.map((r) => r.id).sort();
+
+          await as(P1);
+          expect((await client.query("select public.staff_i_approve_leave()")).rows.length).toBeGreaterThan(0);
+          expect(await seen()).toEqual([leave, substitutions].sort());
+          // A teacher does neither job, and the other school's principal reads none of this school's lines.
+          for (const uid of [TSEC, P2]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([]);
+          }
+          // Mr Verma also teaches at the other school, where nobody holds either job either: its lines for them are its
+          // principal's, not his, though he does both jobs here.
+          await as(null);
+          await client.query("delete from responsibility_assignments where school_id = $1 and code in ('leave_approver', 'arrangement_in_charge')", [S2]);
+          await client.query("insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'teacher', 'p1', 'p1@example.test')", [S2, P1]);
+          const theirs = [
+            await insId("insert into school_rulebook (school_id, place, words, for_code) values ($1, 'procedure', 'Leave is answered by noon.', 'leave_approver') returning id", [S2]),
+            await insId("insert into school_rulebook (school_id, place, words, for_code) values ($1, 'procedure', 'Substitutions go up by 7:45.', 'arrangement_in_charge') returning id", [S2]),
+          ].sort();
+          const seenThere = async () => (await client.query<{ id: string }>("select id from school_rulebook where id = any($1)", [theirs])).rows.map((r) => r.id).sort();
+          await as(P1);
+          expect(await seen()).toEqual([leave, substitutions].sort());
+          expect(await seenThere()).toEqual([]);
+          await as(P2);
+          expect(await seenThere()).toEqual(theirs);
+
+          // Mrs Kapoor (counselor) and Mr Dev (teacher) are made Leave approvers for the whole school, each answering the
+          // other's leave too: they answer everyone's leave now, and the principal nobody's.
+          await as(null);
+          for (const uid of [CNS, TSEC]) {
+            await client.query(
+              "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'leave_approver', '2026-04-01')",
+              [S1, await staffId(uid)],
+            );
+          }
+          for (const uid of [CNS, TSEC]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([leave]);
+          }
+          await as(P1);
+          expect((await client.query("select public.staff_i_approve_leave()")).rows).toEqual([]);
+          expect(await seen()).toEqual([substitutions]);
+        });
+      });
+
+      it("the school rules for each person: Mr Dev (teacher) reads the line for everyone but not the office's, Mrs Das (office) reads the office's, and Mrs Rao (admin) reads every line (20261209180000)", async () => {
+        await inTx(async (as) => {
+          const kindOf = async (school: string, key: string) =>
+            one(await client.query<{ id: string }>("select id from staff_kinds where school_id = $1 and built_in_key = $2", [school, key])).id;
+          const office = await kindOf(S1, "office");
+          const teacher = await kindOf(S1, "teacher");
+          const theirOffice = await kindOf(S2, "office");
+          // The fixture's people are of the kinds their names say.
+          expect(one(await client.query("select kind_id from staff where user_id = $1 and school_id = $2", [OFF, S1])).kind_id).toBe(office);
+          expect(one(await client.query("select kind_id from staff where user_id = $1 and school_id = $2", [TSEC, S1])).kind_id).toBe(teacher);
+          const line = async (words: string, forKind: string | null = null, forCode: string | null = null) =>
+            await insId(
+              "insert into school_rulebook (school_id, place, words, for_kind, for_code) values ($1, 'procedure', $2, $3, $4) returning id",
+              [S1, words, forKind, forCode],
+            );
+          const everyone = await line("Apply for leave two days ahead.");
+          const fees = await line("The office collects fees in the first week.", office);
+          const lessons = await line("Lesson plans are handed in on Monday.", teacher);
+          const approvers = await line("A leave request is answered within a day.", null, "leave_approver");
+          const gone = await line("The office opens at 7:30.", office);
+          await client.query("update school_rulebook set removed_at = now() where id = $1", [gone]);
+          // Mrs Kapoor (counselor) has approved leave since 1 April; Mr Dev did until yesterday, and no longer.
+          const staffId = async (uid: string) => one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'leave_approver', '2026-04-01')",
+            [S1, await staffId(CNS)],
+          );
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, valid_from, valid_to)
+             values ($1, $2, 'leave_approver', '2026-04-01', (now() at time zone 'Asia/Kolkata')::date - 1)`,
+            [S1, await staffId(TSEC)],
+          );
+          await client.query("analyze school_rulebook");
+          const seen = async () => (await client.query<{ id: string }>("select id from school_rulebook")).rows.map((r) => r.id).sort();
+          const only = (...ids: string[]) => [...ids].sort();
+
+          // Mr Dev (teacher; Maths, Class 6) reads the line for everyone and the teachers' line, never the office's.
+          await as(TSEC);
+          expect(await seen()).toEqual(only(everyone, lessons));
+          // Mrs Das (office) reads the office's line in use, not the teachers'.
+          await as(OFF);
+          expect(await seen()).toEqual(only(everyone, fees));
+          // Whoever approves leave today reads the approvers' line; a past approver does not.
+          await as(CNS);
+          expect(await seen()).toEqual(only(everyone, approvers));
+          // The principal is neither a teacher nor the office. Nobody else can answer Mrs Kapoor's own leave, so the
+          // principal does, and the approvers' line is hers too (leave_approvers(); review of #1352).
+          await as(P1);
+          expect(await seen()).toEqual(only(everyone, approvers));
+          // Mrs Rao (admin) reads every line, the one taken out included.
+          await as(ADM);
+          expect(await seen()).toEqual(only(everyone, fees, lessons, approvers, gone));
+          // Nobody outside the school reads any of it, whoever a line is for.
+          for (const uid of [P2, PAR]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([]);
+          }
+
+          // Mrs Rao corrects who a line is for: stamped like a correction of its words.
+          await as(ADM);
+          await client.query("update school_rulebook set for_kind = null where id = $1", [fees]);
+          await as(null);
+          expect(one(await client.query("select for_kind, for_code, changed_at is not null as stamped, changed_by from school_rulebook where id = $1", [fees]))).toEqual({
+            for_kind: null, for_code: null, stamped: true, changed_by: ADM,
+          });
+          await as(TSEC);
+          expect(await seen()).toEqual(only(everyone, lessons, fees));
+          // A teacher, the principal and the other school's principal change nobody's lines.
+          for (const uid of [TSEC, P1, P2]) {
+            await as(uid);
+            await client.query("update school_rulebook set for_kind = $2 where id = $1", [lessons, office]);
+            await client.query("update school_rulebook set for_code = 'leave_approver' where id = $1", [everyone]);
+          }
+          await as(null);
+          expect(one(await client.query("select for_kind from school_rulebook where id = $1", [lessons])).for_kind).toBe(teacher);
+          expect(one(await client.query("select for_code from school_rulebook where id = $1", [everyone])).for_code).toBe(null);
+
+          // A line is for one kind or one responsibility, never both; a kind of another school's is refused; a code is a code.
+          await as(ADM);
+          expect((await attempt("update school_rulebook set for_kind = $2, for_code = 'leave_approver' where id = $1", [lessons, teacher]))?.constraint).toBe("school_rulebook_for_check");
+          expect((await attempt("update school_rulebook set for_code = 'Leave Approver' where id = $1", [approvers]))?.constraint).toBe("school_rulebook_for_check");
+          expect((await attempt("update school_rulebook set for_kind = $2 where id = $1", [lessons, theirOffice]))?.constraint).toBe("school_rulebook_for_kind_fkey");
+
+          // The Rahat team marks who a finding's line is for while writing the plan; the same rules hold.
+          await as(null);
+          const c = await fullCase(as);
+          await as(TEAM);
+          expect(await change("case_findings", c.id, c.fNote, { for_kind: office })).toMatchObject({ for_kind: office, for_code: null });
+          expect(await change("case_findings", c.id, c.fNote, { for_kind: null, for_code: "leave_approver" })).toMatchObject({ for_kind: null, for_code: "leave_approver" });
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ for_kind: office })]))?.constraint).toBe("case_findings_for_check");
+          // It chooses from the school's kinds in use and the responsibilities, by name; nobody at the school reads that list this way.
+          const choices = one(await client.query<{ w: { kinds: { id: string; name: string }[]; responsibilities: { code: string; name: string }[] } }>(
+            "select public.case_who_for($1) as w", [c.id],
+          )).w;
+          expect(choices.kinds).toEqual(expect.arrayContaining([{ id: office, name: expect.any(String) }, { id: teacher, name: expect.any(String) }]));
+          expect(choices.kinds.map((k) => k.id)).not.toContain(theirOffice);
+          expect(choices.responsibilities.map((r) => r.code)).toContain("leave_approver");
+          expect(one(await client.query("select public.case_who_for($1) as w", [randomUUID()])).w).toEqual({ kinds: [], responsibilities: [] });
+          for (const uid of [ADM, OFF]) {
+            await as(uid);
+            expect((await attempt("select public.case_who_for($1)", [c.id]))?.code, uid).toBe("42501");
+            expect((await attempt("select public.school_who_for($1)", [S1]))?.code, uid).toBe("42501");
+          }
+        });
+      });
+
       it("modules: the library names no school, a school's staff read its own switches, and only Rahat's applying switches one", async () => {
         await inTx(async (as) => {
           await client.query("insert into rahat_modules (key, name, what_it_does) values ('period_attendance', 'Attendance every period', 'Each teacher takes the attendance register in every period, not only the first.')");
@@ -43929,9 +44260,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "leave_days(uuid,text,date,date,text)",
         "leave_without_pay_days(uuid,date)",
         "staff_on_leave(uuid,date,date)",
-        "apply_leave(uuid,uuid,uuid,date,date,text,text,uuid)",
+        "apply_leave(uuid,uuid,uuid,date,date,text,text,uuid,text)",
         "withdraw_leave(uuid)",
-        "decide_leave(uuid,boolean,text)",
+        "decide_leave(uuid,boolean,text,boolean)",
         "cancel_leave(uuid)",
         "leave_back_today(uuid)",
         "change_leave_last_day(uuid,date)",

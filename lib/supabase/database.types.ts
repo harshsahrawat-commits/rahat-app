@@ -2080,6 +2080,8 @@ export type Database = {
           case_id: string
           corrected_at: string | null
           corrected_by: string | null
+          for_code: string | null
+          for_kind: string | null
           gap_why: string | null
           id: string
           kind: string
@@ -2109,6 +2111,8 @@ export type Database = {
           case_id: string
           corrected_at?: string | null
           corrected_by?: string | null
+          for_code?: string | null
+          for_kind?: string | null
           gap_why?: string | null
           id?: string
           kind: string
@@ -2138,6 +2142,8 @@ export type Database = {
           case_id?: string
           corrected_at?: string | null
           corrected_by?: string | null
+          for_code?: string | null
+          for_kind?: string | null
           gap_why?: string | null
           id?: string
           kind?: string
@@ -2162,6 +2168,13 @@ export type Database = {
           words?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "case_findings_for_kind_fkey"
+            columns: ["for_kind", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_kinds"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "case_findings_case_id_school_id_fkey"
             columns: ["case_id", "school_id"]
@@ -9506,6 +9519,8 @@ export type Database = {
           applied_words: string
           changed_at: string | null
           changed_by: string | null
+          for_code: string | null
+          for_kind: string | null
           id: string
           place: string
           removed_at: string | null
@@ -9518,6 +9533,8 @@ export type Database = {
           applied_words: string
           changed_at?: string | null
           changed_by?: string | null
+          for_code?: string | null
+          for_kind?: string | null
           id?: string
           place: string
           removed_at?: string | null
@@ -9530,6 +9547,8 @@ export type Database = {
           applied_words?: string
           changed_at?: string | null
           changed_by?: string | null
+          for_code?: string | null
+          for_kind?: string | null
           id?: string
           place?: string
           removed_at?: string | null
@@ -9538,6 +9557,13 @@ export type Database = {
           words?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "school_rulebook_for_kind_fkey"
+            columns: ["for_kind", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_kinds"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "school_rulebook_school_id_fkey"
             columns: ["school_id"]
@@ -10452,6 +10478,7 @@ export type Database = {
           id: string
           leave_type_id: string
           note: string | null
+          reason: string | null
           request_key: string
           school_id: string
           source: string
@@ -10474,6 +10501,7 @@ export type Database = {
           id?: string
           leave_type_id: string
           note?: string | null
+          reason?: string | null
           request_key: string
           school_id: string
           source: string
@@ -10496,6 +10524,7 @@ export type Database = {
           id?: string
           leave_type_id?: string
           note?: string | null
+          reason?: string | null
           request_key?: string
           school_id?: string
           source?: string
@@ -12155,6 +12184,7 @@ export type Database = {
           p_school: string
           p_staff: string
           p_starts: string
+          p_reason?: string | null
           p_type: string
         }
         Returns: string
@@ -12281,6 +12311,7 @@ export type Database = {
       case_table_takes: { Args: { p_table: string; p_what: string }; Returns: boolean }
       // Called only inside the case functions (no grant to anyone).
       case_team_only: { Args: { p_table: string; p_what: string }; Returns: undefined }
+      case_who_for: { Args: { p_case: string }; Returns: Json }
       case_unlink: {
         Args: { p_case: string; p_finding: string; p_from: string; p_table: string }
         Returns: boolean
@@ -12548,7 +12579,7 @@ export type Database = {
           starts_on: string
         }[]
       }
-      decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null }; Returns: undefined }
+      decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null; p_unpaid?: boolean }; Returns: undefined }
       decline_request: {
         Args: { p_reason: string; p_request_id: string; p_words?: string }
         Returns: undefined
@@ -14318,6 +14349,10 @@ export type Database = {
       resolve_comment: { Args: { p_comment: string }; Returns: undefined }
       restore_document: { Args: { p_document: string }; Returns: undefined }
       result_sections_i_see: { Args: { p_school_id: string }; Returns: string[] }
+      rulebook_line_is_mine: {
+        Args: { p_code: string; p_kind: string; p_school: string }
+        Returns: boolean
+      }
       // Kept by hand: the day counted up to, "close" and the source may be
       // left empty (the school year's last day, 5 days, none).
       save_attendance_rule: {
@@ -14381,6 +14416,8 @@ export type Database = {
       }
       school_day_begun: { Args: { p_at: string; p_school: string }; Returns: boolean }
       school_open_on: { Args: { p_day: string; p_school: string }; Returns: boolean }
+      // Called only by the applying of the plan, on its own connection; a typed entry here is not a grant.
+      school_who_for: { Args: { p_school: string }; Returns: Json }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }

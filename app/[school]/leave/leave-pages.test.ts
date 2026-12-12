@@ -169,3 +169,29 @@ describe("On her last day, Apply for leave does not tell her to apply for the re
     expect(form.match(/a\.todayRest/g)?.length).toBe(1);
   });
 });
+
+describe("a training she chose has kinds of leave to choose from (D-3, audit F-178)", () => {
+  it("the Leave page and the home page's Apply build their kinds with leaveTypeChoices(), which marks those that use her paid days", () => {
+    expect(reads).toMatch(/types: leaveTypeChoices\(types\),/);
+    expect(reads).toMatch(/return leaveTypeChoices\(await schoolTypes\(supabase, schoolId\)\);/);
+    expect(reads).not.toMatch(/\.map\(\(t\) => \(\{ id: t\.id, name: t\.name \}\)\)/);
+  });
+});
+
+describe("Mrs Kapoor decides Mrs Sharma's training where the Leave page calls it (D-3, audit F-178)", () => {
+  const decide = read(here, "ToDecide.tsx");
+  const apply = read(here, "ApplyForm.tsx");
+
+  it("Mrs Sharma's Training box sends her application as a training, and only her own", () => {
+    expect(apply).toMatch(/const asTraining = !recording && training;/);
+    expect(apply).toMatch(/\.\.\.\(asTraining \? \{ training: true \} : \{\}\)/);
+    expect(apply).toMatch(/types\.filter\(\(t\) => recording \|\| !training \|\| t\.paidDays\)/);
+  });
+
+  it("a training carries Paid leave, approved as she applied, and Unpaid leave, approved as Leave without pay, in place of Approve", () => {
+    expect(decide).toMatch(/decideLeave\(slug, item\.id, true, null\), \{ doneMessage: D\.approvedPaid\(item\.name\)/);
+    expect(decide).toMatch(/decideLeave\(slug, item\.id, true, null, true\), \{ doneMessage: D\.approvedUnpaid\(item\.name\)/);
+    expect(decide).toMatch(/\{over \|\| !item\.training \? null : \(/);
+    expect(decide).toMatch(/\{over \|\| item\.training \? null : \(/);
+  });
+});
