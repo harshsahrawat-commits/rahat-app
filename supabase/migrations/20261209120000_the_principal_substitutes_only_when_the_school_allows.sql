@@ -1,8 +1,26 @@
--- Reverse of 20261209010000_the_principal_substitutes_only_when_the_school_allows.sql:
--- confirm_cover() is put back as 20261201130000 made it, so the database
--- again accepts the principal as a substitute whatever the school's setting
--- says (the Substitution page still leaves her out). Nothing is lost: the
--- migration stored nothing.
+-- The database refuses the principal as the substitute while the school's
+-- setting says never (audit phase 4, C-2; #1238).
+--
+-- WHY THIS EXISTS. Harsh decided on 5 December 2026 (audit F-259) that the
+-- principal is never the substitute unless the school switches it on
+-- (cover_principal, "never" by default, or "last"). Since 8 December the
+-- Substitution page and the Rahat bar leave her out of the people they
+-- offer (lib/timetable/suggest.ts, choicesFor), but confirm_cover() accepted
+-- anyone on the staff: a Substitution page left open from before Mrs Rao
+-- switched the setting off could still confirm Mrs Kapoor, the principal.
+-- Rahat's pattern is that the database decides who may do what.
+--
+-- WHAT IT DOES. confirm_cover() is re-poured from 20261201130000 with one
+-- more refusal, cover_staff_principal: the person chosen is the principal,
+-- as the Substitution page counts her (staff.role 'principal', not in charge
+-- of only some Classes that day), and the school's cover_principal is
+-- "never" or unset. Only a new choice of her is refused: a lesson she
+-- already takes that day may be confirmed again, of either kind (the page
+-- still lists her for it), and one of hers called off because the school
+-- closed that day may be put back from its card. With the setting on, she
+-- can be confirmed.
+--
+-- REVERSE: supabase/reverse/20261209120000_the_principal_substitutes_only_when_the_school_allows.sql.
 
 set lock_timeout = '10s';
 
@@ -23,6 +41,7 @@ declare
   v_left date;
   v_old record;
   v_new uuid;
+  v_had boolean;
 begin
   if v_me is null then
     raise exception 'only the school''s staff arrange cover'
@@ -151,11 +170,37 @@ begin
       from public.substitutions s
      where s.lesson_id = v_l.id and s.on_date = v_item.on_date and s.cancelled_at is null
      for update;
-    if found and v_old.staff_id = v_who.id and v_old.kind = v_item.kind then
+    v_had := found;
+    -- The principal is never chosen as the substitute while the school's
+    -- setting says never, its default (audit F-259; #1238). "The principal" is
+    -- the Substitution page's: someone on the Principal kind of account who is
+    -- not in charge of only some Classes that day (isThePrincipal() in
+    -- lib/timetable/cover-day.ts). Only a new choice of her is refused: a
+    -- lesson she already takes that day may be confirmed again, of either
+    -- kind, as the page still lists her for it, and one of hers called off
+    -- because the school closed that day may be put back (answer_recheck()).
+    if v_who.role = 'principal'
+       and not (v_had and v_old.staff_id = v_who.id)
+       and not exists (
+         select 1 from public.substitutions was
+          where was.lesson_id = v_l.id and was.on_date = v_item.on_date
+            and was.staff_id = v_who.id and was.cancelled_why = 'school_closed')
+       and not exists (
+         select 1 from public.responsibility_assignments ra
+          where ra.school_id = p_school and ra.staff_id = v_who.id
+            and ra.code = 'in_charge' and ra.class_level_ids is not null
+            and ra.valid_from <= v_item.on_date
+            and (ra.valid_to is null or ra.valid_to >= v_item.on_date))
+       and coalesce((select ss.value #>> '{}' from public.school_settings ss
+                      where ss.school_id = p_school and ss.key = 'cover_principal'), 'never') = 'never' then
+      raise exception 'this school does not ask the principal to substitute'
+        using errcode = 'check_violation', hint = 'cover_staff_principal';
+    end if;
+    if v_had and v_old.staff_id = v_who.id and v_old.kind = v_item.kind then
       return next v_old.id;
       continue;
     end if;
-    if found then
+    if v_had then
       update public.substitutions
          set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'changed'
        where id = v_old.id;
@@ -173,4 +218,4 @@ $$;
 revoke execute on function public.confirm_cover(uuid, jsonb) from public, anon;
 grant execute on function public.confirm_cover(uuid, jsonb) to authenticated;
 comment on function public.confirm_cover(uuid, jsonb) is
-  'Confirms covers in one call, all or nothing (decision 3a): [{lesson, on_date, kind, staff}]. The caller arranges each lesson''s Section; its teacher is away then, or has left the school by then (no absence behind it); whoever covers is on the staff, present and free in that period. Returns each cover''s id, keeping one already confirmed for the same person and kind.';
+  'Confirms covers in one call, all or nothing (decision 3a): [{lesson, on_date, kind, staff}]. The caller arranges each lesson''s Section; its teacher is away then, or has left the school by then (no absence behind it); whoever covers is on the staff, present and free in that period, and the principal only while the school''s cover_principal allows it (audit F-259). Returns each cover''s id, keeping one already confirmed for the same person and kind.';

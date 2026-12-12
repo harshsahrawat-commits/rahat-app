@@ -15,7 +15,7 @@
  * Same-day emergency leave (migration 20261121090000) gave report_absence()
  * the person's own words, at most 300 characters (absence_note).
  *
- * Since 20261209010000 confirm_cover() refuses the principal while the
+ * Since 20261209120000 confirm_cover() refuses the principal while the
  * school's setting says never (cover_staff_principal, #1238): only a page
  * opened before the setting was switched off still offers her.
  *

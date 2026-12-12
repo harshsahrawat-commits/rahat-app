@@ -596,7 +596,7 @@ and then last in the list (`choicesFor`). Decided by Harsh on 5 Dec 2026 (audit
 F-259): the principal is never the substitute unless the school switches it on.
 Whoever already covers a period stays in its list, the principal too, so the page
 still shows who it is. The setting shapes what Rahat suggests and what the page and
-the Rahat bar offer, and since migration 20261209010000 `confirm_cover()` holds it
+the Rahat bar offer, and since migration 20261209120000 `confirm_cover()` holds it
 too (#1238): while it is `never`, or unset, it refuses the principal
 (`cover_staff_principal`), so a page left open from before the setting was
 switched off cannot confirm her; a substitution she already holds, confirmed
