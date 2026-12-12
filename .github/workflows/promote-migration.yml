@@ -1,0 +1,199 @@
+# Promote migration: pushes one pull request's migration to production from
+# GitHub's machines, so a promotion needs neither the owner's Mac nor a line
+# from the owner while production holds only made-up data (the owner,
+# 12 December 2026; CLAUDE.md, "Claude Code projects"; docs/operations.md,
+# "Promoting a migration").
+#
+# A thread starts it once the pull request's head commit has a clean review by
+# the reviewer thread and both required checks green, with the reverse tested:
+#
+#   gh api -X POST repos/<owner>/<repo>/actions/workflows/promote-migration.yml/dispatches \
+#     -f ref=main -f 'inputs[pr]=<number>' -f 'inputs[sha]=<full head commit>'
+#
+# Before it touches production the job checks all of that again itself
+# (scripts/promote-migration-lib.mjs, checkCandidate), then the dry run must
+# list exactly that one migration; it pushes, checks production is up to date
+# and answering, and writes the result on the pull request. The thread then
+# merges, locked to that commit. With dry_run on it stops after the dry run;
+# with dry_run on and no pull request it only checks the connection from main.
+#
+# Why it is safe to keep the database password here:
+#   - The password is a secret of the GitHub environment "production-database",
+#     which only runs from main can open, so no pull request's own run can
+#     read it.
+#     The job runs its scripts from main and only reads the pull request's
+#     supabase/ folder; nothing from the pull request is executed, and the CLI
+#     is installed outside both checkouts so no .npmrc of theirs is read.
+#   - It runs only while the repository is public: on a private repository
+#     GitHub drops environment protections on the owner's plan. At night the
+#     job is skipped and the push waits for the morning.
+#   - Only the database password is stored, never a Supabase account key. It
+#     reaches the steps that run the CLI as PGPASSWORD, is never written to a
+#     file or put in an address, and GitHub hides it in the log, which is public
+#     while the repository is.
+#   - One promotion at a time (concurrency below). A newer request that
+#     arrives while one is waiting replaces the waiting one, which then never
+#     starts: start it again.
+#
+# The day real school data enters production, the owner's approval of one
+# exact commit returns (CLAUDE.md): a thread then starts this job only after
+# the owner's own line in its thread names the migration and the commit.
+
+name: Promote migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number (empty, with dry run on, checks the connection only)
+        required: false
+        type: string
+      sha:
+        description: The pull request's full head commit
+        required: false
+        type: string
+      dry_run:
+        description: Stop after the dry run; push nothing
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: promote-migration
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Promote migration
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Not "production": GitHub environment names ignore case, and Vercel's
+    # deployments already use "Production" for the live site.
+    environment: production-database
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: write
+    env:
+      # Production's database through its Session pooler (IPv4, unlike the
+      # direct address; docs/operations.md, "Wiping test-era data"), as the
+      # postgres role. Nothing here is secret: the password comes as PGPASSWORD.
+      DATABASE_ADDRESS: postgresql://postgres.buyjohsdepphcghazcdj@aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require
+      # The same CLI version the test stack uses (.github/actions/test-stack).
+      SUPABASE_CLI_VERSION: 2.122.1
+      # The CLI otherwise reports each command to its makers' analytics.
+      DO_NOT_TRACK: "1"
+      SUPABASE_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Check out main's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: trusted
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      - name: Check the pull request may be promoted
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_PR: ${{ inputs.pr }}
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: node trusted/scripts/promote-migration.mjs check
+
+      - name: Check out the pull request's commit
+        if: steps.check.outputs.migration != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          path: candidate
+          persist-credentials: false
+
+      - name: Install the Supabase CLI
+        working-directory: ${{ runner.temp }}
+        run: npm install --prefix "$RUNNER_TEMP/supabase-cli" --no-save --no-audit --no-fund "supabase@$SUPABASE_CLI_VERSION"
+
+      # The dry run, the push and the check after it each run the CLI from
+      # outside both checkouts, with --workdir naming the supabase/ folder to
+      # read, and print the CLI's JSON answer to a file the next command reads.
+      - name: Dry run
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          MIGRATION: ${{ steps.check.outputs.migration }}
+        run: |
+          if [ -z "$PGPASSWORD" ]; then
+            echo "::error::The database password is missing: the production-database environment has no SUPABASE_DB_PASSWORD (docs/operations.md, \"Promoting a migration\")."
+            exit 1
+          fi
+          workdir="$GITHUB_WORKSPACE/candidate"
+          if [ -z "$MIGRATION" ]; then workdir="$GITHUB_WORKSPACE/trusted"; fi
+          status=0
+          (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase db push --dry-run --skip-vault --output-format json \
+            --workdir "$workdir" --db-url "$DATABASE_ADDRESS" < /dev/null > dry-run.json) || status=$?
+          if [ -z "$MIGRATION" ]; then
+            node trusted/scripts/promote-migration.mjs connection "$RUNNER_TEMP/dry-run.json"
+          else
+            node trusted/scripts/promote-migration.mjs dry-run "$RUNNER_TEMP/dry-run.json" "$MIGRATION"
+          fi
+          exit "$status"
+
+      # Step 2 of the runbook again, just before the push: the head, main and
+      # the checks may have moved since the first check.
+      - name: Check again just before the push
+        if: steps.check.outputs.migration != '' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_PR: ${{ inputs.pr }}
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: node trusted/scripts/promote-migration.mjs check
+
+      - name: Push the migration to production
+        id: push
+        if: steps.check.outputs.migration != '' && !inputs.dry_run
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          MIGRATION: ${{ steps.check.outputs.migration }}
+        run: |
+          status=0
+          (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase db push --skip-vault --output-format json \
+            --workdir "$GITHUB_WORKSPACE/candidate" --db-url "$DATABASE_ADDRESS" < /dev/null > push.json) || status=$?
+          node trusted/scripts/promote-migration.mjs pushed "$RUNNER_TEMP/push.json" "$MIGRATION"
+          exit "$status"
+
+      - name: Check production after the push
+        if: steps.push.outcome == 'success'
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          status=0
+          (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase db push --dry-run --skip-vault --output-format json \
+            --workdir "$GITHUB_WORKSPACE/candidate" --db-url "$DATABASE_ADDRESS" < /dev/null > after.json) || status=$?
+          node trusted/scripts/promote-migration.mjs up-to-date "$RUNNER_TEMP/after.json"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://app.userahat.com/api/health || true)
+          if [ "$code" != "200" ]; then
+            echo "::error::app.userahat.com/api/health answered $code after the push, not 200."
+            exit 1
+          fi
+          echo "app.userahat.com/api/health answers 200."
+          exit "$status"
+
+      - name: Write the result on the pull request
+        if: always() && inputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_PR: ${{ inputs.pr }}
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          JOB_STATUS: ${{ job.status }}
+          PUSH_OUTCOME: ${{ steps.push.outcome }}
+          MIGRATION: ${{ steps.check.outputs.migration }}
+        run: node trusted/scripts/promote-migration.mjs report
