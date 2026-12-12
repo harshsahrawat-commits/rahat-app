@@ -1,0 +1,122 @@
+// The leave year School set-up > Leave shows (D-4, audit F-278 part 1). The
+// database works out the dates, the short year's share, the rule in force and
+// the change waiting (leave_year_of(), tested on a real database in
+// supabase/rls.integration.test.ts, "staff leave"); readLeaveYear() only
+// passes them on, with the session's name. The second half of this file is a
+// SOURCE SCAN (vitest here has no DOM, as app/[school]/surviving-screens.test.ts
+// explains) holding the page and its form to the calls the checks name.
+
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
+import { readLeaveYear } from "./read";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+const SCHOOL = "school-1";
+
+type YearRow = {
+  starts_on: string;
+  ends_on: string;
+  share: number;
+  starts_month: number | null;
+  next_from: string | null;
+  next_month: number | null;
+};
+const NONE = { starts_month: null, next_from: null, next_month: null };
+
+/** leave_year_of() as the database would answer it for each day asked. */
+function yearsBy(byDay: Record<string, YearRow>) {
+  return (chain: CallRecord[]) => {
+    const day = (chain[0]!.args[0] as { p_day: string }).p_day;
+    return { data: [byDay[day]] };
+  };
+}
+
+function code(file: string): string {
+  return readFileSync(path.join(ROOT, file), "utf8")
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/[^\n]*/g, "");
+}
+
+describe("the leave year School set-up > Leave shows", () => {
+  it("a school that sets nothing shows its academic session, by name, with no change waiting", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "rpc.leave_year_of": { data: [{ starts_on: "2026-04-01", ends_on: "2027-03-31", share: 1, ...NONE }] },
+        "academic_sessions.select": { data: [{ name: "2026-27" }] },
+      },
+    });
+    expect(await readLeaveYear(supabase as never, SCHOOL, "2026-12-09")).toEqual({
+      startsOn: "2026-04-01",
+      endsOn: "2027-03-31",
+      session: "2026-27",
+      short: false,
+      month: null,
+      next: null,
+    });
+  });
+
+  it("once Mrs Rao (admin) sets January after leave was counted, this leave year stays and January waits for 1 April 2027, a short year of nine months", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "rpc.leave_year_of": yearsBy({
+          "2026-12-09": { starts_on: "2026-04-01", ends_on: "2027-03-31", share: 1, starts_month: null, next_from: "2027-04-01", next_month: 1 },
+          "2027-04-01": { starts_on: "2027-04-01", ends_on: "2027-12-31", share: 0.75, ...NONE, starts_month: 1 },
+        }),
+        "academic_sessions.select": { data: [{ name: "2026-27" }] },
+      },
+    });
+    expect(await readLeaveYear(supabase as never, SCHOOL, "2026-12-09")).toEqual({
+      startsOn: "2026-04-01",
+      endsOn: "2027-03-31",
+      session: "2026-27",
+      short: false,
+      month: null,
+      next: { fromDay: "2027-04-01", month: 1, endsOn: "2027-12-31", share: 0.75 },
+    });
+  });
+
+  it("in that short year the page says January holds and the year is short, and asks for no session name", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "rpc.leave_year_of": { data: [{ starts_on: "2027-04-01", ends_on: "2027-12-31", share: 0.75, ...NONE, starts_month: 1 }] },
+      },
+    });
+    expect(await readLeaveYear(supabase as never, SCHOOL, "2027-06-01")).toMatchObject({
+      startsOn: "2027-04-01",
+      endsOn: "2027-12-31",
+      session: null,
+      short: true,
+      month: 1,
+      next: null,
+    });
+    expect(supabase.callsFor("academic_sessions")).toEqual([]);
+  });
+
+  it("a failed read is an error, never an empty leave year", async () => {
+    const supabase = createMockSupabase({
+      responses: { "rpc.leave_year_of": { error: { message: "down" } } },
+    });
+    await expect(readLeaveYear(supabase as never, SCHOOL, "2026-12-09")).rejects.toThrow();
+  });
+});
+
+describe("Mrs Rao (admin) sets the leave year and the long leave on School set-up > Leave", () => {
+  it("the page reads the leave year and the school's settings, and hands the form the month waiting or holding and the school's own plan length", () => {
+    const page = code("app/[school]/admin/leave/page.tsx");
+    expect(page).toMatch(/readLeaveYear\(supabase, found\.id, today\)/);
+    expect(page).toMatch(/readSchoolSettings\(supabase, found\.id\)/);
+    expect(page).toMatch(
+      /<LeaveYearSettings\s+school=\{found\.slug\}\s+terms=\{terms\}\s+month=\{next \? next\.month : year\.month\}\s+planDays=\{settings\.longLeavePlanDays === DEFAULT_SETTINGS\.longLeavePlanDays \? null : settings\.longLeavePlanDays\}\s*\/>/,
+    );
+  });
+
+  it("Save sends the month chosen to setLeaveYear and the days typed to saveLongLeavePlanDays", () => {
+    const form = code("app/[school]/admin/leave/LeaveYearSettings.tsx");
+    expect(form).toMatch(/setLeaveYear\(school, begins\)/);
+    expect(form).toMatch(/saveLongLeavePlanDays\(school, days\)/);
+  });
+});

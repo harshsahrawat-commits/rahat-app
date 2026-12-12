@@ -83,37 +83,57 @@ export async function readLeaveApprovers(supabase: ServerSupabase, schoolId: str
 export type LeaveYear = {
   startsOn: string;
   endsOn: string;
-  /** The academic session it is; null when the day falls in none (April to March). */
+  /** The academic session it is, when it is exactly one and the school keeps sessions; otherwise null. */
   session: string | null;
+  /** A short leave year, between the school's old leave years and its new ones: days in proportion. */
+  short: boolean;
+  /** The month leave years begin in today (1 to 12), or null for the academic sessions. */
+  month: number | null;
+  /** A change the admin made once leave was counted, waiting for a later leave year. */
+  next: { fromDay: string; month: number | null; endsOn: string; share: number } | null;
 };
 
 /**
- * The leave year a day falls in: the academic session holding it, or April
- * to March when none does, as leave_year_start() and leave_year_end() count
- * it in the database.
+ * The leave year a day falls in, as leave_year_of() counts it in the
+ * database (the school's leave_year_rules, or its academic sessions, or
+ * April to March), the month of the rule in force and any change waiting for
+ * a later leave year. The page never works the year or the rule out itself
+ * (audit F-278, 9 December 2026).
  */
 export async function readLeaveYear(supabase: ServerSupabase, schoolId: string, day: string): Promise<LeaveYear> {
-  const sessions =
-    readData(
-      await supabase
-        .from("academic_sessions")
-        .select("name, starts_on, ends_on")
-        .eq("school_id", schoolId)
-        .lte("starts_on", day)
-        .gte("ends_on", day)
-        .order("starts_on", { ascending: false })
-        .limit(1),
-    ) ?? [];
-  const s = sessions[0];
-  if (s) return { startsOn: s.starts_on, endsOn: s.ends_on, session: s.name };
-  return aprilToMarch(day);
-}
-
-/** April to March around a day: 2026-11-17 is in 1 April 2026 to 31 March 2027. */
-export function aprilToMarch(day: string): LeaveYear {
-  const year = Number(day.slice(0, 4));
-  const start = Number(day.slice(5, 7)) >= 4 ? year : year - 1;
-  return { startsOn: `${start}-04-01`, endsOn: `${start + 1}-03-31`, session: null };
+  const yearOf = async (on: string) => {
+    const row = (readData(await supabase.rpc("leave_year_of", { p_school: schoolId, p_day: on })) ?? [])[0];
+    if (!row) throw new Error("leave_year_of returned no row");
+    return row;
+  };
+  const year = await yearOf(day);
+  const month = year.starts_month ?? null;
+  let session: string | null = null;
+  if (month === null) {
+    const sessions =
+      readData(
+        await supabase
+          .from("academic_sessions")
+          .select("name")
+          .eq("school_id", schoolId)
+          .eq("starts_on", year.starts_on)
+          .eq("ends_on", year.ends_on)
+          .limit(1),
+      ) ?? [];
+    session = sessions[0]?.name ?? null;
+  }
+  const next = year.next_from ? await yearOf(year.next_from) : null;
+  return {
+    startsOn: year.starts_on,
+    endsOn: year.ends_on,
+    session,
+    short: Number(year.share) < 1,
+    month,
+    next:
+      next && year.next_from
+        ? { fromDay: year.next_from, month: year.next_month ?? null, endsOn: next.ends_on, share: Number(next.share) }
+        : null,
+  };
 }
 
 export type PersonDays = {

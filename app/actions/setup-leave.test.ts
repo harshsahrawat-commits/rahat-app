@@ -25,6 +25,7 @@ import {
   restoreLeaveType,
   retireLeaveType,
   saveSickDayOrder,
+  setLeaveYear,
   setPersonLeaveDays,
   updateLeaveType,
 } from "./setup-leave";
@@ -371,5 +372,44 @@ describe("setPersonLeaveDays", () => {
       ok: false,
       error: "Couldn't save. Try again in a moment.",
     });
+  });
+});
+
+describe("setLeaveYear: Mrs Rao (admin) chooses when the school's leave year begins", () => {
+  const CHOOSE = "Choose a month, or Academic session.";
+
+  it("refuses a month that is not one of the twelve before asking anything", async () => {
+    setup();
+    for (const bad of ["13", "0", "x", "", "01"]) {
+      expect(await setLeaveYear("sunrise", bad)).toEqual({ ok: false, error: CHOOSE, field: "value" });
+    }
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("sends 1 for January, and nothing for the academic session", async () => {
+    const supabase = setup({ "rpc.set_leave_year": { data: "2027-01-01" } });
+    expect(await setLeaveYear("sunrise", "1")).toEqual({ ok: true });
+    expect(await setLeaveYear("sunrise", "session")).toEqual({ ok: true });
+    expect(await setLeaveYear("sunrise", "12")).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.set_leave_year").map((c) => c.args[0])).toEqual([
+      { p_school: SCHOOL, p_month: 1 },
+      { p_school: SCHOOL, p_month: null },
+      { p_school: SCHOOL, p_month: 12 },
+    ]);
+  });
+
+  it("puts the database's refusals into words", async () => {
+    setup({ "rpc.set_leave_year": { error: { hint: "leave_not_yours" } } });
+    expect(await setLeaveYear("sunrise", "1")).toEqual({ ok: false, error: NOT_ADMIN });
+    setup({ "rpc.set_leave_year": { error: { hint: "leave_year_month" } } });
+    expect(await setLeaveYear("sunrise", "1")).toEqual({ ok: false, error: CHOOSE, field: "value" });
+    setup({ "rpc.set_leave_year": { error: { message: "down" } } });
+    expect(await setLeaveYear("sunrise", "1")).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
+  });
+
+  it("only the admin may change it", async () => {
+    setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await setLeaveYear("sunrise", "1")).toEqual({ ok: false, error: NOT_ADMIN });
   });
 });

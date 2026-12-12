@@ -10960,7 +10960,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/leave/page.tsx:108",
+     "at": "app/[school]/admin/leave/page.tsx:128",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -11437,12 +11437,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/leave/page.tsx:56",
+     "at": "app/[school]/admin/leave/page.tsx:59",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/leave/page.tsx:40",
+     "at": "app/[school]/admin/leave/page.tsx:43",
      "from": "screen"
     },
     {
@@ -11750,6 +11750,16 @@
     {
      "action": "setup-leave.updateLeaveType",
      "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:19",
+     "from": "screen"
+    },
+    {
+     "action": "setup-leave.setLeaveYear",
+     "at": "app/[school]/admin/leave/LeaveYearSettings.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "setup-settings.saveLongLeavePlanDays",
+     "at": "app/[school]/admin/leave/LeaveYearSettings.tsx:14",
      "from": "screen"
     },
     {

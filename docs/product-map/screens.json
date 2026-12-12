@@ -8750,7 +8750,7 @@
      "label": "Give it on the Staff page",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/leave/page.tsx:107"
+     "at": "app/[school]/admin/leave/page.tsx:128"
     },
     {
      "label": "Go to Staff",
@@ -8884,7 +8884,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/leave/page.tsx:56",
+     "at": "app/[school]/admin/leave/page.tsx:59",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
