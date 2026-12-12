@@ -38265,6 +38265,111 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("the school rules for each person: Mr Dev (teacher) reads the line for everyone but not the office's, Mrs Das (office) reads the office's, and Mrs Rao (admin) reads every line (20261209180000)", async () => {
+        await inTx(async (as) => {
+          const kindOf = async (school: string, key: string) =>
+            one(await client.query<{ id: string }>("select id from staff_kinds where school_id = $1 and built_in_key = $2", [school, key])).id;
+          const office = await kindOf(S1, "office");
+          const teacher = await kindOf(S1, "teacher");
+          const theirOffice = await kindOf(S2, "office");
+          // The fixture's people are of the kinds their names say.
+          expect(one(await client.query("select kind_id from staff where user_id = $1 and school_id = $2", [OFF, S1])).kind_id).toBe(office);
+          expect(one(await client.query("select kind_id from staff where user_id = $1 and school_id = $2", [TSEC, S1])).kind_id).toBe(teacher);
+          const line = async (words: string, forKind: string | null = null, forCode: string | null = null) =>
+            await insId(
+              "insert into school_rulebook (school_id, place, words, for_kind, for_code) values ($1, 'procedure', $2, $3, $4) returning id",
+              [S1, words, forKind, forCode],
+            );
+          const everyone = await line("Apply for leave two days ahead.");
+          const fees = await line("The office collects fees in the first week.", office);
+          const lessons = await line("Lesson plans are handed in on Monday.", teacher);
+          const approvers = await line("A leave request is answered within a day.", null, "leave_approver");
+          const gone = await line("The office opens at 7:30.", office);
+          await client.query("update school_rulebook set removed_at = now() where id = $1", [gone]);
+          // Mrs Kapoor (counselor) has approved leave since 1 April; Mr Dev did until yesterday, and no longer.
+          const staffId = async (uid: string) => one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'leave_approver', '2026-04-01')",
+            [S1, await staffId(CNS)],
+          );
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, valid_from, valid_to)
+             values ($1, $2, 'leave_approver', '2026-04-01', (now() at time zone 'Asia/Kolkata')::date - 1)`,
+            [S1, await staffId(TSEC)],
+          );
+          await client.query("analyze school_rulebook");
+          const seen = async () => (await client.query<{ id: string }>("select id from school_rulebook")).rows.map((r) => r.id).sort();
+          const only = (...ids: string[]) => [...ids].sort();
+
+          // Mr Dev (teacher; Maths, Class 6) reads the line for everyone and the teachers' line, never the office's.
+          await as(TSEC);
+          expect(await seen()).toEqual(only(everyone, lessons));
+          // Mrs Das (office) reads the office's line in use, not the teachers'.
+          await as(OFF);
+          expect(await seen()).toEqual(only(everyone, fees));
+          // Whoever approves leave today reads the approvers' line; a past approver does not.
+          await as(CNS);
+          expect(await seen()).toEqual(only(everyone, approvers));
+          // The principal is neither a teacher nor the office: the line for everyone only.
+          await as(P1);
+          expect(await seen()).toEqual(only(everyone));
+          // Mrs Rao (admin) reads every line, the one taken out included.
+          await as(ADM);
+          expect(await seen()).toEqual(only(everyone, fees, lessons, approvers, gone));
+          // Nobody outside the school reads any of it, whoever a line is for.
+          for (const uid of [P2, PAR]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([]);
+          }
+
+          // Mrs Rao corrects who a line is for: stamped like a correction of its words.
+          await as(ADM);
+          await client.query("update school_rulebook set for_kind = null where id = $1", [fees]);
+          await as(null);
+          expect(one(await client.query("select for_kind, for_code, changed_at is not null as stamped, changed_by from school_rulebook where id = $1", [fees]))).toEqual({
+            for_kind: null, for_code: null, stamped: true, changed_by: ADM,
+          });
+          await as(TSEC);
+          expect(await seen()).toEqual(only(everyone, lessons, fees));
+          // A teacher, the principal and the other school's principal change nobody's lines.
+          for (const uid of [TSEC, P1, P2]) {
+            await as(uid);
+            await client.query("update school_rulebook set for_kind = $2 where id = $1", [lessons, office]);
+            await client.query("update school_rulebook set for_code = 'leave_approver' where id = $1", [everyone]);
+          }
+          await as(null);
+          expect(one(await client.query("select for_kind from school_rulebook where id = $1", [lessons])).for_kind).toBe(teacher);
+          expect(one(await client.query("select for_code from school_rulebook where id = $1", [everyone])).for_code).toBe(null);
+
+          // A line is for one kind or one responsibility, never both; a kind of another school's is refused; a code is a code.
+          await as(ADM);
+          expect((await attempt("update school_rulebook set for_kind = $2, for_code = 'leave_approver' where id = $1", [lessons, teacher]))?.constraint).toBe("school_rulebook_for_check");
+          expect((await attempt("update school_rulebook set for_code = 'Leave Approver' where id = $1", [approvers]))?.constraint).toBe("school_rulebook_for_check");
+          expect((await attempt("update school_rulebook set for_kind = $2 where id = $1", [lessons, theirOffice]))?.constraint).toBe("school_rulebook_for_kind_fkey");
+
+          // The Rahat team marks who a finding's line is for while writing the plan; the same rules hold.
+          await as(null);
+          const c = await fullCase(as);
+          await as(TEAM);
+          expect(await change("case_findings", c.id, c.fNote, { for_kind: office })).toMatchObject({ for_kind: office, for_code: null });
+          expect(await change("case_findings", c.id, c.fNote, { for_kind: null, for_code: "leave_approver" })).toMatchObject({ for_kind: null, for_code: "leave_approver" });
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ for_kind: office })]))?.constraint).toBe("case_findings_for_check");
+          // It chooses from the school's kinds in use and the responsibilities, by name; nobody at the school reads that list this way.
+          const choices = one(await client.query<{ w: { kinds: { id: string; name: string }[]; responsibilities: { code: string; name: string }[] } }>(
+            "select public.case_who_for($1) as w", [c.id],
+          )).w;
+          expect(choices.kinds).toEqual(expect.arrayContaining([{ id: office, name: expect.any(String) }, { id: teacher, name: expect.any(String) }]));
+          expect(choices.kinds.map((k) => k.id)).not.toContain(theirOffice);
+          expect(choices.responsibilities.map((r) => r.code)).toContain("leave_approver");
+          expect(one(await client.query("select public.case_who_for($1) as w", [randomUUID()])).w).toEqual({ kinds: [], responsibilities: [] });
+          for (const uid of [ADM, OFF]) {
+            await as(uid);
+            expect((await attempt("select public.case_who_for($1)", [c.id]))?.code, uid).toBe("42501");
+            expect((await attempt("select public.school_who_for($1)", [S1]))?.code, uid).toBe("42501");
+          }
+        });
+      });
+
       it("modules: the library names no school, a school's staff read its own switches, and only Rahat's applying switches one", async () => {
         await inTx(async (as) => {
           await client.query("insert into rahat_modules (key, name, what_it_does) values ('period_attendance', 'Attendance every period', 'Each teacher takes the attendance register in every period, not only the first.')");
