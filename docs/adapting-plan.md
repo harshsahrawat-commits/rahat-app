@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-09 at 4c0b92e
+verified: 2026-12-09 at 04f99d08
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -224,8 +224,8 @@ The case file stays open after go-live. Feedback is kept behind the same wall, b
   and `team:end`; [the runbook](operations.md), "The Rahat team's accounts"),
   never from a screen, and an account that works at a school or is a
   parent's is refused. A member signs in with a password at
-  `/sign-in/team/password` (or at `/sign-in/team` with the emailed code; the
-  password came after A1, below) and lands on `/team`, which lists every school and whether its case
+  `/sign-in/team/password`, and no other way (the password came after A1,
+  and password only with audit F-106, below) and lands on `/team`, which lists every school and whether its case
   file is open; anyone else who types that address is told the page doesn't
   exist. `team` joined Rahat's own page names, which no school's address may
   take. The team reads the case files and the list of schools (name and
@@ -1532,17 +1532,17 @@ below. Each can be changed in the planning session that opens the build.
   for the first five schools the team is the owner alone. The team account
   reads the case files and the list of schools, never a school's own Rahat.
 - The team account signs in with a password (the owner, 24 November 2026: a
-  password for now, neither the emailed code nor an authenticator app). Rahat
-  gives one only to a team account, by `npm run team:password` ([the
-  runbook](operations.md), "The Rahat team's accounts"), and the emailed code
-  still works for it, so a forgotten password locks nobody out. Decided by
-  Harsh on 5 Dec 2026 (audit F-106): the team signs in with a password only,
-  and a member who forgets it is locked out until Rahat sets a new one with
-  the team command. Not built yet: the emailed code still works for a team
-  account. A stronger
-  sign-in for it stays on the checklist before the first real school (#1003,
-  on #135's list), with whether Rahat refuses a password a person sets on
-  their own account (#1022).
+  password for now, neither the emailed code nor an authenticator app), and
+  with nothing else (audit F-106, Harsh, 5 December 2026). Rahat gives one
+  only to a team account, by `npm run team:password` ([the
+  runbook](operations.md), "The Rahat team's accounts"). Supabase's sign-in
+  service asks `check_sign_in()` (migration `20261209100000`) before it hands
+  out any sign-in, and it refuses a team account one made with the emailed
+  code, its link or the reset-password link, so a member who forgets the
+  password is locked out until Rahat sets a new one with the team command.
+  A stronger sign-in for it stays on the checklist before the first real
+  school (#1003, on #135's list), with whether Rahat refuses a password a
+  person sets on their own account (#1022).
 
 With the owner, as always: every gap, the models of section 7, and the day a
 first real school goes on the live system.
