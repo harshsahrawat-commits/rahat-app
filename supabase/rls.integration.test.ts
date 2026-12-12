@@ -32060,6 +32060,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("once leave is counted, Mrs Rao's change leaves this leave year as it is; the stretch to the new rule's first start is one short leave year, 9 of Casual's 12 days and 7.5 of Medical's 10 for nine months, and the years after it are full", async () => {
+      // Its session as seeded (1 April to 31 March), so the short year is April to December whatever today is.
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
@@ -32164,6 +32166,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("once Mrs Sharma's leave is approved inside a change still waiting, the change holds for that year: Mrs Rao picking the academic session or another month again changes only the years after it, and her leave keeps 9 of Casual's 12 days", async () => {
+      // Its session as seeded (1 April to 31 March), so the short year is April to December whatever today is.
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
