@@ -37,7 +37,7 @@
  * late work waits with whoever has it, then with the one above them, before it
  * moves up again (1 to 5, 1 by default).
  *
- * A long leave's plan (migration 20261209170000, audit F-278; docs/leave.md):
+ * A long leave's plan (migration 20261209183000, audit F-278; docs/leave.md):
  * a leave of this many days or more gets a plan for her classes (2 to 90, 15
  * by default, which was "longer than two weeks"). It holds at once.
  *

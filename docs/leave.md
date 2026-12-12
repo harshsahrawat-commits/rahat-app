@@ -146,7 +146,7 @@ Decided by Harsh on 5 Dec 2026, in place of some of these readings:
 - Whether a holiday between two days of leave counts (the "sandwich" rule),
   when the leave year runs, and how long a leave must be to get a plan are
   each school's own choice (audit F-278). The database keeps each school's
-  leave year and long-leave length (migration 20261209170000, below), and the
+  leave year and long-leave length (migration 20261209183000, below), and the
   admin's box for them on School set-up > Leave is the next change; the
   sandwich rule is not built yet, so Rahat has none.
 
@@ -182,7 +182,7 @@ year before the school used Rahat. Read by the person and the admin; written
 only by `set_leave_staff_days()`.
 
 The leave year is each school's own choice (Harsh, 5 Dec 2026, audit F-278;
-migration 20261209170000). `leave_year_rules` holds the admin's choices, each
+migration 20261209183000). `leave_year_rules` holds the admin's choices, each
 from a day: the month leave years begin in (1 to 12), or none for the academic
 sessions. A school with no row keeps the old count: the academic session a day
 falls in, or April to March when it falls in none (`leave_session_year_start()`,
