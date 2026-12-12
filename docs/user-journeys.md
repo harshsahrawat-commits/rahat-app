@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-09 at 08e0467
+verified: 2026-12-12 at 3af613b
 ---
 # The user journeys
 
@@ -115,12 +115,14 @@ Playwright's Chromium). Nothing reaches production.
   that fails that morning points at the night's merges, and the thread that
   merged one fixes it or reverts it first. Each person's last screen, and on
   a failure their video, stay in the run's artifacts for 14 days.
-- **"Every door"**, a weekly run of the product map's photo run
-  (`scripts/product-map/capture.mjs`: every screen, as every kind of person,
-  compared with who `docs/product-map/screens.json` says may get in), comes
-  once that run has a sample address for every screen. Today it opens eight
-  newer screens with the bracket still in their address and reports 29
-  differences that are not wrong doors (#1308).
+- **"Every door"** (`.github/workflows/every-door.yml`) runs the product
+  map's photo run (`scripts/product-map/capture.mjs`: every screen, as every
+  kind of person, compared with who `docs/product-map/screens.json` says may
+  get in) every Saturday at 7:30 AM IST on `main`, by hand from the Actions
+  tab, and on a pull request that changes the run itself while the
+  repository is public. Its summary lists each visit that differs, and its
+  artifacts keep `results.json` and the picture of each differing visit for
+  14 days. It is not a required check.
 
 For the first week "User journeys" only warns: it is not in `main`'s ruleset
 (`.github/rulesets/main.json`), so a red check does not stop a merge, though
