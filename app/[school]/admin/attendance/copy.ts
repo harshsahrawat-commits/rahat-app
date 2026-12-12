@@ -8,7 +8,7 @@
  * come from the school's words (lib/terms.ts).
  */
 
-import { BOARD_FLOOR, CLOSE_DAYS_MOST, SOURCE_MOST } from "@/lib/attendance-rules/setup";
+import { BOARD_FLOOR, type BoardGap, CLOSE_DAYS_MOST, SOURCE_MOST } from "@/lib/attendance-rules/setup";
 import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
 
 export type AttendanceRulesCopy = ReturnType<typeof attendanceRulesCopy>;
@@ -47,6 +47,13 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
       kind === "board" ? `Set rule for ${className}: ${kindName.board}` : `Add rule for ${className}: ${kindName.school}`,
     change: "Change",
     changeLabel: (kind: "board" | "school", className: string) => `Change the ${kindName[kind]} for ${className}`,
+
+    // Beside a saved line that is below its board's (audit F-158): Rahat
+    // points it out and never refuses it.
+    belowBoard: (gap: BoardGap) =>
+      gap.kind === "board_asks"
+        ? `${gap.boardName} asks for ${gap.percent}% in ${t.Class} ${gap.level}, so this line is below the board's.`
+        : `The Board's rule for this ${t.Class} is ${gap.percent}%, so this line is below the board's.`,
 
     proposals: {
       cbse: (until: string) => `CBSE asks for ${BOARD_FLOOR}% in ${t.Classes} 10 and 12, counted up to ${until}.`,
@@ -99,10 +106,6 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
       untilOutside: (from: string, to: string) => `Choose a day inside the school year, from ${from} to ${to}.`,
       closeWrong: `Write a number of school days from 0 to ${CLOSE_DAYS_MOST}.`,
       sourceTooLong: `Keep it to ${SOURCE_MOST} letters or fewer.`,
-      boardFloor: `The Board's rule for ${t.Classes} 10 and 12 is never under ${BOARD_FLOOR}%.`,
-      notStricter: (board: number) => `Your own rule adds to the Board's ${board}%, so make it higher than ${board}%.`,
-      schoolLower: (own: number) =>
-        `Your own rule for this ${t.Class} is ${own}%, and it must stay higher than the Board's. Change or remove it first.`,
       gone: "This rule changed since the page opened. Reload the page and look again.",
       classGone: `This ${t.Class} or school year is no longer there. Reload the page.`,
     },
