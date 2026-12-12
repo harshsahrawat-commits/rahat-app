@@ -21,9 +21,12 @@
 --     already decided (an undecided one is still its approver's to decide).
 --     Unpaid leave moves its paid days to Leave without pay and hands the
 --     days that frees to her later emergencies, as decide_emergency_pay()
---     does. Paid leave gives its days the paid days she still has, the
---     soonest first, as leave_give_freed_sick_days() chooses them; a day
---     with none left stays leave without pay, as when she reported it, and
+--     does. Paid leave first takes back the paid days her short-notice
+--     absences from its first day on were given (those a mistaken Unpaid
+--     answer handed to a later absence among them), then hands them out
+--     again, the soonest day first, as leave_give_freed_sick_days() chooses
+--     them; a day with none left stays leave without pay, as when she
+--     reported it, and
 --     with no paid day left at all the correction is refused
 --     (emergency_no_days), as the approver's answer is when nothing counts
 --     as paid. The approver still cannot change her answer:
@@ -179,7 +182,7 @@ $$;
 revoke execute on function public.correct_emergency_pay(uuid, boolean) from public, anon;
 grant execute on function public.correct_emergency_pay(uuid, boolean) to authenticated;
 comment on function public.correct_emergency_pay(uuid, boolean) is
-  'The school''s admin corrects whoever approves her leave''s paid-or-unpaid answer on a same-day emergency, in either direction and at any time (audit F-058; the owner, 8 December 2026). Unpaid moves its paid days to Leave without pay and hands the freed days on, as decide_emergency_pay() does; paid gives its days the paid days she still has. Written to the events ledger.';
+  'The school''s admin corrects whoever approves her leave''s paid-or-unpaid answer on a same-day emergency, in either direction and at any time (audit F-058; the owner, 8 December 2026). Unpaid moves its paid days to Leave without pay and hands the freed days on, as decide_emergency_pay() does; paid first takes back the paid days her short-notice absences from its first day on were given, then hands them out again, the soonest day first. Written to the events ledger.';
 
 -- Only the database writes a correction's line. events_member_insert lets
 -- any member of staff add a line to the ledger through the API, and a line
