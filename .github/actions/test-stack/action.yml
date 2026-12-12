@@ -2,7 +2,7 @@
 # Supabase stack with the sample school of supabase/seed.sql, a production
 # build of the app pointed at that stack and served on http://localhost:3000,
 # and Playwright's Chromium, for the user journeys (.github/workflows/journeys.yml)
-# and, later, the weekly every-door sweep (#1308).
+# and the weekly Every door run (.github/workflows/every-door.yml).
 #
 # Nothing here reaches production. The stack is made on this machine for this
 # run and thrown away with it, its address and keys are the ones the Supabase
