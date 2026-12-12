@@ -15,7 +15,7 @@
 
 import { useId, useState, type ChangeEvent } from "react";
 import { removeAttendanceRule, saveAttendanceRule } from "@/app/actions/setup-attendance-rules";
-import { EMPTY_DRAFT, type RuleDraft } from "@/lib/attendance-rules/setup";
+import { type BoardGap, EMPTY_DRAFT, type RuleDraft } from "@/lib/attendance-rules/setup";
 import { dayInWords } from "@/lib/school/dates";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
@@ -34,6 +34,8 @@ export type RuleView = {
   untilWords: string | null;
   closeDays: number;
   source: string | null;
+  /** Where this line is below its board's, said beside it (audit F-158); null when it is not. */
+  belowBoard: BoardGap | null;
 };
 
 export type ClassRules = {
@@ -108,6 +110,9 @@ export default function RulesManager({
                           {c.close(rule.closeDays)}
                           {rule.source ? ` · ${c.source(rule.source)}` : ""}
                         </p>
+                        {rule.belowBoard ? (
+                          <p className="mt-1 text-[15px] leading-[1.5] text-text">{c.belowBoard(rule.belowBoard)}</p>
+                        ) : null}
                       </>
                     ) : (
                       <p className="mt-1 text-[16px] leading-[1.5] text-muted">{c.none}</p>

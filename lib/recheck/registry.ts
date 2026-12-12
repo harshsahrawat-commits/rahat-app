@@ -73,7 +73,7 @@ export const RECHECKS: readonly RecheckEntry[] = [
     answer: "ask",
     steps: { proposed: "call_off", reverse: "put_back" },
     record: "cards",
-    owner: "whoever arranges cover for the lesson's Section (the Arrangement in-charge, or the principal)",
+    owner: "whoever arranges the substitution for the lesson's Section (the Substitution in Charge, or the principal)",
     finder: "recheck_covers(), migration 20261121150000, run when the calendar changes and hourly on Rahat's clock",
   },
   {

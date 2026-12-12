@@ -99,7 +99,7 @@ export const PRESET_RESPONSIBILITIES: readonly PresetResponsibility[] = [
   // Who arranges cover for absent teachers, for some Classes or the whole
   // school; the principal arranges for any Class nobody holds it for
   // (migration 20261115060000; docs/timetable.md).
-  { kind: "principal", code: "arrangement_in_charge", label: "Arrangement in-charge", scope: "classes" },
+  { kind: "principal", code: "arrangement_in_charge", label: "Substitution in Charge", scope: "classes" },
   // Approves the leave of the staff who work in its Classes, or of the whole
   // school; the principal approves for anyone nobody holds it for (migration
   // 20261117060000; docs/leave.md).

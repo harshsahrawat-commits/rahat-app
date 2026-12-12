@@ -194,6 +194,9 @@
     "20261208150000_why_a_teacher_is_away_only_through_absence_reasons.sql": "sha256:d4ae05655443549720176a8b71706b687919e5abd99b732005eaac1b2a67db77",
     "20261208190000_only_teachers_take_the_attendance_register_for_a_day.sql": "sha256:3f12910304397bcff5bf7eb2b92bedfb9a9ef6112d8885db543185064efb20da",
     "20261208200000_a_brother_or_sister_who_left_shows_when_and_why.sql": "sha256:f5035e6c4107e13268f6c250a53a02c4bbe78b0281a7b5c8e54f2beefe5b040b",
+    "20261208233000_a_schools_board_informs_never_refuses.sql": "sha256:e1c4039292c5d06d89e4d5c8f594ee1c25d3c31927ea987dfc9a62eb0f6eccfb",
+    "20261209100000_the_rahat_team_signs_in_with_a_password_only.sql": "sha256:708d3c1ab323986ae130559daf7ae65440dec1ed0383f009f966680bd12cb5cd",
+    "20261209110000_call_the_job_substitution_in_charge.sql": "sha256:a8a2a2981c858dc4607f57c2ae8fc8701a3c7de6491698217c0be72239ebac74",
     "20261211230000_staff_handover_package.sql": "sha256:ea6a50c78883be43f39eccc10175cea997d1e3afde639f4bb7a522d639fe9ff2"
   }
 }

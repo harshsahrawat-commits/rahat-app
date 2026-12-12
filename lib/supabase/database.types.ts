@@ -12324,6 +12324,9 @@ export type Database = {
       }
       change_remark: { Args: { p_body: string; p_remark: string }; Returns: undefined }
       check_entry_claims: { Args: { p_scheme_id: string }; Returns: Json }
+      // Supabase's sign-in service alone runs it, before every sign-in (its
+      // custom access token hook; no grant to anyone else).
+      check_sign_in: { Args: { event: Json }; Returns: Json }
       child_family_contacts: {
         Args: { p_student: string }
         Returns: {
