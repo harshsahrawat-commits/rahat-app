@@ -13,12 +13,11 @@
  * over on that day (`overAt`): the database records an absence for a period
  * that has ended, and asks for cover it can no longer get.
  *
- * Undo is the home page's "I can come after all" (withdrawAbsence()), only
+ * Undo is the home page's "Cancel absence" (withdrawAbsence()), only
  * while the absence is as Rahat left it: one already taken back, or with a
  * cover of it arranged since, is left as it is and the person is told so.
- * (The database would let a teacher who arranges her own classes' cover take
- * it back anyway, calling that cover off; that stays a press of hers on the
- * Cover page, never an Undo.) A cover of their own that the absence called
+ * (The database lets her take it back anyway, calling that cover off (audit
+ * F-177); that stays a press of hers on her home page, never an Undo.) A cover of their own that the absence called
  * off stays called off, as the card said.
  *
  * The actions are handed in, so the tests run without a database.

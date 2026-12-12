@@ -346,8 +346,8 @@ export async function readLeaveToDecide(
  * The approved leave, running or still to come, of the people whose leave
  * the person approves today, the soonest first: theirs to cancel or to end
  * early (cancel_leave() and leave_back_today() let her approver through at
- * any time). Once cover is arranged she can no longer end it herself, so
- * her approver must have the buttons. Never the person's own leave, which
+ * any time), for someone who tells them instead of pressing it herself, as
+ * she may at any time (audit F-177). Never the person's own leave, which
  * "Your leave" holds, nor a sick day's, which ends with its absence.
  */
 export async function readLeaveToEnd(
@@ -437,7 +437,7 @@ const MINE_COLUMNS = `${LEAVE_COLUMNS}, absence_id`;
 
 /**
  * Her leave running today whose absence has ended although the leave did
- * not: "I'm back today" once the school day had begun keeps the day counted
+ * not: "Back today" once the school day had begun keeps the day counted
  * and ends the absence (leave_back_today()), on its last day leaving the
  * leave as it was and otherwise naming tomorrow as her day back, which reads
  * like a last day named ahead (change_leave_last_day()) but for the absence.

@@ -7,7 +7,7 @@
  * hints that migration raises, but for the two only School set-up's days of
  * one person raise (lib/leave and app/actions/setup-leave.ts word those). A
  * refusal only an out-of-date page could send asks the person to reload.
- * "Change last day" (change_leave_last_day(), migration 20261122020000) adds
+ * "Shorten leave" (change_leave_last_day(), migration 20261122020000) adds
  * two hints of its own for the day chosen.
  *
  * Same-day emergency leave (migration 20261121090000) added

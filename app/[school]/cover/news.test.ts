@@ -101,6 +101,15 @@ describe("whoever covers", () => {
     expect(news([off], { today: "2026-11-19" }).information).toEqual([]);
   });
 
+  it("Mr Arun is told his substitution is called off when Mrs Sharma cancels her own absence herself (F-177)", () => {
+    const off = row({ staffId: "arun", substitute: "Mr Arun", onDate: "2026-11-18", cancelledAt: "2026-11-17T03:00:00Z", cancelledBy: "sharma", cancelledWhy: "absence_withdrawn" });
+    expect(news([off], { me: "arun" }).information).toEqual([
+      expect.objectContaining({ key: "cover-off:c1", what: "Your substitution for Period 2, English, 3-A tomorrow is called off", detail: "Mrs Sharma is back." }),
+    ]);
+    // She pressed it herself, so it is no news to her.
+    expect(news([off], { me: "sharma" }).information).toEqual([]);
+  });
+
   it("is not told a cover was called off once it was given back to them", () => {
     const off = row({ id: "c1", onDate: "2026-11-18", cancelledAt: "2026-11-17T03:00:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" });
     const again = row({ id: "c2", onDate: "2026-11-18", confirmedAt: "2026-11-17T03:05:00Z" });
