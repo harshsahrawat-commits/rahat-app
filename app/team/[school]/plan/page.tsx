@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { caseRows } from "@/lib/adapting/case-db";
+import { caseRows, caseWhoFor } from "@/lib/adapting/case-db";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PROSE } from "@/lib/page-frame";
 import { isRahatTeam } from "@/lib/supabase/access";
@@ -7,8 +7,8 @@ import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { CASE_COPY, caseSchool } from "../case-view";
 import PlanDocument from "./PlanDocument";
-import { GapAnswers, HeadsChoices, MakePlan, VersionMarks } from "./PlanForms";
-import { choicesView, gapsView, PLAN_COPY, placeChoices, planBody, planNow, planPdfHref, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
+import { GapAnswers, HeadsChoices, MakePlan, RulesFor, VersionMarks } from "./PlanForms";
+import { choicesView, gapsView, PLAN_COPY, placeChoices, planBody, planNow, planPdfHref, ruleForChoices, rulesView, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
 
 /**
  * The week-two plan of a school's case file, for the Rahat team
@@ -74,7 +74,7 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
   }
 
   // Through the team's own functions: nobody holds a right on a case table.
-  const [people, sources, findings, contradictions, links, proposals, plans] = await Promise.all([
+  const [people, sources, findings, contradictions, links, proposals, plans, whoFor] = await Promise.all([
     caseRows(supabase, "case_people", school.caseId),
     caseRows(supabase, "case_sources", school.caseId),
     caseRows(supabase, "case_findings", school.caseId),
@@ -82,6 +82,7 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
     caseRows(supabase, "case_contradiction_findings", school.caseId),
     caseRows(supabase, "case_proposals", school.caseId),
     caseRows(supabase, "case_plans", school.caseId),
+    caseWhoFor(supabase, school.caseId),
   ]);
   const c: PlanCase = {
     schoolName: school.name,
@@ -91,6 +92,7 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
     contradictions: readData(contradictions) ?? [],
     links: readData(links) ?? [],
     proposals: readData(proposals) ?? [],
+    whoFor: readData(whoFor) ?? undefined,
   };
   const versions = versionsView(readData(plans) ?? []);
   const latest = versions[0] ?? null;
@@ -198,6 +200,13 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
             </h2>
             <p className={`${PROSE} mt-2 ${muted}`}>{w.choices.lead}</p>
             <HeadsChoices slug={school.slug} choices={choices} />
+          </section>
+          <section aria-labelledby="plan-rules">
+            <h2 id="plan-rules" className={h2}>
+              {w.rules.title}
+            </h2>
+            <p className={`${PROSE} mt-2 ${muted}`}>{w.rules.lead}</p>
+            <RulesFor slug={school.slug} rules={rulesView(c)} choices={ruleForChoices(c.whoFor)} />
           </section>
         </div>
       </div>
