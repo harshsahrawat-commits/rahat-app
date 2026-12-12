@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-09 at 04f99d08
+verified: 2026-12-12 at eec65557
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -550,10 +550,11 @@ new member of staff or parent adds a space.
   order, one exact commit at a time (`CLAUDE.md`, "How a change moves"). While
   production holds no real school data, a Claude Code thread applies it itself
   once its review is clean and its checks green, after testing its reverse,
-  on the one line from the owner that the Mac's own rules ask for, and
-  reports it afterwards (`CLAUDE.md`, "Claude Code projects"; the owner,
+  through the GitHub job "Promote migration", with no line from the owner,
+  and reports it afterwards (`CLAUDE.md`, "Claude Code projects"; the owner,
   29 October 2026; the go for each migration of 5 December 2026 ended on
-  8 December 2026). So
+  8 December 2026, and the one line the Mac still asked for on
+  12 December 2026). So
   migrations queue across all lanes; everything without a
   migration runs side by side.
 - **Two lanes.** Two lanes of work that share no files run side by side
