@@ -28998,6 +28998,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       it("check 4: a substitution called off before the day, or a lesson of a custom group, is not read", async () => {
         await inTx(async (as) => {
           const wk = await week();
+          await openIfSunday(as);
           const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
           const away = await absent(wk.tpri, today, today, wk.arr);
           const sub = await substitution(wk.lTpri2, today, away, "substitute", wk.sub, wk.arr);
