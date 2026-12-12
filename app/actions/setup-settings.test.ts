@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveNoticePeriod, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
+import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -758,5 +758,45 @@ describe("the notice period: Greenfield School asks for 30 days' notice (the lea
       { school_id: SCHOOL, key: "staff_notice_days", value: 0 },
       { school_id: SCHOOL, key: "family_notice_days", value: 0 },
     ]);
+  });
+});
+
+describe("saveLongLeavePlanDays: Mrs Rao (admin) sets how long a leave needs a plan", () => {
+  it("refuses anything but a whole number of days from 2 to 90, before asking the database", async () => {
+    setup();
+    const wrong = { ok: false, error: "Type a whole number of days from 2 to 90.", field: "value" };
+    for (const bad of ["1", "91", "2.5", "ten", "-3"]) {
+      expect(await saveLongLeavePlanDays("sunrise", bad)).toEqual(wrong);
+    }
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves 10 days and records it", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-7" }] } });
+    expect(await saveLongLeavePlanDays("sunrise", " 10 ")).toEqual({ ok: true, id: "set-7" });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
+      school_id: SCHOOL,
+      key: "long_leave_plan_days",
+      value: 10,
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      action: "school_setting.updated",
+      payload: { key: "long_leave_plan_days", value: 10 },
+    });
+  });
+
+  it("goes back to Rahat's 15 days when the box is left empty, by removing the school's row", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-7" }] } });
+    expect(await saveLongLeavePlanDays("sunrise", "")).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["key", "long_leave_plan_days"],
+    ]);
+  });
+
+  it("only the admin may change it", async () => {
+    setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveLongLeavePlanDays("sunrise", "10")).toEqual({ ok: false, error: NOT_ADMIN });
   });
 });
