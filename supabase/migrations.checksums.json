@@ -203,6 +203,7 @@
     "20261209150000_the_admin_corrects_an_emergency_pay_answer.sql": "sha256:fb9463ae36c6b730d86b645eedee20b6e49da34983e46cf59cb2a89596690807",
     "20261209160000_the_approver_decides_pay_for_a_chosen_training.sql": "sha256:b53c0fa043d07d2b9d0e18de9b720947f644d499639a6c9b27f1135d2b7acea8",
     "20261209180000_each_person_reads_the_school_rules_for_them.sql": "sha256:df39005c9ef22b1c4297ccb316a00b1b9e82a43f11dce062aadb23b190f7f674",
-    "20261209183000_each_school_sets_its_leave_year_and_long_leave.sql": "sha256:64dcc6a89e3319e9daeb28667facb7c1841e9af9091cfbaeddf963c04fba6a2f"
+    "20261209183000_each_school_sets_its_leave_year_and_long_leave.sql": "sha256:64dcc6a89e3319e9daeb28667facb7c1841e9af9091cfbaeddf963c04fba6a2f",
+    "20261209190000_a_new_timetable_upload_replaces_the_year.sql": "sha256:011ddc5a557f68e2ed4b7947f920a65513d2ed2cdf503492737aacb46bf1d5e3"
   }
 }

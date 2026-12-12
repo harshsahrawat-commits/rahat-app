@@ -5,15 +5,18 @@
  * admin downloads a template, fills in one row a lesson, and uploads it.
  * checkTimetableUpload reads the file and says which rows match and which do
  * not; saveTimetableUpload reads the same file again, saves nothing unless
- * every row matches, and then adds every new lesson in one insert, so the
- * week takes all of them or none. Uploading the week the school already has
- * is the owner's decision 2 (15 November 2026).
+ * every row matches, and then replaces the week with the file in one call,
+ * replace_timetable() (migration 20261209190000), so it takes all of it or
+ * none. Uploading the week the school already has is the owner's decision 2
+ * (15 November 2026); a new upload replacing the year's timetable, from the
+ * day it is saved, with an exam day's dated change left as it is, is the
+ * owner's pick for audit F-157 (5 December 2026).
  *
  * The matching is lib/timetable/upload.ts. The database's guard
- * (lessons_guard, 20261115060000) still decides clashes with the week as it
- * stands and between the file's own rows, and its refusal names the lesson,
- * which leads back to the row. Every action re-checks who is asking
- * (gateAdmin, which re-reads the user) and writes as the admin.
+ * (lessons_guard, 20261115060000) still decides clashes between the file's
+ * own rows and with substitutions arranged, and replace_timetable() raises
+ * its refusal again with the sheet's row. Every action re-checks who is
+ * asking (gateAdmin, which re-reads the user) and writes as the admin.
  */
 
 import { revalidatePath } from "next/cache";
@@ -33,6 +36,7 @@ import { COULDNT_REACH } from "@/lib/supabase/access";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { DEFAULT_TERMS, termsFor, type Terms } from "@/lib/terms";
 import {
+  markDated,
   readUploadedWeek,
   UPLOAD_COLUMNS,
   UPLOAD_MAX_BYTES,
@@ -48,10 +52,10 @@ const MAX_COLUMNS = 20;
 type Refusal = { ok: false; error: string };
 
 export type UploadCheck =
-  | { ok: true; ready: number; alreadySet: number; problems: { row: number; words: string }[] }
+  | { ok: true; ready: number; alreadySet: number; ending: number; left: number; held: number; problems: { row: number; words: string }[] }
   | Refusal;
 
-export type UploadSaved = { ok: true; saved: number; alreadySet: number } | Refusal;
+export type UploadSaved = { ok: true; saved: number; alreadySet: number; ended: number } | Refusal;
 
 export type TemplateFile = { ok: true; name: string; base64: string } | Refusal;
 
@@ -99,10 +103,6 @@ function problemWords(p: UploadProblem, w: Words): string {
       return w.problems.twice(p.other);
     case "teacherTwice":
       return w.problems.teacherTwice(p.other);
-    case "setOther":
-      return w.problems.setOther(p.teachers);
-    case "setRoom":
-      return w.problems.setRoom(p.room);
   }
 }
 
@@ -155,11 +155,11 @@ async function sessionDay(supabase: AdminActor["supabase"], schoolId: string, se
   if (!session.data) return { ok: false as const, error: w.errors.changed };
   const day = changeDay(todayInIndia(), { startsOn: session.data.starts_on, endsOn: session.data.ends_on });
   if (!day) return { ok: false as const, error: timetableCopy().week.ended(session.data.name) };
-  return { ok: true as const, day, name: session.data.name };
+  return { ok: true as const, day, name: session.data.name, endsOn: session.data.ends_on };
 }
 
 /** The school's names the file is matched against, read as the admin. Throws on a failed read. */
-async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string): Promise<UploadLists> {
+async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string, sessionEnd: string): Promise<UploadLists> {
   // Read by school and session, never by a list of ids, which a large school's would not fit in a request.
   const [periods, sections, groups, groupSections, assignments, staffRes, kindsRes, roomsRes, subjectsRes, names, lessons] = await Promise.all([
     readPeriods(supabase, schoolId, sessionId),
@@ -167,12 +167,14 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
     readGroups(supabase, schoolId, sessionId),
     readGroupSections(supabase, schoolId, sessionId),
     readAssignments(supabase, schoolId),
-    supabase.from("staff").select("id, full_name, email, kind_id, role, left_on").eq("school_id", schoolId).is("left_on", null),
+    // A leaving teacher is still named until her last day, so her rows match and her lessons stay to that day.
+    supabase.from("staff").select("id, full_name, email, kind_id, role, left_on").eq("school_id", schoolId).or(`left_on.is.null,left_on.gte.${day}`),
     supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
     supabase.from("rooms").select("id, name").eq("school_id", schoolId),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
     readStaffNames(supabase, schoolId),
-    readLessons(supabase, schoolId, sessionId, day),
+    // Every lesson of the session, ended ones too: a lesson taken up again after a pause is told apart by them.
+    readLessons(supabase, schoolId, sessionId, "0001-01-01"),
   ]);
   if (staffRes.error || kindsRes.error || roomsRes.error || subjectsRes.error) throw new Error("timetable upload lists");
 
@@ -187,6 +189,7 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
     teachersOf.set(a.teaching_group_id, set);
   }
 
+  const leftOn = new Map((staffRes.data ?? []).map((s) => [s.id, s.left_on] as const));
   const signsIn = new Set((kindsRes.data ?? []).filter((k) => !k.no_sign_in).map((k) => k.id));
   return {
     periods: periods.map((p) => ({ id: p.id, name: p.name })),
@@ -202,7 +205,11 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
       .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
     rooms: roomsRes.data ?? [],
-    lessons: lessons.filter((l) => l.valid_to === null || l.valid_to >= day),
+    lessons: markDated(lessons, day),
+    leftOn,
+    sessionEnd,
+    day,
+    groupInfo: new Map(groups.map((g) => [g.id, { whole: g.kind === "whole_section", sections: groupSections.filter((gs) => gs.teaching_group_id === g.id).map((gs) => gs.section_id) }] as const)),
     staffNames: names,
   };
 }
@@ -216,7 +223,7 @@ async function readTheFile(actor: AdminActor, sessionId: string, form: FormData,
   if (!rows.ok) return rows;
   let lists: UploadLists;
   try {
-    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day);
+    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day, when.endsOn);
   } catch (error) {
     console.error("[upload-timetable] reading the school's lists failed:", error);
     return { ok: false, error: COULDNT_REACH };
@@ -239,6 +246,9 @@ export async function checkTimetableUpload(slug: string, sessionId: string, form
     ok: true,
     ready: reading.lessons.length,
     alreadySet: reading.alreadySet,
+    ending: reading.ending,
+    left: reading.left,
+    held: reading.held,
     problems: reading.problems.map((p) => ({ row: p.row, words: problemWords(p, w) })),
   };
 }
@@ -264,6 +274,28 @@ function clashWords(error: { code?: string; message?: string; hint?: string }): 
   }
 }
 
+/** What replace_timetable() answers it did. */
+type ReplaceDone = { from: string; added: number; already_set: number; held: number; carried_on: number; kept: number; ended: number; removed: number; called_off: number };
+
+/** replace_timetable()'s refusal in the upload's words: a clash names the sheet's row ("... (row 14)"). */
+function replaceRefusal(error: { code?: string; message?: string; hint?: string }, w: Words): string {
+  const row = Number(error.message?.match(/\(row (\d+)\)/)?.[1] ?? NaN);
+  const why = clashWords(error);
+  if (why && Number.isInteger(row)) return w.errors.clash(row, why);
+  switch (error.hint) {
+    case "timetable_cover_on_record":
+      return w.errors.coverOnRecord;
+    case "timetable_session_ended":
+    case "timetable_changed":
+      return w.errors.changed;
+    case "not_admin":
+      return ADMIN_COPY.refusals.notAdmin;
+  }
+  if (why) return w.errors.changed;
+  console.error("[upload-timetable] replace failed:", error);
+  return ADMIN_COPY.refusals.tryAgain;
+}
+
 export async function saveTimetableUpload(slug: string, sessionId: string, form: FormData): Promise<UploadSaved> {
   if (!isUuid(sessionId ?? "")) return { ok: false, error: words().errors.changed };
   const gate = await gateAdmin(slug);
@@ -273,36 +305,26 @@ export async function saveTimetableUpload(slug: string, sessionId: string, form:
   const w = words(terms);
   const read = await readTheFile(actor, sessionId, form, w, terms);
   if (!read.ok) return read;
-  const { reading, day } = read;
+  const { reading } = read;
   // The file is checked again here: a row that stopped matching since saves nothing.
   if (reading.problems.length > 0) return { ok: false, error: w.fixFirst(reading.problems.length) };
-  if (reading.lessons.length === 0) return { ok: false, error: w.nothingNew };
+  if (reading.lessons.length === 0 && reading.ending === 0) return { ok: false, error: reading.held > 0 ? w.nothingCanChange : w.nothingNew };
 
-  // Each lesson's id is chosen here, so the guard's refusal ("… (lesson <id>)") leads back to its row.
-  const rows = reading.lessons.map((l) => ({ ...l, id: crypto.randomUUID() }));
-  const inserted = await actor.supabase.from("lessons").insert(
-    rows.map((l) => ({
-      id: l.id,
-      school_id: actor.schoolId,
-      session_id: sessionId,
+  // The whole sheet goes in one call: the week from that day becomes the file.
+  const replaced = await actor.supabase.rpc("replace_timetable", {
+    p_school: actor.schoolId,
+    p_session: sessionId,
+    p_lessons: reading.sheet.map((l) => ({
+      row: l.row,
+      group_id: l.groupId,
       period_id: l.periodId,
       weekday: l.weekday,
-      teaching_group_id: l.groupId,
       staff_id: l.staffId,
       room_id: l.roomId,
-      valid_from: day,
     })),
-  );
-  if (inserted.error) {
-    const why = clashWords(inserted.error);
-    const id = inserted.error.message?.match(/lesson ([0-9a-f-]{36})/)?.[1];
-    const row = rows.find((l) => l.id === id)?.row;
-    if (why && row !== undefined) return { ok: false, error: w.errors.clash(row, why) };
-    if (setupErrorKind(inserted.error) === "not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
-    if (why) return { ok: false, error: w.errors.changed };
-    console.error("[upload-timetable] lessons insert failed:", inserted.error);
-    return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
-  }
+  });
+  if (replaced.error) return { ok: false, error: replaceRefusal(replaced.error, w) };
+  const done = replaced.data as ReplaceDone;
 
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
@@ -310,10 +332,20 @@ export async function saveTimetableUpload(slug: string, sessionId: string, form:
     entityType: "academic_session",
     entityId: sessionId,
     action: "timetable.uploaded",
-    payload: { lessons: rows.length, already_set: reading.alreadySet, valid_from: day, lesson_ids: rows.map((l) => l.id) },
+    payload: {
+      replaced: true,
+      valid_from: done.from,
+      added: done.added,
+      already_set: done.already_set,
+      carried_on: done.carried_on,
+      held: done.held,
+      ended: done.ended,
+      removed: done.removed,
+      called_off: done.called_off,
+    },
   });
   revalidatePath("/[school]", "layout");
-  return { ok: true, saved: rows.length, alreadySet: reading.alreadySet };
+  return { ok: true, saved: done.added + done.carried_on, alreadySet: done.already_set - done.carried_on, ended: done.ended + done.removed };
 }
 
 /**
@@ -332,7 +364,7 @@ export async function timetableTemplate(slug: string, sessionId: string): Promis
   if (!when.ok) return when;
   let lists: UploadLists;
   try {
-    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day);
+    lists = await listsFor(actor.supabase, actor.schoolId, sessionId, when.day, when.endsOn);
   } catch (error) {
     console.error("[upload-timetable] reading the school's lists failed:", error);
     return { ok: false, error: COULDNT_REACH };

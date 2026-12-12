@@ -4,9 +4,10 @@ import { createMockSupabase, type CallRecord, type MockResponses, type MockRespo
 /**
  * Upload from Excel with Supabase, the admin gate, the school's settings and
  * today's date mocked. The matching itself is tested in
- * lib/timetable/upload.test.ts and the database's guard in the RLS suite;
- * here: reading the file, what is saved and how, the row a refusal names,
- * the events ledger, and the template.
+ * lib/timetable/upload.test.ts, and replace_timetable() itself in the RLS
+ * suite ("a new timetable upload replaces the year's timetable"); here:
+ * reading the file, what is sent to replace_timetable() and how, the row a
+ * refusal names, the events ledger, and the template.
  */
 
 const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockToday } = vi.hoisted(() => ({
@@ -98,9 +99,11 @@ describe("checkTimetableUpload", () => {
       ok: true,
       ready: 1,
       alreadySet: 0,
+      ending: 0,
+      left: 0, held: 0,
       problems: [{ row: 3, words: 'No period is called "Period 9" in this session.' }],
     });
-    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
@@ -113,7 +116,35 @@ describe("checkTimetableUpload", () => {
     sheet.addRow(["Mon", "1", "4 A", "mathematics", "sara@school.test", ""]);
     const form = new FormData();
     form.set("file", new File([new Uint8Array(await book.xlsx.writeBuffer())], "week.xlsx"));
-    expect(await checkTimetableUpload("sunrise", SESSION, form)).toEqual({ ok: true, ready: 1, alreadySet: 0, problems: [] });
+    expect(await checkTimetableUpload("sunrise", SESSION, form)).toEqual({ ok: true, ready: 1, alreadySet: 0, ending: 0, left: 0, held: 0, problems: [] });
+  });
+
+  it("says how many lessons the file takes off the week, and leaves an exam day's dated change out of that count", async () => {
+    setup({
+      "lessons.select": paged([
+        // Mrs Khan's Tuesday lesson, not in the file: it comes off.
+        { id: id(20), period_id: P1, weekday: 2, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
+        // Monday's lesson as the file has it: it stays.
+        { id: id(21), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: TEACHER, room_id: ROOM, valid_from: "2026-04-01", valid_to: null },
+        // An exam day next week, a dated change: it stays as it is.
+        { id: id(22), period_id: P1, weekday: 3, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-11-25", valid_to: "2026-11-25" },
+      ]),
+    });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,Room 12"]))).toEqual({
+      ok: true,
+      ready: 0,
+      alreadySet: 1,
+      ending: 1,
+      left: 1, held: 0,
+      problems: [],
+    });
+  });
+
+  it("still matches a leaving teacher by name until her last day, so her rows need not come out of the file", async () => {
+    const supabase = setup();
+    await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,Room 12"]));
+    const staffRead = supabase.callsFor("staff").find((c) => c.method === "or");
+    expect(staffRead?.args[0]).toBe("left_on.is.null,left_on.gte.2026-11-16");
   });
 
   it("asks for a sheet, and refuses a session that has ended", async () => {
@@ -156,37 +187,55 @@ describe("checkTimetableUpload", () => {
 });
 
 describe("saveTimetableUpload", () => {
-  it("adds every new lesson in one insert from today, and records it", async () => {
-    const supabase = setup();
-    const result = await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,Room 12"]));
-    expect(result).toEqual({ ok: true, saved: 1, alreadySet: 0 });
-    const inserts = callsOf(supabase, "lessons", "insert");
-    expect(inserts).toHaveLength(1);
-    const rows = inserts[0]!.args[0] as Record<string, unknown>[];
-    expect(rows).toEqual([
-      {
-        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
-        school_id: "school-1",
-        session_id: SESSION,
-        period_id: P1,
-        weekday: 1,
-        teaching_group_id: GROUP,
-        staff_id: TEACHER,
-        room_id: ROOM,
-        valid_from: "2026-11-16",
+  it("replaces the week with the whole file in one call, and records what it added and took off", async () => {
+    const supabase = setup({
+      "rpc.replace_timetable": {
+        data: { from: "2026-11-16", added: 1, already_set: 0, carried_on: 0, held: 0, kept: 0, ended: 2, removed: 1, called_off: 1 },
       },
-    ]);
+    });
+    const result = await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,Room 12"]));
+    expect(result).toEqual({ ok: true, saved: 1, alreadySet: 0, ended: 3 });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+    const calls = supabase.callsFor("rpc.replace_timetable");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.args[0]).toEqual({
+      p_school: "school-1",
+      p_session: SESSION,
+      p_lessons: [{ row: 2, group_id: GROUP, period_id: P1, weekday: 1, staff_id: TEACHER, room_id: ROOM }],
+    });
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
       action: "timetable.uploaded",
       entityId: SESSION,
-      payload: { lessons: 1, already_set: 0, valid_from: "2026-11-16" },
+      payload: { replaced: true, valid_from: "2026-11-16", added: 1, already_set: 0, carried_on: 0, held: 0, ended: 2, removed: 1, called_off: 1 },
     });
     expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("sends every row of the file, the ones already in the week too, so a file that only takes lessons off still saves", async () => {
+    const supabase = setup({
+      "lessons.select": paged([
+        { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
+        { id: id(21), period_id: P1, weekday: 2, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
+      ]),
+      "rpc.replace_timetable": {
+        data: { from: "2026-11-16", added: 0, already_set: 1, carried_on: 0, held: 0, kept: 1, ended: 1, removed: 0, called_off: 0 },
+      },
+    });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: true,
+      saved: 0,
+      alreadySet: 1,
+      ended: 1,
+    });
+    expect(supabase.callsFor("rpc.replace_timetable")[0]!.args[0]).toMatchObject({
+      p_lessons: [{ row: 2, group_id: GROUP, period_id: P1, weekday: 1, staff_id: TEACHER, room_id: null }],
+    });
   });
 
   it("tells two subjects of a Section by one name apart by who teaches each today in Who teaches what", async () => {
     const SPLIT = id(30);
     const supabase = setup({
+      "rpc.replace_timetable": { data: { from: "2026-11-16", added: 1, already_set: 0, carried_on: 0, held: 0, kept: 0, ended: 0, removed: 0, called_off: 0 } },
       "teaching_group_sections.select": paged([
         { teaching_group_id: GROUP, section_id: S4A },
         { teaching_group_id: SPLIT, section_id: S4A },
@@ -205,9 +254,10 @@ describe("saveTimetableUpload", () => {
       ok: true,
       saved: 1,
       alreadySet: 0,
+      ended: 0,
     });
-    const rows = callsOf(supabase, "lessons", "insert")[0]!.args[0] as Record<string, unknown>[];
-    expect(rows[0]).toMatchObject({ teaching_group_id: SPLIT, staff_id: TEACHER });
+    const sent = supabase.callsFor("rpc.replace_timetable")[0]!.args[0] as { p_lessons: Record<string, unknown>[] };
+    expect(sent.p_lessons[0]).toMatchObject({ group_id: SPLIT, staff_id: TEACHER });
 
     setup({
       "teaching_group_sections.select": paged([
@@ -223,6 +273,8 @@ describe("saveTimetableUpload", () => {
       ok: true,
       ready: 0,
       alreadySet: 0,
+      ending: 0,
+      left: 0, held: 0,
       problems: [
         {
           row: 2,
@@ -233,7 +285,7 @@ describe("saveTimetableUpload", () => {
     });
   });
 
-  it("saves nothing while any row does not match, or when every lesson is already set", async () => {
+  it("saves nothing while any row does not match, or when the week already matches the file", async () => {
     let supabase = setup();
     expect(
       await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,", "Monday,Period 1,4-A,Science,Sara Khan,"])),
@@ -241,7 +293,7 @@ describe("saveTimetableUpload", () => {
       ok: false,
       error: "1 row could not be matched. Fix it in the file and check it again; nothing is saved until every row matches.",
     });
-    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
 
     supabase = setup({
       "lessons.select": paged([
@@ -250,22 +302,36 @@ describe("saveTimetableUpload", () => {
     });
     expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
       ok: false,
-      error: "Every lesson in this file is already in the week.",
+      error: "The week already matches this file.",
     });
-    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
+  });
+
+  it("says nothing in the file can change the week, not that it already matches, when a dated change holds every day of the only new row", async () => {
+    const supabase = setup({
+      "lessons.select": paged([
+        // Another teacher's lessons for 4-A's Monday Period 1, one ending on 30 November and one starting after it and running on: they hold every day of the box, and stay.
+        { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-04-01", valid_to: "2026-11-30" },
+        { id: id(21), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-12-01", valid_to: null },
+      ]),
+    });
+    const form = csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]);
+    expect(await checkTimetableUpload("sunrise", SESSION, form)).toMatchObject({ ok: true, ready: 0, ending: 0, left: 2, held: 1 });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error: "Nothing in this file can change the week.",
+    });
+    expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
   });
 
   it("names the row the database refused, and saves none of the others", async () => {
     setup({
-      "lessons.insert": (chain) => {
-        const rows = chain.find((c) => c.method === "insert")!.args[0] as { id: string }[];
-        return {
-          error: {
-            code: "23514",
-            hint: "lesson_teacher_busy",
-            message: `the teacher already teaches or substitutes in another class then (lesson ${rows[1]!.id})`,
-          },
-        };
+      "rpc.replace_timetable": {
+        error: {
+          code: "23514",
+          hint: "lesson_teacher_busy",
+          message: "the teacher already teaches or substitutes in another class then (row 3)",
+        },
       },
     });
     const result = await saveTimetableUpload(
@@ -276,6 +342,21 @@ describe("saveTimetableUpload", () => {
     expect(result).toEqual({
       ok: false,
       error: "Row 3: This teacher already teaches or substitutes in another lesson in this period. Nothing was saved.",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("says a substitution on record keeps a lesson that has not started yet, and saves nothing", async () => {
+    setup({ "rpc.replace_timetable": { error: { code: "23514", hint: "timetable_cover_on_record", message: "a substitution names it" } } });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error:
+        "A substitution was arranged for a lesson this file takes off, which has not started yet, so it stays on record. Nothing was saved. Upload again once its first day has passed, after whoever arranges substitutions calls off any substitution still arranged.",
+    });
+    setup({ "rpc.replace_timetable": { error: { code: "XX000", message: "down" } } });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error: "Couldn't save. Try again in a moment.",
     });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });

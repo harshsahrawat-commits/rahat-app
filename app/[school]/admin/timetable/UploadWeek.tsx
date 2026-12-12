@@ -21,7 +21,7 @@ import { timetableCopy } from "./copy";
 
 const H3 = "font-heading font-semibold text-text text-[20px] leading-[1.25] tracking-tight";
 
-type Checked = { ready: number; alreadySet: number; problems: { row: number; words: string }[] };
+type Checked = { ready: number; alreadySet: number; ending: number; left: number; held: number; problems: { row: number; words: string }[] };
 
 export default function UploadWeek({ school, sessionId, terms }: { school: string; sessionId: string; terms: Terms }) {
   const w = timetableCopy(terms).upload;
@@ -98,7 +98,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
         }
         return checkTimetableUpload(school, sessionId, data);
       },
-      { onDone: (result) => setChecked({ ready: result.ready, alreadySet: result.alreadySet, problems: result.problems }) },
+      { onDone: (result) => setChecked({ ready: result.ready, alreadySet: result.alreadySet, ending: result.ending, left: result.left, held: result.held, problems: result.problems }) },
     );
   }
 
@@ -123,11 +123,12 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
         }
         return result;
       },
-      { doneMessage: (result) => w.saved(result.saved), onDone: forget },
+      { doneMessage: (result) => w.saved(result.saved, result.ended), onDone: forget },
     );
   }
 
-  const canSave = checked !== null && checked.problems.length === 0 && checked.ready > 0;
+  // A file that only takes lessons out is saved too: the week becomes the file (audit F-157).
+  const canSave = checked !== null && checked.problems.length === 0 && (checked.ready > 0 || checked.ending > 0);
 
   return (
     <section aria-labelledby={`${id}-heading`} className="mt-12 max-w-[60rem]">
@@ -165,7 +166,7 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
           </SecondaryButton>
           {canSave ? (
             <PrimaryButton type="button" busy={save.pending} onClick={runSave}>
-              {save.pending ? w.saving : w.save(checked.ready)}
+              {save.pending ? w.saving : w.save}
             </PrimaryButton>
           ) : null}
         </div>
@@ -181,9 +182,12 @@ export default function UploadWeek({ school, sessionId, terms }: { school: strin
             <p className="text-text">{w.fixFirst(checked.problems.length)}</p>
           ) : checked.ready > 0 ? (
             <p className="text-text">{w.ready(checked.ready)}</p>
-          ) : (
-            <p className="text-text">{w.nothingNew}</p>
-          )}
+          ) : checked.ending === 0 ? (
+            <p className="text-text">{checked.held > 0 ? w.nothingCanChange : w.nothingNew}</p>
+          ) : null}
+          {checked.problems.length === 0 && checked.ending > 0 ? <p className="text-text">{w.ending(checked.ending)}</p> : null}
+          {checked.problems.length === 0 && checked.left > 0 ? <p className="text-muted">{w.left(checked.left)}</p> : null}
+          {checked.problems.length === 0 && checked.held > 0 ? <p className="text-muted">{w.held(checked.held)}</p> : null}
           {checked.alreadySet > 0 ? <p className="text-muted">{w.alreadySet(checked.alreadySet)}</p> : null}
           {checked.problems.length > 0 ? (
             <ul aria-label={w.problemsLabel} className="mt-2 divide-y divide-border rounded-md border border-border bg-bg">

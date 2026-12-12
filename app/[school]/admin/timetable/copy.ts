@@ -118,20 +118,34 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
     /** Upload from Excel: the panel under "The week" (app/actions/upload-timetable.ts returns these too). */
     upload: {
       heading: "Upload Excel",
-      intro: `One row for each lesson: its day, period, ${t.Section}, subject, teacher and room (the room may be left empty). Rahat matches the names to your school's and shows every row it could not match before anything is saved.`,
+      intro: `One row for each lesson: its day, period, ${t.Section}, subject, teacher and room (the room may be left empty). Rahat matches the names to your school's and shows every row it could not match before anything is saved. Saving replaces the week with the file from the day a change starts; earlier days stay as they were, and a change set for an exam or event day stays.`,
       template: "Download template",
       templateHint: `It lists your periods, ${t.Sections}, subjects, teachers and rooms on a second sheet, written as Rahat knows them.`,
       templateName: (session: string) => `Timetable ${session}.xlsx`,
       file: "Excel/CSV",
       check: "Check file",
       checking: "Checking…",
-      save: (n: number) => `Save lessons (${n})`,
+      save: "Replace week",
       saving: "Saving…",
-      saved: (n: number) => (n === 1 ? "1 lesson saved to the week." : `${n} lessons saved to the week.`),
+      saved: (added: number, ended: number) =>
+        `The week now follows this file: ${added === 1 ? "1 lesson added" : `${added} lessons added`}, ${ended === 1 ? "1 taken off" : `${ended} taken off`}.`,
       ready: (n: number) => (n === 1 ? "1 lesson is ready to save." : `${n} lessons are ready to save.`),
       alreadySet: (n: number) =>
         n === 1 ? "1 row is already in the week, so it is left as it is." : `${n} rows are already in the week, so they are left as they are.`,
-      nothingNew: "Every lesson in this file is already in the week.",
+      nothingNew: "The week already matches this file.",
+      nothingCanChange: "Nothing in this file can change the week.",
+      ending: (n: number) =>
+        n === 1
+          ? "1 lesson in the week is not in this file, so it comes off the week when the change starts."
+          : `${n} lessons in the week are not in this file, so they come off the week when the change starts.`,
+      held: (n: number) =>
+        n === 1
+          ? "1 row cannot be added: an exam day or a leave holds all of that lesson's days."
+          : `${n} rows cannot be added: an exam day or a leave holds all of those lessons' days.`,
+      left: (n: number) =>
+        n === 1
+          ? "1 lesson with a last day or a later start, such as an exam day or a leave's lessons, is left as it is. Change it by hand if the file should replace it."
+          : `${n} lessons with a last day or a later start, such as exam days or a leave's lessons, are left as they are. Change them by hand if the file should replace them.`,
       fixFirst: (n: number) =>
         n === 1
           ? "1 row could not be matched. Fix it in the file and check it again; nothing is saved until every row matches."
@@ -154,12 +168,6 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         sameName: (words: string) => `Two members of staff are called "${words}". Write the teacher's email instead.`,
         twice: (other: number) => `The same lesson as row ${other}.`,
         teacherTwice: (other: number) => `The same teacher as row ${other}, in the same period of the same day.`,
-        setOther: (teachers: string[]) =>
-          `This subject already has its lesson in this period, with ${teachers.join(" and ")}. Make any change on the ${t.Section}'s week, then take this row out.`,
-        setRoom: (room: string | null) =>
-          room === null
-            ? `This lesson is already in the week, with no room. Change its room on the ${t.Section}'s week, or leave the room empty here.`
-            : `This lesson is already in the week, in ${room}. Change its room on the ${t.Section}'s week, or write ${room} here.`,
       },
       errors: {
         noFile: "Choose a file first.",
@@ -172,6 +180,8 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         tooMany: "This file has more than 3,000 rows, more than any school's week.",
         changed: "Something in the school changed since the file was checked. Check it again.",
         clash: (row: number, why: string) => `Row ${row}: ${why} Nothing was saved.`,
+        coverOnRecord:
+          "A substitution was arranged for a lesson this file takes off, which has not started yet, so it stays on record. Nothing was saved. Upload again once its first day has passed, after whoever arranges substitutions calls off any substitution still arranged.",
       },
     },
 
