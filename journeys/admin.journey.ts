@@ -18,6 +18,8 @@ test("12. An attendance rule finds a child below it: Anita sets Class IV's least
   await step("Step 1: Anita sets the school's own rule for Class IV at 98% in School set-up", async () => {
     await anita.goto(`${SCHOOL}/admin/attendance`);
     await expect(anita.getByRole("heading", { level: 1, name: "Attendance rules" })).toBeVisible();
+    // On a 1440 x 900 laptop the admin's menu is taller than the window; the chosen row is scrolled into view (#1383).
+    await expect(anita.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "School set-up" })).toBeInViewport({ ratio: 1 });
     await anita.getByRole("button", { name: "Add rule for Class IV: school's own rule" }).click();
     await anita.getByRole("textbox", { name: /^Least attendance/ }).fill("98");
     await anita.getByRole("button", { name: "Save rule" }).click();
