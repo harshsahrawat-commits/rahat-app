@@ -29774,6 +29774,67 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mr Dev, given Timetable in Charge for the whole school, enters every week of his own school and none of another school's", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          // No Classes named: the whole school.
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+             values ($1, (select id from staff where user_id = $2 and school_id = $1), 'timetable_in_charge', null, '2026-04-01')`,
+            [S1, T3],
+          );
+          await as(T3);
+          const mine = (await client.query<{ id: string }>("select sections_i_timetable() as id")).rows.map((r) => r.id).sort();
+          await as(null);
+          const own = (await client.query<{ id: string }>("select id from sections where school_id = $1", [S1])).rows.map((r) => r.id).sort();
+          expect(mine).toEqual(own);
+          expect(mine).not.toContain(s.secS2);
+          // He enters 3-A's week as well as 7-A's, which a Class 7 holder may not.
+          await as(T3);
+          expect(await addLesson(wk, s.grpPriA, wk.p2, wk.t3)).toBeNull();
+        });
+      });
+
+      it("a group drawn from 7-A and 3-A stays the admin's while Mr Dev holds Timetable in Charge for Class 7 alone", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await giveT3Class7();
+          const shared = await insId(
+            `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+             values ($1, $2, (select subject_id from teaching_groups where id = $3), 'custom', 'Combined English') returning id`,
+            [S1, s.sess1, s.grpSec],
+          );
+          // The database refuses a new group that mixes Classes; a group from before that rule can still hold two, so the rule is switched off just for this set-up (rolled back with the test).
+          await client.query("alter table teaching_group_sections disable trigger teaching_group_sections_one_class");
+          for (const section of [s.secSec, s.secPriA]) {
+            await client.query(
+              "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+              [S1, shared, s.sess1, section],
+            );
+          }
+          await client.query("alter table teaching_group_sections enable trigger teaching_group_sections_one_class");
+          const [p3, p4] = [
+            await insId("insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 3', '09:20', '10:00') returning id", [S1, s.sess1]),
+            await insId("insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 4', '10:00', '10:40') returning id", [S1, s.sess1]),
+          ];
+          const lesson = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, (${TODAY}) + 1) returning id`,
+            [S1, s.sess1, p3, wk.w, shared, wk.t3],
+          );
+          await as(T3);
+          expect((await addLesson(wk, shared, p4, wk.t3))?.code).toBe("42501");
+          expect((await client.query("update lessons set staff_id = $2 where id = $1", [lesson, wk.tsec])).rowCount).toBe(0);
+          expect((await client.query("delete from lessons where id = $1", [lesson])).rowCount).toBe(0);
+          const refused = await attempt(REPLACE, [
+            S1,
+            s.sess1,
+            JSON.stringify([{ row: 2, group_id: shared, period_id: p4, weekday: wk.w, staff_id: wk.t3, room_id: null }]),
+          ]);
+          expect(refused?.hint).toBe("timetable_not_yours");
+        });
+      });
+
       it("Rahat checks Mr Dev's lessons as it checks the admin's: a teacher busy then, or a lesson already taught, is refused", async () => {
         await inTx(async (as) => {
           const wk = await week();
@@ -29787,7 +29848,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a change set for a few days in 3-A keeps its period when Mr Dev uploads 7-A's week: his new lesson starts the day after it", async () => {
+      it("a change set for a few days in 3-B keeps its period when Mr Dev uploads 7-A's week: his new lesson starts the day after it", async () => {
         await inTx(async (as) => {
           const wk = await week();
           await giveT3Class7();

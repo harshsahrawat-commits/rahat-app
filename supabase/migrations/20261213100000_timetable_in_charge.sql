@@ -14,7 +14,7 @@
 -- WHAT IT DOES.
 --   §1 The preset responsibility timetable_in_charge, "Timetable in Charge",
 --      for some Classes or the whole school like Substitution in Charge:
---      seed_default_responsibilities() re-poured from 20261209000000 with it
+--      seed_default_responsibilities() re-poured from 20261209110000 with it
 --      added, and added to every school.
 --   §2 sections_i_timetable(): the Sections whose week the signed-in person
 --      enters by it today; writes_timetable_for_group(): whether they may
@@ -26,7 +26,7 @@
 --      20261121160000) checks the holder's writes as it checks the admin's;
 --      lessons_remove_guard() (re-poured from 20261115060000) keeps a lesson
 --      already taught for the holder too.
---   §4 replace_timetable() (re-poured from 20261209040000): the holder
+--   §4 replace_timetable() (re-poured from 20261209190000): the holder
 --      uploads the week of their own Classes; a row for another Class is
 --      refused naming it (timetable_not_yours), and only their Classes'
 --      lessons are kept or replaced, while a temporary change of any Class
