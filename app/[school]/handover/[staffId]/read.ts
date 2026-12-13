@@ -12,7 +12,7 @@
 
 import { describeGroups } from "@/app/[school]/marks/read";
 import { todayInIndia } from "@/lib/attendance/register";
-import { handoverLines, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
+import { filesWith, handoverLines, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -23,10 +23,11 @@ export type HandoverPage = {
   isLeaver: boolean;
   parts: PartView[];
   files: { id: string; title: string }[];
-  /** How many files passed on: the admin sees the count and who has them, never their names. */
-  fileCount: number;
-  /** Whom the files passed to, for the admin, who sees them all. */
-  filesTo: string | null;
+  /**
+   * Whom her passed files are with now, each but the person looking, with how
+   * many: the admin sees the counts and who has them, never the files' names.
+   */
+  filesWith: { name: string; count: number }[];
 };
 
 export async function readHandover(actor: StaffActor, leaverId: string): Promise<HandoverPage | null> {
@@ -49,11 +50,16 @@ export async function readHandover(actor: StaffActor, leaverId: string): Promise
     docIds.length > 0
       ? (readData(await supabase.from("workspace_documents").select("id, title").eq("school_id", schoolId).in("id", docIds).is("deleted_at", null)) ?? [])
       : [];
-  const toUser = passed[0]?.passed_to ?? null;
-  const filesTo =
-    toUser && toUser !== actor.userId
-      ? staffName(readData(await supabase.from("staff").select("full_name, email").eq("school_id", schoolId).eq("user_id", toUser).maybeSingle()))
-      : null;
+  // Each file is with its part's present holder (F-068), so they can be several people.
+  const holders = [...new Set(passed.flatMap((f) => (f.passed_to && f.passed_to !== actor.userId ? [f.passed_to] : [])))];
+  const holderRows =
+    holders.length > 0 ? (readData(await supabase.from("staff").select("user_id, full_name, email").eq("school_id", schoolId).in("user_id", holders)) ?? []) : [];
+  const holderNames = new Map(
+    holderRows.flatMap((r) => {
+      const name = staffName(r);
+      return r.user_id && name ? [[r.user_id, name] as const] : [];
+    }),
+  );
 
   return {
     leaverName: leaver.full_name?.trim() || leaver.email || "",
@@ -61,8 +67,7 @@ export async function readHandover(actor: StaffActor, leaverId: string): Promise
     isLeaver: leaver.id === actor.staffId,
     parts: packageParts(rows, names),
     files: docs.map((d) => ({ id: d.id, title: d.title })).sort((a, b) => a.title.localeCompare(b.title, "en")),
-    fileCount: passed.length,
-    filesTo,
+    filesWith: filesWith(passed, actor.userId, holderNames),
   };
 }
 

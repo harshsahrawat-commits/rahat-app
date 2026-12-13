@@ -134,6 +134,8 @@ import { readOfficeToday, type OfficeTodayTile } from "./office-today-read";
 import { HANDOVER_WORDS } from "@/lib/leaving/handover-package";
 import { readMyHandovers } from "./handover/[staffId]/read";
 import HandoverNote from "./handover/[staffId]/HandoverNote";
+import WorkingFiles from "./admin/staff/[staffId]/WorkingFiles";
+import { WORKING_FILES_WORDS } from "@/lib/leaving/working-files";
 
 type ClassNames = { name: string; short_name: string } | null;
 
@@ -415,6 +417,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                       </li>
                     ))}
                   </ul>
+                </div>
+              ) : null}
+              {beforeLastDay.files.files.length > 0 ? (
+                // Where each of her working files goes, hers to read only (F-068, L17c; check 8; leaverView() in
+                // readBeforeLastDay): Change and Drop are the admin's, on her page in School set-up.
+                <div className="mt-8">
+                  <WorkingFiles
+                    school={school}
+                    staffId={actor.staffId}
+                    view={beforeLastDay.files}
+                    intro={WORKING_FILES_WORDS.introLeaver}
+                    headingId="before-working-files"
+                    nested
+                  />
                 </div>
               ) : null}
             </section>
