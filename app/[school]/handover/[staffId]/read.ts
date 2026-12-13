@@ -13,7 +13,7 @@
 import { describeGroups, type MarkGroup } from "@/app/[school]/marks/read";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { HoldItem } from "@/lib/leaving/handover-contents";
-import { HANDOVER_WORDS as W, filesWith, handoverFilesLine, handoverLines, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
+import { HANDOVER_WORDS as W, filesWith, handoverFilesLine, handoverLines, noteLine, stillWorking, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
 import type { PrintedHandover } from "@/lib/leaving/handover-print";
 import { isAdminRole } from "@/lib/roles";
 import { dayWithWeekday } from "@/lib/school/dates";
@@ -175,14 +175,15 @@ export function introOf(view: HandoverPage, admin: boolean): string {
 
 /** What the PDF prints: exactly the parts and files the page shows the same person (check 9). */
 export function printedFrom(view: HandoverPage, admin: boolean, school: string, today: string): PrintedHandover {
+  const stillHere = stillWorking(view.leftOn, today);
   return {
     school,
     leaverName: view.leaverName,
     intro: introOf(view, admin),
-    parts: view.parts.map((p) => ({ title: p.title, takers: p.takers, note: p.note, contents: p.contents })),
+    parts: view.parts.map((p) => ({ title: p.title, takers: p.takers, note: noteLine(p.note, stillHere), contents: p.contents })),
     files: view.isLeaver ? null : view.files.map((f) => f.title),
     // The same line the page shows under "Working files" (handoverFilesLine(), F-068).
-    filesLine: view.isLeaver ? null : handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith }),
+    filesLine: view.isLeaver ? null : handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith, stillHere }),
     madeOn: dayWithWeekday(today) ?? today,
   };
 }

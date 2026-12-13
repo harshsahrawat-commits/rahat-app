@@ -21,6 +21,7 @@
 
 import { dayWithWeekday, rangeInWords } from "@/lib/school/dates";
 import { todayInIndia } from "@/lib/attendance/register";
+import { clockInWords } from "@/lib/timetable/times";
 import type { SheetCounts } from "@/lib/marks/sheet";
 import { repliesCloseOn } from "@/lib/notices/compose";
 
@@ -154,9 +155,9 @@ function day(iso: string): string {
   return dayWithWeekday(iso) ?? iso;
 }
 
-/** "09:40" from the database's "09:40:00". */
+/** "9:40 am" from the database's "09:40:00", as the Timetable pages write it (#1385). */
 function clock(t: string): string {
-  return t.slice(0, 5);
+  return clockInWords(t);
 }
 
 const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];

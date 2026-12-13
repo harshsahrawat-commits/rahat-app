@@ -30,7 +30,9 @@ export const NOTICE_VIEW_WORDS = {
   shareHint: "Each class goes to a colleague who teaches the subject and is free in all its periods.",
   takes: (name: string) => `${name} can take it in free periods`,
   withSwap: (name: string) => `${name} can take it if you approve a swap`,
-  nobody: "Nobody is free: left for a new teacher",
+  // "Free" alone misled: a colleague may be free but not teach the subject, or
+  // teach it and be free but past the school's periods a day (#1385).
+  nobody: "Nobody who teaches it can take it: left for a new teacher",
   approve: "Approve swap",
   periodsAWeek: (n: number) => (n === 1 ? "1 period a week" : `${n} periods a week`),
   move: (who: string, lesson: string, day: string, from: string, to: string, toDay: string, theirs: string) =>

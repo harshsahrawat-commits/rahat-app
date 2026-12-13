@@ -46,7 +46,7 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
       { weekday: 1, periodName: "Period 4", startsAt: "10:20:00", endsAt: "11:00:00" },
       { weekday: 1, periodName: "Period 4", startsAt: "10:20:00", endsAt: "11:00:00" },
     ]);
-    expect(item.lines.map((l) => l.text)).toEqual(["Monday, Period 4 (10:20 to 11:00)", "Wednesday, Period 2 (08:40 to 09:20)"]);
+    expect(item.lines.map((l) => l.text)).toEqual(["Monday, Period 4 (10:20 am to 11:00 am)", "Wednesday, Period 2 (8:40 am to 9:20 am)"]);
   });
 
   it("lists the tests held this session newest first, each with how far its marks have got", () => {

@@ -18,7 +18,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
-import { HANDOVER_WORDS as W, handoverFilesLine, writesNotes } from "@/lib/leaving/handover-package";
+import { HANDOVER_WORDS as W, handoverFilesLine, noteLine, stillWorking, writesNotes } from "@/lib/leaving/handover-package";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -50,7 +50,8 @@ export default async function HandoverPage({ params }: { params: Promise<{ schoo
   const writes = writesNotes(view.isLeaver, view.leftOn, today);
   const admin = isAdminRole(actor.role);
   const intro = introOf(view, admin);
-  const filesLine = handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith });
+  const stillHere = stillWorking(view.leftOn, today);
+  const filesLine = handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith, stillHere });
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -72,7 +73,7 @@ export default async function HandoverPage({ params }: { params: Promise<{ schoo
             {writes ? (
               <HandoverNote school={school} part={p.part} refId={p.ref} note={p.note} />
             ) : (
-              <p className="mt-4 whitespace-pre-line text-[17px] leading-[1.55] text-text">{p.note ?? W.noNote}</p>
+              <p className="mt-4 whitespace-pre-line text-[17px] leading-[1.55] text-text">{noteLine(p.note, stillHere)}</p>
             )}
             <PartContents items={p.contents} />
           </li>
