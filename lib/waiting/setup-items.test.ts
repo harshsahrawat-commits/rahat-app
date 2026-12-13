@@ -65,7 +65,7 @@ describe("the admin's set-up gaps (the owner, 29 October 2026: a safeguard)", ()
       what: "3 Sections have no Class teacher",
       detail: "6-A, 7-C and 8-B. Nobody is reminded to take their register.",
       dueOn: TODAY,
-      href: "/dev-school/admin/staff#class-teachers",
+      href: "/dev-school/admin/staff/class-teachers",
       action: "Open Staff",
     });
     const divisions = termsFor({ termForClass: "Standard", termForSection: "Division" });
@@ -106,7 +106,7 @@ describe("the admin's set-up gaps (the owner, 29 October 2026: a safeguard)", ()
     expect(list[0]!.detail).toBe("Nobody takes over the day after.");
     // Class teachers are given on the Staff page; subjects on Who teaches what.
     expect(list.map((i) => [i.href, i.action])).toEqual([
-      ["/dev-school/admin/staff#class-teachers", "Open Staff"],
+      ["/dev-school/admin/staff/class-teachers", "Open Staff"],
       ["/dev-school/admin/teaching", "Open"],
     ]);
     // The bell's own window: the 31st enters on the 29th; the 20th waits.

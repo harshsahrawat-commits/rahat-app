@@ -2,8 +2,7 @@
 
 /**
  * Brings the part of a page that a link names into view once the page has
- * arrived, as "Open Staff" on a Class teacher card does with
- * /admin/staff#class-teachers. The browser and Next.js jump to a link's #part
+ * arrived, as a link to one child's part of the Students list does. The browser and Next.js jump to a link's #part
  * as soon as the page starts to show, but a set-up page streams in behind its
  * loading line (app/[school]/admin/loading.tsx), so at that moment the part is
  * not there yet and the page stays at the top. Drawn inside the page, this

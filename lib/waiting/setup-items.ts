@@ -156,7 +156,7 @@ export function setupItems(slug: string, facts: SetupFacts, today: string, terms
   const calendar = `/${slug}/admin/calendar`;
   const teaching = `/${slug}/admin/teaching`;
   // Class teachers are given on the Staff page, under its "Class teachers".
-  const classTeachers = `/${slug}/admin/staff#class-teachers`;
+  const classTeachers = `/${slug}/admin/staff/class-teachers`;
   const base = { arrivedOn: today, arrived: null, urgent: false } as const;
 
   // With no session running, the year's own gaps wait until there is one.

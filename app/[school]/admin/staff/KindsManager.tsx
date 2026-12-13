@@ -92,7 +92,8 @@ function isRahatsDefault(kind: Pick<KindView, "builtInKey" | "codes" | "reach">)
   return preset.reach === kind.reach && preset.codes.length === ticked.size && preset.codes.every((c) => ticked.has(c));
 }
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+/** Each part has a page of its own under Staff (Harsh, 13 December 2026), so its heading is the page's. */
+const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight focus:outline-none";
 const H4 = "text-[15px] font-medium uppercase tracking-[0.06em] text-muted";
 
 function Parts({ parts }: { parts: readonly string[] }) {
@@ -130,9 +131,9 @@ export default function KindsManager({
 
   return (
     <section aria-labelledby="your-kinds" className="min-w-0">
-      <h2 id="your-kinds" className={H2}>
+      <h1 id="your-kinds" className={H1}>
         {copy.kinds.heading}
-      </h2>
+      </h1>
       <p className="mt-3 text-[15px] leading-[1.55] text-muted">{copy.kinds.intro}</p>
 
       <AddKindForm school={school} copy={copy} onApproved={() => setAnnounce(null)} />

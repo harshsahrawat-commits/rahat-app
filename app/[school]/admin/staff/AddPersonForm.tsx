@@ -37,14 +37,15 @@ import { useSetupAction } from "../ui/useSetupAction";
 import { staffCopy } from "./copy";
 import type { DutyOption, TitleOption } from "./options";
 import type { RolesContext, TeachableClass } from "./roles-read";
-import type { KindOption } from "./StaffManager";
+import type { KindOption } from "./options";
 
 
 type TeachingRow = { key: number; classId: string; subjectId: string; sectionIds: string[] };
 type FormField = Extract<SetupField, "name" | "email" | "kind" | "designation" | "joinedOn">;
 const FORM_FIELDS: readonly SetupField[] = ["name", "email", "kind", "designation", "joinedOn"];
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+/** Each part has a page of its own under Staff (Harsh, 13 December 2026), so its heading is the page's. */
+const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight focus:outline-none";
 const H3 = "font-heading font-semibold text-[22px] leading-[1.3] text-text";
 
 export default function AddPersonForm({
@@ -218,9 +219,9 @@ export default function AddPersonForm({
 
   return (
     <section aria-labelledby={`${idBase}-heading`} className="min-w-0 rounded-md border border-border px-5 py-5 sm:px-7 sm:py-6">
-      <h2 id={`${idBase}-heading`} className={H2}>
+      <h1 id={`${idBase}-heading`} className={H1}>
         {words.heading}
-      </h2>
+      </h1>
       <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{words.intro}</p>
 
       <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-6">

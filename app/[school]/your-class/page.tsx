@@ -82,7 +82,7 @@ export default async function YourClassPage({
           {isAdminRole(actor.role) ? (
             <p className="mt-2 text-muted text-[18px] leading-[1.55]">
               {COPY.notClassTeacherAdmin.before}
-              <Link href={`/${school}/admin/staff#class-teachers`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+              <Link href={`/${school}/admin/staff/class-teachers`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
                 {COPY.notClassTeacherAdmin.link}
               </Link>
               {COPY.notClassTeacherAdmin.after}

@@ -21,11 +21,40 @@ export function staffCopy(t: Terms) {
     /** The school's words, for sentences built outside this file (the permission catalogue). */
     terms: t,
     title: "Staff",
-    intro: `Everyone who works at your school: their post title, their kind of account in Rahat, and when they joined. Below, who is Class teacher of each ${t.Section} and who holds your school's other responsibilities; who teaches what has its own page.`,
+    intro: `Everyone who works at your school, the kinds of account and post titles they hold, who is Class teacher of each ${t.Section} and who holds your school's other responsibilities: open a tile to work in it. Who teaches what has its own page.`,
+
+    /**
+     * The Staff page's tiles, one for each part (Harsh, 13 December 2026,
+     * answer a): the part's name, a number when it has one, a line under it,
+     * and Open, which leads to the part's own page.
+     */
+    tiles: {
+      open: "Open",
+      openAria: (label: string) => `Open ${label}`,
+      back: "Staff",
+      add: { line: "Choose their kind of account, then their post title, then what they do." },
+      staff: {
+        line: (n: number) => (n === 1 ? "person on your staff" : "people on your staff"),
+        none: "No staff yet.",
+        leaving: (n: number) => (n === 1 ? "1 with a last day ahead" : `${n} with a last day ahead`),
+      },
+      kinds: { line: (n: number) => (n === 1 ? "kind of account in use" : "kinds of account in use") },
+      titles: { line: (n: number) => (n === 1 ? "post title in use" : "post titles in use") },
+      classTeachers: {
+        count: (have: number, all: number) => `${have} of ${all}`,
+        line: (session: string) => `${t.Sections} have a Class teacher in ${session}`,
+        noSession: "Class teachers are set for each academic session. Add your session first.",
+        noSections: (session: string) => `No ${t.Sections} in ${session} yet.`,
+      },
+      responsibilities: {
+        line: (n: number) => (n === 1 ? "responsibility given" : "responsibilities given"),
+        none: "None given yet.",
+      },
+    },
 
     list: {
       heading: "Your staff",
-      empty: "No staff yet. Add the people who work at your school; each gets a kind of account that says what they can do in Rahat.",
+      empty: "No staff yet. Add the people who work at your school under Add person on the Staff page; each gets a kind of account that says what they can do in Rahat.",
       add: "Add staff",
       adding: "Adding…",
       added: (name: string, signIn: "created" | "existing" | "none", emailed: boolean) =>
@@ -151,7 +180,7 @@ export function staffCopy(t: Terms) {
     },
     /** A person's page: everything about one member of staff. */
     person: {
-      back: "Staff",
+      back: "Your staff",
       tabTitle: (name: string) => `${name} — Staff — Rahat`,
       details: "Details",
       teaching: "Teaches",
@@ -337,7 +366,7 @@ export function staffCopy(t: Terms) {
       noSessionLink: "Go to Session and terms",
       noSections: (session: string) => `No ${t.Sections} in ${session} yet.`,
       noSectionsLink: `Go to ${t.Classes} and ${t.Sections}`,
-      noStaff: "Nobody on your staff can sign in yet. Add them above first.",
+      noStaff: "Nobody on your staff can sign in yet. Add them under Add person first.",
       listLabel: (session: string) => `Class teachers in ${session}`,
       none: "No Class teacher yet",
       kinds: { class_teacher: "Class teacher" } as Record<string, string>,
@@ -374,7 +403,7 @@ export function staffCopy(t: Terms) {
     /** The school's own responsibilities, and who holds each. */
     responsibilities: {
       heading: "Other responsibilities",
-      intro: "In charge of a part of the school, head of department, examination duty: every school starts with the usual ones, and you can stop using any or add your own. Who holds each is kept with dates. Class teacher is built into Rahat and set above.",
+      intro: "In charge of a part of the school, head of department, examination duty: every school starts with the usual ones, and you can stop using any or add your own. Who holds each is kept with dates. Class teacher is built into Rahat and set under Class teachers.",
       kinds: {
         heading: "Your school's responsibilities",
         add: "Add responsibility",

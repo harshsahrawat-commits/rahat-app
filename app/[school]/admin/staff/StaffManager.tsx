@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The left-hand side of the Staff page: everyone who works at the school,
- * each linking to their own page (#225). Adding a person is AddPersonForm,
- * above the list. From the list, or from the person's page (which shows the
+ * Your staff, its own page under Staff (Harsh, 13 December 2026): everyone
+ * who works at the school, each linking to their own page (#225). Adding a
+ * person is AddPersonForm, on the Add person page. From the list, or from the person's page (which shows the
  * same row), the admin changes their name, kind, post title and dates, signs
  * them out of every device, and removes them.
  * Every change goes through app/actions/setup-staff.ts, which the database
@@ -37,6 +37,7 @@ import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { staffCopy, type StaffCopy } from "./copy";
 import LeavingPreview from "./LeavingPreview";
+import type { KindOption } from "./options";
 
 export type StaffView = {
   id: string;
@@ -66,16 +67,8 @@ export type StaffNoticeView = { id: string; lastDay: string; note: string | null
  */
 export type NoticeRule = { days: number; today: string };
 
-/** A kind as the add and edit forms offer it. */
-export type KindOption = {
-  id: string;
-  name: string;
-  /** Rahat's key for one of its defaults ("teacher"); null for the school's own. */
-  builtInKey: string | null;
-  noSignIn: boolean;
-  /** A retired kind is offered only as the kind a person already has. */
-  active: boolean;
-};
+/** A kind as the add and edit forms offer it (kept in ./options, which the Add person page reads). */
+export type { KindOption } from "./options";
 
 export type DesignationOption = { id: string; name: string; archived: boolean };
 
@@ -92,7 +85,8 @@ function typedName(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
 }
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+/** Each part has a page of its own under Staff (Harsh, 13 December 2026), so its heading is the page's. */
+const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight focus:outline-none";
 const COMMON = ADMIN_COPY.common;
 
 /** "TGT · Teacher · Sign-in ready": a dot for the eye, a comma for a screen reader. */
@@ -145,9 +139,9 @@ export default function StaffManager({
 
   return (
     <section aria-labelledby="your-staff" className="min-w-0">
-      <h2 id="your-staff" ref={heading} tabIndex={-1} className={H2}>
+      <h1 id="your-staff" ref={heading} tabIndex={-1} className={H1}>
         {copy.list.heading}
-      </h2>
+      </h1>
 
       <div className="mt-6">
         <FormMessage done={announce} />

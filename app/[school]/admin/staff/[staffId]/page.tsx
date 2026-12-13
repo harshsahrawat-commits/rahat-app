@@ -183,7 +183,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     <div>
       <p>
         <Link
-          href={`/${found.slug}/admin/staff`}
+          href={`/${found.slug}/admin/staff/people`}
           className="text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text"
         >
           ← {copy.person.back}

@@ -69,7 +69,8 @@ export const PAGE_WORDS: readonly PageWords[] = [
   { screen: "/admissions", words: ["admissions", "applications"] },
   { screen: "/admin", words: ["school set-up", "school setup", "set-up", "setup"] },
   { screen: "/admin/settings", words: ["school settings", "settings"] },
-  { screen: "/admin/staff", words: ["staff", "staff list"] },
+  { screen: "/admin/staff", words: ["staff"] },
+  { screen: "/admin/staff/people", words: ["staff list", "your staff"] },
   { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true },
   // The register as it is read under Classes, for whoever reads it without
   // taking it, such as the office or the counsellor (#619); the admin (#1051)

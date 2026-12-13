@@ -4,11 +4,12 @@
  * The school's other responsibilities (docs/school-architecture.md, part 7):
  * head of department, coordinator, examination duty, each from the school's
  * own list, held by a person with dates and, where it applies, a Section, a
- * Class or a subject. On the left who holds what, with "Assign" and "Ends
+ * Class or a subject, on their own page under Staff (Harsh, 13 December
+ * 2026). First who holds what, with "Assign" and "Ends
  * on": one is held through its last day, so one whose last day is today or
  * still ahead is current, "until" that day, and can still be ended earlier
  * (a school's own files can end every one on the session's last day, #647);
- * on the right the list itself: Rahat's presets (#225), which the school
+ * then the list itself: Rahat's presets (#225), which the school
  * stops using or uses again, and its own, added to and, while nobody has
  * ever held one, removed. Every change goes through
  * app/actions/setup-responsibilities.ts, which the database checks again.
@@ -46,7 +47,8 @@ export type ResponsibilityKindView = {
 };
 export type NamedOption = { id: string; name: string };
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+/** Each part has a page of its own under Staff (Harsh, 13 December 2026), so its heading is the page's. */
+const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight focus:outline-none";
 const H3 = "text-[18px] font-medium leading-[1.4] text-text";
 
 export default function ResponsibilitiesManager({
@@ -86,9 +88,9 @@ export default function ResponsibilitiesManager({
 
   return (
     <section aria-labelledby="responsibilities" className="min-w-0">
-      <h2 id="responsibilities" className={H2}>
+      <h1 id="responsibilities" className={H1}>
         {words.heading}
-      </h2>
+      </h1>
       <p className="mt-3 max-w-[60ch] text-[15px] leading-[1.55] text-muted">{words.intro}</p>
 
       <div className="mt-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] @min-[44rem]:gap-12 @min-[64rem]:gap-16">
