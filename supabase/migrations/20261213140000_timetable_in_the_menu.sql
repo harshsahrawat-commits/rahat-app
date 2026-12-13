@@ -1,20 +1,18 @@
--- Reverse of migration 20261213130000_timetable_in_the_menu.sql: puts back
--- habits_suggest_links() as 20261201180000_feedback_and_ideas.sql made it,
--- which may suggest the Timetable page as a Quick link though the side menu
--- holds it for the Timetable in Charge.
+-- Timetable joins the side menu for the Timetable in Charge (audit F-250, the
+-- job's name Harsh's of 8 December 2026; docs/timetable.md, "Who enters the
+-- week"): a row after Substitution, only for whoever holds the job today,
+-- opening their own Timetable page (app/[school]/timetable/). So habits'
+-- suggested Quick links leave '/timetable' out like the menu's other places
+-- (Harsh's choice (a), 1 November 2026: a second link to a page the menu
+-- already holds adds clutter and saves no tap).
 --
--- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes
--- with a tested way back (docs/operations.md, "The reverse of a migration").
--- It is not a migration: it lives outside supabase/migrations, so neither db
--- reset nor db push runs it, and it has no checksum entry.
---
--- WHAT IT LOSES. Nothing stored. A suggestion of the Timetable page the
--- migration ended "in the menu" stays ended; the next night may suggest it
--- again.
-
-set lock_timeout = '10s';
-
--- As 20261201180000 made it.
+-- Only habits_suggest_links() changes: the function of
+-- 20261201180000_feedback_and_ideas.sql (§4) with '/timetable' added to the
+-- menu's places, so the deployed app needs nothing new. A suggestion of the
+-- Timetable page made before this change ends "in the menu" on the person's
+-- next night, as the function already does for every place the menu holds.
+-- Its reverse, supabase/reverse/20261213140000_timetable_in_the_menu.sql,
+-- puts the function of 20261201180000 back.
 
 -- The suggested Quick links, after a night's summary: ended when their page
 -- is no longer a habit, is pinned, is already in the side menu, or has no
@@ -30,7 +28,7 @@ declare
   -- holds the three together.
   c_menu constant text[] := array[
     '/', '/your-class', '/classes', '/students', '/marks', '/remarks', '/notices', '/messages',
-    '/calendar', '/workspace', '/cover', '/leave', '/admissions', '/salaries', '/admin', '/chats', '/memory', '/pay', '/feedback', '/me'
+    '/calendar', '/workspace', '/cover', '/timetable', '/leave', '/admissions', '/salaries', '/admin', '/chats', '/memory', '/pay', '/feedback', '/me'
   ];
   v_pins integer;
   v_suggested integer;
