@@ -83,6 +83,19 @@ export async function sectionsIArrange(supabase: Supabase, schoolId: string): Pr
 }
 
 /**
+ * The Sections of this school whose substitutions "Waiting for you" reminds
+ * the person of today (sections_i_am_reminded_of()): those they arrange, but
+ * for the admin, who arranges every Section, only those nobody else arranges,
+ * so nobody is reminded twice.
+ */
+export async function sectionsIAmRemindedOf(supabase: Supabase, schoolId: string): Promise<Set<string>> {
+  const anywhere = new Set(readData(await supabase.rpc("sections_i_am_reminded_of")) ?? []);
+  if (anywhere.size === 0) return anywhere;
+  const here = await allPages((a, b) => supabase.from("sections").select("id").eq("school_id", schoolId).order("id").range(a, b));
+  return new Set(here.map((s) => s.id).filter((id) => anywhere.has(id)));
+}
+
+/**
  * Whether the person arranges cover for some Section of this school today:
  * sectionsIArrange()'s question with a yes or no, for the side menu and the
  * home page, which ask it on every page and need no list. One Section of
@@ -557,7 +570,7 @@ export type CoverNeedDay = { day: string; periods: number; names: string[] };
 
 /**
  * For "Waiting for you": each day from today on with a period in the
- * person's Sections that still needs cover. Most of the time nobody is away,
+ * Sections it reminds the person of (sectionsIAmRemindedOf()) that still needs cover. Most of the time nobody is away,
  * and one read of the absences answers: nothing. Only then does it ask whom
  * the person arranges for and read the days with someone away.
  */
@@ -566,7 +579,7 @@ export async function readCoverNeeds(actor: StaffActor, today: string, calendars
   const last = addDays(today, COVER_AHEAD);
   const absences = await readAbsences(supabase, schoolId, today, last, { takenBack: true });
   if (absences.length === 0) return [];
-  const mine = await sectionsIArrange(supabase, schoolId);
+  const mine = await sectionsIAmRemindedOf(supabase, schoolId);
   if (mine.size === 0) return [];
 
   const days = Array.from({ length: COVER_AHEAD + 1 }, (_, i) => addDays(today, i)).filter((d) =>
@@ -626,7 +639,7 @@ export async function readLeftNeeds(actor: StaffActor, today: string, calendars:
   const last = addDays(today, COVER_AHEAD);
   const leavers = await allPages((a, b) => supabase.from("staff").select("id").eq("school_id", schoolId).lt("left_on", last).order("id").range(a, b));
   if (leavers.length === 0) return [];
-  const mine = await sectionsIArrange(supabase, schoolId);
+  const mine = await sectionsIAmRemindedOf(supabase, schoolId);
   if (mine.size === 0) return [];
   const sessions = await sessionsBetween(supabase, schoolId, today, last);
   if (sessions.length === 0) return [];

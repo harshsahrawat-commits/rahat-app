@@ -17,17 +17,6 @@ import type { Terms } from "@/lib/terms";
 import { coverCopy, dayNamed, namesSaid, whenSaid } from "./copy";
 import type { CoverNeedDay, LeftNeed } from "./read";
 
-/**
- * Whether "Waiting for you" asks the person about substitutions. The admin
- * arranges them for every Section (sections_i_arrange(); the owner, 13
- * December 2026) but is not asked to, as with attendance registers (#1025):
- * the Substitution in Charge and the principal are asked, so nobody is
- * reminded twice. An admin who holds the Substitution in Charge is asked.
- */
-export function askedAboutCover(admin: boolean, holdsSubstitutionInCharge: boolean): boolean {
-  return !admin || holdsSubstitutionInCharge;
-}
-
 export function coverWaitingItems(slug: string, needs: readonly CoverNeedDay[], today: string, terms: Terms): WaitingItem[] {
   const w = coverCopy(terms).waiting;
   return needs.map((n) => ({

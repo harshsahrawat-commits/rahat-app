@@ -27808,6 +27808,41 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // The owner, 13 December 2026: "Let the admin also arrange substitutions".
+    // Arranging is not being reminded: "Waiting for you" asks sections_i_am_reminded_of().
+    it("who Waiting for you reminds about substitutions: the Substitution in Charge and the principal as before; Anita (admin) only for a Section nobody else arranges", async () => {
+      await inTx(async (as) => {
+        await week();
+        const reminded = async () => (await client.query<{ id: string }>("select sections_i_am_reminded_of() as id")).rows.map((r) => r.id).sort();
+        const arranges = async () => (await client.query<{ id: string }>("select sections_i_arrange() as id")).rows.map((r) => r.id).sort();
+        // Mr Arun (teacher; Substitution in Charge of Class III) and Mrs Rao (principal) are reminded of what they arrange.
+        for (const uid of [ARR, P1]) {
+          await as(uid);
+          expect(await reminded(), uid).toEqual(await arranges());
+        }
+        // Anita (admin) arranges every Section but is reminded of none, since each has someone else.
+        await as(ADM);
+        expect((await arranges()).length).toBeGreaterThan(0);
+        expect(await reminded()).toEqual([]);
+        for (const uid of [TPRI, TSEC, OFF, GPAR]) {
+          await as(uid);
+          expect(await reminded(), uid).toEqual([]);
+        }
+        // Another school's principal is reminded of none of this school's.
+        await as(P2);
+        for (const section of [s.secPriA, s.secPriB, s.secSec]) expect(await reminded()).not.toContain(section);
+        // With no Substitution in Charge and no principal with a sign-in, nobody else
+        // arranges, so Anita is reminded of every Section of her school.
+        await as(null);
+        await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 1 where code = 'arrangement_in_charge' and school_id = $1 and valid_from < ${TODAY}`, [S1]);
+        await client.query(`delete from responsibility_assignments where code = 'arrangement_in_charge' and school_id = $1 and valid_from >= ${TODAY}`, [S1]);
+        await client.query("update staff set user_id = null where school_id = $1 and role = 'principal'", [S1]);
+        await as(ADM);
+        const everySection = (await client.query<{ id: string }>("select id from sections where school_id = $1", [S1])).rows.map((r) => r.id).sort();
+        expect(await reminded()).toEqual(everySection);
+      });
+    });
+
     it("an absence: she says so herself, or whoever arranges her cover marks it; who reads it", async () => {
       await inTx(async (as) => {
         const wk = await week();

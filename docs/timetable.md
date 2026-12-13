@@ -403,12 +403,18 @@ own name) and in the list a new school starts with; the code
   for today: those of the Classes their Substitution in Charge covers (every
   Section when it names no Class); for the principal, those of every Class
   that no current Substitution in Charge holds; and for the admin, every
-  Section of their school (20261213160000). "Waiting for you" asks the admin
-  about substitutions only when they hold the Substitution in Charge
-  themselves (`askedAboutCover()` in `app/[school]/cover/waiting-item.ts`),
-  as it does not ask them to take attendance registers (#1025), so nobody is
-  reminded twice. Who is told about a leaver's lessons (`cover_arrangers_on()`)
-  does not ask this function and leaves the admin out.
+  Section of their school (20261213160000). Who is told about a leaver's
+  lessons (`cover_arrangers_on()`) does not ask this function and leaves the
+  admin out.
+- `sections_i_am_reminded_of()` lists the Sections whose substitutions
+  "Waiting for you" reminds the signed-in person of (the days needing a
+  substitute, a leaver's lessons nobody has taken over, and the re-check
+  cards): the same as `sections_i_arrange()` gives by the job or as the
+  principal, and for the admin only a Section nobody else arranges, as
+  `cover_arrangers_on()` finds them (no Substitution in Charge and no
+  principal with a sign-in). So nobody is reminded twice, as the admin is not
+  asked to take attendance registers (#1025), and a school its admin runs
+  alone still has someone told.
 - `schools_i_arrange()` lists the schools where they arrange cover for any
   Section, or are the principal.
 - `arranges_for_staff()` and `arranges_for_lesson()` answer the same question

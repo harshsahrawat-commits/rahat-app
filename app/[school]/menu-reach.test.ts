@@ -109,8 +109,10 @@ describe("the side menu's places", () => {
     const nobody = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": NONE }, { role: "principal" });
     expect(await nobody.reach).toMatchObject({ arrangesCover: false });
     expect(nobody.db.calls.some((c) => c.table === "sections")).toBe(false);
-    // The admin is asked like anyone: one who holds the Substitution in Charge
-    // reaches the Cover page, so the menu shows it; one who does not, does not.
+    // The admin arranges substitutions for every Section (the owner, 13 December
+    // 2026), so the database answers this school's Sections and the menu shows
+    // Substitution; while the school has no Section yet, it answers none and the
+    // menu leaves it out.
     const adminInCharge = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": arranges, "sections.select": SOME }, { role: "admin" });
     expect(await adminInCharge.reach).toMatchObject({ arrangesCover: true });
     const admin = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": NONE }, { role: "admin" });

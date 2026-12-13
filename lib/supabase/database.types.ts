@@ -14943,6 +14943,7 @@ export type Database = {
         Args: { class_name: string; class_short_name: string; section_name: string }
         Returns: string
       }
+      sections_i_am_reminded_of: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_i_timetable: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_in_scope: { Args: { p_code: string }; Returns: string[] }

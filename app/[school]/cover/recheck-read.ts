@@ -22,7 +22,18 @@ import { isoWeekday } from "@/lib/timetable/cover-day";
 import { inPieces, readGroupLabels } from "./read";
 import type { RecheckCardView } from "./recheck-items";
 
-export async function readRecheckCards(actor: Pick<StaffActor, "supabase" | "schoolId">, today: string, now: string = clockInIndia()): Promise<RecheckCardView[]> {
+export async function readRecheckCards(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  today: string,
+  now: string = clockInIndia(),
+  /**
+   * For "Waiting for you": the Sections it reminds the person of
+   * (sectionsIAmRemindedOf()), asked only once a card is found. A card whose
+   * lesson is in none of them is left out: the admin reads every card but is
+   * reminded only where nobody else arranges.
+   */
+  remindedOf?: () => Promise<Set<string>>,
+): Promise<RecheckCardView[]> {
   const { supabase, schoolId } = actor;
   const cards =
     readData(
@@ -110,11 +121,13 @@ export async function readRecheckCards(actor: Pick<StaffActor, "supabase" | "sch
     return isoWeekday(day) === l.weekday && l.valid_from <= day && (l.valid_to === null || day <= l.valid_to) && (closedOn === null || day < closedOn);
   };
 
+  const reminded = remindedOf ? await remindedOf() : null;
   return cards.flatMap((c): RecheckCardView[] => {
     const s = subOf.get(c.substitution_id ?? "");
     const l = s ? lessonOf.get(s.lesson_id) : undefined;
     const p = l ? periodOf.get(l.period_id) : undefined;
     if (!s || !l || !p) return [];
+    if (reminded && !(groups.get(l.teaching_group_id)?.sectionIds ?? []).some((id) => reminded.has(id))) return [];
     const step = c.step === "put_back" ? "put_back" : "call_off";
     if (step === "call_off" && (s.cancelled_at !== null || reached(s.on_date, p.ends_at))) return [];
     if (step === "put_back" && (reached(s.on_date, p.starts_at) || !taught(s.on_date, l) || replaced(s) || (s.absence_id !== null && !stillAway(s.absence_id, l.staff_id)))) return [];

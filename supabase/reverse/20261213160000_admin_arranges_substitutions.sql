@@ -2,9 +2,13 @@
 -- goes back to the Substitution in Charge and the principal for any Class
 -- nobody holds it for, as 20261115060000_timetable_and_cover.sql set it. The
 -- admin then arranges only where they hold the Substitution in Charge.
--- Nothing is stored by the function, so nothing else changes.
+-- sections_i_am_reminded_of() goes; "Waiting for you" asks it, so run this
+-- after that code is gone. Nothing is stored by either function, so nothing
+-- else changes.
 
 set lock_timeout = '10s';
+
+drop function if exists public.sections_i_am_reminded_of();
 
 create or replace function public.sections_i_arrange() returns setof uuid
 language sql stable security definer set search_path = '' as $$
