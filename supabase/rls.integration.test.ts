@@ -45284,6 +45284,114 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("the admin reads every test of a class Mrs Gupta hands over, unpublished and planned too (Harsh, 13 December 2026; 20261213130000)", () => {
+      // Hindi 6-A has three children: Unit Test 1 is published, Unit Test 2 was held three days ago with one mark and
+      // one absent entered and not published, and the Half-yearly is planned for 20 days from now.
+      async function sixA(as: (uid: string | null) => Promise<void>) {
+        const w = await world(as);
+        const sec = one(await client.query<{ section_id: string; class_level_id: string; session_id: string }>(
+          `select gs.section_id, sc.class_level_id, sc.session_id from teaching_group_sections gs join sections sc on sc.id = gs.section_id
+            where gs.teaching_group_id = $1`, [w.g6a]));
+        const kids: string[] = [];
+        for (const name of ["Aarav", "Bela", "Chirag"]) {
+          const kid = await insStudent(S1, name);
+          const adm = await insId("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-04-01', $3) returning id", [S1, kid, sec.class_level_id]);
+          await client.query("insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, '2026-04-01')", [S1, kid, adm, sec.section_id, sec.session_id]);
+          kids.push(kid);
+        }
+        const test = (name: string, on: string | null, published: boolean) =>
+          insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, published_at)
+             values ($1, $2, $3, 20, $4::date, case when $5 then now() end) returning id`,
+            [S1, w.g6a, name, on, published],
+          );
+        const ut1 = await test("Unit Test 1", addDays(w.today, -30), false);
+        for (const k of kids) await client.query("insert into marks (school_id, assessment_id, student_id, obtained_marks, status) values ($1, $2, $3, 15, 'submitted')", [S1, ut1, k]);
+        await client.query("update assessments set published_at = now() where id = $1", [ut1]);
+        const ut2 = await test("Unit Test 2", addDays(w.today, -3), false);
+        await client.query("insert into marks (school_id, assessment_id, student_id, obtained_marks, status) values ($1, $2, $3, 12, 'submitted')", [S1, ut2, kids[0]]);
+        await client.query("insert into marks (school_id, assessment_id, student_id, obtained_marks, status) values ($1, $2, $3, null, 'absent')", [S1, ut2, kids[1]]);
+        await test("Half-yearly", addDays(w.today, 20), false);
+        // A test taken off the list is not shown.
+        await client.query("update assessments set archived_at = now() where id = $1", [await test("Old quiz", addDays(w.today, -60), false)]);
+        return w;
+      }
+      const testsOn = async (leaver: string, group: string, day: string, uid: string) =>
+        (
+          await client.query(
+            `select name, conducted_on::text, published_at is not null as published, marked, absent, total
+               from handover_class_tests_on($1, $2, $3, $4::date, $5)`,
+            [S1, leaver, group, day, uid],
+          )
+        ).rows;
+
+      it("Mrs Rao, the admin, sees Hindi 6-A's three tests, the unpublished Unit Test 2 and the planned Half-yearly included, each with how far its marks have got", async () => {
+        await inTx(async (as) => {
+          const w = await sixA(as);
+          expect(await testsOn(w.gupta, w.g6a, w.today, ADM)).toEqual([
+            { name: "Half-yearly", conducted_on: addDays(w.today, 20), published: false, marked: 0, absent: 0, total: 3 },
+            { name: "Unit Test 2", conducted_on: addDays(w.today, -3), published: false, marked: 1, absent: 1, total: 3 },
+            { name: "Unit Test 1", conducted_on: addDays(w.today, -30), published: true, marked: 3, absent: 0, total: 3 },
+          ]);
+          // A test Mr Verma makes after her last day is his, not part of her handover: the admin does not see it here.
+          await client.query(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, created_at)
+             values ($1, $2, 'Unit Test 3', 20, $3::date, ($4::date + time '09:00') at time zone 'Asia/Kolkata')`,
+            [S1, w.g6a, addDays(w.H, 10), w.H],
+          );
+          expect((await testsOn(w.gupta, w.g6a, addDays(w.H, 1), ADM)).map((r) => r.name)).toEqual(["Half-yearly", "Unit Test 2", "Unit Test 1"]);
+          // The table rule alone would hand her Unit Test 1 only: the function is what shows her the rest.
+          await as(ADM);
+          expect((await client.query("select name from assessments where teaching_group_id = $1", [w.g6a])).rows.map((r) => r.name)).toEqual(["Unit Test 1"]);
+          expect((await client.query("select count(*)::int as n from handover_class_tests($1, $2, $3)", [S1, w.gupta, w.g6a])).rows[0].n).toBe(3);
+          await as(null);
+        });
+      });
+
+      it("it shows the admin no child's mark, only counts", async () => {
+        await inTx(async () => {
+          const cols = (
+            await client.query("select unnest(proargnames) as n from pg_proc where proname = 'handover_class_tests' and pronamespace = 'public'::regnamespace")
+          ).rows.map((r) => r.n);
+          expect(cols).toEqual(["p_school", "p_leaver", "p_group", "id", "name", "conducted_on", "published_at", "shared_at", "marked", "absent", "total"]);
+        });
+      });
+
+      it("Mr Verma, who takes Hindi 6-A, and Mrs Iyer get nothing from it: a teacher reads a class's tests by the table rules", async () => {
+        await inTx(async (as) => {
+          const w = await sixA(as);
+          expect(await testsOn(w.gupta, w.g6a, w.H, VERMA)).toEqual([]);
+          expect(await testsOn(w.gupta, w.g6a, w.H, IYER)).toEqual([]);
+          // Mrs Gupta herself, before her last day, keeps 6-A's marks and reads them by the table rules, not through this.
+          expect(await testsOn(w.gupta, w.g6a, w.today, GUPTA)).toEqual([]);
+        });
+      });
+
+      it("the admin gets nothing for a class that is not a part of her handover, nor for a teacher with no last day saved", async () => {
+        await inTx(async (as) => {
+          const w = await sixA(as);
+          // A class she never taught, with a test of its own.
+          await insAssessment(S1, s.grpPriA);
+          expect(await testsOn(w.gupta, s.grpPriA, w.today, ADM)).toEqual([]);
+          expect(await testsOn(w.verma, w.g6a, w.today, ADM)).toEqual([]);
+          await client.query("update staff set left_on = null where id = $1", [w.gupta]);
+          expect(await testsOn(w.gupta, w.g6a, w.today, ADM)).toEqual([]);
+        });
+      });
+
+      it("nobody signed out can call it, and nobody signed in can call its dated form", async () => {
+        await inTx(async (as) => {
+          const w = await sixA(as);
+          await client.query("set local role anon");
+          expect(await hintFrom("select * from handover_class_tests($1, $2, $3)", [S1, w.gupta, w.g6a])).not.toBe("no error");
+          await client.query("reset role");
+          await as(ADM);
+          expect(await hintFrom("select * from handover_class_tests_on($1, $2, $3, $4::date, $5)", [S1, w.gupta, w.g6a, w.today, ADM])).not.toBe("no error");
+          await as(null);
+        });
+      });
+    });
+
     it("check 10: if the admin moves Mrs Gupta's last day to Friday 15 January, Mr Verma's parts open on Saturday 16 January, not on 1 January, and she can change her notes until the end of 15 January", async () => {
       await inTx(async (as) => {
         const w = await world(as);
