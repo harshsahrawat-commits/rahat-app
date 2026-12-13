@@ -51748,7 +51748,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:37",
+     "at": "app/[school]/menu-reach.ts:38",
      "from": "layout"
     },
     {
@@ -51763,17 +51763,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:147",
+     "at": "app/[school]/quick-links.ts:153",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:220",
+     "at": "app/[school]/quick-links.ts:226",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/quick-links.ts:109",
+     "at": "app/[school]/quick-links.ts:110",
      "from": "layout"
     },
     {
