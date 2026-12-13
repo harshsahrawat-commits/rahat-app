@@ -42,14 +42,13 @@ export type UploadLists = {
   /**
    * The lessons standing on that day or later, so a row already in the week is
    * counted rather than added again, and those the file no longer has are
-   * counted as coming off. `dated` marks a dated change, which a new upload
-   * leaves as it is (audit F-157): any lesson with a last day or starting
-   * after the change day (an exam day's lessons, a colleague's for a long
-   * leave, a leaving teacher's up to her last day).
+   * counted as coming off. `temporary` marks a temporary change, which a new
+   * upload leaves on its own days (audit F-157): a lesson marked one-time (an
+   * exam or event day's) or a colleague's lesson a long leave's plan made.
    * replace_timetable() (migration 20261209190000) decides the same.
    */
-  lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from?: string; valid_to?: string | null; dated?: boolean }[];
-  /** Each teaching group's kind and Sections, for the days a dated change holds a box (a whole-Section group beside another group of its Section). */
+  lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from?: string; valid_to?: string | null; temporary?: boolean; handedFrom?: string }[];
+  /** Each teaching group's kind and Sections, for the days a temporary change holds a box (a whole-Section group beside another group of its Section). */
   groupInfo?: ReadonlyMap<string, { whole: boolean; sections: readonly string[] }>;
   /** Each teacher's last day, for a row whose lesson the week carries on only up to it (null or missing: none). */
   leftOn?: ReadonlyMap<string, string | null>;
@@ -94,7 +93,7 @@ export type UploadProblem =
  * it is saved, the week becomes the sheet (audit F-157, the owner's pick, 5
  * December 2026). `lessons` are its rows not in the week yet, `alreadySet`
  * those already there as they stand, and `ending` the week's lessons the file
- * no longer has, which come off; a dated change stays and counts in neither.
+ * no longer has, which come off; a temporary change stays and counts in neither.
  */
 /** A lesson as it stands: its group, period, day, teacher and room. */
 export function asItStands(l: { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null }): string {
@@ -103,17 +102,30 @@ export function asItStands(l: { teaching_group_id: string; period_id: string; we
 
 /**
  * The session's lessons in force from the change day (`day`), each marked
- * whether it is a dated change a new upload leaves as it is: any lesson with a
- * last day or starting after that day (an exam day's, a colleague's for a long
- * leave, a leaver's last weeks and her class handed on). The upload never
- * guesses which is the week's own lesson paused around another; it lists how
- * many it left. `lessons` is every lesson of the session, ended ones included.
+ * whether it is a temporary change a new upload leaves on its own days: a
+ * lesson marked one-time (an exam or event day's) or a colleague's lesson that
+ * a long leave's plan made (`planLessonIds`, from leave_plan_changes, while it
+ * is still the colleague's). It is told by what recorded it, never guessed
+ * from its dates. `lessons` is every lesson of the session, ended ones included.
  * replace_timetable() (migration 20261209190000) decides the same.
  */
-export function markDated<L extends { valid_from: string; valid_to: string | null }>(lessons: readonly L[], day: string): (L & { dated: boolean })[] {
+export function markTemporary<L extends { id: string; staff_id: string; valid_to: string | null; one_time?: boolean }>(
+  lessons: readonly L[],
+  day: string,
+  planLessons: ReadonlyMap<string, string>,
+  /** A class a leaving teacher's notice plan handed on: the lesson, with the leaver it was handed on from (while the colleague still has it). */
+  handedOn: ReadonlyMap<string, { leaverId: string; staffId: string }> = new Map(),
+): (L & { temporary: boolean; handedFrom?: string })[] {
   return lessons
     .filter((l) => l.valid_to === null || l.valid_to >= day)
-    .map((l) => ({ ...l, dated: l.valid_to !== null || l.valid_from > day }));
+    .map((l) => {
+      const handed = handedOn.get(l.id);
+      return {
+        ...l,
+        temporary: l.one_time === true || planLessons.get(l.id) === l.staff_id,
+        ...(handed && handed.staffId === l.staff_id ? { handedFrom: handed.leaverId } : {}),
+      };
+    });
 }
 
 export type UploadReading =
@@ -357,28 +369,33 @@ export function readUploadedWeek(
 /**
  * What a sheet does to the week, as replace_timetable() (migration
  * 20261209190000) decides it. A row the week has as it stands (teacher and
- * room alike), a dated change included, is already set, yet is ready when the
+ * room alike), a temporary change included, is already set, yet is ready when the
  * days before its first copy, or after its last copy when every copy has a
- * last day, can be filled: around the days a dated change holds the box, and
+ * last day, can be filled: around the days a temporary change holds the box, and
  * no later than its teacher's last day and the session's end. Any other row is
- * ready to add. Every lesson the sheet does not have, but a dated change,
- * comes off, and `left` counts the dated changes the sheet does not have, which
+ * ready to add. Every lesson the sheet does not have, but a temporary change,
+ * comes off, and `left` counts the temporary changes the sheet does not have, which
  * stay. The tenant suite compares these counts with the database's.
  */
 export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "periodId" | "weekday" | "staffId" | "roomId">>(
   sheet: readonly R[],
-  week: UploadLists["lessons"],
+  rawWeek: UploadLists["lessons"],
   limits: { day?: string; leftOn?: ReadonlyMap<string, string | null>; sessionEnd?: string; groupInfo?: UploadLists["groupInfo"] } = {},
 ): { ready: R[]; alreadySet: number; ending: number; left: number; held: number } {
   const keyOf = (l: R) =>
     asItStands({ teaching_group_id: l.groupId, period_id: l.periodId, weekday: l.weekday, staff_id: l.staffId, room_id: l.roomId });
+  // A class a leaving teacher's notice plan handed on stays, as a temporary change, while the sheet still names her for that box.
+  const names = new Set(sheet.map((l) => `${l.groupId}|${l.periodId}|${l.weekday}|${l.staffId}`));
+  const week = rawWeek.map((l) =>
+    !l.temporary && l.handedFrom && names.has(`${l.teaching_group_id}|${l.period_id}|${l.weekday}|${l.handedFrom}`) ? { ...l, temporary: true } : l,
+  );
   const copies = new Map<string, (typeof week)[number][]>();
   for (const l of week) (copies.get(asItStands(l)) ?? copies.set(asItStands(l), []).get(asItStands(l))!).push(l);
   const inSheet = new Set(sheet.map(keyOf));
   const addDay = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
   const minDate = (...ds: (string | undefined | null)[]) => ds.filter((d): d is string => !!d).sort()[0];
-  // The dated changes that stay and are not the sheet's own rows hold a box against a new row.
-  const holders = week.filter((l) => l.dated && !inSheet.has(asItStands(l)));
+  // The temporary changes that stay and are not the sheet's own rows hold a box against a new row.
+  const holders = week.filter((l) => l.temporary && !inSheet.has(asItStands(l)));
   const holds = (h: (typeof week)[number], l: R): boolean => {
     if (h.weekday !== l.weekday || h.period_id !== l.periodId) return false;
     if (h.staff_id === l.staffId || h.teaching_group_id === l.groupId || (l.roomId !== null && h.room_id === l.roomId)) return true;
@@ -412,13 +429,13 @@ export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "perio
     }
     return false;
   });
-  // A row the week does not have, whose days a dated change holds all: the save adds nothing for it.
+  // A row the week does not have, whose days a temporary change holds all: the save adds nothing for it.
   const held = day === undefined ? 0 : sheet.filter((l) => !copies.has(keyOf(l)) && !fills(l, day, null)).length;
   return {
     ready,
     held,
     alreadySet: sheet.length - ready.length - held,
-    ending: week.filter((l) => !l.dated && !inSheet.has(asItStands(l))).length,
+    ending: week.filter((l) => !l.temporary && !inSheet.has(asItStands(l))).length,
     left: holders.length,
   };
 }

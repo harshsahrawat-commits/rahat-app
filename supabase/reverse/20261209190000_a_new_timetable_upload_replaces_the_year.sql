@@ -8,7 +8,8 @@
 -- reset nor db push runs it, and it has no checksum entry.
 --
 -- WHAT IT LOSES. The functions only write lessons and substitutions, which
--- stay. A substitution called off as 'timetable_replaced' would no longer
+-- stay; the lessons' one_time mark goes (it only says which lessons a new
+-- upload leaves alone). A substitution called off as 'timetable_replaced' would no longer
 -- fit the reasons, so the narrower check is added back only when none
 -- carries it; with such rows, it stops and says so, and nothing changes.
 --
@@ -27,6 +28,7 @@ begin
 end;
 $$;
 
+alter table public.lessons drop column one_time;
 drop function public.replace_timetable(uuid, uuid, jsonb);
 drop function public.replace_timetable_add(uuid, uuid, int, uuid, uuid, int, uuid, uuid, date, date);
 

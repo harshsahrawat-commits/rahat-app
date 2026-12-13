@@ -45,6 +45,21 @@ function paged(rows: unknown[]): MockResponseValue {
   };
 }
 
+/**
+ * The session's lessons as the upload page reads them, and the same lessons asked for only when marked one-time (an exam or
+ * event day's), which the page leaves alone. `plan` is what a long leave's plan made, as leave_plan_changes records it.
+ */
+function lessonsAre(rows: (Record<string, unknown> & { id: string; one_time?: boolean })[]): MockResponseValue {
+  return (chain) => {
+    if (chain.some((c) => c.method === "eq" && c.args[0] === "one_time")) return { data: rows.filter((r) => r.one_time).map((r) => ({ id: r.id })) };
+    const all = rows.map(({ one_time: _marked, ...r }) => r);
+    const range = chain.find((c) => c.method === "range");
+    if (!range) return { data: all };
+    const [from, to] = range.args as [number, number];
+    return { data: all.slice(from, to + 1) };
+  };
+}
+
 const RUNNING = { data: { id: SESSION, name: "2026-27", starts_on: "2026-04-01", ends_on: "2027-03-31" } };
 const school: MockResponses = {
   "academic_sessions.select": RUNNING,
@@ -59,7 +74,7 @@ const school: MockResponses = {
   "staff.select": { data: [{ id: TEACHER, full_name: "Sara Khan", email: "sara@school.test", kind_id: KIND, role: "teacher", left_on: null }] },
   "staff_kinds.select": { data: [{ id: KIND, no_sign_in: false }] },
   "rooms.select": { data: [{ id: ROOM, name: "Room 12" }] },
-  "lessons.select": paged([]),
+  "lessons.select": lessonsAre([]),
   "teaching_assignments.select": paged([]),
 };
 
@@ -119,15 +134,15 @@ describe("checkTimetableUpload", () => {
     expect(await checkTimetableUpload("sunrise", SESSION, form)).toEqual({ ok: true, ready: 1, alreadySet: 0, ending: 0, left: 0, held: 0, problems: [] });
   });
 
-  it("says how many lessons the file takes off the week, and leaves an exam day's dated change out of that count", async () => {
+  it("says how many lessons the file takes off the week, and leaves an exam day's temporary change out of that count", async () => {
     setup({
-      "lessons.select": paged([
+      "lessons.select": lessonsAre([
         // Mrs Khan's Tuesday lesson, not in the file: it comes off.
         { id: id(20), period_id: P1, weekday: 2, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
         // Monday's lesson as the file has it: it stays.
         { id: id(21), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: TEACHER, room_id: ROOM, valid_from: "2026-04-01", valid_to: null },
-        // An exam day next week, a dated change: it stays as it is.
-        { id: id(22), period_id: P1, weekday: 3, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-11-25", valid_to: "2026-11-25" },
+        // An exam day next week, marked one-time: it stays on its day.
+        { id: id(22), period_id: P1, weekday: 3, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-11-25", valid_to: "2026-11-25", one_time: true },
       ]),
     });
     expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,Room 12"]))).toEqual({
@@ -213,7 +228,7 @@ describe("saveTimetableUpload", () => {
 
   it("sends every row of the file, the ones already in the week too, so a file that only takes lessons off still saves", async () => {
     const supabase = setup({
-      "lessons.select": paged([
+      "lessons.select": lessonsAre([
         { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
         { id: id(21), period_id: P1, weekday: 2, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
       ]),
@@ -296,7 +311,7 @@ describe("saveTimetableUpload", () => {
     expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
 
     supabase = setup({
-      "lessons.select": paged([
+      "lessons.select": lessonsAre([
         { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
       ]),
     });
@@ -307,12 +322,12 @@ describe("saveTimetableUpload", () => {
     expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
   });
 
-  it("says nothing in the file can change the week, not that it already matches, when a dated change holds every day of the only new row", async () => {
+  it("says nothing in the file can change the week, not that it already matches, when a temporary change holds every day of the only new row", async () => {
     const supabase = setup({
-      "lessons.select": paged([
-        // Another teacher's lessons for 4-A's Monday Period 1, one ending on 30 November and one starting after it and running on: they hold every day of the box, and stay.
-        { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-04-01", valid_to: "2026-11-30" },
-        { id: id(21), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-12-01", valid_to: null },
+      "lessons.select": lessonsAre([
+        // Another teacher's lessons for 4-A's Monday Period 1, one ending on 30 November and one starting after it and running on, both marked one-time: they hold every day of the box, and stay.
+        { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-04-01", valid_to: "2026-11-30", one_time: true },
+        { id: id(21), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-12-01", valid_to: null, one_time: true },
       ]),
     });
     const form = csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]);

@@ -118,7 +118,7 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
 |---|---|---|---|
 | `timetable_periods` | One period of the school day in one session: a name ("Period 1", "Zero period") and its start and end, in India's time. Periods are ordered by when they start; summer and winter timings change them in place | Every member of staff of the school who has not left | The admin |
 | `rooms` | A room or lab by name, unique in the school whatever its case | The same | The admin |
-| `lessons` | One teaching group taught by one teacher, maybe in one room, in one period of one weekday (1 Monday to 6 Saturday), from one date to another (`valid_from`, `valid_to`) | The same | The admin |
+| `lessons` | One teaching group taught by one teacher, maybe in one room, in one period of one weekday (1 Monday to 6 Saturday), from one date to another (`valid_from`, `valid_to`); `one_time` marks an exam or event day's lesson, which a new upload leaves on its day (migration `20261209190000`) | The same | The admin |
 
 A lesson always belongs to a teaching group, never to a bare Section: a
 subject taught to the whole Section already has a group of its own ("English
@@ -225,30 +225,37 @@ repeats an earlier one and a teacher given two rows in one period of one day
 the week, teacher and room alike, is counted and left as it is.
 
 **The file replaces the week** from the day a change starts (today while the
-session runs), as Harsh decided on 5 Dec 2026 (audit F-157): the check says
-how many lessons are ready, how many are already in the week, how many the
-file takes off, how many dated lessons it leaves and how many rows cannot be
-added because a dated change holds all of their days; the button reads
-"Replace week" and is not offered for a file whose only new rows are held,
-which the page answers with "Nothing in this file can change the week.". The whole sheet goes
-in one call, `replace_timetable()` (migration `20261209190000`), so the week
-takes all of it or none. From that day:
+session runs), as Harsh decided on 5 Dec 2026 (audit F-157) and made exact on
+13 Dec 2026: an exam, a parents' meeting or a colleague's lessons for a
+teacher's leave are temporary, for their own days only, and never touch the
+permanent week around them; a new upload is permanent, so it stands at once
+on every other day, and once a temporary change has passed the week follows
+its permanent lessons. The check says how many lessons are ready, how many are
+already in the week, how many the file takes off, how many temporary lessons
+it leaves on their days and how many rows cannot be added because a temporary
+change holds all of their days; the button reads "Replace week" and is not
+offered for a file whose only new rows are held, which the page answers with
+"Nothing in this file can change the week.". The whole sheet goes in one call,
+`replace_timetable()` (migration `20261209190000`), so the week takes all of it
+or none. From that day:
 
 - a lesson the file has exactly (group, period, day, teacher and room) stays
   as it is, and that row is already set: nothing is added beside it, so a day
   the school left that lesson out of the week stays without it; only when
   every copy of it has a last day does the row go on after the last one, as
   the file says it continues (up to its teacher's last day);
-- a dated change stays: any lesson with a last day or starting after that day
-  (an exam or event day's lessons, a colleague's lessons for a teacher's long
-  leave, a leaving teacher's lessons up to her last day and her class handed
-  to a colleague). Only leave plans, notice plans and leaving make them,
-  since the Section's week changes from today. The upload never guesses which
-  of them is the week's own lesson paused around another: it leaves every one
-  and the check says how many it left, for the admin to settle by hand
-  (marking each lesson when its plan creates it is the next change). A row of
-  the file whose only copy in the week starts later is also added for the days
-  before it;
+- a temporary change stays on its own days: a lesson marked one-time
+  (`lessons.one_time`, for an exam or event day's lesson, set when it is
+  made) and a colleague's lesson that a teacher's long leave plan made (kept
+  in `leave_plan_changes.lesson_ids`, while it is still the colleague's). It
+  is told by what recorded it, never guessed from its dates, so a lesson that
+  merely has a last day, such as one cut short by a leave around it, is the
+  week's own and is replaced like any other. A class a leaving teacher's
+  notice plan handed on (`notice_plan_changes`) stays too while the file still
+  names her for that box, since her own row ends on her last day and the plan
+  said who goes on after it; a file that names someone else replaces it. A row
+  of the file whose only copy in the week starts later is also added for the
+  days before it;
 - every other lesson ends the day before (once taught) or is taken off (not
   taught yet), and its
   substitutions from that day are called off (`timetable_replaced`): the
@@ -256,7 +263,7 @@ takes all of it or none. From that day:
   the room changes (the file has the same group, period, day and teacher),
   its substitutions to come are put back on the new lesson and never called
   off;
-- each other row of the file is added, around the days a dated change holds
+- each other row of the file is added, around the days a temporary change holds
   its box (the same teacher, the same group, the same room, or the same
   Section beside a whole-Section lesson), and no later than its teacher's
   last day, so a leaving teacher is still named in the file until she goes;
@@ -931,7 +938,7 @@ from the school's own rules, learned in its onboarding week (audit F-251);
 and making the timetable as a responsibility any employee can hold (audit
 F-250).
 Built since 20261209190000: a new upload replacing the year's timetable, with
-an exam or event day's change left as a dated change (audit F-157).
+an exam or event day's change, a colleague's leave lessons and a leaver's handed-on class left on their days, told by the records that made them (audit F-157; Harsh, 13 December 2026).
 Built since 20261209140000: telling parents of a substitution, as a quiet
 line on the day (audit F-281), left out on a day the calendar closed after it was
 confirmed, as the staff screens leave it out.

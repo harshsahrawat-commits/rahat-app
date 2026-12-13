@@ -144,8 +144,8 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
           : `${n} rows cannot be added: an exam day or a leave holds all of those lessons' days.`,
       left: (n: number) =>
         n === 1
-          ? "1 lesson with a last day or a later start, such as an exam day or a leave's lessons, is left as it is. Change it by hand if the file should replace it."
-          : `${n} lessons with a last day or a later start, such as exam days or a leave's lessons, are left as they are. Change them by hand if the file should replace them.`,
+          ? "1 lesson for its own days, such as an exam day's or a colleague's for a leave, stays as it is. The rest of the week follows the file."
+          : `${n} lessons for their own days, such as exam days' or colleagues' for a leave, stay as they are. The rest of the week follows the file.`,
       fixFirst: (n: number) =>
         n === 1
           ? "1 row could not be matched. Fix it in the file and check it again; nothing is saved until every row matches."

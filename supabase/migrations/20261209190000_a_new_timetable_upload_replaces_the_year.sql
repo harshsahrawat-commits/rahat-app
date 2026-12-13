@@ -5,8 +5,11 @@
 -- sheet on Thursday 10 December, 3-A's week from that day is exactly the new
 -- sheet: a Hindi lesson the sheet no longer has is gone, and no period shows
 -- two lessons. Days before stay as they were, and an exam day's change already
--- set for Tuesday 15 December stays, as the owner said: event and exam days
--- are separate, dated changes for those days only.
+-- set for Tuesday 15 December stays, as the owner said (5 and 13 December
+-- 2026): an exam, a parents' meeting or a colleague's lessons for a teacher's
+-- leave are temporary changes for their own days only, never touching what is
+-- permanent around them, and a new upload is permanent, so from today it
+-- stands at once on every other day.
 --
 -- WHY ONE FUNCTION. The replace takes all of it or none: lessons end, others
 -- come off, substitutions for dropped lessons are called off and the new
@@ -22,13 +25,15 @@
 --     school left that lesson out of the week stays empty; only when every
 --     copy of it has a last day does the row carry on after the last one, as
 --     the sheet says it goes on (up to its teacher's last day);
---   * a dated change stays: any lesson with a last day or starting after the
---     change day (an exam day's or an event's lessons, a colleague's lessons
---     for a teacher's long leave, a leaving teacher's lessons up to her last
---     day and her class handed on). The upload never guesses which of them is
---     the week's own lesson paused around another, so it leaves every one and
---     the page says how many it left, for the admin to settle by hand. Marking
---     each such lesson when its plan creates it is a later change;
+--   * a temporary change stays on its own days: a lesson marked one_time (an
+--     exam day's or an event's), and a colleague's lesson made by a long
+--     leave's plan (kept in leave_plan_changes.lesson_ids and still the
+--     colleague's), and a class a leaving teacher's notice plan handed on
+--     while the sheet still names her for that box (a sheet naming someone
+--     else replaces it). It is told by what recorded it, never guessed from
+--     its dates. Everything else with a last day, such as a lesson cut short by a
+--     leave around it, a leaver's lessons up to her last day or the class
+--     handed on, is the week's own and is replaced or kept like any other;
 --   * every other lesson is replaced: one already taught ends the day
 --     before, one not taught yet comes off. Its substitutions still standing
 --     from that day are called off first, as 'timetable_replaced', so the
@@ -39,7 +44,7 @@
 --     substitutions still to come are put back on the new lesson, never
 --     called off;
 --   * each other row of the sheet is then added from that day, around the
---     days a dated change holds its box (the same teacher, the same group,
+--     days a temporary change holds its box (the same teacher, the same group,
 --     the same room, or the same Section beside a whole-Section lesson), so
 --     the exam day keeps its change; and no
 --     later than its teacher's last day.
@@ -53,10 +58,8 @@
 -- Readings: a substitution earlier today on a lesson the new sheet drops is
 -- called off too, since the change takes effect from today, as on the
 -- Section's week (lessons_guard refuses ending a lesson under a standing
--- substitution). Only leave plans, notice plans and leaving end a lesson on a
--- later day or start one after the change day (the Section's week changes
--- from today), so those are the dated changes a sheet cannot see; a plan's
--- lesson stays even where the sheet names someone else for that box.
+-- substitution). A temporary change stays even where the sheet names someone
+-- else for that box, and the sheet's row waits around it.
 
 -- Safe for the app deployed before it: a new function, and one more reason a
 -- substitution may be called off, which no row carries until the new upload
@@ -70,6 +73,16 @@ set lock_timeout = '10s';
 alter table public.substitutions drop constraint substitutions_cancelled_why_check;
 alter table public.substitutions add constraint substitutions_cancelled_why_check
   check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'lesson_ended', 'cancelled', 'school_closed', 'plan_applied', 'plan_ended', 'notice_plan', 'timetable_replaced'));
+
+-- ─── §1b which lessons are one-time ─────────────────────────────────────────
+
+-- A one-time lesson is a temporary change made for its own days: an exam day's
+-- invigilation, a parents' meeting. It is marked when it is made, so a new
+-- upload never has to guess it from its dates. Everything made so far is the
+-- week's own, so the default says so. The admin writes lessons already.
+alter table public.lessons add column one_time boolean not null default false;
+comment on column public.lessons.one_time is
+  'A temporary change for its own days (an exam or event day''s lesson), marked when it is made, which a new timetable upload leaves as it is (replace_timetable, audit F-157). A colleague''s lesson for a teacher''s long leave is told apart by leave_plan_changes.lesson_ids instead.';
 
 -- ─── §2 the replace ─────────────────────────────────────────────────────────
 
@@ -95,9 +108,9 @@ declare
   v_end date;
   v_cap date;
   v_n int;
-  -- The dated changes that stay: only these hold a box against the sheet's
+  -- The temporary changes that stay: only these hold a box against the sheet's
   -- new rows, so two clashing rows of the sheet still meet lessons_guard().
-  v_dated uuid[];
+  v_temporary uuid[];
   v_kept int := 0;
   v_ended int := 0;
   v_removed int := 0;
@@ -152,15 +165,18 @@ begin
     on pg_temp.replace_timetable_sheet (group_id, period_id, weekday, staff_id);
 
   -- The lessons in force that day or later, each marked: as the sheet has it,
-  -- a dated change, or to be replaced. A dated change is any lesson that has
-  -- a last day or starts after that day: an exam day's, a colleague's for a
-  -- long leave, a leaver's last weeks and her class handed on, which only
-  -- leave plans, notice plans and leaving make (the Section's week changes
-  -- from today). The upload leaves every one as it is and never guesses which
-  -- is the week's own lesson paused around another; the screen lists how many
-  -- it left, for the admin to settle by hand.
+  -- a temporary change, or to be replaced. A temporary change is told by what
+  -- recorded it, never by its dates: a lesson marked one_time (an exam day's
+  -- or an event's) or a colleague's lesson that a long leave's plan made
+  -- (leave_plan_changes.lesson_ids, still the colleague's). It stays on its
+  -- own days and never touches the permanent week around it. The class a
+  -- leaving teacher's notice plan handed on (notice_plan_changes) stays too
+  -- while the sheet still names her for that box, since her own row ends on
+  -- her last day and the plan said who goes on after it; a sheet that names
+  -- someone else replaces it. Any other lesson, with a last day or not, is
+  -- the week's own.
   create temporary table if not exists replace_timetable_week (
-    id uuid primary key, valid_from date, valid_to date, as_sheet boolean, dated boolean
+    id uuid primary key, valid_from date, valid_to date, as_sheet boolean, temporary boolean
   ) on commit drop;
   truncate pg_temp.replace_timetable_week;
   insert into pg_temp.replace_timetable_week
@@ -168,20 +184,31 @@ begin
          exists (select 1 from pg_temp.replace_timetable_sheet x
                  where x.group_id = l.teaching_group_id and x.period_id = l.period_id and x.weekday = l.weekday
                    and x.staff_id = l.staff_id and coalesce(x.room_id, v_none) = coalesce(l.room_id, v_none)),
-         (l.valid_to is not null or l.valid_from > v_from)
+         (l.one_time or exists (
+            select 1 from public.leave_plan_changes c
+            where c.school_id = l.school_id and c.kind = 'group' and l.id = any (c.lesson_ids) and c.staff_id = l.staff_id)
+         -- A class a leaving teacher's notice plan handed on, while the sheet still names her for that box: her
+         -- own row ends on her last day, and the plan said who goes on after it.
+         or exists (
+            select 1 from public.notice_plan_changes n
+            where n.school_id = l.school_id and n.kind = 'group' and n.staff_id = l.staff_id
+              and (l.id = any (n.made_lessons) or l.id = any (n.whole_lessons))
+              and exists (select 1 from pg_temp.replace_timetable_sheet x
+                          where x.group_id = l.teaching_group_id and x.period_id = l.period_id and x.weekday = l.weekday
+                            and x.staff_id = n.leaver_id)))
   from public.lessons l
   where l.school_id = p_school and l.session_id = p_session
     and (l.valid_to is null or l.valid_to >= v_from);
-  select count(*) filter (where w.as_sheet or w.dated),
-         coalesce(array_agg(w.id) filter (where w.dated and not w.as_sheet), '{}')
-    into v_kept, v_dated
+  select count(*) filter (where w.as_sheet or w.temporary),
+         coalesce(array_agg(w.id) filter (where w.temporary and not w.as_sheet), '{}')
+    into v_kept, v_temporary
   from pg_temp.replace_timetable_week w;
 
   -- Every other lesson is replaced.
   for v_old in
     select w.id, w.valid_from
     from pg_temp.replace_timetable_week w
-    where not w.as_sheet and not w.dated
+    where not w.as_sheet and not w.temporary
     order by w.valid_from, w.id
   loop
     -- Every substitution still to come on this lesson is called off first, as
@@ -221,7 +248,7 @@ begin
   -- before its first copy starts are added, and after its last copy ends when
   -- every copy of it has a last day (the week carries it on, as the sheet
   -- says); any other row is added from that day. Always around the days a
-  -- dated change holds its box, and no later than its teacher's last day.
+  -- temporary change holds its box, and no later than its teacher's last day.
   for v_row in
     select x.*, st.left_on, m.matched, m.all_end, m.first_start
     from pg_temp.replace_timetable_sheet x
@@ -258,7 +285,7 @@ begin
         select l.valid_from, l.valid_to
         from public.lessons l
         join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
-        where l.id = any(v_dated)
+        where l.id = any(v_temporary)
           and l.weekday = v_row.weekday and l.period_id = v_row.period_id
           and (l.valid_to is null or l.valid_to >= v_start)
           and (
@@ -334,7 +361,7 @@ $$;
 revoke execute on function public.replace_timetable(uuid, uuid, jsonb) from public, anon;
 grant execute on function public.replace_timetable(uuid, uuid, jsonb) to authenticated;
 comment on function public.replace_timetable(uuid, uuid, jsonb) is
-  'The admin''s timetable upload (audit F-157): from the day a change starts, the session''s week becomes the sheet. Lessons the sheet has as they stand and dated changes (exam days, a long leave''s lessons, a leaver''s last weeks) stay; every other lesson ends or comes off, its substitutions from that day called off as timetable_replaced; each new row is added around the days a dated change holds its box, up to its teacher''s last day. All or nothing.';
+  'The admin''s timetable upload (audit F-157): from the day a change starts, the session''s week becomes the sheet. Lessons the sheet has as they stand and temporary changes (an exam or event day''s lessons, a colleague''s lessons for a long leave) stay on their own days; every other lesson ends or comes off, its substitutions from that day called off as timetable_replaced; each new row is added around the days a temporary change holds its box, up to its teacher''s last day. All or nothing.';
 
 -- One lesson of the sheet, added for some days; lessons_guard()'s refusal is
 -- raised again with the sheet's row, so the screen names it.
