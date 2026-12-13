@@ -16,7 +16,7 @@ const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockToday } = vi.hoi
   mockRecordEvent: vi.fn(),
   mockToday: vi.fn(),
 }));
-vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
+vi.mock("@/app/[school]/admin/action-gate", () => ({ gateTimetable: mockGateAdmin }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 vi.mock("@/app/[school]/admin/subjects/logic", () => ({ todayInIndia: mockToday }));
@@ -80,7 +80,7 @@ const school: MockResponses = {
 
 function setup(responses: MockResponses = {}) {
   const supabase = createMockSupabase({ user: { id: "admin-user" }, responses: { ...school, ...responses } });
-  mockGateAdmin.mockResolvedValue({ ok: true, actor: { supabase, schoolId: "school-1", slug: "sunrise", staffId: "staff-admin" } });
+  mockGateAdmin.mockResolvedValue({ ok: true, actor: { supabase, schoolId: "school-1", slug: "sunrise", staffId: "staff-admin", sections: null } });
   return supabase;
 }
 
@@ -409,5 +409,126 @@ describe("timetableTemplate", () => {
     expect(column(4)).toEqual(["Subject", "Mathematics (4-A)"]);
     expect(column(5)).toEqual(["Teacher", "Sara Khan (sara@school.test)"]);
     expect(column(6)).toEqual(["Room", "Room 12"]);
+  });
+});
+
+describe("the Timetable in Charge's upload (audit F-250)", () => {
+  const CLASS3 = id(30);
+  const S3A = id(31);
+  const GROUP3 = id(32);
+  /** A school with 4-A and 3-A, each taught Mathematics; Mr Dev is Timetable in Charge for Class 4 only. */
+  function asMrDev(responses: MockResponses = {}) {
+    const supabase = createMockSupabase({
+      user: { id: "dev-user" },
+      responses: {
+        ...school,
+        // The Timetable in Charge reads the plans through these two functions, as the tables show a teacher only their own rows.
+        "rpc.timetable_leave_plans": { data: [] },
+        "rpc.timetable_notice_plans": { data: [] },
+        "class_levels.select": {
+          data: [
+            { id: CLASS3, name: "Class 3", short_name: "3", sort_order: 3 },
+            { id: CLASS4, name: "Class 4", short_name: "4", sort_order: 4 },
+          ],
+        },
+        "sections.select": {
+          data: [
+            { id: S3A, name: "A", class_level_id: CLASS3 },
+            { id: S4A, name: "A", class_level_id: CLASS4 },
+          ],
+        },
+        "teaching_group_sections.select": paged([
+          { teaching_group_id: GROUP, section_id: S4A },
+          { teaching_group_id: GROUP3, section_id: S3A },
+        ]),
+        "teaching_groups.select": paged([
+          { id: GROUP, kind: "whole_section", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-01T00:00:00Z" },
+          { id: GROUP3, kind: "whole_section", name: null, subject_id: SUBJECT, class_subject_id: null, closed_on: null, created_at: "2026-04-01T00:00:00Z" },
+        ]),
+        "lessons.select": lessonsAre([
+          // 3-A's Monday lesson is not his: his file does not take it off.
+          { id: id(33), period_id: P1, weekday: 1, teaching_group_id: GROUP3, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
+          // 4-A's Tuesday lesson, not in his file: it comes off.
+          { id: id(34), period_id: P1, weekday: 2, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
+        ]),
+        ...responses,
+      },
+    });
+    mockGateAdmin.mockResolvedValue({
+      ok: true,
+      actor: { supabase, schoolId: "school-1", slug: "sunrise", staffId: "staff-dev", sections: new Set([S4A]) },
+    });
+    return supabase;
+  }
+
+  it("check 1: Mr Dev checks a file for his Class's week; only its lessons are weighed, so 3-A's stay out of the count", async () => {
+    asMrDev();
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Wednesday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: true,
+      ready: 1,
+      alreadySet: 0,
+      ending: 1,
+      left: 0,
+      held: 0,
+      problems: [],
+    });
+  });
+
+  it("check 1b: another Class's temporary change still holds its box against his row, and a plan he cannot read still keeps his own temporary lesson", async () => {
+    // 3-A's Wednesday Period 1 is a one-time change that holds Sara Khan for the rest of the session: his 4-A row for her in that box is held, not ready.
+    asMrDev({
+      "lessons.select": lessonsAre([
+        { id: id(35), period_id: P1, weekday: 3, teaching_group_id: GROUP3, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null, one_time: true },
+        // 4-A's Tuesday lesson came from a long leave's plan he cannot read: it stays, as the save keeps it.
+        { id: id(34), period_id: P1, weekday: 2, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
+      ]),
+      "rpc.timetable_leave_plans": paged([{ id: id(36), staff_id: TEACHER, teaching_group_id: GROUP, from_on: "2026-12-01", to_on: "2027-03-31", lesson_ids: [id(34)] }]),
+    });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Wednesday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: true,
+      ready: 0,
+      alreadySet: 0,
+      ending: 0,
+      left: 1,
+      held: 1,
+      problems: [],
+    });
+  });
+
+  it("check 2: a row for 3-A is named as outside his Classes, and nothing is saved", async () => {
+    const supabase = asMrDev();
+    expect(
+      await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Wednesday,Period 1,4-A,Mathematics,Sara Khan,", "Monday,Period 1,3-A,Mathematics,Sara Khan,"])),
+    ).toMatchObject({ ok: true, problems: [{ row: 3, words: "3-A is not in the Classes you enter the timetable for." }] });
+    expect(
+      await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Wednesday,Period 1,4-A,Mathematics,Sara Khan,", "Monday,Period 1,3-A,Mathematics,Sara Khan,"])),
+    ).toMatchObject({ ok: false });
+    expect(supabase.callsFor("rpc").filter((c) => c.args[0] === "replace_timetable")).toHaveLength(0);
+  });
+
+  it("says which row the database found outside his Classes, and that someone without the job may not upload", async () => {
+    asMrDev({ "rpc.replace_timetable": { error: { code: "42501", hint: "timetable_not_yours", message: "that class is not one of yours (row 2)" } } });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Wednesday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error: "Row 2 is for a Section outside the Classes you enter the timetable for. Nothing was saved.",
+    });
+    asMrDev({ "rpc.replace_timetable": { error: { code: "42501", hint: "not_admin", message: "not_admin" } } });
+    expect(await saveTimetableUpload("sunrise", SESSION, csv([HEAD, "Wednesday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: false,
+      error: "Only your school's admin or its Timetable in Charge can change this.",
+    });
+  });
+
+  it("gives him a template listing only his Sections and the subjects taught to them", async () => {
+    asMrDev();
+    const result = await timetableTemplate("sunrise", SESSION);
+    if (!result.ok) throw new Error(result.error);
+    const ExcelJS = (await import("exceljs")).default;
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(Buffer.from(result.base64, "base64") as unknown as ArrayBuffer);
+    const lists = book.getWorksheet("Lists")!;
+    const column = (c: number) => lists.getColumn(c).values.slice(1);
+    expect(column(3)).toEqual(["Section", "4-A"]);
+    expect(column(4)).toEqual(["Subject", "Mathematics (4-A)"]);
   });
 });

@@ -365,3 +365,43 @@ describe("which of the week's lessons a new upload leaves as temporary changes (
     expect(weighAgainstWeek([row("arun")], week, { day: DAY, sessionEnd: SESSION_END })).toEqual({ ready: [row("arun")], alreadySet: 0, ending: 2, left: 1, held: 0 });
   });
 });
+
+describe("the Timetable in Charge's upload (audit F-250, C-6b)", () => {
+  // Mr Dev (teacher) enters Class 4's weeks: 4-A and 4-B. Hindi is one group taught to 4-A and 4-B and Nursery together.
+  const mine = new Set(["4a", "4b"]);
+  const shared: UploadLists = {
+    ...lists,
+    mine,
+    groups: [...lists.groups, { id: "hindi-all", label: "Hindi", sectionIds: ["4a", "4b", "nur"], teacherIds: [] }],
+  };
+
+  it("names a subject shared with another Class as the admin's, never as unknown or ready", () => {
+    const read = readUploadedWeek([HEAD, ["Monday", "Period 1", "4-A", "Hindi", "Mrs Meena Rao", ""]], shared);
+    expect(read).toMatchObject({ ok: true, lessons: [], problems: [{ row: 2, kind: "sharedSubject", words: "Hindi", section: "4-A" }] });
+  });
+
+  it("still reads a subject whose every Section is his, and the admin's check reads the shared one too", () => {
+    const sharedRow = [HEAD, ["Monday", "Period 1", "4-A", "Hindi group", "Mrs Meena Rao", ""]];
+    expect(readUploadedWeek(sharedRow, shared)).toMatchObject({ ok: true, lessons: [{ groupId: "hindi-4" }], problems: [] });
+    expect(readUploadedWeek([HEAD, ["Monday", "Period 1", "4-A", "Hindi", "Mrs Meena Rao", ""]], { ...shared, mine: undefined })).toMatchObject({ ok: true, lessons: [{ groupId: "hindi-all" }], problems: [] });
+  });
+
+  it("holds the box of another Class's temporary change, but counts only his groups' lessons as ending or staying", () => {
+    const groupInfo = new Map([
+      ["maths-4a", { whole: true, sections: ["4a"] }],
+      ["maths-nur", { whole: true, sections: ["nur"] }],
+    ]);
+    const week = [
+      // Nursery's temporary lesson holds Period 1 for Mrs Rao; Nursery's permanent one is none of his.
+      { id: "n1", teaching_group_id: "maths-nur", period_id: "p1", weekday: 1, staff_id: "rao", room_id: null, temporary: true, valid_from: "2026-04-01", valid_to: null },
+      { id: "n2", teaching_group_id: "maths-nur", period_id: "p2", weekday: 1, staff_id: "khan", room_id: null, temporary: false, valid_from: "2026-04-01", valid_to: null },
+      { id: "a1", teaching_group_id: "maths-4a", period_id: "p2", weekday: 1, staff_id: "khan", room_id: null, temporary: false, valid_from: "2026-04-01", valid_to: null },
+    ];
+    const sheet = [{ groupId: "maths-4a", periodId: "p1", weekday: 1 as const, staffId: "rao", roomId: null }];
+    const limits = { day: "2026-12-10", sessionEnd: "2027-03-31", groupInfo, mine };
+    // Mrs Rao is already in Nursery's Period 1: the row is held, not ready; only 4-A's own lesson (a1) comes off.
+    expect(weighAgainstWeek(sheet, week, limits)).toEqual({ ready: [], alreadySet: 0, ending: 1, left: 0, held: 1 });
+    // The admin's check counts Nursery's too.
+    expect(weighAgainstWeek(sheet, week, { ...limits, mine: undefined })).toEqual({ ready: [], alreadySet: 0, ending: 2, left: 1, held: 1 });
+  });
+});

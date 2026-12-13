@@ -16,7 +16,7 @@ const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockToday } = vi.hoi
   mockRecordEvent: vi.fn(),
   mockToday: vi.fn(),
 }));
-vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
+vi.mock("@/app/[school]/admin/action-gate", () => ({ gateTimetable: mockGateAdmin }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 vi.mock("@/app/[school]/admin/subjects/logic", () => ({ todayInIndia: mockToday }));
@@ -38,7 +38,7 @@ const COULDNT_REACH = "Couldn't reach Rahat just now. Try again.";
 
 function setup(responses: MockResponses = {}) {
   const supabase = createMockSupabase({ user: { id: "admin-user" }, responses });
-  mockGateAdmin.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "staff-admin" } });
+  mockGateAdmin.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "staff-admin", sections: null } });
   return supabase;
 }
 
@@ -289,5 +289,105 @@ describe("removeLesson", () => {
       ok: false,
       error: "A substitution is arranged for this lesson. Whoever arranges substitutions calls it off first.",
     });
+  });
+});
+
+describe("the Timetable in Charge's week (audit F-250)", () => {
+  const SECTION_7A = SECTION;
+  const SECTION_3A = id(10);
+  const NOT_YOURS = "This Section is not in the Classes you enter the timetable for.";
+  /** Mr Dev, Timetable in Charge for Class 7 (7-A); the group's Sections answer `drawsFrom`. */
+  function asMrDev(responses: MockResponses, drawsFrom: string[]) {
+    const supabase = createMockSupabase({
+      user: { id: "dev-user" },
+      responses: {
+        ...responses,
+        // The subject check reads one row of the Section asked; the holder's check reads every Section of the group.
+        "teaching_group_sections.select": (chain) =>
+          chain.some((c) => c.method === "maybeSingle")
+            ? { data: { teaching_group_id: GROUP } }
+            : { data: drawsFrom.map((section_id) => ({ section_id })) },
+      },
+    });
+    mockGateAdmin.mockResolvedValue({
+      ok: true,
+      actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "staff-dev", sections: new Set([SECTION_7A]) },
+    });
+    return supabase;
+  }
+
+  it("check 1: Mr Dev adds a lesson to 7-A's week, and it is recorded as his", async () => {
+    const supabase = asMrDev({ ...ready, "lessons.insert": { data: { id: LESSON } } }, [SECTION_7A]);
+    expect(await addLesson("sunrise", SECTION_7A, input)).toEqual({ ok: true, id: LESSON });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(1);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "lesson.added", actorId: "staff-dev" });
+  });
+
+  it("check 2: Mr Dev cannot add a lesson to 3-A's week, nor change or take off one of 3-A's", async () => {
+    let supabase = asMrDev({ ...ready, "lessons.insert": { data: { id: LESSON } } }, [SECTION_3A]);
+    expect(await addLesson("sunrise", SECTION_3A, input)).toEqual({ ok: false, error: NOT_YOURS });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+
+    supabase = asMrDev(
+      { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.update": { data: { id: LESSON } } },
+      [SECTION_3A],
+    );
+    expect(await changeLesson("sunrise", LESSON, { staffId: OTHER_TEACHER, roomId: null })).toEqual({ ok: false, error: NOT_YOURS });
+    expect(callsOf(supabase, "lessons", "update")).toHaveLength(0);
+
+    supabase = asMrDev(
+      { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.delete": { data: { id: LESSON } } },
+      [SECTION_3A],
+    );
+    expect(await removeLesson("sunrise", LESSON)).toEqual({ ok: false, error: NOT_YOURS });
+    expect(callsOf(supabase, "lessons", "delete")).toHaveLength(0);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("Mr Dev cannot set, change or take off a lesson of a subject 7-A shares with another Class, and is told why", async () => {
+    const SHARED = "This subject is taught together with another Class, so only the admin sets its lessons.";
+    let supabase = asMrDev({ ...ready, "lessons.insert": { data: { id: LESSON } } }, [SECTION_7A, SECTION_3A]);
+    expect(await addLesson("sunrise", SECTION_7A, input)).toEqual({ ok: false, error: SHARED });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+
+    supabase = asMrDev(
+      { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.update": { data: { id: LESSON } } },
+      [SECTION_7A, SECTION_3A],
+    );
+    expect(await changeLesson("sunrise", LESSON, { staffId: OTHER_TEACHER, roomId: null })).toEqual({ ok: false, error: SHARED });
+    expect(callsOf(supabase, "lessons", "update")).toHaveLength(0);
+
+    supabase = asMrDev(
+      { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.delete": { data: { id: LESSON } } },
+      [SECTION_7A, SECTION_3A],
+    );
+    expect(await removeLesson("sunrise", LESSON)).toEqual({ ok: false, error: SHARED });
+    expect(callsOf(supabase, "lessons", "delete")).toHaveLength(0);
+  });
+
+  it("Mr Dev changes and takes off a lesson of 7-A's week", async () => {
+    let supabase = asMrDev(
+      { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.update": { data: { id: LESSON } } },
+      [SECTION_7A],
+    );
+    expect(await changeLesson("sunrise", LESSON, { staffId: OTHER_TEACHER, roomId: null })).toEqual({ ok: true, id: LESSON });
+    expect(callsOf(supabase, "lessons", "update")).toHaveLength(1);
+
+    supabase = asMrDev(
+      { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.delete": { data: { id: LESSON } } },
+      [SECTION_7A],
+    );
+    expect(await removeLesson("sunrise", LESSON)).toEqual({ ok: true, id: LESSON });
+    expect(callsOf(supabase, "lessons", "delete")).toHaveLength(1);
+  });
+
+  it("check 3: Ms Pillai, who does not hold the job, is told so and nothing is written", async () => {
+    const supabase = setup({ ...ready, "lessons.insert": { data: { id: LESSON } } });
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only your school's admin or its Timetable in Charge can change this." });
+    expect(await addLesson("sunrise", SECTION, input)).toEqual({
+      ok: false,
+      error: "Only your school's admin or its Timetable in Charge can change this.",
+    });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
   });
 });

@@ -40,6 +40,8 @@
  */
 
 /** `count` stands in for a `{ count: "exact" }` read, as readCount() takes it. */
+type RpcCall = PromiseLike<{ data: unknown; error: unknown }> & { order: (column: string) => RpcCall; range: (from: number, to: number) => RpcCall };
+
 export type MockResult = { data?: unknown; error?: unknown; count?: number | null };
 export type MockResponseValue =
   | MockResult
@@ -62,8 +64,8 @@ export type MockSupabase = {
   from: (table: string) => unknown;
   /** Postgres function call. Records under table key `rpc.<fn>` and resolves
    * from the response configured at the same key. No chaining — callers await
-   * it directly (matches how our code calls .rpc()). */
-  rpc: (fn: string, args?: unknown) => Promise<{ data: unknown; error: unknown }>;
+   * it directly, or page it with `.order()` and `.range()` as the real client allows. */
+  rpc: (fn: string, args?: unknown) => RpcCall;
   /** Every recorded method call across all tables, in insertion order. */
   calls: CallRecord[];
   /** Helper: every call against a specific table, in insertion order. */
@@ -157,16 +159,30 @@ export function createMockSupabase(
       }),
     },
     from: (table: string) => makeBuilder(table),
-    rpc: async (fn: string, args?: unknown) => {
+    // Like the real client's, awaited as it is, or paged with `.order()` and `.range()` for a function that answers rows.
+    rpc: (fn: string, args?: unknown) => {
       const key = `rpc.${fn}`;
       const record: CallRecord = { table: key, method: "rpc", args: [args] };
       calls.push(record);
       const responseOrFn = opts.responses?.[key];
-      const result: MockResult =
-        typeof responseOrFn === "function"
-          ? responseOrFn([record])
-          : (responseOrFn ?? { data: null, error: null });
-      return { data: result.data ?? null, error: result.error ?? null };
+      let window: [number, number] | null = null;
+      const answer = () => {
+        const result: MockResult =
+          typeof responseOrFn === "function"
+            ? responseOrFn([record, ...(window ? [{ table: key, method: "range", args: window } as CallRecord] : [])])
+            : (responseOrFn ?? { data: null, error: null });
+        const data = window && Array.isArray(result.data) ? (result.data as unknown[]).slice(window[0], window[1] + 1) : (result.data ?? null);
+        return { data, error: result.error ?? null };
+      };
+      const builder: RpcCall = {
+        order: () => builder,
+        range: (from: number, to: number) => {
+          window = [from, to];
+          return builder;
+        },
+        then: (resolve, reject) => Promise.resolve().then(answer).then(resolve, reject),
+      };
+      return builder;
     },
     calls,
     callsFor: (table: string) => calls.filter((c) => c.table === table),
