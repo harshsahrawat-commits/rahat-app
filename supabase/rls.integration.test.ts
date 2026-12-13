@@ -29676,6 +29676,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom(REPLACE, [S1, s.sess1, JSON.stringify(sheet)])).toBe("timetable_cover_on_record");
         });
       });
+
+      // Mr Dev (teacher; Timetable in Charge for Class 7) checks a file against the plans that made lessons temporary, which the tables show a teacher only for themselves (C-6b, audit F-250).
+      it("the two plan reads answer the admin and a holder of this school with this school's plans only, and nobody else", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const day = await today();
+          const made = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, $7::date) returning id`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriB, wk.arr, day],
+          );
+          await planMade(made, wk.arr, wk.tpri, day, await plus(day, 30));
+          await handedOnBy([], wk.tsec, wk.sub, day);
+          // School 2 has a plan of each kind too, which nobody of school 1 may read.
+          const p2 = await staffOf(P2, S2);
+          const absence2 = await insId(
+            `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+             values ($1, $2, $3::date, $3::date + 5, 'in_charge', $2, gen_random_uuid()) returning id`,
+            [S2, p2, day],
+          );
+          await client.query(
+            `insert into leave_plan_changes (school_id, absence_id, leave_staff_id, kind, teaching_group_id, staff_id, from_on, to_on, applied_by, lesson_ids)
+             values ($1, $2, $3, 'group', $4, $3, $5::date, $5::date + 5, $3, '{}')`,
+            [S2, absence2, p2, s.grpS2, day],
+          );
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, teaching_group_id, staff_id, from_on, applied_by)
+             values ($1, $2, 'group', $3, $2, $4::date, $2)`,
+            [S2, p2, s.grpS2, day],
+          );
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+             values ($1, (select id from staff where user_id = $2 and school_id = $1), 'timetable_in_charge', $3, '2026-04-01')`,
+            [S1, T3, [s.lvl7]],
+          );
+          const read = async (school: string) => ({
+            leave: (await client.query<{ teaching_group_id: string }>("select teaching_group_id from timetable_leave_plans($1)", [school])).rows.map((r) => r.teaching_group_id),
+            notice: (await client.query<{ teaching_group_id: string }>("select teaching_group_id from timetable_notice_plans($1)", [school])).rows.map((r) => r.teaching_group_id),
+          });
+          await as(ADM);
+          expect(await read(S1)).toEqual({ leave: [s.grpPriA], notice: [s.grpPriA] });
+          await as(T3);
+          // Mr Dev reads no plan row himself, yet school 1's plans through the functions, and not school 2's, whichever school he asks about.
+          expect((await client.query("select 1 from leave_plan_changes")).rowCount).toBe(0);
+          expect(await read(S1)).toEqual({ leave: [s.grpPriA], notice: [s.grpPriA] });
+          expect(await read(S2)).toEqual({ leave: [], notice: [] });
+          // A teacher who holds no job reads nothing.
+          await as(TSEC);
+          expect(await read(S1)).toEqual({ leave: [], notice: [] });
+        });
+      });
     });
 
     // C-6 (audit F-250, 20261213100000): the admin gives "Timetable in Charge" for some Classes; its holder enters those weeks.
