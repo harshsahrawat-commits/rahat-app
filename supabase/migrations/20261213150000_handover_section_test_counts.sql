@@ -39,6 +39,11 @@ language sql stable security definer set search_path = '' as $$
     -- Every class taught in the Section, one with no test counted too (0, 0, 0).
     from public.teaching_group_sections tgs
     join public.staff lv on lv.id = p_leaver and lv.school_id = p_school
+    -- A closed class keeps its Section row, so it is left out by the class parts' own rule (handover_parts_on()):
+    -- a class closed by the day after her last day was no longer taught when the part passed on.
+    join public.teaching_groups tg
+      on tg.id = tgs.teaching_group_id and tg.school_id = p_school
+     and (tg.closed_on is null or tg.closed_on > lv.left_on + 1)
     left join public.assessments a
       on a.school_id = p_school and a.teaching_group_id = tgs.teaching_group_id and a.archived_at is null
      -- Every test made by the end of her last day, whoever made it.

@@ -45579,7 +45579,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // 6-A is not 6-B's class: its tests are not counted here.
         await test(w.g6a, "Unit Test 1", addDays(w.today, -30), false);
         // Sanskrit, also taught in 6-B, has no test yet: it still has its line, at nought.
-        const sanskrit = await insId("insert into subjects (school_id, name) values ($1, 'Sanskrit') returning id", [S1]);
+        // The school may already have Sanskrit as a subject: taken as it is, made only when missing.
+        const sanskrit = await insId(
+          `with made as (insert into subjects (school_id, name) values ($1, 'Sanskrit') on conflict do nothing returning id)
+           select id from made union all select id from subjects where school_id = $1 and name = 'Sanskrit' limit 1`,
+          [S1],
+        );
         const lvl = one(await client.query<{ class_level_id: string }>("select class_level_id from sections where id = $1", [w.sec6b])).class_level_id;
         await client.query(
           "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
@@ -45618,6 +45623,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(ADM);
           expect((await client.query("select count(*)::int as n from assessments where teaching_group_id = $1", [w.g6b])).rows[0].n).toBe(2);
           await as(null);
+        });
+      });
+
+      it("a class closed by her last day has no line, so Sanskrit 6-B turned \"chosen by each child\" before she goes shows no test to come; a class closed after she goes still has its line", async () => {
+        await inTx(async (as) => {
+          const w = await sixB(as);
+          await client.query(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, created_at)
+             values ($1, $2, 'Shloka test', 20, $3::date, $4::timestamp at time zone 'Asia/Kolkata')`,
+            [S1, w.gSkt, addDays(w.H, 3), `${w.L} 09:00`],
+          );
+          const sanskritOn = async (day: string) =>
+            (await client.query("select held, published, to_come from handover_section_tests_on($1, $2, $3, $4::date, $5) where teaching_group_id = $6", [S1, w.gupta, w.sec6b, day, ADM, w.gSkt])).rows;
+          expect(await sanskritOn(w.H)).toEqual([{ held: 0, published: 0, to_come: 1 }]);
+          // Closed on the day after her last day: the class parts drop it too (handover_parts_on()).
+          await client.query("update teaching_groups set closed_on = $2::date where id = $1", [w.gSkt, w.H]);
+          expect(await sanskritOn(w.H)).toEqual([]);
+          expect(await countsOn(w.gupta, w.sec6b, w.H, ADM)).toEqual([{ teaching_group_id: w.g6b, held: 4, published: 2, to_come: 1 }]);
+          // Closed two days after her last day: it was still taught when the part passed on, so it keeps its line.
+          await client.query("update teaching_groups set closed_on = $2::date where id = $1", [w.gSkt, addDays(w.H, 1)]);
+          expect(await sanskritOn(w.H)).toEqual([{ held: 0, published: 0, to_come: 1 }]);
         });
       });
 
