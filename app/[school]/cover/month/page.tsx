@@ -10,8 +10,9 @@
  * `?m=2026-10` opens another month (from 2000 on); Other months steps back,
  * and forward up to the month of the last day cover can be arranged for.
  *
- * Only for the principal as the database knows them (schools_i_principal());
- * everyone else, the admin included, finds it not there. The [school]
+ * Only for the principal as the database knows them (schools_i_principal())
+ * and the admin, who sees every tile the principal sees and the page it opens
+ * (Harsh, 13 December 2026); everyone else finds it not there. The [school]
  * layout above has already turned away anyone not of the school. A failed
  * read throws, so the page says it couldn't load rather than showing no
  * covers.
@@ -28,7 +29,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { nextMonth } from "@/lib/timetable/cover-month";
 import { schoolCalendars } from "../../calendar-reads";
 import { COVER_MONTH_WORDS } from "../month-copy";
-import { isThePrincipal, readCoverMonth } from "../month-read";
+import { seesTheSchoolAtAGlance, readCoverMonth } from "../month-read";
 import { COVER_AHEAD } from "../read";
 
 const words = COVER_MONTH_WORDS.page;
@@ -51,7 +52,7 @@ function monthShown(m: string | string[] | undefined, today: string): { month: s
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ school: string }>; searchParams: Search }): Promise<Metadata> {
   // The tab names the page only for who may open it, as the page itself decides (#880).
   const actor = await staffForPage((await params).school);
-  if (!actor || !(await isThePrincipal(actor))) return { title: "Page not found — Rahat" };
+  if (!actor || !(await seesTheSchoolAtAGlance(actor))) return { title: "Page not found — Rahat" };
   const { month } = monthShown((await searchParams).m, todayInIndia());
   return { title: `${words.title(monthWords(month))} — Rahat` };
 }
@@ -61,8 +62,8 @@ export default async function CoverMonthPage({ params, searchParams }: { params:
   const { m } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const [principal, calendars] = await Promise.all([isThePrincipal(actor), schoolCalendars(actor.schoolId)]);
-  if (!principal) notFound();
+  const [sees, calendars] = await Promise.all([seesTheSchoolAtAGlance(actor), schoolCalendars(actor.schoolId)]);
+  if (!sees) notFound();
 
   const today = todayInIndia();
   const { month, thisMonth, lastMonth } = monthShown(m, today);

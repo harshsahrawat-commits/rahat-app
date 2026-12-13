@@ -4,8 +4,9 @@
  * tile"). For the principal as the database knows them (schools_i_principal(),
  * as the other tiles ask it) who receives the board's circulars, at a school
  * whose own board is CBSE; null for everyone else, so a non-CBSE school shows
- * no tile at all. The vice principal and the admin receive the circulars in
- * their lists and on the Board circulars page, without the tile.
+ * no tile at all. The admin has the tile too, as she has every tile the
+ * principal has (Harsh, 13 December 2026); the vice principal receives the
+ * circulars in their lists and on the Board circulars page, without it.
  *
  * Whether the person receives the board's circulars today is the database's
  * answer (boards_i_follow(), which also asks that their joining day has
@@ -26,17 +27,18 @@ import { circularsTile, type CircularsTile } from "@/lib/board-circulars/tile";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { RECEIVE_CODE, staffBoardCirculars } from "./circulars-read";
-import { isThePrincipal } from "./cover/month-read";
+import { isAdminRole } from "@/lib/roles";
+import { seesTheSchoolAtAGlance } from "./cover/month-read";
 import { staffInformation } from "./information";
 import { staffWaiting } from "./waiting";
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId" | "role" | "codes">;
 
-/** The tile for the principal of a CBSE school who receives the circulars, or null for anyone else. */
+/** The tile for the principal or the admin of a CBSE school who receives the circulars, or null for anyone else. */
 export async function readCircularsTile(actor: Actor, slug: string, today: string): Promise<CircularsTile | null> {
-  if (actor.role !== "principal" || !actor.codes.includes(RECEIVE_CODE)) return null;
+  if ((!isAdminRole(actor.role) && actor.role !== "principal") || !actor.codes.includes(RECEIVE_CODE)) return null;
   try {
-    if (!(await isThePrincipal(actor))) return null;
+    if (!(await seesTheSchoolAtAGlance(actor))) return null;
     const [school, boards] = await Promise.all([
       actor.supabase.from("schools").select("board").eq("id", actor.schoolId).maybeSingle().then(readData),
       actor.supabase.rpc("boards_i_follow").then(readData),

@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-12 at 57374042
+verified: 2026-12-13 at 46eed8dd
 ---
 # Salaries
 
@@ -429,7 +429,8 @@ month the person has a payslip for, checked by their own staff row
   it, else the month before, since salaries are paid at the start of the
   next month; with nothing recorded it says "No salaries recorded on Rahat
   for October 2026 yet." rather than "0 of 60". Only the principal as the
-  database knows them (`schools_i_principal()`) sees it; the accounts office
+  database knows them (`schools_i_principal()`) and the admin, who sees every
+  tile the principal sees (Harsh, 13 December 2026), see it; the accounts office
   has Salaries, and so does the admin. A count that could
   not be read says so on the tile.
 

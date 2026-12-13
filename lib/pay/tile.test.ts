@@ -37,6 +37,11 @@ describe("readPayTile", () => {
     expect(await readPayTile(actor("principal", { "rpc.schools_i_principal": { data: [] } }), TODAY)).toBeNull();
   });
 
+  it("counts for Anita, the admin, as for the principal, without asking whether she is the principal (Harsh, 13 December 2026)", async () => {
+    const a = actor("admin", { "rpc.pay_month_counts": counts({ "2026-11-01": [60, 3, 3], "2026-10-01": [60, 60, 60] }) });
+    expect(await readPayTile(a, TODAY)).toEqual({ month: "2026-11-01", counts: { onStaff: 60, recorded: 3, paid: 3 } });
+  });
+
   it("counts this month once anything is recorded for it", async () => {
     const tile = await readPayTile(
       actor("principal", {

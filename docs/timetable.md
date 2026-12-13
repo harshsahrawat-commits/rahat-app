@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-13 at 31933119
+verified: 2026-12-13 at 46eed8dd
 ---
 # The timetable and cover
 
@@ -779,7 +779,7 @@ change: covers, lessons and names are read by all staff, under the
 principal's own sign-in.
 
 - **The tile.** "Substitutions this month" sits under "Your school at a glance" on
-  the principal's home page, beside Salaries. It shows the month's covers
+  the home page of the principal and the admin, beside Salaries. It shows the month's covers
   large, then "substitutions in November 2026, by 6 teachers", then "3 of them are
   still to come" when some are on a day after today, and **See each teacher's
   covers**. With none it says "No substitutions in November 2026 yet."; a count that
@@ -796,8 +796,8 @@ principal's own sign-in.
   day cover can be arranged for.
 - **Who.** The principal as the database knows them (`schools_i_principal()`:
   the Principal kind, not an in-charge of only some Classes), as the Salaries
-  tile asks it. Everyone else, the admin included, finds the page not there
-  and sees no tile.
+  tile asks it, and the admin, who sees every tile the principal sees (Harsh, 13 December 2026).
+  Everyone else finds the page not there and sees no tile.
 - **What counts** (`coverMonth()` in `lib/timetable/cover-month.ts`, pure,
   with its test): the covers that stand on any day of the month, the days
   still to come included, as Rahat's "fewest substitutions this month" counts them,

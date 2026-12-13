@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leaveNewsItems, leaveTileOf, leaveTileWords, type LeaveAhead, type OnLeaveRow } from "./leave-news";
+import { leaveNewsItems, leaveTileOf, leaveTileWords, readLeaveTile, type LeaveAhead, type OnLeaveRow } from "./leave-news";
 
 const today = "2026-11-17";
 const row = (staffId: string, name: string, startsOn: string, endsOn: string, half = false): OnLeaveRow => ({ staffId, name, startsOn, endsOn, half });
@@ -109,5 +109,26 @@ describe("the principal's On leave today tile", () => {
 
   it("puts a failed read on the tile, never a count", () => {
     expect(leaveTileWords(leaveTileOf({ failed: true }, today))).toMatchObject({ count: null, failed: true });
+  });
+});
+
+describe("who has the On leave today tile", () => {
+  const ahead: LeaveAhead = { rows: [row("a", "Ritu Sharma", today, today)] };
+  const actor = (role: string, principalOf: string[]) => {
+    const calls: string[] = [];
+    const supabase = { rpc: async (name: string) => (calls.push(name), { data: principalOf, error: null }) };
+    return { actor: { supabase, schoolId: "s1", role } as never, calls };
+  };
+
+  it("gives Anita, the admin, the tile without asking whether she is the principal (Harsh, 13 December 2026)", async () => {
+    const a = actor("admin", []);
+    expect(await readLeaveTile(a.actor, ahead, today)).toEqual({ today: 1, half: 0, later: 0 });
+    expect(a.calls).toEqual([]);
+  });
+
+  it("gives the principal the tile, and nothing to a teacher or an in-charge the database does not count as the principal", async () => {
+    expect(await readLeaveTile(actor("principal", ["s1"]).actor, ahead, today)).toEqual({ today: 1, half: 0, later: 0 });
+    expect(await readLeaveTile(actor("principal", []).actor, ahead, today)).toBeNull();
+    expect(await readLeaveTile(actor("teacher", ["s1"]).actor, ahead, today)).toBeNull();
   });
 });

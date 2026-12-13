@@ -47,8 +47,13 @@ describe("who has the CBSE circulars tile on the home page", () => {
     expect(await readCircularsTile(actor("principal", ["circulars.receive"], principalOf("ICSE")), "sunrise", TODAY)).toBeNull();
   });
 
-  it("gives no tile to a teacher, the vice principal or the admin, who have the circulars in their lists instead", async () => {
-    for (const role of ["teacher", "vice_principal", "admin"]) {
+  it("gives Anita, the admin of a CBSE school, the tile as the principal has it (Harsh, 13 December 2026)", async () => {
+    const { "rpc.schools_i_principal": _, ...responses } = principalOf("CBSE");
+    expect(await readCircularsTile(actor("admin", ["circulars.receive"], responses), "sunrise", TODAY)).toEqual({ newThisWeek: 0, actBy: [], noDate: 0, couldntCheck: false });
+  });
+
+  it("gives no tile to a teacher or the vice principal, who have the circulars in their lists instead", async () => {
+    for (const role of ["teacher", "vice_principal"]) {
       expect(await readCircularsTile(actor(role, ["circulars.receive"], principalOf("CBSE")), "sunrise", TODAY)).toBeNull();
     }
   });

@@ -8,10 +8,12 @@
  * reaches the principal item by item.
  *
  * Who: the principal as the database knows them (schools_i_principal(), as
- * the other tiles read it). A failed read is said on the tile ("Couldn't
+ * the other tiles read it), and the admin, who sees every tile the principal
+ * sees (Harsh, 13 December 2026). A failed read is said on the tile ("Couldn't
  * count..."), never shown as a count or left out as if there were nothing.
  */
 
+import { isAdminRole } from "@/lib/roles";
 import { readData } from "@/lib/supabase/read-guard";
 import type { StaffActor } from "@/lib/school/staff-actor";
 
@@ -22,12 +24,14 @@ export type DepartmentLine = { name: string; open: number; oldestSince: string |
 
 export type DepartmentsTile = { lines: DepartmentLine[] } | { failed: true };
 
-/** The tile for the principal, or null for anyone else. */
+/** The tile for the principal and the admin, or null for anyone else. */
 export async function readDepartmentsTile(actor: Actor): Promise<DepartmentsTile | null> {
-  if (actor.role !== "principal") return null;
+  if (!isAdminRole(actor.role) && actor.role !== "principal") return null;
   try {
-    const leads = readData(await actor.supabase.rpc("schools_i_principal")) ?? [];
-    if (!leads.includes(actor.schoolId)) return null;
+    if (!isAdminRole(actor.role)) {
+      const leads = readData(await actor.supabase.rpc("schools_i_principal")) ?? [];
+      if (!leads.includes(actor.schoolId)) return null;
+    }
     const [counts, names] = await Promise.all([
       actor.supabase.rpc("department_work_counts", { s: actor.schoolId }),
       actor.supabase.from("departments").select("id, name").eq("school_id", actor.schoolId),
