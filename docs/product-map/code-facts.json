@@ -52213,8 +52213,13 @@
    ],
    "gates": [
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/classes/read.ts:31",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:44",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:59",
      "from": "screen"
     },
     {
@@ -52235,6 +52240,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/handover/[staffId]/page.tsx:52",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -52275,11 +52285,6 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:377",
-     "from": "layout"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "app/[school]/classes/read.ts:31",
      "from": "layout"
     },
     {
@@ -52490,11 +52495,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -67078,7 +67078,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:44",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:59",
      "from": "screen"
     },
     {
