@@ -954,8 +954,8 @@ grows over time. The list so far:
 - **marks and remarks before they are published or shared**: the admin sees
   only published marks and shared remarks, and never enters or changes a mark
   (audit F-028, F-073). One exception: on a leaving teacher's handover page the
-  admin sees every test of a class she hands over that she made by her last
-  day, unpublished and planned ones too, with how far its marks have got but
+  admin sees every test of a class she hands over that was made by the end of
+  her last day, whoever made it, unpublished and planned ones too, with how far its marks have got but
   no child's mark (`handover_class_tests()`; Harsh, 13 December 2026,
   [leaving.md](leaving.md), "The staff handover package").
 

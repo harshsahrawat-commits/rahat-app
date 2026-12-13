@@ -32,6 +32,7 @@ language sql stable security definer set search_path = '' as $$
          count(e.student_id)::integer
     from public.assessments a
     -- The children on the class's list on the test's day (today for a test with no day yet), as the marks page counts them.
+    -- status = 'active' matches readGroupTests(); a row with a group can only be active (an exempt row has no group).
     left join lateral (
       select distinct se.student_id
         from public.subject_enrollments se
@@ -42,7 +43,8 @@ language sql stable security definer set search_path = '' as $$
     left join public.marks m on m.school_id = p_school and m.assessment_id = a.id and m.student_id = e.student_id
     join public.staff lv on lv.id = p_leaver and lv.school_id = p_school
    where a.school_id = p_school and a.teaching_group_id = p_group and a.archived_at is null
-     -- Her tests: made by the end of her last day.
+     -- Every test of the class made by the end of her last day, whoever made it
+     -- (a colleague's test for her class while she was here belongs to her handover too).
      and (a.created_at at time zone 'Asia/Kolkata')::date <= lv.left_on
      -- The school's admin on that day, as handover_parts_on() decides it ...
      and exists (
@@ -59,7 +61,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.handover_class_tests_on(uuid, uuid, uuid, date, uuid) from public, anon, authenticated, service_role;
 comment on function public.handover_class_tests_on(uuid, uuid, uuid, date, uuid) is
-  'For the admin on a day: the tests of a class that is a part of a leaver''s handover package (handover_parts_on()), made by the end of her last day, published or not, with how many of its children have marks, are absent, or are on its list; never a child''s mark (Harsh, 13 December 2026, setting aside audit F-028/F-073 on the handover page). Empty for anyone else. Called only by handover_class_tests().';
+  'For the admin on a day: the tests of a class that is a part of a leaver''s handover package (handover_parts_on()), each made by the end of her last day whoever made it, published or not, with how many of its children have marks, are absent, or are on its list; never a child''s mark (Harsh, 13 December 2026, setting aside audit F-028/F-073 on the handover page). Empty for anyone else. Called only by handover_class_tests().';
 
 create or replace function public.handover_class_tests(p_school uuid, p_leaver uuid, p_group uuid)
 returns table (id uuid, name text, conducted_on date, published_at timestamptz, shared_at timestamptz, marked integer, absent integer, total integer)

@@ -45299,6 +45299,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, '2026-04-01')", [S1, kid, adm, sec.section_id, sec.session_id]);
           kids.push(kid);
         }
+        // Dev left 6-A ten days ago, and Esha joined it on the day of Unit Test 2: each counts only on a test's day
+        // they were on its list, as the marks page counts them.
+        const join = async (name: string, from: string, to: string | null) => {
+          const kid = await insStudent(S1, name);
+          const adm = await insId("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-04-01', $3) returning id", [S1, kid, sec.class_level_id]);
+          await client.query("insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, $6::date)", [S1, kid, adm, sec.section_id, sec.session_id, from]);
+          if (to) await client.query("update subject_enrollments set valid_to = $3::date where student_id = $1 and teaching_group_id = $2", [kid, w.g6a, to]);
+        };
+        await join("Dev", "2026-04-01", addDays(w.today, -10));
+        await join("Esha", addDays(w.today, -3), null);
+        // Farah leaves on Unit Test 2's day: she still counts on it, and not on the Half-yearly.
+        await join("Farah", "2026-04-01", addDays(w.today, -3));
         const test = (name: string, on: string | null, published: boolean) =>
           insId(
             `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, published_at)
@@ -45329,21 +45341,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await inTx(async (as) => {
           const w = await sixA(as);
           expect(await testsOn(w.gupta, w.g6a, w.today, ADM)).toEqual([
-            { name: "Half-yearly", conducted_on: addDays(w.today, 20), published: false, marked: 0, absent: 0, total: 3 },
-            { name: "Unit Test 2", conducted_on: addDays(w.today, -3), published: false, marked: 1, absent: 1, total: 3 },
-            { name: "Unit Test 1", conducted_on: addDays(w.today, -30), published: true, marked: 3, absent: 0, total: 3 },
+            // Aarav, Bela, Chirag and Esha are on the list on the Half-yearly's day; on Unit Test 2's Farah, who leaves
+            // that day, is too; Dev, who left ten days ago, is on neither. On Unit Test 1's day Dev and Farah were, and Esha was not yet.
+            { name: "Half-yearly", conducted_on: addDays(w.today, 20), published: false, marked: 0, absent: 0, total: 4 },
+            { name: "Unit Test 2", conducted_on: addDays(w.today, -3), published: false, marked: 1, absent: 1, total: 5 },
+            { name: "Unit Test 1", conducted_on: addDays(w.today, -30), published: true, marked: 3, absent: 0, total: 5 },
           ]);
-          // A test Mr Verma makes after her last day is his, not part of her handover: the admin does not see it here.
-          await client.query(
-            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, created_at)
-             values ($1, $2, 'Unit Test 3', 20, $3::date, ($4::date + time '09:00') at time zone 'Asia/Kolkata')`,
-            [S1, w.g6a, addDays(w.H, 10), w.H],
-          );
-          expect((await testsOn(w.gupta, w.g6a, addDays(w.H, 1), ADM)).map((r) => r.name)).toEqual(["Half-yearly", "Unit Test 2", "Unit Test 1"]);
-          // The table rule alone would hand her Unit Test 1 only: the function is what shows her the rest.
+          // A test made late on her last day (India's day) is part of her handover; one Mr Verma makes just after
+          // midnight, on his first day, is his, and the admin does not see it here.
+          const made = (name: string, at: string) =>
+            client.query(
+              `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, created_at)
+               values ($1, $2, $3, 20, $4::date, $5::timestamp at time zone 'Asia/Kolkata')`,
+              [S1, w.g6a, name, addDays(w.H, 10), at],
+            );
+          await made("Unit Test 3", `${w.L} 23:30`);
+          await made("Unit Test 4", `${w.H} 00:30`);
+          expect((await testsOn(w.gupta, w.g6a, addDays(w.H, 1), ADM)).map((r) => r.name)).toEqual(["Unit Test 3", "Half-yearly", "Unit Test 2", "Unit Test 1"]);
+          // The table rule alone would hand her Unit Test 1 only: the function is what shows her the rest (all four made by her last day).
           await as(ADM);
           expect((await client.query("select name from assessments where teaching_group_id = $1", [w.g6a])).rows.map((r) => r.name)).toEqual(["Unit Test 1"]);
-          expect((await client.query("select count(*)::int as n from handover_class_tests($1, $2, $3)", [S1, w.gupta, w.g6a])).rows[0].n).toBe(3);
+          expect((await client.query("select count(*)::int as n from handover_class_tests($1, $2, $3)", [S1, w.gupta, w.g6a])).rows[0].n).toBe(4);
           await as(null);
         });
       });
