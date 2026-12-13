@@ -45578,19 +45578,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update assessments set archived_at = now() where name = 'Old quiz' and teaching_group_id = $1", [w.g6b]);
         // 6-A is not 6-B's class: its tests are not counted here.
         await test(w.g6a, "Unit Test 1", addDays(w.today, -30), false);
-        return w;
+        // Sanskrit, also taught in 6-B, has no test yet: it still has its line, at nought.
+        const sanskrit = await insId("insert into subjects (school_id, name) values ($1, 'Sanskrit') returning id", [S1]);
+        const lvl = one(await client.query<{ class_level_id: string }>("select class_level_id from sections where id = $1", [w.sec6b])).class_level_id;
+        await client.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+          [S1, s.sess1, lvl, sanskrit],
+        );
+        return { ...w, gSkt: await groupOf(w.sec6b, sanskrit) };
       }
       const countsOn = async (leaver: string, section: string, day: string, uid: string) =>
         (
           await client.query(
-            "select teaching_group_id, held, published, to_come from handover_section_tests_on($1, $2, $3, $4::date, $5)",
+            "select teaching_group_id, held, published, to_come from handover_section_tests_on($1, $2, $3, $4::date, $5) where held + published + to_come > 0",
             [S1, leaver, section, day, uid],
           )
         ).rows;
 
-      it("Mrs Rao, the admin, Mrs Gupta before she goes and Ms Kapoor from the day she takes it read Hindi 6-B: 2 held, 1 published, 3 to come", async () => {
+      it("the admin, Mrs Gupta before she goes and Ms Kapoor from the day she takes it read Hindi 6-B: 2 held, 1 published, 3 to come, and Sanskrit 6-B at nought", async () => {
         await inTx(async (as) => {
           const w = await sixB(as);
+          const all = (
+            await client.query("select teaching_group_id, held, published, to_come from handover_section_tests_on($1, $2, $3, $4::date, $5)", [S1, w.gupta, w.sec6b, w.today, ADM])
+          ).rows;
+          expect(all).toEqual(
+            expect.arrayContaining([
+              { teaching_group_id: w.g6b, held: 2, published: 1, to_come: 3 },
+              { teaching_group_id: w.gSkt, held: 0, published: 0, to_come: 0 },
+            ]),
+          );
+          expect(all).toHaveLength(2);
           const sixBCounts = [{ teaching_group_id: w.g6b, held: 2, published: 1, to_come: 3 }];
           expect(await countsOn(w.gupta, w.sec6b, w.today, ADM)).toEqual(sixBCounts);
           expect(await countsOn(w.gupta, w.sec6b, w.today, GUPTA)).toEqual(sixBCounts);
@@ -45639,7 +45656,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rows[0].proargnames;
           expect(args).toEqual(["p_school", "p_leaver", "p_section", "teaching_group_id", "held", "published", "to_come"]);
           await as(ADM);
-          expect((await client.query("select held, published, to_come from handover_section_tests($1, $2, $3)", [S1, w.gupta, w.sec6b])).rows).toEqual([
+          expect((await client.query("select held, published, to_come from handover_section_tests($1, $2, $3) where teaching_group_id = $4", [S1, w.gupta, w.sec6b, w.g6b])).rows).toEqual([
             { held: 2, published: 1, to_come: 3 },
           ]);
           expect((await attempt("select * from handover_section_tests_on($1, $2, $3, current_date, $4)", [S1, w.gupta, w.sec6b, ADM]))?.code).toBe("42501");

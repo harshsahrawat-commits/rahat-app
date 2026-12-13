@@ -31,23 +31,24 @@
 create or replace function public.handover_section_tests_on(p_school uuid, p_leaver uuid, p_section uuid, p_today date, p_user uuid)
 returns table (teaching_group_id uuid, held integer, published integer, to_come integer)
 language sql stable security definer set search_path = '' as $$
-  select a.teaching_group_id,
-         -- Held: a test with a day on or before today; to come: a later day, or no day yet (as sectionTestsItem() counts).
-         (count(*) filter (where a.conducted_on <= p_today))::integer,
-         (count(*) filter (where a.conducted_on <= p_today and a.published_at is not null))::integer,
-         (count(*) filter (where a.conducted_on is null or a.conducted_on > p_today))::integer
-    from public.assessments a
-    join public.teaching_group_sections tgs
-      on tgs.school_id = p_school and tgs.section_id = p_section and tgs.teaching_group_id = a.teaching_group_id
+  select tgs.teaching_group_id,
+         -- Held: a test whose day is on or before today; to come: a later day, or no day yet.
+         (count(a.id) filter (where a.conducted_on <= p_today))::integer,
+         (count(a.id) filter (where a.conducted_on <= p_today and a.published_at is not null))::integer,
+         (count(a.id) filter (where a.conducted_on is null or a.conducted_on > p_today))::integer
+    -- Every class taught in the Section, one with no test counted too (0, 0, 0).
+    from public.teaching_group_sections tgs
     join public.staff lv on lv.id = p_leaver and lv.school_id = p_school
-   where a.school_id = p_school and a.archived_at is null
+    left join public.assessments a
+      on a.school_id = p_school and a.teaching_group_id = tgs.teaching_group_id and a.archived_at is null
      -- Every test made by the end of her last day, whoever made it.
      and (a.created_at at time zone 'Asia/Kolkata')::date <= lv.left_on
+   where tgs.school_id = p_school and tgs.section_id = p_section
      -- Only for a Section that is a Class teacher part of this leaver's package, to whoever the package shows it.
      and exists (
        select 1 from public.handover_parts_on(p_school, p_leaver, p_today, p_user) p
         where p.part = 'class_teacher' and p.ref = p_section)
-   group by a.teaching_group_id;
+   group by tgs.teaching_group_id;
 $$;
 revoke execute on function public.handover_section_tests_on(uuid, uuid, uuid, date, uuid) from public, anon, authenticated, service_role;
 comment on function public.handover_section_tests_on(uuid, uuid, uuid, date, uuid) is
