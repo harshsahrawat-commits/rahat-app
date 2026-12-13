@@ -20355,19 +20355,19 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:218",
-     "from": "screen"
-    },
-    {
-     "kind": "link",
-     "computed": "${timetableHref}?session=${encodeURIComponent(sessionId)}",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:147",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${timetableHref}?session=${encodeURIComponent(sessionId)}",
      "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:160",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "${timetableHref}?session=${encodeURIComponent(sessionId)}",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:173",
      "from": "screen"
     },
     {
@@ -20866,12 +20866,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:85",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:89",
      "from": "screen"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:25",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:26",
      "from": "screen"
     },
     {
@@ -80807,19 +80807,19 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:218",
-     "from": "screen"
-    },
-    {
-     "kind": "link",
-     "computed": "${timetableHref}?session=${encodeURIComponent(sessionId)}",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:147",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${timetableHref}?session=${encodeURIComponent(sessionId)}",
      "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:160",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "${timetableHref}?session=${encodeURIComponent(sessionId)}",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:173",
      "from": "screen"
     },
     {
@@ -81262,12 +81262,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:85",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:89",
      "from": "screen"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:25",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:26",
      "from": "screen"
     },
     {

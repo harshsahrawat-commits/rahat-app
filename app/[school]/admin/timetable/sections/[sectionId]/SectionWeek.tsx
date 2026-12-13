@@ -50,6 +50,8 @@ export type LessonView = {
   roomName: string | null;
   /** "1 December 2026" for a lesson that starts after the day a change would. */
   from: string | null;
+  /** A group shared with another Class, which only the admin changes: shown, never editable by the Timetable in Charge. */
+  locked?: boolean;
 };
 type Period = { id: string; name: string; startsAt: string; endsAt: string };
 type Named = { id: string; name: string };
@@ -191,7 +193,7 @@ export default function SectionWeek({
                       lesson={l}
                       day={copy.week.days[chosen.weekday - 1]!}
                       period={period.name}
-                      editable={editable}
+                      editable={editable && !l.locked}
                       teachers={teachers}
                       groupTeachers={groups.find((g) => g.id === l.groupId)?.teacherIds ?? []}
                       rooms={rooms}
@@ -318,6 +320,7 @@ function LessonRow({
         <span className="block text-muted">
           {[lesson.staffName, lesson.roomName, lesson.from ? copy.week.from(lesson.from) : null].filter(Boolean).join(" · ")}
         </span>
+        {lesson.locked ? <span className="block text-muted">{copy.week.shared}</span> : null}
       </p>
       {editable ? (
         <div className="flex flex-wrap items-center gap-x-4">

@@ -7,6 +7,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { schoolBySlug } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
+import { groupIsMine } from "@/lib/timetable/holder";
 import { changeDay, showsSaturday, standingFrom, teachersOn } from "@/lib/timetable/week";
 import { schoolWords } from "../../../school-words";
 import { readTeachableStaff } from "../../../structure-reads";
@@ -60,11 +61,14 @@ export async function SectionWeekView({
   section,
   timetableHref,
   teachingHref,
+  mine,
 }: {
   found: { id: string; slug: string };
   section: NonNullable<Awaited<ReturnType<typeof readSection>>>;
   timetableHref: string;
   teachingHref: string | null;
+  /** The Timetable in Charge's Sections: a group that also draws from another Class stays the admin's. Absent for the admin. */
+  mine?: ReadonlySet<string>;
 }) {
   const { terms } = await schoolWords(found.id);
   const copy = timetableCopy(terms);
@@ -89,6 +93,14 @@ export async function SectionWeekView({
   const today = todayInIndia();
   const day = changeDay(today, dates);
   const shownOn = day ?? dates.endsOn;
+
+  // For the Timetable in Charge, every Section each group draws from, to tell a group shared with another Class.
+  const drawnBy = new Map<string, string[]>();
+  if (mine && groupIds.length > 0) {
+    const all = readData(await supabase.from("teaching_group_sections").select("teaching_group_id, section_id").eq("school_id", found.id).in("teaching_group_id", groupIds)) ?? [];
+    for (const g of all) drawnBy.set(g.teaching_group_id, [...(drawnBy.get(g.teaching_group_id) ?? []), g.section_id]);
+  }
+  const theirs = (groupId: string) => !mine || groupIsMine(drawnBy.get(groupId) ?? [], mine);
 
   const [groupsRes, lessons] = await Promise.all([
     groupIds.length === 0
@@ -116,7 +128,7 @@ export async function SectionWeekView({
   const groupLabel = new Map(groupRows.map((g) => [g.id, labelOf(g)] as const));
   // The subjects offered for a new lesson: groups still open on the day it starts.
   const groups: GroupOption[] = groupRows
-    .filter((g) => day !== null && (g.closed_on === null || g.closed_on > day))
+    .filter((g) => day !== null && (g.closed_on === null || g.closed_on > day) && theirs(g.id))
     .map((g) => ({ id: g.id, label: labelOf(g), teacherIds: teachersOn(assignments, g.id, day!) }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
@@ -133,6 +145,7 @@ export async function SectionWeekView({
     roomId: l.room_id,
     roomName: l.room_id ? (roomName.get(l.room_id) ?? "") : null,
     from: l.valid_from > shownOn ? dayInWords(l.valid_from) : null,
+    ...(theirs(l.teaching_group_id) ? {} : { locked: true }),
   }));
   const saturday = showsSaturday(saturdaysOf(saturdayRows, section.class_level_id), standing);
   const teachers = staff.filter((t) => !admins.has(t.id));

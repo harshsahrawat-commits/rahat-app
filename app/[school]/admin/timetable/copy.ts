@@ -126,6 +126,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       period: "Period",
       back: "← Timetable",
       from: (day: string) => `from ${day}`,
+      shared: `Shared with another ${t.Class}: the admin changes it.`,
     },
 
     /** Upload from Excel: the panel under "The week" (app/actions/upload-timetable.ts returns these too). */
@@ -182,6 +183,8 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         twice: (other: number) => `The same lesson as row ${other}.`,
         teacherTwice: (other: number) => `The same teacher as row ${other}, in the same period of the same day.`,
         notYours: (section: string) => `${section} is not in the ${t.Classes} you enter the timetable for.`,
+        sharedSubject: (words: string, section: string) =>
+          `"${words}" is taught to ${section} together with another ${t.Class}, so only the admin sets its lessons.`,
       },
       errors: {
         noFile: "Choose a file first.",
@@ -246,6 +249,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         gone: "This lesson is no longer there. Reload the page.",
         stale: "Something here has changed. Reload the page.",
         notYours: `This ${t.Section} is not in the ${t.Classes} you enter the timetable for.`,
+        sharedGroup: `This subject is taught together with another ${t.Class}, so only the admin sets its lessons.`,
       },
     },
 

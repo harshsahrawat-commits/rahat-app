@@ -9,6 +9,7 @@
  * the database's guard still decides clashes with lessons already set.
  */
 
+import { groupIsMine } from "./holder";
 import type { Weekday } from "./week";
 
 /** More rows than a school's week (sixty Sections of forty-eight periods is 2,880). */
@@ -60,9 +61,11 @@ export type UploadLists = {
   staffNames: ReadonlyMap<string, string>;
   /**
    * For the Timetable in Charge, the Sections whose week they enter (audit
-   * F-250): a row for any other Section is named as not theirs, and `lessons`
-   * holds only their groups' lessons, as replace_timetable() replaces only
-   * those. Absent for the admin, who enters every week.
+   * F-250): a row for any other Section is named as not theirs, and a row for
+   * a subject shared with another Class as the admin's. `lessons` is still
+   * the whole session's week, whose temporary changes hold their boxes
+   * whoever's they are, while only their groups' lessons end or stay, as
+   * replace_timetable() decides. Absent for the admin, who enters every week.
    */
   mine?: ReadonlySet<string>;
 };
@@ -95,6 +98,8 @@ export type UploadProblem =
   | { row: number; kind: "teacherTwice"; other: number }
   /** A Section outside the Classes the Timetable in Charge enters (audit F-250). */
   | { row: number; kind: "notYours"; section: string }
+  /** A subject shared with another Class, which only the admin sets: the Timetable in Charge cannot (audit F-250). */
+  | { row: number; kind: "sharedSubject"; words: string; section: string }
   ;
 
 /**
@@ -336,13 +341,25 @@ export function readUploadedWeek(
       problems.push({ row: at, kind: "notYours", section: section[0]!.label });
       return;
     }
-    const taught = (subject: string) =>
-      lists.groups.filter((g) => g.sectionIds.includes(section[0]!.id) && nameKey(g.label) === nameKey(subject));
+    // The Timetable in Charge sets only the groups every Section of which is theirs: a subject shared with another Class is the admin's.
+    const taught = (subject: string, shared = false) =>
+      lists.groups.filter(
+        (g) =>
+          g.sectionIds.includes(section[0]!.id) &&
+          nameKey(g.label) === nameKey(subject) &&
+          (!lists.mine || groupIsMine(g.sectionIds, lists.mine) !== shared),
+      );
     // "Mathematics (4-A)", as the template's Lists sheet writes it, names Mathematics.
+    const unbracketed = words.subject.replace(/\s*\([^()]*\)$/, "");
     let group = taught(words.subject);
-    if (group.length === 0) group = taught(words.subject.replace(/\s*\([^()]*\)$/, ""));
+    if (group.length === 0) group = taught(unbracketed);
     if (group.length === 0) {
-      problems.push({ row: at, kind: "unknown", column: "subject", words: words.subject, section: section[0]!.label });
+      const shared = lists.mine && (taught(words.subject, true).length > 0 || taught(unbracketed, true).length > 0);
+      problems.push(
+        shared
+          ? { row: at, kind: "sharedSubject", words: words.subject, section: section[0]!.label }
+          : { row: at, kind: "unknown", column: "subject", words: words.subject, section: section[0]!.label },
+      );
       return;
     }
     // "Sara Khan (sara@school.test)", as the Lists sheet writes it, names her by her email.
@@ -426,7 +443,7 @@ export function readUploadedWeek(
 export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "periodId" | "weekday" | "staffId" | "roomId">>(
   sheet: readonly R[],
   rawWeek: UploadLists["lessons"],
-  limits: { day?: string; leftOn?: ReadonlyMap<string, string | null>; sessionEnd?: string; groupInfo?: UploadLists["groupInfo"] } = {},
+  limits: { day?: string; leftOn?: ReadonlyMap<string, string | null>; sessionEnd?: string; groupInfo?: UploadLists["groupInfo"]; mine?: ReadonlySet<string> } = {},
 ): { ready: R[]; alreadySet: number; ending: number; left: number; held: number } {
   const keyOf = (l: R) =>
     asItStands({ teaching_group_id: l.groupId, period_id: l.periodId, weekday: l.weekday, staff_id: l.staffId, room_id: l.roomId });
@@ -442,6 +459,9 @@ export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "perio
   const minDate = (...ds: (string | undefined | null)[]) => ds.filter((d): d is string => !!d).sort()[0];
   // The temporary changes that stay and are not the sheet's own rows hold a box against a new row.
   const holders = week.filter((l) => l.temporary && !inSheet.has(asItStands(l)));
+  // Only the Timetable in Charge's own groups end or stay; the rest of the week still holds its boxes (replace_timetable() does the same).
+  const inScope = (l: { teaching_group_id: string }) =>
+    !limits.mine || groupIsMine(limits.groupInfo?.get(l.teaching_group_id)?.sections ?? [], limits.mine);
   const holds = (h: (typeof week)[number], l: R): boolean => {
     if (h.weekday !== l.weekday || h.period_id !== l.periodId) return false;
     if (h.staff_id === l.staffId || h.teaching_group_id === l.groupId || (l.roomId !== null && h.room_id === l.roomId)) return true;
@@ -481,7 +501,7 @@ export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "perio
     ready,
     held,
     alreadySet: sheet.length - ready.length - held,
-    ending: week.filter((l) => !l.temporary && !inSheet.has(asItStands(l))).length,
-    left: holders.length,
+    ending: week.filter((l) => !l.temporary && !inSheet.has(asItStands(l)) && inScope(l)).length,
+    left: holders.filter(inScope).length,
   };
 }

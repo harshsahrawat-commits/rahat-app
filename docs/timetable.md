@@ -356,7 +356,8 @@ teaching group whose Sections all lie in those Classes (`lessons`'
 file for them (`replace_timetable()`): the upload replaces only those groups'
 lessons, a row for any other group refuses the whole file
 (`timetable_not_yours`), and a temporary change of another Class still keeps its
-box (a group always draws from one Class's Sections). The admin still enters every week, and only the admin changes the
+box. A group a new group cannot make but an older one can, drawn from the Sections of two Classes, stays the admin's: the holder is shown its lessons
+without Edit or Remove and is not offered it, and a file row for it is named as the admin's. The admin still enters every week, and only the admin changes the
 bell times and the rooms. Mr Dev (teacher; Maths, Class 6), given the job for
 Classes 9 to 12, enters 9-A's week but not 3-A's; Ms Pillai (teacher; Class
 teacher of 10-A), not holding it, enters none.
@@ -372,7 +373,11 @@ School set-up's page; anyone else on the staff is told who enters the weeks.
 The actions ask `gateTimetable()` (`app/[school]/admin/action-gate.ts`): the
 admin, or whoever `sections_i_timetable()` gives a Section of this school
 today, the database's own answer; the bell times and rooms keep
-`gateAdmin()`. Which groups are the holder's is worked out again on screen
+`gateAdmin()`. The holder's check of a file weighs it against the whole
+session's week and every plan that made a lesson temporary, as the save does:
+since migration 20261213110000 two read-only functions, `timetable_leave_plans()`
+and `timetable_notice_plans()`, give the holder those plan records, which the
+tables show a teacher only for themselves. Which groups are the holder's is worked out again on screen
 (`lib/timetable/holder.ts`), and the tenant suite compares it with
 `writes_timetable_for_group()` group by group.
 
@@ -980,6 +985,8 @@ separate bell times for a wing or shift. Leave writes its own absences
 
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251).
+Built since 20261213110000: the holder's check of an uploaded file reading the
+plan records it needs (audit F-250).
 Built since 20261213100000: making the timetable as a responsibility any
 employee can hold, "Timetable in Charge", with a Timetable page of its own
 (audit F-250).

@@ -15040,6 +15040,29 @@ export type Database = {
         Returns: undefined
       }
       // Kept by hand: empty for anyone who is not on the Rahat team today.
+      timetable_leave_plans: {
+        Args: { p_school: string }
+        Returns: {
+          from_on: string
+          id: string
+          lesson_ids: string[]
+          staff_id: string
+          teaching_group_id: string | null
+          to_on: string
+        }[]
+      }
+      timetable_notice_plans: {
+        Args: { p_school: string }
+        Returns: {
+          from_on: string
+          id: string
+          leaver_id: string
+          made_lessons: string[]
+          staff_id: string
+          teaching_group_id: string | null
+          whole_lessons: string[]
+        }[]
+      }
       team_feedback: {
         Args: { p_school: string }
         Returns: {

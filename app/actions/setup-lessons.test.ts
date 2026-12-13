@@ -344,6 +344,27 @@ describe("the Timetable in Charge's week (audit F-250)", () => {
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
+  it("Mr Dev cannot set, change or take off a lesson of a subject 7-A shares with another Class, and is told why", async () => {
+    const SHARED = "This subject is taught together with another Class, so only the admin sets its lessons.";
+    let supabase = asMrDev({ ...ready, "lessons.insert": { data: { id: LESSON } } }, [SECTION_7A, SECTION_3A]);
+    expect(await addLesson("sunrise", SECTION_7A, input)).toEqual({ ok: false, error: SHARED });
+    expect(callsOf(supabase, "lessons", "insert")).toHaveLength(0);
+
+    supabase = asMrDev(
+      { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.update": { data: { id: LESSON } } },
+      [SECTION_7A, SECTION_3A],
+    );
+    expect(await changeLesson("sunrise", LESSON, { staffId: OTHER_TEACHER, roomId: null })).toEqual({ ok: false, error: SHARED });
+    expect(callsOf(supabase, "lessons", "update")).toHaveLength(0);
+
+    supabase = asMrDev(
+      { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.delete": { data: { id: LESSON } } },
+      [SECTION_7A, SECTION_3A],
+    );
+    expect(await removeLesson("sunrise", LESSON)).toEqual({ ok: false, error: SHARED });
+    expect(callsOf(supabase, "lessons", "delete")).toHaveLength(0);
+  });
+
   it("Mr Dev changes and takes off a lesson of 7-A's week", async () => {
     let supabase = asMrDev(
       { "lessons.select": { data: lesson("2026-11-16") }, "academic_sessions.select": RUNNING, "lessons.update": { data: { id: LESSON } } },

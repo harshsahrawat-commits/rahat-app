@@ -422,6 +422,9 @@ describe("the Timetable in Charge's upload (audit F-250)", () => {
       user: { id: "dev-user" },
       responses: {
         ...school,
+        // The Timetable in Charge reads the plans through these two functions, as the tables show a teacher only their own rows.
+        "rpc.timetable_leave_plans": { data: [] },
+        "rpc.timetable_notice_plans": { data: [] },
         "class_levels.select": {
           data: [
             { id: CLASS3, name: "Class 3", short_name: "3", sort_order: 3 },
@@ -467,6 +470,27 @@ describe("the Timetable in Charge's upload (audit F-250)", () => {
       ending: 1,
       left: 0,
       held: 0,
+      problems: [],
+    });
+  });
+
+  it("check 1b: another Class's temporary change still holds its box against his row, and a plan he cannot read still keeps his own temporary lesson", async () => {
+    // 3-A's Wednesday Period 1 is a one-time change that holds Sara Khan for the rest of the session: his 4-A row for her in that box is held, not ready.
+    asMrDev({
+      "lessons.select": lessonsAre([
+        { id: id(35), period_id: P1, weekday: 3, teaching_group_id: GROUP3, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null, one_time: true },
+        // 4-A's Tuesday lesson came from a long leave's plan he cannot read: it stays, as the save keeps it.
+        { id: id(34), period_id: P1, weekday: 2, teaching_group_id: GROUP, staff_id: TEACHER, room_id: null, valid_from: "2026-04-01", valid_to: null },
+      ]),
+      "rpc.timetable_leave_plans": paged([{ id: id(36), staff_id: TEACHER, teaching_group_id: GROUP, from_on: "2026-12-01", to_on: "2027-03-31", lesson_ids: [id(34)] }]),
+    });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Wednesday,Period 1,4-A,Mathematics,Sara Khan,"]))).toEqual({
+      ok: true,
+      ready: 0,
+      alreadySet: 0,
+      ending: 0,
+      left: 1,
+      held: 1,
       problems: [],
     });
   });

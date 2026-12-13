@@ -36,6 +36,7 @@ export default async function HolderSectionWeekPage({ params }: { params: Promis
         section={section}
         timetableHref={`/${place.actor.slug}/timetable`}
         teachingHref={null}
+        mine={place.sections}
       />
     </div>
   );

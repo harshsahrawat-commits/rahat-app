@@ -108,6 +108,8 @@ function problemWords(p: UploadProblem, w: Words): string {
       return w.problems.teacherTwice(p.other);
     case "notYours":
       return w.problems.notYours(p.section);
+    case "sharedSubject":
+      return w.problems.sharedSubject(p.words, p.section);
   }
 }
 
@@ -208,18 +210,24 @@ async function listsFor(
     // temporary changes a new upload leaves on their own days, told by what recorded them and never by their dates.
     // Each read is paged, since a request answers at most 1,000 rows and the plan tables hold every session's.
     allPages((from, to) => supabase.from("lessons").select("id").eq("school_id", schoolId).eq("session_id", sessionId).eq("one_time", true).order("id").range(from, to)),
+    // The Timetable in Charge cannot read these tables, which show a teacher only their own rows, so they ask the two
+    // functions made for this check; the admin reads the tables, as before.
     allPages((from, to) =>
-      supabase.from("leave_plan_changes").select("staff_id, teaching_group_id, from_on, to_on, lesson_ids").eq("school_id", schoolId).eq("kind", "group").order("id").range(from, to),
+      mine === null
+        ? supabase.from("leave_plan_changes").select("staff_id, teaching_group_id, from_on, to_on, lesson_ids").eq("school_id", schoolId).eq("kind", "group").order("id").range(from, to)
+        : supabase.rpc("timetable_leave_plans", { p_school: schoolId }).order("id").range(from, to),
     ),
     // The classes a leaving teacher's notice plan handed on, which stay while the file still names her for that box.
     allPages((from, to) =>
-      supabase
-        .from("notice_plan_changes")
-        .select("leaver_id, staff_id, teaching_group_id, from_on, made_lessons, whole_lessons")
-        .eq("school_id", schoolId)
-        .eq("kind", "group")
-        .order("id")
-        .range(from, to),
+      mine === null
+        ? supabase
+            .from("notice_plan_changes")
+            .select("leaver_id, staff_id, teaching_group_id, from_on, made_lessons, whole_lessons")
+            .eq("school_id", schoolId)
+            .eq("kind", "group")
+            .order("id")
+            .range(from, to)
+        : supabase.rpc("timetable_notice_plans", { p_school: schoolId }).order("id").range(from, to),
     ),
   ]);
   if (staffRes.error || kindsRes.error || roomsRes.error || subjectsRes.error) throw new Error("timetable upload lists");
@@ -238,15 +246,13 @@ async function listsFor(
   const oneTime = new Set(oneTimeRows.map((l) => l.id));
   const leftOn = new Map((staffRes.data ?? []).map((s) => [s.id, s.left_on] as const));
   const signsIn = new Set((kindsRes.data ?? []).filter((k) => !k.no_sign_in).map((k) => k.id));
-  // Temporary changes are told apart by every lesson of the session, before the week is narrowed to the holder's groups.
+  // Temporary changes are told apart by every lesson of the session and every plan, whoever's.
   const week = markTemporary(
     lessons.map((l) => ({ ...l, one_time: oneTime.has(l.id) })),
     day,
     plans,
     notices,
   );
-  const sectionsOf = new Map<string, string[]>();
-  for (const gs of groupSections) sectionsOf.set(gs.teaching_group_id, [...(sectionsOf.get(gs.teaching_group_id) ?? []), gs.section_id]);
   return {
     periods: periods.map((p) => ({ id: p.id, name: p.name })),
     sections: sections.map((s) => ({ id: s.id, label: s.label, className: s.className, name: s.name })),
@@ -261,7 +267,8 @@ async function listsFor(
       .filter((s) => s.role !== "admin" && s.kind_id !== null && signsIn.has(s.kind_id))
       .map((s) => ({ id: s.id, name: s.full_name ?? s.email ?? "", email: s.email })),
     rooms: roomsRes.data ?? [],
-    lessons: mine === null ? week : week.filter((l) => groupIsMine(sectionsOf.get(l.teaching_group_id) ?? [], mine)),
+    // The whole week, whoever's: every temporary change holds its box against a new row, as replace_timetable() has it.
+    lessons: week,
     leftOn,
     sessionEnd,
     day,

@@ -28963,7 +28963,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
 
       /** What the upload page's check says of the sheet, worked out from the week as the database holds it now. */
-      async function theCheck(sheet: Row[]) {
+      async function theCheck(sheet: Row[], holder?: ReadonlySet<string>) {
         const rows = (
           await client.query<{ id: string; teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from: string; valid_to: string | null; one_time: boolean }>(
             `select id, teaching_group_id, period_id, weekday, staff_id, room_id, valid_from::text as valid_from, valid_to::text as valid_to, one_time
@@ -28983,22 +28983,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           groupInfo.get(gs.g)?.sections.push(gs.sec);
         }
         // What a long leave's plan made and the classes a notice plan handed on, as the page reads leave_plan_changes and notice_plan_changes.
+        // The Timetable in Charge cannot read the two tables, so the page asks the two functions made for its check.
         const planned = (
           await client.query<{ staff_id: string; teaching_group_id: string | null; from_on: string; to_on: string; lesson_ids: string[] }>(
-            `select staff_id, teaching_group_id, from_on::text as from_on, to_on::text as to_on, lesson_ids from leave_plan_changes where school_id = $1 and kind = 'group'`,
+            holder
+              ? `select staff_id, teaching_group_id, from_on::text as from_on, to_on::text as to_on, lesson_ids from timetable_leave_plans($1)`
+              : `select staff_id, teaching_group_id, from_on::text as from_on, to_on::text as to_on, lesson_ids from leave_plan_changes where school_id = $1 and kind = 'group'`,
             [S1],
           )
         ).rows;
         const handedOn = (
           await client.query<{ leaver_id: string; staff_id: string; teaching_group_id: string | null; from_on: string; made_lessons: string[]; whole_lessons: string[] }>(
-            `select leaver_id, staff_id, teaching_group_id, from_on::text as from_on, made_lessons, whole_lessons from notice_plan_changes where school_id = $1 and kind = 'group'`,
+            holder
+              ? `select leaver_id, staff_id, teaching_group_id, from_on::text as from_on, made_lessons, whole_lessons from timetable_notice_plans($1)`
+              : `select leaver_id, staff_id, teaching_group_id, from_on::text as from_on, made_lessons, whole_lessons from notice_plan_changes where school_id = $1 and kind = 'group'`,
             [S1],
           )
         ).rows;
         const weighed = weighAgainstWeek(
           sheet.map((r) => ({ groupId: r.group_id, periodId: r.period_id, weekday: r.weekday as UploadLesson["weekday"], staffId: r.staff_id, roomId: r.room_id })),
           markTemporary(rows, await today(), planned, handedOn),
-          { day: await today(), leftOn, sessionEnd, groupInfo },
+          { day: await today(), leftOn, sessionEnd, groupInfo, ...(holder ? { mine: holder } : {}) },
         );
         return { ready: weighed.ready.length, held: weighed.held, alreadySet: weighed.alreadySet, ending: weighed.ending };
       }
@@ -29677,6 +29682,96 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom(REPLACE, [S1, s.sess1, JSON.stringify(sheet)])).toBe("timetable_cover_on_record");
         });
       });
+
+      // What Mr Dev (teacher; Timetable in Charge for Class 7) is told before he saves must be what the save does (C-6b, audit F-250).
+      const holdsClass7 = async () =>
+        client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'timetable_in_charge', $3, '2026-04-01')`,
+          [S1, T3, [s.lvl7]],
+        );
+      /** A third period, and a lesson of 3-A's that a long leave's plan made for SUB from today: a temporary change in a Class not Mr Dev's. */
+      const planLessonIn3A = async (wk: Awaited<ReturnType<typeof week>>) => {
+        const p3 = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 3', '09:20', '10:00') returning id",
+          [S1, s.sess1],
+        );
+        const day = await today();
+        const made = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, $4, $5, $6, $7::date) returning id`,
+          [S1, s.sess1, p3, wk.w, s.grpPriA, wk.sub, day],
+        );
+        await planMade(made, wk.sub, wk.tpri, day, await plus(day, 30));
+        return { p3, made };
+      };
+      /** 7-A's week as it stands, as the sheet Mr Dev would upload. */
+      const week7A = (wk: Awaited<ReturnType<typeof week>>): Row[] => [
+        { row: 2, group_id: s.grpSec, period_id: wk.p1, weekday: wk.w, staff_id: wk.tsec, room_id: null },
+      ];
+
+      it("C-6b check 1: another Class's temporary change still holds its box against Mr Dev's row, in his check as in the save", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const { p3 } = await planLessonIn3A(wk);
+          await holdsClass7();
+          // 7-A's Period 3 given to SUB, whom the 3-A change already has in that period: the box is held for the whole stretch.
+          const sheet: Row[] = [...week7A(wk), { row: 3, group_id: s.grpSec, period_id: p3, weekday: wk.w, staff_id: wk.sub, room_id: null }];
+          await as(T3);
+          const mine = new Set((await client.query<{ id: string }>("select id from sections_i_timetable() as id")).rows.map((r) => r.id));
+          const check = await theCheck(sheet, mine);
+          const done = await replace(sheet);
+          expect(done).toMatchObject({ added: 0, held: 1 });
+          expect(check).toEqual(asDone(done));
+        });
+      });
+
+      it("C-6b check 2: a temporary lesson in Mr Dev's own 7-A stays in his check, though he cannot read the plan that made it", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const day = await today();
+          const p3 = await insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 3', '09:20', '10:00') returning id",
+            [S1, s.sess1],
+          );
+          const made = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, $7::date) returning id`,
+            [S1, s.sess1, p3, wk.w, s.grpSec, wk.sub, day],
+          );
+          await planMade(made, wk.sub, wk.tsec, day, await plus(day, 30));
+          await holdsClass7();
+          await as(T3);
+          // He sees no plan row himself, yet the check must leave this lesson standing, as the save does.
+          expect((await client.query("select 1 from leave_plan_changes")).rowCount).toBe(0);
+          const mine = new Set((await client.query<{ id: string }>("select id from sections_i_timetable() as id")).rows.map((r) => r.id));
+          const check = await theCheck(week7A(wk), mine);
+          const done = await replace(week7A(wk));
+          expect(done).toMatchObject({ ended: 0, removed: 0, kept: 2 });
+          expect(check).toEqual(asDone(done));
+        });
+      });
+
+      it("C-6b check 3: the two plan reads answer the admin and a holder of this school, and nobody else", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          await planLessonIn3A(wk);
+          await handedOnBy([], wk.tsec, wk.sub, await today());
+          await holdsClass7();
+          const read = async (school = S1) => ({
+            leave: (await client.query("select 1 from timetable_leave_plans($1)", [school])).rowCount,
+            notice: (await client.query("select 1 from timetable_notice_plans($1)", [school])).rowCount,
+          });
+          await as(ADM);
+          expect(await read()).toEqual({ leave: 1, notice: 1 });
+          await as(T3);
+          expect(await read()).toEqual({ leave: 1, notice: 1 });
+          // A holder reads nothing of another school, and a teacher who holds no job nothing at all.
+          expect(await read(S2)).toEqual({ leave: 0, notice: 0 });
+          await as(TSEC);
+          expect(await read()).toEqual({ leave: 0, notice: 0 });
+        });
+      });
     });
 
     // C-6 (audit F-250, 20261213100000): the admin gives "Timetable in Charge" for some Classes; its holder enters those weeks.
@@ -29885,6 +29980,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await inTx(async (as) => {
           await week();
           await giveT3Class7();
+          // A subject taught to 7-A and 3-A together, and a group with no Section at all. A new group cannot mix Classes (the one-Class
+          // trigger), but one from before that rule can, so the rule is switched off just for this set-up (rolled back with the test).
+          await client.query("alter table teaching_group_sections disable trigger teaching_group_sections_one_class");
+          const together = await insId(
+            `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+             values ($1, $2, (select subject_id from teaching_groups where id = $3), 'custom', 'Hindi together') returning id`,
+            [S1, s.sess1, s.grpSec],
+          );
+          for (const section of [s.secSec, s.secPriA]) {
+            await client.query("insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)", [S1, together, s.sess1, section]);
+          }
+          await client.query("alter table teaching_group_sections enable trigger teaching_group_sections_one_class");
+          await client.query(
+            `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+             values ($1, $2, (select subject_id from teaching_groups where id = $3), 'custom', 'Hindi nobody') returning id`,
+            [S1, s.sess1, s.grpSec],
+          );
           await as(T3);
           const mine = new Set((await client.query<{ id: string }>("select id from sections_i_timetable() as id")).rows.map((r) => r.id));
           const groups = (
@@ -29898,6 +30010,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rows;
           expect(groups.some((g) => g.writes)).toBe(true);
           expect(groups.some((g) => !g.writes)).toBe(true);
+          // Among the groups: one drawn from 7-A and 3-A, and one with no Section, neither his.
+          expect(groups.find((g) => g.id === together)).toMatchObject({ writes: false });
+          expect(groups.some((g) => g.sections.length === 0 && !g.writes)).toBe(true);
           for (const g of groups) expect(groupIsMine(g.sections, mine), g.id).toBe(g.writes);
         });
       });

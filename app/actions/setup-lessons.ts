@@ -220,7 +220,10 @@ async function groupIsTheirs(actor: TimetableActor, groupId: string): Promise<{ 
     .eq("school_id", actor.schoolId)
     .eq("teaching_group_id", groupId);
   if (drawn.error) return { ok: false, error: COULDNT_REACH };
-  return groupIsMine((drawn.data ?? []).map((g) => g.section_id), actor.sections) ? { ok: true } : { ok: false, error: E.notYours };
+  const sections = (drawn.data ?? []).map((g) => g.section_id);
+  if (groupIsMine(sections, actor.sections)) return { ok: true };
+  // A group drawn from one of their Sections and another Class's is the admin's for a different reason than a Class that is not theirs.
+  return { ok: false, error: sections.some((id) => actor.sections!.has(id)) ? E.sharedGroup : E.notYours };
 }
 
 /** The lesson and the day a change to it starts, while it still stands then. */

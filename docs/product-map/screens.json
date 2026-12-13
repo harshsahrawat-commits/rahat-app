@@ -8299,19 +8299,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:234"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:236"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:303"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:306"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:346"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:349"
     }
    ],
    "leadsTo": [
@@ -8319,21 +8319,21 @@
      "label": "← Timetable",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:147",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:160",
      "toNote": "/[school]/admin/timetable?session=<id>"
     },
     {
      "label": "Timetable",
      "to": "/[school]/admin/timetable",
      "when": "the session has no bell times",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:160",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:173",
      "toNote": "/[school]/admin/timetable?session=<id>"
     },
     {
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "nothing is taught to the Section",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:218",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220",
      "toNote": "/[school]/admin/teaching?session=<id>"
     },
     {
@@ -8806,19 +8806,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:234"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:236"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:303"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:306"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:346"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:349"
     }
    ],
    "leadsTo": [
@@ -8826,21 +8826,21 @@
      "label": "← Back to Timetable",
      "to": "/[school]/timetable",
      "when": null,
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:147",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:160",
      "toNote": "/[school]/timetable?session=<id>"
     },
     {
      "label": "Timetable",
      "to": "/[school]/timetable",
      "when": "the session has no bell times",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:160",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:173",
      "toNote": "/[school]/timetable?session=<id>"
     },
     {
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "Never here: the link is the admin's, and the Timetable in Charge's page leaves it out",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:218"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220"
     },
     {
      "label": "automatic redirect",
