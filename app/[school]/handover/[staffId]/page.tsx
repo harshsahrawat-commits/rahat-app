@@ -6,7 +6,9 @@
  * it here, from their home page's line or this address; the admin opens it
  * from her page in School set-up and sees every part. Which parts a person
  * sees is the database's answer (handover_package()); anyone it shows
- * nothing to is told there is nothing here for them.
+ * nothing to is told there is nothing here for them. Below the parts, the
+ * admin reads whom her passed working files are with now (F-068, L17c); she
+ * reads where each will go on her home page, in "Before your last day".
  *
  * What each part holds beyond its note and taker comes in L16c, and the PDF
  * in L16d.
@@ -16,7 +18,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
-import { HANDOVER_WORDS as W, writesNotes } from "@/lib/leaving/handover-package";
+import { HANDOVER_WORDS as W, handoverFilesLine, writesNotes } from "@/lib/leaving/handover-package";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { isUuid } from "@/lib/school/sessions";
@@ -48,6 +50,7 @@ export default async function HandoverPage({ params }: { params: Promise<{ schoo
   const writes = writesNotes(view.isLeaver, view.leftOn, today);
   const admin = isAdminRole(actor.role);
   const intro = view.isLeaver ? W.introLeaver(lastDay) : admin ? W.introAdmin(view.leaverName, lastDay) : W.introHolder(view.leaverName);
+  const filesLine = handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith });
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -90,11 +93,8 @@ export default async function HandoverPage({ params }: { params: Promise<{ schoo
                 </li>
               ))}
             </ul>
-          ) : admin && view.filesTo && view.fileCount > 0 ? (
-            <p className="mt-2 text-[17px] text-text">{W.filesAdmin(view.fileCount, view.filesTo)}</p>
-          ) : (
-            <p className="mt-2 text-[17px] text-muted">{admin ? W.noFiles : W.noFilesYou}</p>
-          )}
+          ) : null}
+          {filesLine ? <p className={`mt-2 text-[17px] ${view.filesWith.length > 0 ? "text-text" : "text-muted"}`}>{filesLine}</p> : null}
         </section>
       ) : null}
     </section>

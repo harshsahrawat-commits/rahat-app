@@ -2,7 +2,7 @@
 // 3 December 2026 (/mnt/project-files/planning/leaving/L16-plan-3-dec.md). Who sees which part is the database's
 // answer, tested in supabase/rls.integration.test.ts; these cases word the rows it gives.
 import { describe, expect, it } from "vitest";
-import { HANDOVER_WORDS, handoverLines, myOpenedParts, noteRefusal, noteBoxes, packageParts, partsInWords, staffName, writesNotes, type PackageRow, type PartNames } from "./handover-package";
+import { filesWith, HANDOVER_WORDS, handoverFilesLine, handoverLines, myOpenedParts, noteRefusal, noteBoxes, packageParts, partsInWords, staffName, writesNotes, type PackageRow, type PartNames } from "./handover-package";
 
 const NAMES: PartNames = {
   groups: new Map([
@@ -122,5 +122,67 @@ describe("the staff handover package's words", () => {
     expect(noteRefusal("handover_not_her_part")).toBe(HANDOVER_WORDS.errors.notYours);
     expect(noteRefusal("handover_note_too_long")).toBe(HANDOVER_WORDS.errors.tooLong);
     expect(noteRefusal(null)).toBe(HANDOVER_WORDS.errors.tryAgain);
+  });
+});
+
+describe("the admin's line on whom Mrs Gupta's working files are with (F-068)", () => {
+  it("names the one colleague when all went to one, as before", () => {
+    expect(HANDOVER_WORDS.filesAdmin([{ name: "Meena Iyer", count: 3 }])).toBe("3 working files passed to Meena Iyer. Only they open them.");
+    expect(HANDOVER_WORDS.filesAdmin([{ name: "Meena Iyer", count: 1 }])).toBe("1 working file passed to Meena Iyer. Only they open them.");
+  });
+
+  it("names each colleague with how many when Rahat sent them to several parts' holders", () => {
+    expect(
+      HANDOVER_WORDS.filesAdmin([
+        { name: "Rohit Verma", count: 3 },
+        { name: "Asha Kapoor", count: 1 },
+      ]),
+    ).toBe("Working files passed on: 3 to Rohit Verma and 1 to Asha Kapoor. Only they open them.");
+    expect(
+      HANDOVER_WORDS.filesAdmin([
+        { name: "Rohit Verma", count: 3 },
+        { name: "Meena Iyer", count: 2 },
+        { name: "Asha Kapoor", count: 1 },
+      ]),
+    ).toBe("Working files passed on: 3 to Rohit Verma, 2 to Meena Iyer and 1 to Asha Kapoor. Only they open them.");
+  });
+
+  it("counts each holder's files from handover_files(), most first, leaving out the person looking and a file with nobody", () => {
+    const names = new Map([
+      ["u-verma", "Rohit Verma"],
+      ["u-kapoor", "Asha Kapoor"],
+      ["u-admin", "Anil Mehta"],
+    ]);
+    const passed = [
+      { document_id: "d1", passed_to: "u-kapoor" },
+      { document_id: "d2", passed_to: "u-verma" },
+      { document_id: "d3", passed_to: "u-verma" },
+      { document_id: "d4", passed_to: "u-admin" },
+      { document_id: "d5", passed_to: null },
+      { document_id: "d6", passed_to: "u-gone" },
+    ];
+    expect(filesWith(passed, "u-admin", names)).toEqual([
+      { name: "Rohit Verma", count: 2 },
+      { name: "a colleague", count: 1 },
+      { name: "Asha Kapoor", count: 1 },
+    ]);
+    expect(filesWith([], "u-admin", names)).toEqual([]);
+  });
+});
+
+describe("the line under a colleague's or the admin's working files on Mrs Gupta's handover", () => {
+  const none: { name: string; count: number }[] = [];
+
+  it("tells Mr Verma none were passed to him, and says nothing under his list", () => {
+    expect(handoverFilesLine({ admin: false, listed: 0, filesWith: none })).toBe(HANDOVER_WORDS.noFilesYou);
+    expect(handoverFilesLine({ admin: false, listed: 2, filesWith: none })).toBeNull();
+  });
+
+  it("tells the admin whom the files are with, also under the files the admin holds for a part nobody took", () => {
+    const withVerma = [{ name: "Rohit Verma", count: 3 }];
+    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: withVerma })).toBe("3 working files passed to Rohit Verma. Only they open them.");
+    expect(handoverFilesLine({ admin: true, listed: 1, filesWith: withVerma })).toBe("3 working files passed to Rohit Verma. Only they open them.");
+    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: none })).toBe(HANDOVER_WORDS.noFiles);
+    expect(handoverFilesLine({ admin: true, listed: 1, filesWith: none })).toBeNull();
   });
 });
