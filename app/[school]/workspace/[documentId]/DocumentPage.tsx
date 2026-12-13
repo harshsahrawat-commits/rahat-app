@@ -126,6 +126,7 @@ import IssuePanel from "./IssuePanel";
 import ShareDialog from "./ShareDialog";
 import SidePanel from "./SidePanel";
 import { slidePicturesFor } from "./slide-pictures";
+import { WORKING_FILES_WORDS } from "@/lib/leaving/working-files";
 
 type Body = Parameters<EditorHandle["setBody"]>[0];
 
@@ -169,6 +170,7 @@ export default function DocumentPage({
   correcting,
   slidesTemplate = null,
   originalId = null,
+  fromLeaver = null,
 }: {
   school: string;
   me: string;
@@ -202,6 +204,8 @@ export default function DocumentPage({
   slidesTemplate?: { isThis: boolean; mayChoose: boolean } | null;
   /** The Workspace upload it was made from, when that page is the person's to open; Open the original goes there (#813). */
   originalId?: string | null;
+  /** A passage Rahat sent from a leaver's working file (F-068): where it came from, and Rahat's reason. */
+  fromLeaver?: { line: string; reason: string | null } | null;
 }) {
   const documentId = view.id;
   const isDocument = view.kind === "document";
@@ -695,6 +699,15 @@ export default function DocumentPage({
                     {FILE_WORDS.saveOriginal}
                   </button>
                 )}
+              </p>
+            ) : null}
+            {fromLeaver ? (
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="inline-flex items-center rounded-[6px] border border-primary px-2 text-[14px] font-semibold leading-[1.5] text-primary">
+                  {WORKING_FILES_WORDS.rahatTag}
+                </span>
+                <span className="text-text [overflow-wrap:anywhere]">{fromLeaver.line}</span>
+                {fromLeaver.reason ? <span>{fromLeaver.reason}</span> : null}
               </p>
             ) : null}
           </div>
