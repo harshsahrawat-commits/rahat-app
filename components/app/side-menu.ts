@@ -127,6 +127,30 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
 }
 
 /**
+ * How far the open menu's scrolling part must scroll so the current page's
+ * row is wholly in view, given where the part and the row sit on screen
+ * (getBoundingClientRect) and how far the part is already scrolled. On a
+ * short screen, a 1440 x 900 laptop with the admin's menu, the last place
+ * (School set-up) sits below the fold, so on its own pages no row in view
+ * looked chosen (#1383). A row already in view leaves the scroll as it is;
+ * a row below is brought up to sit just above the bottom edge, past the
+ * soft shadow that says there is more (app/globals.css, .menu-scroll).
+ */
+export const MENU_SHADOW_ROOM = 12;
+
+export function scrollToShow(
+  box: { top: number; bottom: number },
+  row: { top: number; bottom: number },
+  scrollTop: number,
+): number {
+  if (row.bottom > box.bottom - MENU_SHADOW_ROOM) {
+    return scrollTop + (row.bottom - (box.bottom - MENU_SHADOW_ROOM));
+  }
+  if (row.top < box.top) return Math.max(0, scrollTop - (box.top - row.top));
+  return scrollTop;
+}
+
+/**
  * A row of the menu: an icon and its word, 44px tall, with 8px corners
  * (docs/product-look.md). An idle row takes ink at 6% on hover and 12% when
  * pressed, in 150 ms; the current page is raised on the deeper wine tint, in

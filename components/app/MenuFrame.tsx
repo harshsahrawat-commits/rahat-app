@@ -18,17 +18,22 @@
  * 2026), so nothing above them moves. Collapsed, a row's name appears
  * beside its icon on hover and keyboard focus, and Escape hides it.
  *
+ * On a screen too short for every row, the current page's row is scrolled
+ * into view when a page opens, so the chosen row is never the hidden one
+ * (#1383; scrollToShow() in components/app/side-menu.ts).
+ *
  * A page that needs the whole screen for a while folds the menu to its icons
  * without touching the person's own choice (components/app/wide-page.ts); the
  * button still opens it, and leaving that page brings back what they chose.
  */
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import MenuRow from "./MenuRow";
 import SignOutButton from "./SignOutButton";
-import { MENU_COPY, menuCookie, rowClass, type IconMove } from "./side-menu";
+import { MENU_COPY, menuCookie, rowClass, scrollToShow, type IconMove } from "./side-menu";
 import { WIDE_PAGE_EVENT, widePageOpen } from "./wide-page";
 
 /** Whether the menu is collapsed, for the rows inside it. */
@@ -65,6 +70,31 @@ export default function MenuFrame({
   const [openForNow, setOpenForNow] = useState(false);
   const collapsed = folded ? !openForNow : chosen;
   const navRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+
+  // Bring the current page's row into view when a page opens, on a screen
+  // too short for every row (#1383). Only the menu's own list scrolls, never
+  // the page. Collapsed, nothing scrolls, so there is nothing to bring. On the
+  // parent side the rows arrive after the family is read, so until the
+  // chosen row exists the list is watched, and once it is shown the watch
+  // ends: after that the person scrolls the menu as they like.
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (collapsed || !box) return;
+    function show(): boolean {
+      const row = box!.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!row) return false;
+      box!.scrollTop = scrollToShow(box!.getBoundingClientRect(), row.getBoundingClientRect(), box!.scrollTop);
+      return true;
+    }
+    if (show()) return;
+    const watch = new MutationObserver(() => {
+      if (show()) watch.disconnect();
+    });
+    watch.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-current"] });
+    return () => watch.disconnect();
+  }, [pathname, collapsed]);
 
   useEffect(() => {
     setFolded(widePageOpen());
@@ -166,7 +196,7 @@ export default function MenuFrame({
             there is more (app/globals.css, .menu-scroll). Collapsed, nothing
             scrolls: the names beside the icons sit outside the menu, where a
             scrolling box would clip them. */}
-        <div className={collapsed ? "contents" : "menu-scroll -mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto px-1"}>
+        <div ref={scrollRef} className={collapsed ? "contents" : "menu-scroll -mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto px-1"}>
           <ul className="flex flex-col gap-1">{places}</ul>
 
           {quickLinks}

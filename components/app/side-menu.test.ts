@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { currentPlace, ICON_MOVES, iconClass, MENU_COOKIE, MENU_COPY, menuCollapsed, menuCookie, rowClass, TIP } from "./side-menu";
+import { currentPlace, ICON_MOVES, iconClass, MENU_COOKIE, MENU_COPY, menuCollapsed, menuCookie, MENU_SHADOW_ROOM, rowClass, scrollToShow, TIP } from "./side-menu";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -375,5 +375,42 @@ describe("what the parents' menu holds", () => {
     expect(strings.filter((s) => s.includes("!"))).toEqual([]);
     expect(strings.filter((s) => /\p{Extended_Pictographic}/u.test(s))).toEqual([]);
     expect(strings.filter((s) => /[‘’“”]/.test(s))).toEqual([]);
+  });
+});
+
+// #1383: at 1440 x 900 the admin's menu list is 481 px tall and its rows need
+// 589, so School set-up, the last place, sat out of sight on its own pages.
+describe("the chosen row on a screen too short for every row", () => {
+  const box = { top: 100, bottom: 581 };
+
+  it("brings School set-up into view on Anita's School set-up page, when it sits below the menu's bottom edge", () => {
+    const row = { top: 640, bottom: 684 };
+    const scrolled = scrollToShow(box, row, 0);
+    expect(row.bottom - scrolled).toBeLessThanOrEqual(box.bottom - MENU_SHADOW_ROOM);
+    expect(row.top - scrolled).toBeGreaterThanOrEqual(box.top);
+  });
+
+  it("leaves the menu where it is when the chosen row is already in view, as Home is", () => {
+    expect(scrollToShow(box, { top: 120, bottom: 164 }, 0)).toBe(0);
+    expect(scrollToShow(box, { top: 300, bottom: 344 }, 40)).toBe(40);
+  });
+
+  it("scrolls back up to a row above the top edge, and never past the top", () => {
+    expect(scrollToShow(box, { top: 60, bottom: 104 }, 100)).toBe(60);
+    expect(scrollToShow(box, { top: 60, bottom: 104 }, 10)).toBe(0);
+  });
+
+  it("is done by the menu's frame for the open menu on each page it opens, scrolling only the menu's own list", () => {
+    expect(frame).toMatch(/usePathname\(\)/);
+    expect(frame).toMatch(/querySelector<HTMLElement>\('\[aria-current="page"\]'\)/);
+    expect(frame).toMatch(/box!\.scrollTop = scrollToShow\(/);
+    expect(frame).toMatch(/\[pathname, collapsed\]/);
+    expect(frame).not.toMatch(/scrollIntoView/);
+  });
+
+  it("waits for rows that arrive after the page, as a parent's children do, and stops watching once the chosen row is shown", () => {
+    expect(frame).toMatch(/new MutationObserver\(/);
+    expect(frame).toMatch(/if \(show\(\)\) watch\.disconnect\(\)/);
+    expect(frame).toMatch(/return \(\) => watch\.disconnect\(\)/);
   });
 });
