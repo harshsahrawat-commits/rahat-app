@@ -13,7 +13,10 @@
 import { describeGroups, type MarkGroup } from "@/app/[school]/marks/read";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { HoldItem } from "@/lib/leaving/handover-contents";
-import { filesWith, handoverLines, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
+import { HANDOVER_WORDS as W, filesWith, handoverFilesLine, handoverLines, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
+import type { PrintedHandover } from "@/lib/leaving/handover-print";
+import { isAdminRole } from "@/lib/roles";
+import { dayWithWeekday } from "@/lib/school/dates";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -162,4 +165,24 @@ async function withContents(actor: StaffActor, slug: string, parts: PartView[], 
       return { ...p, contents: await contentsOf(p) };
     }),
   );
+}
+
+/** The words above the parts: the leaver's, the admin's, or a new holder's. */
+export function introOf(view: HandoverPage, admin: boolean): string {
+  const lastDay = view.leftOn ? (dayWithWeekday(view.leftOn) ?? view.leftOn) : "";
+  return view.isLeaver ? W.introLeaver(lastDay) : admin ? W.introAdmin(view.leaverName, lastDay) : W.introHolder(view.leaverName);
+}
+
+/** What the PDF prints: exactly the parts and files the page shows the same person (check 9). */
+export function printedFrom(view: HandoverPage, admin: boolean, school: string, today: string): PrintedHandover {
+  return {
+    school,
+    leaverName: view.leaverName,
+    intro: introOf(view, admin),
+    parts: view.parts.map((p) => ({ title: p.title, takers: p.takers, note: p.note, contents: p.contents })),
+    files: view.isLeaver ? null : view.files.map((f) => f.title),
+    // The same line the page shows under "Working files" (handoverFilesLine(), F-068).
+    filesLine: view.isLeaver ? null : handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith }),
+    madeOn: dayWithWeekday(today) ?? today,
+  };
 }

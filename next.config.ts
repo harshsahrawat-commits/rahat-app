@@ -72,6 +72,7 @@ const nextConfig: NextConfig = {
     "/api/documents/\\[documentId\\]/download": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/\\[school\\]/workspace/\\[documentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/pay/\\[payslipId\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/api/handover/\\[staffId\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/sections/\\[sectionId\\]/attendance-register": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/team/plans/\\[planId\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/\\[school\\]/salaries/\\[month\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],

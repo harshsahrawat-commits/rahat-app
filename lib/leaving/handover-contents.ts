@@ -77,7 +77,7 @@ export const CONTENTS_WORDS = {
     notice: (title: string, due: string) => `Notice: ${title}, due ${due}`,
     /** A notice to one child that asks for a reply and names no deadline: open until its replies close. */
     replies: (title: string, until: string) => `Notice: ${title}, replies until ${until}`,
-    /** For the admin, who reads only the messages sent to her (requests_i_see()). */
+    /** For the admin, who never reads a message sent to a teacher (requests_i_see()). */
     unseenMessages: "Messages sent to a teacher are seen only by that teacher.",
     message: (title: string, from: string) => `Message: ${title}, from ${from}`,
     empty: "Nothing open.",
