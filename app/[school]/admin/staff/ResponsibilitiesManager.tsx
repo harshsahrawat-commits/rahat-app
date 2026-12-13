@@ -4,11 +4,12 @@
  * The school's other responsibilities (docs/school-architecture.md, part 7):
  * head of department, coordinator, examination duty, each from the school's
  * own list, held by a person with dates and, where it applies, a Section, a
- * Class or a subject. On the left who holds what, with "Assign" and "Ends
+ * Class or a subject, on their own page under Staff (Harsh, 13 December
+ * 2026). First who holds what, with "Assign" and "Ends
  * on": one is held through its last day, so one whose last day is today or
  * still ahead is current, "until" that day, and can still be ended earlier
  * (a school's own files can end every one on the session's last day, #647);
- * on the right the list itself: Rahat's presets (#225), which the school
+ * then the list itself: Rahat's presets (#225), which the school
  * stops using or uses again, and its own, added to and, while nobody has
  * ever held one, removed. Every change goes through
  * app/actions/setup-responsibilities.ts, which the database checks again.

@@ -18,14 +18,14 @@ describe("the numbers on the Staff page's tiles", () => {
       kinds: [{ active: true }, { active: true }, { active: false }],
       designations: [{ archived: false }, { archived: false }, { archived: true }],
       shown: { name: "2026-27" },
-      sections: [{ id: "4a" }, { id: "4b" }, { id: "8a" }],
-      classTeacherRows: [holds("4a", "2026-04-01", null), holds("4b", "2026-04-01", "2026-11-30"), holds("8a", "2026-04-01", "2026-12-12")],
+      sections: [{ id: "4a" }, { id: "4b" }, { id: "8a" }, { id: "8b" }],
+      classTeacherRows: [holds("4a", "2026-04-01", null), holds("4b", "2026-04-01", "2026-11-30"), holds("8a", "2026-04-01", "2026-12-12"), holds("4b", "2026-12-14", null), holds("8b", "2026-04-01", "2026-11-30")],
       otherRows: [holds(null, "2026-04-01", null), holds(null, "2026-04-01", "2026-10-31"), holds(null, "2027-01-01", null)],
     },
     TODAY,
   );
 
-  it("counts Asha and Ravi on the staff, Ravi with a last day ahead, and not someone who left on 30 November", () => {
+  it("counts Asha, Ravi and a teacher joining on 4 January on the staff, Ravi with a last day ahead, and not someone who left on 30 November", () => {
     expect(counts.staff).toEqual({ onStaff: 3, leaving: 1 });
   });
 
@@ -38,12 +38,12 @@ describe("the numbers on the Staff page's tiles", () => {
     expect(counts.titles).toBe(2);
   });
 
-  it("says 2 of 3 Sections have a Class teacher today: 4-A, and 8-A whose Class teacher's last day is today; 4-B's ended", () => {
-    expect(counts.classTeachers).toEqual({ session: "2026-27", have: 2, all: 3 });
+  it("says 3 of 4 Sections have a Class teacher, as the Class teachers page lists them: 4-A; 4-B, whose new one starts on 14 December; 8-A, whose last day is today; not 8-B, whose ended on 30 November", () => {
+    expect(counts.classTeachers).toEqual({ session: "2026-27", have: 3, all: 4 });
   });
 
-  it("counts the responsibilities held today, not one that ended or one that starts next year", () => {
-    expect(counts.responsibilities).toBe(1);
+  it("counts the responsibilities the page lists as given, one held today and one starting on 1 January, not one that ended on 31 October", () => {
+    expect(counts.responsibilities).toBe(2);
   });
 
   it("has no Class teacher count while the school has no session", () => {

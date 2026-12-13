@@ -22,22 +22,25 @@ export type StaffTileCounts = {
   staff: { onStaff: number; leaving: number };
   kinds: number;
   titles: number;
-  /** For the session shown: how many of its Sections have a Class teacher today. Null with no session. */
+  /** For the session shown: how many of its Sections have a Class teacher whose last day has not passed. Null with no session. */
   classTeachers: { session: string; have: number; all: number } | null;
   responsibilities: number;
 };
 
-const holdsOn = (r: Dated, day: string) => r.from <= day && (r.to === null || r.to >= day);
+// Counted as their pages list them: held until their last day has passed,
+// so one given ahead of its first day counts too (ClassTeachersManager,
+// ResponsibilitiesManager: "open" is to === null || to >= today).
+const notEnded = (r: Dated, day: string) => r.to === null || r.to >= day;
 
 export function staffTiles(d: StaffTileInput, today: string): StaffTileCounts {
   const onStaff = d.staff.filter((s) => s.leftOn === null || s.leftOn >= today);
   const sectionIds = new Set(d.sections.map((s) => s.id));
-  const withOne = new Set(d.classTeacherRows.filter((r) => r.sectionId !== null && sectionIds.has(r.sectionId) && holdsOn(r, today)).map((r) => r.sectionId));
+  const withOne = new Set(d.classTeacherRows.filter((r) => r.sectionId !== null && sectionIds.has(r.sectionId) && notEnded(r, today)).map((r) => r.sectionId));
   return {
     staff: { onStaff: onStaff.length, leaving: onStaff.filter((s) => s.leftOn !== null).length },
     kinds: d.kinds.filter((k) => k.active).length,
     titles: d.designations.filter((t) => !t.archived).length,
     classTeachers: d.shown ? { session: d.shown.name, have: withOne.size, all: sectionIds.size } : null,
-    responsibilities: d.otherRows.filter((r) => holdsOn(r, today)).length,
+    responsibilities: d.otherRows.filter((r) => notEnded(r, today)).length,
   };
 }

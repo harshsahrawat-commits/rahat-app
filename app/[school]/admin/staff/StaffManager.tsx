@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The left-hand side of the Staff page: everyone who works at the school,
- * each linking to their own page (#225). Adding a person is AddPersonForm,
- * above the list. From the list, or from the person's page (which shows the
+ * Your staff, its own page under Staff (Harsh, 13 December 2026): everyone
+ * who works at the school, each linking to their own page (#225). Adding a
+ * person is AddPersonForm, on the Add person page. From the list, or from the person's page (which shows the
  * same row), the admin changes their name, kind, post title and dates, signs
  * them out of every device, and removes them.
  * Every change goes through app/actions/setup-staff.ts, which the database

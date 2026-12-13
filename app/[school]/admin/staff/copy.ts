@@ -47,14 +47,14 @@ export function staffCopy(t: Terms) {
         noSections: (session: string) => `No ${t.Sections} in ${session} yet.`,
       },
       responsibilities: {
-        line: (n: number) => (n === 1 ? "responsibility held today" : "responsibilities held today"),
-        none: "Nobody holds one today.",
+        line: (n: number) => (n === 1 ? "responsibility given" : "responsibilities given"),
+        none: "None given yet.",
       },
     },
 
     list: {
       heading: "Your staff",
-      empty: "No staff yet. Add the people who work at your school; each gets a kind of account that says what they can do in Rahat.",
+      empty: "No staff yet. Add the people who work at your school under Add person on the Staff page; each gets a kind of account that says what they can do in Rahat.",
       add: "Add staff",
       adding: "Adding…",
       added: (name: string, signIn: "created" | "existing" | "none", emailed: boolean) =>

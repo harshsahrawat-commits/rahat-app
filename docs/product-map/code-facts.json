@@ -20612,6 +20612,12 @@
     },
     {
      "kind": "link",
+     "computed": "${basePath}?session=${encodeURIComponent(s.id)}",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "app/[school]/admin/AdminRail.tsx:59",
      "from": "layout"
@@ -21101,7 +21107,7 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/responsibilities/page.tsx:19",
+     "at": "app/[school]/admin/staff/responsibilities/page.tsx:28",
      "from": "screen"
     },
     {
@@ -21463,27 +21469,27 @@
     },
     {
      "action": "setup-responsibilities.addResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:19",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:19",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:19",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.removeResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:19",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.setResponsibilityKindInUse",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:18",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:19",
      "from": "screen"
     },
     {

@@ -2,8 +2,8 @@
 
 /**
  * The school's post titles (docs/staff-kinds.md, parts 2 and 8): TGT,
- * Laboratory Assistant, Bus Conductor, below the kinds on the right of the
- * Staff page, grouped under the kind each belongs to. Every school starts
+ * Laboratory Assistant, Bus Conductor, on their own page under Staff (Harsh,
+ * 13 December 2026), grouped under the kind each belongs to. Every school starts
  * with Rahat's usual titles for each kind (#225); a teacher's title shows
  * the Classes it usually teaches. A title says what the post is; the kind of account says
  * what the person can do. The admin adds one, renames it, stops using it

@@ -396,7 +396,7 @@ async function sampleIds(contexts, args) {
   ids.classAddress = klass.pick;
   const subjects = await findLink(adminPage, `${args.base}/${SCHOOL}/admin/subjects`, /\/admin\/subjects\/[0-9a-f-]{36}(\?|$)/, /\bIV\b/);
   ids.subjectsAddress = subjects.pick;
-  const person = await findLink(adminPage, `${args.base}/${SCHOOL}/admin/staff`, /\/admin\/staff\/[0-9a-f-]{36}$/, /Tarun/);
+  const person = await findLink(adminPage, `${args.base}/${SCHOOL}/admin/staff/people`, /\/admin\/staff\/[0-9a-f-]{36}$/, /Tarun/);
   ids.staffId = person.pick.split("/").pop();
   const look = await linksOn(adminPage, `${args.base}/${SCHOOL}/admin/documents`);
   ids.stageAddress = pickLink(look, /\/admin\/documents\/report-cards\/[a-z]+$/, /Preparatory/i);

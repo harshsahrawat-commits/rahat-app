@@ -6598,7 +6598,7 @@
    "purpose": "The school's staff set-up as six tiles, numbers only, each opening its own short page (Harsh, 13 December 2026, answer a): Add person, Your staff, Kinds of account, Post titles, Class teachers and Other responsibilities. Nothing was taken away: each part is on its own page.",
    "shows": [
     "Heading 'Staff' and an intro",
-    "Six tiles, three a row on a laptop: 'Add person' ('Choose their kind of account, then their post title, then what they do.'); 'Your staff' (how many are on the staff large, 'people on your staff', and '1 with a last day ahead' when any; 'No staff yet.'); 'Kinds of account' (how many in use); 'Post titles' (how many in use); 'Class teachers' ('8 of 10' large and 'Sections have a Class teacher in 2026-27'; with no session 'Class teachers are set for each academic session. Add your session first.'; with no Sections 'No Sections in 2026-27 yet.'); 'Other responsibilities' (how many are held today, or 'Nobody holds one today.'). Each has Open",
+    "Six tiles, three a row on a laptop: 'Add person' ('Choose their kind of account, then their post title, then what they do.'); 'Your staff' (how many are on the staff large, 'people on your staff', and '1 with a last day ahead' when any; 'No staff yet.'); 'Kinds of account' (how many in use); 'Post titles' (how many in use); 'Class teachers' ('8 of 10' large and 'Sections have a Class teacher in 2026-27'; with no session 'Class teachers are set for each academic session. Add your session first.'; with no Sections 'No Sections in 2026-27 yet.'); 'Other responsibilities' (how many are given and not yet ended, 'responsibilities given', or 'None given yet.'). Each has Open",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [],
@@ -7785,7 +7785,7 @@
    "route": "/[school]/admin/staff/responsibilities",
    "name": "Other responsibilities",
    "area": "School set-up",
-   "purpose": "Who holds the school's other responsibilities, and the school's own list of them. From the 'Other responsibilities' tile on Staff (Harsh, 13 December 2026, answer a).",
+   "purpose": "Who holds the school's other responsibilities, and the school's own list of them, for the session shown (session pills when there is more than one). From the 'Other responsibilities' tile on Staff (Harsh, 13 December 2026, answer a).",
    "shows": [
     "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities', which starts with Rahat's nine usual ones (each with 'Stop using', or 'Not in use: …' and 'Use again' once stopped), with an add box and the list",
     "Responsibilities empty states: 'Add a responsibility first.', 'Nobody holds one yet.', 'None yet. Add one, such as Head of department.'",
@@ -7829,6 +7829,12 @@
      "to": "/[school]/admin/staff",
      "when": null,
      "at": "app/[school]/admin/staff/BackToStaff.tsx:10"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/staff/responsibilities",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55"
     },
     {
      "label": "Overview (side menu)",
@@ -7943,7 +7949,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/staff/responsibilities/page.tsx:19",
+     "at": "app/[school]/admin/staff/responsibilities/page.tsx:28",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
