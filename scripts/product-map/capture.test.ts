@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REFUSAL_PATTERN, refusalWords } from "../../lib/school/refusal";
 import { PHONE_PAGES, phonePageFor } from "../../lib/website-design";
-import { PHONE_WINDOW, REFUSAL, SAMPLE_PEOPLE, openingOf, outcomeOf, screenOf } from "./capture.mjs";
+import { PHONE_WINDOW, REFUSAL, SAMPLE_PEOPLE, openingOf, outcomeOf, screenOf, visitsFor } from "./capture.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const words: { people: { id: string }[]; screens: { route: string }[] } = JSON.parse(
@@ -113,5 +113,39 @@ describe("an honest refusal is read as one (#228)", () => {
       expect(outcomeOf([at("/dev-school/admin")], `${words.title} ${words.body}`, routes), reason.why).toBe("refused");
     }
     expect(outcomeOf([at("/dev-school/nope")], "This page doesn't exist.", routes)).toBe("not-found");
+  });
+});
+
+// #1388: the run opened the literal address /handover/[staffId] and reported a difference that was not one,
+// and it stopped on a Sunday, when the teacher's home page has no attendance link to take her Section from.
+describe("every screen the photo run opens has a real address", () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const ids = {
+    classAddress: `/dev-school/admin/classes/${id(1)}`,
+    subjectsAddress: `/dev-school/admin/subjects/${id(2)}`,
+    staffId: id(3),
+    sectionId: id(4),
+    groupId: id(5),
+    childId: id(6),
+    studentId: id(6),
+    otherStudentId: id(7),
+    applicationId: id(8),
+    payMonth: "2026-11",
+    classPageAddress: `/dev-school/classes/${id(9)}`,
+  };
+
+  it("fills in every changing part of every screen's address, the leaving teacher's handover included", () => {
+    const visits = visitsFor(routes, ids) as { route: string; address: string }[];
+    const unfilled = visits.filter((v) => /\[/.test(v.address ?? "")).map((v) => `${v.route} -> ${v.address}`);
+    expect(unfilled).toEqual([]);
+    expect(visits.find((v) => v.route === "/[school]/handover/[staffId]")?.address).toBe(`/dev-school/handover/${id(3)}`);
+  });
+
+  it("takes the teacher's Section from its Class's page, which lists it every day, not from her home page's attendance link", () => {
+    const script = readFileSync(path.join(ROOT, "scripts/product-map/capture.mjs"), "utf8");
+    const sample = script.slice(script.indexOf("async function sampleIds"), script.indexOf("export function visitsFor"));
+    expect(sample).not.toMatch(/sections\\\/\[0-9a-f-\]\{36\}\\\/attendance/);
+    expect(sample).toMatch(/ids\.sectionId = section\.split\("\/"\)\.pop\(\)/);
+    expect(sample).toMatch(/\/\\b4-A\\b\/\.test\(l\.text\)/);
   });
 });

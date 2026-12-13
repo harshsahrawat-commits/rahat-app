@@ -366,7 +366,9 @@ async function ownMeeting(page, address) {
  * a person would find them: a Class's two set-up pages from the links on
  * Classes and Sections and on Subjects (each carries the session it shows),
  * a member of staff's own page from the Staff list (the sample teacher),
- * the teacher's own Section from their home page, the parent's child from
+ * the teacher's own Section (4-A) from the principal's page of its Class,
+ * which lists it every day, open or closed (#1388: the teacher's home page
+ * links it only on a school day), the parent's child from
  * the parent pages, another child of the school from Students, an
  * application from the office's Applications, a draw of lots from the
  * office's Draws of lots when the data has one (the seed has none, so the
@@ -401,8 +403,6 @@ async function sampleIds(contexts, args) {
   ids.layoutAddress = pickLink(look, /\/admin\/documents\/school-documents\/[0-9a-f-]{36}$/);
   await adminPage.close();
   const teacherPage = await open("teacher");
-  const section = await findLink(teacherPage, `${args.base}/${SCHOOL}`, /\/sections\/[0-9a-f-]{36}\/attendance$/);
-  ids.sectionId = section.pick.split("/").at(-2);
   await teacherPage.goto(`${args.base}/${SCHOOL}/marks`);
   await settle(teacherPage);
   const group = /\/marks\/groups\/([0-9a-f-]{36})$/.exec(new URL(teacherPage.url()).pathname);
@@ -453,6 +453,14 @@ async function sampleIds(contexts, args) {
   ids.studentId = studentIds.includes(ids.childId) ? ids.childId : studentIds[0];
   ids.otherStudentId = studentIds.find((id) => id !== ids.childId);
   ids.classPageAddress = pickLink(await linksOn(principalPage, `${args.base}/${SCHOOL}/classes`), new RegExp(`^/${SCHOOL}/classes/[0-9a-f-]{36}$`), /\bIV\b/);
+  // The teacher's own Section, 4-A, from its Class's page, which lists every Section on any day (#1388).
+  if (!ids.classPageAddress) throw new Error(`No Class linked from ${args.base}/${SCHOOL}/classes: has the seed changed?`);
+  // Only 4-A itself: another Section would not be the teacher's, and her visits would be refused for the wrong reason.
+  const section = (await linksOn(principalPage, `${args.base}${ids.classPageAddress}`)).find(
+    (l) => new RegExp(`^/${SCHOOL}/classes/sections/[0-9a-f-]{36}$`).test(l.href) && /\b4-A\b/.test(l.text),
+  )?.href;
+  if (!section) throw new Error(`No link to 4-A on ${args.base}${ids.classPageAddress}: has the seed changed?`);
+  ids.sectionId = section.split("/").pop();
   const doing = `/${SCHOOL}/classes/sections/${ids.sectionId}/analytics`;
   ids.subjectAddress = pickLink(await linksOn(principalPage, `${args.base}${doing}`), /\/analytics\/subjects\/[0-9a-f-]{36}(\?|$)/, /Mathematics/);
   ids.analyticsTestAddress = ids.subjectAddress
@@ -482,7 +490,7 @@ async function sampleIds(contexts, args) {
 }
 
 /** The address each screen is opened at, and the extra visits that ask for something not there. */
-function visitsFor(routes, ids) {
+export function visitsFor(routes, ids) {
   const sample = {
     "/[school]/[...rest]": `/${SCHOOL}/no-such-page`,
     "/[school]/admin/[area]": `/${SCHOOL}/admin/no-such-area`,
@@ -500,7 +508,8 @@ function visitsFor(routes, ids) {
     // The teacher's Marks group is one she teaches, so it is hers in Remarks too.
     "/[school]/remarks/groups/[groupId]": `/${SCHOOL}/remarks/groups/${ids.groupId}`,
     "/[school]/marks/tests/[testId]": ids.testAddress ?? `/${SCHOOL}/marks/tests/${NOWHERE}`,
-    "/[school]/classes/[classId]": ids.classPageAddress ?? `/${SCHOOL}/classes/${NOWHERE}`,
+    // Always found: without it the run stops, as the teacher's Section is read from it (#1388).
+    "/[school]/classes/[classId]": ids.classPageAddress,
     "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]":
       ids.subjectAddress ?? `/${SCHOOL}/classes/sections/${ids.sectionId}/analytics/subjects/${NOWHERE}`,
     "/[school]/classes/sections/[sectionId]/analytics/tests/[testId]":
@@ -516,6 +525,8 @@ function visitsFor(routes, ids) {
     // The sample teacher, whose payslip the month holds.
     "/[school]/salaries/[month]/[staffId]": `/${SCHOOL}/salaries/${ids.payMonth}/${ids.staffId}`,
     "/[school]/admin/timetable/teachers/[staffId]": `/${SCHOOL}/admin/timetable/teachers/${ids.staffId}`,
+    // The sample teacher, who is not leaving: the page opens and the database shows nothing for anyone (#1388).
+    "/[school]/handover/[staffId]": `/${SCHOOL}/handover/${ids.staffId}`,
     "/[school]/classes/attendance-rules/[ruleId]": ids.ruleAddress ?? `/${SCHOOL}/classes/attendance-rules/${NOWHERE}`,
     // The seed holds no signing: the page's "doesn't exist" for everyone.
     "/[school]/signing/[signingId]": `/${SCHOOL}/signing/${NOWHERE}`,
