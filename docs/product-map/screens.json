@@ -7166,6 +7166,7 @@
     "'← Staff', then the person's name as the heading",
     "From the day after the person's last day, while anything still points at them that nobody has taken on, a box under the heading (L14; where the admin's card in 'Waiting for you' lands, #still-pointing): '2 things still point at Sunita Gupta', 'Their last day has passed and nobody has taken these on. Until someone does, they stay here and on the admin's Waiting for you, and the principal is told too after a while, as with late work.', then one line for each with what to do, such as 'Hindi, 7-B, which they taught' with 'Nobody teaches it after them, so it runs only with a substitute each time: give it a teacher on the timetable.', 'Class teacher of 6-B' with '6-B has no Class teacher after them: choose one.', 'Head of Finance' and 'Payslips in Finance' with the Departments page to name someone; it only tells, and offers nothing to press",
     "The same row as on the Staff list: 'post title · kind · Sign-in ready', a line of what they do today, Joined/Left dates, with Edit, Sign out (for someone who signs in) and Remove",
+    "Once the person's last day is saved, for someone who signs in, 'Working files' (F-068, L17c): where Rahat sends each of their working files the day after their last day, files Rahat is not sure of first, each with 'Rahat: Hindi, 6-A (Rohit Verma)', 'Admin: …' after a change, 'Not sure: goes to Asha Kapoor' or 'Rahat has not read it yet…', Rahat's one-line reason, and each passage going to another part's holder ('A passage for Class teacher of 6-B (Asha Kapoor)', its words and reason); up to the end of their last day 'Change' (Part: each part of their work with whoever takes it, or 'No part') and 'Drop' or 'Undo' on a passage; once the files have passed, 'With Rohit Verma (Hindi, 6-A)'. Above it, 'Who receives their working files': the colleague who receives a file with no part",
     "'Teaches': each current group ('Mathematics, 4-A · from 1 April 2026') with 'Ends on'; 'Earlier (N)'; or 'Teaches nothing at the moment.'; and 'Add teaching' (Class, its whole-Section subjects, Section boxes, From), or, with no current session, a line saying teaching can be recorded once one is set up",
     "'Class teacher': 'Class teacher of 4-A · from …' with 'Ends on', or 'Not Class teacher of a Section at the moment.' with 'Make Class teacher' (each Section; one with a Class teacher shows their name and cannot be chosen; From)",
     "'Responsibilities': each current one with where it applies ('In charge of a part of the school: Class I and Class II') and 'Ends on'; 'Earlier (N)'; 'Add responsibility' (this kind's usual ones first; for In charge, a box per Class, none meaning the whole school; for Head of department and Subject coordinator, a subject; From)",
@@ -7234,6 +7235,18 @@
      "does": "Ends the ability on the chosen day",
      "calls": "app/actions/setup-abilities.endAbility",
      "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:678"
+    },
+    {
+     "label": "Change, then Save (a working file's part)",
+     "does": "Sends one of the leaver's working files with another part of their work, or with no part so it goes as before, up to the end of their last day",
+     "calls": "app/actions/working-files.changeFilePart",
+     "at": "app/[school]/admin/staff/[staffId]/WorkingFiles.tsx:76"
+    },
+    {
+     "label": "Drop, or Undo (a passage)",
+     "does": "Keeps a passage Rahat found from going to another part's holder, or lets it go again, up to the end of the leaver's last day",
+     "calls": "app/actions/working-files.dropFilePiece",
+     "at": "app/[school]/admin/staff/[staffId]/WorkingFiles.tsx:165"
     }
    ],
    "leadsTo": [
