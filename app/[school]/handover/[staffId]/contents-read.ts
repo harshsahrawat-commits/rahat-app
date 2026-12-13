@@ -12,7 +12,6 @@
  * Server-only.
  */
 
-import { addDays } from "@/lib/attendance/register";
 import { readGroupTests, type MarkGroup } from "@/app/[school]/marks/read";
 import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
 import { LINK_SECONDS } from "@/lib/school/welcome-guide";
@@ -35,7 +34,8 @@ import { isAdminRole } from "@/lib/roles";
 
 /**
  * The person looking. `seesOpenRemarks`: a remark not yet shared is read only by its writer and the child's Class
- * teacher (policy remarks_read), so the admin, unless she is the leaver herself, gets no count of them.
+ * teacher (policy remarks_read), so the admin, unless she is the leaver herself, gets no count of them; a class part
+ * still counts her own where she keeps the class's marks (readClassPart()), because she writes its remarks too.
  */
 export type ContentsViewer = StaffActor & { isAdmin: boolean; seesOpenRemarks: boolean };
 
@@ -157,16 +157,13 @@ export async function readBookLists(actor: StaffActor, classLevelIds: readonly s
 /** Notices sent to a class or to its Sections, and messages about its Sections, as the person may read them. */
 export async function readOpen(actor: StaffActor, slug: string, groupId: string | null, sectionIds: readonly string[], today: string): Promise<HoldItem> {
   const { supabase, schoolId } = actor;
-  const select = "id, title, due_on, withdrawn_at, sent_at, asks_reply";
-  // Families may reply until seven days after sending or the deadline if later (repliesCloseOn()): the read keeps any
-  // notice that could still be open, and noticeIsOpen() decides.
-  const recent = `due_on.gte.${today},sent_at.gte.${addDays(today, -8)}`;
+  const select = "id, title, due_on, withdrawn_at";
   const [byGroup, bySection, messages] = await Promise.all([
     groupId
-      ? supabase.from("notices").select(select).eq("school_id", schoolId).eq("teaching_group_id", groupId).eq("asks_reply", true).is("withdrawn_at", null).or(recent).then(readData)
+      ? supabase.from("notices").select(select).eq("school_id", schoolId).eq("teaching_group_id", groupId).is("withdrawn_at", null).gte("due_on", today).then(readData)
       : [],
     sectionIds.length > 0
-      ? supabase.from("notices").select(select).eq("school_id", schoolId).in("section_id", [...sectionIds]).eq("asks_reply", true).is("withdrawn_at", null).or(recent).then(readData)
+      ? supabase.from("notices").select(select).eq("school_id", schoolId).in("section_id", [...sectionIds]).is("withdrawn_at", null).gte("due_on", today).then(readData)
       : [],
     sectionIds.length > 0
       ? supabase
@@ -178,14 +175,7 @@ export async function readOpen(actor: StaffActor, slug: string, groupId: string 
           .then(readData)
       : [],
   ]);
-  const notices = [...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({
-    id: n.id,
-    title: n.title,
-    dueOn: n.due_on,
-    withdrawnAt: n.withdrawn_at,
-    sentAt: n.sent_at,
-    asksReply: n.asks_reply,
-  }));
+  const notices = [...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at }));
   return openItem(
     slug,
     notices,

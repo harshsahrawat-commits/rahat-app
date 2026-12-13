@@ -22,7 +22,6 @@
 import { dayWithWeekday } from "@/lib/school/dates";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { SheetCounts } from "@/lib/marks/sheet";
-import { repliesCloseOn } from "@/lib/notices/compose";
 
 /** One line of an item, with where it opens, if anywhere the person can go. */
 export type HoldLine = { text: string; href?: string };
@@ -73,7 +72,7 @@ export const CONTENTS_WORDS = {
   },
   open: {
     heading: "Open notices and messages",
-    notice: (title: string, due: string) => `Notice: ${title}, replies due ${due}`,
+    notice: (title: string, due: string) => `Notice: ${title}, due ${due}`,
     message: (title: string, from: string) => `Message: ${title}, from ${from}`,
     empty: "Nothing open.",
   },
@@ -194,16 +193,16 @@ export function bookListItem(lists: readonly BookListView[]): HoldItem {
 
 // ─── open notices and messages ──────────────────────────────────────────────
 
-export type OpenNotice = { id: string; title: string; dueOn: string | null; withdrawnAt: string | null; sentAt: string; asksReply: boolean };
+export type OpenNotice = { id: string; title: string; dueOn: string | null; withdrawnAt: string | null };
 export type OpenMessage = { id: string; title: string; askerName: string; state: string; lastMessageAt: string };
 
 /**
- * Whether a notice is still open: it asked families to reply, is not withdrawn, and families may still reply today,
- * which is until seven days after it was sent or its deadline when that is later (repliesCloseOn(), as
- * reply_to_notice() holds it).
+ * Whether a notice to a class or a Section is still open: not withdrawn, and its deadline is today or later. Such a
+ * notice never takes replies (only a notice to one child can ask for one: notices_reply_only_child and send_notice()),
+ * so what waits on whoever takes the class is the deadline itself.
  */
 export function noticeIsOpen(n: OpenNotice, today: string): boolean {
-  return n.asksReply && n.withdrawnAt === null && repliesCloseOn(n.sentAt, n.dueOn) >= today;
+  return n.withdrawnAt === null && n.dueOn !== null && n.dueOn >= today;
 }
 
 /** The notices still open (soonest due first), then the messages still open (latest first). */
@@ -213,9 +212,8 @@ export function openItem(slug: string, notices: readonly OpenNotice[], messages:
   const lines: HoldLine[] = [
     ...notices
       .filter((n) => noticeIsOpen(n, today) && !seenN.has(n.id) && seenN.add(n.id))
-      .map((n) => ({ n, closes: repliesCloseOn(n.sentAt, n.dueOn) }))
-      .sort((a, b) => a.closes.localeCompare(b.closes))
-      .map(({ n, closes }) => ({ text: W.open.notice(n.title, day(closes)), href: `/${slug}/notices/${n.id}` })),
+      .sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""))
+      .map((n) => ({ text: W.open.notice(n.title, day(n.dueOn ?? "")), href: `/${slug}/notices/${n.id}` })),
     ...messages
       .filter((m) => m.state === "open" && !seenM.has(m.id) && seenM.add(m.id))
       .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt))
