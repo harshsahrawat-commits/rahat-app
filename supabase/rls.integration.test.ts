@@ -41260,6 +41260,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await inTx(async (as) => {
           const w = await setUp(as);
           // A period that began at midnight, so today's substitution in it has been taught; her last day was the day before yesterday.
+          // A Sunday has no weekday of its own in the timetable (1 to 6), so the lesson takes Saturday and the substitution is still written for today, straight into the table (issue #1360).
           const early = await insId(
             "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 0', '00:00', '00:01') returning id",
             [S1, s.sess1],
@@ -41267,7 +41268,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.today, -2)]);
           const today = await insId(
             `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
-             values ($1, $2, $3, extract(isodow from $4::date), $5, $6, '2026-04-01') returning id`,
+             values ($1, $2, $3, least(extract(isodow from $4::date)::int, 6), $5, $6, '2026-04-01') returning id`,
             [S1, s.sess1, early, w.today, s.grpPriB, w.gup],
           );
           await client.query(
