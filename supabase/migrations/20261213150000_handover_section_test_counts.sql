@@ -10,7 +10,10 @@
 -- Harsh, 13 December 2026, on the handover page: "the admin should be able to
 -- see everything inside the handover page, even unpublished" (migration
 -- 20261213130000 did it for a class part). For the Class teacher part,
--- Harsh's answer of 13 December 2026: <ANSWER>.
+-- Harsh's answer of 13 December 2026, option (a): whoever holds the part (the
+-- admin, the leaver up to her last day, the new Class teacher from the day
+-- she takes it) sees the true counts for each subject; counts only, never a
+-- test's name or a child's mark.
 --
 -- One read-only function gives, for a Section that is a "Class teacher" part
 -- of a leaver's handover package as the person looking sees it
