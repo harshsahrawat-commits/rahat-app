@@ -1,5 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { absenceSaid, dayNamed, dayShort, listSaid, namesSaid, whenSaid } from "./copy";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { YOUR_CLASS_COPY } from "../your-class/copy";
+import { MARKS_COPY } from "../marks/copy";
+import { absenceSaid, coverCopy, dayNamed, dayShort, listSaid, namesSaid, whenSaid } from "./copy";
 
 // The cover words that are built, not fixed. Tuesday 17 November 2026 is today.
 const TODAY = "2026-11-17";
@@ -37,5 +43,24 @@ describe("cover words", () => {
     expect(absenceSaid({ startsOn: "2026-11-20", endsOn: "2026-11-20", periodIds: ["p1"] }, (id) => PERIOD[id], TODAY)).toBe(
       "Friday 20 November, Period 1",
     );
+  });
+});
+
+// #1386: three pages told Anita (school admin) to ask the admin, who is herself.
+describe("pages that would tell the admin to ask the admin", () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const read = (file: string) => readFileSync(path.join(here, file), "utf8");
+
+  it("send Anita to School set-up instead, on Substitution, Your Class, its Report cards and Marks", () => {
+    const words = [coverCopy(DEFAULT_TERMS).notYours.adminBody, ...Object.values(coverCopy(DEFAULT_TERMS).notYours.adminChange), ...Object.values(YOUR_CLASS_COPY.notClassTeacherAdmin)];
+    for (const w of words) expect(w, w).not.toMatch(/ask the admin/i);
+    expect(coverCopy(DEFAULT_TERMS).notYours.adminChange.link).toBe("School set-up");
+    expect(YOUR_CLASS_COPY.notClassTeacherAdmin.link).toBe("School set-up");
+    expect(read("page.tsx")).toMatch(/isAdminRole\(actor\.role\) \?[\s\S]*admin\/staff#responsibilities[\s\S]*notYours\.body/);
+    for (const w of Object.values(MARKS_COPY.nothingAdmin)) expect(w, w).not.toMatch(/ask the admin/i);
+    expect(read("../marks/page.tsx")).toMatch(/isAdminRole\(actor\.role\) \?[\s\S]*admin\/teaching[\s\S]*nothingHint/);
+    for (const page of ["../your-class/page.tsx", "../your-class/report-cards/page.tsx"]) {
+      expect(read(page), page).toMatch(/isAdminRole\(actor\.role\) \?[\s\S]*admin\/staff#class-teachers[\s\S]*notClassTeacherHint/);
+    }
   });
 });

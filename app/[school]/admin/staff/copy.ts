@@ -39,6 +39,8 @@ export function staffCopy(t: Terms) {
       editAria: (name: string) => `Edit ${name}`,
       editHeading: (name: string) => `Change ${name}`,
       left: (on: string) => `Left ${on}`,
+      /** A last day still ahead, or today: they have not left yet (#1385). */
+      lastDay: (on: string) => `Last day ${on}`,
       joined: (on: string) => `Joined ${on}`,
       edit: "Edit",
       save: "Save",
@@ -116,9 +118,26 @@ export function staffCopy(t: Terms) {
       classTeacherOf: (section: string) => `Class teacher of ${section}`,
       leads: "Leads",
       leadsHint: `The part of the school they lead. Someone who leads some ${t.Classes} sees what the principal sees, for those ${t.Classes} only.`,
+      /**
+       * The line above the Classes for a responsibility given for some
+       * Classes, one true line for each (#1384): only "In charge of a part of
+       * the school" lets someone see what the principal sees. Keyed by the
+       * responsibility's fixed code (lib/school/presets.ts); a school's own
+       * responsibility takes the plain line.
+       */
+      classesHint: (code: string): string =>
+        ({
+          in_charge: `The part of the school they lead. Someone who leads some ${t.Classes} sees what the principal sees, for those ${t.Classes} only.`,
+          arrangement_in_charge: `They arrange substitutions for the teachers of these ${t.Classes}.`,
+          leave_approver: `They approve the leave of the staff who work in these ${t.Classes}.`,
+          timetable_in_charge: `They enter the timetable of these ${t.Classes}.`,
+          section_allotment: `They place the children of these ${t.Classes} in their ${t.Sections}.`,
+        })[code] ?? `The ${t.Classes} this responsibility is for.`,
       wholeSchool: "The whole school",
       someClasses: `Some ${t.Classes}`,
       chooseClasses: `Choose the ${t.Classes} they lead.`,
+      /** The chips' name for a responsibility given for some Classes, which may lead nothing (#1384). */
+      chooseSomeClasses: `Choose the ${t.Classes}.`,
       duties: "Responsibilities",
       dutiesHint: "Responsibilities this kind usually holds. Each is recorded with today's date unless you change From.",
       dutySubject: (label: string) => `${label}: subject`,

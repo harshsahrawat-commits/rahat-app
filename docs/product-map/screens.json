@@ -1083,7 +1083,7 @@
     "Then 'Departments': how many messages are open in all the departments large ('5 open'), 'messages to the school's departments', and one line for each switched-on department in the school's order, such as 'Office: 3 open, the oldest for 2 days', 'Finance: 1 open, since today' or 'Library: nothing open'; with nothing open, 'Nothing is open in any department.'; a read that failed, 'Couldn't count the departments' work. Reload the page to try again.' in red. Numbers only, never a name or a word of a message",
     "Then 'Attendance rules', for the principal and for the admin too (the admin sees 'Your school at a glance' with this tile alone): how many children are below a Class's attendance line large ('4 below'), 'close to the line' with how many ('9 close to the line', 'None close to the line'), and one line for each Class with either, such as 'Class 10: 3 below, 5 close'; each child counted once, at the worst of their Class's rules. Nobody below: no number, '1 close to the line'; nobody below or close, 'No child is below the line or close to it so far.' ('Too few days are marked to say yet.' early in the year, 'No child is counted under them yet.' with nobody placed); a read that failed, 'Couldn't count the children under the attendance rules. Reload the page to try again.' in red. With 'See list'. No tile while no Class has a rule this school year",
     "Then, at a CBSE school, 'CBSE circulars' for the principal who receives the board's circulars, tagged 'From Rahat': the circulars new in the last seven days large ('2'), 'new circulars this week' (or 'No new circulars this week'), how many still ask the school to act after the person's Done, those with no last date included ('1 needs action by 15 Dec 2026', '2 need action, the first by 10 Dec 2026', '1 needs action, no last date given', or 'Nothing to act on'), 'Rahat couldn't check CBSE's site today.' when this morning's check failed, 'Rahat reads CBSE's site each morning and says which circulars ask your school to act.', and 'All circulars'. A read that failed: 'Couldn't read the CBSE circulars. Reload the page to try again.'",
-    "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') A meeting or class today, the person's own or one that invites them, until it ends, unless they said they can't come: its name, 'Today, 4 pm to 5 pm' (', in Room 12'), 'Due today' and 'See it on your calendar'. An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
+    "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') A meeting or class today, the person's own or one that invites them, until it ends, unless they said they can't come: its name, 'Today, 4 pm to 5 pm' (', in Room 12'), 'Due today' and 'See it on your calendar'. An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs you'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "The day after a member of staff's last day, for the school's admin, one card for each leaver anything still points at that nobody has taken on (L14; the same for a Finance accountant as for a teacher): 'Sunita Gupta left on 31 December 2026: 2 things still point at them', 'Nobody has taken them on yet. Give each to someone on their page.', 'Reached you', with 'Their page', which opens the leaver's page in School set-up at what still points at them. Still there after the school's late-work step (one school day unless the school changes it), the principal has the same one card, 'Nobody has taken them on yet, and the admin has had it since the day after their last day.', with 'Ask admin' in place of the page; an in-charge of only some Classes never has it. A count, never a list of what. It goes the moment the last thing is taken on",
     "Documents sent to be issued (the documents' core, pull request 10, part b), in 'Waiting for you' and the bell for whoever may issue them (the principal, or anyone given 'Prepare and issue report cards and certificates', for the child or the school, and the school's admin): 'Issue: Bonafide certificate, Aarav Test', 'Sent by Priya Sharma · “For the bank by Friday”', 'Sent 2 days ago', with 'Issue', which opens the document with Issue already open; it leaves once issued, sent back or taken back. Its sender gets 'Sent back: Bonafide certificate, Aarav Test' with 'Anita Rao: “Add the date of birth”' and 'Open', until they send it again, delete it, or 30 days pass; and once it is issued, in 'For your information', 'Issued: Bonafide certificate, Aarav Test', 'As NGPS/CT/2026-27/0001, by Anita Rao', with 'Open document', for 30 days or until cleared",
@@ -1362,14 +1362,14 @@
      "toNote": "each item leads where its work is done"
     },
     {
-     "label": "Open Session and terms (a card in Waiting for you)",
+     "label": "Open, on the card about the session (a card in Waiting for you)",
      "to": "/[school]/admin/session",
      "when": "The admin, with no session running or the next one not set up",
      "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
-     "label": "Open Who teaches what (a card in Waiting for you)",
+     "label": "Open, on the card about who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
      "when": "The admin, with a subject nobody teaches, or a subject teacher leaving with nobody after",
      "at": "components/app/WaitingCard.tsx:111",
@@ -2005,7 +2005,7 @@
     "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
     "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods that still need a substitute.'), is named before anything is sent",
     "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to arrange.'",
-    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Substitution in Charge of each Class arranges its substitutions, and the principal arranges them for any Class without one. Ask the admin if this should be you.'"
+    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Substitution in Charge of each Class arranges its substitutions, and the principal arranges them for any Class without one. Ask the admin if this should be you.'; for the admin, the first sentence and 'Change who holds it in School set-up.', the link opening Staff"
    ],
    "actions": [
     {
@@ -2044,13 +2044,19 @@
      "label": "Today, Tomorrow, Thu 19 … (the strip of days)",
      "to": "/[school]/cover",
      "when": null,
-     "at": "app/[school]/cover/page.tsx:55"
+     "at": "app/[school]/cover/page.tsx:57"
     },
     {
      "label": "See your days left on the Leave page",
      "to": "/[school]/leave",
      "when": "Never here: the form shares its code with 'Can't come' on the home page, where a day ahead is leave",
      "at": "app/[school]/cover/AbsenceForm.tsx:269"
+    },
+    {
+     "label": "School set-up (Change who holds it in School set-up.)",
+     "to": "/[school]/admin/staff",
+     "when": "The admin, who arranges no substitutions herself (#1386)",
+     "at": "app/[school]/cover/page.tsx:96"
     }
    ],
    "access": [
@@ -2073,7 +2079,7 @@
      ],
      "result": "opens",
      "note": "Whoever arranges substitutions sees the day for their Sections: a Substitution in Charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Substitutions are arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:84",
+     "at": "app/[school]/cover/page.tsx:86",
      "text": "const page = await readCoverPage(actor, day, today, calendars);"
     },
     {
@@ -2082,7 +2088,7 @@
      ],
      "result": "opens",
      "note": "The admin arranges no substitution, so sees 'Substitutions are arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:86",
+     "at": "app/[school]/cover/page.tsx:88",
      "text": "if (page.kind === \"not_yours\") {"
     },
     {
@@ -3542,7 +3548,7 @@
    "shows": [
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
     "Once Rahat has changed something for the admin from how they use it, the same one-time line under the introduction as on the home page, with 'What changed' and 'OK'",
-    "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
+    "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words, never the admin's usual order: the admin's screens stay as they are (audit F-254).",
     "'What to set up': thirteen cards, Step 1 to Step 13, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Departments, Who teaches what, Timetable, Leave, Attendance rules, Settings, Documents, Welcome guide",
     "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
@@ -3699,14 +3705,14 @@
      "at": "app/[school]/admin/page.tsx:297"
     },
     {
-     "label": "Open Session and terms (a card in Waiting for you)",
+     "label": "Open, on the card about the session (a card in Waiting for you)",
      "to": "/[school]/admin/session",
      "when": "No session running, or the next one not set up",
      "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
-     "label": "Open Who teaches what (a card in Waiting for you)",
+     "label": "Open, on the card about who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
      "when": "A subject nobody teaches, or a subject teacher leaving with nobody after",
      "at": "components/app/WaitingCard.tsx:111",
@@ -6620,19 +6626,19 @@
      "label": "Edit, then Save",
      "does": "Changes a person's name, kind of account, post title, joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:413"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:416"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:325"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:328"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:345"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:348"
     },
     {
      "label": "Suggest abilities",
@@ -6754,7 +6760,7 @@
      "label": "A person's name (the staff list)",
      "to": "/[school]/admin/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/StaffManager.tsx:237"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:240"
     },
     {
      "label": "Open <name>'s page (after adding a person)",
@@ -7233,19 +7239,19 @@
      "label": "Edit, then Save",
      "does": "Changes the person's name, kind of account, post title (this kind's or the school's own), joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:413"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:416"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "Ends every sign-in the person has",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:325"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:328"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes the person from the school's staff and goes back to Staff",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:345"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:348"
     },
     {
      "label": "Add teaching",
@@ -7338,7 +7344,7 @@
      "label": "The person's name",
      "to": "/[school]/admin/staff/[staffId]",
      "when": "Never here: the row shared with the Staff list makes the name a link only on the list; on this page it is plain text",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:237"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:240"
     },
     {
      "label": "Open handover",
@@ -13928,7 +13934,7 @@
     "'Report cards' with 'Each child's card for the term, filled from the register, the published marks and the remarks.' and 'Look at the report cards'",
     "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent' or '—', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section",
-    "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.'",
+    "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.', or for the admin 'Change this in School set-up.', the link opening Staff",
     "The side menu, where 'Your Class' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [],
@@ -13937,38 +13943,38 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:97"
+     "at": "app/[school]/your-class/page.tsx:108"
     },
     {
      "label": "Take attendance / Open the register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:176"
+     "at": "app/[school]/your-class/page.tsx:187"
     },
     {
      "label": "A child's name in 'Away today'",
      "to": "/[school]/students/[studentId]",
      "when": "When a leave the school was told about keeps a child of the Section away today",
-     "at": "app/[school]/your-class/page.tsx:166",
+     "at": "app/[school]/your-class/page.tsx:177",
      "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:191"
+     "at": "app/[school]/your-class/page.tsx:202"
     },
     {
      "label": "A child's name in 'Attendance rules'",
      "to": "/[school]/students/[studentId]",
      "when": "Each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:283"
+     "at": "app/[school]/your-class/page.tsx:294"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:292",
+     "at": "app/[school]/your-class/page.tsx:303",
      "toNote": "/[school]/students/<the child>/attendance-letter?rule=<the rule>"
     },
     {
@@ -13982,13 +13988,13 @@
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:212"
+     "at": "app/[school]/your-class/page.tsx:223"
     },
     {
      "label": "Look at the report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:224"
+     "at": "app/[school]/your-class/page.tsx:235"
     },
     {
      "label": "A child's name in the results",
@@ -14013,6 +14019,12 @@
      "to": "/app",
      "when": "A parent, or staff of another school",
      "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "School set-up (Change this in School set-up.)",
+     "to": "/[school]/admin/staff",
+     "when": "The admin, who is the Class teacher of no Section (#1386)",
+     "at": "app/[school]/your-class/page.tsx:85"
     }
    ],
    "access": [
@@ -14049,7 +14061,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:88",
+     "at": "app/[school]/your-class/page.tsx:99",
      "text": "if (!chosen) {"
     },
     {
@@ -14063,7 +14075,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:75",
+     "at": "app/[school]/your-class/page.tsx:76",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -14105,25 +14117,25 @@
      "label": "← Your Class",
      "to": "/[school]/your-class",
      "when": null,
-     "at": "app/[school]/your-class/report-cards/page.tsx:121"
+     "at": "app/[school]/your-class/report-cards/page.tsx:133"
     },
     {
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class/report-cards",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/report-cards/page.tsx:96"
+     "at": "app/[school]/your-class/report-cards/page.tsx:108"
     },
     {
      "label": "A term's button",
      "to": "/[school]/your-class/report-cards",
      "when": "Two or more terms in the current session",
-     "at": "app/[school]/your-class/report-cards/page.tsx:186"
+     "at": "app/[school]/your-class/report-cards/page.tsx:198"
     },
     {
      "label": "A child's name",
      "to": "/[school]/your-class/report-cards",
      "when": "Opens that child's card on the right",
-     "at": "app/[school]/your-class/report-cards/page.tsx:242"
+     "at": "app/[school]/your-class/report-cards/page.tsx:254"
     },
     {
      "label": "Home",
@@ -14136,6 +14148,12 @@
      "to": "/app",
      "when": "A parent, or staff of another school",
      "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "School set-up (Change this in School set-up.)",
+     "to": "/[school]/admin/staff",
+     "when": "The admin, who is the Class teacher of no Section (#1386)",
+     "at": "app/[school]/your-class/report-cards/page.tsx:85"
     }
    ],
    "access": [
@@ -14172,7 +14190,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): every child's card, read through her own sign-in, so the table rules decide what fills it (her Section's children's details, family, attendance, published results and every remark about them; #64)",
-     "at": "app/[school]/your-class/report-cards/page.tsx:87",
+     "at": "app/[school]/your-class/report-cards/page.tsx:99",
      "text": "if (!chosen) {"
     },
     {
@@ -14186,7 +14204,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told the page is for Class teachers, beside the side menu",
-     "at": "app/[school]/your-class/report-cards/page.tsx:74",
+     "at": "app/[school]/your-class/report-cards/page.tsx:76",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -14442,7 +14460,7 @@
     "'Your teaching' with 'Add tests, enter marks, publish them and share them with parents.': a card per group, 'Mathematics, 8-B' (or the group's own name)",
     "'Results you can see' with 'Every subject's published tests.': a card per Section, '4-A'",
     "'Last opened', a small tag on the one card the person opened last; the cards stay in the school's order. Never for the admin, whose screens stay as they are (audit F-254).",
-    "With neither: 'No class's marks are yours to see or edit.' and 'If that's wrong, ask the admin to update it in School set-up.'",
+    "With neither: 'No class's marks are yours to see or edit.' and 'If that's wrong, ask the admin to update it in School set-up.', or for the admin 'Change this in School set-up.', the link opening Who teaches what",
     "The side menu, where 'Marks' is marked as the current place"
    ],
    "actions": [],
@@ -14451,25 +14469,25 @@
      "label": "A group's card",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Each group the person keeps the marks of",
-     "at": "app/[school]/marks/page.tsx:86"
+     "at": "app/[school]/marks/page.tsx:97"
     },
     {
      "label": "A Section's card",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Each Section whose published results the person sees, but their own as Class teacher",
-     "at": "app/[school]/marks/page.tsx:102"
+     "at": "app/[school]/marks/page.tsx:113"
     },
     {
      "label": "(straight to the one group)",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Someone with exactly one group and no Section to see",
-     "at": "app/[school]/marks/page.tsx:55"
+     "at": "app/[school]/marks/page.tsx:56"
     },
     {
      "label": "(straight to the one Section)",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Someone with exactly one Section to see and no group",
-     "at": "app/[school]/marks/page.tsx:57"
+     "at": "app/[school]/marks/page.tsx:58"
     },
     {
      "label": "Home",
@@ -14482,6 +14500,12 @@
      "to": "/app",
      "when": "A parent, or staff of another school",
      "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "School set-up (Change this in School set-up.)",
+     "to": "/[school]/admin/teaching",
+     "when": "The admin, who keeps no group's marks (#1386)",
+     "at": "app/[school]/marks/page.tsx:77"
     }
    ],
    "access": [
@@ -14518,7 +14542,7 @@
      ],
      "result": "redirect:/[school]/marks/groups/[groupId]",
      "note": "The seeded teacher keeps the marks of one group (Mathematics for 4-A) and sees no Section's results but their own, which is in 'Your Class': a question with one answer only slows them down, so they go straight to the group. A teacher with more groups, or a head of department, gets the list",
-     "at": "app/[school]/marks/page.tsx:55",
+     "at": "app/[school]/marks/page.tsx:56",
      "text": "if (onlyGroup) redirect(`/${school}/marks/groups/${onlyGroup.id}`);"
     },
     {
@@ -14530,7 +14554,7 @@
      ],
      "result": "opens",
      "note": "'Results you can see', a card per Section: the admin and the examination in-charge every Section, and by default the principal, the office and the counsellor every Section through 'See published marks' (groups_i_see_published; #64); an in-charge their Classes, a head of department or subject coordinator their subject's Sections",
-     "at": "app/[school]/marks/page.tsx:70",
+     "at": "app/[school]/marks/page.tsx:71",
      "text": "{groups.length === 0 && sections.length === 0 ? ("
     },
     {
@@ -14539,7 +14563,7 @@
      ],
      "result": "opens",
      "note": "A kind with no 'Enter marks' or 'See published marks' (the seeded Accounts kind) is told 'No class's marks are yours to see or edit.'; the side menu does not offer 'Marks' to them",
-     "at": "app/[school]/marks/page.tsx:70",
+     "at": "app/[school]/marks/page.tsx:71",
      "text": "{groups.length === 0 && sections.length === 0 ? ("
     }
    ],

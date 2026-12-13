@@ -139,9 +139,11 @@ export function setupCopy(terms: Terms) {
         `${a.name} is the only one in ${a.department === "Office" ? "the Office" : a.department} who can sign in`,
       detail: "If they are away, its work waits. Put in a second person who can sign in.",
     },
-    openSession: "Open Session and terms",
+    // One or two words, as every button (the owner, 8 December 2026; #1387):
+    // the card's own words already say which page it opens.
+    openSession: "Open",
     openCalendar: "Open Calendar",
-    openTeaching: "Open Who teaches what",
+    openTeaching: "Open",
     openStaff: "Open Staff",
     openDepartments: "Open Departments",
   };

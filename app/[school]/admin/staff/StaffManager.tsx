@@ -228,7 +228,10 @@ export function StaffRow({
   ].filter((p): p is string => Boolean(p));
   const dates = [
     person.joinedOn ? copy.list.joined(dayInWords(person.joinedOn) ?? person.joinedOn) : null,
-    person.leftOn ? copy.list.left(dayInWords(person.leftOn) ?? person.leftOn) : null,
+    // A last day still ahead is not a day they left (#1385); both are India dates, "YYYY-MM-DD".
+    person.leftOn
+      ? (person.leftOn >= noticeRule.today ? copy.list.lastDay : copy.list.left)(dayInWords(person.leftOn) ?? person.leftOn)
+      : null,
   ].filter((p): p is string => Boolean(p));
 
   function closeEdit() {

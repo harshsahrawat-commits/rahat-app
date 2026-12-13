@@ -14,6 +14,8 @@ export const YOUR_CLASS_COPY = {
   which: "You're the Class teacher of more than one class. Which one?",
   notClassTeacher: "Your Class is for Class teachers, and you aren't the Class teacher of a class today.",
   notClassTeacherHint: "If that's wrong, ask the admin to update it in School set-up.",
+  /** For the admin, who would otherwise be told to ask the admin (#1386): Class teachers are set on Staff. */
+  notClassTeacherAdmin: { before: "Change this in ", link: "School set-up", after: "." },
   today: "Today's attendance",
   todayCounts: (c: DayCounts) =>
     c.total === 0

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
 import { bellCount, inBell, standing } from "./items";
-import { namesInWords, NEXT_SESSION_DAYS, setupItems, type SetupFacts } from "./setup-items";
+import { namesInWords, NEXT_SESSION_DAYS, setupCopy, setupItems, type SetupFacts } from "./setup-items";
 
 const TODAY = "2026-10-29";
 
@@ -84,7 +84,7 @@ describe("the admin's set-up gaps (the owner, 29 October 2026: a safeguard)", ()
       detail: null,
       dueOn: TODAY,
       href: "/dev-school/admin/teaching",
-      action: "Open Who teaches what",
+      action: "Open",
     });
     expect(items({ untaught: ["Mathematics in 6-A", "Hindi in 7-C"] })[0]).toMatchObject({
       what: "2 subjects have nobody teaching them",
@@ -107,7 +107,7 @@ describe("the admin's set-up gaps (the owner, 29 October 2026: a safeguard)", ()
     // Class teachers are given on the Staff page; subjects on Who teaches what.
     expect(list.map((i) => [i.href, i.action])).toEqual([
       ["/dev-school/admin/staff#class-teachers", "Open Staff"],
-      ["/dev-school/admin/teaching", "Open Who teaches what"],
+      ["/dev-school/admin/teaching", "Open"],
     ]);
     // The bell's own window: the 31st enters on the 29th; the 20th waits.
     expect(bellCount(list, TODAY)).toBe(1);
@@ -177,5 +177,16 @@ describe("names on a card", () => {
     expect(namesInWords(["6-A", "7-C"])).toBe("6-A and 7-C");
     expect(namesInWords(["1-A", "2-A", "3-A", "4-A", "5-A"])).toBe("1-A, 2-A, 3-A, 4-A and 5-A");
     expect(namesInWords(["1-A", "2-A", "3-A", "4-A", "5-A", "6-A", "7-A"])).toBe("1-A, 2-A, 3-A, 4-A, 5-A and 2 more");
+  });
+});
+
+// #1387: the words arrive as data, so the screen-words check never sees them.
+describe("the buttons on Anita's set-up cards in Waiting for you", () => {
+  it("are one or two words each, as every button is (the owner, 8 December 2026)", () => {
+    const copy = setupCopy(DEFAULT_TERMS);
+    const buttons = [copy.openSession, copy.openCalendar, copy.openTeaching, copy.openStaff, copy.openDepartments];
+    for (const words of buttons) expect(words.split(/\s+/).length, words).toBeLessThanOrEqual(2);
+    expect(copy.openSession).toBe("Open");
+    expect(copy.openTeaching).toBe("Open");
   });
 });

@@ -23,6 +23,8 @@ export const MARKS_COPY = {
   resultsYouSeeHint: "Every subject's published tests.",
   nothing: "No class's marks are yours to see or edit.",
   nothingHint: "If that's wrong, ask the admin to update it in School set-up.",
+  /** For the admin, who would otherwise be told to ask the admin (#1386): who teaches what is set in School set-up. */
+  nothingAdmin: { before: "Change this in ", link: "School set-up", after: "." },
   testsCount: (n: number) => (n === 0 ? "No tests yet" : n === 1 ? "1 test" : `${n} tests`),
 
   back: "Marks",
