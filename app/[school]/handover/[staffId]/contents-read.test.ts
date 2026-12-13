@@ -23,7 +23,7 @@ vi.mock("@/app/[school]/classes/read", () => ({
   }),
 }));
 vi.mock("@/app/[school]/classes/section-parts", () => ({ readTermAttendance: async () => ({ term: { name: "Term 2" }, days: 40, percent: 90, children: [] }) }));
-vi.mock("@/app/[school]/calendar-reads", () => ({ schoolCalendars: async () => [] }));
+vi.mock("@/lib/calendar/read", () => ({ readSchoolCalendars: async () => [] }));
 // The Class's rule as Your Class counts it, over the school year: Child c4 is below 75%, Child c5 close but above it.
 vi.mock("@/app/[school]/your-class/attendance-rules-read", () => ({
   readSectionRules: async () => ({

@@ -10,8 +10,12 @@ import type { StaffActor } from "@/lib/school/staff-actor";
  * the database's, proven in the tenant-isolation suite.
  */
 
-const mocks = vi.hoisted(() => ({ schoolCalendars: vi.fn() }));
+const mocks = vi.hoisted(() => ({ schoolCalendars: vi.fn(), readSchoolCalendars: vi.fn() }));
 vi.mock("../calendar-reads", () => ({ schoolCalendars: mocks.schoolCalendars }));
+vi.mock("@/lib/calendar/read", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/calendar/read")>()),
+  readSchoolCalendars: mocks.readSchoolCalendars,
+}));
 
 import { classesWords } from "./copy";
 import { readClass, readClasses, readSectionView, readsSectionAttendance, seesClasses } from "./read";
@@ -42,6 +46,7 @@ function actor(responses: MockResponses) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.schoolCalendars.mockResolvedValue([]);
+  mocks.readSchoolCalendars.mockResolvedValue([]);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -250,6 +255,13 @@ describe("readSectionView", () => {
     });
     expect(supabase.callsFor("attendance").some((c) => c.method === "eq" && c.args[0] === "day" && c.args[1] === TUESDAY)).toBe(true);
     expect(supabase.callsFor("enrollments").some((c) => c.method === "eq" && c.args[0] === "section_id" && c.args[1] === S4A)).toBe(true);
+  });
+
+  it("reads the school calendar through the caller's own client, so a bearer-token request (the handover PDF) is not read signed out", async () => {
+    const { actor: a, supabase } = actor(section4a);
+    await readSectionView(a, S4A, TUESDAY);
+    expect(mocks.readSchoolCalendars).toHaveBeenCalledWith(supabase, SCHOOL);
+    expect(mocks.schoolCalendars).not.toHaveBeenCalled();
   });
 
   it("is nothing for a Section that isn't the school's, and throws when a read fails", async () => {
