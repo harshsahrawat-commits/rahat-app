@@ -25,6 +25,7 @@ import { onePlacePerChild } from "@/lib/school/one-place";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { schoolCalendars } from "../calendar-reads";
+import { readSchoolCalendars } from "@/lib/calendar/read";
 
 /** Classes is the principal's and the admin's (an admin passes every role list). */
 export function seesClasses(role: string | null | undefined): boolean {
@@ -257,7 +258,10 @@ export async function readSectionView(actor: StaffActor, sectionId: string, toda
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`)
       .order("valid_from", { ascending: true }),
-    schoolCalendars(schoolId),
+    // Read as the caller's own client, not the request's cookies: the
+    // handover PDF route (app/api/handover/[staffId]/pdf) reaches this read
+    // with a bearer-token session, where a cookie read goes out signed out.
+    readSchoolCalendars(db, schoolId),
   ]);
 
   const marks = readData(marksRead) ?? [];
