@@ -29216,6 +29216,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mr Arun's lesson after Mrs Rao's leave, given to him for good during it, is replaced by a sheet naming her again, and the page's check says the same", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const t = await today();
+          const end = await plus(t, 14);
+          // Mrs Rao's Period 2 stopped yesterday; T3 takes it for her leave (today to `end`) by the plan, and a first upload gave T3 the Period 2 for good from the day after.
+          await client.query("update lessons set valid_to = $2::date - 1 where id = $1", [wk.lTpri2, t]);
+          const leave = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+             values ($1, $2, $3, $4, $5, $6, $7::date, $8::date) returning id`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.t3, t, end],
+          );
+          await planMade(leave, wk.t3, wk.tpri, t, end);
+          const forGood = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, $7::date) returning id`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.t3, await plus(end, 1)],
+          );
+          // A second upload names Mrs Rao again.
+          const sheet = asSheet(wk, wk.tpri);
+          const check = await theCheck(sheet);
+          await as(ADM);
+          const done = await replace(sheet);
+          expect(check).toEqual(asDone(done));
+          await as(null);
+          expect((await client.query("select 1 from lessons where id = $1 and valid_to is null", [forGood])).rowCount).toBe(0);
+          expect(await taughtBy(wk.p2, wk.w, await plus(end, 7))).toEqual([wk.tpri]);
+        });
+      });
+
       it("a plan that gave the lesson back to Mrs Rao before it began no longer holds it as Mr Arun's: a sheet naming someone else replaces it, and the page's check says the same", async () => {
         await inTx(async (as) => {
           const wk = await week();

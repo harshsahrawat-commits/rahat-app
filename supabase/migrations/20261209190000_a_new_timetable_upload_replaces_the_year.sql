@@ -27,11 +27,12 @@
 --     the sheet says it goes on (up to its teacher's last day);
 --   * a temporary change stays on its own days: a lesson marked one_time (an
 --     exam day's or an event's), and a colleague's lesson made by a long
---     leave's plan (kept in leave_plan_changes.lesson_ids and still the
---     colleague's), and a class a leaving teacher's notice plan handed on
+--     leave's plan (kept in leave_plan_changes.lesson_ids, and what the admin
+--     made of one since in the same class, period and weekday inside the
+--     plan's days, while it is still the colleague's), and a class a leaving teacher's notice plan handed on
 --     while the sheet still names her for that box (a sheet naming someone
---     else replaces it). It is told by what recorded it, never guessed from
---     its dates. Everything else with a last day, such as a lesson cut short by a
+--     else replaces it). It is told by what recorded it (a lesson's own dates
+--     alone never make it temporary). Everything else with a last day, such as a lesson cut short by a
 --     leave around it, a leaver's lessons up to her last day or the class
 --     handed on, is the week's own and is replaced or kept like any other;
 --   * every other lesson is replaced: one already taught ends the day
@@ -82,7 +83,7 @@ alter table public.substitutions add constraint substitutions_cancelled_why_chec
 -- week's own, so the default says so. The admin writes lessons already.
 alter table public.lessons add column one_time boolean not null default false;
 comment on column public.lessons.one_time is
-  'A temporary change for its own days (an exam or event day''s lesson), marked when it is made, which a new timetable upload leaves as it is (replace_timetable, audit F-157). A colleague''s lesson for a teacher''s long leave is told apart by leave_plan_changes.lesson_ids instead.';
+  'A temporary change for its own days (an exam or event day''s lesson), marked when it is made, which a new timetable upload leaves as it is (replace_timetable, audit F-157). A colleague''s lesson for a teacher''s long leave is told apart by the plan''s records instead: the lessons the plan made (leave_plan_changes.lesson_ids), and what the admin made of one since in the same class, period and weekday inside the plan''s days.';
 
 -- ─── §2 the replace ─────────────────────────────────────────────────────────
 
@@ -166,9 +167,10 @@ begin
 
   -- The lessons in force that day or later, each marked: as the sheet has it,
   -- a temporary change, or to be replaced. A temporary change is told by what
-  -- recorded it, never by its dates: a lesson marked one_time (an exam day's
-  -- or an event's) or a colleague's lesson that a long leave's plan made
-  -- (leave_plan_changes.lesson_ids, still the colleague's). It stays on its
+  -- recorded it, never by its dates alone: a lesson marked one_time (an exam
+  -- day's or an event's) or a colleague's lesson that a long leave's plan made
+  -- (leave_plan_changes.lesson_ids, or what the admin made of one since in the
+  -- same class, period and weekday inside the plan's days, still the colleague's). It stays on its
   -- own days and never touches the permanent week around it. The class a
   -- leaving teacher's notice plan handed on (notice_plan_changes) stays too
   -- while the sheet still names her for that box, since her own row ends on

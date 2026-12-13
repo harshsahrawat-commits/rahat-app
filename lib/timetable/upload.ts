@@ -44,7 +44,7 @@ export type UploadLists = {
    * counted rather than added again, and those the file no longer has are
    * counted as coming off. `temporary` marks a temporary change, which a new
    * upload leaves on its own days (audit F-157): a lesson marked one-time (an
-   * exam or event day's) or a colleague's lesson a long leave's plan made.
+   * exam or event day's) or a colleague's lesson a long leave's plan made (or what the admin made of one since, inside the plan's days).
    * replace_timetable() (migration 20261209190000) decides the same.
    */
   lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from?: string; valid_to?: string | null; temporary?: boolean; handedFrom?: string[] }[];
@@ -110,7 +110,7 @@ export type NoticePlanRead = { leaver_id: string; staff_id: string; teaching_gro
  * whether it is a temporary change a new upload leaves on its own days: a
  * lesson marked one-time (an exam or event day's) or a colleague's lesson that
  * a long leave's plan made, while it is still the colleague's. It is told by
- * what recorded it, never guessed from its dates. A lesson the admin made of a
+ * what recorded it, never from its dates alone. A lesson the admin made of a
  * recorded one since (a new room ends the lesson and begins another in the
  * same class, period and weekday, inside the plan's days) is told the same way
  * `leave_plan_end()` tells it. `lessons` is every lesson of the session, ended
