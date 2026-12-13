@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-13 at d040ab82
+verified: 2026-12-13 at d8b167db
 ---
 # The timetable and cover
 
@@ -969,6 +969,10 @@ from the school's own rules, learned in its onboarding week (audit F-251).
 Built in the database since 20261213100000, screens next: making the
 timetable as a responsibility any employee can hold, "Timetable in Charge"
 (audit F-250).
+Built since 20261213120000: two read-only functions, `timetable_leave_plans()` and
+`timetable_notice_plans()`, giving the admin and a Timetable in Charge of a school
+the plan records a check of an uploaded week needs (audit F-250); the holder's
+check reads them in a later pull request.
 Built since 20261209190000: a new upload replacing the year's timetable, with
 an exam or event day's change, a colleague's leave lessons and a leaver's handed-on class left on their days, told by the records that made them (audit F-157; Harsh, 13 December 2026).
 Built since 20261209140000: telling parents of a substitution, as a quiet
