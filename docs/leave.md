@@ -145,10 +145,9 @@ Decided by Harsh on 5 Dec 2026, in place of some of these readings:
   with (audit F-277).
 - Whether a holiday between two days of leave counts (the "sandwich" rule),
   when the leave year runs, and how long a leave must be to get a plan are
-  each school's own choice (audit F-278). The database keeps each school's
-  leave year and long-leave length (migration 20261209183000, below), and the
-  admin's box for them on School set-up > Leave is the next change; the
-  sandwich rule is not built yet, so Rahat has none.
+  each school's own choice (audit F-278). The admin sets the leave year and
+  the long leave on School set-up > Leave (migration 20261209183000, below);
+  the sandwich rule is not built yet, so Rahat has none.
 
 ## Leave types
 
@@ -206,7 +205,8 @@ them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.
   1 April 2027 to 31 December 2027 under January, with each yearly kind's
   days in proportion, rounded to the half day (9 of Casual's 12, 7.5 of
   Medical's 10; `leave_year_allowance()`; a person's own days for that year
-  are taken as set).
+  are taken as set). The admin's page shows the change waiting and the short
+  year in words.
 - **Choosing the rule in force again** takes back a change still waiting,
   from the day after the last leave year anything is counted in.
 - `leave_year_of()` gives any member of staff the leave year of a day, its
@@ -616,7 +616,13 @@ principal approves all leave"):
 - **Who approves leave:** whoever holds "Leave approver" today and for which
   Classes, or "the principal approves everyone's leave" while nobody does,
   with a link to the Staff page, where it is given like any responsibility.
-- **The leave year:** the academic session holding today, or April to March.
+- **The leave year:** the year holding today, from `leave_year_of()`: its
+  academic session, the month it begins in, or a short year; then any change
+  waiting for the next leave year, and the short year it makes. "Begins"
+  chooses a month or Academic session, and "Long leave" the days a leave needs
+  for a plan (2 to 90, empty for Rahat's 15; the setting
+  `long_leave_plan_days`), each with Save (`LeaveYearSettings.tsx`;
+  `setLeaveYear()`, `saveLongLeavePlanDays()`).
 - **Kinds of leave:** each with its summary ("Paid · 12 days a year · school
   days counted · First for a sick day"). The admin renames one, changes
   whether it is paid, its days a year or each time or none, and which days
@@ -953,8 +959,8 @@ it is applied, substitutions for each day are still confirmed on the
 Substitution page, up to
 14 days ahead. A leave is long when it lasts the school's long leave or more,
 counting its first and last day: 15 days unless the admin set another length
-from 2 to 90 (Harsh, 5 Dec 2026, audit F-278; the school's setting
-`long_leave_plan_days`, read by `long_leave_plan_days()` in the
+from 2 to 90 on School set-up > Leave (Harsh, 5 Dec 2026, audit F-278; the
+setting `long_leave_plan_days`, read by `long_leave_plan_days()` in the
 database and `isLongLeave()` in `lib/leave/long-leave-plan.ts`, which the
 tenant-isolation suite compares). A new length holds at once.
 

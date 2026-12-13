@@ -35,6 +35,34 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
         `A leave year is your academic session. This one is ${session}, from ${from} to ${to}. Each person's days start again with the next session.`,
       aprilToMarch: (from: string, to: string) =>
         `With no academic session for today, a leave year runs from April to March: this one from ${from} to ${to}.`,
+      month: (month: string, from: string, to: string) =>
+        `A leave year begins on 1 ${month}: this one runs from ${from} to ${to}. Each person's days start again on 1 ${month}.`,
+      short: (month: string | null, from: string, to: string) =>
+        `This is a short leave year, from ${from} to ${to}, while your leave years move to ${month ? `begin on 1 ${month}` : "your academic sessions"}. Each kind's days a year are in proportion to the year's length, rounded to the half day.`,
+      // What waits: a change made once leave was counted holds from the next leave year.
+      nextMonth: (from: string, month: string) => `From ${from}, a leave year begins on 1 ${month}.`,
+      nextSession: (from: string) => `From ${from}, a leave year is your academic session again.`,
+      nextShort: (from: string, to: string) =>
+        `Leave already counted stays in this leave year, so ${from} to ${to} is one short leave year in between. Each kind's days a year are in proportion to its length, rounded to the half day: nine months of a 12-day kind are 9 days.`,
+
+      // The admin's two choices.
+      formLabel: "The leave year and long leave",
+      begins: "Begins",
+      sessionOption: "Academic session",
+      beginsHint:
+        "The month each leave year begins on its first day. Set before any leave is counted, it holds at once. Once leave is counted, this leave year stays as it is and the change holds from the next one, with a short leave year in between if needed.",
+      longLeave: "Long leave",
+      longLeaveDays: "days or more",
+      longLeaveHint: (usual: number) =>
+        `A leave of this many days or more gets a plan for who takes the teacher's lessons while they are away. ${usual} unless you change it; an empty box is ${usual} again.`,
+      months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const,
+      save: "Save",
+      saving: "Saving…",
+      saved: "Saved.",
+      errors: {
+        month: "Choose a month, or Academic session.",
+        days: (min: number, max: number) => `Type a whole number of days from ${min} to ${max}.`,
+      },
     },
 
     types: {
