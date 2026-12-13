@@ -22,7 +22,7 @@
 
 import { BEFORE_WORDS, beforeLastDay, meetingFor, remarkMeetings, showsBeforeLastDay, type BeforeView, type RemarkGroup } from "@/lib/leaving/before-last-day";
 import { noteBoxes } from "@/lib/leaving/handover-package";
-import { filesPassed, workingFiles, type WorkingFile } from "@/lib/leaving/working-files";
+import { filesPassed, leaverView, workingFiles, type WorkingFilesView } from "@/lib/leaving/working-files";
 import { packageRows, readPartNames } from "./handover/[staffId]/read";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -36,7 +36,7 @@ export async function readBeforeLastDay(
   slug: string,
   today: string,
   waiting: readonly WaitingItem[],
-): Promise<(BeforeView & { files: WorkingFile[] }) | null> {
+): Promise<(BeforeView & { files: WorkingFilesView }) | null> {
   const { supabase, schoolId, staffId } = actor;
   const me = readData(await supabase.from("staff").select("left_on").eq("id", staffId).eq("school_id", schoolId).maybeSingle());
   const leftOn = me?.left_on ?? null;
@@ -119,5 +119,6 @@ export async function readBeforeLastDay(
   const notes = handoverRows.length > 0 ? noteBoxes(handoverRows, await readPartNames(actor, handoverRows)) : [];
   const view = beforeLastDay({ slug, today, leftOn, waiting, remarkGroups, calendarDays, notices, notes });
   const sorted = readData(sort) ?? [];
-  return view ? { ...view, files: workingFiles(sorted, { passed: filesPassed(sorted) }) } : null;
+  // Hers to read only, whatever the database's can_change says (check 8; a leaving admin's own rows say it, #1371).
+  return view ? { ...view, files: leaverView(workingFiles(sorted, { passed: filesPassed(sorted) })) } : null;
 }

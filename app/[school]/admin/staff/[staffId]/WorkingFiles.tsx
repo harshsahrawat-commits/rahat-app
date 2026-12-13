@@ -57,7 +57,8 @@ export default function WorkingFiles({
       {view.files.length === 0 ? (
         <p className="mt-3 text-[15px] text-muted">{w.none}</p>
       ) : (
-        <ul className="mt-4 grid grid-cols-1 gap-4 @min-[72rem]:grid-cols-2">
+        // Nested in her home page's left column, one card a row: the two-column switch measures the whole page.
+        <ul className={nested ? "mt-4 grid grid-cols-1 gap-4" : "mt-4 grid grid-cols-1 gap-4 @min-[72rem]:grid-cols-2"}>
           {view.files.map((f) => (
             <FileCard key={f.id} school={school} staffId={staffId} file={f} parts={view.parts} />
           ))}

@@ -206,8 +206,8 @@ describe("Change and Drop show only while the database says they work", () => {
 });
 
 describe("Mrs Gupta sees where each of her files will go but cannot change it (check 8)", () => {
-  it("lists her files on her handover page as the admin's card words them, with no Change or Drop, even when she is an admin herself", () => {
-    // A leaving admin's own rows can say can_change (#1371); her handover page still offers nothing to change.
+  it("lists her files in 'Before your last day' as the admin's card words them, with no Change or Drop, even when she is an admin herself", () => {
+    // A leaving admin's own rows can say can_change (#1371); her own list still offers nothing to change.
     const files = workingFiles([
       row({
         title: "Hindi plan, 6-B",

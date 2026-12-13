@@ -6,7 +6,8 @@
  * holder must have (lib/leaving/file-sort.ts). The admin reads where each
  * file goes on her page in School set-up and can change a file's part or
  * drop a passage up to the end of her last day; she reads the same lines on
- * her handover page but changes nothing (Harsh: no sorting by the leaver).
+ * her home page, in "Before your last day", but changes nothing (Harsh: no
+ * sorting by the leaver).
  *
  * Where each file goes, the order (not sure first, then files Rahat has still
  * to read) and whether Change and Drop work are the database's answers
