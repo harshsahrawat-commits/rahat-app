@@ -10,7 +10,7 @@
  * own staff row, her own groups (groups_i_teach()), the Sections she is
  * Class teacher of today, her own open remarks,
  * the notices she sent (sent_notices()), and her parts to hand over with
- * whether each has her note (handover_package(), L16b). Nothing is read for someone
+ * her note for each, for the note boxes (handover_package(), L16b). Nothing is read for someone
  * with no last day saved, or once it has passed. A failed read throws
  * (readData), as every page read does: a list that silently came back short
  * would tell her nothing more is hers to finish.
@@ -19,7 +19,8 @@
  */
 
 import { BEFORE_WORDS, beforeLastDay, meetingFor, remarkMeetings, showsBeforeLastDay, type BeforeView, type RemarkGroup } from "@/lib/leaving/before-last-day";
-import { notesLine } from "@/lib/leaving/handover-package";
+import { noteBoxes } from "@/lib/leaving/handover-package";
+import { packageRows, readPartNames } from "./handover/[staffId]/read";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import type { WaitingItem } from "@/lib/waiting/items";
@@ -103,6 +104,8 @@ export async function readBeforeLastDay(actor: StaffActor, slug: string, today: 
     noSignInCount: n.no_sign_in_count,
   }));
 
-  const handoverLine = notesLine(slug, staffId, (readData(handover) ?? []).map((r) => ({ part: r.part, ref: r.ref, note: r.note })));
-  return beforeLastDay({ slug, today, leftOn, waiting, remarkGroups, calendarDays, notices, handover: handoverLine });
+  // Her note boxes, one per part of her work, each named as the package page names it (plan check 1).
+  const handoverRows = packageRows(readData(handover) ?? []);
+  const notes = handoverRows.length > 0 ? noteBoxes(handoverRows, await readPartNames(actor, handoverRows)) : [];
+  return beforeLastDay({ slug, today, leftOn, waiting, remarkGroups, calendarDays, notices, notes });
 }

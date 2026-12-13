@@ -45,14 +45,14 @@ export const HANDOVER_WORDS = {
     unknown: "A part of the work",
   },
   before: {
-    what: "Write your handover notes",
-    detail: (noted: number, parts: number) => `${noted} of ${parts} ${parts === 1 ? "part has" : "parts have"} a note`,
-    action: "Write notes",
+    heading: "Handover notes",
+    intro: (noted: number, parts: number) =>
+      `A few lines for each part of your work, for whoever takes it. ${noted} of ${parts} ${parts === 1 ? "part has" : "parts have"} a note.`,
   },
   home: {
     heading: "Handed over to you",
-    what: (name: string) => `${name}'s handover for you`,
-    detail: (parts: number, day: string) => `${parts} ${parts === 1 ? "part" : "parts"} · from ${day}`,
+    what: (name: string, parts: string) => `${name}'s handover for you: ${parts}`,
+    detail: (day: string) => `From ${day}`,
     action: "Open",
   },
   adminLink: "Open handover",
@@ -143,30 +143,42 @@ export function writesNotes(viewerIsLeaver: boolean, leftOn: string | null, toda
   return viewerIsLeaver && leftOn !== null && today <= leftOn;
 }
 
-/** The line in "Before your last day" that asks for her notes, while she has any part. */
-export function notesLine(slug: string, staffId: string, rows: readonly { part: string; ref: string; note: string | null }[]) {
-  const parts = new Map<string, boolean>();
-  for (const r of rows) parts.set(`${r.part}:${r.ref}`, (parts.get(`${r.part}:${r.ref}`) ?? false) || r.note !== null);
-  if (parts.size === 0) return null;
-  const noted = [...parts.values()].filter(Boolean).length;
-  return {
-    key: "handover-notes",
-    what: W.before.what,
-    detail: W.before.detail(noted, parts.size),
-    href: `/${slug}/handover/${staffId}`,
-    action: W.before.action,
-  };
+/** A note box in "Before your last day": one for each part of her work (plan check 1, Harsh, 3 December 2026). */
+export type NoteBox = { key: string; part: PartKind; ref: string; title: string; note: string | null };
+
+/** Her note boxes, one per part, in the package's order (Class teacher posts first), each with the note she saved. */
+export function noteBoxes(rows: readonly PackageRow[], names: PartNames): NoteBox[] {
+  return packageParts(rows, names).map((p) => ({ key: p.key, part: p.part, ref: p.ref, title: p.title, note: p.note }));
+}
+
+/**
+ * The parts a new holder took, in words: "Hindi, 6-A and 6-C" for two classes of one subject, else each title,
+ * apart ("Class teacher of 6-B; Hindi, 6-B and 7-B"), as option (a) of question 1 words it (Harsh, 3 December 2026).
+ */
+export function partsInWords(titles: readonly string[]): string {
+  const merged: { head: string | null; tails: string[] }[] = [];
+  for (const t of titles) {
+    const cut = t.lastIndexOf(", ");
+    const head = cut > 0 ? t.slice(0, cut) : null;
+    const tail = cut > 0 ? t.slice(cut + 2) : t;
+    const same = head ? merged.find((m) => m.head === head) : undefined;
+    if (same) same.tails.push(tail);
+    else merged.push({ head, tails: [tail] });
+  }
+  const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+  const pieces = merged.map((m) => (m.head ? `${m.head}, ${and(m.tails)}` : m.tails[0]));
+  return pieces.join("; ");
 }
 
 /** One row of my_handovers(). */
-export type MyHandover = { leaverId: string; leaverName: string | null; opensOn: string; parts: number };
+export type MyHandover = { leaverId: string; leaverName: string | null; opensOn: string; partTitles: readonly string[] };
 
 /** The lines on a new holder's home page, for their first 14 days (the database decides which). */
 export function handoverLines(slug: string, handovers: readonly MyHandover[]) {
   return handovers.map((h) => ({
     key: `handover:${h.leaverId}`,
-    what: W.home.what(h.leaverName ?? ""),
-    detail: W.home.detail(h.parts, dayWithWeekday(h.opensOn) ?? h.opensOn),
+    what: W.home.what(h.leaverName ?? "", partsInWords(h.partTitles)),
+    detail: W.home.detail(dayWithWeekday(h.opensOn) ?? h.opensOn),
     href: `/${slug}/handover/${h.leaverId}`,
     action: W.home.action,
   }));

@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * The note box for one part of a leaver's handover package, on her own
- * package page while she still writes notes (up to the end of her last day).
+ * The note box for one part of a leaver's handover package, in her "Before
+ * your last day" on the home page (plan check 1) and on her own package page,
+ * while she still writes notes (up to the end of her last day).
  * Saving sends the note to writeHandoverNote(); an empty note clears it.
  */
 
@@ -10,7 +11,7 @@ import { useState, useTransition } from "react";
 import { writeHandoverNote } from "@/app/actions/handover";
 import { HANDOVER_WORDS as W, type PartKind } from "@/lib/leaving/handover-package";
 
-export default function HandoverNote({ school, part, refId, note }: { school: string; part: PartKind; refId: string; note: string | null }) {
+export default function HandoverNote({ school, part, refId, note, title }: { school: string; part: PartKind; refId: string; note: string | null; title?: string }) {
   const [text, setText] = useState(note ?? "");
   const [said, setSaid] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -28,7 +29,7 @@ export default function HandoverNote({ school, part, refId, note }: { school: st
       }}
     >
       <label htmlFor={id} className="block text-[16px] font-medium text-text">
-        {W.noteLabel}
+        {title ?? W.noteLabel}
       </label>
       <p className="mt-1 text-[15px] text-muted">{W.noteHint}</p>
       <textarea

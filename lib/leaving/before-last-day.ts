@@ -14,9 +14,9 @@
  * do once she has gone (an attendance register, report cards to issue or
  * that came back to her, which pass to her Section's next Class teacher,
  * substitutions, leave to decide, notices sent to her) stays in "Waiting for
- * you" only. Last comes the line asking for her handover note for each
- * part of her work (the staff handover package, L16b; notesLine() in
- * lib/leaving/handover-package.ts).
+ * you" only. Below the lines come her handover note boxes, one for each
+ * part of her work (the staff handover package, L16b, plan check 1;
+ * noteBoxes() in lib/leaving/handover-package.ts).
  *
  * Most lines are her own "Waiting for you" items, picked by kind, so the two
  * lists never disagree; the remarks and the notices are read for it
@@ -28,6 +28,7 @@
 import type { CalendarDay } from "@/lib/calendar/days";
 import { dayWithWeekday } from "@/lib/school/dates";
 import type { WaitingItem } from "@/lib/waiting/items";
+import type { NoteBox } from "@/lib/leaving/handover-package";
 
 export const BEFORE_WORDS = {
   heading: "Before your last day",
@@ -79,13 +80,13 @@ export type BeforeInput = {
   /** The school's calendar days, every session's. */
   calendarDays: readonly CalendarDay[];
   notices: readonly SentNotice[];
-  /** The line asking for her handover notes, or null when she has no part to hand over. */
-  handover?: BeforeLine | null;
+  /** Her handover note boxes, one per part of her work; none when she has no part to hand over. */
+  notes?: readonly NoteBox[];
 };
 
 export type BeforeLine = { key: string; what: string; detail: string | null; href: string; action: string };
 
-export type BeforeView = { heading: string; intro: string; lines: BeforeLine[]; none: string };
+export type BeforeView = { heading: string; intro: string; lines: BeforeLine[]; none: string; notes: NoteBox[] };
 
 /** Her own work from "Waiting for you", in the order the section lists it. */
 const OWN_WORK: readonly RegExp[] = [/^marks:[^:]+$/, /^signing:[^:]+:sign$/];
@@ -156,7 +157,8 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
   return {
     heading: W.heading,
     intro: W.intro(dayWithWeekday(leftOn) ?? leftOn),
-    lines: [...marks!, ...remarks, ...signing!, ...notices, ...(input.handover ? [input.handover] : [])],
+    lines: [...marks!, ...remarks, ...signing!, ...notices],
     none: W.none,
+    notes: [...(input.notes ?? [])],
   };
 }

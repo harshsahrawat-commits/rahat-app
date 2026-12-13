@@ -2,7 +2,7 @@
 // 3 December 2026 (/mnt/project-files/planning/leaving/L16-plan-3-dec.md). Who sees which part is the database's
 // answer, tested in supabase/rls.integration.test.ts; these cases word the rows it gives.
 import { describe, expect, it } from "vitest";
-import { HANDOVER_WORDS, handoverLines, noteRefusal, notesLine, packageParts, writesNotes, type PackageRow, type PartNames } from "./handover-package";
+import { HANDOVER_WORDS, handoverLines, noteRefusal, noteBoxes, packageParts, partsInWords, writesNotes, type PackageRow, type PartNames } from "./handover-package";
 
 const NAMES: PartNames = {
   groups: new Map([
@@ -30,16 +30,24 @@ const IYER: [string, string, string] = ["i", "Meena Iyer", "2027-01-01"];
 const NOTE = "Unit Test 2 answer sheets are in the staff room cupboard";
 
 describe("the staff handover package's words", () => {
-  it("check 1: before her last day, Mrs Gupta's home page asks her for her handover notes, counting the parts that have one", () => {
-    const rows = [row("group", "g6a"), row("group", "g6b"), row("group", "g6c"), row("group", "g7a"), row("group", "g7b"), row("class_teacher", "s6b", null, NOTE)];
-    expect(notesLine("ngps", "gupta", rows)).toEqual({
-      key: "handover-notes",
-      what: "Write your handover notes",
-      detail: "1 of 6 parts have a note",
-      href: "/ngps/handover/gupta",
-      action: "Write notes",
-    });
-    expect(notesLine("ngps", "gupta", [])).toBeNull();
+  it("check 1: on Monday 14 December, Mrs Gupta's Before your last day has a note box for each part of her work, Class teacher of 6-B first, with her note in 6-B's box", () => {
+    const rows = [
+      row("group", "g7b"),
+      row("group", "g6a", VERMA),
+      row("group", "g6c", VERMA),
+      row("class_teacher", "s6b", null, NOTE),
+      row("group", "g6b"),
+      row("group", "g7a", IYER),
+    ];
+    expect(noteBoxes(rows, NAMES).map((b) => [b.title, b.note])).toEqual([
+      ["Class teacher of 6-B", NOTE],
+      ["Hindi, 6-A", null],
+      ["Hindi, 6-B", null],
+      ["Hindi, 6-C", null],
+      ["Hindi, 7-A", null],
+      ["Hindi, 7-B", null],
+    ]);
+    expect(HANDOVER_WORDS.before.intro(1, 6)).toBe("A few lines for each part of your work, for whoever takes it. 1 of 6 parts have a note.");
   });
 
   it("check 1: she writes her notes until the end of Thursday 31 December, and not from Friday 1 January", () => {
@@ -57,9 +65,9 @@ describe("the staff handover package's words", () => {
     ]);
   });
 
-  it("check 2: on his first day the line on Mr Verma's home page reads Sunita Gupta's handover for you, 2 parts, from Friday 1 January", () => {
-    expect(handoverLines("ngps", [{ leaverId: "gupta", leaverName: "Sunita Gupta", opensOn: "2027-01-01", parts: 2 }])).toEqual([
-      { key: "handover:gupta", what: "Sunita Gupta's handover for you", detail: "2 parts · from Friday, 1 January 2027", href: "/ngps/handover/gupta", action: "Open" },
+  it("check 2: on his first day the line on Mr Verma's home page names his parts, Sunita Gupta's handover for you: Hindi, 6-A and 6-C (question 1, option (a))", () => {
+    expect(handoverLines("ngps", [{ leaverId: "gupta", leaverName: "Sunita Gupta", opensOn: "2027-01-01", partTitles: ["Hindi, 6-A", "Hindi, 6-C"] }])).toEqual([
+      { key: "handover:gupta", what: "Sunita Gupta's handover for you: Hindi, 6-A and 6-C", detail: "From Friday, 1 January 2027", href: "/ngps/handover/gupta", action: "Open" },
     ]);
   });
 
@@ -85,6 +93,11 @@ describe("the staff handover package's words", () => {
     const parts = packageParts([row("group", "g6a", VERMA), row("group", "g6a", ["k", "Asha Kapoor", "2027-01-11"])], NAMES);
     expect(parts).toHaveLength(1);
     expect(parts[0]!.takers).toEqual(["Taken by Rohit Verma from Friday, 1 January 2027", "Taken by Asha Kapoor from Monday, 11 January 2027"]);
+  });
+
+  it("check 5: Ms Kapoor's line names the Class teacher post and her two classes apart", () => {
+    expect(partsInWords(["Class teacher of 6-B", "Hindi, 6-B", "Hindi, 7-B"])).toBe("Class teacher of 6-B; Hindi, 6-B and 7-B");
+    expect(partsInWords(["Hindi, 7-A"])).toBe("Hindi, 7-A");
   });
 
   it("the database's refusals of a note are put in words", () => {
