@@ -167,11 +167,26 @@ export async function readMayMarkGroup(actor: Reader, groupId: string): Promise<
   return { group, sameSubject, own: mine.includes(groupId), keepsOthers: mine.some((id) => id !== groupId) };
 }
 
-type Membership = { student_id: string; valid_from: string; valid_to: string | null };
+export type Membership = { student_id: string; valid_from: string; valid_to: string | null };
 
 /** The children of a group on a day, from its memberships. */
 function membersOn(rows: readonly Membership[], day: string): string[] {
   return [...new Set(rows.filter((r) => r.valid_from <= day && (r.valid_to === null || r.valid_to >= day)).map((r) => r.student_id))];
+}
+
+/**
+ * How far one test's marks have got: the children on the group's list on its day (today
+ * for a test with no day yet), each counted by their mark. handover_class_tests_on()
+ * counts the same way in the database; supabase/rls.integration.test.ts compares the two.
+ */
+export function countTest(
+  test: { id: string; conducted_on: string | null },
+  memberships: readonly Membership[],
+  marks: readonly { assessment_id: string; student_id: string; status: string; obtained_marks: number | null }[],
+  today: string,
+): SheetCounts {
+  const byChild = new Map(marks.filter((m) => m.assessment_id === test.id).map((m) => [m.student_id, m] as const));
+  return countSheet(membersOn(memberships, test.conducted_on ?? today).map((c) => markValue(byChild.get(c))));
 }
 
 async function readMemberships(actor: Reader, groupId: string): Promise<Membership[]> {
@@ -230,8 +245,6 @@ export async function readGroupTests(actor: Reader, groupId: string): Promise<Te
         ) ?? []);
   const today = todayInIndia();
   return tests.map((t) => {
-    const children = membersOn(memberships, t.conducted_on ?? today);
-    const byChild = new Map(marks.filter((m) => m.assessment_id === t.id).map((m) => [m.student_id, m] as const));
     return {
       id: t.id,
       name: t.name,
@@ -242,7 +255,7 @@ export async function readGroupTests(actor: Reader, groupId: string): Promise<Te
       component: t.component,
       publishedAt: t.published_at,
       sharedAt: t.shared_with_parents_at,
-      counts: countSheet(children.map((c) => markValue(byChild.get(c)))),
+      counts: countTest(t, memberships, marks, today),
     };
   });
 }

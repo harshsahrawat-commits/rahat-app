@@ -31,6 +31,7 @@ import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
+import { countTest } from "../app/[school]/marks/read";
 import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
@@ -45479,6 +45480,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await client.query("select name from assessments where teaching_group_id = $1", [w.g6a])).rows.map((r) => r.name)).toEqual(["Unit Test 1"]);
           expect((await client.query("select count(*)::int as n from handover_class_tests($1, $2, $3)", [S1, w.gupta, w.g6a])).rows[0].n).toBe(4);
           await as(null);
+        });
+      });
+
+      it("the admin's counts on the handover page match what the marks page counts for the same tests on the same day", async () => {
+        await inTx(async (as) => {
+          const w = await sixA(as);
+          // The rows the marks page reads (readGroupTests), straight from the database, counted by its own countTest().
+          const tests = (await client.query("select id, name, conducted_on::text from assessments where teaching_group_id = $1 and archived_at is null", [w.g6a])).rows;
+          const members = (await client.query("select student_id, valid_from::text, valid_to::text from subject_enrollments where teaching_group_id = $1 and status = 'active'", [w.g6a])).rows;
+          const marks = (await client.query("select assessment_id, student_id, status, obtained_marks from marks where assessment_id = any($1::uuid[])", [tests.map((t) => t.id)])).rows;
+          const page = Object.fromEntries(tests.map((t) => [t.name, countTest(t, members, marks, w.today)]));
+          const db = Object.fromEntries((await testsOn(w.gupta, w.g6a, w.today, ADM)).map((r) => [r.name, { marked: r.marked, absent: r.absent, missing: r.total - r.marked - r.absent, total: r.total }]));
+          expect(Object.keys(db).sort()).toEqual(["Half-yearly", "Unit Test 1", "Unit Test 2"]);
+          expect(db).toEqual(page);
         });
       });
 
