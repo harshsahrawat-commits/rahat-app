@@ -106,6 +106,48 @@ describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
     expect(twoShared!.lines.find((l) => l.key === "remarks:g6a")!.detail).toBe("1 of 3 children still without your remark · PTM on Saturday, 19 December 2026");
   });
 
+  it("reads where Rahat sends each of her working files, as the database lets her read it, with each passage going to another part's holder (F-068, check 8)", async () => {
+    const a = actor({
+      "staff.select": { data: { left_on: "2026-12-31" }, error: null },
+      "rpc.sent_notices": { data: [], error: null },
+      "rpc.file_sort_for": {
+        data: [
+          {
+            document_id: "d1",
+            title: "Hindi plan, 6-B",
+            kind: "document",
+            part: "group",
+            ref: "g6b",
+            label: "Hindi, 6-B",
+            holder_id: "iyer",
+            holder_name: "Mrs Iyer",
+            reason: "A Hindi plan for 6-B.",
+            by: "rahat",
+            unsure: null,
+            sorted_at: "2026-12-12T05:00:00Z",
+            pieces: [{ id: "p1", part: "class_teacher", ref: "s6b", label: "Class teacher of 6-B", holder_name: "Ms Kapoor", passage: "Aarav keeps his inhaler in his bag.", reason: "Health.", dropped: false }],
+            can_change: false,
+            passed: false,
+          },
+        ],
+        error: null,
+      },
+    });
+    const view = await readBeforeLastDay(a, "ngps", "2026-12-14", []);
+    expect(view!.files.map((f) => [f.title, f.where, f.why, f.pieces.map((p) => p.to)])).toEqual([
+      ["Hindi plan, 6-B", "Rahat: Hindi, 6-B (Mrs Iyer)", "A Hindi plan for 6-B.", ["Class teacher of 6-B (Ms Kapoor)"]],
+    ]);
+  });
+
+  it("a failed read of where her working files go throws, rather than showing her none", async () => {
+    const a = actor({
+      "staff.select": { data: { left_on: "2026-12-31" }, error: null },
+      "rpc.sent_notices": { data: [], error: null },
+      "rpc.file_sort_for": { data: null, error: { message: "boom", code: "XX000" } },
+    });
+    await expect(readBeforeLastDay(a, "ngps", "2026-12-14", [])).rejects.toThrow();
+  });
+
   it("a failed read of her notices throws, rather than telling her nothing more is hers to finish", async () => {
     const a = actor({
       "staff.select": { data: { left_on: "2026-12-31" }, error: null },

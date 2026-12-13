@@ -8,8 +8,9 @@
  * can change a file's part ("Change") or keep a passage from going ("Drop",
  * then "Undo") up to the end of her last day; if the admin does nothing,
  * Rahat's sort stands. On her handover page she reads the same list and
- * changes nothing (Harsh, 12 December 2026: no sorting by the leaver). Once
- * her files have passed it says who has each now.
+ * changes nothing (Harsh, 12 December 2026: no sorting by the leaver), on
+ * her home page in "Before your last day", under her handover notes
+ * (nested). Once her files have passed it says who has each now.
  *
  * Whether Change and Drop show is the database's answer (can_change of
  * file_sort_for()), and so is every refusal (change_file_part(),
@@ -27,6 +28,7 @@ import { FormMessage, SelectField, WIDTH } from "../../ui/fields";
 import { useSetupAction } from "../../ui/useSetupAction";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
+const H3 = "font-heading font-semibold text-text text-[22px]";
 
 export default function WorkingFiles({
   school,
@@ -34,6 +36,7 @@ export default function WorkingFiles({
   view,
   intro,
   headingId = "person-working-files",
+  nested = false,
 }: {
   school: string;
   staffId: string;
@@ -41,12 +44,15 @@ export default function WorkingFiles({
   /** The words under the heading: the admin's, after passing, or hers. */
   intro: string;
   headingId?: string;
+  /** Inside another section (her "Before your last day"): a smaller heading and no rule above it. */
+  nested?: boolean;
 }) {
+  const Heading = nested ? "h3" : "h2";
   return (
-    <section aria-labelledby={headingId} className="min-w-0 border-t border-border pt-8">
-      <h2 id={headingId} className={H2}>
+    <section aria-labelledby={headingId} className={nested ? "min-w-0" : "min-w-0 border-t border-border pt-8"}>
+      <Heading id={headingId} className={nested ? H3 : H2}>
         {w.heading}
-      </h2>
+      </Heading>
       <p className="mt-2 max-w-[60rem] text-[15px] text-muted">{intro}</p>
       {view.files.length === 0 ? (
         <p className="mt-3 text-[15px] text-muted">{w.none}</p>

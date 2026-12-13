@@ -10,7 +10,9 @@
  * own staff row, her own groups (groups_i_teach()), the Sections she is
  * Class teacher of today, her own open remarks,
  * the notices she sent (sent_notices()), and her parts to hand over with
- * her note for each, for the note boxes (handover_package(), L16b). Nothing is read for someone
+ * her note for each, for the note boxes (handover_package(), L16b), and
+ * where Rahat sends each of her working files (file_sort_for(), F-068,
+ * L17c), which she reads and never changes. Nothing is read for someone
  * with no last day saved, or once it has passed. A failed read throws
  * (readData), as every page read does: a list that silently came back short
  * would tell her nothing more is hers to finish.
@@ -20,6 +22,7 @@
 
 import { BEFORE_WORDS, beforeLastDay, meetingFor, remarkMeetings, showsBeforeLastDay, type BeforeView, type RemarkGroup } from "@/lib/leaving/before-last-day";
 import { noteBoxes } from "@/lib/leaving/handover-package";
+import { filesPassed, workingFiles, type WorkingFile } from "@/lib/leaving/working-files";
 import { packageRows, readPartNames } from "./handover/[staffId]/read";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -28,17 +31,24 @@ import { schoolCalendars } from "./calendar-reads";
 import { readGroupRoster, readRemarkGroups, readSectionRoster, writesRemarks } from "./remarks/read";
 import { readMyClassSections } from "./your-class/read";
 
-export async function readBeforeLastDay(actor: StaffActor, slug: string, today: string, waiting: readonly WaitingItem[]): Promise<BeforeView | null> {
+export async function readBeforeLastDay(
+  actor: StaffActor,
+  slug: string,
+  today: string,
+  waiting: readonly WaitingItem[],
+): Promise<(BeforeView & { files: WorkingFile[] }) | null> {
   const { supabase, schoolId, staffId } = actor;
   const me = readData(await supabase.from("staff").select("left_on").eq("id", staffId).eq("school_id", schoolId).maybeSingle());
   const leftOn = me?.left_on ?? null;
   if (!showsBeforeLastDay(leftOn, today)) return null;
 
-  const [calendars, sent, handover] = await Promise.all([
+  const [calendars, sent, handover, sort] = await Promise.all([
     schoolCalendars(schoolId),
     supabase.rpc("sent_notices", { s: schoolId }),
     // Her parts to hand over, with whether each has her note yet (L16b).
     supabase.rpc("handover_package", { p_school: schoolId, p_leaver: staffId }),
+    // Where each of her working files goes, which the database lets her read up to the end of her last day.
+    supabase.rpc("file_sort_for", { p_school: schoolId, p_leaver: staffId }),
   ]);
   const calendarDays = calendars.flatMap((c) => c.calendar.days);
   // Remarks are read only when a PTM is still to come, and only for the classes it is for.
@@ -107,5 +117,7 @@ export async function readBeforeLastDay(actor: StaffActor, slug: string, today: 
   // Her note boxes, one per part of her work, each named as the package page names it (plan check 1).
   const handoverRows = packageRows(readData(handover) ?? []);
   const notes = handoverRows.length > 0 ? noteBoxes(handoverRows, await readPartNames(actor, handoverRows)) : [];
-  return beforeLastDay({ slug, today, leftOn, waiting, remarkGroups, calendarDays, notices, notes });
+  const view = beforeLastDay({ slug, today, leftOn, waiting, remarkGroups, calendarDays, notices, notes });
+  const sorted = readData(sort) ?? [];
+  return view ? { ...view, files: workingFiles(sorted, { passed: filesPassed(sorted) }) } : null;
 }

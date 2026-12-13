@@ -16,6 +16,11 @@
 
 import { dayWithWeekday } from "@/lib/school/dates";
 
+/** "a, b and c". */
+function andList(items: readonly string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
 export const HANDOVER_WORDS = {
   tabTitle: "Handover",
   heading: (name: string) => `${name}'s handover`,
@@ -34,8 +39,14 @@ export const HANDOVER_WORDS = {
   saved: "Saved.",
   notePlaceholder: "For example: Unit Test 2 answer sheets are in the staff room cupboard.",
   files: "Working files",
-  filesAdmin: (count: number, name: string) => `${count} working ${count === 1 ? "file" : "files"} passed to ${name}. Only they open them.`,
+  /** Whom her working files are with now, for the admin, who never opens them: one colleague, or each of several (F-068). */
+  filesAdmin: (holders: readonly { name: string; count: number }[]) =>
+    holders.length === 1
+      ? `${holders[0].count} working ${holders[0].count === 1 ? "file" : "files"} passed to ${holders[0].name}. Only they open them.`
+      : `Working files passed on: ${andList(holders.map((h) => `${h.count} to ${h.name}`))}. Only they open them.`,
   noFiles: "No working files were passed on.",
+  /** A holder with no name or email on file. */
+  aColleague: "a colleague",
   /** For a colleague: the files may have gone to someone else, whom only the admin and that person see. */
   noFilesYou: "No working files were passed to you.",
   part: {
@@ -204,4 +215,42 @@ export function noteRefusal(hint: string | null | undefined): string {
   if (hint === "handover_not_her_part") return W.errors.notYours;
   if (hint === "handover_note_too_long") return W.errors.tooLong;
   return W.errors.tryAgain;
+}
+
+/** One row of handover_files(): a file of hers that passed, and whoever holds it now. */
+export type PassedFile = { document_id: string; passed_to: string | null };
+
+/**
+ * Whom her passed files are with now, each but the person looking, with how
+ * many, most first: Rahat sends each file with its part (F-068), so there can
+ * be several. The admin reads these counts and names, never the files.
+ */
+export function filesWith(
+  passed: readonly PassedFile[],
+  viewerUserId: string,
+  names: ReadonlyMap<string, string>,
+): { name: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const f of passed) if (f.passed_to && f.passed_to !== viewerUserId) counts.set(f.passed_to, (counts.get(f.passed_to) ?? 0) + 1);
+  return [...counts]
+    .map(([user, count]) => ({ name: names.get(user) ?? W.aColleague, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "en"));
+}
+
+/**
+ * The line in a colleague's or the admin's "Working files", beside or in
+ * place of the files passed to them: for the admin, whom her passed files are
+ * with now, also under the files the admin holds for a part nobody took; for
+ * anyone else with none, that none were passed to them. (She reads where each
+ * of hers goes instead, lib/leaving/working-files.ts.)
+ */
+export function handoverFilesLine(o: {
+  admin: boolean;
+  /** How many files passed to the person are listed. */
+  listed: number;
+  /** Whom her passed files are with, each but the person looking (filesWith()). */
+  filesWith: readonly { name: string; count: number }[];
+}): string | null {
+  if (o.admin) return o.filesWith.length > 0 ? W.filesAdmin(o.filesWith) : o.listed === 0 ? W.noFiles : null;
+  return o.listed === 0 ? W.noFilesYou : null;
 }

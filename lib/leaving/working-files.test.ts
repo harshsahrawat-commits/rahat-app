@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excerptLine, filesPassed, partChoices, partValue, startingChoice, valuePart, workingFiles, WORKING_FILES_WORDS as W, type FileSortRow } from "./working-files";
+import { excerptLine, filesPassed, leaverView, partChoices, partValue, startingChoice, valuePart, workingFiles, WORKING_FILES_WORDS as W, type FileSortRow } from "./working-files";
 
 /**
  * The lines of a leaver's "Working files" (F-068, L17c; checks 5 to 8 of
@@ -202,6 +202,31 @@ describe("Change and Drop show only while the database says they work", () => {
     expect(f.canDrop).toBe(false);
     expect(f.where).toBe("Rahat: Hindi, 6-B (Mrs Iyer)");
     expect(f.pieces).toHaveLength(1);
+  });
+});
+
+describe("Mrs Gupta sees where each of her files will go but cannot change it (check 8)", () => {
+  it("lists her files on her handover page as the admin's card words them, with no Change or Drop, even when she is an admin herself", () => {
+    // A leaving admin's own rows can say can_change (#1371); her handover page still offers nothing to change.
+    const files = workingFiles([
+      row({
+        title: "Hindi plan, 6-B",
+        part: "group",
+        ref: id(64),
+        label: "Hindi, 6-B",
+        holder_name: "Mrs Iyer",
+        reason: "A Hindi plan for 6-B.",
+        by: "rahat",
+        can_change: true,
+        pieces: [{ id: id(500), part: "class_teacher", ref: SECTION_6B, label: "Class teacher of 6-B", holder_name: "Ms Kapoor", passage: "Aarav keeps his inhaler in his bag.", reason: "Health.", dropped: false }],
+      }),
+    ]);
+    const view = leaverView(files);
+    expect(view.parts).toEqual([]);
+    expect(view.passed).toBe(false);
+    expect(view.files).toHaveLength(1);
+    expect(view.files[0]).toMatchObject({ title: "Hindi plan, 6-B", where: "Rahat: Hindi, 6-B (Mrs Iyer)", why: "A Hindi plan for 6-B.", canChange: false, canDrop: false });
+    expect(view.files[0].pieces[0]).toMatchObject({ to: "Class teacher of 6-B (Ms Kapoor)", passage: "Aarav keeps his inhaler in his bag." });
   });
 });
 
