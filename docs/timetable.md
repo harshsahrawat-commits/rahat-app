@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-13 at d8b167db
+verified: 2026-12-13 at 8e27d945
 ---
 # The timetable and cover
 
@@ -108,8 +108,7 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
   Built in the database since 20261213100000: the admin gives "Timetable in
   Charge" for some Classes or the whole school, and its holder enters and
   uploads the week of those Classes only ([Who enters the
-  week](#who-enters-the-week)); its screens come next, and until then only
-  the admin enters it on screen.
+  week](#who-enters-the-week)), on a Timetable page of their own.
 - She can always shorten her own leave, and whoever approves her leave can
   too; her classes come back to her from that day and each substitute is told
   (audit F-177). Built since 20261209130000: she cancels her own absence, or
@@ -357,10 +356,30 @@ teaching group whose Sections all lie in those Classes (`lessons`'
 file for them (`replace_timetable()`): the upload replaces only those groups'
 lessons, a row for any other group refuses the whole file
 (`timetable_not_yours`), and a temporary change of another Class still keeps its
-box (a group always draws from one Class's Sections). The admin still enters every week, and only the admin changes the
+box. A group a new group cannot make but an older one can, drawn from the Sections of two Classes, stays the admin's: the holder is shown its lessons
+without Edit or Remove and is not offered it, and a file row for it is named as the admin's. The admin still enters every week, and only the admin changes the
 bell times and the rooms. Mr Dev (teacher; Maths, Class 6), given the job for
 Classes 9 to 12, enters 9-A's week but not 3-A's; Ms Pillai (teacher; Class
 teacher of 10-A), not holding it, enters none.
+
+On screen the holder has a Timetable page of their own
+(`app/[school]/timetable/`): the current session, each Section of their
+Classes leading to its week, the same grid as School set-up's
+(`app/[school]/admin/timetable/sections/[sectionId]/view.tsx`, shared), and
+Upload from Excel, whose template lists only their Sections and the subjects
+taught to them and whose check names a row for any other Section ("3-A is not
+in the Classes you enter the timetable for."). The admin opening it is sent to
+School set-up's page; anyone else on the staff is told who enters the weeks.
+The actions ask `gateTimetable()` (`app/[school]/admin/action-gate.ts`): the
+admin, or whoever `sections_i_timetable()` gives a Section of this school
+today, the database's own answer; the bell times and rooms keep
+`gateAdmin()`. The holder's check of a file weighs it against the whole
+session's week and every plan that made a lesson temporary, as the save does:
+since migration 20261213120000 two read-only functions, `timetable_leave_plans()`
+and `timetable_notice_plans()`, give the holder those plan records, which the
+tables show a teacher only for themselves. Which groups are the holder's is worked out again on screen
+(`lib/timetable/holder.ts`), and the tenant suite compares it with
+`writes_timetable_for_group()` group by group.
 
 ## Who arranges cover
 
@@ -966,13 +985,13 @@ separate bell times for a wing or shift. Leave writes its own absences
 
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
 from the school's own rules, learned in its onboarding week (audit F-251).
-Built in the database since 20261213100000, screens next: making the
-timetable as a responsibility any employee can hold, "Timetable in Charge"
+Built since 20261213100000: making the timetable as a responsibility any
+employee can hold, "Timetable in Charge", with a Timetable page of its own
 (audit F-250).
 Built since 20261213120000: two read-only functions, `timetable_leave_plans()` and
 `timetable_notice_plans()`, giving the admin and a Timetable in Charge of a school
-the plan records a check of an uploaded week needs (audit F-250); the holder's
-check reads them in a later pull request.
+the plan records a check of an uploaded week needs (audit F-250), which the
+holder's own check of a file reads.
 Built since 20261209190000: a new upload replacing the year's timetable, with
 an exam or event day's change, a colleague's leave lessons and a leaver's handed-on class left on their days, told by the records that made them (audit F-157; Harsh, 13 December 2026).
 Built since 20261209140000: telling parents of a substitution, as a quiet

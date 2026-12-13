@@ -132,6 +132,7 @@ describe("reachesScreen", () => {
     writesNotices: false,
     looksAfterSalaries: false,
     arrangesCover: false,
+    entersTimetable: false,
     followsBoard: false,
   };
   it("keeps a Section's results for the principal and the admin, whose menu has no Marks, through Classes", () => {
@@ -158,6 +159,7 @@ describe("who is offered Pin (audit F-035; Harsh, 5 December 2026: the office re
     writesNotices: true,
     looksAfterSalaries: false,
     arrangesCover: false,
+    entersTimetable: false,
     followsBoard: false,
   };
   const SECTION_ATTENDANCE = "/classes/sections/[sectionId]/attendance";
