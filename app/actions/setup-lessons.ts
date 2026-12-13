@@ -198,6 +198,7 @@ type LessonRead = {
   room_id: string | null;
   valid_from: string;
   valid_to: string | null;
+  one_time: boolean;
 };
 
 /** The lesson and the day a change to it starts, while it still stands then. */
@@ -208,7 +209,7 @@ async function lessonAndDay(
 ): Promise<{ ok: true; lesson: LessonRead; day: string } | Refusal> {
   const found = await supabase
     .from("lessons")
-    .select("id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to")
+    .select("id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to, one_time")
     .eq("school_id", schoolId)
     .eq("id", lessonId)
     .maybeSingle();
@@ -277,6 +278,8 @@ export async function changeLesson(slug: string, lessonId: string, input: Lesson
         room_id: input.roomId,
         valid_from: day,
         valid_to: lesson.valid_to,
+        // An exam day's or an event's lesson stays one-time when its room changes.
+        one_time: lesson.one_time,
       })
       .select("id")
       .single();
