@@ -184,6 +184,21 @@ describe("Rahat sorting a leaver's working files on its clock", () => {
     expect(r).toMatchObject({ notSure: 0, callsFailed: 1 });
   });
 
+  it("stops waiting for an upload's download or reading when the run must end, and keeps that file as failed for the next hour", async () => {
+    vi.useFakeTimers();
+    const upload = file({ kind: "upload", body: null, storage_path: "school-1/notes.pdf", content_type: "application/pdf" });
+    for (const stuck of ["download", "readUpload"] as const) {
+      const { db, saves } = dbWith({ data: [upload], error: null });
+      const d = deps({ stopBy: Date.now() + 60_000, endBy: Date.now() + 5_000, [stuck]: vi.fn(() => new Promise(() => {})) });
+      const running = runFileSortClock(db, d);
+      await vi.advanceTimersByTimeAsync(5_000);
+      const r = await running;
+      expect(d.sort).not.toHaveBeenCalled();
+      expect(saves().map((s) => [s.p_part_key, s.p_unsure])).toEqual([[null, "failed"]]);
+      expect(r).toMatchObject({ notSure: 0, callsFailed: 1 });
+    }
+  });
+
   it("counts an answer the database would not keep as failed, keeps the file as failed so it is not paid for again every hour, and calls the hour partial while others were kept", async () => {
     let n = 0;
     const { db, saves } = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null }, () =>

@@ -45402,7 +45402,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a sort that names a part that is not hers, or a passage for the file's own part, is refused; a failed call is tried again three times; the clock's way in is the server's alone", async () => {
+    it("a sort that names a part that is not hers, or a passage for the file's own part, is refused; a failed call is tried at most three times; the clock's way in is the server's alone", async () => {
       await inTx(async (as) => {
         const w = await world(as);
         const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
@@ -45548,6 +45548,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await viewOn(w, w.today, ADM))[0]!.pieces.map((p) => p.dropped)).toEqual([true]);
         expect(await hintFrom("select drop_file_piece_on($1, $2, $3::date, $4, false)", [S1, ADM, w.H, piece])).toBe("files_not_leaving");
         await passOn(w.H);
+        expect(await heldBy(KAPOOR)).toEqual([]);
+      });
+    });
+
+    it("on Mrs Gupta's last day itself, Thursday 31 December, Rahat still lists and keeps a sort, and the admin still sees Change and Drop and can move a file to Hindi 6-A and drop the inhaler passage; on Friday 1 January the file goes to Mr Verma and Ms Kapoor receives nothing", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.kapoor, w.H, null);
+        await client.query("update staff set joined_on = null where id = $1", [w.kapoor]);
+        const marks = await doc("Unit Test 2 marks draft", "Roll 1: 21/25");
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        const listedOn = async (day: string) =>
+          (await client.query<{ document_id: string }>("select document_id from leaver_files_to_sort_on(50, $1::date) where leaver_id = $2", [day, w.gupta])).rows
+            .map((r) => r.document_id)
+            .sort();
+        expect(await listedOn(w.L)).toEqual([marks, plan].sort());
+        expect(one(await sort(w, marks, `group:${w.g6c}`, [], w.L)).ok).toBe(true);
+        expect(one(await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }], w.L)).ok).toBe(true);
+        expect(await listedOn(w.L)).toEqual([]);
+        const canChange = async (day: string) =>
+          (await client.query<{ can_change: boolean }>("select can_change from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, day, ADM])).rows.map((r) => r.can_change);
+        expect(await canChange(w.L)).toEqual([true, true]);
+        await client.query("select change_file_part_on($1, $2, $3::date, $4, 'group', $5)", [S1, ADM, w.L, marks, w.g6a]);
+        await client.query("select drop_file_piece_on($1, $2, $3::date, $4, true)", [S1, ADM, w.L, await pieceOf(plan)]);
+        expect((await viewOn(w, w.L, ADM)).map((r) => [r.title, r.label, r.by, r.pieces.map((p) => p.dropped)]).sort()).toEqual([
+          ["Hindi plan, 6-B", "Hindi, 6-B", "rahat", [true]],
+          ["Unit Test 2 marks draft", "Hindi, 6-A", "admin", []],
+        ]);
+        expect(await canChange(w.H)).toEqual([false, false]);
+        await passOn(w.H);
+        expect(await ownerOf(marks)).toBe(VERMA);
         expect(await heldBy(KAPOOR)).toEqual([]);
       });
     });

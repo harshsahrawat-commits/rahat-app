@@ -72,13 +72,22 @@ export function partsOf(parts: Json): SortPart[] {
   );
 }
 
-/** Claude's sort, or "failed" once the run's end comes first. */
-function sortBefore(endBy: number, sorting: Promise<FileSort>): Promise<FileSort> {
+/** Rahat's answer for one file, as the clock keeps it ("unreadable" for a file never sent). */
+type Answer = Omit<FileSort, "unsure"> & { unsure: string | null };
+
+/** The file's answer, or "failed" once the run's end comes first: reading it (a download, an upload's words) and Claude's sort both count. */
+function answerBefore(endBy: number, answering: Promise<Answer>): Promise<Answer> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<FileSort>((resolve) => {
+  const late = new Promise<Answer>((resolve) => {
     timer = setTimeout(() => resolve({ partKey: null, reason: "", pieces: [], unsure: "failed" }), Math.max(0, endBy - Date.now()));
   });
-  return Promise.race([sorting, late]).finally(() => clearTimeout(timer));
+  return Promise.race([answering, late]).finally(() => clearTimeout(timer));
+}
+
+/** Reads the file and asks Claude: "unreadable" when Rahat cannot read it. */
+async function answerOf(f: FileToSort, deps: FileSortDeps): Promise<Answer> {
+  const input = await inputOf(f, deps);
+  return input === null ? { partKey: null, reason: "", pieces: [], unsure: "unreadable" } : deps.sort(f.leaver_name, partsOf(f.parts), input);
 }
 
 /** One file as the sort reads it, or null when Rahat cannot read it. */
@@ -107,11 +116,11 @@ export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<File
       r.waiting = files.length - i;
       break;
     }
-    // Rahat's answer, or "unreadable" for a file never sent, or "failed" for a download that threw.
-    let answer: Omit<FileSort, "unsure"> & { unsure: string | null };
+    // Rahat's answer, or "unreadable" for a file never sent, or "failed" for a
+    // download that threw or a reading or sort still running when the run must end.
+    let answer: Answer;
     try {
-      const input = await inputOf(f, deps);
-      answer = input === null ? { partKey: null, reason: "", pieces: [], unsure: "unreadable" } : await sortBefore(deps.endBy, deps.sort(f.leaver_name, partsOf(f.parts), input));
+      answer = await answerBefore(deps.endBy, answerOf(f, deps));
     } catch {
       answer = { partKey: null, reason: "", pieces: [], unsure: "failed" };
     }
