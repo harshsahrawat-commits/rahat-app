@@ -6226,6 +6226,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          one_time: boolean
           period_id: string
           room_id: string | null
           school_id: string
@@ -6240,6 +6241,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          one_time?: boolean
           period_id: string
           room_id?: string | null
           school_id: string
@@ -6254,6 +6256,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          one_time?: boolean
           period_id?: string
           room_id?: string | null
           school_id?: string
@@ -14293,6 +14296,10 @@ export type Database = {
       }
       remove_record_note: { Args: { p_note: string }; Returns: string[] }
       rename_document: { Args: { p_document: string; p_title: string }; Returns: undefined }
+      replace_timetable: {
+        Args: { p_lessons: Json; p_school: string; p_session: string }
+        Returns: Json
+      }
       reply_to_notice: {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined
