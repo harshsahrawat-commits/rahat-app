@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-13 at 5389701
+verified: 2026-12-13 at 46eed8dd
 ---
 
 # How Rahat understands a school
@@ -758,11 +758,12 @@ after its onboarding week. Not built yet.
   `lib/attendance/naming.ts`, `lib/attendance/naming-box.ts`,
   `app/actions/attendance-naming.ts`); the database decides who may and
   which days.
-- **The principal sees the whole school's attendance today** on her home
-  page, under "Your school at a glance": the "Attendance today" tile counts
+- **The principal and the admin see the whole school's attendance today** on
+  their home page, under "Your school at a glance" (Harsh, 13 December 2026): the "Attendance today" tile counts
   the children marked present across every Section open today, says how many
   are marked so far, and names each Section whose register is late, with a
-  link to it while she takes registers. Only the marks of children placed in
+  link to it while she takes registers (the admin, who takes every one, has
+  a link to each). Only the marks of children placed in
   the Section today count. A register is late once the Section's first
   whole-Section lesson of the day has ended by its timetable (an optional
   early period for some of its children does not count), or at 10:00 am

@@ -435,7 +435,8 @@ December 2026 (audit F-160): one layout for every member of staff, with sections
 what each person does; the principal's adds the staff who work under her and any child or
 Class with how they are doing, in their studies and beyond. Not built yet: the staff who work
 under her, a Class's picture, and how a child is doing beyond their studies; today her extra
-section is "Your school at a glance", numbers only.
+section is "Your school at a glance", numbers only, which the admin's home page has too, with
+the same tiles (Harsh, 13 December 2026).
 
 **Built.** Migration `20261003120000_staff_presets_and_abilities.sql` seeds the presets
 below into every school, new and existing, and lays down the Classes an in-charge covers,

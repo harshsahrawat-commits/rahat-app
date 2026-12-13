@@ -33,7 +33,8 @@
  *     hold today, the subjects they teach with their Sections among them, so
  *     they can ask the admin to put right anything missing; the admin is
  *     sent to School set-up instead (#404);
- *   - for the principal, "Your school at a glance" above the rest: the
+ *   - for the principal and the admin (Harsh, 13 December 2026), "Your
+ *     school at a glance" above the rest, the same tiles for both: the
  *     whole school as tiles, never a crowded page (the owner's product rule).
  *     Today up to seven tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
@@ -45,7 +46,7 @@
  *     (lib/school/departments-tile.ts; docs/departments.md), and "Attendance
  *     rules", "4 below, 9 close to the line", opening the list Class by
  *     Class (./classes/attendance-rules-read.ts; docs/attendance-rules.md),
- *     which the admin has too, and at a CBSE school "CBSE circulars", the
+ *     and at a CBSE school "CBSE circulars", the
  *     new ones this week and how many ask the school to act and by when,
  *     opening the Board circulars page (lib/board-circulars/tile.ts).
  * For whoever is in the Office department, "The office today" under that:
@@ -211,12 +212,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // as the Substitution page and the side menu ask it.
     admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
     arrangesCoverAt(supabase, schoolId),
-    // The principal's salaries tile; null for everyone else.
+    // The salaries tile of the principal and the admin; null for everyone else.
     readPayTile(actor, today),
-    // The principal's "Substitutions this month" (docs/timetable.md); null for everyone else.
+    // "Substitutions this month" for the principal and the admin (docs/timetable.md); null for everyone else.
     readCoversTile(actor, today, () => schoolCalendars(schoolId)),
     // Who is on leave this week, for "What's happening in school", and the
-    // principal's "On leave today" tile (./leave-news.ts); null for everyone else.
+    // "On leave today" tile of the principal and the admin (./leave-news.ts); null for everyone else.
     readLeaveAhead(actor, today).then(async (ahead) => ({ ahead, tile: await readLeaveTile(actor, ahead, today) })),
     // The person's places in departments that hold today, with the named jobs
     // they hold in each, for "Your responsibilities" (docs/departments.md).
@@ -227,16 +228,16 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       .eq("staff_id", actor.staffId)
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
-    // The principal's "Departments" tile: each department's open count and
+    // The "Departments" tile of the principal and the admin: each department's open count and
     // its oldest's wait, numbers only (docs/departments.md); null for everyone else.
     readDepartmentsTile(actor),
     // The "Attendance rules" tile for the principal and the admin: the children below a
     // Class's line or close to it (docs/attendance-rules.md); null for everyone else.
     readRulesTile(actor, today, () => schoolCalendars(schoolId)),
-    // The principal's "Attendance today": children present across the school, and the
+    // "Attendance today" for the principal and the admin: children present across the school, and the
     // registers whose time has passed (lib/attendance/school-today.ts); null for everyone else.
     readAttendanceTodayTile(actor, today, new Date(drawnAt), () => schoolCalendars(schoolId)),
-    // The principal's "CBSE circulars" at a CBSE school: new this week and what asks the school
+    // "CBSE circulars" for the principal and the admin at a CBSE school: new this week and what asks the school
     // to act (lib/board-circulars/tile.ts); null for everyone else.
     readCircularsTile(actor, school, today),
     // "The office today" for whoever is in the Office department (lib/school/office-today.ts); null for everyone else.
@@ -357,7 +358,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           </h2>
           {/* Three a row from 52rem of content, so a 1440 px laptop takes three with the side menu open or closed, and six tiles sit 3 + 3 (#911). */}
           <ul className="mt-5 grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
-            {attendanceTile ? <AttendanceTodayTileCard tile={attendanceTile} school={school} links={takesToday} /> : null}
+            {attendanceTile ? <AttendanceTodayTileCard tile={attendanceTile} school={school} links={admin ? "all" : takesToday} /> : null}
             {payTile ? <PayTileCard tile={payTile} /> : null}
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
@@ -671,7 +672,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 }
 
 /**
- * The principal's salaries tile: the count large, what it counts under it,
+ * The salaries tile: the count large, what it counts under it,
  * and how many are recorded but not paid yet, when any; numbers only. A
  * failed count says so in place of a number.
  */
@@ -690,7 +691,7 @@ function PayTileCard({ tile }: { tile: PayTile }) {
 }
 
 /**
- * The principal's "On leave today" tile: how many are away today large, and
+ * The "On leave today" tile: how many are away today large, and
  * how many of them for half a day and how many more in the next seven days
  * under it; numbers only (./leave-news.ts). A failed read says so in place of
  * a number.
@@ -710,7 +711,7 @@ function LeaveTileCard({ tile }: { tile: LeaveTile }) {
 }
 
 /**
- * The principal's "Departments" tile: how many messages are open in all the
+ * The "Departments" tile: how many messages are open in all the
  * departments large, and one line for each department with its open count and
  * how long the oldest has waited; numbers only (lib/school/departments-tile.ts).
  * A failed read says so in place of a number.
@@ -775,11 +776,11 @@ function RulesTileCard({ tile, school }: { tile: RulesTile; school: string }) {
 }
 
 /**
- * The principal's "Attendance today" tile: the children present across the
+ * The "Attendance today" tile: the children present across the
  * school large, how many are marked so far, and each register whose time
  * has passed with a way to it. A failed count says so in place of a number.
  */
-function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceTodayTile; school: string; links: ReadonlySet<string> }) {
+function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceTodayTile; school: string; links: ReadonlySet<string> | "all" }) {
   const t = schoolAttendanceTileWords(tile);
   return (
     <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
@@ -793,8 +794,8 @@ function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceToda
         <ul className="mt-1 flex flex-col">
           {t.late.map((r) => (
             <li key={r.sectionId}>
-              {/* A link only to a register the principal takes today: the register refuses anyone else. */}
-              {links.has(r.sectionId) ? (
+              {/* A link only to a register the person takes today, and every one for the admin, who takes them all (#1051): the register refuses anyone else. */}
+              {links === "all" || links.has(r.sectionId) ? (
                 <a
                   href={`/${school}/sections/${r.sectionId}/attendance`}
                   className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
@@ -814,7 +815,7 @@ function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceToda
 }
 
 /**
- * The principal's "CBSE circulars" tile: the new circulars this week large,
+ * The "CBSE circulars" tile: the new circulars this week large,
  * how many still ask the school to act and by when, a line when this
  * morning's check of CBSE's site failed, and the way to the Board circulars
  * page, which the side menu does not list. Tagged "From Rahat", since the
@@ -854,7 +855,7 @@ function CircularsTileCard({ tile, school }: { tile: CircularsTile; school: stri
 }
 
 /**
- * The principal's "Substitutions this month" tile: the month's covers large, how
+ * The "Substitutions this month" tile: the month's covers large, how
  * many teachers took them under it, how many are still to come, and the
  * way to each teacher's count; numbers only. A failed count says so in place
  * of a number.

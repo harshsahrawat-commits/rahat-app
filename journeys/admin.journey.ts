@@ -14,7 +14,7 @@ const tooEarlyInTheYear = /^\d{4}-04-(0\d|1[0-3])$/.test(today());
 
 test("12. An attendance rule finds a child below it: Anita sets Class IV's least attendance at 98%, Priya sees Aarav below it, and Tarun can write to Aarav's family", async ({ cast }) => {
   test.skip(tooEarlyInTheYear, "Before 14 April the school year has fewer than 10 marked days, so Rahat gives no verdict yet.");
-  walks("/[school]/admin/attendance", "/[school]/cover", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
+  walks("/[school]/admin/attendance", "/[school]/cover", "/[school]", "/[school]/cover/month", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
 
   // Anita (admin) sets the school's own rule for Class IV (docs/attendance-rules.md).
   const anita = await cast.as("anita");
@@ -37,6 +37,19 @@ test("12. An attendance rule finds a child below it: Anita sets Class IV's least
     await expect(anita.getByRole("heading", { level: 1, name: "Substitution" })).toBeVisible();
     await expect(anita.getByRole("navigation", { name: COVER_DAYS })).toBeVisible();
     await expect(anita.getByText("Substitutions are arranged by others here")).toHaveCount(0);
+  });
+
+  // Anita sees the school as the principal does (the owner, 13 December 2026, answer a):
+  // "Your school at a glance" on her Home with the principal's tiles, and By teacher opens
+  // each teacher's substitutions this month.
+  await step("Step 1c: Anita's Home shows the principal's tiles, and By teacher opens Substitutions this month", async () => {
+    await anita.goto(SCHOOL);
+    const glance = anita.getByRole("region", { name: "Your school at a glance" });
+    for (const tile of ["Attendance today", "Salaries", "Substitutions this month", "On leave today", "Departments", "Attendance rules"]) {
+      await expect(glance.getByText(tile, { exact: true }), tile).toBeVisible();
+    }
+    await glance.getByRole("link", { name: "By teacher" }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: /^Substitutions in / })).toBeVisible();
   });
 
   // Priya (principal) reads every Class's rules under Classes. Aarav (child in

@@ -35,6 +35,12 @@ describe("readDepartmentsTile", () => {
     expect(a.calls).toEqual(["schools_i_principal"]);
   });
 
+  it("gives Anita, the admin, the tile without asking whether she is the principal (Harsh, 13 December 2026)", async () => {
+    const a = actor("admin", { department_work_counts: { data: [] } }, { data: [] });
+    expect(await readDepartmentsTile(a.actor)).toEqual({ lines: [] });
+    expect(a.calls).toEqual(["department_work_counts"]);
+  });
+
   it("names each department and keeps the order department_work_counts() gives", async () => {
     const a = actor(
       "principal",
