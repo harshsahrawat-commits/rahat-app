@@ -29,13 +29,19 @@ import {
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readData } from "@/lib/supabase/read-guard";
+import { isAdminRole } from "@/lib/roles";
 
-/** Who is looking, as the contents need them. */
 /**
  * The person looking. `seesOpenRemarks`: a remark not yet shared is read only by its writer and the child's Class
  * teacher (policy remarks_read), so the admin, unless she is the leaver herself, gets no count of them.
  */
 export type ContentsViewer = StaffActor & { isAdmin: boolean; seesOpenRemarks: boolean };
+
+/** The person looking at a package, as the contents need them. */
+export function contentsViewer(actor: StaffActor, isLeaver: boolean): ContentsViewer {
+  const isAdmin = isAdminRole(actor.role);
+  return { ...actor, isAdmin, seesOpenRemarks: !isAdmin || isLeaver };
+}
 
 /** The lessons of a class running today, with their period's name and times. */
 async function readPeriods(actor: StaffActor, groupId: string, today: string): Promise<LessonRow[]> {
@@ -77,7 +83,11 @@ async function readChildren(actor: StaffActor, groupId: string, today: string): 
   return [...new Set(members.map((m) => m.student_id))];
 }
 
-/** The children of a class today, and which of them have a remark in its subject not yet shared that the person can read. */
+/**
+ * The children of a class today, and which of them have a remark from the person looking in its subject, not yet
+ * shared. Only their own remarks count, as on the remarks page: a Class teacher can read colleagues' remarks on her
+ * Section's children, which are not hers to write.
+ */
 async function readRemarksDue(actor: StaffActor, group: MarkGroup, today: string): Promise<{ children: string[]; withRemark: Set<string> }> {
   const { supabase, schoolId } = actor;
   const children = await readChildren(actor, group.id, today);
@@ -89,6 +99,7 @@ async function readRemarksDue(actor: StaffActor, group: MarkGroup, today: string
         .select("student_id")
         .eq("school_id", schoolId)
         .eq("subject_id", group.subjectId)
+        .eq("writer_staff_id", actor.staffId)
         .is("shared_at", null)
         .in("student_id", children),
     ) ?? [];

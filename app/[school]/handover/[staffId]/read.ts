@@ -14,11 +14,10 @@ import { describeGroups, type MarkGroup } from "@/app/[school]/marks/read";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { HoldItem } from "@/lib/leaving/handover-contents";
 import { filesWith, handoverLines, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
-import { isAdminRole } from "@/lib/roles";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
-import { readClassPart } from "./contents-read";
+import { contentsViewer, readClassPart } from "./contents-read";
 
 export type HandoverPage = {
   leaverName: string;
@@ -143,8 +142,7 @@ export async function readMyHandovers(actor: StaffActor, slug: string) {
 /** Each part with what it holds, read as the person looking; parts are read side by side. */
 async function withContents(actor: StaffActor, slug: string, parts: PartView[], groups: readonly MarkGroup[], isLeaver: boolean): Promise<HandoverPage["parts"]> {
   const today = todayInIndia();
-  const isAdmin = isAdminRole(actor.role);
-  const viewer = { ...actor, isAdmin, seesOpenRemarks: !isAdmin || isLeaver };
+  const viewer = contentsViewer(actor, isLeaver);
   const groupOf = new Map(groups.map((g) => [g.id, g] as const));
   return Promise.all(
     parts.map(async (p) => {

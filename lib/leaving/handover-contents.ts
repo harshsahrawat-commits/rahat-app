@@ -48,13 +48,13 @@ export const CONTENTS_WORDS = {
       published: "published",
       shared: "published and shared with families",
     },
-    unpublished: (n: number) => `${n} ${n === 1 ? "test" : "tests"} not yet published`,
+    unseen: "Tests not yet published are seen only by the teacher who keeps the marks.",
     empty: "No tests held yet this session.",
   },
   coming: {
     heading: "Tests to come",
     line: (name: string, on: string | null) => (on ? `${name} on ${on}` : `${name}, day not set yet`),
-    planned: (n: number) => `${n} ${n === 1 ? "test" : "tests"} planned`,
+    unseen: "Planned tests are seen only by the teacher who keeps the marks.",
     empty: "No tests planned yet.",
   },
   remarks: {
@@ -134,15 +134,15 @@ export function publishedOnly(isAdmin: boolean, keepsMarks: boolean): boolean {
 
 /**
  * This session's tests, split into those held (on or before today) and those still to come (later, or with no day
- * yet). Held tests are newest first, each with how far its marks have got; tests to come soonest first. For the admin
- * who does not keep the class's marks, an unpublished test is counted, never named, whether held or to come.
+ * yet). Held tests are newest first, each with how far its marks have got; tests to come soonest first. The admin who
+ * does not keep the class's marks is handed only published tests by the database (policy assessments_read), so they
+ * cannot be counted: the admin is told instead who sees the others, as for remarks not yet shared, and never "No
+ * tests planned yet". Any unpublished test that still reaches them is left out, never named (F1).
  */
 export function testItems(slug: string, tests: readonly HeldTest[], today: string, onlyPublished: boolean): HoldItem[] {
   const held = tests.filter((t) => t.conductedOn !== null && t.conductedOn <= today);
   const coming = tests.filter((t) => t.conductedOn === null || t.conductedOn > today);
   const shown = (t: HeldTest) => !onlyPublished || t.publishedAt !== null;
-  const hiddenHeld = held.filter((t) => !shown(t)).length;
-  const hiddenComing = coming.filter((t) => !shown(t)).length;
 
   const heldLines: HoldLine[] = held
     .filter(shown)
@@ -151,13 +151,13 @@ export function testItems(slug: string, tests: readonly HeldTest[], today: strin
       text: W.tests.line(t.name, day(t.conductedOn ?? ""), t.sharedAt ? W.tests.state.shared : t.publishedAt ? W.tests.state.published : W.tests.state.working(t.counts)),
       href: `/${slug}/marks/tests/${t.id}`,
     }));
-  if (hiddenHeld > 0) heldLines.push({ text: W.tests.unpublished(hiddenHeld) });
+  if (onlyPublished) heldLines.push({ text: W.tests.unseen });
 
   const comingLines: HoldLine[] = coming
     .filter(shown)
     .sort((a, b) => (a.conductedOn ?? "9999").localeCompare(b.conductedOn ?? "9999"))
     .map((t) => ({ text: W.coming.line(t.name, t.conductedOn ? day(t.conductedOn) : null), href: `/${slug}/marks/tests/${t.id}` }));
-  if (hiddenComing > 0) comingLines.push({ text: W.coming.planned(hiddenComing) });
+  if (onlyPublished) comingLines.push({ text: W.coming.unseen });
 
   return [
     { key: "tests", heading: W.tests.heading, lines: heldLines, empty: W.tests.empty },

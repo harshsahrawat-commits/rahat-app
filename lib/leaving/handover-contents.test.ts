@@ -91,16 +91,22 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
 });
 
 describe("what the admin finds in a class part (published marks only, F1)", () => {
-  it("names only the published tests and counts the others, held and to come each under its own heading, without their names", () => {
+  it("names only the published tests and says who sees the others, held and to come, never naming an unpublished one", () => {
     const [held, coming] = testItems("dps", TESTS, TODAY, publishedOnly(true, false));
     expect(held.lines.map((l) => l.text)).toEqual([
       "Half-yearly, held Friday, 25 September 2026: published",
       "Unit Test 1, held Monday, 20 July 2026: published and shared with families",
-      "1 test not yet published",
+      "Tests not yet published are seen only by the teacher who keeps the marks.",
     ]);
     expect(held.lines.some((l) => l.text.includes("Unit Test 2") || l.text.includes("Unit Test 3"))).toBe(false);
-    // Unit Test 3 and Recitation are still planned: the admin is told how many, never "No tests planned yet".
-    expect(coming.lines).toEqual([{ text: "2 tests planned" }]);
+    // The database hands the admin no planned test, so the admin is told who sees them, never "No tests planned yet".
+    expect(coming.lines).toEqual([{ text: "Planned tests are seen only by the teacher who keeps the marks." }]);
+  });
+
+  it("tells the admin who sees planned tests even when the database hands the admin only published ones", () => {
+    const published = TESTS.filter((t) => t.publishedAt !== null);
+    const [, coming] = testItems("dps", published, TODAY, publishedOnly(true, false));
+    expect(coming.lines.map((l) => l.text)).toEqual(["Planned tests are seen only by the teacher who keeps the marks."]);
   });
 
   it("shows every test to an admin who keeps the class's marks, and to every teacher", () => {
