@@ -69,6 +69,12 @@ export const WORKING_FILES_WORDS = {
   notLeaving: "This can no longer be changed: their last day has ended, or the file is no longer theirs.",
   notHerPart: "That is no longer a part of their work. Reload the page and choose again.",
   tryAgain: "Rahat couldn't save that just now. Try again in a moment.",
+  /** On a passage's own document, for whoever holds it. */
+  rahatTag: "Rahat",
+  /** A leaver with no name or email on file, as the pass-on titles her passages (documents_pass_on_leavers_on()). */
+  aColleague: "A colleague",
+  excerptFrom: (leaver: string, file: string, label: string) =>
+    label ? `From ${leaver}'s '${file}', for ${label}.` : `From ${leaver}'s '${file}'.`,
 } as const;
 
 const W = WORKING_FILES_WORDS;
@@ -244,4 +250,21 @@ export function workingFiles(rows: readonly FileSortRow[], opts: { passed?: bool
 
 function unsureWhy(unsure: string | null): string {
   return unsure && Object.hasOwn(W.unsure, unsure) ? W.unsure[unsure as keyof typeof W.unsure] : W.unsure.model;
+}
+
+/** One row of file_excerpt_from(): the passage's leaver, her file, the part it went to and Rahat's reason. */
+// file_excerpt_from()'s row. The generated types call leaver_name a string,
+// but a leaver with no name and no email on file comes back as null.
+export type ExcerptRow = { leaver_name: string | null; file_title: string; label: string; reason: string };
+
+/**
+ * The "Rahat" line on a document Rahat made from a passage of a leaver's
+ * file (check 3): where it came from and why. Null for any other document.
+ */
+export function excerptLine(row: ExcerptRow | null): { line: string; reason: string | null } | null {
+  if (!row) return null;
+  // file_excerpt_from() gives her name, else her email, else nothing: the
+  // document's own title then says "From A colleague's ...", and so does this.
+  const leaver = (row.leaver_name ?? "").trim() || W.aColleague;
+  return { line: W.excerptFrom(leaver, row.file_title, row.label.trim()), reason: row.reason.trim() || null };
 }

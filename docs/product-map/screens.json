@@ -20585,7 +20585,7 @@
      "label": "Editing (on opening, Edit, Take over)",
      "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
      "calls": "app/actions/documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:355"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:359"
     },
     {
      "label": "Typing",
@@ -20603,31 +20603,31 @@
      "label": "Following a colleague's saves",
      "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
      "calls": "app/actions/documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:330"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:334"
     },
     {
      "label": "Save copy",
      "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:427"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:431"
     },
     {
      "label": "Save template",
      "does": "Saves what the person typed if they are editing, then keeps a copy of the newest version in their own Workspace as a template, named as the document, which New document offers to start from",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:437"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:441"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:641"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:645"
     },
     {
      "label": "Restore",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:489"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:493"
     },
     {
      "label": "Download, then PDF or Word (a sheet: Excel or CSV; a presentation has none yet)",
@@ -20657,7 +20657,7 @@
      "label": "Save original",
      "does": "On a document, sheet or presentation made from an upload whose own page the person may not open (a colleague's file), saves that file under its own name through a ten-minute link",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:498"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:502"
     },
     {
      "label": "Comment, Send reply",
@@ -20675,13 +20675,13 @@
      "label": "Versions, Preview",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:472"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:476"
     },
     {
      "label": "Name version, Restore",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1099"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1112"
     },
     {
      "label": "Share, access, Remove",
@@ -20717,19 +20717,19 @@
      "label": "Show family, then Show family to confirm",
      "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:563"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:567"
     },
     {
      "label": "Correct it",
      "does": "For the issuer, on an issued copy no printed correction has replaced: names it, so the next Issue offers to replace it; editing starts when the person may edit, and Cancel forgets it",
      "calls": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:902"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:915"
     },
     {
      "label": "Save copy",
      "does": "For an issuer correcting a document they may only read: keeps the words as '<name> (copy)' in their own Workspace; Open copy opens it with the copy being corrected still named",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:427"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:431"
     },
     {
      "label": "Request issue, then Send it",
@@ -20741,13 +20741,13 @@
      "label": "Take back, then Take back to confirm",
      "does": "The sender, or the document's owner, closes the request while it waits, and editing starts again",
      "calls": "app/actions/issue-requests.takeBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:530"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:534"
     },
     {
      "label": "Send back, then Send back to confirm",
      "does": "Whoever may issue it returns a waiting document to its sender with a note saying what to change; it can be changed again",
      "calls": "app/actions/issue-requests.sendBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:543"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:547"
     },
     {
      "label": "Start signing, then Send",
@@ -20761,27 +20761,27 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:576"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:580"
     },
     {
      "label": "Open copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save copy, or Save copy to correct",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:964",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:977",
      "toNote": "/[school]/workspace/<the copy's id>, with ?correct=<the issued copy> when it was saved to correct one"
     },
     {
      "label": "Open template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:942",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:955",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
      "label": "Open original",
      "to": "/[school]/workspace/[documentId]",
      "when": "On a document, sheet or presentation made from an upload the person may open",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:690",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:694",
      "toNote": "/[school]/workspace/<the upload's id>, its own page with Open file and Save copy"
     },
     {
@@ -20813,20 +20813,20 @@
      "label": "Download PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:968",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:981",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Open signing",
      "to": "/[school]/signing/[signingId]",
      "when": "While an issue made from the document collects signatures",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:949"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:962"
     },
     {
      "label": "Start signing, then Send",
      "to": "/[school]/signing/[signingId]",
      "when": "Once it is sent for signing",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1162"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1175"
     }
    ],
    "access": [
@@ -20868,7 +20868,7 @@
      ],
      "result": "opens",
      "note": "The document's owner and the colleagues it is shared with (document_access(), migration 20261101200000); who may edit gets the toolbar, Rename and Take over, and only the owner gets Share and Restore",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:80",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:82",
      "text": "if (!view) notFound();"
     },
     {
@@ -20882,7 +20882,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, the principal and the admin included, another school's document, or an address that is not a document's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:80",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:82",
      "text": "if (!view) notFound();"
     }
    ],
