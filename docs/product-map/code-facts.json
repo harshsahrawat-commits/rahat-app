@@ -14735,7 +14735,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:251",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:254",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]"
@@ -15789,7 +15789,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:251",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:254",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]"
@@ -50149,6 +50149,16 @@
      ]
     },
     {
+     "kind": "link",
+     "written": "/${school}/admin/staff#responsibilities",
+     "pattern": "/*/admin/staff",
+     "at": "app/[school]/cover/page.tsx:96",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff"
+     ]
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -50583,12 +50593,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/cover/page.tsx:77",
+     "at": "app/[school]/cover/page.tsx:79",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/cover/page.tsx:76",
+     "at": "app/[school]/cover/page.tsx:78",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/page.tsx:93",
      "from": "screen"
     },
     {
@@ -55080,9 +55095,19 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${school}/admin/teaching",
+     "pattern": "/*/admin/teaching",
+     "at": "app/[school]/marks/page.tsx:77",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/teaching"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/marks/groups/${g.id}",
      "pattern": "/*/marks/groups/*",
-     "at": "app/[school]/marks/page.tsx:86",
+     "at": "app/[school]/marks/page.tsx:97",
      "from": "screen",
      "targets": [
       "/[school]/marks/groups/[groupId]"
@@ -55092,7 +55117,7 @@
      "kind": "link",
      "written": "/${school}/marks/sections/${s.id}",
      "pattern": "/*/marks/sections/*",
-     "at": "app/[school]/marks/page.tsx:102",
+     "at": "app/[school]/marks/page.tsx:113",
      "from": "screen",
      "targets": [
       "/[school]/marks/sections/[sectionId]"
@@ -55102,7 +55127,7 @@
      "kind": "redirect",
      "written": "/${school}/marks/groups/${onlyGroup.id}",
      "pattern": "/*/marks/groups/*",
-     "at": "app/[school]/marks/page.tsx:55",
+     "at": "app/[school]/marks/page.tsx:56",
      "from": "screen",
      "targets": [
       "/[school]/marks/groups/[groupId]"
@@ -55112,7 +55137,7 @@
      "kind": "redirect",
      "written": "/${school}/marks/sections/${onlySection.id}",
      "pattern": "/*/marks/sections/*",
-     "at": "app/[school]/marks/page.tsx:57",
+     "at": "app/[school]/marks/page.tsx:58",
      "from": "screen",
      "targets": [
       "/[school]/marks/sections/[sectionId]"
@@ -55553,22 +55578,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/marks/page.tsx:47",
+     "at": "app/[school]/marks/page.tsx:48",
      "from": "screen"
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/marks/page.tsx:55",
+     "at": "app/[school]/marks/page.tsx:56",
      "from": "screen"
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/marks/page.tsx:57",
+     "at": "app/[school]/marks/page.tsx:58",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/marks/page.tsx:46",
+     "at": "app/[school]/marks/page.tsx:47",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/marks/page.tsx:74",
      "from": "screen"
     },
     {
@@ -85548,9 +85578,19 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/admin/staff#class-teachers",
+     "pattern": "/*/admin/staff",
+     "at": "app/[school]/your-class/page.tsx:85",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/your-class?section=${s.id}",
      "pattern": "/*/your-class",
-     "at": "app/[school]/your-class/page.tsx:97",
+     "at": "app/[school]/your-class/page.tsx:108",
      "from": "screen",
      "targets": [
       "/[school]/your-class"
@@ -85560,7 +85600,7 @@
      "kind": "link",
      "written": "/${school}/students/${a.studentId}#leave",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:166",
+     "at": "app/[school]/your-class/page.tsx:177",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -85571,7 +85611,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:191",
+     "at": "app/[school]/your-class/page.tsx:202",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -85582,7 +85622,7 @@
      "kind": "link",
      "written": "/${school}/remarks/sections/${chosen.id}",
      "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/your-class/page.tsx:212",
+     "at": "app/[school]/your-class/page.tsx:223",
      "from": "screen",
      "targets": [
       "/[school]/remarks/sections/[sectionId]"
@@ -85592,7 +85632,7 @@
      "kind": "link",
      "written": "/${school}/your-class/report-cards${sections.length > 1 ?",
      "pattern": "/*/your-class/report-cards${sections.length > 1 ",
-     "at": "app/[school]/your-class/page.tsx:224",
+     "at": "app/[school]/your-class/page.tsx:235",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -85602,7 +85642,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:283",
+     "at": "app/[school]/your-class/page.tsx:294",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -85614,7 +85654,7 @@
      "written": "/${school}/sections/${chosen.id}/attendance",
      "via": "register",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/your-class/page.tsx:176",
+     "at": "app/[school]/your-class/page.tsx:187",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -86055,17 +86095,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/your-class/page.tsx:72",
+     "at": "app/[school]/your-class/page.tsx:73",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/your-class/page.tsx:71",
+     "at": "app/[school]/your-class/page.tsx:72",
      "from": "screen"
     },
     {
      "gate": "registersIKeep",
-     "at": "app/[school]/your-class/page.tsx:127",
+     "at": "app/[school]/your-class/page.tsx:138",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/your-class/page.tsx:82",
      "from": "screen"
     },
     {
@@ -86414,9 +86459,19 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${school}/admin/staff#class-teachers",
+     "pattern": "/*/admin/staff",
+     "at": "app/[school]/your-class/report-cards/page.tsx:85",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/your-class/report-cards?section=${s.id}",
      "pattern": "/*/your-class/report-cards",
-     "at": "app/[school]/your-class/report-cards/page.tsx:96",
+     "at": "app/[school]/your-class/report-cards/page.tsx:108",
      "from": "screen",
      "targets": [
       "/[school]/your-class/report-cards"
@@ -86425,7 +86480,7 @@
     {
      "kind": "link",
      "computed": "yourClass",
-     "at": "app/[school]/your-class/report-cards/page.tsx:121",
+     "at": "app/[school]/your-class/report-cards/page.tsx:133",
      "from": "screen"
     },
     {
@@ -86870,17 +86925,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/your-class/report-cards/page.tsx:71",
+     "at": "app/[school]/your-class/report-cards/page.tsx:73",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/your-class/report-cards/page.tsx:138",
+     "at": "app/[school]/your-class/report-cards/page.tsx:150",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/your-class/report-cards/page.tsx:70",
+     "at": "app/[school]/your-class/report-cards/page.tsx:72",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/your-class/report-cards/page.tsx:82",
      "from": "screen"
     },
     {

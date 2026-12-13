@@ -7,6 +7,8 @@ import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { staffCopy } from "./copy";
 
+const here = path.dirname(fileURLToPath(import.meta.url));
+
 /**
  * The Staff page's words, under every choice of the school's words for Class
  * and Section: Rahat's calm voice, the school's terms with their capitals,
@@ -31,6 +33,8 @@ function allCopy(copy: ReturnType<typeof staffCopy>): string[] {
     l.added("Asha Verma", "existing", false),
     l.added("Asha Verma", "none", false),
     l.left("1 April 2026"),
+    l.lastDay("31 December 2026"),
+    ...["in_charge", "arrangement_in_charge", "leave_approver", "timetable_in_charge", "section_allotment", "a_school_own_code"].map((c) => copy.add.classesHint(c)),
     l.joined("1 April 2026"),
     l.saved("Asha Verma"),
     l.editAria("Asha Verma"),
@@ -250,5 +254,33 @@ describe("the Kinds screen (#186, #64)", () => {
 
   it("no longer has a label for a check in Rahat's screens", () => {
     expect(source).not.toMatch(/enforcedApp|case "app"/);
+  });
+});
+
+// #1384, #1385: found in the admin walkthrough of 13 December 2026.
+describe("what the admin reads when giving a responsibility for some Classes, and about a teacher still serving notice", () => {
+  const copy = staffCopy(DEFAULT_TERMS);
+
+  it("tells Anita that only In charge of a part of the school sees what the principal sees, and gives Timetable in Charge its own true line", () => {
+    expect(copy.add.classesHint("in_charge")).toBe(copy.add.leadsHint);
+    expect(copy.add.classesHint("timetable_in_charge")).toBe("They enter the timetable of these Classes.");
+    for (const code of ["arrangement_in_charge", "leave_approver", "timetable_in_charge", "section_allotment", "a_school_own_code"]) {
+      expect(copy.add.classesHint(code), code).not.toMatch(/principal/);
+    }
+    expect(copy.add.classesHint("arrangement_in_charge")).toMatch(/substitutions/);
+  });
+
+  it("shows the hint for the chosen responsibility on a person's page, not the same line for every one", () => {
+    const manager = readFileSync(path.join(here, "[staffId]/PersonManager.tsx"), "utf8");
+    expect(manager).toContain("copy.add.classesHint(chosen.code)");
+    expect(manager).not.toContain("copy.add.leadsHint");
+    // A screen reader hears "lead" only for In charge of a part of the school.
+    expect(manager).toContain('aria-label={chosen.code === "in_charge" ? copy.add.chooseClasses : copy.add.chooseSomeClasses}');
+  });
+
+  it("says Last day for Tarun, whose last day is 31 December 2026, until that day has passed, and Left after it", () => {
+    expect(copy.list.lastDay("31 December 2026")).toBe("Last day 31 December 2026");
+    const manager = readFileSync(path.join(here, "StaffManager.tsx"), "utf8");
+    expect(manager).toMatch(/person\.leftOn >= noticeRule\.today \? copy\.list\.lastDay : copy\.list\.left/);
   });
 });

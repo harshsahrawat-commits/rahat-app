@@ -31,6 +31,8 @@
  * current session and ?child= the card on the right. Plain links (#252).
  */
 
+import Link from "next/link";
+import { isAdminRole } from "@/lib/roles";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import RahatEditor from "@/components/documents/editor/RahatEditor";
@@ -77,7 +79,17 @@ export default async function ReportCardsPage({ params, searchParams }: { params
         <h1 className={H1}>{COPY.heading}</h1>
         <div className={`mt-4 ${PROSE}`}>
           <p className="text-text text-[18px] leading-[1.55]">{YOUR_CLASS_COPY.notClassTeacher}</p>
-          <p className="mt-2 text-muted text-[18px] leading-[1.55]">{YOUR_CLASS_COPY.notClassTeacherHint}</p>
+          {isAdminRole(actor.role) ? (
+            <p className="mt-2 text-muted text-[18px] leading-[1.55]">
+              {YOUR_CLASS_COPY.notClassTeacherAdmin.before}
+              <Link href={`/${school}/admin/staff#class-teachers`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+                {YOUR_CLASS_COPY.notClassTeacherAdmin.link}
+              </Link>
+              {YOUR_CLASS_COPY.notClassTeacherAdmin.after}
+            </p>
+          ) : (
+            <p className="mt-2 text-muted text-[18px] leading-[1.55]">{YOUR_CLASS_COPY.notClassTeacherHint}</p>
+          )}
         </div>
       </section>
     );

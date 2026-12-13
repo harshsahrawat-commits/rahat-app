@@ -15,6 +15,8 @@
  * page. Anyone else on the staff is told who arranges cover here.
  */
 
+import Link from "next/link";
+import { isAdminRole } from "@/lib/roles";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { addDays } from "@/lib/calendar/days";
@@ -88,7 +90,17 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
       <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
         <h1 className={H1}>{copy.title}</h1>
         <h2 className="mt-8 text-[20px] font-semibold text-text">{copy.notYours.heading}</h2>
-        <p className={`mt-2 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{copy.notYours.body}</p>
+        {isAdminRole(actor.role) ? (
+          <p className={`mt-2 text-[18px] leading-[1.55] text-muted ${PROSE}`}>
+            {copy.notYours.adminBody} {copy.notYours.adminChange.before}
+            <Link href={`/${school}/admin/staff#responsibilities`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+              {copy.notYours.adminChange.link}
+            </Link>
+            {copy.notYours.adminChange.after}
+          </p>
+        ) : (
+          <p className={`mt-2 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{copy.notYours.body}</p>
+        )}
       </div>
     );
   }

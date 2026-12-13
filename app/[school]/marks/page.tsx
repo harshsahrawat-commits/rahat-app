@@ -27,6 +27,7 @@ import { RECENT_COPY } from "@/lib/habits/copy";
 import { screensAdapt } from "@/lib/habits/adapts";
 import { readLastOpened } from "@/lib/habits/recent";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { isAdminRole } from "@/lib/roles";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { MARKS_COPY as COPY } from "./copy";
 import { readMarkGroups } from "./read";
@@ -70,7 +71,17 @@ export default async function MarksPage({ params }: { params: Promise<{ school: 
       {groups.length === 0 && sections.length === 0 ? (
         <div className={`mt-4 ${PROSE}`}>
           <p className="text-text text-[18px] leading-[1.55]">{COPY.nothing}</p>
-          <p className="mt-2 text-muted text-[18px] leading-[1.55]">{COPY.nothingHint}</p>
+          {isAdminRole(actor.role) ? (
+            <p className="mt-2 text-muted text-[18px] leading-[1.55]">
+              {COPY.nothingAdmin.before}
+              <Link href={`/${school}/admin/teaching`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+                {COPY.nothingAdmin.link}
+              </Link>
+              {COPY.nothingAdmin.after}
+            </p>
+          ) : (
+            <p className="mt-2 text-muted text-[18px] leading-[1.55]">{COPY.nothingHint}</p>
+          )}
         </div>
       ) : (
         <>

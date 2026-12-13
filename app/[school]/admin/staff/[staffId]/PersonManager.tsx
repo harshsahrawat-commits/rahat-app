@@ -566,8 +566,8 @@ function DutiesPart({
           </SelectField>
           {chosen?.scope === "classes" ? (
             <div className="flex flex-col gap-2">
-              <p className="text-[15px] text-muted">{copy.add.leadsHint}</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label={copy.add.chooseClasses}>
+              <p className="text-[15px] text-muted">{copy.add.classesHint(chosen.code)}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={chosen.code === "in_charge" ? copy.add.chooseClasses : copy.add.chooseSomeClasses}>
                 {roles.allClasses.map((c) => (
                   <CheckChip
                     key={c.id}

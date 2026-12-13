@@ -28,6 +28,7 @@
  * every read that fails reaches the "couldn't load" screen (#75).
  */
 
+import { isAdminRole } from "@/lib/roles";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -78,7 +79,17 @@ export default async function YourClassPage({
         <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.heading}</h1>
         <div className={`mt-4 ${PROSE}`}>
           <p className="text-text text-[18px] leading-[1.55]">{COPY.notClassTeacher}</p>
-          <p className="mt-2 text-muted text-[18px] leading-[1.55]">{COPY.notClassTeacherHint}</p>
+          {isAdminRole(actor.role) ? (
+            <p className="mt-2 text-muted text-[18px] leading-[1.55]">
+              {COPY.notClassTeacherAdmin.before}
+              <Link href={`/${school}/admin/staff#class-teachers`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+                {COPY.notClassTeacherAdmin.link}
+              </Link>
+              {COPY.notClassTeacherAdmin.after}
+            </p>
+          ) : (
+            <p className="mt-2 text-muted text-[18px] leading-[1.55]">{COPY.notClassTeacherHint}</p>
+          )}
         </div>
       </section>
     );
