@@ -29,7 +29,7 @@ export type StandItem =
   | { kind: "signature"; title: string; takers: readonly string[] }
   /** A notice of hers still collecting answers after the day; `takers` hold it besides the admin. */
   | { kind: "notice"; title: string; due: string; takers: readonly string[] }
-  /** Her working files, counted, with whom they pass to. */
+  /** Her working files, counted, with whom a file with no part passes to. */
   | { kind: "files"; count: number; takers: readonly string[] };
 
 /** The order the list shows them in: what is dated first, then what is open, then what they hold, then what passes on. */
@@ -161,7 +161,10 @@ export function standLine(item: StandItem): { what: string; then: string } {
         what: item.count === 1 ? "One working file in their Workspace" : `${item.count} working files in their Workspace`,
         then:
           item.takers.length > 0
-            ? `${item.count === 1 ? "It passes" : "They pass"} to ${andNames(item.takers)} the day after their last day. Their diary and their chats with Rahat never pass.`
+            ? // F-068 (Harsh, 12 December 2026): each file follows the part of their work it belongs to; the receiver gets only a file with no part.
+              item.count === 1
+              ? `The day after their last day Rahat sends it to whoever takes the part of their work it belongs to, or to ${andNames(item.takers)} if it has none. Their diary and their chats with Rahat never pass.`
+              : `The day after their last day Rahat sends each to whoever takes the part of their work it belongs to, and any with no part to ${andNames(item.takers)}. Their diary and their chats with Rahat never pass.`
             : `Nobody is there to receive ${item.count === 1 ? "it" : "them"}: the school has no admin.`,
       };
   }
@@ -266,12 +269,13 @@ export const LEAVING_LIST_WORDS = {
   filesPassed: "Their working files have passed already.",
   filesHeading: "Who receives their working files",
   filesIntro:
-    "The day after their last day, their working files pass to the colleague chosen here, else to the next Class teacher of their Section, else to the admin. Their diary and their chats with Rahat never pass.",
+    "Rahat sends each of their working files with the part of their work it belongs to (Working files, below). The day after their last day, a file with no part, such as one Rahat is not sure of, passes to the colleague chosen here, else to the next Class teacher of their Section, else to the admin. Their diary and their chats with Rahat never pass.",
   filesLabel: "Receiving colleague",
   filesNobody: "Nobody chosen (the next Class teacher, else the admin)",
   filesEarlier: (name: string) => `${name} (chosen before; no longer on offer)`,
   filesEarlierStays: (name: string) => `${name} stays chosen, but receives the files only if still at the school, signing in, the day after this person's last day. Choose someone else to be sure.`,
   filesSave: "Save",
-  filesSaved: (name: string | null) => (name ? `Their working files will pass to ${name}.` : "Their working files will pass to the next Class teacher of their Section, else to the admin."),
-  filesPassedTo: (name: string, on: string) => `Their working files passed to ${name} on ${day(on)}.`,
+  filesSaved: (name: string | null) =>
+    name ? `Their files with no part will pass to ${name}.` : "Their files with no part will pass to the next Class teacher of their Section, else to the admin.",
+  filesPassedTo: (name: string, on: string) => `Their files with no part passed to ${name} on ${day(on)}.`,
 } as const;

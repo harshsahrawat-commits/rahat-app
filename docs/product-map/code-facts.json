@@ -14595,7 +14595,7 @@
      "kind": "push",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:110",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:115",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -14635,7 +14635,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:183",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:185",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -15510,6 +15510,16 @@
     {
      "action": "relieving-letter.makeRelievingLetter",
      "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "working-files.changeFilePart",
+     "at": "app/[school]/admin/staff/[staffId]/WorkingFiles.tsx:23",
+     "from": "screen"
+    },
+    {
+     "action": "working-files.dropFilePiece",
+     "at": "app/[school]/admin/staff/[staffId]/WorkingFiles.tsx:23",
      "from": "screen"
     },
     {

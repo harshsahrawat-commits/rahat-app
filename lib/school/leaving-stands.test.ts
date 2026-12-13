@@ -140,10 +140,16 @@ describe("the list before Save (L7b)", () => {
     expect(standLine({ kind: "notice", title: "Trip money", due: "2027-01-04", takers: [] }).then).toBe("After their last day the admin can remind about it or withdraw it.");
   });
 
-  it("says her working files pass to Mr Rao, and that her diary and chats never pass", () => {
+  it("says each working file goes with its part and one with no part to Mr Rao, and that her diary and chats never pass (F-068)", () => {
+    // Before F-068 all her files passed to one colleague; Harsh approved files following their parts on 12 December 2026.
     const line = standLine({ kind: "files", count: 3, takers: ["Arjun Rao"] });
     expect(line.what).toBe("3 working files in their Workspace");
-    expect(line.then).toBe("They pass to Arjun Rao the day after their last day. Their diary and their chats with Rahat never pass.");
+    expect(line.then).toBe(
+      "The day after their last day Rahat sends each to whoever takes the part of their work it belongs to, and any with no part to Arjun Rao. Their diary and their chats with Rahat never pass.",
+    );
+    expect(standLine({ kind: "files", count: 1, takers: ["Arjun Rao"] }).then).toBe(
+      "The day after their last day Rahat sends it to whoever takes the part of their work it belongs to, or to Arjun Rao if it has none. Their diary and their chats with Rahat never pass.",
+    );
   });
 
   it("says who is 3-A's Class teacher after her, or that the admin must choose one", () => {
