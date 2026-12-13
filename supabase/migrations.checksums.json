@@ -210,6 +210,7 @@
     "20261213110000_leaver_files_follow_their_parts.sql": "sha256:56daa36b6dbebe706a2b573afd0cfd661914afc05bb024c09663dfda26520df1",
     "20261213120000_timetable_plan_reads.sql": "sha256:d7fe4e8c42466d9519844fc862e7bb596a9eb811aa63d134e60d9de1b0048ad9",
     "20261213130000_handover_class_tests.sql": "sha256:78b4134f86b3702a5cd2a45edb8cc2b7e2a03ee54e76e01a900d9e80afc77c60",
-    "20261213140000_timetable_in_the_menu.sql": "sha256:c8f8de88b628ef31c5e93ffaac7f56559f8778fce05af2bc6cde94f5dc3ff868"
+    "20261213140000_timetable_in_the_menu.sql": "sha256:c8f8de88b628ef31c5e93ffaac7f56559f8778fce05af2bc6cde94f5dc3ff868",
+    "20261213150000_handover_section_test_counts.sql": "sha256:a80e7a6ce8681156f6fd6d05afb0c6fcb394015d66d26490d20a09d0127c817f"
   }
 }

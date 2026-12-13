@@ -13304,6 +13304,15 @@ export type Database = {
           ref: string
         }[]
       }
+      handover_section_tests: {
+        Args: { p_leaver: string; p_school: string; p_section: string }
+        Returns: { held: number; published: number; teaching_group_id: string; to_come: number }[]
+      }
+      // Called only inside handover_section_tests() (no grant to anyone).
+      handover_section_tests_on: {
+        Args: { p_leaver: string; p_school: string; p_section: string; p_today: string; p_user: string }
+        Returns: { held: number; published: number; teaching_group_id: string; to_come: number }[]
+      }
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       heads_department_today: { Args: { p_department: string; p_staff: string; s: string }; Returns: boolean }

@@ -45555,6 +45555,147 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("whoever holds the Class teacher part of 6-B reads how many tests each of its classes has, unpublished and planned counted, never named (Harsh, 13 December 2026; 20261213150000)", () => {
+      // Hindi 6-B, which Mrs Gupta teaches and is Class teacher of: Unit Test 1 held and published, Unit Test 2 held
+      // today and not published, the Half-yearly planned tomorrow, a quiz with no day yet and a spelling test published
+      // ahead of its day; an archived test is not counted.
+      async function sixB(as: (uid: string | null) => Promise<void>) {
+        const w = await world(as);
+        await giveTheRest(w, as);
+        const test = (group: string, name: string, on: string | null, published: boolean) =>
+          client.query(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, published_at)
+             values ($1, $2, $3, 20, $4::date, case when $5 then now() end)`,
+            [S1, group, name, on, published],
+          );
+        await test(w.g6b, "Unit Test 1", addDays(w.today, -30), true);
+        await test(w.g6b, "Unit Test 2", w.today, false);
+        await test(w.g6b, "Half-yearly", addDays(w.today, 1), false);
+        await test(w.g6b, "Quiz", null, false);
+        // Published ahead of its day: still to come, not counted as held or published.
+        await test(w.g6b, "Spelling test", addDays(w.today, 5), true);
+        await test(w.g6b, "Old quiz", addDays(w.today, -60), false);
+        await client.query("update assessments set archived_at = now() where name = 'Old quiz' and teaching_group_id = $1", [w.g6b]);
+        // 6-A is not 6-B's class: its tests are not counted here.
+        await test(w.g6a, "Unit Test 1", addDays(w.today, -30), false);
+        // Sanskrit, also taught in 6-B, has no test yet: it still has its line, at nought.
+        // The school may already have Sanskrit as a subject: taken as it is, made only when missing.
+        const sanskrit = await insId(
+          `with made as (insert into subjects (school_id, name) values ($1, 'Sanskrit') on conflict do nothing returning id)
+           select id from made union all select id from subjects where school_id = $1 and name = 'Sanskrit' limit 1`,
+          [S1],
+        );
+        const lvl = one(await client.query<{ class_level_id: string }>("select class_level_id from sections where id = $1", [w.sec6b])).class_level_id;
+        await client.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+          [S1, s.sess1, lvl, sanskrit],
+        );
+        return { ...w, gSkt: await groupOf(w.sec6b, sanskrit) };
+      }
+      const countsOn = async (leaver: string, section: string, day: string, uid: string) =>
+        (
+          await client.query(
+            "select teaching_group_id, held, published, to_come from handover_section_tests_on($1, $2, $3, $4::date, $5) where held + published + to_come > 0",
+            [S1, leaver, section, day, uid],
+          )
+        ).rows;
+
+      it("the admin, Mrs Gupta before she goes and Ms Kapoor from the day she takes it read Hindi 6-B: 2 held, 1 published, 3 to come, and Sanskrit 6-B at nought", async () => {
+        await inTx(async (as) => {
+          const w = await sixB(as);
+          const all = (
+            await client.query("select teaching_group_id, held, published, to_come from handover_section_tests_on($1, $2, $3, $4::date, $5)", [S1, w.gupta, w.sec6b, w.today, ADM])
+          ).rows;
+          expect(all).toEqual(
+            expect.arrayContaining([
+              { teaching_group_id: w.g6b, held: 2, published: 1, to_come: 3 },
+              { teaching_group_id: w.gSkt, held: 0, published: 0, to_come: 0 },
+            ]),
+          );
+          expect(all).toHaveLength(2);
+          const sixBCounts = [{ teaching_group_id: w.g6b, held: 2, published: 1, to_come: 3 }];
+          expect(await countsOn(w.gupta, w.sec6b, w.today, ADM)).toEqual(sixBCounts);
+          expect(await countsOn(w.gupta, w.sec6b, w.today, GUPTA)).toEqual(sixBCounts);
+          // Counted on the day asked: from tomorrow the Half-yearly is held too.
+          expect(await countsOn(w.gupta, w.sec6b, addDays(w.today, 1), ADM)).toEqual([{ teaching_group_id: w.g6b, held: 3, published: 1, to_come: 2 }]);
+          expect(await countsOn(w.gupta, w.sec6b, w.K, KAPOOR)).toEqual([{ teaching_group_id: w.g6b, held: 4, published: 2, to_come: 1 }]);
+          // The table rule alone hands the admin, who teaches no class in 6-B, the two published tests only.
+          await as(ADM);
+          expect((await client.query("select count(*)::int as n from assessments where teaching_group_id = $1", [w.g6b])).rows[0].n).toBe(2);
+          await as(null);
+        });
+      });
+
+      it("a class closed by her last day has no line, so Sanskrit 6-B turned \"chosen by each child\" before she goes shows no test to come; a class closed after she goes still has its line", async () => {
+        await inTx(async (as) => {
+          const w = await sixB(as);
+          await client.query(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, created_at)
+             values ($1, $2, 'Shloka test', 20, $3::date, $4::timestamp at time zone 'Asia/Kolkata')`,
+            [S1, w.gSkt, addDays(w.H, 3), `${w.L} 09:00`],
+          );
+          const sanskritOn = async (day: string) =>
+            (await client.query("select held, published, to_come from handover_section_tests_on($1, $2, $3, $4::date, $5) where teaching_group_id = $6", [S1, w.gupta, w.sec6b, day, ADM, w.gSkt])).rows;
+          expect(await sanskritOn(w.H)).toEqual([{ held: 0, published: 0, to_come: 1 }]);
+          // Closed on the day after her last day: the class parts drop it too (handover_parts_on()).
+          await client.query("update teaching_groups set closed_on = $2::date where id = $1", [w.gSkt, w.H]);
+          expect(await sanskritOn(w.H)).toEqual([]);
+          expect(await countsOn(w.gupta, w.sec6b, w.H, ADM)).toEqual([{ teaching_group_id: w.g6b, held: 4, published: 2, to_come: 1 }]);
+          // Closed two days after her last day: it was still taught when the part passed on, so it keeps its line.
+          await client.query("update teaching_groups set closed_on = $2::date where id = $1", [w.gSkt, addDays(w.H, 1)]);
+          expect(await sanskritOn(w.H)).toEqual([{ held: 0, published: 0, to_come: 1 }]);
+        });
+      });
+
+      it("a test made late on her last day counts, one made just after midnight does not", async () => {
+        await inTx(async (as) => {
+          const w = await sixB(as);
+          const made = (name: string, at: string) =>
+            client.query(
+              `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, created_at)
+               values ($1, $2, $3, 20, $4::date, $5::timestamp at time zone 'Asia/Kolkata')`,
+              [S1, w.g6b, name, addDays(w.H, 10), at],
+            );
+          await made("Unit Test 3", `${w.L} 23:30`);
+          await made("Unit Test 4", `${w.H} 00:30`);
+          expect(await countsOn(w.gupta, w.sec6b, w.H, ADM)).toEqual([{ teaching_group_id: w.g6b, held: 4, published: 2, to_come: 2 }]);
+        });
+      });
+
+      it("Mrs Gupta from the day after her last day, Ms Kapoor before she takes it, Mr Verma and Mr Rao read nothing", async () => {
+        await inTx(async (as) => {
+          const w = await sixB(as);
+          expect(await countsOn(w.gupta, w.sec6b, w.H, GUPTA)).toEqual([]);
+          expect(await countsOn(w.gupta, w.sec6b, addDays(w.K, -1), KAPOOR)).toEqual([]);
+          expect(await countsOn(w.gupta, w.sec6b, w.H, VERMA)).toEqual([]);
+          expect(await countsOn(w.gupta, w.sec6b, w.H, RAO)).toEqual([]);
+          // Nor for a Section that is not a Class teacher part of her package.
+          expect(await countsOn(w.gupta, s.secSec, w.today, ADM)).toEqual([]);
+        });
+      });
+
+      it("it gives counts only, never a test's name or a child's mark, and only through the signed-in way in", async () => {
+        await inTx(async (as) => {
+          const w = await sixB(as);
+          const args = (
+            await client.query("select proargnames from pg_proc where proname = 'handover_section_tests' and pronamespace = 'public'::regnamespace")
+          ).rows[0].proargnames;
+          expect(args).toEqual(["p_school", "p_leaver", "p_section", "teaching_group_id", "held", "published", "to_come"]);
+          await as(ADM);
+          expect((await client.query("select held, published, to_come from handover_section_tests($1, $2, $3) where teaching_group_id = $4", [S1, w.gupta, w.sec6b, w.g6b])).rows).toEqual([
+            { held: 2, published: 1, to_come: 3 },
+          ]);
+          expect((await attempt("select * from handover_section_tests_on($1, $2, $3, current_date, $4)", [S1, w.gupta, w.sec6b, ADM]))?.code).toBe("42501");
+          await as(RAO);
+          expect((await client.query("select * from handover_section_tests($1, $2, $3)", [S1, w.gupta, w.sec6b])).rowCount).toBe(0);
+          await as(null);
+          await client.query("set role anon");
+          expect((await attempt("select * from handover_section_tests($1, $2, $3)", [S1, w.gupta, w.sec6b]))?.code).toBe("42501");
+          await client.query("reset role");
+        });
+      });
+    });
+
     it("check 10: if the admin moves Mrs Gupta's last day to Friday 15 January, Mr Verma's parts open on Saturday 16 January, not on 1 January, and she can change her notes until the end of 15 January", async () => {
       await inTx(async (as) => {
         const w = await world(as);
