@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filesPassed, partChoices, partValue, startingChoice, valuePart, workingFiles, WORKING_FILES_WORDS as W, type FileSortRow } from "./working-files";
+import { excerptLine, filesPassed, partChoices, partValue, startingChoice, valuePart, workingFiles, WORKING_FILES_WORDS as W, type FileSortRow } from "./working-files";
 
 /**
  * The lines of a leaver's "Working files" (F-068, L17c; checks 5 to 8 of
@@ -303,5 +303,34 @@ describe("the parts the admin can send a file to", () => {
     expect(startingChoice({ part: "group", ref: HINDI_6A }, choices)).toBe(`group:${HINDI_6A}`);
     expect(startingChoice({ part: "group", ref: HINDI_6C }, choices)).toBe("");
     expect(startingChoice(null, choices)).toBe("");
+  });
+});
+
+describe("a passage's own document says it is Rahat's, where it came from and why (check 3)", () => {
+  it("names Mrs Gupta, her file and the part it went to, with Rahat's reason", () => {
+    expect(
+      excerptLine({
+        leaver_name: "Sunita Gupta",
+        file_title: "Hindi plan, 6-B",
+        label: "Class teacher of 6-B",
+        reason: "The Class teacher of 6-B must know about Aarav's health.",
+      }),
+    ).toEqual({
+      line: "From Sunita Gupta's 'Hindi plan, 6-B', for Class teacher of 6-B.",
+      reason: "The Class teacher of 6-B must know about Aarav's health.",
+    });
+  });
+
+  it("leaves out the part once it is no longer hers, and says nothing for a document that is not a passage", () => {
+    expect(excerptLine({ leaver_name: "Sunita Gupta", file_title: "Hindi plan, 6-B", label: "", reason: "" })).toEqual({
+      line: "From Sunita Gupta's 'Hindi plan, 6-B'.",
+      reason: null,
+    });
+    expect(excerptLine(null)).toBeNull();
+  });
+
+  it("calls a leaver with no name or email on file a colleague, as the passage's own title does", () => {
+    const row = { leaver_name: null, file_title: "Hindi plan, 6-B", label: "Class teacher of 6-B", reason: "Health." };
+    expect(excerptLine(row)?.line).toBe("From A colleague's 'Hindi plan, 6-B', for Class teacher of 6-B.");
   });
 });

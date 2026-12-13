@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-13 at d8b167d
+verified: 2026-12-13 at ec42a07
 ---
 # When someone leaves the school
 
@@ -371,6 +371,7 @@ Built in the database (L16a of [leaving-plan.md](leaving-plan.md), Part 10, chec
   - On the new holder's home page, for their first 14 days, "Handed over to you" above "Waiting for you": "Sunita Gupta's handover for you: Hindi, 6-A and 6-C" (the parts they took, by name, as option (a) words it), "From Friday, 1 January 2027" and "Open".
   - On the leaver's page in School set-up, once her last day is saved, the admin's "Open handover".
 - **Where her working files go, on the screens** (L17c; `lib/leaving/working-files.ts`, `app/[school]/admin/staff/[staffId]/WorkingFiles.tsx`, `app/actions/working-files.ts`). On her page in School set-up, once her last day is saved, "Working files" lists each file as `file_sort_for()` gives it, files Rahat is not sure of first: "Rahat: Hindi, 6-A (Mr Verma)" with Rahat's one-line reason, "Admin: Hindi, 6-A (Mr Verma)" after the admin's change, "Not sure: goes to Mrs Iyer" with why, or "Rahat has not read it yet", and each passage going to another part's holder with its words and reason. A file sorted to a part that is no longer hers goes as before and says to whom, and a passage for such a part goes to nobody. Up to the end of her last day the admin has "Change" (each part of her work with whoever takes it, or "No part", which sends the file as before) and, on a passage, "Drop" and then "Undo"; the database says when they show (`can_change`) and refuses anything else, and the page puts its refusal in words. The admin reads each passage's words, never the whole file, which the admin does not open (decision card D-0003). Once her files have passed, each line says who has the file now. "Who receives their working files" above it chooses the colleague for a file with no part.
+  - A document Rahat made from a passage says so under its title, for whoever may open it: a "Rahat" tag, "From Sunita Gupta's 'Hindi plan, 6-B', for Class teacher of 6-B." and Rahat's one-line reason (`file_excerpt_from()`, read for every document, since its holder may rename it).
 
 ## Emails that carry files
 

@@ -40,6 +40,8 @@ import { currentStaff, listVersions, readDocument, readOriginalUpload, readSlide
 import { isAdminRole } from "@/lib/roles";
 import { readLeaverSigners, transferCertificateSigners } from "@/lib/admissions/leaving";
 import { relievingLetterSigners } from "@/lib/leaving/relieving-letter";
+import { excerptLine } from "@/lib/leaving/working-files";
+import { readData } from "@/lib/supabase/read-guard";
 import { readRelievingSigners } from "@/lib/leaving/relieving-letter-read";
 import { NO_REQUEST, readRequestState } from "@/lib/documents/requests";
 import { isUuid } from "@/lib/school/sessions";
@@ -91,7 +93,7 @@ export default async function WorkspaceDocumentPage({
   // The school's current staff: whom the owner shares with, and whom the issuer asks to sign. And for
   // a presentation, which deck is the school's slide template (the slides plan, pull request 7).
   const isLiveDeck = view.kind === "slides" && !view.deletedAt;
-  const [staff, started, issues, templateId, originalId] = await Promise.all([
+  const [staff, started, issues, templateId, originalId, excerpt] = await Promise.all([
     (isOwner || isDocument) && !view.deletedAt ? currentStaff(actor.supabase, { schoolId: actor.schoolId }) : Promise.resolve([]),
     isDocument && !view.deletedAt
       ? readIssueStart(actor.supabase, {
@@ -111,6 +113,18 @@ export default async function WorkspaceDocumentPage({
           console.error("[documents] couldn't find the original upload's page:", e);
           return null;
         })
+      : Promise.resolve(null),
+    // A passage Rahat sent from a leaver's working file (F-068) says so under its title, with Rahat's reason.
+    // Asked for every document, not by its "From …" title, which its holder may rename. The line only
+    // tells, so a failed read leaves it out, as Open the original falls back above, rather than take the
+    // whole page down.
+    isDocument
+      ? Promise.resolve(actor.supabase.rpc("file_excerpt_from", { p_document: view.id }))
+          .then((r) => excerptLine(readData(r)?.[0] ?? null))
+          .catch((e: unknown) => {
+            console.error("[documents] couldn't read where a leaver's passage came from:", e);
+            return null;
+          })
       : Promise.resolve(null),
   ]);
   // A correction starts as the kind of the copy it replaces, when the document carries none of its own.
@@ -166,6 +180,7 @@ export default async function WorkspaceDocumentPage({
         correcting={correcting}
         slidesTemplate={slidesTemplate}
         originalId={originalId}
+        fromLeaver={excerpt}
       />
     </section>
   );
