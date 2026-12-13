@@ -397,3 +397,31 @@ export async function setPersonLeaveDays(
   });
   return done();
 }
+
+/**
+ * The month each leave year begins ("1" to "12"), or "session" for the
+ * academic sessions (audit F-278). set_leave_year() decides when it holds:
+ * at once when no leave is counted, otherwise from the next leave year, with
+ * a short leave year in between when needed. It records the change itself.
+ */
+export async function setLeaveYear(slug: string, choice: string): Promise<SetupResult> {
+  const Y = copy.year.errors;
+  const month = choice === "session" ? null : /^(1[0-2]|[1-9])$/.test(choice ?? "") ? Number(choice) : undefined;
+  if (month === undefined) return { ok: false, error: Y.month, field: "value" };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const res = await actor.supabase.rpc("set_leave_year", { p_school: actor.schoolId, p_month: month });
+  if (res.error) {
+    switch (res.error.hint) {
+      case "leave_not_yours":
+        return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+      case "leave_year_month":
+        return { ok: false, error: Y.month, field: "value" };
+      default:
+        return failed("set_leave_year", res.error);
+    }
+  }
+  return done();
+}

@@ -8020,8 +8020,8 @@
     "'The week': when a change starts ('A change starts today. Days already taught stay on record as they were.', the session's first day before it starts, or that the session has ended), or 'Add the bell times first' with no periods",
     "'Each Section's week': each Class, then a card per Section with '12 of 48 periods set'; with no Sections, 'No Sections in 2026-27 yet.' and a link to Classes and Sections",
     "'Each teacher's week': everyone on the staff who can sign in, but the admin, with '28 periods a week' or 'no lessons yet'",
-    "'Upload Excel', while the week can still change: what a row holds, 'Download template' (a Week sheet with the headings and a Lists sheet of the school's names), an 'Excel/CSV' chooser and 'Check file'",
-    "After a check: '12 lessons are ready to save.', '3 rows are already in the week, so they are left as they are.', or '2 rows could not be matched…' with a list of 'Row 7' and the reason ('No period is called \"Period 9\" in this session.')",
+    "'Upload Excel', while the week can still change: what a row holds and that saving replaces the week with the file from the day a change starts (earlier days and an exam or event day's change stay), 'Download template' (a Week sheet with the headings and a Lists sheet of the school's names), an 'Excel/CSV' chooser and 'Check file'",
+    "After a check: '12 lessons are ready to save.', '3 rows are already in the week, so they are left as they are.', '2 lessons in the week are not in this file, so they come off the week when the change starts.', 'The week already matches this file.', or '2 rows could not be matched…' with a list of 'Row 7' and the reason ('No period is called \"Period 9\" in this session.')",
     "'Substitution suggestions': 'How Rahat chooses whom to suggest when a teacher is away. It always suggests someone free in that period, and whoever arranges substitutions confirms every one.', 'Daily limit' (empty for 2), 'The principal': 'Never offer the principal as a substitute' or 'Offer the principal last, only when nobody else is free', 'After someone free, put first': 'Someone who already teaches the class or the subject' or 'Whoever has substituted least this month', and 'Save'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -8075,8 +8075,8 @@
      "at": "app/[school]/admin/timetable/UploadWeek.tsx:99"
     },
     {
-     "label": "Save lessons (12)",
-     "does": "Shown only once every row matches: reads the file again and adds every new lesson from the day a change starts, all or none; a clash the database refuses names its row and saves nothing",
+     "label": "Replace week",
+     "does": "Shown only once every row matches and the file changes something: reads the file again and replaces the week with it from the day a change starts, all or none (a lesson the file has stays, an exam or event day's change stays, every other lesson ends or comes off and its substitutions from then are called off, the substitute told); then 'The week now follows this file: 12 lessons added, 2 taken off.'. A clash the database refuses names its row and saves nothing, and so does a lesson not started yet with a substitution on record",
      "calls": "app/actions/upload-timetable.saveTimetableUpload",
      "at": "app/[school]/admin/timetable/UploadWeek.tsx:115"
     },
@@ -8750,7 +8750,7 @@
      "label": "Give it on the Staff page",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/leave/page.tsx:105"
+     "at": "app/[school]/admin/leave/page.tsx:112"
     },
     {
      "label": "Go to Staff",
@@ -8884,7 +8884,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/leave/page.tsx:54",
+     "at": "app/[school]/admin/leave/page.tsx:60",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -15594,11 +15594,12 @@
     "Across a wide screen, two columns: the newest version in the wider one, the owner's forms beside it",
     "Before any version: 'No version of the plan has been made yet.' and under 'What keeps this version from the heads' what the case lacks now ('Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.', 'One finding is not sorted yet.', 'Your answer is needed on something Rahat does not do yet: \"…\"')",
     "The newest version: 'Version 2, made on 28 November 2026', 'The heads gave their go-ahead on 29 November 2026: Mrs Kapoor and Mr Verma.' once recorded, 'You checked it on 28 November 2026.' (or 'Ready for your check.' when nothing keeps it from the heads), 'What keeps this version from the heads' as a list, and 'Lines that hold the name of someone chosen' ('A name in a line can be set-up … Read each before the heads do, in case a line was written as who said it.'), each as 'Mrs Kapoor: \"…\"'",
-    "In a box, 'The plan as the heads read it': 'The plan for Sunrise School', 'Made on 28 November 2026.', then 'What Rahat will set up' with a heading for each place in Rahat ('Staff', 'The timetable', 'The salary sheet', …, 'Settings' last), 'Who handles finance' (the names, or 'Nobody yet.') and 'Who will be able to see what'; 'How this school does things'; 'Where the school said two things' ('For each, please choose the one Rahat should follow.') with each thing and what was said; and 'What Rahat does not do yet', each with 'Rahat would need: …' and 'Rahat is building this for every school.' or 'This is not planned.'. A line backed by a role reads 'The leave form is not used (three Class teachers say so).'",
+    "In a box, 'The plan as the heads read it': 'The plan for Sunrise School', 'Made on 28 November 2026.', then 'What Rahat will set up' with a heading for each place in Rahat ('Staff', 'The timetable', 'The salary sheet', …, 'Settings' last), 'Who handles finance' (the names, or 'Nobody yet.') and 'Who will be able to see what'; 'How this school does things'; 'Where the school said two things' ('For each, please choose the one Rahat should follow.') with each thing and what was said; and 'What Rahat does not do yet', each with 'Rahat would need: …' and 'Rahat is building this for every school.' or 'This is not planned.'. A line backed by a role reads 'The leave form is not used (three Class teachers say so).' A rule for some of the staff only ends 'For: Office.'",
     "'Earlier versions': each folded away under its heading, with where it stood and its document",
     "'New version' ('Rahat makes the plan from the case as it stands now, with the lines below. A version never changes once made: a change is the next version.'), 'The case has changed since version 2 was made.' or 'Version 2 is still what the case makes.', then 'Finance people' ('Who will be in Finance and can sign in. One name a line. The plan does not go to the heads without at least one.'), 'Access' ('Who will be able to see what. One change a line, in plain words.'), both filled from the newest version, and 'Make version 3'",
     "'Your answer on what Rahat does not do yet': each such finding with 'Rahat would need: …' and 'Build here', 'Build for all' and 'Not planned', or the answer given ('Your answer: this is not planned.') with 'Edit answer'; unanswered first; or 'Nothing in the case needs this answer.'",
-    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'Heads chose' under each, or 'The heads chose this, recorded on 28 November 2026.' with 'Withdraw choice'; or 'The school has not said two things anywhere in the case.'"
+    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'Heads chose' under each, or 'The heads chose this, recorded on 28 November 2026.' with 'Withdraw choice'; or 'The school has not said two things anywhere in the case.'",
+    "'Who each rule is for' ('Each rule goes into the school's rulebook. Staff read only the rules that are for them: everyone, one kind of staff, or whoever holds a responsibility.'): each finding that becomes a rule, with 'For' and a list of 'Everyone', the school's kinds of staff account in use and the responsibilities, or 'Nothing in the case becomes a rule yet.'"
    ],
    "actions": [
     {
@@ -15630,6 +15631,12 @@
      "does": "Records which of the things the school said the heads chose, or takes the choice back. Rahat never chooses one itself.",
      "calls": "app/actions/case-plan.chooseCaseAccount",
      "at": "app/team/[school]/plan/PlanForms.tsx:191"
+    },
+    {
+     "label": "For",
+     "does": "Saves who the rule made from a finding is for as soon as the team picks it: everyone, one of the school's kinds of staff account in use, or whoever holds a responsibility (audit F-045). The plan says it after the line, and applying writes the rule for them.",
+     "calls": "app/actions/case-plan.markCaseRuleFor",
+     "at": "app/team/[school]/plan/PlanForms.tsx:332"
     }
    ],
    "leadsTo": [

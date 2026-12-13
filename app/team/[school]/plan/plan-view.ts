@@ -15,7 +15,7 @@
  * inside makePlan(), from the roles of the people chosen, never here.
  */
 
-import { groupLeads, LIBRARY_MARKS, makePlan, OWNER_ANSWERS, type LibraryMark, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan } from "@/lib/adapting/plan";
+import { groupLeads, LIBRARY_MARKS, makePlan, OWNER_ANSWERS, type LibraryMark, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan, type WhoFor } from "@/lib/adapting/plan";
 import { OUTCOMES, PLACES, type Outcome } from "@/lib/adapting/night";
 import { todayInIndia } from "@/lib/attendance/register";
 import { keptProposal } from "@/lib/adapting/case-reading";
@@ -62,6 +62,9 @@ type FindingRow = {
   library_found: string | null;
   same_as: string | null;
   struck_at: string | null;
+  /** Who the rulebook line made from it is for (audit F-045); left out by a case read before the columns came. */
+  for_kind?: string | null;
+  for_code?: string | null;
 };
 type ContradictionRow = { id: string; what: string; chosen_finding_id: string | null; chosen_at: string | null };
 type LinkRow = { contradiction_id: string; finding_id: string };
@@ -74,6 +77,8 @@ export type PlanCase = {
   contradictions: readonly ContradictionRow[];
   links: readonly LinkRow[];
   proposals: readonly ProposalRead[];
+  /** The school's kinds of staff account in use and the responsibilities, by name (case_who_for()). */
+  whoFor?: WhoFor;
 };
 
 /** Where each reader's checked reading goes in the plan: the place in Rahat it fills (lib/adapting/night.ts, PLACES). */
@@ -188,6 +193,8 @@ export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: rea
       ownerAnswer: isAnswer(f.owner_answer) ? f.owner_answer : null,
       libraryMark: isMark(f.library_mark) ? f.library_mark : null,
       sameAs: f.same_as !== null && findingIds.has(f.same_as) ? f.same_as : null,
+      forKind: f.for_kind ?? null,
+      forCode: f.for_code ?? null,
     })),
     contradictions: c.contradictions.map((x) => ({
       id: x.id,
@@ -198,6 +205,7 @@ export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: rea
     fromDocuments: readingsInPlan(c).map((p) => ({ place: PROPOSAL_PLACES[p.kind]!, text: headsLine(p.kind, p.body)! })),
     finance: lines.finance,
     access: lines.access,
+    ...(c.whoFor ? { whoFor: c.whoFor } : {}),
   };
 }
 
@@ -213,8 +221,14 @@ export function planBody(check: PlanCheck): SavedPlan {
 
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
 const line = (v: unknown): boolean => {
-  const l = v as { text?: unknown; whoSays?: unknown } | null;
-  return typeof l === "object" && l !== null && typeof l.text === "string" && (l.whoSays === null || typeof l.whoSays === "string");
+  const l = v as { text?: unknown; whoSays?: unknown; forWho?: unknown } | null;
+  return (
+    typeof l === "object" &&
+    l !== null &&
+    typeof l.text === "string" &&
+    (l.whoSays === null || typeof l.whoSays === "string") &&
+    (l.forWho === undefined || typeof l.forWho === "string")
+  );
 };
 const lines = (v: unknown): boolean => Array.isArray(v) && v.every(line);
 
@@ -387,6 +401,41 @@ export function gapsView(c: Pick<PlanCase, "people" | "sources" | "findings" | "
       library: isMark(f.library_mark) && f.library_found !== null ? { mark: f.library_mark, found: f.library_found } : null,
     }));
   return [...gaps.filter((g) => g.answer === null), ...gaps.filter((g) => g.answer !== null)];
+}
+
+/** Who a rule is for, as the team's form names it: everyone, "kind:<id>" or "code:<code>". */
+export type RuleFor = "everyone" | `kind:${string}` | `code:${string}`;
+
+export type RuleView = { id: string; sentence: string; forWho: RuleFor };
+
+/** A finding's who-it-is-for, as the form names it. */
+export const ruleForOf = (f: { for_kind?: string | null; for_code?: string | null }): RuleFor =>
+  f.for_kind ? `kind:${f.for_kind}` : f.for_code ? `code:${f.for_code}` : "everyone";
+
+/**
+ * The findings that become rulebook lines once the heads agree, for the team
+ * to mark who each is for (audit F-045): each finding that fits at one of
+ * Rahat's places, or that the team wrote down as how the school does things,
+ * that speaks for its group and was not turned down by the heads; the
+ * accounts of an open choice too, since either may become the rule. In the
+ * case's order.
+ */
+export function rulesView(c: Pick<PlanCase, "people" | "sources" | "findings" | "contradictions" | "links">): RuleView[] {
+  const { findings, lead, turnedDown } = choiceState(c);
+  return findings
+    .filter((f) => lead(f.id) === f.id && !turnedDown.has(f.id))
+    .filter((f) => (f.outcome === "fits" && isPlanPlace(f.place)) || f.outcome === "written_down")
+    .filter((f) => f.sentence.trim() !== "")
+    .map((f) => ({ id: f.id, sentence: f.sentence, forWho: ruleForOf(f) }));
+}
+
+/** What a rule can be for, for the team's choice: everyone first, then the school's kinds, then the responsibilities, each by name. */
+export function ruleForChoices(whoFor: WhoFor | undefined): { value: RuleFor; label: string }[] {
+  return [
+    { value: "everyone", label: PLAN_COPY.rules.everyone },
+    ...(whoFor?.kinds ?? []).map((k) => ({ value: `kind:${k.id}` as RuleFor, label: k.name })),
+    ...(whoFor?.responsibilities ?? []).map((r) => ({ value: `code:${r.code}` as RuleFor, label: r.name })),
+  ];
 }
 
 export type ChoiceView = {

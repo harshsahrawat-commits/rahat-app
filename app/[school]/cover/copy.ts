@@ -343,6 +343,8 @@ export function coverCopy(t: Terms) {
         // Apply on the plan for a leaver's notice period, or her last day moved after it, gave the lesson that day to
         // another teacher, or moved a colleague's own lesson for a swap (migration 20261201120000). Not "on leave": she has left.
         notice_plan: () => "The timetable changed for that day, so this substitution is no longer needed.",
+        // A new timetable upload no longer has the lesson, from the day it was saved (audit F-157, migration 20261209190000).
+        timetable_replaced: () => "The new timetable no longer has this lesson.",
       },
       /** Called off because the school closed that day, and the closure since taken back: the cover stays off. */
       offReopened: "It was called off when the school closed that day. That day is a school day again.",
@@ -361,6 +363,17 @@ export function coverCopy(t: Terms) {
       /** `left`: the lesson's teacher has left the school by that day (L6b), so is not away but gone. */
       inClassDetail: (lesson: string, teacher: string, times: string, left: boolean) => `${lesson} · ${teacher} ${left ? "has left the school" : "is away"} · ${times}`,
       openClass: "Open Your Class",
+      /**
+       * Whoever confirmed a substitution, once the teacher it was for says she
+       * is back herself (or her leave is shortened) and it is called off
+       * (audit F-177; the Substitution in Charge stays aware, F-281).
+       */
+      arrangedOff: (teacher: string, when: string) => `${teacher} is back ${when}`,
+      arrangedOffDetail: (off: readonly { substitute: string; period: string; lesson: string }[]) =>
+        off.length === 1
+          ? `${off[0]!.substitute}'s substitution for ${off[0]!.period}, ${off[0]!.lesson} is called off.`
+          : `${off.length} substitutions are called off: ${off.map((o) => `${o.substitute} for ${o.period}, ${o.lesson}`).join("; ")}.`,
+      openSubstitution: "Open Substitution",
     },
     /**
      * A card Rahat raises when the calendar changes under a cover

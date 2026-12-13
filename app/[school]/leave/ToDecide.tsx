@@ -11,6 +11,10 @@
  * words. An application whose last day has passed can no longer be approved
  * (decide_leave(), leave_when), so it carries no Approve: its words say to
  * decline it and record the days, which is the way the database leaves open.
+ *
+ * A training she chose herself (audit F-178) carries "Paid leave", which
+ * approves it as she applied, off her paid days, and "Unpaid leave", which
+ * approves it as Leave without pay, in place of Approve.
  */
 
 import { useState } from "react";
@@ -52,6 +56,7 @@ function Item({ slug, over, item }: { slug: string; over: boolean; item: LeaveTo
         {item.daysLeft ? <li>{D.daysLeft(item.daysLeft)}</li> : null}
         <li>{item.alsoAway.length > 0 ? D.alsoAway(item.alsoAway.join(", ")) : D.nobodyElse}</li>
         {item.note ? <li className="text-text">{D.note(item.note)}</li> : null}
+        {item.training ? <li className="text-text">{D.training(item.typeName)}</li> : null}
       </ul>
 
       {declining ? (
@@ -85,7 +90,27 @@ function Item({ slug, over, item }: { slug: string; over: boolean; item: LeaveTo
         <>
           {over ? <p className="mt-3 text-[15px] leading-[1.45] text-text">{D.over}</p> : null}
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-            {over ? null : (
+            {over || !item.training ? null : (
+              <>
+                <PrimaryButton
+                  type="button"
+                  busy={action.pending}
+                  aria-label={D.paidAria(item.name, when)}
+                  onClick={() => action.run(() => decideLeave(slug, item.id, true, null), { doneMessage: D.approvedPaid(item.name), aloud: true })}
+                >
+                  {D.paid}
+                </PrimaryButton>
+                <SecondaryButton
+                  type="button"
+                  busy={action.pending}
+                  aria-label={D.unpaidAria(item.name, when)}
+                  onClick={() => action.run(() => decideLeave(slug, item.id, true, null, true), { doneMessage: D.approvedUnpaid(item.name), aloud: true })}
+                >
+                  {D.unpaid}
+                </SecondaryButton>
+              </>
+            )}
+            {over || item.training ? null : (
               <PrimaryButton
                 type="button"
                 busy={action.pending}

@@ -2080,6 +2080,8 @@ export type Database = {
           case_id: string
           corrected_at: string | null
           corrected_by: string | null
+          for_code: string | null
+          for_kind: string | null
           gap_why: string | null
           id: string
           kind: string
@@ -2109,6 +2111,8 @@ export type Database = {
           case_id: string
           corrected_at?: string | null
           corrected_by?: string | null
+          for_code?: string | null
+          for_kind?: string | null
           gap_why?: string | null
           id?: string
           kind: string
@@ -2138,6 +2142,8 @@ export type Database = {
           case_id?: string
           corrected_at?: string | null
           corrected_by?: string | null
+          for_code?: string | null
+          for_kind?: string | null
           gap_why?: string | null
           id?: string
           kind?: string
@@ -2162,6 +2168,13 @@ export type Database = {
           words?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "case_findings_for_kind_fkey"
+            columns: ["for_kind", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_kinds"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "case_findings_case_id_school_id_fkey"
             columns: ["case_id", "school_id"]
@@ -5875,6 +5888,8 @@ export type Database = {
       leave_emergencies: {
         Row: {
           absence_id: string
+          corrected_at: string | null
+          corrected_by: string | null
           created_at: string
           decided_at: string | null
           decided_by: string | null
@@ -5888,6 +5903,8 @@ export type Database = {
         }
         Insert: {
           absence_id: string
+          corrected_at?: string | null
+          corrected_by?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -5901,6 +5918,8 @@ export type Database = {
         }
         Update: {
           absence_id?: string
+          corrected_at?: string | null
+          corrected_by?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -5918,6 +5937,13 @@ export type Database = {
             columns: ["absence_id", "school_id"]
             isOneToOne: true
             referencedRelation: "staff_absences"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_emergencies_corrected_by_fkey"
+            columns: ["corrected_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
           },
           {
@@ -6184,6 +6210,47 @@ export type Database = {
           },
         ]
       }
+      leave_year_rules: {
+        Row: {
+          from_day: string
+          id: string
+          school_id: string
+          set_at: string
+          set_by: string
+          starts_month: number | null
+        }
+        Insert: {
+          from_day: string
+          id?: string
+          school_id: string
+          set_at?: string
+          set_by: string
+          starts_month?: number | null
+        }
+        Update: {
+          from_day?: string
+          id?: string
+          school_id?: string
+          set_at?: string
+          set_by?: string
+          starts_month?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_year_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_year_rules_set_by_school_id_fkey"
+            columns: ["set_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
       leaver_file_pieces: {
         Row: {
           dropped_at: string | null
@@ -6272,6 +6339,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          one_time: boolean
           period_id: string
           room_id: string | null
           school_id: string
@@ -6286,6 +6354,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          one_time?: boolean
           period_id: string
           room_id?: string | null
           school_id: string
@@ -6300,6 +6369,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          one_time?: boolean
           period_id?: string
           room_id?: string | null
           school_id?: string
@@ -9616,6 +9686,8 @@ export type Database = {
           applied_words: string
           changed_at: string | null
           changed_by: string | null
+          for_code: string | null
+          for_kind: string | null
           id: string
           place: string
           removed_at: string | null
@@ -9628,6 +9700,8 @@ export type Database = {
           applied_words: string
           changed_at?: string | null
           changed_by?: string | null
+          for_code?: string | null
+          for_kind?: string | null
           id?: string
           place: string
           removed_at?: string | null
@@ -9640,6 +9714,8 @@ export type Database = {
           applied_words?: string
           changed_at?: string | null
           changed_by?: string | null
+          for_code?: string | null
+          for_kind?: string | null
           id?: string
           place?: string
           removed_at?: string | null
@@ -9648,6 +9724,13 @@ export type Database = {
           words?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "school_rulebook_for_kind_fkey"
+            columns: ["for_kind", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_kinds"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "school_rulebook_school_id_fkey"
             columns: ["school_id"]
@@ -10562,6 +10645,7 @@ export type Database = {
           id: string
           leave_type_id: string
           note: string | null
+          reason: string | null
           request_key: string
           school_id: string
           source: string
@@ -10584,6 +10668,7 @@ export type Database = {
           id?: string
           leave_type_id: string
           note?: string | null
+          reason?: string | null
           request_key: string
           school_id: string
           source: string
@@ -10606,6 +10691,7 @@ export type Database = {
           id?: string
           leave_type_id?: string
           note?: string | null
+          reason?: string | null
           request_key?: string
           school_id?: string
           source?: string
@@ -12265,6 +12351,7 @@ export type Database = {
           p_school: string
           p_staff: string
           p_starts: string
+          p_reason?: string | null
           p_type: string
         }
         Returns: string
@@ -12400,6 +12487,7 @@ export type Database = {
       case_table_takes: { Args: { p_table: string; p_what: string }; Returns: boolean }
       // Called only inside the case functions (no grant to anyone).
       case_team_only: { Args: { p_table: string; p_what: string }; Returns: undefined }
+      case_who_for: { Args: { p_case: string }; Returns: Json }
       case_unlink: {
         Args: { p_case: string; p_finding: string; p_from: string; p_table: string }
         Returns: boolean
@@ -12652,7 +12740,22 @@ export type Database = {
         Returns: string
       }
       decide_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
-      decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null }; Returns: undefined }
+      correct_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
+      leave_corrections_after_pay: {
+        Args: { p_school: string; p_since: string }
+        Returns: {
+          absence_id: string
+          corrected_at: string
+          corrector_name: string | null
+          ends_on: string
+          month: string
+          pay: string
+          staff_id: string
+          staff_name: string
+          starts_on: string
+        }[]
+      }
+      decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null; p_unpaid?: boolean }; Returns: undefined }
       decline_request: {
         Args: { p_reason: string; p_request_id: string; p_words?: string }
         Returns: undefined
@@ -13208,7 +13311,24 @@ export type Database = {
         Args: { p_month: string; p_school: string }
         Returns: { days: number; staff_id: string }[]
       }
+      leave_session_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
+      leave_session_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
+      leave_year_allowance: {
+        Args: { p_allowance: string; p_days: number; p_school: string; p_starts: string }
+        Returns: number
+      }
       leave_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
+      leave_year_of: {
+        Args: { p_day: string; p_school: string }
+        Returns: {
+          ends_on: string
+          next_from: string
+          next_month: number
+          share: number
+          starts_month: number
+          starts_on: string
+        }[]
+      }
       leave_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
       leaver_cards: {
         Args: { p_school: string }
@@ -13341,6 +13461,7 @@ export type Database = {
       // Called only inside the admission's last-day trigger (no grant to anyone).
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
+      long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_pay: {
         Args: { p_items: Json; p_key: string; p_month: string; p_school: string }
@@ -14485,6 +14606,10 @@ export type Database = {
       }
       remove_record_note: { Args: { p_note: string }; Returns: string[] }
       rename_document: { Args: { p_document: string; p_title: string }; Returns: undefined }
+      replace_timetable: {
+        Args: { p_lessons: Json; p_school: string; p_session: string }
+        Returns: Json
+      }
       reply_to_notice: {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined
@@ -14597,6 +14722,10 @@ export type Database = {
       resolve_comment: { Args: { p_comment: string }; Returns: undefined }
       restore_document: { Args: { p_document: string }; Returns: undefined }
       result_sections_i_see: { Args: { p_school_id: string }; Returns: string[] }
+      rulebook_line_is_mine: {
+        Args: { p_code: string; p_kind: string; p_school: string }
+        Returns: boolean
+      }
       // Kept by hand: the day counted up to, "close" and the source may be
       // left empty (the school year's last day, 5 days, none).
       save_attendance_rule: {
@@ -14687,6 +14816,8 @@ export type Database = {
       }
       school_day_begun: { Args: { p_at: string; p_school: string }; Returns: boolean }
       school_open_on: { Args: { p_day: string; p_school: string }; Returns: boolean }
+      // Called only by the applying of the plan, on its own connection; a typed entry here is not a grant.
+      school_who_for: { Args: { p_school: string }; Returns: Json }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
@@ -14871,6 +15002,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_leave_year: { Args: { p_month: number | null; p_school: string }; Returns: string | null }
       set_notice_level: {
         Args: {
           p_confidence: number

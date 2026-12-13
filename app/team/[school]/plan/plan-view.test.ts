@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planText } from "@/lib/adapting/plan";
 import { salaryLayoutProposal } from "@/lib/adapting/proposals";
-import { choicesView, cleanGoAheadFrom, headsLine, cleanLines, gapsView, planBody, planInputFrom, planNow, samePlan, savedPlan, versionsView, type PlanCase } from "./plan-view";
+import { choicesView, cleanGoAheadFrom, headsLine, cleanLines, gapsView, planBody, planInputFrom, planNow, ruleForChoices, rulesView, samePlan, savedPlan, versionsView, type PlanCase } from "./plan-view";
 
 /**
  * The week-two plan's page, read from a school's case (A11): only what the
@@ -237,5 +237,47 @@ describe("what the owner types", () => {
     expect(cleanGoAheadFrom("  Mrs Kapoor \n and Mr Verma ")).toBe("Mrs Kapoor and Mr Verma");
     expect(cleanGoAheadFrom("   ")).toBeNull();
     expect(cleanGoAheadFrom("x".repeat(301))).toBeNull();
+  });
+});
+
+describe("who each rule is for (audit F-045)", () => {
+  const WHO = { kinds: [{ id: "k-office", name: "Office" }], responsibilities: [{ code: "leave_approver", name: "Leave approver" }] };
+
+  it("asks the team who each rule is for: the findings that fit at a place or are written down, never a gap or what the heads turned down", () => {
+    const c = base();
+    c.findings = [
+      finding("a", "s1", "The office collects fees in the first week.", { for_kind: "k-office" }),
+      finding("a2", "s2", "Fees are collected in week one.", { same_as: "a" }),
+      finding("b", "s3", "The pass mark is 33.", { outcome: "fits", place: "setting.pass_mark_percent", for_code: "leave_approver" }),
+      finding("c", "s1", "Fits nowhere.", { outcome: "fits", place: null }),
+      finding("d", "s2", "Bus tracking.", { outcome: "gap" }),
+      finding("e", "s3", "Turned down."),
+    ];
+    c.contradictions = [{ id: "x", what: "Which", chosen_finding_id: "a", chosen_at: "2026-11-27T05:00:00Z" }];
+    c.links = [
+      { contradiction_id: "x", finding_id: "a" },
+      { contradiction_id: "x", finding_id: "e" },
+    ];
+    expect(rulesView(c)).toEqual([
+      { id: "a", sentence: "The office collects fees in the first week.", forWho: "kind:k-office" },
+      { id: "b", sentence: "The pass mark is 33.", forWho: "code:leave_approver" },
+    ]);
+    expect(ruleForChoices(WHO)).toEqual([
+      { value: "everyone", label: "Everyone" },
+      { value: "kind:k-office", label: "Office" },
+      { value: "code:leave_approver", label: "Leave approver" },
+    ]);
+  });
+
+  it("makes the plan with who each rule is for, and reads back a version saved before lines named it", () => {
+    const c = { ...base(), whoFor: WHO };
+    c.findings = [...c.findings, finding("f6", "doc", "The office collects fees in the first week.", { for_kind: "k-office" })];
+    const now = planNow(c, "2026-11-28", lines);
+    expect(now.plan.procedures).toContainEqual({ text: "The office collects fees in the first week.", whoSays: null, forWho: "Office" });
+    expect(savedPlan(JSON.parse(JSON.stringify(planBody(now))))).not.toBeNull();
+    // A version saved before: its lines have no forWho at all, and still read as the same plan when nothing is marked.
+    const before = JSON.parse(JSON.stringify(planBody(planNow(base(), "2026-11-28", lines))));
+    expect(samePlan(savedPlan(before)!, planBody(planNow({ ...base(), whoFor: WHO }, "2026-11-29", lines)))).toBe(true);
+    expect(savedPlan({ ...before, plan: { ...before.plan, procedures: [{ text: "x", whoSays: null, forWho: 3 }] } })).toBeNull();
   });
 });

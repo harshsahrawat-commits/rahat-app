@@ -19,6 +19,7 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
 import { addDays } from "@/lib/calendar/days";
 import { isLongLeave } from "@/lib/leave/long-leave-plan";
+import { readSchoolSettings } from "@/lib/settings/read";
 import {
   balanceInWords,
   isLeaveHalf,
@@ -27,6 +28,7 @@ import {
   saidAhead,
   type LeaveBalance,
   type LeaveView,
+  leaveTypeChoices,
 } from "@/lib/leave/view";
 import type { LeaveNewsRow } from "./info-items";
 import { readEmergenciesToDecide, readMyEmergencyNews } from "./emergency-read";
@@ -34,8 +36,12 @@ import type { EmergencyNewsRow, EmergencyToDecide } from "./emergencies";
 
 type Supabase = StaffActor["supabase"];
 
-/** A kind of leave the school offers, for Apply. */
-export type LeaveTypeChoice = { id: string; name: string };
+/**
+ * A kind of leave the school offers, for Apply. `paidDays`: it uses her paid
+ * days (paid, with an allowance), so a training she chose may be applied for
+ * with it (apply_leave(), leave_training).
+ */
+export type LeaveTypeChoice = { id: string; name: string; paidDays?: boolean };
 /** Someone whose leave the person approves today, for Record. */
 export type LeavePerson = {
   id: string;
@@ -90,12 +96,14 @@ type LeaveRow = {
   decided_by: string | null;
   applied_at: string;
   decided_at: string | null;
+  /** "training": a training she chose (migration 20261209160000). */
+  reason?: string | null;
 };
 
 export const LEAVE_COLUMNS =
-  "id, staff_id, leave_type_id, starts_on, ends_on, half, source, state, back_on, note, decline_reason, decided_by, applied_at, decided_at";
+  "id, staff_id, leave_type_id, starts_on, ends_on, half, source, state, back_on, note, decline_reason, decided_by, applied_at, decided_at, reason";
 
-type TypeRow = { id: string; name: string; counts: string; sort_order: number; retired_at: string | null };
+type TypeRow = { id: string; name: string; counts: string; sort_order: number; retired_at: string | null; paid: boolean; allowance: string };
 
 /** A row of staff_leaves in the screens' shape, with its kind's name and its decider's; null for a row that is not one. */
 export function leaveView(r: LeaveRow, typeName: (id: string) => string, personName: (id: string) => string | null): LeaveView | null {
@@ -116,6 +124,7 @@ export function leaveView(r: LeaveRow, typeName: (id: string) => string, personN
     decidedBy: r.decided_by && r.decided_by !== r.staff_id ? personName(r.decided_by) : null,
     appliedAt: r.applied_at,
     decidedAt: r.decided_at,
+    training: r.reason === "training",
   };
 }
 
@@ -145,7 +154,7 @@ async function schoolTypes(supabase: Supabase, schoolId: string): Promise<TypeRo
     readData(
       await supabase
         .from("leave_types")
-        .select("id, name, counts, sort_order, retired_at")
+        .select("id, name, counts, sort_order, retired_at, paid, allowance")
         .eq("school_id", schoolId)
         .order("sort_order")
         .order("name"),
@@ -159,7 +168,7 @@ async function schoolTypes(supabase: Supabase, schoolId: string): Promise<TypeRo
  * home page (../cover/AbsenceForm.tsx).
  */
 export async function readLeaveTypeChoices(supabase: Supabase, schoolId: string): Promise<LeaveTypeChoice[]> {
-  return (await schoolTypes(supabase, schoolId)).filter((t) => t.retired_at === null).map((t) => ({ id: t.id, name: t.name }));
+  return leaveTypeChoices(await schoolTypes(supabase, schoolId));
 }
 
 /** A kind of leave the school offers today, with the days it counts, for the Rahat bar's Apply card (lib/agent/tools/leave.ts). */
@@ -391,7 +400,7 @@ export async function readLeaveToEnd(
 }
 
 /**
- * A leave longer than two weeks, not yet over, that the person sees Rahat's
+ * A long leave (the school's long_leave_plan_days or more), not yet over, that the person sees Rahat's
  * plan for (docs/leave.md, "The plan for a long leave"): her name and dates
  * only, never the kind or her note, since the in-charge who arranges her
  * cover sees the same plan.
@@ -411,24 +420,25 @@ export async function readLongLeavesIApprove(
   const { supabase, schoolId } = actor;
   const approve = people ?? (await readPeopleIApprove(supabase, schoolId, today));
   if (approve.length === 0) return [];
-  const rows =
-    readData(
-      await supabase
-        .from("staff_leaves")
-        .select("staff_id, starts_on, ends_on, back_on, state")
-        .eq("school_id", schoolId)
-        .in(
-          "staff_id",
-          approve.map((p) => p.id),
-        )
-        .gte("ends_on", today)
-        .order("starts_on"),
-    ) ?? [];
+  const [leavesRes, settings] = await Promise.all([
+    supabase
+      .from("staff_leaves")
+      .select("staff_id, starts_on, ends_on, back_on, state")
+      .eq("school_id", schoolId)
+      .in(
+        "staff_id",
+        approve.map((p) => p.id),
+      )
+      .gte("ends_on", today)
+      .order("starts_on"),
+    readSchoolSettings(supabase, schoolId),
+  ]);
+  const rows = readData(leavesRes) ?? [];
   const nameOf = new Map(approve.map((p) => [p.id, p.name] as const));
   return rows.flatMap((r) => {
     if (r.state !== "applied" && r.state !== "approved") return [];
     const endsOn = r.back_on !== null && addDays(r.back_on, -1) < r.ends_on ? addDays(r.back_on, -1) : r.ends_on;
-    if (endsOn < today || !isLongLeave(r.starts_on, endsOn)) return [];
+    if (endsOn < today || !isLongLeave(r.starts_on, endsOn, settings.longLeavePlanDays)) return [];
     return [{ staffId: r.staff_id, name: nameOf.get(r.staff_id) ?? "A member of staff", startsOn: r.starts_on, endsOn, waiting: r.state === "applied" }];
   });
 }
@@ -514,7 +524,7 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
     takesLeave,
     year: first ? { startsOn: first.year_starts_on, endsOn: first.year_ends_on } : null,
     balances,
-    types: types.filter((t) => t.retired_at === null).map((t) => ({ id: t.id, name: t.name })),
+    types: leaveTypeChoices(types),
     mine,
     toDecide: await readLeaveToDecide(actor, today, { detail: true, people }),
     emergencies: await readEmergenciesToDecide(actor, today, everyone),

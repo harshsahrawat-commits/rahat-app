@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-12 at 643f1f46
+verified: 2026-12-13 at d040ab8
 ---
 # When someone leaves the school
 
@@ -498,12 +498,14 @@ whose access has closed.
 | issued_documents | student_id | child | kept | Certificates and report cards issued for him are write-once and kept; his family downloads them from his page. |  |
 | leave_emergencies | staff_id | staff | kept | Her emergency leave reports are kept. |  |
 | leave_emergencies | decided_by | staff | kept | A record of who did it, kept with their name. |  |
+| leave_emergencies | corrected_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_plan_changes | leave_staff_id | staff | kept | What a long leave's plan handed over for her, kept as applied. |  |
 | leave_plan_changes | staff_id | staff | kept | What a colleague's long-leave plan gave her, kept as applied; the teaching it gave her ends with the rest on her last day. | `staff_left_ends_assignments()` |
 | leave_plan_changes | applied_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_plan_changes | ended_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| leave_year_rules | set_by | staff | kept | A record of who did it, kept with their name. |  |
 | leaver_file_pieces | dropped_by | account | kept | The admin who kept a passage of a leaver's file from going to another part's holder, or let it go again: a record of who did it. | `drop_file_piece()` |
 | leaver_file_sorts | leaver_id | staff | kept | Rahat's sort of each of her working files to a part of her work, and the admin's changes, kept as the record of where each file went; read by the admin, and by her up to the end of her last day. | `file_sort_for()`, `documents_pass_on_leavers()` |
 | leaver_file_sorts | changed_by | account | kept | The admin who sent a file to another part, or back to going as before: a record of who did it. | `change_file_part()` |

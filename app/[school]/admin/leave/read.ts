@@ -1,7 +1,8 @@
 /**
  * Reads School set-up › Leave shares (docs/leave.md): the school's kinds of
  * leave, who holds "Leave approver" today, the leave year a day falls in,
- * and one person's days. Server-only (the request's Supabase client); a
+ * one person's days, and that person's short-notice absences whose
+ * paid-or-unpaid answer was given, for the admin to correct (audit F-058). Server-only (the request's Supabase client); a
  * failed read throws (readData) to the area's "couldn't load" screen, never
  * a half list.
  */
@@ -82,37 +83,73 @@ export async function readLeaveApprovers(supabase: ServerSupabase, schoolId: str
 export type LeaveYear = {
   startsOn: string;
   endsOn: string;
-  /** The academic session it is; null when the day falls in none (April to March). */
+  /** The academic session it is, when it is exactly one and the school keeps sessions; otherwise null. */
   session: string | null;
+  /** A short leave year, between the school's old leave years and its new ones: days in proportion. */
+  short: boolean;
+  /** The month leave years begin in today (1 to 12), or null for the academic sessions. */
+  month: number | null;
+  /**
+   * The changes the admin made once leave was counted, each waiting for a
+   * later leave year, soonest first. Two can wait: a change kept because
+   * something is counted in its year, and the one she saved after it.
+   */
+  waiting: WaitingChange[];
 };
 
+/** One change waiting: the day it begins, its month (null: the academic sessions), and its first leave year. */
+export type WaitingChange = { fromDay: string; month: number | null; endsOn: string; share: number };
+
+// No school keeps this many changes waiting; the cap only stops a loop if the
+// database ever named a day that pointed back to itself.
+const MOST_WAITING = 24;
+
 /**
- * The leave year a day falls in: the academic session holding it, or April
- * to March when none does, as leave_year_start() and leave_year_end() count
- * it in the database.
+ * The leave year a day falls in, as leave_year_of() counts it in the
+ * database (the school's leave_year_rules, or its academic sessions, or
+ * April to March), the month of the rule in force and every change waiting
+ * for a later leave year. The page never works the year or the rule out
+ * itself (audit F-278, 9 December 2026).
  */
 export async function readLeaveYear(supabase: ServerSupabase, schoolId: string, day: string): Promise<LeaveYear> {
-  const sessions =
-    readData(
-      await supabase
-        .from("academic_sessions")
-        .select("name, starts_on, ends_on")
-        .eq("school_id", schoolId)
-        .lte("starts_on", day)
-        .gte("ends_on", day)
-        .order("starts_on", { ascending: false })
-        .limit(1),
-    ) ?? [];
-  const s = sessions[0];
-  if (s) return { startsOn: s.starts_on, endsOn: s.ends_on, session: s.name };
-  return aprilToMarch(day);
-}
-
-/** April to March around a day: 2026-11-17 is in 1 April 2026 to 31 March 2027. */
-export function aprilToMarch(day: string): LeaveYear {
-  const year = Number(day.slice(0, 4));
-  const start = Number(day.slice(5, 7)) >= 4 ? year : year - 1;
-  return { startsOn: `${start}-04-01`, endsOn: `${start + 1}-03-31`, session: null };
+  const yearOf = async (on: string) => {
+    const row = (readData(await supabase.rpc("leave_year_of", { p_school: schoolId, p_day: on })) ?? [])[0];
+    if (!row) throw new Error("leave_year_of returned no row");
+    return row;
+  };
+  const year = await yearOf(day);
+  const month = year.starts_month ?? null;
+  let session: string | null = null;
+  if (month === null) {
+    const sessions =
+      readData(
+        await supabase
+          .from("academic_sessions")
+          .select("name")
+          .eq("school_id", schoolId)
+          .eq("starts_on", year.starts_on)
+          .eq("ends_on", year.ends_on)
+          .limit(1),
+      ) ?? [];
+    session = sessions[0]?.name ?? null;
+  }
+  // leave_year_of() names only the soonest change waiting; ask again from
+  // each one's first day until none is left.
+  const waiting: WaitingChange[] = [];
+  let at = year;
+  while (at.next_from && waiting.length < MOST_WAITING) {
+    const then = await yearOf(at.next_from);
+    waiting.push({ fromDay: at.next_from, month: at.next_month ?? null, endsOn: then.ends_on, share: Number(then.share) });
+    at = then;
+  }
+  return {
+    startsOn: year.starts_on,
+    endsOn: year.ends_on,
+    session,
+    short: Number(year.share) < 1,
+    month,
+    waiting,
+  };
 }
 
 export type PersonDays = {
@@ -187,4 +224,87 @@ export async function readPeopleWithOwnDays(
     ) ?? [];
   const ids = new Set(rows.map((r) => r.staff_id));
   return staff.filter((s) => ids.has(s.id));
+}
+
+/** One short-notice absence whose paid-or-unpaid answer is given, for "Correct" (audit F-058). */
+export type DecidedEmergency = {
+  absenceId: string;
+  startsOn: string;
+  endsOn: string;
+  paid: boolean;
+  deciderName: string | null;
+  correctorName: string | null;
+  correctedAt: string | null;
+  /** The kinds of leave it counts as now, in the school's order: "Casual leave", "Leave without pay". */
+  countsAs: string[];
+};
+
+/** Absences per read of their leave, so an address never grows too long. */
+const CHUNK = 100;
+
+/**
+ * Every short-notice absence of one person whose answer was given, at any
+ * time (a correction has no time limit), the latest first: the admin reads
+ * every row of leave_emergencies (its row rule), the staff's names, and the
+ * person's leave rows of those absences, so the list shows what each counts
+ * as now. A person's short-notice absences are a few a year, and every one
+ * is read: a page at a time, and their leave in chunks. A failed read
+ * throws (readData), never a half list.
+ */
+export async function readDecidedEmergencies(supabase: ServerSupabase, schoolId: string, staffId: string, types: readonly LeaveType[]): Promise<DecidedEmergency[]> {
+  type Row = { absence_id: string; starts_on: string; ends_on: string; pay: string | null; decided_by: string | null; corrected_by: string | null; corrected_at: string | null };
+  const rows: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page =
+      readData(
+        await supabase
+          .from("leave_emergencies")
+          .select("absence_id, starts_on, ends_on, pay, decided_by, corrected_by, corrected_at")
+          .eq("school_id", schoolId)
+          .eq("staff_id", staffId)
+          .not("pay", "is", null)
+          .order("starts_on", { ascending: false })
+          .order("absence_id", { ascending: true })
+          .range(from, from + 999),
+      ) ?? [];
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  if (rows.length === 0) return [];
+  const people = [...new Set(rows.flatMap((r) => [r.decided_by, r.corrected_by].filter((id): id is string => Boolean(id))))];
+  const names = people.length === 0 ? [] : (readData(await supabase.from("staff").select("id, full_name, email").eq("school_id", schoolId).in("id", people)) ?? []);
+  const nameOf = new Map(names.map((n) => [n.id, n.full_name ?? n.email ?? ""] as const));
+  const kindsOf = new Map<string, Set<string>>();
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const leaves =
+      readData(
+        await supabase
+          .from("staff_leaves")
+          .select("absence_id, leave_type_id")
+          .eq("school_id", schoolId)
+          .eq("staff_id", staffId)
+          .eq("source", "emergency")
+          .eq("state", "approved")
+          .in(
+            "absence_id",
+            rows.slice(i, i + CHUNK).map((r) => r.absence_id),
+          ),
+      ) ?? [];
+    for (const l of leaves) {
+      if (!l.absence_id) continue;
+      const kinds = kindsOf.get(l.absence_id) ?? new Set<string>();
+      kinds.add(l.leave_type_id);
+      kindsOf.set(l.absence_id, kinds);
+    }
+  }
+  return rows.map((r) => ({
+    absenceId: r.absence_id,
+    startsOn: r.starts_on,
+    endsOn: r.ends_on,
+    paid: r.pay === "paid",
+    deciderName: r.decided_by ? nameOf.get(r.decided_by) || null : null,
+    correctorName: r.corrected_by ? nameOf.get(r.corrected_by) || null : null,
+    correctedAt: r.corrected_at,
+    countsAs: types.filter((t) => kindsOf.get(r.absence_id)?.has(t.id)).map((t) => t.name),
+  }));
 }

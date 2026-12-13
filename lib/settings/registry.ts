@@ -37,6 +37,10 @@
  * late work waits with whoever has it, then with the one above them, before it
  * moves up again (1 to 5, 1 by default).
  *
+ * A long leave's plan (migration 20261209183000, audit F-278; docs/leave.md):
+ * a leave of this many days or more gets a plan for her classes (2 to 90, 15
+ * by default, which was "longer than two weeks"). It holds at once.
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -65,6 +69,7 @@ export const SETTING_KEYS = [
   "staff_notice_days",
   "family_notice_days",
   "leaver_access_days",
+  "long_leave_plan_days",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -105,6 +110,9 @@ export const FAMILY_NOTICE_DAYS_RANGE = { min: 0, max: 60 } as const;
 /** How many days after their last day a member of staff still signs in to their own things (the plan's Part 9, from L10). */
 export const LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 14 } as const;
 
+/** A leave of this many days or more gets a plan for her classes (audit F-278). */
+export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
+
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
   termForClass: ClassWord;
@@ -131,6 +139,8 @@ export type SchoolSettings = {
   familyNoticeDays: number;
   /** How many days after their last day a member of staff still signs in to their own things. */
   leaverAccessDays: number;
+  /** A leave of this many days or more gets a plan for her classes. */
+  longLeavePlanDays: number;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -147,6 +157,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   staffNoticeDays: 30,
   familyNoticeDays: 30,
   leaverAccessDays: 2,
+  longLeavePlanDays: 15,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -189,11 +200,12 @@ function isWholeIn(range: { min: number; max: number }, value: unknown): value i
   return typeof value === "number" && Number.isInteger(value) && value >= range.min && value <= range.max;
 }
 
-/** The whole-number settings of the notice period, each with its range. */
+/** The plain whole-number settings (the notice period, a long leave's plan), each with its range. */
 const NOTICE_RANGES = {
   staff_notice_days: STAFF_NOTICE_DAYS_RANGE,
   family_notice_days: FAMILY_NOTICE_DAYS_RANGE,
   leaver_access_days: LEAVER_ACCESS_DAYS_RANGE,
+  long_leave_plan_days: LONG_LEAVE_PLAN_DAYS_RANGE,
 } as const;
 type NoticeKey = keyof typeof NOTICE_RANGES;
 const isNoticeKey = (key: string): key is NoticeKey => Object.hasOwn(NOTICE_RANGES, key);
@@ -241,6 +253,7 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "staff_notice_days":
     case "family_notice_days":
     case "leaver_access_days":
+    case "long_leave_plan_days":
       return isWholeIn(NOTICE_RANGES[key], value);
     default:
       return false;
@@ -272,6 +285,7 @@ export function settingsFromRows(
     else if (key === "staff_notice_days") out.staffNoticeDays = value as number;
     else if (key === "family_notice_days") out.familyNoticeDays = value as number;
     else if (key === "leaver_access_days") out.leaverAccessDays = value as number;
+    else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
   }
   return out;
 }
@@ -303,7 +317,7 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     return { ok: true, value: n };
   }
   if (isNoticeKey(key)) {
-    // An empty box is Rahat's default (30, 30 or 2 days): the row is removed.
+    // An empty box is Rahat's default (30, 30, 2 or 15 days): the row is removed.
     if (text === "") return { ok: true, value: null };
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);

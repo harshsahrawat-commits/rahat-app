@@ -107,6 +107,25 @@ describe("the decision on her own emergency, in For your information", () => {
     });
   });
 
+  it("once Mrs Rao (admin) corrects Mrs Kapoor's mistaken Unpaid leave, Mrs Sharma is told her absence is now paid leave, and by whom; the correction stands in place of the decision", () => {
+    const corrected = { ...row, pay: "paid" as const, correctedAt: "2026-11-25T06:00:00Z", correctorName: "Mrs Rao" };
+    expect(myEmergencyNews("dev-school", [corrected], "2026-11-20T00:00:00+05:30")).toEqual([
+      {
+        key: "leave-emergency:a1:corrected:2026-11-25T06:00:00Z",
+        what: "Your absence is now paid leave: 21 to 22 November",
+        detail: "Unwell or medical · corrected by Mrs Rao",
+        arrivedAt: "2026-11-25T06:00:00Z",
+        href: "/dev-school/leave",
+        action: "Open Leave",
+      },
+    ]);
+    expect(myEmergencyNews("dev-school", [{ ...corrected, pay: "unpaid" }], "2026-11-24T00:00:00+05:30")[0]).toMatchObject({
+      what: "Your absence is now leave without pay: 21 to 22 November",
+    });
+    // A correction older than the list is not news; the decision behind it is older still.
+    expect(myEmergencyNews("dev-school", [corrected], "2026-11-26T00:00:00+05:30")).toEqual([]);
+  });
+
   it("leaves out a decision older than the list", () => {
     expect(myEmergencyNews("dev-school", [{ ...row, pay: "paid" }], "2026-11-24T00:00:00+05:30")).toEqual([]);
   });

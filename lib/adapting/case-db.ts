@@ -18,6 +18,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json, Tables, TablesInsert, TablesUpdate } from "@/lib/supabase/database.types";
+import { whoForOf, type WhoFor } from "./who-for";
 
 /** The tables a case's rows are read from; the case itself is listed by team_schools(). */
 export type CaseReadTable =
@@ -97,4 +98,14 @@ export async function caseChange<T extends CaseChangeTable>(
 export async function caseUnlink(db: Db, table: CaseLinkTable, caseId: string, from: string, finding: string): Promise<CaseAnswer<boolean>> {
   const got = await typed(db).rpc("case_unlink", { p_table: table, p_case: caseId, p_from: from, p_finding: finding });
   return answer<boolean>({ data: got.data === true, error: got.error });
+}
+
+/**
+ * The kinds of staff account in use at the case's school and the
+ * responsibilities, by name, that a rulebook line can be for (audit F-045);
+ * the same list the applying reads.
+ */
+export async function caseWhoFor(db: Db, caseId: string): Promise<CaseAnswer<WhoFor>> {
+  const got = await typed(db).rpc("case_who_for", { p_case: caseId });
+  return answer<WhoFor>({ data: got.error ? null : whoForOf(got.data), error: got.error });
 }

@@ -27,6 +27,9 @@
 
 import { rolesToShow, whoSays, type GroupMember } from "./attribution";
 import { namesPerson, PLACES, type Outcome } from "./night";
+import type { WhoFor } from "./who-for";
+
+export { whoForOf, type WhoFor } from "./who-for";
 
 /** One of the people the owner chose, by the case's id, with their role (and its plural where given) and name. */
 export type PlanPerson = GroupMember & { name: string };
@@ -58,6 +61,14 @@ export type PlanFinding = {
   /** For a gap: the team's check of what Rahat already has, or null while unchecked. */
   libraryMark: LibraryMark | null;
   sameAs: string | null;
+  /**
+   * Who the rulebook line made from this finding is for, as the Rahat team
+   * marked it (audit F-045): one kind of staff account of the school by its
+   * id, or the holders of one responsibility by its code; neither (or left
+   * out) is everyone on staff.
+   */
+  forKind?: string | null;
+  forCode?: string | null;
 };
 
 /** One contradiction the case holds, with the finding the heads chose once they have. */
@@ -81,10 +92,21 @@ export type PlanInput = {
   finance: readonly string[];
   /** Each change to who can see what, one plain line apiece: "Mr Verma in Accounts will be able to see every employee's payslip". */
   access: readonly string[];
+  /** The names of who a rulebook line can be for; a line for someone not in it keeps the plan from the heads. */
+  whoFor?: WhoFor;
 };
 
-/** One line of the plan, and the words that say who backs it by role ("Three Class teachers say"), or null when it carries no source. */
-export type PlanLine = { text: string; whoSays: string | null };
+/**
+ * One line of the plan, and the words that say who backs it by role ("Three
+ * Class teachers say"), or null when it carries no source. A line that goes
+ * into the rulebook for one kind of staff or one responsibility names it
+ * ("Office"); a line for everyone has no forWho at all, so a version saved
+ * before lines named who they are for reads the same.
+ */
+export type PlanLine = { text: string; whoSays: string | null; forWho?: string };
+
+/** One line of the school's rulebook as applying writes it: where it belongs, its words, and who it is for (both null: everyone). */
+export type RuleLine = { place: string; words: string; forKind: string | null; forCode: string | null };
 
 export type WeekTwoPlan = {
   schoolName: string;
@@ -118,7 +140,7 @@ export type PlanCheck = {
    * yet, not a choice still open, not a document's line. Not part of a saved
    * version: applying makes it again from the case (lib/adapting/apply.ts).
    */
-  rulebook: { place: string; words: string }[];
+  rulebook: RuleLine[];
 };
 
 /** The heading each place in Rahat has in the plan, in words for the heads; every setting goes under SETTINGS. */
@@ -242,11 +264,28 @@ export function makePlan(input: PlanInput): PlanCheck {
   }
 
   const procedures: PlanLine[] = [];
-  const rules: { place: string; words: string }[] = [];
+  const rules: RuleLine[] = [];
+  // Who a rule is for, by the group's lead: everyone, or a kind or a responsibility named in the school's list.
+  const kindNames = new Map((input.whoFor?.kinds ?? []).map((k) => [k.id, tidy(k.name)]));
+  const codeNames = new Map((input.whoFor?.responsibilities ?? []).map((r) => [r.code, tidy(r.name)]));
+  const nobodyFor: string[] = [];
+  const forOf = (lead: PlanFinding): { forKind: string | null; forCode: string | null; name: string | null } => {
+    const forKind = lead.forKind ?? null;
+    const forCode = forKind === null ? (lead.forCode ?? null) : null;
+    const name = forKind !== null ? (kindNames.get(forKind) ?? null) : forCode !== null ? (codeNames.get(forCode) ?? null) : null;
+    if ((forKind !== null || forCode !== null) && !name) nobodyFor.push(tidy(lead.sentence));
+    return { forKind, forCode, name: name || null };
+  };
+  const ruleLineOf = (root: string): PlanLine => {
+    const lead = findingById.get(root)!;
+    const { name } = forOf(lead);
+    return name === null ? lineOf(root) : { ...lineOf(root), forWho: name };
+  };
   // A sentence of nothing but spaces makes no rule.
-  const rule = (place: string, sentence: string) => {
-    const words = tidy(sentence);
-    if (words !== "") rules.push({ place, words });
+  const rule = (place: string, lead: PlanFinding) => {
+    const words = tidy(lead.sentence);
+    const { forKind, forCode } = forOf(lead);
+    if (words !== "") rules.push({ place, words, forKind, forCode });
   };
   const notYet: WeekTwoPlan["notYet"] = [];
   const findingLines: string[] = [];
@@ -278,12 +317,12 @@ export function makePlan(input: PlanInput): PlanCheck {
     else if (lead.outcome === "fits") {
       if (!isPlace(lead.place)) unplaced += 1;
       else {
-        addSetUp(lead.place, lineOf(root));
-        rule(lead.place, lead.sentence);
+        addSetUp(lead.place, ruleLineOf(root));
+        rule(lead.place, lead);
       }
     } else if (lead.outcome === "written_down") {
-      procedures.push(lineOf(root));
-      rule("procedure", lead.sentence);
+      procedures.push(ruleLineOf(root));
+      rule("procedure", lead);
     }
     else if (gapWaits(lead) || lead.ownerAnswer === null) continue;
     else {
@@ -309,6 +348,8 @@ export function makePlan(input: PlanInput): PlanCheck {
   for (const s of unchecked) missing.push(`Check what Rahat already has before calling this something Rahat does not do: "${s}"`);
   for (const s of alreadyBuilt) missing.push(`Rahat already does this, so sort it again as something that fits: "${s}"`);
   for (const s of unanswered) missing.push(`Your answer is needed on something Rahat does not do yet: "${s}"`);
+  // forOf() is asked twice for each rule line (its line and its rule): each sentence is named once.
+  for (const s of [...new Set(nobodyFor)]) missing.push(`A rule is for a kind of staff or a responsibility the school does not have: "${s}"`);
   const finance = input.finance.map(tidy).filter((n) => n !== "");
   if (finance.length === 0) missing.push("Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.");
 
@@ -372,11 +413,16 @@ export function dateWords(day: string): string {
 /** A line as a sentence, ending in a full stop unless it already ends a sentence. */
 export const sentence = (text: string) => (/[.!?]["')]?$/.test(text) ? text : `${text}.`);
 
-/** A line with who backs it, as section 5.5 writes it: "The leave form is not used (three Class teachers say so)." */
+/**
+ * A line with who backs it, as section 5.5 writes it: "The leave form is not
+ * used (three Class teachers say so)."; and, for a rule only for some of the
+ * staff, who it is for: "Fees are collected in the first week. For: Office."
+ */
 export function withSource(line: PlanLine): string {
-  if (line.whoSays === null) return sentence(line.text);
+  const forWho = line.forWho ? ` For: ${sentence(line.forWho)}` : "";
+  if (line.whoSays === null) return `${sentence(line.text)}${forWho}`;
   const who = line.whoSays.charAt(0).toLowerCase() + line.whoSays.slice(1);
-  return sentence(`${line.text.replace(/\.$/, "")} (${who} so)`);
+  return `${sentence(`${line.text.replace(/\.$/, "")} (${who} so)`)}${forWho}`;
 }
 
 /**

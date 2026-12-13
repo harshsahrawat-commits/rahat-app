@@ -123,6 +123,54 @@ describe("the long leaves the person sees a plan for", () => {
     expect(changes).toContainEqual(expect.objectContaining({ method: "in", args: ["absence_id", ["a1", "a2"]] }));
   });
 
+  it("once Mrs Rao sets a plan from 10 days, Mrs Sharma's 12-day leave is on the list of whoever approves her leave and of whoever arranges her substitutions; a 9-day leave is not", async () => {
+    const tenDays = { data: [{ key: "long_leave_plan_days", value: 10 }] };
+    const approver = actor({
+      "rpc.staff_i_approve_leave": { data: ["sharma", "verma"] },
+      "staff.select": {
+        data: [
+          { id: "sharma", full_name: "Asha Sharma", left_on: null },
+          { id: "verma", full_name: "Amit Verma", left_on: null },
+        ],
+      },
+      "staff_leaves.select": {
+        data: [
+          { staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2026-12-12", back_on: null, state: "approved" },
+          { staff_id: "verma", starts_on: "2026-12-01", ends_on: "2026-12-09", back_on: null, state: "approved" },
+        ],
+      },
+      "school_settings.select": tenDays,
+    });
+    expect(await readLongLeavesIApprove(approver, TODAY)).toEqual([
+      { staffId: "sharma", name: "Asha Sharma", startsOn: "2026-12-01", endsOn: "2026-12-12", waiting: false },
+    ]);
+    const arranger = actor({
+      "rpc.sections_i_arrange": { data: ["s3a"] },
+      "sections.select": once([{ id: "s3a" }]),
+      "staff_absences.select": once([
+        { id: "a1", staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2026-12-12" },
+        { id: "a2", staff_id: "verma", starts_on: "2026-12-01", ends_on: "2026-12-09" },
+      ]),
+      "lessons.select": once([
+        { staff_id: "sharma", teaching_group_id: "g3a", valid_from: "2026-04-01", valid_to: null },
+        { staff_id: "verma", teaching_group_id: "g3a", valid_from: "2026-04-01", valid_to: null },
+      ]),
+      "teaching_group_sections.select": once([{ teaching_group_id: "g3a", section_id: "s3a" }]),
+      "staff.select": { data: [{ id: "sharma", full_name: "Asha Sharma" }] },
+      "school_settings.select": tenDays,
+    });
+    expect(await readLongLeavesIArrange(arranger, TODAY)).toEqual([
+      { staffId: "sharma", name: "Asha Sharma", startsOn: "2026-12-01", endsOn: "2026-12-12", waiting: false },
+    ]);
+    // With the usual setting the same 12 days have no plan.
+    const usual = actor({
+      "rpc.staff_i_approve_leave": { data: ["sharma"] },
+      "staff.select": { data: [{ id: "sharma", full_name: "Asha Sharma", left_on: null }] },
+      "staff_leaves.select": { data: [{ staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2026-12-12", back_on: null, state: "approved" }] },
+    });
+    expect(await readLongLeavesIApprove(usual, TODAY)).toEqual([]);
+  });
+
   it("someone who arranges no cover reads no absences", async () => {
     const a = actor({ "rpc.sections_i_arrange": { data: [] } });
     expect(await readLongLeavesIArrange(a, TODAY)).toEqual([]);
