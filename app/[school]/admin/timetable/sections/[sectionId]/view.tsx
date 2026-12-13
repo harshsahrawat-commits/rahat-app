@@ -7,7 +7,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { schoolBySlug } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import { groupIsMine } from "@/lib/timetable/holder";
+import { groupsTheirs } from "@/lib/timetable/holder";
 import { changeDay, showsSaturday, standingFrom, teachersOn } from "@/lib/timetable/week";
 import { schoolWords } from "../../../school-words";
 import { readTeachableStaff } from "../../../structure-reads";
@@ -95,12 +95,11 @@ export async function SectionWeekView({
   const shownOn = day ?? dates.endsOn;
 
   // For the Timetable in Charge, every Section each group draws from, to tell a group shared with another Class.
-  const drawnBy = new Map<string, string[]>();
-  if (mine && groupIds.length > 0) {
-    const all = readData(await supabase.from("teaching_group_sections").select("teaching_group_id, section_id").eq("school_id", found.id).in("teaching_group_id", groupIds)) ?? [];
-    for (const g of all) drawnBy.set(g.teaching_group_id, [...(drawnBy.get(g.teaching_group_id) ?? []), g.section_id]);
-  }
-  const theirs = (groupId: string) => !mine || groupIsMine(drawnBy.get(groupId) ?? [], mine);
+  const drawn = mine && groupIds.length > 0
+    ? (readData(await supabase.from("teaching_group_sections").select("teaching_group_id, section_id").eq("school_id", found.id).in("teaching_group_id", groupIds)) ?? [])
+    : [];
+  const theirsSet = groupsTheirs(groupIds, drawn, mine ?? null);
+  const theirs = (groupId: string) => theirsSet.has(groupId);
 
   const [groupsRes, lessons] = await Promise.all([
     groupIds.length === 0

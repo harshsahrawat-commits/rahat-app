@@ -37,6 +37,7 @@ import { sectionLabel } from "@/lib/school/labels";
 import { todayInIndia } from "@/lib/attendance/register";
 import { registersITakeToday } from "@/lib/attendance/takers";
 import { codesForChild, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
+import { sectionsIEnterTimetable } from "./admin/timetable/access";
 import { describeGroups, readMayMarkAmong } from "./marks/read";
 import { staffNotices } from "./notices/received";
 import { readRemarkGroups, writesRemarks } from "./remarks/read";
@@ -108,6 +109,11 @@ const PAGE_CHECKS: Record<string, PageCheck> = {
   "/sections/[sectionId]/attendance": async (actor, ids) => {
     const takes = await registersITakeToday(actor.supabase, todayInIndia());
     return ids.filter((id) => takes.has(id));
+  },
+  // A Section's week the person enters as Timetable in Charge today, as the page asks (sectionsIEnterTimetable); a link to a Section they no longer hold is set aside.
+  "/timetable/sections/[sectionId]": async (actor, ids) => {
+    const mine = await sectionsIEnterTimetable(actor.supabase, actor.schoolId);
+    return ids.filter((id) => mine.has(id));
   },
   // A Section in "Results you can see".
   "/marks/sections/[sectionId]": async (actor) =>

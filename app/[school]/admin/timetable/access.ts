@@ -1,7 +1,7 @@
 /**
  * Who enters which week of the timetable (docs/timetable.md, "Who enters the
  * week"): the admin every Section's, and the Timetable in Charge the Sections
- * of their Classes (audit F-250, migration 20261209050000). The database's own
+ * of their Classes (audit F-250, migration 20261213100000). The database's own
  * answer, sections_i_timetable(), is asked, never worked out again here: the
  * lessons' write rules and replace_timetable() ask the same function. It
  * answers for every school the person works at, so it is asked of this

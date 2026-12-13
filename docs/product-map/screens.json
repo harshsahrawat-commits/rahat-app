@@ -8332,14 +8332,14 @@
      "label": "← Timetable",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:160",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:159",
      "toNote": "/[school]/admin/timetable?session=<id>"
     },
     {
      "label": "Timetable",
      "to": "/[school]/admin/timetable",
      "when": "the session has no bell times",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:173",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:172",
      "toNote": "/[school]/admin/timetable?session=<id>"
     },
     {
@@ -8777,7 +8777,7 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever holds Timetable in Charge today sees the Sections of the Classes it names (sections_i_timetable(), migration 20261209050000). Anyone else on the staff sees 'Not one of your jobs'.",
+     "note": "Whoever holds Timetable in Charge today sees the Sections of the Classes it names (sections_i_timetable(), migration 20261213100000). Anyone else on the staff sees 'Not one of your jobs'.",
      "at": "app/[school]/timetable/page.tsx:51",
      "text": "if (place.kind === \"neither\") {"
     },
@@ -8839,14 +8839,14 @@
      "label": "← Back to Timetable",
      "to": "/[school]/timetable",
      "when": null,
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:160",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:159",
      "toNote": "/[school]/timetable?session=<id>"
     },
     {
      "label": "Timetable",
      "to": "/[school]/timetable",
      "when": "the session has no bell times",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:173",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:172",
      "toNote": "/[school]/timetable?session=<id>"
     },
     {
