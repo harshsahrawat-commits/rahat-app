@@ -9,7 +9,9 @@ import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-m
  */
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
-vi.mock("@/app/[school]/marks/read", () => ({ readGroupTests: async () => [] }));
+vi.mock("@/app/[school]/marks/read", () => ({
+  readGroupTests: async () => [{ id: "t1", name: "Unit Test 1", conductedOn: "2026-07-20", publishedAt: "2026-07-30T10:00:00Z", sharedAt: null, counts: { marked: 5, absent: 0, missing: 0, total: 5 } }],
+}));
 
 import { contentsViewer, readClassPart } from "./contents-read";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -49,13 +51,23 @@ function actor(role: string, staffId: string): StaffActor {
       "remarks.select": (chain) => ({ data: filtered(REMARKS, chain).map((r) => ({ student_id: r.student_id })), error: null }),
       "subject_enrollments.select": { data: CHILDREN.map((c) => ({ student_id: c })), error: null },
       "rpc.groups_i_mark": { data: [], error: null },
+      // The admin's view of the class on Mrs Gupta's handover: her unpublished Unit Test 2 too.
+      "rpc.handover_class_tests": {
+        data: [
+          { id: "t2", name: "Unit Test 2", conducted_on: "2026-12-18", published_at: null, shared_at: null, marked: 3, absent: 1, total: 5 },
+          { id: "t1", name: "Unit Test 1", conducted_on: "2026-07-20", published_at: "2026-07-30T10:00:00Z", shared_at: null, marked: 5, absent: 0, total: 5 },
+        ],
+        error: null,
+      },
     },
   });
   return { supabase, schoolId: "school", slug: "ngps", staffId, role, fullName: "", codes: [], userId: `user-${staffId}` } as unknown as StaffActor;
 }
 
 const remarksLine = async (viewer: ReturnType<typeof contentsViewer>) =>
-  (await readClassPart(viewer, "ngps", GROUP as never, TODAY)).find((i) => i.key === "remarks")?.lines.map((l) => l.text);
+  (await readClassPart(viewer, "ngps", GROUP as never, TODAY, GUPTA)).find((i) => i.key === "remarks")?.lines.map((l) => l.text);
+const testLines = async (viewer: ReturnType<typeof contentsViewer>) =>
+  (await readClassPart(viewer, "ngps", GROUP as never, TODAY, GUPTA)).find((i) => i.key === "tests")?.lines.map((l) => [l.text, l.href ?? null]);
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -74,5 +86,23 @@ describe("the remarks still to write in a class part", () => {
   it("count them for an admin who is the leaver herself, and for every teacher", () => {
     expect(contentsViewer(actor("admin", GUPTA), true).seesOpenRemarks).toBe(true);
     expect(contentsViewer(actor("teacher", VERMA), false).seesOpenRemarks).toBe(true);
+  });
+});
+
+describe("the tests in a class part", () => {
+  it("are read for Mrs Rao, the admin, from Mrs Gupta's handover, so her unpublished Unit Test 2 is named with how far its marks have got, unlinked", async () => {
+    const rao = actor("admin", "staff-rao");
+    expect(await testLines(contentsViewer(rao, false))).toEqual([
+      ["Unit Test 2, held Friday, 18 December 2026: marks entered for 4 of 5", null],
+      ["Unit Test 1, held Monday, 20 July 2026: published", "/ngps/marks/tests/t1"],
+    ]);
+    const call = (rao.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.handover_class_tests")[0];
+    expect(call?.args[0]).toEqual({ p_school: "school", p_leaver: GUPTA, p_group: "g6a" });
+  });
+
+  it("are read for Mr Verma, a teacher, by the table rules, never from the handover", async () => {
+    const verma = actor("teacher", VERMA);
+    expect(await testLines(contentsViewer(verma, false))).toEqual([["Unit Test 1, held Monday, 20 July 2026: published", "/ngps/marks/tests/t1"]]);
+    expect((verma.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.handover_class_tests")).toEqual([]);
   });
 });

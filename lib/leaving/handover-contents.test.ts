@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { bookListItem, noticeIsOpen, openItem, periodsItem, publishedOnly, remarksItem, testItems, type HeldTest } from "./handover-contents";
+import { bookListItem, noticeIsOpen, openItem, periodsItem, opensTest, remarksItem, testItems, type HeldTest } from "./handover-contents";
 
 const TODAY = "2027-01-01";
 const counts = (marked: number, absent: number, total: number) => ({ marked, absent, missing: total - marked - absent, total });
@@ -30,7 +30,7 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
   });
 
   it("lists the tests held this session newest first, each with how far its marks have got", () => {
-    const [held] = testItems("dps", TESTS, TODAY, false);
+    const [held] = testItems("dps", TESTS, TODAY);
     expect(held.lines.map((l) => l.text)).toEqual([
       "Unit Test 2, held Friday, 18 December 2026: marks entered for 22 of 34",
       "Half-yearly, held Friday, 25 September 2026: published",
@@ -40,7 +40,7 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
   });
 
   it("lists the tests still to come soonest first, a test with no day yet last", () => {
-    const [, coming] = testItems("dps", TESTS, TODAY, false);
+    const [, coming] = testItems("dps", TESTS, TODAY);
     expect(coming.lines.map((l) => l.text)).toEqual(["Unit Test 3 on Friday, 22 January 2027", "Recitation, day not set yet"]);
   });
 
@@ -90,27 +90,25 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
   });
 });
 
-describe("what the admin finds in a class part (published marks only, F1)", () => {
-  it("names only the published tests and says who sees the others, held and to come, never naming an unpublished one", () => {
-    const [held, coming] = testItems("dps", TESTS, TODAY, publishedOnly(true, false));
-    expect(held.lines.map((l) => l.text)).toEqual([
-      "Half-yearly, held Friday, 25 September 2026: published",
-      "Unit Test 1, held Monday, 20 July 2026: published and shared with families",
-      "Tests not yet published are seen only by the teacher who keeps the marks.",
+describe("what the admin finds in a class part (every test, Harsh, 13 December 2026)", () => {
+  it("names every test to the admin, unpublished and planned too, and links only the published ones, whose page opens to the admin", () => {
+    const [held, coming] = testItems("dps", TESTS, TODAY, (t) => opensTest(t, true, false));
+    expect(held.lines.map((l) => [l.text, l.href ?? null])).toEqual([
+      ["Unit Test 2, held Friday, 18 December 2026: marks entered for 22 of 34", null],
+      ["Half-yearly, held Friday, 25 September 2026: published", "/dps/marks/tests/t2"],
+      ["Unit Test 1, held Monday, 20 July 2026: published and shared with families", "/dps/marks/tests/t1"],
     ]);
-    expect(held.lines.some((l) => l.text.includes("Unit Test 2") || l.text.includes("Unit Test 3"))).toBe(false);
-    // The database hands the admin no planned test, so the admin is told who sees them, never "No tests planned yet".
-    expect(coming.lines).toEqual([{ text: "Planned tests are seen only by the teacher who keeps the marks." }]);
+    expect(coming.lines.map((l) => [l.text, l.href ?? null])).toEqual([
+      ["Unit Test 3 on Friday, 22 January 2027", null],
+      ["Recitation, day not set yet", null],
+    ]);
   });
 
-  it("tells the admin who sees planned tests even when the database hands the admin only published ones", () => {
-    const published = TESTS.filter((t) => t.publishedAt !== null);
-    const [, coming] = testItems("dps", published, TODAY, publishedOnly(true, false));
-    expect(coming.lines.map((l) => l.text)).toEqual(["Planned tests are seen only by the teacher who keeps the marks."]);
-  });
-
-  it("shows every test to an admin who keeps the class's marks, and to every teacher", () => {
-    expect(publishedOnly(true, true)).toBe(false);
-    expect(publishedOnly(false, false)).toBe(false);
+  it("links every test for an admin who keeps the class's marks, and for every teacher", () => {
+    const unpublished = { publishedAt: null };
+    expect(opensTest(unpublished, true, true)).toBe(true);
+    expect(opensTest(unpublished, false, false)).toBe(true);
+    expect(opensTest(unpublished, true, false)).toBe(false);
   });
 });
+

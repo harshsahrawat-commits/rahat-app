@@ -48,13 +48,11 @@ export const CONTENTS_WORDS = {
       published: "published",
       shared: "published and shared with families",
     },
-    unseen: "Tests not yet published are seen only by the teacher who keeps the marks.",
     empty: "No tests held yet this session.",
   },
   coming: {
     heading: "Tests to come",
     line: (name: string, on: string | null) => (on ? `${name} on ${on}` : `${name}, day not set yet`),
-    unseen: "Planned tests are seen only by the teacher who keeps the marks.",
     empty: "No tests planned yet.",
   },
   remarks: {
@@ -125,39 +123,34 @@ export type HeldTest = {
 };
 
 /**
- * Whether the person sees only published tests by name: the admin, unless they keep this class's
- * marks themselves (F1). Everyone else sees exactly the tests the database hands them.
+ * Whether a test's own page opens to the person from its line. The admin reads a leaver's class's unpublished and
+ * planned tests on her handover only (handover_class_tests(); Harsh, 13 December 2026), and the marks pages still show
+ * the admin published tests alone, so an unpublished test's line links nowhere for the admin.
  */
-export function publishedOnly(isAdmin: boolean, keepsMarks: boolean): boolean {
-  return isAdmin && !keepsMarks;
+export function opensTest(test: { publishedAt: string | null }, isAdmin: boolean, keepsMarks: boolean): boolean {
+  return !isAdmin || keepsMarks || test.publishedAt !== null;
 }
 
 /**
  * This session's tests, split into those held (on or before today) and those still to come (later, or with no day
- * yet). Held tests are newest first, each with how far its marks have got; tests to come soonest first. The admin who
- * does not keep the class's marks is handed only published tests by the database (policy assessments_read), so they
- * cannot be counted: the admin is told instead who sees the others, as for remarks not yet shared, and never "No
- * tests planned yet". Any unpublished test that still reaches them is left out, never named (F1).
+ * yet). Held tests are newest first, each with how far its marks have got; tests to come soonest first. Every test is
+ * shown, to the admin too (Harsh, 13 December 2026); `opens` says which lines link to the test's page.
  */
-export function testItems(slug: string, tests: readonly HeldTest[], today: string, onlyPublished: boolean): HoldItem[] {
+export function testItems(slug: string, tests: readonly HeldTest[], today: string, opens: (t: HeldTest) => boolean = () => true): HoldItem[] {
   const held = tests.filter((t) => t.conductedOn !== null && t.conductedOn <= today);
   const coming = tests.filter((t) => t.conductedOn === null || t.conductedOn > today);
-  const shown = (t: HeldTest) => !onlyPublished || t.publishedAt !== null;
 
+  const link = (t: HeldTest) => (opens(t) ? { href: `/${slug}/marks/tests/${t.id}` } : {});
   const heldLines: HoldLine[] = held
-    .filter(shown)
     .sort((a, b) => (b.conductedOn ?? "").localeCompare(a.conductedOn ?? ""))
     .map((t) => ({
       text: W.tests.line(t.name, day(t.conductedOn ?? ""), t.sharedAt ? W.tests.state.shared : t.publishedAt ? W.tests.state.published : W.tests.state.working(t.counts)),
-      href: `/${slug}/marks/tests/${t.id}`,
+      ...link(t),
     }));
-  if (onlyPublished) heldLines.push({ text: W.tests.unseen });
 
   const comingLines: HoldLine[] = coming
-    .filter(shown)
     .sort((a, b) => (a.conductedOn ?? "9999").localeCompare(b.conductedOn ?? "9999"))
-    .map((t) => ({ text: W.coming.line(t.name, t.conductedOn ? day(t.conductedOn) : null), href: `/${slug}/marks/tests/${t.id}` }));
-  if (onlyPublished) comingLines.push({ text: W.coming.unseen });
+    .map((t) => ({ text: W.coming.line(t.name, t.conductedOn ? day(t.conductedOn) : null), ...link(t) }));
 
   return [
     { key: "tests", heading: W.tests.heading, lines: heldLines, empty: W.tests.empty },

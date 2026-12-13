@@ -68,7 +68,7 @@ export async function readHandover(actor: StaffActor, slug: string, leaverId: st
     leaverName: leaver.full_name?.trim() || leaver.email || "",
     leftOn: leaver.left_on,
     isLeaver: leaver.id === actor.staffId,
-    parts: await withContents(actor, slug, packageParts(rows, names), groups, leaver.id === actor.staffId),
+    parts: await withContents(actor, slug, packageParts(rows, names), groups, leaver.id),
     files: docs.map((d) => ({ id: d.id, title: d.title })).sort((a, b) => a.title.localeCompare(b.title, "en")),
     filesWith: filesWith(passed, actor.userId, holderNames),
   };
@@ -140,14 +140,14 @@ export async function readMyHandovers(actor: StaffActor, slug: string) {
 }
 
 /** Each part with what it holds, read as the person looking; parts are read side by side. */
-async function withContents(actor: StaffActor, slug: string, parts: PartView[], groups: readonly MarkGroup[], isLeaver: boolean): Promise<HandoverPage["parts"]> {
+async function withContents(actor: StaffActor, slug: string, parts: PartView[], groups: readonly MarkGroup[], leaverId: string): Promise<HandoverPage["parts"]> {
   const today = todayInIndia();
-  const viewer = contentsViewer(actor, isLeaver);
+  const viewer = contentsViewer(actor, leaverId === actor.staffId);
   const groupOf = new Map(groups.map((g) => [g.id, g] as const));
   return Promise.all(
     parts.map(async (p) => {
       const group = p.part === "group" ? groupOf.get(p.ref) : undefined;
-      const contents = group ? await readClassPart(viewer, slug, group, today) : [];
+      const contents = group ? await readClassPart(viewer, slug, group, today, leaverId) : [];
       return { ...p, contents };
     }),
   );

@@ -3,9 +3,9 @@
  * docs/leaving-plan.md, Part 10), read as the person looking at the package:
  * every read goes through their own sign-in, so the database's rules decide
  * what comes back. Mr Verma, who teaches 6-A from Friday 1 January, sees
- * 6-A's tests because he teaches it; the admin sees every class's, and
- * lib/leaving/handover-contents.ts keeps a test the admin does not mark to
- * its count until it is published (F1). A failed read throws (readData): a
+ * 6-A's tests because he teaches it. The admin, whom the table rules show
+ * published tests only, reads a class's tests through handover_class_tests(),
+ * every one she made by her last day (Harsh, 13 December 2026). A failed read throws (readData): a
  * part that came back quietly empty would tell the new holder there is
  * nothing to pick up.
  *
@@ -19,10 +19,11 @@ import {
   bookListItem,
   openItem,
   periodsItem,
-  publishedOnly,
+  opensTest,
   remarksItem,
   testItems,
   type BookListView,
+  type HeldTest,
   type HoldItem,
   type LessonRow,
 } from "@/lib/leaving/handover-contents";
@@ -182,6 +183,19 @@ export async function readOpen(actor: StaffActor, slug: string, groupId: string 
   );
 }
 
+/** A class's tests on a leaver's handover as the admin reads them: every one she made by her last day, published or not. */
+async function readHandoverTests(actor: StaffActor, leaverId: string, groupId: string): Promise<HeldTest[]> {
+  const rows = readData(await actor.supabase.rpc("handover_class_tests", { p_school: actor.schoolId, p_leaver: leaverId, p_group: groupId })) ?? [];
+  return rows.map((t) => ({
+    id: t.id,
+    name: t.name,
+    conductedOn: t.conducted_on,
+    publishedAt: t.published_at,
+    sharedAt: t.shared_at,
+    counts: { marked: t.marked, absent: t.absent, missing: t.total - t.marked - t.absent, total: t.total },
+  }));
+}
+
 /** Whether the person keeps a class's marks themselves (they teach it with "enter marks"). */
 async function keepsMarksOf(actor: StaffActor, groupId: string): Promise<boolean> {
   const own = readData(await actor.supabase.rpc("groups_i_mark")) ?? [];
@@ -192,11 +206,11 @@ async function keepsMarksOf(actor: StaffActor, groupId: string): Promise<boolean
  * A class part: its periods, this session's tests held and to come, the remarks still to write, its Class's book
  * list, and the notices and messages about it still open.
  */
-export async function readClassPart(viewer: ContentsViewer, slug: string, group: MarkGroup, today: string): Promise<HoldItem[]> {
-  const [lessons, tests, keeps, remarks, books, open] = await Promise.all([
+export async function readClassPart(viewer: ContentsViewer, slug: string, group: MarkGroup, today: string, leaverId: string): Promise<HoldItem[]> {
+  const keeps = viewer.isAdmin ? await keepsMarksOf(viewer, group.id) : true;
+  const [lessons, tests, remarks, books, open] = await Promise.all([
     readPeriods(viewer, group.id, today),
-    readGroupTests(viewer, group.id),
-    viewer.isAdmin ? keepsMarksOf(viewer, group.id) : Promise.resolve(true),
+    viewer.isAdmin && !keeps ? readHandoverTests(viewer, leaverId, group.id) : readGroupTests(viewer, group.id),
     viewer.seesOpenRemarks
       ? readRemarksDue(viewer, group, today)
       : readChildren(viewer, group.id, today).then((children) => ({ children, withRemark: null })),
@@ -211,7 +225,7 @@ export async function readClassPart(viewer: ContentsViewer, slug: string, group:
   ]);
   return [
     periodsItem(lessons),
-    ...testItems(slug, tests, today, publishedOnly(viewer.isAdmin, keeps)),
+    ...testItems(slug, tests, today, (t) => opensTest(t, viewer.isAdmin, keeps)),
     remarksItem(`/${slug}/remarks/groups/${group.id}`, remarks.children, remarks.withRemark),
     bookListItem(books),
     open,
