@@ -180,7 +180,8 @@ describe("what Ms Kapoor finds in the part for Class teacher of 6-B from Monday 
         { name: "Rohan Gupta", percent: 70 },
       ],
     });
-    expect(item.lines.map((l) => l.text)).toEqual(["91.5% present in Term 2, over 60 days marked", "Rohan Gupta: 70.0%, below 75%", "Diya Nair: 74.9%, below 75%"]);
+    // One decimal cut down, never rounded up (Harsh, 5 and 8 December 2026, #1237): 91.46 shows as 91.4%.
+    expect(item.lines.map((l) => l.text)).toEqual(["91.4% present in Term 2, over 60 days marked", "Rohan Gupta: 70.0%, below 75%", "Diya Nair: 74.9%, below 75%"]);
   });
 
   it("says when the register has not been taken this term", () => {

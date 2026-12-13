@@ -56,7 +56,8 @@ function chunks(ids: readonly string[]): string[][] {
 }
 
 /** The groups named, with their subject, Sections and place in the school's order. */
-export async function describeGroups(actor: Reader, ids: readonly string[]): Promise<MarkGroup[]> {
+/** Closed classes are left out unless asked for (closedToo), as when the database already chose which count. */
+export async function describeGroups(actor: Reader, ids: readonly string[], o: { closedToo?: boolean } = {}): Promise<MarkGroup[]> {
   if (ids.length === 0) return [];
   const { supabase, schoolId } = actor;
   const parts = chunks([...new Set(ids)]);
@@ -104,7 +105,7 @@ export async function describeGroups(actor: Reader, ids: readonly string[]): Pro
     }),
   );
   return groups
-    .filter((g) => g.closed_on === null)
+    .filter((g) => o.closedToo || g.closed_on === null)
     .map((g) => {
       const mine = links
         .filter((l) => l.teaching_group_id === g.id)

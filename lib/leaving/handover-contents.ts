@@ -362,9 +362,9 @@ export type AttendanceSoFar = {
   minPercent: number | null;
 };
 
-/** One decimal, as every attendance figure shows it: "92.4%". */
+/** One decimal cut down, as every attendance figure shows it: "92.4%" (Harsh, 5 and 8 December 2026, #1237). */
 function percentWords(p: number): string {
-  return `${p.toFixed(1)}%`;
+  return `${(Math.floor(Math.round(p * 1000) / 100) / 10).toFixed(1)}%`;
 }
 
 /** The Section's attendance this term, and the children under the Class's rule, lowest first. */
