@@ -163,7 +163,7 @@ import { staffMeetingSlots } from "./meeting-slots";
 import { staffLateWork, staffRequestNews } from "./requests-reads";
 import { withLateWork } from "@/lib/requests/late";
 import { slotItem } from "@/lib/my-calendar/soon";
-import { readCoverNeeds, readLeftNeeds } from "./cover/read";
+import { readCoverNeeds, readLeftNeeds, sectionsIAmRemindedOf } from "./cover/read";
 import { coverWaitingItems, leftWaitingItems } from "./cover/waiting-item";
 import { readRecheckCards } from "./cover/recheck-read";
 import { recheckWaitingItems } from "./cover/recheck-items";
@@ -364,9 +364,9 @@ async function skillsToAnswer(actor: StaffActor, slug: string): Promise<WaitingI
 /**
  * The days with periods in the person's Sections still needing cover, and
  * each teacher who leaves whose lessons there nobody has taken over (#1106);
- * none for anyone who arranges no cover. The admin is asked like anyone, as
- * the side menu and the Cover page ask: one who holds the Arrangement
- * in-charge is told.
+ * none for anyone who arranges no cover. The admin, who arranges for every
+ * Section, is reminded only of those nobody else arranges
+ * (sectionsIAmRemindedOf()).
  */
 async function coverItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
   const [needs, left] = await Promise.all([readCoverNeeds(actor, today, calendars), readLeftNeeds(actor, today, calendars)]);
@@ -382,7 +382,7 @@ async function coverItems(actor: StaffActor, slug: string, today: string, calend
  * only one made.
  */
 async function recheckItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
-  const cards = await readRecheckCards(actor, today);
+  const cards = await readRecheckCards(actor, today, undefined, () => sectionsIAmRemindedOf(actor.supabase, actor.schoolId));
   if (cards.length === 0) return [];
   const { terms } = await schoolWords(actor.schoolId);
   return recheckWaitingItems(slug, cards, today, terms);

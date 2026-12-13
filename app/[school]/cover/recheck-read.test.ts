@@ -154,3 +154,25 @@ describe("readRecheckCards", () => {
     expect((await readRecheckCards(actor(DATA), TODAY, "08:40")).map((c) => c.id)).toEqual(["c1", "c3"]);
   });
 });
+
+// The owner, 13 December 2026: the admin arranges every Section, so reads every card, but "Waiting for you"
+// reminds her only of Sections nobody else arranges (sections_i_am_reminded_of()).
+describe("readRecheckCards for Waiting for you, kept to the Sections it reminds the person of", () => {
+  it("leaves out the cards of 4-A's lesson for Anita (admin), reminded of 4-B alone, where Mr Arun arranges 4-A", async () => {
+    expect(await readRecheckCards(actor(DATA), TODAY, "07:30", async () => new Set(["4b"]))).toEqual([]);
+  });
+
+  it("keeps them for someone reminded of 4-A, the same cards as without the filter", async () => {
+    const all = (await readRecheckCards(actor(DATA), TODAY, "07:30")).map((c) => c.id);
+    expect((await readRecheckCards(actor(DATA), TODAY, "07:30", async () => new Set(["4a"]))).map((c) => c.id)).toEqual(all);
+  });
+
+  it("asks whom it reminds only once a card is open", async () => {
+    let asked = 0;
+    await readRecheckCards(actor({ "recheck_cards.select": { data: [] } }), TODAY, "09:00", async () => {
+      asked += 1;
+      return new Set();
+    });
+    expect(asked).toBe(0);
+  });
+});

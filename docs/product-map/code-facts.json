@@ -50150,12 +50150,12 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/admin/staff#responsibilities",
-     "pattern": "/*/admin/staff",
+     "written": "/${school}/admin/classes",
+     "pattern": "/*/admin/classes",
      "at": "app/[school]/cover/page.tsx:96",
      "from": "screen",
      "targets": [
-      "/[school]/admin/staff"
+      "/[school]/admin/classes"
      ]
     },
     {
@@ -50599,6 +50599,11 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/cover/page.tsx:78",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/page.tsx:92",
      "from": "screen"
     },
     {

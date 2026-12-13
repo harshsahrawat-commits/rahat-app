@@ -153,7 +153,7 @@
     {
      "label": "Substitution",
      "to": "/[school]/cover",
-     "when": "Whoever arranges substitutions for a Section of this school today: the Substitution in Charge of some Classes, or the principal for any Class without one (sections_i_arrange())",
+     "when": "Whoever arranges substitutions for a Section of this school today: the Substitution in Charge of some Classes, the principal for any Class without one, or the admin for every Section (sections_i_arrange())",
      "at": "components/app/SideMenu.tsx:192"
     },
     {
@@ -1215,19 +1215,19 @@
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
-     "does": "For whoever arranges substitutions: '2 periods need a substitute today', 'Mrs Sharma is away.', due that day, until every period is covered or over; opens the Substitution page on that day",
+     "does": "For whoever arranges substitutions (the admin only for a Section nobody else arranges, sections_i_am_reminded_of()): '2 periods need a substitute today', 'Mrs Sharma is away.', due that day, until every period is covered or over; opens the Substitution page on that day",
      "calls": null,
      "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "See the lessons (a card in Waiting for you)",
-     "does": "For whoever arranges substitutions, one card for each teacher whose lessons in their Sections will have no teacher in the next 14 days because her last day passes (#1106): 'Mrs Gupta's lessons have no teacher from Friday 1 January' ('today' once it has passed), 'Their last day is Thursday 31 December. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on Friday 1 January.' (once it has passed, 'Their last day was Thursday 31 December. Until the admin gives each lesson to another teacher in School set-up › Timetable, each class needs someone.'), due on the first such day, until the admin gives each lesson away; opens the Substitution page on that day",
+     "does": "For whoever arranges substitutions (the admin only for a Section nobody else arranges, sections_i_am_reminded_of()), one card for each teacher whose lessons in their Sections will have no teacher in the next 14 days because her last day passes (#1106): 'Mrs Gupta's lessons have no teacher from Friday 1 January' ('today' once it has passed), 'Their last day is Thursday 31 December. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on Friday 1 January.' (once it has passed, 'Their last day was Thursday 31 December. Until the admin gives each lesson to another teacher in School set-up › Timetable, each class needs someone.'), due on the first such day, until the admin gives each lesson away; opens the Substitution page on that day",
      "calls": null,
      "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Call off / Keep the substitution (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
-     "does": "For whoever arranges a substitution on a day the calendar now closes for its lesson: 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the substitution off as 'The school is closed that day now.' and tells whoever was to substitute and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a substitution called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
+     "does": "For whoever arranges a substitution on a day the calendar now closes for its lesson (the admin only for a Section nobody else arranges, sections_i_am_reminded_of()): 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the substitution off as 'The school is closed that day now.' and tells whoever was to substitute and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a substitution called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
      "calls": "app/actions/recheck.answerRecheck",
      "at": "components/app/RecheckButtons.tsx:64"
     },
@@ -2005,7 +2005,7 @@
     "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
     "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods that still need a substitute.'), is named before anything is sent",
     "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to arrange.'",
-    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Substitution in Charge of each Class arranges its substitutions, and the principal arranges them for any Class without one. Ask the admin if this should be you.'; for the admin, the first sentence and 'Change who holds it in School set-up.', the link opening Staff"
+    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Substitution in Charge of each Class arranges its substitutions, and the principal arranges them for any Class without one. Ask the admin if this should be you.'; for the admin, who arranges substitutions for every Section, only while the school has no Sections: 'No Sections yet', 'Substitutions are arranged for each Section, and this school has none yet.' and 'Add them in School set-up.', the link opening Classes"
    ],
    "actions": [
     {
@@ -2053,9 +2053,9 @@
      "at": "app/[school]/cover/AbsenceForm.tsx:269"
     },
     {
-     "label": "School set-up (Change who holds it in School set-up.)",
-     "to": "/[school]/admin/staff",
-     "when": "The admin, who arranges no substitutions herself (#1386)",
+     "label": "School set-up (Add them in School set-up.)",
+     "to": "/[school]/admin/classes",
+     "when": "The admin, while the school has no Sections yet",
      "at": "app/[school]/cover/page.tsx:96"
     }
    ],
@@ -2087,7 +2087,7 @@
       "admin"
      ],
      "result": "opens",
-     "note": "The admin arranges no substitution, so sees 'Substitutions are arranged by others here'.",
+     "note": "The admin arranges substitutions for every Section of the school (the owner, 13 December 2026; migration 20261213160000), so sees the day like the principal; only while the school has no Sections yet does she see 'No Sections yet'.",
      "at": "app/[school]/cover/page.tsx:88",
      "text": "if (page.kind === \"not_yours\") {"
     },
@@ -2303,7 +2303,7 @@
       "custom"
      ],
      "result": "opens",
-     "note": "The plan for a leave among their own: the long leave, waiting or approved, of someone whose leave they approve today (staff_i_approve_leave()), or the approved long leave of a teacher with a lesson during it in a Section whose substitution they arrange (sections_i_arrange()). Any other address, the admin's unless they approve or arrange, shows 'This isn't a plan you see' and reads no timetable.",
+     "note": "The plan for a leave among their own: the long leave, waiting or approved, of someone whose leave they approve today (staff_i_approve_leave()), or the approved long leave of a teacher with a lesson during it in a Section whose substitution they arrange (sections_i_arrange()). The admin arranges substitutions for every Section (the owner, 13 December 2026), so sees the plan of any approved long leave of a teacher with a lesson during it. Any other address shows 'This isn't a plan you see' and reads no timetable.",
      "at": "app/[school]/leave/plan/page.tsx:71",
      "text": "if (!leave) {"
     },
@@ -3568,7 +3568,7 @@
    "actions": [
     {
      "label": "Call off / Keep the substitution (a card from Rahat in Waiting for you, at the top of School set-up)",
-     "does": "For whoever arranges a substitution on a day the calendar now closes for its lesson: 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the substitution off as 'The school is closed that day now.' and tells whoever was to substitute and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a substitution called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
+     "does": "For whoever arranges a substitution on a day the calendar now closes for its lesson (the admin only for a Section nobody else arranges, sections_i_am_reminded_of()): 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the substitution off as 'The school is closed that day now.' and tells whoever was to substitute and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a substitution called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
      "calls": "app/actions/recheck.answerRecheck",
      "at": "components/app/RecheckButtons.tsx:64"
     },

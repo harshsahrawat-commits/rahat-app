@@ -28,7 +28,7 @@ import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { coversByStaff } from "@/lib/timetable/cover-count";
 import { isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules } from "@/lib/leave/long-leave-plan";
-import { allPages, inPieces, monthOf, readCountedCovers, readGroupLabels, readSession, readStaff, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
+import { allPages, inPieces, monthOf, readCountedCovers, readGroupLabels, readSession, readStaff, sectionsIAmRemindedOf, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
 import type { PlanNewsRow } from "./plan-news";
 import type { ShortenedRow } from "./shortened-news";
 import { readLongLeavesIApprove, type LeavePerson, type LongLeave } from "./read";
@@ -423,7 +423,9 @@ export async function readPlanNews(actor: Pick<StaffActor, "supabase" | "schoolI
  */
 export async function readShortenedIArrange(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string, today: string): Promise<ShortenedRow[]> {
   const { supabase, schoolId, staffId } = actor;
-  const mine = await sectionsIArrange(supabase, schoolId);
+  // The Sections Rahat tells the person about (sectionsIAmRemindedOf()): the admin, who may
+  // arrange every Section, is told only where nobody else arranges (the owner, 13 December 2026).
+  const mine = await sectionsIAmRemindedOf(supabase, schoolId);
   if (mine.size === 0) return [];
   const rows = (
     readData(

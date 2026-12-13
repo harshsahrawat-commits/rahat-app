@@ -7,11 +7,14 @@ import { SCHOOL, expect, step, test, today, walks } from "./kit";
 // The seed marks 4-A's attendance register from 1 April (or twelve weeks back) to today, and Rahat
 // gives no verdict until 10 days are marked (lib/attendance-rules/count.ts, EARLY_DAYS). Before
 // 14 April the school year holds fewer than that, so the journey has nothing to find.
+// The Substitution page's strip of days (app/[school]/cover/copy.ts, days.label).
+const COVER_DAYS = "Choose a day";
+
 const tooEarlyInTheYear = /^\d{4}-04-(0\d|1[0-3])$/.test(today());
 
 test("12. An attendance rule finds a child below it: Anita sets Class IV's least attendance at 98%, Priya sees Aarav below it, and Tarun can write to Aarav's family", async ({ cast }) => {
   test.skip(tooEarlyInTheYear, "Before 14 April the school year has fewer than 10 marked days, so Rahat gives no verdict yet.");
-  walks("/[school]/admin/attendance", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
+  walks("/[school]/admin/attendance", "/[school]/cover", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
 
   // Anita (admin) sets the school's own rule for Class IV (docs/attendance-rules.md).
   const anita = await cast.as("anita");
@@ -25,6 +28,15 @@ test("12. An attendance rule finds a child below it: Anita sets Class IV's least
     await anita.getByRole("button", { name: "Save rule" }).click();
     await expect(anita.getByRole("status").filter({ hasText: "Rule saved for Class IV." })).toBeVisible();
     await expect(anita.getByText("98%, counted up to the last day of the school year")).toBeVisible();
+  });
+
+  // Anita arranges substitutions too (the owner, 13 December 2026): Substitution
+  // is in her side menu and shows the days, not "arranged by others".
+  await step("Step 1b: Anita opens Substitution from her side menu and sees the days to arrange", async () => {
+    await anita.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Substitution", exact: true }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: "Substitution" })).toBeVisible();
+    await expect(anita.getByRole("navigation", { name: COVER_DAYS })).toBeVisible();
+    await expect(anita.getByText("Substitutions are arranged by others here")).toHaveCount(0);
   });
 
   // Priya (principal) reads every Class's rules under Classes. Aarav (child in

@@ -72,11 +72,11 @@ export async function readMenuReach(
     supabase.rpc("schools_i_pay"),
     // Cover, who is away and who covers, for whoever arranges cover for some
     // Section of this school today: the Substitution in Charge of some Classes,
-    // or the principal for any Class without one. sections_i_arrange() answers
-    // for every school of theirs, so it is asked of this school's Sections, as
-    // the Substitution page asks it (docs/timetable.md; the owner's 3a). The admin
-    // is asked too: an admin who holds the Substitution in Charge reaches the
-    // page, so the menu shows it to them as well.
+    // the principal for any Class without one, or the admin for every Section
+    // (the owner, 13 December 2026). sections_i_arrange() answers for every
+    // school of theirs, so it is asked of this school's Sections, as the
+    // Substitution page asks it (docs/timetable.md; the owner's 3a). An admin
+    // whose school has no Section yet gets no row.
     arrangesCoverAt(supabase, schoolId).catch(() => false),
     // Timetable, the weeks of their Classes, for the Timetable in Charge of
     // some Section of this school today (sections_i_timetable(), as their
