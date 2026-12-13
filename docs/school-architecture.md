@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-13 at 83a2fb5
+verified: 2026-12-13 at 5389701
 ---
 
 # How Rahat understands a school
@@ -956,8 +956,11 @@ grows over time. The list so far:
   (audit F-028, F-073). One exception: on a leaving teacher's handover page the
   admin sees every test of a class she hands over that was made by the end of
   her last day, whoever made it, unpublished and planned ones too, with how far its marks have got but
-  no child's mark (`handover_class_tests()`; Harsh, 13 December 2026,
-  [leaving.md](leaving.md), "The staff handover package").
+  no child's mark (`handover_class_tests()`); and whoever holds her Class
+  teacher part reads how many tests each class of the Section has, held,
+  published and to come, never a test's name (`handover_section_tests()`;
+  Harsh, 13 December 2026, [leaving.md](leaving.md), "The staff handover
+  package").
 
 Not built yet: since #1051 the database lets the admin change a child's
 personal details and health (the list below). The marks exception is built
