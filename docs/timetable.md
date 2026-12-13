@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-13 at e14c9e0b
+verified: 2026-12-13 at fd06c4a9
 ---
 # The timetable and cover
 
@@ -105,7 +105,11 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
 
 - Making the timetable is an add-on responsibility the school can give to any
   employee, settled with each school in its onboarding week (audit F-250).
-  Not built yet: only the admin enters it.
+  Built in the database since 20261213100000: the admin gives "Timetable in
+  Charge" for some Classes or the whole school, and its holder enters and
+  uploads the week of those Classes only ([Who enters the
+  week](#who-enters-the-week)); its screens come next, and until then only
+  the admin enters it on screen.
 - She can always shorten her own leave, and whoever approves her leave can
   too; her classes come back to her from that day and each substitute is told
   (audit F-177). Built since 20261209130000: she cancels her own absence, or
@@ -118,7 +122,7 @@ Decided by Harsh on 5 Dec 2026, in place of two of these readings:
 |---|---|---|---|
 | `timetable_periods` | One period of the school day in one session: a name ("Period 1", "Zero period") and its start and end, in India's time. Periods are ordered by when they start; summer and winter timings change them in place | Every member of staff of the school who has not left | The admin |
 | `rooms` | A room or lab by name, unique in the school whatever its case | The same | The admin |
-| `lessons` | One teaching group taught by one teacher, maybe in one room, in one period of one weekday (1 Monday to 6 Saturday), from one date to another (`valid_from`, `valid_to`); `one_time` marks an exam or event day's lesson, which a new upload leaves on its day (migration `20261209190000`) | The same | The admin |
+| `lessons` | One teaching group taught by one teacher, maybe in one room, in one period of one weekday (1 Monday to 6 Saturday), from one date to another (`valid_from`, `valid_to`); `one_time` marks an exam or event day's lesson, which a new upload leaves on its day (migration `20261209190000`) | The same | The admin, and the Timetable in Charge for a group of their Classes |
 
 A lesson always belongs to a teaching group, never to a bare Section: a
 subject taught to the whole Section already has a group of its own ("English
@@ -318,8 +322,11 @@ ended, took off and the substitutions it called off.
 
 `replace_timetable()` adds its own: `timetable_sheet` (more than 3,000 rows),
 `timetable_changed` (the session is gone), `timetable_session_ended` (the
-session's last day has passed) and `timetable_cover_on_record` (a lesson the
-file takes off has not started and a substitution names it); a guard's
+session's last day has passed), `timetable_cover_on_record` (a lesson the
+file takes off has not started and a substitution names it) and
+`timetable_not_yours` (a Timetable in Charge's file names a group outside
+their Classes, with "(row N)"), and refuses anyone who is neither the admin
+nor a Timetable in Charge with `not_admin`; a guard's
 refusal of one of its rows keeps its hint and gains "(row N)".
 
 The guards check the admin's writes. A signed-in caller who is not the admin
@@ -333,7 +340,27 @@ the plan for a leaver's notice period (`apply_notice_plan()`, with the
 moves that follow her last day, migration 20261201120000, `docs/leaving.md`),
 run by the admin: each sets the transaction-local `rahat.checked_writer`, and while that is set
 the three guards check its writes as they check the admin's. The setting can
-only turn checks on.
+only turn checks on. A Timetable in Charge writing a group of their Classes
+is checked as the admin is, by the guards themselves
+(`writes_timetable_for_group()`), and `replace_timetable()` sets the setting
+too.
+
+### Who enters the week
+
+The responsibility `timetable_in_charge` ("Timetable in Charge", Harsh's
+name, 8 Dec 2026, audit F-250) is one of the Principal kind's presets
+(`lib/school/presets.ts`, migration 20261213100000), given on the Staff page
+for some Classes or the whole school, with dates, like any other. While it
+runs, its holder adds, changes, ends and removes the lessons of every
+teaching group whose Sections all lie in those Classes (`lessons`'
+`lessons_timetable_*` policies, `writes_timetable_for_group()`), and uploads a
+file for them (`replace_timetable()`): the upload replaces only those groups'
+lessons, a row for any other group refuses the whole file
+(`timetable_not_yours`), and a temporary change of another Class still keeps its
+box (a group always draws from one Class's Sections). The admin still enters every week, and only the admin changes the
+bell times and the rooms. Mr Dev (teacher; Maths, Class 6), given the job for
+Classes 9 to 12, enters 9-A's week but not 3-A's; Ms Pillai (teacher; Class
+teacher of 10-A), not holding it, enters none.
 
 ## Who arranges cover
 
@@ -938,9 +965,10 @@ separate bell times for a wing or shift. Leave writes its own absences
 (`docs/leave.md`).
 
 Decided by Harsh on 5 Dec 2026 and not built yet: Rahat making the timetable
-from the school's own rules, learned in its onboarding week (audit F-251);
-and making the timetable as a responsibility any employee can hold (audit
-F-250).
+from the school's own rules, learned in its onboarding week (audit F-251).
+Built in the database since 20261213100000, screens next: making the
+timetable as a responsibility any employee can hold, "Timetable in Charge"
+(audit F-250).
 Built since 20261209190000: a new upload replacing the year's timetable, with
 an exam or event day's change, a colleague's leave lessons and a leaver's handed-on class left on their days, told by the records that made them (audit F-157; Harsh, 13 December 2026).
 Built since 20261209140000: telling parents of a substitution, as a quiet

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-12 at f75860cc
+verified: 2026-12-13 at fd06c4a9
 ---
 
 # How Rahat understands a school
@@ -639,7 +639,7 @@ Substitution in Charge (who arranges cover for absent teachers, since
 `20261115060000`; `docs/timetable.md`), Leave approver (who approves the
 leave of the staff working in its Classes, since `20261117060000`;
 `docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
-since `20261209050000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
+since `20261213100000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
 or mistress, Club or activity in-charge, Examination duty and Section allotment
 for teachers (Section allotment, the start-of-year reshuffle of children into
 Sections, since #64: the owner, 3 October 2026). A preset can be renamed or
