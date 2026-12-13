@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-11 at 3af613b
+verified: 2026-12-13 at e25bf35
 ---
 # When someone leaves the school
 
@@ -497,12 +497,14 @@ whose access has closed.
 | issued_documents | student_id | child | kept | Certificates and report cards issued for him are write-once and kept; his family downloads them from his page. |  |
 | leave_emergencies | staff_id | staff | kept | Her emergency leave reports are kept. |  |
 | leave_emergencies | decided_by | staff | kept | A record of who did it, kept with their name. |  |
+| leave_emergencies | corrected_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_plan_changes | leave_staff_id | staff | kept | What a long leave's plan handed over for her, kept as applied. |  |
 | leave_plan_changes | staff_id | staff | kept | What a colleague's long-leave plan gave her, kept as applied; the teaching it gave her ends with the rest on her last day. | `staff_left_ends_assignments()` |
 | leave_plan_changes | applied_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_plan_changes | ended_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| leave_year_rules | set_by | staff | kept | A record of who did it, kept with their name. |  |
 | leaver_files | staff_id | staff | kept | The record of her working files: whom the admin chose and what passed to whom, kept for the admin and for her two read-only days (L10). | `documents_pass_on_leavers()` |
 | leaver_files | chosen_id | staff | kept | The colleague the admin chose to receive someone's files, who comes before the next holder of her Class teacher post: the colleague Apply gave it to with the plan for her notice period, else whoever holds it that day however it was given, such as in Roles (#1153), counting a post she held before her notice period began and handed on during it (or the day before, as Roles ends a post the day before its new holder starts); her notice period began on the earliest of the day her last day was first saved (`staff.left_on_saved_on`, which only the database writes, in the same statement as the save), the day she gave notice in Rahat (while that notice is open, or settled by the save that began her current last day), today while a last day is being typed, and the school's staff notice days before her last day (`staff_notice_began()`, #1167); if their own last day comes first, the files go to that Class teacher, else the admin. | `leaver_files_receiver()` |
 | leaver_files | chosen_by | account | kept | A record of who did it. |  |

@@ -190,6 +190,18 @@ export function memoryItems(diary: readonly DiaryRow[], record: readonly OwnReco
 }
 
 /**
+ * The items a card lists: all of them but a promise Rahat picked up from one
+ * of the person's notes that is still to keep. That one repeats the note's
+ * own words and shows under "Promises" instead (#488); once done or closed it
+ * is on its card again, and a search finds it either way. `open` is
+ * comingUp()'s answer.
+ */
+export function withoutOpenRahatPromises(items: readonly MemoryItem[], open: readonly ComingUp[]): MemoryItem[] {
+  const hidden = new Set(open.filter((p) => p.byRahat).map((p) => p.entryId));
+  return items.filter((i) => !hidden.has(i.view.entryId));
+}
+
+/**
  * What words to find are looked for in: every item and every preference,
  * newest first. The preferences have a card of their own, but a search
  * reaches them too, under "How I like to work".

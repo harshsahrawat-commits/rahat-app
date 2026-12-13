@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-09 at 4c0b92e
+verified: 2026-12-12 at 57374042
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -224,8 +224,8 @@ The case file stays open after go-live. Feedback is kept behind the same wall, b
   and `team:end`; [the runbook](operations.md), "The Rahat team's accounts"),
   never from a screen, and an account that works at a school or is a
   parent's is refused. A member signs in with a password at
-  `/sign-in/team/password` (or at `/sign-in/team` with the emailed code; the
-  password came after A1, below) and lands on `/team`, which lists every school and whether its case
+  `/sign-in/team/password`, and no other way (the password came after A1,
+  and password only with audit F-106, below) and lands on `/team`, which lists every school and whether its case
   file is open; anyone else who types that address is told the page doesn't
   exist. `team` joined Rahat's own page names, which no school's address may
   take. The team reads the case files and the list of schools (name and
@@ -1036,19 +1036,33 @@ teacher, and is Finance switched on with someone in it who can sign in
   and the columns that find the row, a plain line for the Rahat team ("Added
   Mrs Sharma to the staff"), and the row before (none when the batch added
   it) and after; a row that names a school names this one. Nothing in it changes but the outcome of putting back, filled
-  once: put back, or left as it was because it changed since. It never names
+  once: put back, or left as it was because it changed since (a column the
+  table gained after the row was saved counts as a change only once it holds
+  a value: `sameAsApplied()` in `lib/adapting/apply-db.ts`). It never names
   a case table or the team's list, and a row carrying another school's id is
   refused. Both are case tables like A1's: nobody holds a right on them, the
   team reads them through `case_rows()`, and nothing on a screen adds to them.
 - **The school's rulebook** is `school_rulebook`, one line a row, with where
   in Rahat it belongs (a place of the plan, or `procedure`) and no name of
-  who said it. Every member of staff reads the lines in use, and the admin
-  also the ones taken out. Decided by Harsh on 5 Dec 2026 (audit F-045): each
-  member of staff reads the lines that apply to them. Not built yet: today
-  every member of staff can read every line in use, and no school screen
-  shows the rulebook. Only the admin corrects a line's words or takes it
-  out (or back in), each stamped with who and when (taken out now, never on a
-  day of their choosing), and the words as applied
+  who said it. Each line says who it is for: everyone on staff, one kind of
+  staff account (`for_kind`: teachers, the office) or whoever holds one
+  responsibility today (`for_code`, such as `leave_approver`), never both;
+  the Rahat team marks it on the finding (`case_findings`, through
+  `case_change()`) while writing the plan, choosing from the school's kinds
+  in use and the responsibilities by name (`case_who_for()`, the same
+  list the applying reads through `school_who_for()`). Each member of staff reads the
+  lines in use that are for them (`rulebook_line_is_mine()`; a line for
+  Leave approver or Substitution in Charge is also for whoever does that job
+  at that school today as `leave_approvers()` and `sections_i_arrange()`
+  decide it: the principal for anyone no holder reaches, a Leave approver's
+  own leave included), and the admin
+  every line, the ones taken out included (Harsh, 5 Dec 2026, audit F-045;
+  migration 20261209180000). The team picks it under "Who each rule is for"
+  on the plan's page; the plan the heads read says "For: Office." after
+  such a line, and applying writes the line for them. Not built yet: a
+  school screen that shows the rulebook. Only the admin corrects a line's words or who it is for, or
+  takes it out (or back in), each stamped with who and when (taken out now,
+  never on a day of their choosing), and the words as applied
   are kept beside a correction. Nobody at the school adds or deletes a line,
   parents and the Rahat team read none of it, and nothing is deleted. Lines
   are added only by applying the plan.
@@ -1532,17 +1546,17 @@ below. Each can be changed in the planning session that opens the build.
   for the first five schools the team is the owner alone. The team account
   reads the case files and the list of schools, never a school's own Rahat.
 - The team account signs in with a password (the owner, 24 November 2026: a
-  password for now, neither the emailed code nor an authenticator app). Rahat
-  gives one only to a team account, by `npm run team:password` ([the
-  runbook](operations.md), "The Rahat team's accounts"), and the emailed code
-  still works for it, so a forgotten password locks nobody out. Decided by
-  Harsh on 5 Dec 2026 (audit F-106): the team signs in with a password only,
-  and a member who forgets it is locked out until Rahat sets a new one with
-  the team command. Not built yet: the emailed code still works for a team
-  account. A stronger
-  sign-in for it stays on the checklist before the first real school (#1003,
-  on #135's list), with whether Rahat refuses a password a person sets on
-  their own account (#1022).
+  password for now, neither the emailed code nor an authenticator app), and
+  with nothing else (audit F-106, Harsh, 5 December 2026). Rahat gives one
+  only to a team account, by `npm run team:password` ([the
+  runbook](operations.md), "The Rahat team's accounts"). Supabase's sign-in
+  service asks `check_sign_in()` (migration `20261209100000`) before it hands
+  out any sign-in, and it refuses a team account one made with the emailed
+  code, its link or the reset-password link, so a member who forgets the
+  password is locked out until Rahat sets a new one with the team command.
+  A stronger sign-in for it stays on the checklist before the first real
+  school (#1003, on #135's list), with whether Rahat refuses a password a
+  person sets on their own account (#1022).
 
 With the owner, as always: every gap, the models of section 7, and the day a
 first real school goes on the live system.

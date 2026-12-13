@@ -3,15 +3,15 @@
 /**
  * One voice for the actions of cover (#856): only the latest action's words
  * show, as on School set-up's timetable lists (#847). An action whose row,
- * card or list item goes once it is done (Call off, Back after all, "I can
- * come after all") says its words on the voice's line, which stays on the
+ * card or list item goes once it is done (Call off, Cancel absence) says
+ * its words on the voice's line, which stays on the
  * page; an action whose form stays (Confirm, Mark absent, "I can't come
  * today") says them beside its button. Either way a new action clears what
  * an earlier one said, so "1 cover confirmed." never sits beside a cover just
  * called off, nor "Sent." beside an absence just taken back.
  */
 
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { FormMessage } from "../admin/ui/fields";
 import { useSetupAction } from "../admin/ui/useSetupAction";
@@ -46,11 +46,22 @@ export function CoverVoice({ children }: { children: ReactNode }) {
   return <VoiceContext.Provider value={voice}>{children}</VoiceContext.Provider>;
 }
 
-/** The line where an action whose place has gone speaks; it is on the page before it speaks, so a screen reader hears it. */
+/**
+ * The line where an action whose place has gone speaks; it is on the page
+ * before it speaks, so a screen reader hears it. When its words change it
+ * scrolls into view only if it sits outside the window (#926), because the
+ * browser keeps the person's place when the card they pressed disappears, and
+ * on a long list the line would otherwise stay out of sight. The top margin
+ * keeps it clear of the header and the bars fixed at the top of the page.
+ */
 export function VoiceLine({ className }: { className: string }) {
   const said = useContext(VoiceContext)?.said ?? null;
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (said) line.current?.scrollIntoView?.({ block: "nearest" });
+  }, [said]);
   return (
-    <div className={said ? className : undefined}>
+    <div ref={line} className={said ? `${className} scroll-mt-28` : undefined}>
       <FormMessage done={said} />
     </div>
   );

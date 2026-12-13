@@ -6,6 +6,7 @@ import {
   filterItems,
   memoryCards,
   memoryItems,
+  withoutOpenRahatPromises,
   memoryMode,
   PAGE_SIZE,
   preferences,
@@ -79,6 +80,21 @@ describe("memoryItems", () => {
       "Only you, noted Wednesday, 28 October 2026.",
       "Only you, noted Friday, 9 October 2026.",
     ]);
+  });
+
+  it("keeps a promise Rahat picked up off the child's card while it shows under Promises, so one sentence never shows twice (#488)", () => {
+    const rows = [
+      diary({ entry_id: "note", student_id: "aarav", child_name: "Aarav Gupta", body: "I'll ring Aarav's mother tomorrow about the picnic." }),
+      diary({ entry_id: "open", kind: "commitment", student_id: "aarav", child_name: "Aarav Gupta", due_on: "2026-11-06", body: "I'll ring Aarav's mother tomorrow about the picnic." }),
+      diary({ entry_id: "done", kind: "commitment", student_id: "aarav", child_name: "Aarav Gupta", due_on: "2026-11-01", done_at: "2026-11-01T06:00:00Z", body: "Send the slips." }),
+      diary({ entry_id: "mine", kind: "commitment", student_id: "aarav", child_name: "Aarav Gupta", due_on: "2026-11-07", body: "Call the bus driver." }),
+    ];
+    const items = memoryItems(rows, [], "Section");
+    const open = comingUp(rows, "2026-11-02", new Set(["open", "done"]));
+    // Only the open promise Rahat picked up leaves the cards; a done one and the person's own stay.
+    expect(withoutOpenRahatPromises(items, open).map((i) => i.view.entryId).sort()).toEqual(["done", "mine", "note"]);
+    // Nothing is lost to a search, which reads every item.
+    expect(items.map((i) => i.view.entryId).sort()).toEqual(["done", "mine", "note", "open"]);
   });
 
   it("names what it cannot show: a child the person no longer teaches, an application, a colleague", () => {

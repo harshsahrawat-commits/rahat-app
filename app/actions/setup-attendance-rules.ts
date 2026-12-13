@@ -8,10 +8,10 @@
  * Every action re-checks who is asking (gateAdmin, which re-reads the user)
  * and writes through the admin's own Supabase session, so the database
  * decides again: save_attendance_rule() and remove_attendance_rule()
- * (migration 20261122100000) admit only the admin, refuse a board's rule
- * under 75% for Classes 10 and 12 and a school's own rule that is not
- * stricter than the board's, mark the rule replaced as removed, and write the
- * ledger's line themselves. The form's own check (lib/attendance-rules/
+ * (migrations 20261122100000 and 20261208233000) admit only the admin, mark
+ * the rule replaced as removed, and write the ledger's line themselves. A
+ * line below the board's saves: a board's rule informs and never refuses
+ * (audit F-158), and the page says where a line is below it. The form's own check (lib/attendance-rules/
  * setup.ts) runs first, so a refusal usually comes back before a write. A
  * read that fails answers "couldn't reach", never "no longer there" (#142).
  */
@@ -41,7 +41,6 @@ function done(): SetupResult {
 function refusal(
   checked: Extract<CheckedRule, { ok: false }>,
   session: { startsOn: string; endsOn: string },
-  otherPercent: number | null,
 ): SetupResult {
   const field = checked.field ?? undefined;
   const from = dayInWords(session.startsOn) ?? session.startsOn;
@@ -61,12 +60,6 @@ function refusal(
       return { ok: false, error: E.closeWrong, field };
     case "source_too_long":
       return { ok: false, error: E.sourceTooLong, field };
-    case "board_floor":
-      return { ok: false, error: E.boardFloor, field };
-    case "not_stricter":
-      return { ok: false, error: E.notStricter(otherPercent ?? 0), field };
-    case "school_lower":
-      return { ok: false, error: E.schoolLower(otherPercent ?? 0), field };
   }
 }
 
@@ -85,7 +78,7 @@ export async function saveAttendanceRule(slug: string, input: SaveAttendanceRule
   if (!gate.ok) return gate;
   const { actor } = gate;
 
-  const [sessionRes, classRes, otherRes] = await Promise.all([
+  const [sessionRes, classRes] = await Promise.all([
     actor.supabase
       .from("academic_sessions")
       .select("starts_on, ends_on")
@@ -94,31 +87,18 @@ export async function saveAttendanceRule(slug: string, input: SaveAttendanceRule
       .maybeSingle(),
     actor.supabase
       .from("class_levels")
-      .select("standard_level")
+      .select("id")
       .eq("school_id", actor.schoolId)
       .eq("id", input.classLevelId)
       .maybeSingle(),
-    actor.supabase
-      .from("attendance_rules")
-      .select("min_percent")
-      .eq("school_id", actor.schoolId)
-      .eq("session_id", input.sessionId)
-      .eq("class_level_id", input.classLevelId)
-      .eq("set_by", input.setBy === "board" ? "school" : "board")
-      .is("removed_at", null)
-      .maybeSingle(),
   ]);
-  if (sessionRes.error || classRes.error || otherRes.error) return { ok: false, error: COULDNT_REACH };
+  if (sessionRes.error || classRes.error) return { ok: false, error: COULDNT_REACH };
   if (!sessionRes.data || !classRes.data) return { ok: false, error: E.classGone };
   const session = { startsOn: sessionRes.data.starts_on, endsOn: sessionRes.data.ends_on };
-  const otherPercent = otherRes.data?.min_percent ?? null;
 
-  const checked = checkRule(input.setBy, input.draft, {
-    session,
-    standardLevel: classRes.data.standard_level,
-    otherPercent,
-  });
-  if (!checked.ok) return refusal(checked, session, otherPercent);
+  // A line below the board's saves: the page then says so beside it (audit F-158).
+  const checked = checkRule(input.setBy, input.draft, { session });
+  if (!checked.ok) return refusal(checked, session);
   const { rule } = checked;
 
   const res = await actor.supabase.rpc("save_attendance_rule", {
@@ -141,18 +121,11 @@ export async function saveAttendanceRule(slug: string, input: SaveAttendanceRule
       case "attendance_rule_percent":
         return { ok: false, error: E.percentWrong, field: "value" };
       case "attendance_rule_until":
-        return refusal({ ok: false, reason: "until_outside", field: "endsOn" }, session, otherPercent);
+        return refusal({ ok: false, reason: "until_outside", field: "endsOn" }, session);
       case "attendance_rule_close":
         return { ok: false, error: E.closeWrong, field: "capacity" };
       case "attendance_rule_source":
         return { ok: false, error: E.sourceTooLong, field: "description" };
-      case "attendance_rule_board_floor":
-        return { ok: false, error: E.boardFloor, field: "value" };
-      // Someone saved the other kind of rule since this page read it: the
-      // page's figure is stale, so ask for a fresh look rather than quote it.
-      case "attendance_rule_not_stricter":
-      case "attendance_rule_school_lower":
-        return { ok: false, error: E.gone };
       default:
         // Two saves of the same rule at once meet at the one live rule of a
         // kind (attendance_rules_one_uq).

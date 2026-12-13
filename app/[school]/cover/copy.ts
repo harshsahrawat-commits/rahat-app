@@ -102,7 +102,7 @@ export function coverCopy(t: Terms) {
       "Who is away, and who takes their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest substitutions this month. Nothing is a substitution until you confirm it.",
     notYours: {
       heading: "Substitutions are arranged by others here",
-      body: `The Arrangement in-charge of each ${t.Class} arranges its substitutions, and the principal arranges them for any ${t.Class} without one. Ask the admin if this should be you.`,
+      body: `The Substitution in Charge of each ${t.Class} arranges its substitutions, and the principal arranges them for any ${t.Class} without one. Ask the admin if this should be you.`,
     },
     noSession: "No session covers this day, so it has no timetable.",
     noPeriods: "This session has no bell times yet, so there are no periods to arrange.",
@@ -129,8 +129,8 @@ export function coverCopy(t: Terms) {
     onLeave: "On leave",
     noLessons: `No lessons in your ${t.Classes} that day.`,
     back: {
-      button: "Back after all",
-      aria: (name: string) => `Mark ${name} back after all`,
+      button: "Cancel absence",
+      aria: (name: string) => `Cancel ${name}'s absence`,
       question: (name: string) => `Mark ${name} back? Substitutions for periods still to come are called off.`,
       questionLeave: (name: string) => `Mark ${name} back? Their leave ends from now, and substitutions for periods still to come are called off.`,
       /** A leave not yet begun is cancelled whole when its absence is withdrawn (staff_absences_end_leave). */
@@ -269,10 +269,9 @@ export function coverCopy(t: Terms) {
         doneSaved: "Saved. See where it stands on the Leave page.",
         pickType: LEAVE_COPY.errors.pickType,
       },
-      takeBack: "I can come after all",
-      takeBackAria: (when: string) => `I can come after all: ${when}`,
-      takenBack: "Taken back.",
-      covered: "A substitution is arranged, so ask whoever arranged it to undo it.",
+      takeBack: "Cancel absence",
+      takeBackAria: (when: string) => `Cancel your absence: ${when}`,
+      takenBack: "Cancelled. Anyone taking your lessons is told you're back.",
     },
     /**
      * A teacher whose last day has passed, whose lessons nobody has taken
@@ -362,6 +361,17 @@ export function coverCopy(t: Terms) {
       /** `left`: the lesson's teacher has left the school by that day (L6b), so is not away but gone. */
       inClassDetail: (lesson: string, teacher: string, times: string, left: boolean) => `${lesson} · ${teacher} ${left ? "has left the school" : "is away"} · ${times}`,
       openClass: "Open Your Class",
+      /**
+       * Whoever confirmed a substitution, once the teacher it was for says she
+       * is back herself (or her leave is shortened) and it is called off
+       * (audit F-177; the Substitution in Charge stays aware, F-281).
+       */
+      arrangedOff: (teacher: string, when: string) => `${teacher} is back ${when}`,
+      arrangedOffDetail: (off: readonly { substitute: string; period: string; lesson: string }[]) =>
+        off.length === 1
+          ? `${off[0]!.substitute}'s substitution for ${off[0]!.period}, ${off[0]!.lesson} is called off.`
+          : `${off.length} substitutions are called off: ${off.map((o) => `${o.substitute} for ${o.period}, ${o.lesson}`).join("; ")}.`,
+      openSubstitution: "Open Substitution",
     },
     /**
      * A card Rahat raises when the calendar changes under a cover
@@ -413,6 +423,7 @@ export function coverCopy(t: Terms) {
       staffLeft: "Someone you chose has left the school by then.",
       staffAway: "Someone you chose is away then.",
       staffBusy: "Someone you chose already teaches or substitutes in another class in that period.",
+      staffPrincipal: "This school doesn't ask the principal to substitute. Choose someone else.",
       atThatMoment: "Someone changed the timetable at that moment. Press Confirm again.",
       stale: "This page is out of date. Reload it and try again.",
       tryAgain: "Rahat couldn't save that just now. Try again.",

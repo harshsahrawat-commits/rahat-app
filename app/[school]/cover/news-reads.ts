@@ -1,6 +1,7 @@
 /**
  * The cover news for the signed-in member of staff (./news.ts): whoever
- * covers, the teacher who is away and the Section's Class teacher. Cached per
+ * covers, the teacher who is away, the Section's Class teacher, and whoever
+ * confirmed one the teacher's return called off. Cached per
  * request, so "Waiting for you" (../waiting.ts) and "For your information"
  * (../information.ts) share one set of reads. The admin covers nothing,
  * teaches no lesson and is Class teacher of no Section, so nothing is read

@@ -135,6 +135,17 @@ export type CoverDayInput = {
   rules: CoverRules;
 };
 
+/**
+ * "The principal" whom the Substitution page offers never or last, and whom
+ * confirm_cover() refuses while the school's cover_principal says never
+ * (audit F-259, #1238): someone on the Principal kind of account who is not
+ * in charge of only some Classes that day, as schools_i_principal() reads it.
+ * The tenant suite compares the two on a real database.
+ */
+export function isThePrincipal(role: string | null, inChargeOfSomeClasses: boolean): boolean {
+  return role === "principal" && !inChargeOfSomeClasses;
+}
+
 /** A real day written "YYYY-MM-DD": not 2026-11-31, which Date would roll over to 1 December. */
 export function isIsoDay(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

@@ -32,14 +32,14 @@ describe("what stands on a person after their last day (#921)", () => {
     expect([...STAND_ORDER].sort()).toEqual([...kinds].sort());
   });
 
-  it("says who arranges another substitute, or that someone must be given Arrangement in-charge", () => {
+  it("says who arranges another substitute, or that someone must be given Substitution in Charge", () => {
     const one = standLine({ kind: "substitution", on: "2026-12-02", lesson: "English for 3-A, Period 2", takers: ["Asha"] });
     expect(one.what).toBe("Substitution: English for 3-A, Period 2, Wednesday, 2 December 2026");
     expect(one.then).toBe("It needs another substitute: Asha arranges one.");
     expect(standLine({ kind: "substitution", on: "2026-12-02", lesson: "a lesson", takers: ["Asha", "Ravi"] }).then).toBe(
       "It needs another substitute: Asha and Ravi arrange one.",
     );
-    expect(standLine({ kind: "substitution", on: "2026-12-02", lesson: "a lesson", takers: [] }).then).toContain("give someone Arrangement in-charge");
+    expect(standLine({ kind: "substitution", on: "2026-12-02", lesson: "a lesson", takers: [] }).then).toContain("give someone Substitution in Charge");
   });
 
   it("says a meeting they organise is not held after their last day, weekly or once", () => {

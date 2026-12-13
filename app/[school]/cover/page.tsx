@@ -1,6 +1,6 @@
 /**
  * The Cover page (docs/timetable.md, "The Substitution page"), for whoever arranges
- * cover: the Arrangement in-charge of some Classes, or the principal for any
+ * cover: the Substitution in Charge of some Classes, or the principal for any
  * Class without one (sections_i_arrange(); the owner's decision 3a of 15
  * November 2026). A strip of days, today and the next 14, each with how many
  * teachers in the person's Sections are away; then the day chosen (?on=,
@@ -114,7 +114,7 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
           </details>
 
           <h2 className="mt-10 font-heading text-[26px] font-semibold text-text">{copy.awayOn(dayNamed(day))}</h2>
-          {/* Where Call off and Back after all speak, since the row or card they were in goes (#856). */}
+          {/* Where Call off and Cancel absence speak, since the row or card they were in goes (#856). */}
           <VoiceLine className="mt-3" />
           {page.periods.length === 0 ? (
             <p className="mt-3 text-[18px] text-text">{copy.noPeriods}</p>

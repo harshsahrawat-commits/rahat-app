@@ -364,9 +364,15 @@ max_frequency = "5s"
 # uri = "pg-functions://postgres/auth/before-user-created-hook"
 
 # This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
-# [auth.hook.custom_access_token]
-# enabled = true
-# uri = "pg-functions://<database>/<schema>/<hook_name>"
+# Rahat: the Rahat team signs in with its password only (audit F-106, Harsh,
+# 5 December 2026). check_sign_in() (migration 20261209100000) refuses a pass
+# to an account on the team unless the sign-in was made with its password, so
+# the emailed code opens it nowhere. Hosted does not read this file: the owner
+# switched it on in the dashboard after the migration went live
+# (docs/operations.md, "The Rahat team's accounts").
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/check_sign_in"
 
 # Rahat: how a real code would reach a real phone. Auth hands the code to an
 # endpoint of ours (app/api/auth/send-sms/route.ts), which passes it to whichever

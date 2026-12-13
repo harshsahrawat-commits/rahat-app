@@ -2,10 +2,10 @@
 
 /**
  * "You said you're away" on a teacher's home page: her absences from today
- * on, each with "I can come after all". She may take one back while no cover
- * of a period still to come is arranged; once one is, whoever arranged it
- * undoes it (withdraw_absence(), migration 20261115060000), and the page
- * says so.
+ * on, each with "Cancel absence". She may take one back at any time, also
+ * once a substitute is confirmed: the substitutions of periods still to come
+ * are called off and each substitute is told she is back (withdraw_absence(),
+ * audit F-177).
  *
  * An absence her approved leave made says "On leave" and opens the Leave
  * page instead, where she cancels it or says she is back (docs/leave.md):

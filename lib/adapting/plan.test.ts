@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
  */
 
 import { PLACES } from "./night";
-import { HEADINGS, makePlan, planText, SETTINGS, type PlanFinding, type PlanInput } from "./plan";
+import { HEADINGS, makePlan, planText, SETTINGS, whoForOf, type PlanFinding, type PlanInput } from "./plan";
 
 const PEOPLE = [
   { id: "p-ct1", name: "Mrs Sunita Sharma", role: "Class teacher" },
@@ -300,5 +300,47 @@ describe("the document the heads read", () => {
     expect(planText(makePlan(input({ findings })).plan)).toContain(
       "- Payslips are prepared outside Rahat in Tally. Rahat would need: a link to Tally. Rahat is building this for your school.",
     );
+  });
+});
+
+describe("who each rule is for (audit F-045)", () => {
+  const WHO = { kinds: [{ id: "k-office", name: "Office" }, { id: "k-teacher", name: "Teacher" }], responsibilities: [{ code: "leave_approver", name: "Leave approver" }] };
+  const fees = finding({ id: "f-fees", sourceId: "s-acc", sentence: "The office collects fees in the first week.", forKind: "k-office" });
+  const answers = finding({ id: "f-answer", sentence: "A leave request is answered within a day.", outcome: "fits", place: "leave", forCode: "leave_approver" });
+
+  it("says 'For: Office.' beside the fees rule the team marked for the office, and the rulebook carries it for the office", () => {
+    const { plan, missing, rulebook } = makePlan(input({ findings: [...FINDINGS, fees, answers], whoFor: WHO }));
+    expect(missing).toEqual([]);
+    expect(plan.procedures).toContainEqual({ text: "The office collects fees in the first week.", whoSays: null, forWho: "Office" });
+    expect(planText(plan)).toContain("- The office collects fees in the first week. For: Office.");
+    expect(planText(plan)).toContain("- A leave request is answered within a day. For: Leave approver.");
+    expect(rulebook).toContainEqual({ place: "procedure", words: "The office collects fees in the first week.", forKind: "k-office", forCode: null });
+    expect(rulebook).toContainEqual({ place: "leave", words: "A leave request is answered within a day.", forKind: null, forCode: "leave_approver" });
+  });
+
+  it("leaves a rule for everyone as it always read, with no word of who it is for", () => {
+    const { plan, rulebook } = makePlan(input({ whoFor: WHO }));
+    expect(plan.procedures.map((l) => l.text)).toEqual(["The leave form is not used."]);
+    expect(Object.keys(plan.procedures[0]!).sort()).toEqual(["text", "whoSays"]);
+    expect(rulebook.every((r) => r.forKind === null && r.forCode === null)).toBe(true);
+  });
+
+  it("keeps the plan from the heads while a rule is for a kind of staff or a responsibility the school does not have", () => {
+    const gone = finding({ id: "f-gone", sentence: "The bus desk opens at 7.", forKind: "k-retired" });
+    const { ready, missing } = makePlan(input({ findings: [...FINDINGS, gone], whoFor: WHO }));
+    expect(ready).toBe(false);
+    expect(missing).toEqual(['A rule is for a kind of staff or a responsibility the school does not have: "The bus desk opens at 7."']);
+  });
+});
+
+describe("the list of who a rule can be for, as the database answers it", () => {
+  it("keeps each kind with an id and a name and each responsibility with a code and a name, and nothing else", () => {
+    expect(
+      whoForOf({
+        kinds: [{ id: "k1", name: "Office" }, { id: "", name: "Nobody" }, { name: "No id" }],
+        responsibilities: [{ code: "leave_approver", name: "Leave approver" }, { code: "x" }],
+      }),
+    ).toEqual({ kinds: [{ id: "k1", name: "Office" }], responsibilities: [{ code: "leave_approver", name: "Leave approver" }] });
+    expect(whoForOf(null)).toEqual({ kinds: [], responsibilities: [] });
   });
 });

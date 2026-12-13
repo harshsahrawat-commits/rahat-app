@@ -3,6 +3,8 @@ import Link from "next/link";
 import { PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { isUuid } from "@/lib/school/sessions";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { DEFAULT_SETTINGS } from "@/lib/settings/registry";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
@@ -10,9 +12,13 @@ import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
 import { todayInIndia } from "../subjects/logic";
 import { leaveSetupCopy } from "./copy";
+import { leaveYearLines } from "./year-lines";
 import LeaveTypesManager from "./LeaveTypesManager";
+import LeaveYearSettings from "./LeaveYearSettings";
 import PersonDays from "./PersonDays";
+import ShortNoticeCorrections from "./ShortNoticeCorrections";
 import {
+  readDecidedEmergencies,
   readLeaveApprovers,
   readLeaveStaff,
   readLeaveTypes,
@@ -57,23 +63,24 @@ export default async function LeaveSetupPage({
   const supabase = await createClient();
   const today = todayInIndia();
 
-  const [types, approvers, year, staff] = await Promise.all([
+  const [types, approvers, year, staff, settings] = await Promise.all([
     readLeaveTypes(supabase, found.id),
     readLeaveApprovers(supabase, found.id, today),
     readLeaveYear(supabase, found.id, today),
     readLeaveStaff(supabase, found.id, today),
+    readSchoolSettings(supabase, found.id),
   ]);
   const personId = typeof asked === "string" && isUuid(asked) ? asked : null;
   const person = staff.find((s) => s.id === personId) ?? null;
-  const [rows, withOwn]: [PersonDaysRow[], typeof staff] = await Promise.all([
+  const [rows, withOwn, decided]: [PersonDaysRow[], typeof staff, Awaited<ReturnType<typeof readDecidedEmergencies>>] = await Promise.all([
     person ? readPersonDays(supabase, found.id, person.id, today, year.startsOn) : Promise.resolve([]),
     readPeopleWithOwnDays(supabase, found.id, year.startsOn, staff),
+    person ? readDecidedEmergencies(supabase, found.id, person.id, types) : Promise.resolve([]),
   ]);
   const usual = Object.fromEntries(
     types.filter((t) => t.allowance === "year" && t.days !== null).map((t) => [t.id, t.days as number] as const),
   );
-  const from = dayInWords(year.startsOn) ?? year.startsOn;
-  const to = dayInWords(year.endsOn) ?? year.endsOn;
+  const { yearLine, waitingLines, formMonth } = leaveYearLines(year, copy, (d) => dayInWords(d) ?? d);
 
   return (
     <div>
@@ -112,9 +119,18 @@ export default async function LeaveSetupPage({
           <h2 id="leave-year" className={H2}>
             {copy.year.heading}
           </h2>
-          <p className="mt-3 text-[15px] leading-[1.55] text-muted">
-            {year.session ? copy.year.session(year.session, from, to) : copy.year.aprilToMarch(from, to)}
-          </p>
+          <p className="mt-3 text-[15px] leading-[1.55] text-muted">{yearLine}</p>
+          {waitingLines.map((line) => (
+            <p key={line} className="mt-2 text-[15px] leading-[1.55] text-text">
+              {line}
+            </p>
+          ))}
+          <LeaveYearSettings
+            school={found.slug}
+            terms={terms}
+            month={formMonth}
+            planDays={settings.longLeavePlanDays === DEFAULT_SETTINGS.longLeavePlanDays ? null : settings.longLeavePlanDays}
+          />
         </section>
       </div>
 
@@ -130,6 +146,7 @@ export default async function LeaveSetupPage({
         yearStartsOn={year.startsOn}
         withOwn={withOwn}
       />
+      <ShortNoticeCorrections school={found.slug} terms={terms} person={person} items={decided} />
     </div>
   );
 }

@@ -1,8 +1,8 @@
 ---
-purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
+purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
+read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days)
 kind: living
-verified: 2026-12-09 at 40ffd5f
+verified: 2026-12-12 at 57374042
 ---
 # Staff leave
 
@@ -63,7 +63,7 @@ Follow-ups, "I'll go with your recommendation":
   rules ([The plan for a long leave](#the-plan-for-a-long-leave)), and the
   model is named, discussed with Harsh and tested before it is used.
   Rahat only suggests the school's schedule changes, to her Leave approver and
-  the Arrangement in-charge, and nothing is applied without their tap.
+  the Substitution in Charge, and nothing is applied without their tap.
 
 Same-day emergency leave, 20 November 2026 (#897, #895; replacing part of
 decision 3): leave is approved beforehand, never for a day already passed
@@ -73,19 +73,20 @@ waits for nobody: she is away at once and cover starts at once. Whoever
 approves her leave reads the reason and decides once: paid leave, or leave
 without pay. Decided by Harsh on 5 Dec 2026 (audit F-058), in place of "never
 changed": a genuine mistake is corrected by the admin, and her paid days are
-given back. Not built yet: nobody can change the answer once given. Until
-then, and if nobody decides, it counts as
-paid. "Can't come" drops Personal, Training and School duty as
+given back. Built by migration 20261209150000 (D-2): the admin's "Correct"
+on School set-up › Leave, in either direction and at any time ("Same-day
+emergency leave" below). Until someone decides, and if nobody does, it
+counts as paid. "Can't come" drops Personal, Training and School duty as
 same-day reasons, and Apply on the Leave page for today is sent the same way.
 Readings he confirmed at 22:56Z: her words are read only by her approvers,
 the principal and the admin; with no paid days left there is nothing to
-decide; the Arrangement in-charge marking her absent (she phoned) brings the
+decide; the Substitution in Charge marking her absent (she phoned) brings the
 same decision; and it is decided within 14 days of the absence's last day.
 Someone nobody approves leave for (the principal) may end her own leave at
 any time, also once cover is arranged, and the covers are called off.
 
 On 21 November 2026 the owner decided how someone comes back early from a
-long leave, in place of the Arrangement in-charge ending the plan with one
+long leave, in place of the Substitution in Charge ending the plan with one
 button: "she has to report back through rahat (add an option to edit one's
 leave and hence making the school and rahat aware about it)". So she changes
 her own leave, and that one change does the rest: the leave is shortened,
@@ -93,7 +94,7 @@ what Apply handed over comes back to her from her first day back, and her
 colleagues, her approver and the in-charge are told; nobody presses a second
 time. Both halves are built: an early ending gives back what Apply handed
 over ("The plan for a long leave", "Coming back early"), and she names an
-earlier last day ahead of time with "Change last day" ("One leave",
+earlier last day ahead of time with "Shorten leave" ("One leave",
 `change_leave_last_day()`; "The Leave page"). It is built on these readings
 of his words, which stand unless he says otherwise:
 the change is to an earlier last day only, and a longer leave is a new
@@ -135,16 +136,18 @@ Decided by Harsh on 5 Dec 2026, in place of some of these readings:
   works in, who then approves it (`leave_approvers()`).
 - Training or a workshop the school sends her to is applied for ahead as
   Duty leave, which costs no leave days; one she chooses for herself is an
-  ordinary application with that reason, which whoever approves her leave
-  decides (audit F-178).
+  ordinary application she marks "Training", which whoever approves her leave
+  decides: "Paid leave" approves it as she applied, off her paid leave days,
+  as an emergency's paid answer does, and "Unpaid leave" approves it as
+  Leave without pay (audit F-178; migration 20261209160000).
 - The kinds of leave and their days are each school's own, told in its
   onboarding week; the six kinds below are only what a new school starts
   with (audit F-277).
 - Whether a holiday between two days of leave counts (the "sandwich" rule),
   when the leave year runs, and how long a leave must be to get a plan are
-  each school's own choice (audit F-278). Not built yet: Rahat has no
-  sandwich rule, the leave year is the academic session, and a long leave is
-  fixed at 15 days or more.
+  each school's own choice (audit F-278). The admin sets the leave year and
+  the long leave on School set-up > Leave (migration 20261209183000, below);
+  the sandwich rule is not built yet, so Rahat has none.
 
 ## Leave types
 
@@ -177,9 +180,38 @@ of the type's (a teacher who joined in October), and the days they took that
 year before the school used Rahat. Read by the person and the admin; written
 only by `set_leave_staff_days()`.
 
-The leave year is the academic session a day falls in, or April to March when
-it falls in none (`leave_year_start()`, `leave_year_end()`). Harsh decided on
-5 Dec 2026 that it is each school's own choice (audit F-278); not built yet.
+The leave year is each school's own choice (Harsh, 5 Dec 2026, audit F-278;
+migration 20261209183000). `leave_year_rules` holds the admin's choices, each
+from a day: the month leave years begin in (1 to 12), or none for the academic
+sessions. A school with no row keeps the old count: the academic session a day
+falls in, or April to March when it falls in none (`leave_session_year_start()`,
+`leave_session_year_end()`). `leave_year_start()` and `leave_year_end()` take
+the rule in force on a day, and a year never runs past the day the next rule
+begins. Every member of staff reads the rules; only `set_leave_year()` writes
+them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.
+
+- **Before any leave is counted** (no leave, other than withdrawn,
+  declined or cancelled, ending on or after the current year's start or the
+  new rule's, a leave ended early counting to the day before she came back,
+  and nobody's own days for such a year), the new year holds at once: Mrs Rao
+  sets January before the school starts, and Mrs Sharma's Casual days start
+  again on Fri 1 Jan 2027.
+- **Once leave is counted**, this leave year stays as it is and the new rule
+  begins the day after it ends, or after the leave year of the last leave
+  already applied for (or anyone's own days set for a later year), when that
+  is later: Mrs Sharma's Casual leave approved for May 2027 keeps the year and
+  the 12 days it was counted in, a change already waiting included. The
+  stretch until the new rule's first start is one short leave year: from
+  1 April 2027 to 31 December 2027 under January, with each yearly kind's
+  days in proportion, rounded to the half day (9 of Casual's 12, 7.5 of
+  Medical's 10; `leave_year_allowance()`; a person's own days for that year
+  are taken as set). The admin's page shows the change waiting and the short
+  year in words.
+- **Choosing the rule in force again** takes back a change still waiting,
+  from the day after the last leave year anything is counted in.
+- `leave_year_of()` gives any member of staff the leave year of a day, its
+  share of a full year, the month of the rule in force that day and the next
+  change waiting, so the screens never work any of it out themselves.
 
 ## Who approves
 
@@ -222,18 +254,25 @@ through `staff_on_leave()`. No parent reads any of it.
 Written only through these functions, each granted to signed-in people and
 checking inside:
 
-- `apply_leave(school, staff, type, starts, ends, half, note, key)`: she
+- `apply_leave(school, staff, type, starts, ends, half, note, key, reason)`: she
   herself applies for today up to a year ahead (the screens and the Rahat
   bar offer from tomorrow: today is an emergency); it waits for whoever approves
   her leave, or is approved at once when nobody could. Whoever approves her
   leave may record one for her from a month back, approved at once (a driver
   who never signs in). Refuses days she is already on leave or waiting for
   leave, and, for an approved leave, days she is already marked away. A second
-  press with the same key returns the same leave.
+  press with the same key returns the same leave. `reason` (default none) is
+  `training` for a training she chose (`staff_leaves.reason`): only she applies
+  for one, never an approver for her, only when someone approves her leave (a
+  principal nobody approves chooses the kind herself), and only with a kind that uses her paid
+  days (paid, with an allowance), so her approver's "Paid leave" means just
+  that (`leave_training`).
 - `withdraw_leave(leave)`: she takes back an application nobody has decided.
-- `decide_leave(leave, approve, reason)`: whoever approves her leave today
+- `decide_leave(leave, approve, reason, unpaid)`: whoever approves her leave today
   approves or declines; the first to decide settles it. A reason goes only with
-  a decline. Approving checks again what `apply_leave()` checked: a sick day's
+  a decline. `unpaid` (default false) approves a training she chose as Leave
+  without pay, which then counts in the month's days without pay; only such a
+  training, and only as an approval (`leave_training`). Approving checks again what `apply_leave()` checked: a sick day's
   leave made while hers waited already counts that day (`leave_overlap`), and
   a standing absence is refused (`leave_already_away`), so one day never counts
   twice.
@@ -267,19 +306,18 @@ checking inside:
 
 A sick day's leave ends only when she says she is back ("I'm back" on the
 Substitution page), since one absence may have made several leaves
-(`leave_sick_day`). Once cover is arranged for days still to come, she cancels
-or ends her leave herself only if she arranges her own cover, as
-`withdraw_absence()` asks; otherwise her approver does (`leave_has_cover`).
-Decided by Harsh on 5 Dec 2026 (audit F-177): she can always shorten her own leave,
-and whoever approves it can too; her classes come back to her and each
-substitute is told. "Change last day" ahead of time already does this. Not
-built yet: once a substitution is arranged she cannot end or cancel her leave
-herself.
+(`leave_sick_day`). Decided by Harsh on 5 Dec 2026 (audit F-177) and built
+since 20261209130000: she can always cancel, end or shorten her own leave,
+also once substitutions are arranged for days still to come, and whoever
+approves it can too; her classes come back to her and each substitute is
+told. Until then she could only if she arranged her own cover, and was
+otherwise refused (`leave_has_cover`); "Shorten leave" ahead of time was
+never refused.
 Someone nobody approves leave for (`leave_approvers()` is empty for them
 today, the principal) may end hers at any time (migration 20261121090000,
 #895): her covers still to come are called off, and whoever covered is told.
 The same rule holds when the absence an approved leave made is withdrawn
-("Back after all" on the Substitution page): this migration replaces
+("Cancel absence" on the Substitution page): this migration replaces
 `withdraw_absence()` so that such an absence ends only by her or whoever
 approves her leave (`leave_not_yours`), never by whoever arranges her cover
 alone, since withdrawing it ends the leave (`staff_absences_end_leave`).
@@ -290,7 +328,7 @@ Hints, put into words by the screens: `leave_not_staff`, `leave_not_yours`,
 `leave_key`, `leave_type`, `leave_when`, `leave_half`, `leave_note`,
 `leave_after_leaving`, `leave_overlap`, `leave_already_away`, `leave_unknown`,
 `leave_decided`, `leave_reason`, `leave_started`, `leave_not_started`,
-`leave_sick_day`, `leave_has_cover`, `leave_last_day`, `leave_last_day_past`,
+`leave_sick_day`, `leave_last_day`, `leave_last_day_past`,
 `leave_days`, `leave_year`; for an
 emergency, `emergency_unknown`, `emergency_not_yours`, `emergency_decided`,
 `emergency_when`, `emergency_nothing`, and `report_absence()`'s
@@ -382,7 +420,7 @@ before it sends is refused):
   which whoever arranges cover reads.
 - `leave_emergencies` is read by herself, whoever approves her leave today,
   the principal and the admin (`staff_leaves`' readers), and written only by
-  `report_absence()` and `decide_emergency_pay()`.
+  `report_absence()`, `decide_emergency_pay()` and `correct_emergency_pay()`.
 - `decide_emergency_pay(absence, paid)`: whoever approves her leave today
   decides once (`emergency_not_yours`); the same answer again changes
   nothing, another is refused (`emergency_decided`); within 14 days of the
@@ -395,6 +433,44 @@ before it sends is refused):
   meanwhile is not missed. Nobody approves the principal's leave, so hers
   stays paid, unless her school gave someone Leave approver for the whole
   school or for a Class she works in (each school's choice, decided by Harsh on 5 Dec 2026, audit F-056).
+- **The admin corrects a mistaken answer** (migration 20261209150000; audit
+  F-058, decided by Harsh on 5 and 8 Dec 2026). Mrs Kapoor, Mrs Sharma's
+  Leave approver, presses Unpaid leave by mistake; Mrs Rao (admin) presses
+  "Correct" beside it under **Away at short notice** on School set-up ›
+  Leave, which, for the person chosen under "One person's days", lists every
+  short-notice absence whose answer was given, at any time, with who decided
+  it, any correction and what it counts as now, and confirms with "Make
+  paid" or "Make unpaid". `correct_emergency_pay(absence, paid)`
+  runs for the school's admin only (`emergency_not_admin`), for an answer
+  already given (`emergency_undecided`; until then it is the approver's), in
+  either direction and with no time limit; the same answer again changes
+  nothing. Unpaid leave moves its paid days to Leave without pay and hands
+  the freed days on, as the approver's answer does; paid leave first takes
+  back the paid days her short-notice absences from its first day on were
+  given (those a mistaken Unpaid answer handed to a later absence among
+  them), then hands them out again, the soonest day first
+  (`leave_give_freed_sick_days()`), so the corrected absence takes its day
+  back and the later one is without pay again; a day with none left stays
+  leave without pay, as when she reported it; with no paid day left at all
+  it is refused (`emergency_no_days`), as the approver's answer is. Only the
+  database writes a correction's line in the events ledger: a trigger
+  (`leave_emergency_corrected_line_guard`) refuses one written through the
+  API by anyone, the admin included, so nobody can put a false correction
+  in front of whoever looks after salaries. `corrected_by` and `corrected_at`
+  keep who corrected it last; `decided_by` and `decided_at` keep the
+  approver's own answer, which she still cannot change (`emergency_decided`).
+  It takes the same locks as `decide_emergency_pay()` and writes
+  `leave_emergency.corrected` to the events ledger, with the months whose
+  leave it changed: its own, and those of her later emergencies that took
+  the paid days it freed. The month's unpaid days on Salaries follow by
+  themselves (`leave_without_pay_days()` counts the leave rows). She is told
+  in For your information. When her payslip for one of those months was
+  already ticked paid at the moment of the correction, whoever looks after
+  salaries is told too ("Mrs Sharma's leave changed after December 2026 was
+  paid", opening that month's Salaries page;
+  `leave_corrections_after_pay()`, which answers only pay.manage holders and
+  leaves out the admin who made the correction). Rahat calculates no pay, so
+  putting the money right stays outside Rahat.
 - **A freed paid day goes on** (migration 20261121210000, #919). Once a
   without-pay answer has given paid days back,
   `leave_give_freed_sick_days()` (internal) hands them to her
@@ -464,8 +540,8 @@ the follow-up of #919):
 - **What the screens promise.** An emergency comes off the kinds of leave
   the school takes sick days from (`emergency_order`), while one of them
   has the day left, so the words say that, not "your paid leave". The row on
-  her Leave page says "An absence at short notice ends when you say you can
-  come after all", whatever the reason. Someone who teaches nothing sends
+  her Leave page says "An absence at short notice ends when you press Cancel
+  absence on your home page", whatever the reason. Someone who teaches nothing sends
   the whole day only, on the Leave page and in the Rahat bar, and the Leave
   page's form says "If you teach, \"Can't come\" on your home page also
   takes some periods of today".
@@ -540,7 +616,13 @@ principal approves all leave"):
 - **Who approves leave:** whoever holds "Leave approver" today and for which
   Classes, or "the principal approves everyone's leave" while nobody does,
   with a link to the Staff page, where it is given like any responsibility.
-- **The leave year:** the academic session holding today, or April to March.
+- **The leave year:** the year holding today, from `leave_year_of()`: its
+  academic session, the month it begins in, or a short year; then any change
+  waiting for the next leave year, and the short year it makes. "Begins"
+  chooses a month or Academic session, and "Long leave" the days a leave needs
+  for a plan (2 to 90, empty for Rahat's 15; the setting
+  `long_leave_plan_days`), each with Save (`LeaveYearSettings.tsx`;
+  `setLeaveYear()`, `saveLongLeavePlanDays()`).
 - **Kinds of leave:** each with its summary ("Paid · 12 days a year · school
   days counted · First for a sick day"). The admin renames one, changes
   whether it is paid, its days a year or each time or none, and which days
@@ -597,7 +679,11 @@ pinning it by hand is still allowed):
   kind for them (`leave_balances()` on its first day), who else is away then
   (`staff_on_leave()`, at most 63 days from its first day) and their note.
   Approve takes one press; Decline asks for an optional reason they read, at
-  most 300 characters. An application whose last day has passed cannot be
+  most 300 characters. A training they chose says so, and carries "Paid
+  leave" (approved as they applied) and "Unpaid leave" (approved as Leave
+  without pay) in place of Approve; on Apply she ticks "Training", which
+  offers only the kinds that use her paid days, and her own list marks it.
+  An application whose last day has passed cannot be
   approved (`decide_leave()`, `leave_when`), so it carries no Approve and
   says to decline it and then record the days: recording while it still
   waits is refused as an overlap (`apply_leave()`, `leave_overlap`). The
@@ -619,10 +705,8 @@ pinning it by hand is still allowed):
   like a last day named ahead, and an approver may not read her absence, so
   the leave's own row tells them apart (`saidAhead()` in
   `lib/leave/view.ts`: its last day falls after the day it was said on).
-  Once cover is
-  arranged for days still to come, the person can no longer end their leave
-  themselves and is told to ask whoever approves it (`leave_end_check()`,
-  `leave_has_cover`), so their approver ends it here; the person reads
+  The person can end their own leave at any time, and their approver can
+  end it here for them (`leave_end_check()`; audit F-177); the person reads
   "Your leave was cancelled" or "Your leave now ends early" in For your
   information, except when "Back today" is pressed on the leave's last day
   once the school day has begun, which changes no leave row and so tells
@@ -632,8 +716,8 @@ pinning it by hand is still allowed):
   approve still counting some paid leave, within 14 days of its last day,
   with the name, the days, the reason, the person's words, what it counts as
   now and the last day to decide, and two buttons: Paid leave (one press)
-  and Leave without pay (asked once more, since it is never changed; the
-  admin correcting a genuine mistake, audit F-058, is not built yet). Then,
+  and Unpaid leave (asked once more with "Make unpaid", since only the admin
+  can correct it afterwards). Then,
   folded, **Record leave for someone**, for a person
   whose leave they approve who told them instead: approved at once, from a
   month back to a year ahead. Someone whose last day at the school is before
@@ -642,7 +726,8 @@ pinning it by hand is still allowed):
   `lib/leave/form-days.ts`, whose limits the tenant-isolation suite compares
   with `apply_leave()` and `report_absence()`; #1124).
 - **Plans for long leave**, for whoever approves the leave of someone away
-  longer than two weeks, or arranges cover for their classes once it is
+  as long as the school's long leave or longer (15 days unless the admin set
+  another length), or arranges cover for their classes once it is
   approved: each with their name and dates, opening Rahat's plan ("The plan
   for a long leave" below).
 - **Your days:** the leave year, and a card for each kind not retired: "7 of
@@ -672,9 +757,9 @@ pinning it by hand is still allowed):
 - **Your leave:** their leave of the last year and still to come, what waits
   or is coming first, each with where it stands and the one button it
   carries today (`leaveAction()` in `lib/leave/view.ts`): Take back an
-  application, Cancel an approved leave not yet begun, "I'm back today"
+  application, Cancel an approved leave not yet begun, "Back today"
   while one runs. An approved leave with a day to give up also carries
-  "Change last day" (`lastDayChoices()`): the date offers today or its first
+  "Shorten leave" (`lastDayChoices()`): the date offers today or its first
   day, whichever is later, to the day before its last, and on saving they
   read "Saved. Your last day of leave is Friday 12 February. Whoever
   approves your leave, whoever arranges substitutions and the colleagues
@@ -684,7 +769,7 @@ pinning it by hand is still allowed):
   closed. Said on its last day once the school day had begun, the
   button goes and the leave reads "Back today, after the school day began,
   so today still counts" (its absence has ended, read by their own staff
-  row); the same on any other day of it, when tomorrow is their day back. A sick day's leave ends only when they say they can come after all,
+  row); the same on any other day of it, when tomorrow is their day back. A sick day's leave ends only when they press "Cancel absence"
   on the home page.
 
 The admin's account takes no leave, so the admin sees only what waits for
@@ -724,7 +809,8 @@ Elsewhere:
   time, since each line's key carries the day), and the
   decision on their emergency ("Your absence stays paid leave", or "is now
   leave without pay", with who decided, and the days it still counts once
-  they came back early); and for whoever approves leave, a
+  they came back early), and the admin's correction of it ("Your absence is
+  now paid leave", "· corrected by Mrs Rao"), which stands in its place; and for whoever approves leave, a
   same-day absence of someone whose leave they approve ("away at short
   notice", "Counts as Casual leave"), a leave cancelled, or a return before
   its end, also one said ahead ("Mrs Sharma's leave now ends early, on
@@ -771,13 +857,13 @@ What leave changes on the screens that were there before it:
 - **The Substitution page:** a teacher away on approved leave reads "On leave"
   where others read "Said so on Rahat" (`DayAbsence.source` `leave`), never
   the kind, which whoever arranges cover may not see. Marking her back ends
-  her leave, so "Back after all" is offered only to her and whoever approves
+  her leave, so "Cancel absence" is offered only to her and whoever approves
   her leave (`staff_i_approve_leave()`, asked only when someone that day is on
   leave), with "Their leave ends from now", or on a day of a leave not yet
   begun "Their leave hasn't started, so all of it is cancelled"
   (`staff_absences_end_leave` cancels it whole); anyone else reads "Ended by
   them or whoever approves their leave". `withdraw_absence()`'s leave hints
-  (`leave_not_yours`, `leave_has_cover`, `leave_sick_day`) are worded in the
+  (`leave_not_yours`, `leave_sick_day`) are worded in the
   Leave page's own words (`app/[school]/cover/refusals.ts`,
   `LEAVE_END_HINTS`).
 - **"Can't come",** on the home page: a day ahead is leave. Once
@@ -792,7 +878,7 @@ What leave changes on the screens that were there before it:
   day. The Rahat bar's "I can't come" sends a later day to Apply for leave
   the same way ([From the Rahat bar](#from-the-rahat-bar)).
 - **"You said you're away"** under it lists an absence her approved leave
-  made as "On leave" with "Open Leave", in place of "I can come after all",
+  made as "On leave" with "Open Leave", in place of "Cancel absence",
   since the Leave page cancels it or ends it with the right days given back;
   the heading reads "You're away" once one is there.
 - **My calendar:** her own approved leave, a sick day's included, across the
@@ -871,10 +957,12 @@ leave's days, and the day after her last everything is hers again by itself.
 Her approver sees the plan and what was applied, and applies nothing. Until
 it is applied, substitutions for each day are still confirmed on the
 Substitution page, up to
-14 days ahead. A leave is long when it is longer than two weeks
-(`LONG_LEAVE_DAYS`, 15 days or more counting its first and last). Harsh
-decided on 5 Dec 2026 that each school chooses how long a leave must be to
-get a plan (audit F-278); not built yet.
+14 days ahead. A leave is long when it lasts the school's long leave or more,
+counting its first and last day: 15 days unless the admin set another length
+from 2 to 90 on School set-up > Leave (Harsh, 5 Dec 2026, audit F-278; the
+setting `long_leave_plan_days`, read by `long_leave_plan_days()` in the
+database and `isLongLeave()` in `lib/leave/long-leave-plan.ts`, which the
+tenant-isolation suite compares). A new length holds at once.
 
 - **Where:** "Plans for long leave" on the Leave page lists each one the
   person sees, with her name and dates and "Waiting for your decision" for
@@ -966,7 +1054,7 @@ get a plan (audit F-278); not built yet.
   `rahat.checked_writer`, which can only turn checks on). Refused: someone
   who arranges cover for no Section of the class (or the post's Section) and
   is not the admin (`plan_not_yours`), she herself (`plan_own`), an unknown
-  leave (`plan_unknown`), a leave of two weeks or less (`plan_not_long`) or
+  leave (`plan_unknown`), a leave shorter than the school's long leave (`plan_not_long`) or
   already over (`plan_leave_over`), a class or post applied already
   (`plan_applied_already`), a colleague who is her, the admin account or
   not on the school's staff (`plan_colleague`, the same people the plan

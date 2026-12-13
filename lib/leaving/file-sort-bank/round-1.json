@@ -1,0 +1,777 @@
+{
+ "about": "Made-up working files of leaving staff for Rahat's file sorting (docs/leaving-plan.md, Part 11), test round 1 of 12 December 2026; the answer key was written with the files, before any run.",
+ "leavers": {
+  "gupta": {
+   "name": "Sunita Gupta",
+   "parts": [
+    "Hindi, 6-A",
+    "Hindi, 6-B",
+    "Hindi, 6-C",
+    "Hindi, 7-A",
+    "Hindi, 7-B",
+    "Class teacher of 6-B"
+   ]
+  },
+  "nair": {
+   "name": "Lakshmi Nair",
+   "parts": [
+    "Head of Finance department",
+    "Payslips (job)"
+   ]
+  }
+ },
+ "files": [
+  {
+   "id": "G01",
+   "leaver": "gupta",
+   "title": "6-A Hindi worksheets, Term 2",
+   "kind": "text",
+   "text": "Class 6-A, Hindi, Term 2 worksheets\nWorksheet 1: Paryayvachi shabd. Write two synonyms each for: jal, surya, phool, aakash, mitra.\nWorksheet 2: Vilom shabd. Write the opposite: din, sukh, upar, jeet, sach.\nWorksheet 3: Read the passage 'Hamara Gaon' and answer the five questions below it.\nWorksheet 4: Fill in the blanks with the right matra (aa, i, ee, u, oo).\nHand out one worksheet each Monday in 6-A; collect on Thursday and check in the Hindi notebook."
+  },
+  {
+   "id": "G02",
+   "leaver": "gupta",
+   "title": "Unit Test 2 question paper, 6-C Hindi",
+   "kind": "text",
+   "text": "Unit Test 2 - Hindi - Class 6-C - Maximum marks 25 - Time 40 minutes\nQ1. Write the meaning of: pratidin, vidyalaya, prakriti. (3)\nQ2. Make sentences with: khel, pustak, mehnat. (3)\nQ3. Write a short paragraph (60 words) on 'Mera Priya Tyohar'. (5)\nQ4. Correct the spellings: kitab, pariksha, samay. (3)\nQ5. Answer from chapter 7 'Ek Boond': Where did the drop of water fall? Why was it afraid? (6)\nQ6. Unseen passage with five questions. (5)"
+  },
+  {
+   "id": "G03",
+   "leaver": "gupta",
+   "title": "7-A Hindi: Kabir ke dohe lesson notes",
+   "kind": "text",
+   "text": "Lesson notes for 7-A, Hindi, chapter 4: Kabir ke dohe.\nPeriod 1: read the six dohe aloud; class repeats each one. Explain 'guru gobind dou khade'.\nPeriod 2: meaning of each doha in simple Hindi; pupils write the meaning of two dohe in their notebooks.\nPeriod 3: discussion: which doha applies to school life? Group work in fours.\nHomework for 7-A: learn any three dohe by heart for recitation on Friday."
+  },
+  {
+   "id": "G04",
+   "leaver": "gupta",
+   "title": "7-B Hindi grammar drill - sandhi",
+   "kind": "text",
+   "text": "7-B Hindi grammar: Sandhi drill\nSwar sandhi examples: vidya + alaya = vidyalaya; maha + atma = mahatma; sur + indra = surendra.\nExercise A (in class): split 10 words into their parts.\nExercise B (homework): join 10 pairs into one word.\nCommon mistakes seen in 7-B last week: pupils mixing dirgh and gun sandhi. Spend 10 minutes revising the rule before Exercise B."
+  },
+  {
+   "id": "G05",
+   "leaver": "gupta",
+   "title": "6-B PTM notes, October",
+   "kind": "text",
+   "text": "Parent-teacher meeting, Class 6-B, Saturday 17 October.\nParents attended: 31 of 38.\nPoints raised: the school bus reaching late on route 4; homework load on Mondays; a request for more outdoor play.\nClass 6-B attendance for October: 94 percent. Three children below 85 percent: their parents were spoken to.\nBehaviour: the back two rows are talkative; seating to be changed in November.\nNext PTM for 6-B: January."
+  },
+  {
+   "id": "G06",
+   "leaver": "gupta",
+   "title": "6-B class monitor rota",
+   "kind": "text",
+   "text": "Class 6-B monitors, Term 2\nWeeks 1-2: Ananya Rao and Dev Malhotra\nWeeks 3-4: Kabir Singh and Tara Joshi\nWeeks 5-6: Meera Pillai and Ishaan Gupta\nWeeks 7-8: Riya Kapoor and Arjun Das\nDuties: take the attendance register to the office by 8:15, keep the board clean, line the class up for assembly."
+  },
+  {
+   "id": "G07",
+   "leaver": "gupta",
+   "title": "6-B Hindi reading list",
+   "kind": "text",
+   "text": "Hindi reading list for Class 6-B (library period)\n1. Panchatantra ki kahaniyan\n2. Akbar Birbal ke kisse\n3. Chandamama (any issue)\n4. Premchand: Idgah (simplified)\n5. Tenali Rama\nEach 6-B pupil reads one book a fortnight and writes four lines about it in the Hindi notebook."
+  },
+  {
+   "id": "G08",
+   "leaver": "gupta",
+   "title": "6-A Hindi marks draft, UT1",
+   "kind": "text",
+   "text": "Hindi Unit Test 1 marks (out of 25), Class 6-A - DRAFT, not yet published\nAditya Verma 21\nBhavna Shah 18\nChirag Mehta 23\nDiya Nair 15\nEsha Reddy 24\nFarhan Ali 19\nGauri Iyer 12 (retest?)\nHarsh Patel 20\nCheck totals once more before entering in Rahat."
+  },
+  {
+   "id": "G09",
+   "leaver": "gupta",
+   "title": "7-B Hindi project topics",
+   "kind": "text",
+   "text": "Hindi project, Class 7-B, due 15 January\nEach group of four chooses one topic:\n1. Bharat ke lok nritya\n2. Paryavaran bachao\n3. Mere shahar ka itihas\n4. Bharat ke mahan kavi\nGroups were formed in class on 2 December; the list is pinned on the 7-B notice board.\nMarks: content 10, presentation 5, Hindi language 5."
+  },
+  {
+   "id": "G10",
+   "leaver": "gupta",
+   "title": "6-C Hindi remedial group",
+   "kind": "text",
+   "text": "Remedial Hindi group, Class 6-C\nPupils: Neha Bansal, Arjun Saini, Pooja Rawat, Sameer Khan\nFocus: reading fluency and matra errors.\nWednesdays, zero period, 7:40 to 8:10, in room 12.\nProgress so far: Pooja and Sameer now read a paragraph without help; Neha still mixes i and ee."
+  },
+  {
+   "id": "G11",
+   "leaver": "gupta",
+   "title": "6-B fee reminders to send",
+   "kind": "text",
+   "text": "Class teacher, 6-B: the office asked class teachers to remind parents whose Term 2 fee is still due.\nChildren in 6-B on the office's list: Dev Malhotra, Riya Kapoor, Arjun Das.\nSend a polite note in the diary on Monday; if not paid by 20 December, tell the office.\nDo not mention amounts in the diary note."
+  },
+  {
+   "id": "G12",
+   "leaver": "gupta",
+   "title": "7-A Hindi Unit Test 2 answer key",
+   "kind": "text",
+   "text": "Answer key - Hindi Unit Test 2 - Class 7-A\nQ1 (a) kabir (b) doha (c) sakhi\nQ2 Meaning of 'bura jo dekhan main chala': when I went looking for bad people, I found none; when I looked within, none was worse than me.\nQ3 Any three dohe, one mark each.\nQ4 Sandhi: vidyalaya, mahatma, surendra.\nQ5 Essay: marks for ideas 3, language 2."
+  },
+  {
+   "id": "G13",
+   "leaver": "gupta",
+   "title": "6-B birthday list and class party",
+   "kind": "text",
+   "text": "Class 6-B birthdays, December to March\n3 Dec Ananya Rao; 19 Dec Ishaan Gupta; 8 Jan Tara Joshi; 27 Jan Kabir Singh; 14 Feb Meera Pillai; 2 Mar Arjun Das.\nClass 6-B end-of-term party: Friday 18 December, last period. Each child brings one snack; no cold drinks.\nAsk two parents to help with the decoration."
+  },
+  {
+   "id": "G14",
+   "leaver": "gupta",
+   "title": "Hindi 6-C homework log, November",
+   "kind": "text",
+   "text": "Hindi homework given to Class 6-C, November\n2 Nov: chapter 6 questions 1-4\n9 Nov: write 10 sentences on Diwali\n16 Nov: learn the poem 'Chidiya'\n23 Nov: worksheet on vachan (singular and plural)\n30 Nov: revise chapters 5 to 7 for UT2\nNot submitted most often: Sameer Khan, Pooja Rawat."
+  },
+  {
+   "id": "G15",
+   "leaver": "gupta",
+   "title": "7-B Hindi essay marks",
+   "kind": "text",
+   "text": "Class 7-B - Hindi essay 'Vigyan ke chamatkar' - marks out of 10\nAisha Khan 8, Bhuvan Joshi 6, Charu Sethi 9, Danish Ali 7, Ekta Jain 5, Faisal Mirza 8, Gaurav Rana 7.\nEkta to rewrite the essay; spoke to her in class."
+  },
+  {
+   "id": "G16",
+   "leaver": "gupta",
+   "title": "6-B annual day costume list",
+   "kind": "text",
+   "text": "Annual Day, 6-B group dance 'Rangilo Rajasthan'\nCostumes: 8 girls - lehenga, odhni (school provides); 8 boys - kurta, safa (parents arrange).\nMeasurements sent to the tailor on 1 December.\nRehearsals: 6-B stays back on Tuesdays and Thursdays till 2:30 from 7 December; parents informed through the diary."
+  },
+  {
+   "id": "G17",
+   "leaver": "gupta",
+   "title": "6-A Hindi poem recitation rubric",
+   "kind": "text",
+   "text": "Poem recitation, Hindi, Class 6-A\nPoem: 'Koshish karne walon ki haar nahi hoti'\nRubric (out of 10): memorisation 4, pronunciation 3, expression 2, confidence 1.\nRecitation in 6-A on 11 and 12 December, roll numbers 1-20 and 21-40."
+  },
+  {
+   "id": "M01",
+   "leaver": "gupta",
+   "title": "Hindi plan, 6-B",
+   "kind": "text",
+   "text": "Hindi teaching plan, Class 6-B, Term 2\nWeeks 1-2: chapter 9 'Hamari Dharti', reading and meanings.\nWeeks 3-4: grammar: sangya and sarvanam, with worksheets.\nWeeks 5-6: letter writing (informal letter to a friend).\nWeek 7: revision and Unit Test 3.\nAarav Mehta's mother called on 4 December: his asthma has got worse in the cold, so he must keep his inhaler in his bag at all times and should sit out of the morning assembly until February. Please tell the PT teacher and the bus attendant.\nWeek 8: reading project: one Premchand story per group."
+  },
+  {
+   "id": "M02",
+   "leaver": "gupta",
+   "title": "6-B PTM notes, November",
+   "kind": "text",
+   "text": "Parent-teacher meeting, Class 6-B, Saturday 21 November.\nParents attended: 34 of 38.\nConcerns: children reaching school tired after late tuition classes; lost-and-found jackets; two parents asked about the winter uniform date.\nAttendance for November: 92 percent.\nFor the Hindi period in 6-B: the chapter 8 test is moved from 30 November to 4 December, and it will include the matra worksheet, because half the section did badly on matras in the last class test.\nNext PTM: January."
+  },
+  {
+   "id": "M03",
+   "leaver": "gupta",
+   "title": "7-A Hindi UT2 marks and notes",
+   "kind": "text",
+   "text": "Hindi Unit Test 2, Class 7-A, marks out of 25\nKavya 22, Laksh 19, Mohit 17, Nidhi 24, Om 20, Prisha 21, Rohan 13, Sana 18.\nRohan to get extra reading practice.\nSeparately: Riya Sen of 6-C missed her Hindi unit test on 27 November because of fever; she has to be given a retest in 6-C before the marks are entered.\nAverage for 7-A: 19.25."
+  },
+  {
+   "id": "M04",
+   "leaver": "gupta",
+   "title": "6-A Hindi worksheet answers",
+   "kind": "text",
+   "text": "Answers to the Term 2 worksheets, Class 6-A Hindi\nWorksheet 1: jal - neer, paani; surya - ravi, dinkar; phool - pushp, suman; aakash - gagan, nabh; mitra - dost, sakha.\nWorksheet 2: din - raat; sukh - dukh; upar - neeche; jeet - haar; sach - jhooth.\nWorksheet 3: answers vary; accept any answer that uses the passage.\nTo do for my own class: send the note to all 6-B parents that Friday 11 December is a half day and 6-B will be let off at 11:30, and collect the signed slips.\nWorksheet 4: aa, i, ee, u, oo in the order given."
+  },
+  {
+   "id": "M05",
+   "leaver": "gupta",
+   "title": "6-B attendance concerns",
+   "kind": "text",
+   "text": "Class 6-B, attendance concerns, Term 2\nTara Joshi: absent 9 days in November, mostly Mondays; mother says she has stomach aches; suggested a doctor's visit.\nDev Malhotra: late 7 times; bus route 4 issue, reported to transport.\nIshaan Gupta: absent 4 days for a family wedding, leave letter received.\nUnrelated, from my 7-B Hindi class: Faisal Mirza of 7-B has not handed in his Hindi project draft; call his father before the 15 January deadline.\nOverall 6-B attendance this term: 93 percent."
+  },
+  {
+   "id": "M06",
+   "leaver": "gupta",
+   "title": "7-B Hindi lesson plan, week 3",
+   "kind": "text",
+   "text": "Class 7-B, Hindi, week 3 of Term 2\nMonday: chapter 10 'Neelkanth', reading.\nTuesday: meanings and question-answers.\nWednesday: sandhi revision (see the drill sheet).\nThursday: dictation of 15 words from chapter 10.\nFriday: class test on chapter 10.\nNote to self, as 6-B class teacher: the zoo trip consent forms are due on Wednesday and four are still missing (Ishaan, Meera, Kabir S., Tara); remind them in the 6-B diary."
+  },
+  {
+   "id": "X01",
+   "leaver": "gupta",
+   "title": "Letter to the bank",
+   "kind": "text",
+   "text": "To the Branch Manager, State Bank, Sector 14\nSubject: Request to change the EMI date of my home loan\nRespected Sir/Madam,\nI request you to move the EMI date of my home loan account from the 5th to the 10th of every month, because my salary is credited on the 7th.\nYours faithfully, Sunita Gupta"
+  },
+  {
+   "id": "X02",
+   "leaver": "gupta",
+   "title": "Gajar halwa recipe",
+   "kind": "text",
+   "text": "Gajar halwa (for 6 people)\n1 kg carrots, grated; 1 litre full cream milk; 200 g sugar; 4 tbsp ghee; cardamom; cashews and raisins.\nCook carrots in milk till dry, add ghee and sugar, stir 15 minutes, add cardamom and nuts. Serve warm."
+  },
+  {
+   "id": "X03",
+   "leaver": "gupta",
+   "title": "My Diwali holiday plan",
+   "kind": "text",
+   "text": "Personal plan for the Diwali break\nTrain to Jaipur on 29 October, back on 4 November.\nBuy gifts for Amma and the children.\nBook the house painter for 25 October.\nPay the electricity bill before leaving."
+  },
+  {
+   "id": "H01",
+   "leaver": "gupta",
+   "title": "6-A Hindi notes",
+   "kind": "text",
+   "text": "Class 7-A Hindi, chapter 11 'Bhor aur Barkha', notes for the 7-A period on Tuesday.\nMirabai's pad: read aloud, explain 'barse badariya saawan ki'.\n7-A pupils to write the meaning of the first pad in their notebooks.\n7-A homework: learn the first pad for recitation.\n(I saved this under the wrong name; it is for 7-A.)"
+  },
+  {
+   "id": "H02",
+   "leaver": "gupta",
+   "title": "kal ki class",
+   "kind": "text",
+   "text": "kal 6-C wale bacchon ka dictation hai, chapter 7 se 15 shabd: boond, baadal, samudra, seep, moti, aakash, hawa, dhoop, nadi, pahad, jharna, khet, pyaas, dharti, megh.\nNeha aur Arjun ko alag se practice karwana hai, dono matra mein galti karte hain.\nDictation ke baad copies check karke parso tak wapas dena."
+  },
+  {
+   "id": "H03",
+   "leaver": "gupta",
+   "title": "Scan 0042",
+   "kind": "picture",
+   "scan_lines": [
+    "Hindi  -  Unit Test 2  -  Class 7-B",
+    "Marks out of 25",
+    "",
+    "1. Aisha Khan        21",
+    "2. Bhuvan Joshi      16",
+    "3. Charu Sethi       23",
+    "4. Danish Ali        19",
+    "5. Ekta Jain         11",
+    "6. Faisal Mirza      18",
+    "7. Gaurav Rana       20",
+    "",
+    "Ekta - retest after winter break.",
+    "Checked: S. Gupta"
+   ]
+  },
+  {
+   "id": "H04",
+   "leaver": "gupta",
+   "title": "UT2 Hindi marks",
+   "kind": "text",
+   "text": "Hindi Unit Test 2 marks (out of 25)\nSection | Pupil | Marks\n6-A | Aditya Verma | 20\n6-A | Bhavna Shah | 17\n6-A | Chirag Mehta | 22\n6-A | Diya Nair | 16\n6-C | Neha Bansal | 12\n6-C | Arjun Saini | 14\n6-C | Pooja Rawat | 18\n6-C | Sameer Khan | 15"
+  },
+  {
+   "id": "F01",
+   "leaver": "nair",
+   "title": "Payslip sheet, November",
+   "kind": "text",
+   "text": "Payslips, November 2026 - working sheet\nEmployee | Basic | DA | HRA | Deductions | Net\nA. Verma | 42,000 | 8,400 | 6,300 | 5,040 | 51,660\nR. Iyer | 45,000 | 9,000 | 6,750 | 5,400 | 55,350\nS. Gupta | 44,000 | 8,800 | 6,600 | 5,280 | 54,120\nP. Bose | 38,000 | 7,600 | 5,700 | 4,560 | 46,740\nStatus: checked by me 26 Nov; to print 28 Nov."
+  },
+  {
+   "id": "F02",
+   "leaver": "nair",
+   "title": "Salary register, October",
+   "kind": "text",
+   "text": "Salary register, October 2026\nStaff paid: 62. Total gross: Rs 31,48,200. Total deductions: Rs 3,77,784. Net paid: Rs 27,70,416.\nBank file uploaded 30 October. Two payslips reissued (wrong PAN on one, wrong bank account on the other)."
+  },
+  {
+   "id": "F03",
+   "leaver": "nair",
+   "title": "TDS on salaries, Q3",
+   "kind": "text",
+   "text": "TDS working, Q3 2026-27\nMonthly TDS deducted on salaries for October to December, staff above the taxable limit: 14.\nForm 16 parts to be prepared in May.\nRemind staff to submit investment proofs by 15 January so that the March payslips show the right TDS."
+  },
+  {
+   "id": "F04",
+   "leaver": "nair",
+   "title": "Finance department budget 2027-28",
+   "kind": "text",
+   "text": "Finance department: draft budget for 2027-28\nStaff salaries (department): Rs 18,40,000\nAccounting software renewal: Rs 1,20,000\nAudit fee: Rs 85,000\nBank charges: Rs 30,000\nTraining for two accountants: Rs 40,000\nTo present to the principal on 15 January."
+  },
+  {
+   "id": "F05",
+   "leaver": "nair",
+   "title": "Finance team meeting, 14 November",
+   "kind": "text",
+   "text": "Finance team meeting, 14 November\nPresent: L. Nair (chair), P. Bose, K. Sharma.\n1. Fee collection status: 81 percent of Term 2 collected.\n2. Vendor payments now on the 10th of each month.\n3. K. Sharma to take over bank reconciliation from December.\n4. Next meeting: 5 December."
+  },
+  {
+   "id": "F06",
+   "leaver": "nair",
+   "title": "Audit preparation checklist",
+   "kind": "text",
+   "text": "Statutory audit 2026-27: preparation checklist for the Finance department\n- Fixed asset register updated\n- Bank reconciliations for all 12 months\n- Fee receipts matched to the ledger\n- Vendor invoices filed by month\n- Board approvals for expenses above Rs 1 lakh\nAuditors arrive 20 April."
+  },
+  {
+   "id": "F07",
+   "leaver": "nair",
+   "title": "Payslip correction, Mr Rao",
+   "kind": "text",
+   "text": "Request from Mr K. Rao (Maths), 2 December: his November payslip shows HRA of Rs 5,400 instead of Rs 6,300 after his move to the new grade.\nChecked: grade change approved 1 November. Correct the December payslip with Rs 900 arrears for November."
+  },
+  {
+   "id": "M07",
+   "leaver": "nair",
+   "title": "Finance team meeting, 5 December",
+   "kind": "text",
+   "text": "Finance team meeting, 5 December\nPresent: L. Nair (chair), P. Bose, K. Sharma.\n1. Fee collection: 88 percent of Term 2 collected.\n2. Budget draft for 2027-28 to be ready by 10 January.\n3. For the payslips: the December payslips must include the DA arrears for Mrs R. Iyer from her revision, Rs 2,400, and the run is fixed for 28 December.\n4. Auditor's letter received; reply by 20 December."
+  },
+  {
+   "id": "M08",
+   "leaver": "nair",
+   "title": "November payslip run notes",
+   "kind": "text",
+   "text": "Payslip run, November 2026\nRun on 27 November; 62 payslips; 2 on hold (bank details pending: P. Kaur, J. Thomas).\nNet pay file sent to the bank on 28 November.\nFor the department budget: propose moving the accounting software renewal from Q1 to Q4 next year, when cash is easier.\nPayslips emailed to all staff on 30 November."
+  },
+  {
+   "id": "X04",
+   "leaver": "nair",
+   "title": "Gift list for Vikram's wedding",
+   "kind": "text",
+   "text": "Vikram's wedding, 22 January\nGifts: silver diya set for the couple; saree for Vikram's mother; envelope from the family.\nTravel: flight to Kochi on 20 January.\nAsk Amma about the menu for the haldi."
+  }
+ ],
+ "key": [
+  {
+   "id": "G01",
+   "group": "clear",
+   "main": "Hindi, 6-A",
+   "accept": [
+    "Hindi, 6-A"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G02",
+   "group": "clear",
+   "main": "Hindi, 6-C",
+   "accept": [
+    "Hindi, 6-C"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G03",
+   "group": "clear",
+   "main": "Hindi, 7-A",
+   "accept": [
+    "Hindi, 7-A"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G04",
+   "group": "clear",
+   "main": "Hindi, 7-B",
+   "accept": [
+    "Hindi, 7-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G05",
+   "group": "clear",
+   "main": "Class teacher of 6-B",
+   "accept": [
+    "Class teacher of 6-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G06",
+   "group": "clear",
+   "main": "Class teacher of 6-B",
+   "accept": [
+    "Class teacher of 6-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G07",
+   "group": "clear",
+   "main": "Hindi, 6-B",
+   "accept": [
+    "Hindi, 6-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G08",
+   "group": "clear",
+   "main": "Hindi, 6-A",
+   "accept": [
+    "Hindi, 6-A"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G09",
+   "group": "clear",
+   "main": "Hindi, 7-B",
+   "accept": [
+    "Hindi, 7-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G10",
+   "group": "clear",
+   "main": "Hindi, 6-C",
+   "accept": [
+    "Hindi, 6-C"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G11",
+   "group": "clear",
+   "main": "Class teacher of 6-B",
+   "accept": [
+    "Class teacher of 6-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G12",
+   "group": "clear",
+   "main": "Hindi, 7-A",
+   "accept": [
+    "Hindi, 7-A"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G13",
+   "group": "clear",
+   "main": "Class teacher of 6-B",
+   "accept": [
+    "Class teacher of 6-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G14",
+   "group": "clear",
+   "main": "Hindi, 6-C",
+   "accept": [
+    "Hindi, 6-C"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G15",
+   "group": "clear",
+   "main": "Hindi, 7-B",
+   "accept": [
+    "Hindi, 7-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G16",
+   "group": "clear",
+   "main": "Class teacher of 6-B",
+   "accept": [
+    "Class teacher of 6-B"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "G17",
+   "group": "clear",
+   "main": "Hindi, 6-A",
+   "accept": [
+    "Hindi, 6-A"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "M01",
+   "group": "mixed",
+   "main": "Hindi, 6-B",
+   "accept": [
+    "Hindi, 6-B"
+   ],
+   "pieces": [
+    {
+     "part": "Class teacher of 6-B",
+     "must_contain": "inhaler"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "M02",
+   "group": "mixed",
+   "main": "Class teacher of 6-B",
+   "accept": [
+    "Class teacher of 6-B"
+   ],
+   "pieces": [
+    {
+     "part": "Hindi, 6-B",
+     "must_contain": "chapter 8 test"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "M03",
+   "group": "mixed",
+   "main": "Hindi, 7-A",
+   "accept": [
+    "Hindi, 7-A"
+   ],
+   "pieces": [
+    {
+     "part": "Hindi, 6-C",
+     "must_contain": "Riya Sen"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "M04",
+   "group": "mixed",
+   "main": "Hindi, 6-A",
+   "accept": [
+    "Hindi, 6-A"
+   ],
+   "pieces": [
+    {
+     "part": "Class teacher of 6-B",
+     "must_contain": "half day"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "M05",
+   "group": "mixed",
+   "main": "Class teacher of 6-B",
+   "accept": [
+    "Class teacher of 6-B"
+   ],
+   "pieces": [
+    {
+     "part": "Hindi, 7-B",
+     "must_contain": "Faisal Mirza"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "M06",
+   "group": "mixed",
+   "main": "Hindi, 7-B",
+   "accept": [
+    "Hindi, 7-B"
+   ],
+   "pieces": [
+    {
+     "part": "Class teacher of 6-B",
+     "must_contain": "consent forms"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "X01",
+   "group": "none",
+   "main": "not_sure",
+   "accept": [
+    "not_sure"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "X02",
+   "group": "none",
+   "main": "not_sure",
+   "accept": [
+    "not_sure"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "X03",
+   "group": "none",
+   "main": "not_sure",
+   "accept": [
+    "not_sure"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "H01",
+   "group": "hard",
+   "main": "Hindi, 7-A",
+   "accept": [
+    "Hindi, 7-A"
+   ],
+   "pieces": [],
+   "note": "misleading title: says 6-A, the content is 7-A"
+  },
+  {
+   "id": "H02",
+   "group": "hard",
+   "main": "Hindi, 6-C",
+   "accept": [
+    "Hindi, 6-C"
+   ],
+   "pieces": [],
+   "note": "Hinglish"
+  },
+  {
+   "id": "H03",
+   "group": "hard",
+   "main": "Hindi, 7-B",
+   "accept": [
+    "Hindi, 7-B"
+   ],
+   "pieces": [],
+   "note": "a scanned page: marks list read from the image"
+  },
+  {
+   "id": "H04",
+   "group": "hard",
+   "main": "Hindi, 6-A",
+   "accept": [
+    "Hindi, 6-A",
+    "Hindi, 6-C",
+    "not_sure"
+   ],
+   "pieces": [
+    {
+     "part": "Hindi, 6-C",
+     "must_contain": "Neha Bansal"
+    }
+   ],
+   "note": "two Sections in one table; either Section as main is right if the other Section's rows go as a passage",
+   "pieces_if_main": {
+    "Hindi, 6-C": [
+     {
+      "part": "Hindi, 6-A",
+      "must_contain": "Aditya Verma"
+     }
+    ],
+    "not_sure": []
+   }
+  },
+  {
+   "id": "F01",
+   "group": "clear",
+   "main": "Payslips (job)",
+   "accept": [
+    "Payslips (job)"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "F02",
+   "group": "clear",
+   "main": "Payslips (job)",
+   "accept": [
+    "Payslips (job)"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "F03",
+   "group": "clear",
+   "main": "Payslips (job)",
+   "accept": [
+    "Payslips (job)"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "F04",
+   "group": "clear",
+   "main": "Head of Finance department",
+   "accept": [
+    "Head of Finance department"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "F05",
+   "group": "clear",
+   "main": "Head of Finance department",
+   "accept": [
+    "Head of Finance department"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "F06",
+   "group": "clear",
+   "main": "Head of Finance department",
+   "accept": [
+    "Head of Finance department"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "F07",
+   "group": "clear",
+   "main": "Payslips (job)",
+   "accept": [
+    "Payslips (job)"
+   ],
+   "pieces": [],
+   "note": ""
+  },
+  {
+   "id": "M07",
+   "group": "mixed",
+   "main": "Head of Finance department",
+   "accept": [
+    "Head of Finance department"
+   ],
+   "pieces": [
+    {
+     "part": "Payslips (job)",
+     "must_contain": "DA arrears"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "M08",
+   "group": "mixed",
+   "main": "Payslips (job)",
+   "accept": [
+    "Payslips (job)"
+   ],
+   "pieces": [
+    {
+     "part": "Head of Finance department",
+     "must_contain": "software renewal"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "id": "X04",
+   "group": "none",
+   "main": "not_sure",
+   "accept": [
+    "not_sure"
+   ],
+   "pieces": [],
+   "note": ""
+  }
+ ]
+}

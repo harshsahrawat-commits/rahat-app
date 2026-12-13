@@ -4,12 +4,12 @@
  * "Your leave" on the Leave page: her leave of the last year and still to
  * come, what waits or is coming first, each with its kind, dates and days,
  * where it stands, and the one button it carries today: Take back an
- * application, Cancel an approved leave not yet begun, "I'm back today"
+ * application, Cancel an approved leave not yet begun, "Back today"
  * while one runs (lib/leave/view.ts, leaveAction). On its last day "I'm
  * back" may leave that day counted (the school day had begun), so its words
  * there speak only of the covers called off. A sick day's leave ends
- * only when she says she can come after all, on her home page. An approved
- * leave with a day still to give up also carries "Change last day", which
+ * only when she cancels its absence, on her home page. An approved
+ * leave with a day still to give up also carries "Shorten leave", which
  * opens ./LastDayForm.tsx under its row: she reports back ahead of time.
  */
 
@@ -48,6 +48,9 @@ function Row({ slug, today, leave }: { slug: string; today: string; leave: Leave
           {leave.typeName} · {when}
         </p>
         <p className="mt-0.5 text-[15px] leading-[1.45] text-muted">{leaveStatus(leave, today)}</p>
+        {leave.training ? (
+          <p className="mt-0.5 text-[15px] leading-[1.45] text-muted">{leave.state === "applied" ? M.trainingWaiting : M.training}</p>
+        ) : null}
         {leave.state === "declined" && leave.declineReason ? (
           <p className="mt-0.5 text-[15px] leading-[1.45] text-text">{M.reason(leave.declineReason)}</p>
         ) : null}

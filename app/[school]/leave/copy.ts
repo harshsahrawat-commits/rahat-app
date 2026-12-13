@@ -43,6 +43,10 @@ export const LEAVE_COPY = {
     done: "Sent. You'll see the answer here.",
     doneApproved: "Approved and recorded.",
     doneSaved: "Saved. See where it stands under Your leave.",
+    /** A training or workshop she chose herself (F-178): her approver decides whether it is paid. */
+    training: "Training",
+    trainingHint: "Tick this for a training or workshop you chose yourself: whoever approves your leave decides whether it is paid leave or unpaid leave. Training the school sends you to is Duty leave.",
+    trainingTypes: "Choose a kind of leave that uses your paid days.",
     /**
      * From = today: an emergency (docs/leave.md, "Same-day emergency leave"),
      * sent as "Can't come" is, with its reason and her words.
@@ -75,14 +79,17 @@ export const LEAVE_COPY = {
     cancel: "Cancel",
     cancelAria: (when: string) => `Cancel your leave for ${when}`,
     cancelled: "Cancelled. Your lessons no longer need a substitute.",
-    back: "I'm back today",
+    back: "Back today",
     backAria: (when: string) => `Say you're back today from your leave for ${when}`,
     backDone: "Welcome back. The days from your return no longer count.",
     backDoneLastDay: "Welcome back. Substitutions for periods still to come today are called off.",
-    sickDayHint: "An absence at short notice ends when you say you can come after all, on your home page.",
-    /** "Change last day": she reports back ahead of time (./LastDayForm.tsx). */
+    sickDayHint: "An absence at short notice ends when you press Cancel absence on your home page.",
+    /** A training she chose (F-178): approved as paid leave it keeps its kind, as unpaid leave it is Leave without pay. */
+    training: "A training you chose.",
+    trainingWaiting: "A training you chose: whoever approves your leave decides whether it is paid leave or unpaid leave.",
+    /** "Shorten leave": she reports back ahead of time (./LastDayForm.tsx). */
     lastDay: {
-      open: "Change last day",
+      open: "Shorten leave",
       openAria: (when: string) => `Change the last day of your leave for ${when}`,
       label: "New last day of leave",
       hint: (from: string, to: string) =>
@@ -106,6 +113,14 @@ export const LEAVE_COPY = {
     alsoAway: (names: string) => `Also away then: ${names}`,
     nobodyElse: "Nobody else is away then.",
     note: (note: string) => `Note: ${note}`,
+    /** A training she chose (F-178): Paid leave approves it as applied, Unpaid leave as Leave without pay. */
+    training: (type: string) => `A training they chose. Paid leave takes it from their ${type}; unpaid leave uses none of their paid days.`,
+    paid: "Paid leave",
+    paidAria: (name: string, when: string) => `Approve ${name}'s training for ${when} as paid leave`,
+    unpaid: "Unpaid leave",
+    unpaidAria: (name: string, when: string) => `Approve ${name}'s training for ${when} as unpaid leave`,
+    approvedPaid: (name: string) => `Approved as paid leave. ${name} will see it, and their lessons come up for substitution.`,
+    approvedUnpaid: (name: string) => `Approved as unpaid leave. ${name} will see it, and their lessons come up for substitution.`,
     approve: "Approve",
     approveAria: (name: string, when: string) => `Approve ${name}'s leave for ${when}`,
     approved: (name: string) => `Approved. ${name} will see it, and their lessons come up for substitution.`,
@@ -123,7 +138,7 @@ export const LEAVE_COPY = {
   approved: {
     heading: "Approved leave",
     intro:
-      "Leave you approve that is running or still to come. End one here when someone's plans change: once their substitutions are arranged, they can no longer end it themselves.",
+      "Leave you approve that is running or still to come. End one here when someone tells you their plans changed.",
     line: (name: string, type: string) => `${name}: ${type}`,
     running: "On leave now",
     toCome: "Still to come",
@@ -134,9 +149,9 @@ export const LEAVE_COPY = {
     back: "Back today",
     backAria: (name: string, when: string) => `Say ${name} is back today from their leave for ${when}`,
     backDone: (name: string) => `${name} is marked back today. Substitutions for periods still to come are called off.`,
-    /** "Change last day" for someone whose leave the person approves (./LastDayForm.tsx). */
+    /** "Shorten leave" for someone whose leave the person approves (./LastDayForm.tsx). */
     lastDay: {
-      open: "Change last day",
+      open: "Shorten leave",
       openAria: (name: string, when: string) => `Change the last day of ${name}'s leave for ${when}`,
       label: "New last day of leave",
       hint: (from: string, to: string) =>
@@ -151,7 +166,7 @@ export const LEAVE_COPY = {
   plans: {
     heading: "Plans for long leave",
     intro:
-      "For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.",
+      "For a long leave (15 days or more, unless the school set another length), of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.",
     waiting: "Waiting for your decision",
     open: "See the plan",
     openAria: (name: string, when: string) => `See Rahat's plan for ${name}'s leave, ${when}`,
@@ -277,10 +292,10 @@ export const LEAVE_COPY = {
     decideBy: (day: string) => `Decide by ${day}.`,
     paid: "Paid leave",
     paidAria: (name: string, when: string) => `Keep ${name}'s absence on ${when} as paid leave`,
-    unpaid: "Leave without pay",
-    unpaidAria: (name: string, when: string) => `Make ${name}'s absence on ${when} leave without pay`,
-    confirmUnpaid: "Make it leave without pay",
-    unpaidSays: "They will see it, and it can't be changed afterwards.",
+    unpaid: "Unpaid leave",
+    unpaidAria: (name: string, when: string) => `Make ${name}'s absence on ${when} unpaid leave`,
+    confirmUnpaid: "Make unpaid",
+    unpaidSays: "They will see it. Only the admin can correct it afterwards.",
     keep: "Keep it waiting",
     donePaid: (name: string) => `Kept as paid leave. ${name} will see it.`,
     doneUnpaid: (name: string) => `Now leave without pay. ${name} will see it.`,
@@ -290,7 +305,7 @@ export const LEAVE_COPY = {
     planNotYours: "You don't arrange substitutions for this person's classes, so you can't apply their plan. Reload the page.",
     planChanged: "The plan changed since you opened it. Reload the page to see it as it is now, then apply it.",
     planNothing: "There is nothing here for you to apply.",
-    planNotLong: "This leave is two weeks or shorter, so it has no plan.",
+    planNotLong: "This leave is shorter than the school's long leave, so it has no plan.",
     planOver: "Their leave ends today, so there is nothing left to hand over.",
     planApplied: "Some of this is already applied. Reload the page to see it.",
     planTimetable: "Their timetable or Class teacher post changed since the plan was made. Reload the page for a new plan.",
@@ -322,10 +337,13 @@ export const LEAVE_COPY = {
     alreadyAway: "This person is already marked away on some of those days. Once they're back, try again.",
     alreadyAwayMine: "You're already marked away on some of those days. Once you're back, try again.",
     decided: "It has already been decided or taken back. Reload the page.",
+    training: "A training you chose is applied for with a kind of leave that uses your paid days, such as Casual leave, and only when someone approves your leave; if nobody does, apply with the kind you choose. Training the school sends you to is Duty leave.",
+    trainingDecide: "Only a training they chose can be approved as unpaid leave. Reload the page.",
     notApproved: "Only approved leave is cancelled. Reload the page.",
     started: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead.",
     notStarted: "It hasn't started yet. Cancel it instead.",
-    sickDay: "An absence at short notice ends when you say you can come after all, on your home page.",
+    sickDay: "An absence at short notice ends when you press Cancel absence on your home page.",
+    /** leave_has_cover: raised until 8 December 2026 (audit F-177); she now ends her own leave at any time. */
     hasCover: "A substitution is already arranged for it. Ask whoever approves your leave to end it, on their Leave page.",
     lastDay: "Choose a day before the leave's last day. For a longer leave, apply again for the extra days.",
     lastDayPast: "Choose today or a later day, on or after the leave's first day. If they are back already, use the back-today button.",
@@ -335,7 +353,10 @@ export const LEAVE_COPY = {
     atThatMoment: "Someone else was saving at the same moment. Press again.",
     todayIsEmergency: "Today is an emergency, sent with its reason. Choose today on the Leave page or use \"Can't come\".",
     emergencyNotYours: "You don't approve this person's leave today. Reload the page to see what waits for you.",
-    emergencyDecided: "It has already been decided, and a decision isn't changed. Reload the page.",
+    emergencyDecided: "It has already been decided. Only the admin can correct it now. Reload the page.",
+    emergencyNotAdmin: "Only the admin corrects a decision. Reload the page.",
+    emergencyUndecided: "Nobody has decided it yet, so there is nothing to correct. Reload the page.",
+    emergencyNoDays: "They have no paid leave days left for it, so it stays unpaid leave.",
     emergencyWhen: "The 14 days to decide have passed, so it stays paid leave.",
     emergencyNothing: "None of it counts as paid leave now, so there is nothing to decide. Reload the page.",
     tryAgain: "Couldn't save. Try again.",
@@ -365,6 +386,9 @@ export const LEAVE_COPY = {
     sickDayDetail: (type: string) => `Counts as ${type}`,
     emergencyPaid: (when: string) => `Your absence stays paid leave: ${when}`,
     emergencyUnpaid: (when: string) => `Your absence is now leave without pay: ${when}`,
+    /** The admin corrected her approver's answer (audit F-058). */
+    emergencyCorrected: (paid: boolean, when: string) => (paid ? `Your absence is now paid leave: ${when}` : `Your absence is now leave without pay: ${when}`),
+    correctedBy: (type: string, name: string | null) => (name ? `${type} · corrected by ${name}` : `${type} · corrected by the admin`),
     cancelled: (name: string, when: string) => `${name} cancelled their leave: ${when}`,
     backEarly: (name: string, day: string) => `${name} is back from leave on ${day}`,
     lastDayEarly: (name: string, day: string) => `${name}'s leave now ends early, on ${day}`,

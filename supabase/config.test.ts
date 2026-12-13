@@ -16,4 +16,11 @@ describe("supabase/config.toml", () => {
     const auth = /^\[auth\]\n([\s\S]*?)\n\[/m.exec(config)?.[1] ?? "";
     expect(auth).toMatch(/^jwt_expiry = 900$/m);
   });
+
+  it("asks check_sign_in() before every sign-in, so the Rahat team gets in with its password only (audit F-106)", () => {
+    // The table's lines, up to the blank line that ends it.
+    const hook = /^\[auth\.hook\.custom_access_token\]\n([\s\S]*?)\n\n/m.exec(config)?.[1] ?? "";
+    expect(hook).toMatch(/^enabled = true$/m);
+    expect(hook).toMatch(/^uri = "pg-functions:\/\/postgres\/public\/check_sign_in"$/m);
+  });
 });

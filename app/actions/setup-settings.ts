@@ -53,9 +53,11 @@ import {
   type SchoolSettings,
   type SettingInput,
   type SettingKey,
+  LONG_LEAVE_PLAN_DAYS_RANGE,
 } from "@/lib/settings/registry";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
 import { coverCopy } from "@/app/[school]/cover/copy";
+import { leaveSetupCopy } from "@/app/[school]/admin/leave/copy";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
 type Refusal = Extract<SetupResult, { ok: false }>;
@@ -67,6 +69,7 @@ type DbError = { code?: string; message?: string; hint?: string };
 
 const copy = settingsCopy(DEFAULT_TERMS);
 const timetableCover = coverCopy(DEFAULT_TERMS).rules;
+const leaveWords = leaveSetupCopy(DEFAULT_TERMS).year;
 
 function failed(where: string, error: unknown): Refusal {
   console.error(`[setup-settings] ${where} failed:`, error);
@@ -301,7 +304,7 @@ export async function saveSectionWord(slug: string, word: string): Promise<Setup
  */
 async function clearSetting(
   actor: AdminActor,
-  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days" | "staff_notice_days" | "family_notice_days" | "leaver_access_days",
+  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days" | "staff_notice_days" | "family_notice_days" | "leaver_access_days" | "long_leave_plan_days",
 ): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -416,6 +419,33 @@ export async function saveLateWorkStepDays(slug: string, raw: string): Promise<S
   if (!saved.ok) return saved;
 
   await recordSetting(actor, saved.id, "school_setting.updated", "late_work_step_days", value);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: saved.id };
+}
+
+/**
+ * School set-up › Leave, "Long leave" (audit F-278): a leave of this many
+ * days or more gets a plan for her classes, as typed, a whole number from 2
+ * to 90. An empty box removes the row, so the school is back on Rahat's 15.
+ * It holds at once: the Leave pages and apply_long_leave_plan() read it each
+ * time.
+ */
+export async function saveLongLeavePlanDays(slug: string, raw: string): Promise<SetupResult> {
+  const parsed = parseSettingInput("long_leave_plan_days", String(raw ?? ""));
+  if (!parsed.ok) {
+    return { ok: false, error: leaveWords.errors.days(LONG_LEAVE_PLAN_DAYS_RANGE.min, LONG_LEAVE_PLAN_DAYS_RANGE.max), field: "value" };
+  }
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  if (parsed.value === null) return clearSetting(actor, "long_leave_plan_days");
+  const value = parsed.value as number;
+
+  const saved = await writeSetting(actor, "long_leave_plan_days", value);
+  if (!saved.ok) return saved;
+
+  await recordSetting(actor, saved.id, "school_setting.updated", "long_leave_plan_days", value);
   revalidatePath("/[school]", "layout");
   return { ok: true, id: saved.id };
 }

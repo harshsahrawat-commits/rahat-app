@@ -78,3 +78,28 @@ describe("the preset responsibilities", () => {
     expect(presetResponsibility("hod")).toBeNull();
   });
 });
+
+// Harsh named the job of arranging substitutions "Substitution in Charge"
+// (audit F-260, 5 December 2026); its code arrangement_in_charge stays.
+describe("the job that arranges substitutions", () => {
+  const ROOT = path.join(__dirname, "../..");
+  /** Every source file of the screens and the Rahat bar, tests left out. */
+  function sources(dir: string): string[] {
+    return readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+      const rel = path.join(dir, e.name);
+      if (e.isDirectory()) return sources(rel);
+      return /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [rel] : [];
+    });
+  }
+
+  it("is called Substitution in Charge, for some Classes or the whole school", () => {
+    expect(presetResponsibility("arrangement_in_charge")).toMatchObject({ label: "Substitution in Charge", scope: "classes" });
+  });
+
+  it("is never called Arrangement in-charge on any screen or in the Rahat bar", () => {
+    const old = ["app", "lib", "components"]
+      .flatMap(sources)
+      .filter((f) => /arrangement in-charge/i.test(readFileSync(path.join(ROOT, f), "utf8")));
+    expect(old).toEqual([]);
+  });
+});

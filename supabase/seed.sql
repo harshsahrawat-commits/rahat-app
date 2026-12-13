@@ -33,10 +33,10 @@
 --   4. you land on http://localhost:3000/dev-school (the admin lands on
 --      http://localhost:3000/dev-school/admin)
 --
--- A MEMBER OF THE RAHAT TEAM signs in the same way, as   team@rahat.test   or
--- with a password at http://localhost:3000/sign-in/team/password: that address
--- and the password   rahat-team-local   (made up, for this stack only). Either
--- way they land on /team: Rahat's own people, who are on no school's staff and
+-- A MEMBER OF THE RAHAT TEAM signs in only with a password, at
+-- http://localhost:3000/sign-in/team/password: team@rahat.test   and the
+-- password   rahat-team-local   (made up, for this stack only); no emailed
+-- code opens a team account (audit F-106). They land on /team: Rahat's own people, who are on no school's staff and
 -- are the only ones who read a school's onboarding case file
 -- (docs/adapting-plan.md, section 5.1). Dev School has a case file open and
 -- Other School has none, so the team's home shows both.
@@ -383,7 +383,7 @@ begin
   --     teaches 4-A most of the day and 8-A's Mathematics in period 4; Sunita
   --     teaches 8-A and 4-A's Hindi in period 5. So each is free in one period
   --     the other teaches, and the Cover page has a suggestion when either is
-  --     away. Nobody is Arrangement in-charge, so the principal arranges cover.
+  --     away. Nobody is Substitution in Charge, so the principal arranges cover.
   insert into public.timetable_periods (school_id, session_id, name, starts_at, ends_at) values
     (dev_school_id, session_id, 'Period 1', '08:00', '08:40'),
     (dev_school_id, session_id, 'Period 2', '08:40', '09:20'),

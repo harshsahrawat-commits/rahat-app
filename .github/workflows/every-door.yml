@@ -1,0 +1,129 @@
+# Every door: the product map's photo run (scripts/product-map/capture.mjs)
+# on a test stack, once a week. It opens every screen of
+# docs/product-map/screens.json as every kind of person (a visitor, the admin,
+# the principal, a teacher, the office, the counsellor, Accounts, a parent and
+# staff of another school) and checks that each one gets what screens.json
+# says: the screen opens, they are sent somewhere else, they are told who the
+# page is for, or "This page doesn't exist." A door that lets the wrong person
+# in, or shuts out the right one, fails it.
+#
+# Why weekly and not on every pull request (the end-to-end tests plan, which
+# the owner approved on 9 December 2026): it makes about 1,500 visits, which
+# takes far longer than the journeys, and the journeys already walk the main
+# paths on every pull request. It runs:
+#   - every Saturday at 7:30 AM IST (02:00 UTC) on main, on GitHub's machines;
+#   - by hand, from the Actions tab;
+#   - on a pull request that changes the run itself (this file or
+#     capture.mjs) while the repository is public, so a change to the run is
+#     proved before it merges. Like "User journeys", it is skipped while the
+#     repository is private, when the Mac takes the required checks.
+#
+# It is not one of main's required checks (.github/rulesets/main.json). When
+# it fails, its summary lists each visit that differs, and the run's artifacts
+# keep results.json and the picture of each differing visit for 14 days.
+
+name: Every door
+
+on:
+  schedule:
+    - cron: "0 2 * * 6"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/every-door.yml
+      - scripts/product-map/capture.mjs
+
+concurrency:
+  group: every-door-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  every-door:
+    name: Every door
+    if: github.event_name != 'pull_request' || (!github.event.repository.private && github.head_ref != 'shared-rules-copy')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # Every step's script runs with pipefail, so the run's own verdict is not
+    # lost in the pipe to tee below (with no shell named, GitHub runs bash
+    # without pipefail).
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          # capture.mjs reads lib/website-design.ts itself, which needs Node
+          # 22.18 or newer; "22" is the newest Node 22.
+          node-version: 22
+          cache: npm
+
+      - name: Start Rahat on a test stack
+        uses: ./.github/actions/test-stack
+
+      # The run drives the Chromium the test stack installed, through the
+      # playwright-core that @playwright/test brings with it, and answers the
+      # sign-in page's robot check in the browser (--no-cloudflare), as the
+      # test stack's Auth has its own check switched off.
+      - name: Try every door
+        run: |
+          chromium=$(node -e 'console.log(require("playwright-core").chromium.executablePath())')
+          PLAYWRIGHT_CORE_DIR=. node scripts/product-map/capture.mjs \
+            --out "$RUNNER_TEMP/every-door" \
+            --chrome "$chromium" \
+            --mailpit "$LOCAL_MAILPIT_URL" \
+            --no-cloudflare | tee "$RUNNER_TEMP/every-door.log"
+
+      - name: Say what differs
+        if: always()
+        run: |
+          log="$RUNNER_TEMP/every-door.log"
+          {
+            echo "## Every door, $(TZ=Asia/Kolkata date '+%-d %B %Y, %-I:%M %p IST')"
+            echo
+            if [ ! -f "$log" ]; then
+              echo "The run did not start: see the job's steps."
+            else
+              grep -E '^[0-9]+ visits, ' "$log" || echo "The run stopped before it finished: see the step Try every door."
+              if grep -q '^DIFFERS' "$log"; then
+                echo
+                echo "Each visit that differs from docs/product-map/screens.json:"
+                echo
+                grep '^DIFFERS' "$log" | sed 's/^DIFFERS */- /'
+              fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # results.json, and the picture of each visit that differs.
+      - name: Gather the results
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/every-door"
+          keep="$RUNNER_TEMP/every-door-kept"
+          mkdir -p "$keep"
+          if [ -f "$out/results.json" ]; then
+            cp "$out/results.json" "$keep/"
+            node -e '
+              const r = require(process.argv[1] + "/results.json");
+              for (const v of r.results) if (!v.matches) console.log(v.screenshot);
+            ' "$out" | while read -r shot; do
+              mkdir -p "$keep/$(dirname "$shot")"
+              cp "$out/$shot" "$keep/$shot" 2>/dev/null || true
+            done
+          fi
+
+      - name: Keep results.json and the pictures of what differs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: every-door
+          path: ${{ runner.temp }}/every-door-kept/
+          retention-days: 14
+          if-no-files-found: ignore

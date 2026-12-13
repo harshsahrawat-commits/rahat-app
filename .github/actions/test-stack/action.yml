@@ -2,7 +2,7 @@
 # Supabase stack with the sample school of supabase/seed.sql, a production
 # build of the app pointed at that stack and served on http://localhost:3000,
 # and Playwright's Chromium, for the user journeys (.github/workflows/journeys.yml)
-# and, later, the weekly every-door sweep (#1308).
+# and the weekly Every door run (.github/workflows/every-door.yml).
 #
 # Nothing here reaches production. The stack is made on this machine for this
 # run and thrown away with it, its address and keys are the ones the Supabase
@@ -34,6 +34,15 @@ runs:
           echo "::error::supabase/config.toml has no 'enabled = true' under [auth.captcha] any more; update .github/actions/test-stack/action.yml."
           exit 1
         fi
+
+    # The stack's ports (54320 to 54329, supabase/config.toml) lie inside
+    # Linux's range for outgoing connections (32768 to 60999), and the install
+    # below opens hundreds of those while the stack starts. Twice on 9 December
+    # 2026 one had taken 54324, Mailpit's, and the stack could not start
+    # (#1321). Reserved ports are never handed out for outgoing connections.
+    - name: Keep the test stack's ports free
+      shell: bash
+      run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
 
     # Starting the stack downloads Supabase's images (about 3 minutes), so it
     # runs in the background while the app's packages install. The services the
@@ -92,6 +101,11 @@ runs:
 
     - name: Build the app against the test stack
       shell: bash
+      # The build needs more than Node's default heap on a private repository's
+      # smaller runner: the first morning run on main (10 December 2026, run
+      # 48451125480) ran out of memory here. 4 GB, as Quality gates gives it.
+      env:
+        NODE_OPTIONS: --max-old-space-size=4096
       run: npm run build -- --no-lint
 
     - name: Install Playwright's Chromium

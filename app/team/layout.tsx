@@ -12,8 +12,8 @@ import { TEAM_COPY } from "./team-view";
 /**
  * The Rahat team's own area: Rahat's people, who are on no school's staff and
  * hold each school's onboarding case file (docs/adapting-plan.md, section
- * 5.1; the owner's decisions 8 and 18). They sign in at the team's address
- * with the emailed code like everyone else, and /app sends them here.
+ * 5.1; the owner's decisions 8 and 18). They sign in at the team's password
+ * page (no emailed code opens a team account), and /app sends them here.
  *
  * FOR THE TEAM ONLY. Anyone else who types this address, a school's admin and
  * principal included, is told the page doesn't exist: the case file is not

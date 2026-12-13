@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Change last day" on an approved leave (docs/leave.md, "Coming back
+ * "Shorten leave" on an approved leave (docs/leave.md, "Coming back
  * early"): she, or whoever approves her leave, names an earlier last day
  * ahead of time, and that one change tells the school (the owner, 21 November
  * 2026). Shown under the leave's row in "Your leave" (./MyLeave.tsx) and in

@@ -2,7 +2,7 @@
 purpose: What CBSE requires of every school and what each school may choose, the basis for school settings in Rahat
 read_when: Adding a school setting, or a record whose rules come from CBSE
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-09 at fca44c0
 ---
 # What a CBSE school can configure in Rahat
 
@@ -54,8 +54,10 @@ The founder's decisions for this design are:
   because of a board's rule. A school's board is there so that Rahat keeps the
   school aware of that board's rules, regulations and legalities: when a
   configuration seems to contradict a verified, applicable requirement, Rahat
-  keeps it and tells the school where it may be deviating. Not built yet:
-  Attendance rules still refuses a board's line below 75% for Class 10 and Class 12, a school's own line at or below the board's, and a board's line at or above the school's own (`board_floor`, `not_stricter` and `school_lower` in `lib/attendance-rules/setup.ts`).
+  keeps it and tells the school where it may be deviating. Built for
+  attendance rules, the one place Rahat refused a line because of a board's
+  rule: any line saves, and one below the board's is said beside it
+  ([attendance rules](attendance-rules.md), "The rule").
 - Review uncertain applicability, conflicting sources and documented exceptions.
   An admin's preference is not an exemption issued by the relevant authority.
 - Preserve historical records, including evidence of a discrepancy. Blocking a
@@ -121,7 +123,8 @@ Before activation, the school context and relevant versions must be identified.
 Apply all compatible requirements whose scope and effective period match.
 A school choice cannot weaken a mandatory requirement. Decided by Harsh on
 5 Dec 2026 (audit F-158): Rahat does not stop a school choice that falls short
-of a mandatory requirement; it tells the school. Not built yet (section 1).
+of a mandatory requirement; it tells the school. Built for attendance rules
+(section 1).
 Use a replacement only
 when its authority and supersession are established; do not assume the latest
 download, the narrowest scope or the strictest number automatically wins.
@@ -182,7 +185,7 @@ draft and explain the cited requirement. Decided by Harsh on 5 Dec 2026 (audit
 F-158): Rahat never refuses a proposal because of a board's rule; wherever this
 document says **Prevent**, Rahat is to keep the proposal, flag it clearly, tell
 the school which cited requirement it may be deviating from, and let the school
-decide. Not built yet (section 1). **Review** means retain the evidence and
+decide. Built for attendance rules (section 1). **Review** means retain the evidence and
 identify the missing interpretation or authority; it does not mean delete records
 or reject a pupil. **Warn** concerns a real-world record that needs attention.
 Passing one check is never a claim of complete CBSE compliance.
@@ -206,9 +209,9 @@ What Rahat has built for F4 ([attendance rules](attendance-rules.md), the
 owner's answers of 22 November 2026): a rule for each Class and school year,
 the board's or the school's own, with its cutoff day; the denominator is the
 days the register was taken for the child, every day away counted as away and
-medical days kept apart as evidence; a board line under 75% for Classes 10 and
-12 is refused, and the text "CBSE" only proposes the Board's rule, which the
-admin saves; before 10 days are marked Rahat gives the count and no verdict.
+medical days kept apart as evidence; a line under the Board's 75% for Classes
+10 and 12 saves and is said beside the rule (audit F-158), and the text "CBSE"
+only proposes the Board's rule, which the admin saves; before 10 days are marked Rahat gives the count and no verdict.
 The shortage review, condonation and a submitted record are not built: the
 Board decides.
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS } from "@/lib/settings/registry";
 import { isLongLeave, itemsToApply, planInputs, planLongLeave, sameItems, slotKey, type HerGroup, type HerSection, type PlanColleague, type PlanSlot } from "./long-leave-plan";
 
 // Mrs Sharma teaches English to 3-A (Monday and Wednesday, Period 1), 3-B
@@ -31,10 +32,17 @@ function colleague(over: Partial<PlanColleague> & Pick<PlanColleague, "staffId" 
 const RULES = { maxADay: 2, principal: "never" as const, order: "knows_the_class" as const };
 
 describe("the plan for a long leave", () => {
-  it("is made for a leave longer than two weeks", () => {
-    expect(isLongLeave("2026-12-01", "2026-12-14")).toBe(false);
-    expect(isLongLeave("2026-12-01", "2026-12-15")).toBe(true);
-    expect(isLongLeave("2026-12-01", "2027-05-31")).toBe(true);
+  it("is made, at a school that sets nothing, for a leave of 15 days or more, as before (longer than two weeks)", () => {
+    expect(isLongLeave("2026-12-01", "2026-12-14", DEFAULT_SETTINGS.longLeavePlanDays)).toBe(false);
+    expect(isLongLeave("2026-12-01", "2026-12-15", DEFAULT_SETTINGS.longLeavePlanDays)).toBe(true);
+    expect(isLongLeave("2026-12-01", "2027-05-31", DEFAULT_SETTINGS.longLeavePlanDays)).toBe(true);
+  });
+
+  it("is made for Mrs Sharma's 12-day leave, Tuesday 1 to Saturday 12 December, once Mrs Rao sets a plan from 10 days, and not with the usual 15", () => {
+    expect(isLongLeave("2026-12-01", "2026-12-12", 10)).toBe(true);
+    expect(isLongLeave("2026-12-01", "2026-12-12", 15)).toBe(false);
+    expect(isLongLeave("2026-12-01", "2026-12-09", 10)).toBe(false);
+    expect(isLongLeave("2026-12-01", "2026-12-10", 10)).toBe(true);
   });
 
   it("gives each group to someone free in all its periods who knows the subject and the Section first, then the subject, then the Section", () => {

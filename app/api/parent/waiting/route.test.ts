@@ -9,6 +9,7 @@ vi.mock("@/lib/supabase/api-session", () => ({
 }));
 
 import { GET } from "./route";
+import { bellCount } from "@/lib/waiting/items";
 
 const RIYA = "11111111-2222-3333-4444-555555555555";
 const ARJUN = "99999999-8888-7777-6666-555555555555";
@@ -455,6 +456,44 @@ describe("GET /api/parent/waiting", () => {
     ]);
   });
 
+  it("Riya's mother reads today's substitution in 4-A under For your information, through the gated function, and her bell's count does not go up (C-4, audit F-281)", async () => {
+    const sub = (over: Record<string, unknown>) => ({
+      ref_id: "cccccccc-0000-4000-8000-000000000001",
+      on_day: TODAY,
+      section_label: "4-A",
+      subject: "Maths",
+      period: "Period 2",
+      starts_at: "08:40:00",
+      kind: "substitute",
+      substitute: "Mr Arun",
+      arrived_at: "2026-10-28T18:30:00.000Z",
+      ...over,
+    });
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.parent_child_substitutions": registers({ [RIYA]: [sub({})] }),
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_substitutions").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: `substitution:${RIYA}:cccccccc-0000-4000-8000-000000000001`,
+        what: "Maths, Period 2: taken today by Mr Arun as substitute",
+        detail: "Riya Sharma, 4-A",
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+    // The bell counts what waits for her (app/parent/ParentLists.tsx): nothing.
+    expect(body.waiting).toEqual([]);
+    expect(bellCount(body.waiting, body.today)).toBe(0);
+    // Cleared, it stays cleared.
+    expect(supabase.callsFor("cleared_items")).toContainEqual(
+      expect.objectContaining({ method: "in", args: ["item_key", [`substitution:${RIYA}:cccccccc-0000-4000-8000-000000000001`]] }),
+    );
+  });
+
   it("tells the family a document reached them or was corrected, through the gated function, never where its file is kept, and leaves out one they cleared", async () => {
     const doc = (over: Record<string, unknown>) => ({
       id: "ffffffff-0000-4000-8000-000000000001",
@@ -563,6 +602,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_calendar",
       "rpc.parent_child_calendar_news",
       "rpc.parent_child_changes",
+      "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
       "cleared_items.select",
     ]) {

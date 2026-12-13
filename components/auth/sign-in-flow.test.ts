@@ -159,6 +159,15 @@ describe("verifyErrorMessage", () => {
     expect(SIGN_IN_COPY.email.codeRejected).toMatch(/10 minutes/);
   });
 
+  it("tells a Rahat team member whose emailed code is refused exactly what a wrong code gets, so the page gives nothing away (audit F-106)", () => {
+    // What Supabase answered on the local stack (9 December 2026) when
+    // check_sign_in() refused the team's right code, beside a wrong code.
+    const teamCode = { status: 403, code: "unknown", message: "Token has expired or is invalid" };
+    const wrongCode = { status: 403, code: "otp_expired", message: "Token has expired or is invalid" };
+    expect(verifyErrorMessage(teamCode)).toBe(SIGN_IN_COPY.email.codeRejected);
+    expect(verifyErrorMessage(teamCode)).toBe(verifyErrorMessage(wrongCode));
+  });
+
   it("tells a person who has guessed too often to wait and start again", () => {
     expect(verifyErrorMessage({ status: 429 })).toBe(SIGN_IN_COPY.verifyRateLimited);
   });

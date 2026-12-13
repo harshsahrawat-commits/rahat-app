@@ -77,7 +77,7 @@ export function standLine(item: StandItem): { what: string; then: string } {
         then:
           item.takers.length > 0
             ? `It needs another substitute: ${andNames(item.takers)} ${item.takers.length === 1 ? "arranges" : "arrange"} one.`
-            : "It needs another substitute, and nobody is set to arrange one for that class: give someone Arrangement in-charge.",
+            : "It needs another substitute, and nobody is set to arrange one for that class: give someone Substitution in Charge.",
       };
     case "meeting":
       return {
@@ -130,7 +130,7 @@ export function standLine(item: StandItem): { what: string; then: string } {
         then:
           item.takers.length > 0
             ? `After their last day it needs a substitute each time it runs: ${andNames(item.takers)} ${item.takers.length === 1 ? "arranges" : "arrange"} them. To give it to a colleague instead, use the plan for their notice period.`
-            : "After their last day it needs a substitute each time it runs, and nobody is set to arrange one for that class: give someone Arrangement in-charge, or hand it over with the plan for their notice period.",
+            : "After their last day it needs a substitute each time it runs, and nobody is set to arrange one for that class: give someone Substitution in Charge, or hand it over with the plan for their notice period.",
       };
     case "classTeacher":
       return {
