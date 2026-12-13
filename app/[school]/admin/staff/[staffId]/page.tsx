@@ -18,7 +18,7 @@ import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
 import { schoolCalendars } from "@/app/[school]/calendar-reads";
 import { readRelievingLetters } from "@/lib/leaving/relieving-letter-read";
-import { readFilesReceiver, readLeavingStands, readStillPointing } from "./leaving-read";
+import { readFilesReceiver, readLeavingStands, readStillPointing, readWorkingFiles } from "./leaving-read";
 import NoticePlanSection, { type RestCandidate } from "./NoticePlan";
 import { readNoticePlan } from "./notice-plan-read";
 import PersonManager, { type AbilityView } from "./PersonManager";
@@ -88,7 +88,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const currentSession = sessions.sessions.find((s) => s.id === sessions.currentId) ?? null;
   const labels = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
   const today = todayInIndia();
-  const [roles, work, stands, notices, files, noticePlan, restRows, letters, stillPointing] = await Promise.all([
+  const [roles, work, stands, notices, files, workingFiles, noticePlan, restRows, letters, stillPointing] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, labels, staffId),
     // What stands on them after their last day, once one is saved (C3, L7b).
@@ -96,6 +96,8 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     readOpenNotices(supabase, found.id, staffId),
     // Who receives their working files, once a last day is saved, for someone who signs in (L7a).
     person.left_on && person.user_id ? readFilesReceiver(supabase, found.id, staffId) : null,
+    // Where Rahat sends each of their working files, with Change and Drop up to the end of their last day (F-068, L17c).
+    person.left_on && person.user_id ? readWorkingFiles(supabase, found.id, staffId) : null,
     // "After Mrs Gupta leaves": Rahat's plan for their classes, once a last day is saved (L12).
     person.left_on ? readNoticePlan(supabase, found.id, staffId, today, await schoolCalendars(found.id)) : null,
     // Whom "Give her the rest" can choose: anyone on the staff but her, the newest first. Who may take her
@@ -209,6 +211,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         abilitiesOpen={abilitiesOpen}
         stands={stands}
         files={files}
+        workingFiles={workingFiles}
       />
       {noticePlan?.kind === "plan" ? (
         <NoticePlanSection
