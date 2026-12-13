@@ -11,7 +11,8 @@
  */
 
 import { describeGroups } from "@/app/[school]/marks/read";
-import { handoverLines, packageParts, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
+import { todayInIndia } from "@/lib/attendance/register";
+import { handoverLines, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -51,7 +52,7 @@ export async function readHandover(actor: StaffActor, leaverId: string): Promise
   const toUser = passed[0]?.passed_to ?? null;
   const filesTo =
     toUser && toUser !== actor.userId
-      ? nameOf(readData(await supabase.from("staff").select("full_name, email").eq("school_id", schoolId).eq("user_id", toUser).maybeSingle()))
+      ? staffName(readData(await supabase.from("staff").select("full_name, email").eq("school_id", schoolId).eq("user_id", toUser).maybeSingle()))
       : null;
 
   return {
@@ -80,11 +81,6 @@ export function packageRows(rows: readonly PackageRpcRow[]): PackageRow[] {
   }));
 }
 
-/** A member of staff's name, or their email when no name is saved (as the leaver's own name on this page). */
-function nameOf(s: { full_name: string | null; email: string | null } | null): string | null {
-  return s ? s.full_name?.trim() || s.email || null : null;
-}
-
 /** What each part in the rows is called, read as the person. */
 export async function readPartNames(actor: StaffActor, rows: readonly PackageRow[]): Promise<PartNames> {
   const { supabase, schoolId } = actor;
@@ -111,14 +107,17 @@ export async function readPartNames(actor: StaffActor, rows: readonly PackageRow
 /**
  * The lines of "Handed over to you" on the person's home page: each leaver my_handovers() gives them today, naming
  * the parts they took ("Sunita Gupta's handover for you: Hindi, 6-A and 6-C", Harsh's option (a), 3 December 2026).
- * handover_package() shows a holder only the parts they took, so the names are theirs alone.
+ * Only the parts they hold that have opened are named (myOpenedParts), because handover_package() gives the admin
+ * every row of the package.
  */
 export async function readMyHandovers(actor: StaffActor, slug: string) {
   const { supabase, schoolId } = actor;
   const mine = readData(await supabase.rpc("my_handovers", { p_school: schoolId })) ?? [];
+  const today = todayInIndia();
   const withParts = await Promise.all(
     mine.map(async (h) => {
-      const rows = packageRows(readData(await supabase.rpc("handover_package", { p_school: schoolId, p_leaver: h.leaver_id })) ?? []);
+      const all = packageRows(readData(await supabase.rpc("handover_package", { p_school: schoolId, p_leaver: h.leaver_id })) ?? []);
+      const rows = myOpenedParts(all, actor.staffId, today);
       const names = await readPartNames(actor, rows);
       return { leaverId: h.leaver_id, leaverName: h.leaver_name, opensOn: h.opens_on, partTitles: packageParts(rows, names).map((p) => p.title) };
     }),

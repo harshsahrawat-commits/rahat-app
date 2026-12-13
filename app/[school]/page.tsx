@@ -399,9 +399,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                     </li>
                   ))}
                 </ul>
-              ) : (
+              ) : beforeLastDay.none ? (
                 <p className="mt-3 text-[18px] leading-[1.55] text-text">{beforeLastDay.none}</p>
-              )}
+              ) : null}
               {beforeLastDay.notes.length > 0 ? (
                 <div className="mt-8">
                   <h3 className="font-heading font-semibold text-text text-[22px]">{HANDOVER_WORDS.before.heading}</h3>

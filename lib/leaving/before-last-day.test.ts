@@ -178,4 +178,12 @@ describe("Mrs Gupta's home page shows 'Before your last day' once her last day i
     expect(view.notes).toEqual(notes);
     expect(view.lines.some((l) => l.key === "handover-notes")).toBe(false);
   });
+
+  it("does not say nothing is waiting when her only work left is her handover notes: Mrs Gupta, with every remark and notice done, still sees her note box for Hindi 6-A", () => {
+    const notes = [{ key: "group:g6a", part: "group" as const, ref: "g6a", title: "Hindi, 6-A", note: null }];
+    const view = beforeLastDay({ ...INPUT, waiting: [], remarkGroups: [], notices: [], notes })!;
+    expect(view.lines).toEqual([]);
+    expect(view.none).toBeNull();
+    expect(view.notes).toEqual(notes);
+  });
 });

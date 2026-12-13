@@ -2,7 +2,7 @@
 // 3 December 2026 (/mnt/project-files/planning/leaving/L16-plan-3-dec.md). Who sees which part is the database's
 // answer, tested in supabase/rls.integration.test.ts; these cases word the rows it gives.
 import { describe, expect, it } from "vitest";
-import { HANDOVER_WORDS, handoverLines, noteRefusal, noteBoxes, packageParts, partsInWords, writesNotes, type PackageRow, type PartNames } from "./handover-package";
+import { HANDOVER_WORDS, handoverLines, myOpenedParts, noteRefusal, noteBoxes, packageParts, partsInWords, staffName, writesNotes, type PackageRow, type PartNames } from "./handover-package";
 
 const NAMES: PartNames = {
   groups: new Map([
@@ -98,6 +98,23 @@ describe("the staff handover package's words", () => {
   it("check 5: Ms Kapoor's line names the Class teacher post and her two classes apart", () => {
     expect(partsInWords(["Class teacher of 6-B", "Hindi, 6-B", "Hindi, 7-B"])).toBe("Class teacher of 6-B; Hindi, 6-B and 7-B");
     expect(partsInWords(["Hindi, 7-A"])).toBe("Hindi, 7-A");
+  });
+
+  it("the admin's home line names only the parts the admin took and that have opened: taking Mrs Nair's Payslips job from Friday 1 January, the admin's line on that day names Payslips alone, not her Finance headship", () => {
+    const ADMIN: [string, string, string] = ["a", "Asha Rao", "2027-01-01"];
+    const LATER: [string, string, string] = ["a", "Asha Rao", "2027-01-20"];
+    const rows = [row("head", "fin", VERMA), row("job", "pay", ADMIN, null, "fin"), row("group", "g6a", LATER), row("group", "g6b")];
+    const mine = myOpenedParts(rows, "a", "2027-01-01");
+    expect(mine.map((r) => r.ref)).toEqual(["pay"]);
+    expect(packageParts(mine, NAMES).map((p) => p.title)).toEqual(["Payslips, Finance"]);
+    expect(myOpenedParts(rows, "a", "2027-01-20").map((r) => r.ref)).toEqual(["pay", "g6a"]);
+  });
+
+  it("names a member of staff with no name saved by their email: the admin reads her files went to ravi@school.in", () => {
+    expect(staffName({ full_name: null, email: "ravi@school.in" })).toBe("ravi@school.in");
+    expect(staffName({ full_name: "  ", email: "ravi@school.in" })).toBe("ravi@school.in");
+    expect(staffName({ full_name: " Ravi Shah ", email: "ravi@school.in" })).toBe("Ravi Shah");
+    expect(staffName(null)).toBeNull();
   });
 
   it("the database's refusals of a note are put in words", () => {

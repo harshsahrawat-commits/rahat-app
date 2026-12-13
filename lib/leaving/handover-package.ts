@@ -170,6 +170,20 @@ export function partsInWords(titles: readonly string[]): string {
   return pieces.join("; ");
 }
 
+/**
+ * The parts a home-page line names: those the person holds that have opened by today, as my_handovers() counts
+ * them. handover_package() gives the admin every row of a leaver's package, so without this an admin who took one
+ * of Mrs Joshi's Office jobs would see all her parts named on the home line.
+ */
+export function myOpenedParts(rows: readonly PackageRow[], staffId: string, today: string): PackageRow[] {
+  return rows.filter((r) => r.holderId === staffId && r.opensOn !== null && r.opensOn <= today);
+}
+
+/** A member of staff's name, or their email when no name is saved (as my_handovers() names a leaver). */
+export function staffName(s: { full_name: string | null; email: string | null } | null): string | null {
+  return s ? s.full_name?.trim() || s.email || null : null;
+}
+
 /** One row of my_handovers(). */
 export type MyHandover = { leaverId: string; leaverName: string | null; opensOn: string; partTitles: readonly string[] };
 

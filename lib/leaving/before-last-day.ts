@@ -86,7 +86,7 @@ export type BeforeInput = {
 
 export type BeforeLine = { key: string; what: string; detail: string | null; href: string; action: string };
 
-export type BeforeView = { heading: string; intro: string; lines: BeforeLine[]; none: string; notes: NoteBox[] };
+export type BeforeView = { heading: string; intro: string; lines: BeforeLine[]; none: string | null; notes: NoteBox[] };
 
 /** Her own work from "Waiting for you", in the order the section lists it. */
 const OWN_WORK: readonly RegExp[] = [/^marks:[^:]+$/, /^signing:[^:]+:sign$/];
@@ -154,11 +154,14 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
   });
 
   const [marks, signing] = OWN_WORK.map(own);
+  const lines = [...marks!, ...remarks, ...signing!, ...notices];
+  const notes = [...(input.notes ?? [])];
   return {
     heading: W.heading,
     intro: W.intro(dayWithWeekday(leftOn) ?? leftOn),
-    lines: [...marks!, ...remarks, ...signing!, ...notices],
-    none: W.none,
-    notes: [...(input.notes ?? [])],
+    lines,
+    // "Nothing ... is waiting" only when the section holds nothing at all: the note boxes are work only she can do.
+    none: lines.length === 0 && notes.length === 0 ? W.none : null,
+    notes,
   };
 }
