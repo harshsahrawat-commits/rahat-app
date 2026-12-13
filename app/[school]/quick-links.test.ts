@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   readRemarkGroups: vi.fn(),
   readMyClassSections: vi.fn(),
   staffNotices: vi.fn(),
+  sectionsIEnterTimetable: vi.fn(),
 }));
 const { staffForPage: mockStaffForPage, describeGroups: mockDescribeGroups } = mocks;
 vi.mock("@/lib/school/staff-actor", () => ({
@@ -29,6 +30,7 @@ vi.mock("./remarks/read", () => ({
   writesRemarks: (actor: { codes: string[] }) => actor.codes.includes("remarks.write"),
 }));
 vi.mock("./your-class/read", () => ({ readMyClassSections: mocks.readMyClassSections }));
+vi.mock("./admin/timetable/access", () => ({ sectionsIEnterTimetable: mocks.sectionsIEnterTimetable }));
 vi.mock("./notices/received", () => ({ staffNotices: mocks.staffNotices }));
 
 import { opensPage, readQuickLinks } from "./quick-links";
@@ -36,7 +38,7 @@ import { opensPage, readQuickLinks } from "./quick-links";
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const at = (n: number) => `2026-11-01T08:${String(n).padStart(2, "0")}:00+05:30`;
-const everyone = { isAdmin: false, runsAdmissions: false, isClassTeacher: true, seesClasses: false, usesMarks: true, writesRemarks: false, writesNotices: false, looksAfterSalaries: false, arrangesCover: false, followsBoard: false };
+const everyone = { isAdmin: false, runsAdmissions: false, isClassTeacher: true, seesClasses: false, usesMarks: true, writesRemarks: false, writesNotices: false, looksAfterSalaries: false, arrangesCover: false, entersTimetable: false, followsBoard: false };
 
 function db(responses: MockResponses) {
   const mock = createMockSupabase({ user: { id: "t-1" }, responses });
@@ -248,6 +250,13 @@ describe("opensPage", () => {
     mocks.registersITakeToday.mockResolvedValueOnce(new Set([id(70)]));
     expect(await opensPage(actor, "/sections/[sectionId]/attendance", id(70))).toBe(true);
     expect(await opensPage(actor, "/classes/sections/[sectionId]/attendance", id(70))).toBe(true);
+  });
+  it("refuses a Section's week once Mr Dev, Timetable in Charge, no longer holds that Section", async () => {
+    const actor = { schoolId: SCHOOL, codes: [], supabase: {} } as never;
+    mocks.sectionsIEnterTimetable.mockResolvedValueOnce(new Set([id(71)]));
+    expect(await opensPage(actor, "/timetable/sections/[sectionId]", id(70))).toBe(false);
+    mocks.sectionsIEnterTimetable.mockResolvedValueOnce(new Set([id(70)]));
+    expect(await opensPage(actor, "/timetable/sections/[sectionId]", id(70))).toBe(true);
   });
   it("refuses a group the person may keep that closed today, as the group's page does (#1051)", async () => {
     // The group is still among those the person may keep on its closing day,

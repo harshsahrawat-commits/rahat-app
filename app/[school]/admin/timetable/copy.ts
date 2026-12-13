@@ -25,6 +25,19 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
     currentMark: "(current)",
     noSession: "Bell times are set for each academic session. Add your session first.",
     noSessionLink: "Go to Session and terms",
+    /** The Timetable in Charge's own Timetable page (app/[school]/timetable), and what only the admin may do. */
+    holder: {
+      intro: `The week of the ${t.Classes} you enter the timetable for, as Timetable in Charge. Your school's admin sets the bell times and the rooms.`,
+      noSession: "Your school's admin has not set up this session yet.",
+      noPeriods: "Your school's admin has not set the bell times yet: the week is laid out period by period.",
+      noSections: (session: string) => `None of your ${t.Classes} has a ${t.Section} in ${session} yet.`,
+      notTimetable: "Only your school's admin or its Timetable in Charge can change this.",
+      noGroups: `Nothing is taught to this ${t.Section} yet. Your school's admin sets its subjects and who teaches them.`,
+      notYours: {
+        heading: "Not one of your jobs",
+        body: `The ${t.Classes}' weeks are entered by your school's admin, and by the Timetable in Charge of some ${t.Classes} when the admin gives that job.`,
+      },
+    },
 
     periods: {
       heading: "Bell times",
@@ -113,6 +126,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       period: "Period",
       back: "← Timetable",
       from: (day: string) => `from ${day}`,
+      shared: `Shared with another ${t.Class}: the admin changes it.`,
     },
 
     /** Upload from Excel: the panel under "The week" (app/actions/upload-timetable.ts returns these too). */
@@ -168,6 +182,9 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         sameName: (words: string) => `Two members of staff are called "${words}". Write the teacher's email instead.`,
         twice: (other: number) => `The same lesson as row ${other}.`,
         teacherTwice: (other: number) => `The same teacher as row ${other}, in the same period of the same day.`,
+        notYours: (section: string) => `${section} is not in the ${t.Classes} you enter the timetable for.`,
+        sharedSubject: (words: string, section: string) =>
+          `"${words}" is taught to ${section} together with another ${t.Class}, so only the admin sets its lessons.`,
       },
       errors: {
         noFile: "Choose a file first.",
@@ -182,6 +199,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         clash: (row: number, why: string) => `Row ${row}: ${why} Nothing was saved.`,
         coverOnRecord:
           "A substitution was arranged for a lesson this file takes off, which has not started yet, so it stays on record. Nothing was saved. Upload again once its first day has passed, after whoever arranges substitutions calls off any substitution still arranged.",
+        notYours: (row: number) => `Row ${row} is for a ${t.Section} outside the ${t.Classes} you enter the timetable for. Nothing was saved.`,
       },
     },
 
@@ -230,6 +248,8 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
         teacherLeft: "This teacher has left the school by then.",
         gone: "This lesson is no longer there. Reload the page.",
         stale: "Something here has changed. Reload the page.",
+        notYours: `This ${t.Section} is not in the ${t.Classes} you enter the timetable for.`,
+        sharedGroup: `This subject is taught together with another ${t.Class}, so only the admin sets its lessons.`,
       },
     },
 
