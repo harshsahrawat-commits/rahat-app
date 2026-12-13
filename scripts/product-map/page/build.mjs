@@ -187,6 +187,7 @@ const SHORT = {
   "/[school]/admin/attendance": "Attendance rules",
   "/[school]/leave": "Leave",
   "/[school]/leave/plan": "Long leave plan",
+  "/[school]/handover/[staffId]": "Handover package",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },

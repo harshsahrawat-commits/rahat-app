@@ -14,8 +14,9 @@
  * do once she has gone (an attendance register, report cards to issue or
  * that came back to her, which pass to her Section's next Class teacher,
  * substitutions, leave to decide, notices sent to her) stays in "Waiting for
- * you" only. The handover note for each part of her work comes with the
- * staff handover package (L16).
+ * you" only. Last comes the line asking for her handover note for each
+ * part of her work (the staff handover package, L16b; notesLine() in
+ * lib/leaving/handover-package.ts).
  *
  * Most lines are her own "Waiting for you" items, picked by kind, so the two
  * lists never disagree; the remarks and the notices are read for it
@@ -78,6 +79,8 @@ export type BeforeInput = {
   /** The school's calendar days, every session's. */
   calendarDays: readonly CalendarDay[];
   notices: readonly SentNotice[];
+  /** The line asking for her handover notes, or null when she has no part to hand over. */
+  handover?: BeforeLine | null;
 };
 
 export type BeforeLine = { key: string; what: string; detail: string | null; href: string; action: string };
@@ -153,7 +156,7 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
   return {
     heading: W.heading,
     intro: W.intro(dayWithWeekday(leftOn) ?? leftOn),
-    lines: [...marks!, ...remarks, ...signing!, ...notices],
+    lines: [...marks!, ...remarks, ...signing!, ...notices, ...(input.handover ? [input.handover] : [])],
     none: W.none,
   };
 }
