@@ -44,7 +44,8 @@ export type DesignationView = {
   preset: boolean;
 };
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+/** Each part has a page of its own under Staff (Harsh, 13 December 2026), so its heading is the page's. */
+const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight focus:outline-none";
 
 /** The titles under their kind, in the order they come (the page sorts by kind); untied ones last. */
 function groupByKind(titles: DesignationView[], untied: string): [string, DesignationView[]][] {
@@ -86,9 +87,9 @@ export default function DesignationsManager({
 
   return (
     <section aria-labelledby="your-designations" className="min-w-0">
-      <h2 id="your-designations" ref={heading} tabIndex={-1} className={H2}>
+      <h1 id="your-designations" ref={heading} tabIndex={-1} className={H1}>
         {copy.designations.heading}
-      </h2>
+      </h1>
       <p className="mt-3 text-[15px] leading-[1.55] text-muted">{copy.designations.intro}</p>
 
       <AddDesignationForm school={school} copy={copy} onAdded={() => setAnnounce(null)} />

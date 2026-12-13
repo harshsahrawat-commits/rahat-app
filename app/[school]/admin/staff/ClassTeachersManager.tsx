@@ -53,7 +53,8 @@ export type ResponsibilityView = {
   to: string | null;
 };
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+/** Each part has a page of its own under Staff (Harsh, 13 December 2026), so its heading is the page's. */
+const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight focus:outline-none";
 const H3 = "font-heading font-semibold text-[18px] leading-[1.3] text-text";
 
 export default function ClassTeachersManager({
@@ -82,9 +83,9 @@ export default function ClassTeachersManager({
 
   return (
     <section aria-labelledby="class-teachers" className="min-w-0">
-      <h2 id="class-teachers" className={H2}>
+      <h1 id="class-teachers" className={H1}>
         {words.heading}
-      </h2>
+      </h1>
       <p className="mt-3 max-w-[60ch] text-[15px] leading-[1.55] text-muted">{words.intro}</p>
       <div className="mt-4">
         <FormMessage done={announce} />

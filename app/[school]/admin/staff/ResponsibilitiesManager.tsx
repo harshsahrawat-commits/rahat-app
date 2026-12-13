@@ -46,7 +46,8 @@ export type ResponsibilityKindView = {
 };
 export type NamedOption = { id: string; name: string };
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+/** Each part has a page of its own under Staff (Harsh, 13 December 2026), so its heading is the page's. */
+const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight focus:outline-none";
 const H3 = "text-[18px] font-medium leading-[1.4] text-text";
 
 export default function ResponsibilitiesManager({
@@ -86,9 +87,9 @@ export default function ResponsibilitiesManager({
 
   return (
     <section aria-labelledby="responsibilities" className="min-w-0">
-      <h2 id="responsibilities" className={H2}>
+      <h1 id="responsibilities" className={H1}>
         {words.heading}
-      </h2>
+      </h1>
       <p className="mt-3 max-w-[60ch] text-[15px] leading-[1.55] text-muted">{words.intro}</p>
 
       <div className="mt-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] @min-[44rem]:gap-12 @min-[64rem]:gap-16">

@@ -1,329 +1,94 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import ScrollToHash from "@/components/app/ScrollToHash";
 import { PROSE } from "@/lib/page-frame";
-import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
-import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
-import { createClient } from "@/lib/supabase/server";
-import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
-import { ADMIN_COPY } from "../copy";
-import { isAdminOf, requireAdminSchool } from "../guard";
-import { schoolWords } from "../school-words";
-import { readSectionsWithLabels, readSessions, readTeachableStaff } from "../structure-reads";
 import { todayInIndia } from "../subjects/logic";
-import SessionSwitcher from "../ui/SessionSwitcher";
-import ClassTeachersManager, { type ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy } from "./copy";
-import DesignationsManager, { type DesignationView } from "./DesignationsManager";
-import KindsManager, { type KindView } from "./KindsManager";
-import { readAllStaff, readOpenNotices, readResponsibilities, readResponsibilityKinds } from "./read";
-import AddPersonForm from "./AddPersonForm";
-import type { DutyOption, TitleOption } from "./options";
-import ResponsibilitiesManager from "./ResponsibilitiesManager";
-import { readRolesContext } from "./roles-read";
-import StaffManager, { type StaffView } from "./StaffManager";
-import { doesLine, readStaffWork } from "./work-read";
+import { requireAdminSchool } from "../guard";
+import { partMetadata, partWords } from "./part-page";
+import { readStaffSetUp } from "./setup-read";
+import { staffTiles } from "./tiles";
 
-// Staff (docs/staff-kinds.md; docs/school-architecture.md, part 7): first
-// "Add a person" (kind, then post title, then what they do, #225); then on
-// the left everyone who works at the school, each with a line of what they
-// do and a link to their own page, and on the right the school's own kinds
-// of account and its post titles. Below, for the session shown (?session=,
-// else the current one), who is Class teacher of each Section, and the
-// school's other responsibilities (step 4b). Nothing here changes by itself
-// from what the admin opened: no "Recent" above the list (audit F-254,
-// lib/habits/adapts.ts). Changes are made by the client components; this
-// server page only reads.
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ school: string }>;
-}): Promise<Metadata> {
-  const { school } = await params;
-  return {
-    title: (await isAdminOf(school))
-      ? ADMIN_COPY.titles.forArea(staffCopy(DEFAULT_TERMS).title)
-      : ADMIN_COPY.titles.refused,
-  };
+// Staff (docs/staff-kinds.md; docs/school-architecture.md, part 7): a tile for
+// each part, numbers only, each opening its own short page (Harsh, 13 December
+// 2026, answer a; nothing was taken away): Add person (kind, then post title,
+// then what they do, #225), Your staff (everyone, each with a line of what
+// they do and a link to their own page), Kinds of account, Post titles, Class
+// teachers of each Section of the current session, and Other responsibilities.
+// Nothing here changes by itself from what the admin opened (audit F-254,
+// lib/habits/adapts.ts). This server page only reads.
+export async function generateMetadata({ params }: { params: Promise<{ school: string }> }): Promise<Metadata> {
+  return partMetadata(params, staffCopy(DEFAULT_TERMS).title);
 }
 
-/**
- * Rahat's default kinds first, in the catalogue's order (Admin, Principal,
- * Teacher…), which is the order a school thinks of them in; then the school's
- * own kinds by name. A built-in key the catalogue no longer lists sits between
- * the two.
- */
-function kindRank(builtInKey: string | null): number {
-  if (builtInKey === null) return DEFAULT_KIND_KEYS.length + 1;
-  const i = DEFAULT_KIND_KEYS.indexOf(builtInKey);
-  return i === -1 ? DEFAULT_KIND_KEYS.length : i;
-}
+type Tile = { label: string; href: string; count: string | null; line: string; detail: string | null };
 
-const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
-
-export default async function StaffPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ school: string }>;
-  searchParams: Promise<{ session?: string | string[] }>;
-}) {
+export default async function StaffPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
-  const { session: asked } = await searchParams;
   const found = await requireAdminSchool(school);
-  const { terms, settings } = await schoolWords(found.id);
-  const copy = staffCopy(terms);
-  const supabase = await createClient();
+  const { terms, copy } = await partWords(found);
+  const d = await readStaffSetUp(found, terms, undefined);
+  const n = staffTiles(d, todayInIndia());
+  const w = copy.tiles;
+  const base = `/${found.slug}/admin/staff`;
 
-  // Plain queries, no embeds: staff points at staff_kinds and
-  // staff_designations by (id, school_id) pairs, and the page joins the three
-  // lists itself, which also gives the holder counts in one pass.
-  const [staffRows, kindsRes, designationsRes, sessions, responsibilities, responsibilityKinds, subjectsRes, classesRes, notices] =
-    await Promise.all([
-      readAllStaff(supabase, found.id),
-      supabase
-        .from("staff_kinds")
-        .select("id, name, description, codes, reach, built_in_key, no_sign_in, status, version")
-        .eq("school_id", found.id),
-      supabase
-        .from("staff_designations")
-        .select("id, name, archived_at, kind_id, built_in_key, usual_level_from, usual_level_to")
-        .eq("school_id", found.id)
-        .order("sort_order")
-        .order("name"),
-      readSessions(supabase, found.id, asked),
-      readResponsibilities(supabase, found.id),
-      readResponsibilityKinds(supabase, found.id),
-      supabase.from("subjects").select("id, name").eq("school_id", found.id).is("archived_at", null).order("name"),
-      supabase
-        .from("class_levels")
-        .select("id, name, standard_level")
-        .eq("school_id", found.id)
-        .order("sort_order")
-        .order("name"),
-      readOpenNotices(supabase, found.id),
-    ]);
-  const kindRows = (readData(kindsRes) ?? []).sort((a, b) => {
-    const ra = kindRank(a.built_in_key);
-    const rb = kindRank(b.built_in_key);
-    return ra !== rb ? ra - rb : a.name.localeCompare(b.name);
-  });
-  const designationRows = readData(designationsRes) ?? [];
-  const subjects = readData(subjectsRes) ?? [];
-  const classes = readData(classesRes) ?? [];
-  const shown = sessions.shown;
-  const sections = shown ? await readSectionsWithLabels(supabase, found.id, shown.id) : [];
-  const teachable = await readTeachableStaff(supabase, found.id);
-
-  const holders = new Map<string, number>();
-  for (const s of staffRows) {
-    if (s.kind_id) holders.set(s.kind_id, (holders.get(s.kind_id) ?? 0) + 1);
-  }
-
-  const kinds: KindView[] = kindRows.map((k) => ({
-    id: k.id,
-    name: k.name,
-    description: k.description,
-    codes: k.codes,
-    reach: k.reach === "own" ? "own" : "school",
-    builtInKey: k.built_in_key,
-    isAdmin: k.built_in_key === "admin",
-    noSignIn: k.no_sign_in,
-    active: k.status === "active",
-    retired: k.status === "retired",
-    version: k.version,
-    holders: holders.get(k.id) ?? 0,
-  }));
-  // Titles under their kind, in the kinds' order; the page's own order within.
-  const kindOrder = new Map(kinds.map((k, i) => [k.id, i] as const));
-  const kindNameOf = new Map(kinds.map((k) => [k.id, k.name] as const));
-  const designations: DesignationView[] = [...designationRows]
-    .sort((a, b) => (kindOrder.get(a.kind_id ?? "") ?? 99) - (kindOrder.get(b.kind_id ?? "") ?? 99))
-    .map((d) => ({
-      id: d.id,
-      name: d.name,
-      archived: d.archived_at !== null,
-      kindName: d.kind_id ? (kindNameOf.get(d.kind_id) ?? null) : null,
-      usual: usualClasses(d.usual_level_from, d.usual_level_to, classes),
-      preset: d.built_in_key !== null,
-    }));
-
-  const kindName = new Map(kinds.map((k) => [k.id, k.name] as const));
-  const designationName = new Map(designations.map((d) => [d.id, d.name] as const));
-  const currentSession = sessions.sessions.find((x) => x.id === sessions.currentId) ?? null;
-  const [roles, work] = await Promise.all([
-    readRolesContext(supabase, found.id, currentSession),
-    readStaffWork(supabase, found.id, new Map(responsibilityKinds.map((k) => [k.code, k.label] as const))),
-  ]);
-  const doesWords = { teaches: copy.person.summaryTeaches, classTeacherOf: copy.add.classTeacherOf };
-  const titles: TitleOption[] = designationRows.map((d) => ({
-    id: d.id,
-    name: d.name,
-    kindId: d.kind_id,
-    archived: d.archived_at !== null,
-    usual: d.usual_level_from !== null && d.usual_level_to !== null ? { from: d.usual_level_from, to: d.usual_level_to } : null,
-  }));
-  const duties: DutyOption[] = responsibilityKinds
-    .filter((k) => !k.builtIn)
-    .map((k) => ({ code: k.code, label: k.label, kind: k.kind, scope: k.scope, archived: k.archived }));
-  const staff: StaffView[] = staffRows.map((s) => ({
-    id: s.id,
-    name: s.full_name ?? s.email ?? "",
-    signIn: s.user_id !== null,
-    kindId: s.kind_id,
-    kindName: s.kind_id ? (kindName.get(s.kind_id) ?? null) : null,
-    designationId: s.designation_id,
-    designationName: s.designation_id ? (designationName.get(s.designation_id) ?? null) : null,
-    joinedOn: s.joined_on,
-    leftOn: s.left_on,
-    does: doesLine(work.get(s.id), doesWords),
-    notice: notices.get(s.id) ?? null,
-    noName: !s.full_name?.trim(),
-  }));
-
-  // Responsibilities in words: the person's name, the kind's label, and
-  // where it applies. A Section of another session is labelled by its id's
-  // absence: it is simply not shown under Class teachers, which lists only
-  // the shown session's Sections.
-  const staffName = new Map(staffRows.map((s) => [s.id, s.full_name ?? s.email ?? ""] as const));
-  const sectionLabel = new Map(sections.map((s) => [s.id, s.label] as const));
-  const className = new Map(classes.map((c) => [c.id, c.name] as const));
-  const subjectName = new Map(subjects.map((s) => [s.id, s.name] as const));
-  const kindLabel = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
-  const views: ResponsibilityView[] = responsibilities.map((r) => ({
-    id: r.id,
-    staffId: r.staff_id,
-    staffName: staffName.get(r.staff_id) ?? "",
-    code: r.code,
-    codeLabel: kindLabel.get(r.code) ?? r.code,
-    sectionId: r.section_id,
-    sectionLabel: r.section_id ? (sectionLabel.get(r.section_id) ?? null) : null,
-    classLevelId: r.class_level_id,
-    className: r.class_level_id ? (className.get(r.class_level_id) ?? null) : null,
-    subjectId: r.subject_id,
-    subjectName: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
-    from: r.valid_from,
-    to: r.valid_to,
-  }));
-  const classTeacherRows = views.filter((v) => isBuiltInResponsibility(v.code));
-  const otherRows = views.filter((v) => !isBuiltInResponsibility(v.code));
-  const schoolKinds = responsibilityKinds
-    .filter((k) => !k.builtIn)
-    .map((k) => ({ code: k.code, label: k.label, preset: k.preset, archived: k.archived }));
+  const tiles: Tile[] = [
+    { label: copy.add.heading, href: `${base}/add`, count: null, line: w.add.line, detail: null },
+    n.staff.onStaff === 0
+      ? { label: copy.list.heading, href: `${base}/people`, count: null, line: w.staff.none, detail: null }
+      : {
+          label: copy.list.heading,
+          href: `${base}/people`,
+          count: String(n.staff.onStaff),
+          line: w.staff.line(n.staff.onStaff),
+          detail: n.staff.leaving > 0 ? w.staff.leaving(n.staff.leaving) : null,
+        },
+    { label: copy.kinds.heading, href: `${base}/kinds`, count: String(n.kinds), line: w.kinds.line(n.kinds), detail: null },
+    { label: copy.designations.heading, href: `${base}/titles`, count: String(n.titles), line: w.titles.line(n.titles), detail: null },
+    n.classTeachers === null
+      ? { label: copy.classTeachers.heading, href: `${base}/class-teachers`, count: null, line: w.classTeachers.noSession, detail: null }
+      : n.classTeachers.all === 0
+        ? { label: copy.classTeachers.heading, href: `${base}/class-teachers`, count: null, line: w.classTeachers.noSections(n.classTeachers.session), detail: null }
+        : {
+            label: copy.classTeachers.heading,
+            href: `${base}/class-teachers`,
+            count: w.classTeachers.count(n.classTeachers.have, n.classTeachers.all),
+            line: w.classTeachers.line(n.classTeachers.session),
+            detail: null,
+          },
+    n.responsibilities === 0
+      ? { label: copy.responsibilities.heading, href: `${base}/responsibilities`, count: null, line: w.responsibilities.none, detail: null }
+      : {
+          label: copy.responsibilities.heading,
+          href: `${base}/responsibilities`,
+          count: String(n.responsibilities),
+          line: w.responsibilities.line(n.responsibilities),
+          detail: null,
+        },
+  ];
 
   return (
-    <div>
-      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
-        {copy.title}
-      </h1>
+    <div className="@container">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
       <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
-
-      <div className="mt-10">
-        <AddPersonForm school={found.slug} terms={terms} kinds={kinds} titles={titles} duties={duties} roles={roles} />
-      </div>
-
-      {/* The staff list takes the wider column: its rows are the broadest
-          things on the page. The kinds and post titles stack on the right;
-          each kind's list of what it can do reads best measured. */}
-      <div className="mt-14 @min-[46rem]:grid @min-[46rem]:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] @min-[46rem]:gap-12 @min-[64rem]:gap-16">
-        <StaffManager
-          school={found.slug}
-          terms={terms}
-          staff={staff}
-          kinds={kinds}
-          designations={designations}
-          noticeRule={{ days: settings.staffNoticeDays, today: todayInIndia() }}
-        />
-        <div className="mt-12 flex min-w-0 flex-col gap-12 @min-[46rem]:mt-0">
-          <KindsManager school={found.slug} terms={terms} kinds={kinds} />
-          <DesignationsManager school={found.slug} terms={terms} designations={designations} />
-        </div>
-      </div>
-
-      <div className="mt-16">
-        {!shown ? (
-          <section aria-labelledby="class-teachers">
-            <h2
-              id="class-teachers"
-              className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight"
+      {/* Three a row from 52rem of content, as the home page's tiles: six sit 3 + 3 on a 1440 px laptop. */}
+      <ul className="mt-10 grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
+        {tiles.map((t) => (
+          <li key={t.href} className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
+            <h2 className="text-[15px] font-medium text-muted">{t.label}</h2>
+            {t.count ? <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{t.count}</p> : null}
+            <p className={t.count ? "text-[18px] leading-[1.4] text-text" : "mt-1 text-[18px] leading-[1.4] text-text"}>{t.line}</p>
+            {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+            <Link
+              href={t.href}
+              aria-label={w.openAria(t.label)}
+              className="mt-auto inline-flex min-h-[44px] items-center self-start pt-2 text-[15px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
             >
-              {copy.classTeachers.heading}
-            </h2>
-            <p className="mt-3 text-[15px] leading-[1.55] text-muted">
-              {copy.classTeachers.noSession}{" "}
-              <Link href={`/${found.slug}/admin/session`} className={LINK}>
-                {copy.classTeachers.noSessionLink}
-              </Link>
-            </p>
-          </section>
-        ) : (
-          <>
-            {sessions.sessions.length > 1 ? (
-              <SessionSwitcher
-                sessions={sessions.sessions}
-                shownId={shown.id}
-                currentId={sessions.currentId}
-                basePath={`/${found.slug}/admin/staff`}
-                label={copy.classTeachers.sessionNav}
-                currentMark={copy.classTeachers.currentMark}
-                className="mb-6"
-              />
-            ) : null}
-            <ClassTeachersManager
-              school={found.slug}
-              terms={terms}
-              session={{ id: shown.id, name: shown.name }}
-              sections={sections}
-              staff={teachable}
-              assignments={classTeacherRows}
-              today={todayInIndia()}
-            />
-            {sections.length === 0 ? (
-              <p className="mt-2 text-[15px] leading-[1.55] text-muted">
-                <Link href={`/${found.slug}/admin/classes?session=${encodeURIComponent(shown.id)}`} className={LINK}>
-                  {copy.classTeachers.noSectionsLink}
-                </Link>
-              </p>
-            ) : null}
-          </>
-        )}
-      </div>
-
-      <div className="mt-16">
-        <ResponsibilitiesManager
-          school={found.slug}
-          terms={terms}
-          kinds={schoolKinds}
-          assignments={otherRows}
-          staff={teachable}
-          sections={sections}
-          classes={classes}
-          subjects={subjects}
-          today={todayInIndia()}
-        />
-      </div>
-      {/* "Open Staff" on a Class teacher card names #class-teachers. */}
-      <ScrollToHash />
+              {w.open}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
-}
-
-/**
- * The school's own Classes a title usually teaches, as "Class VI to Class X":
- * the first and last of its Classes whose level falls in the title's range.
- * Null when the title has no usual Classes (PET, any non-teaching title) or the
- * school has no Class in the range yet.
- */
-function usualClasses(
-  from: number | null,
-  to: number | null,
-  classes: readonly { name: string; standard_level: number | null }[],
-): string | null {
-  if (from === null || to === null) return null;
-  const inRange = classes.filter((c) => c.standard_level !== null && c.standard_level >= from && c.standard_level <= to);
-  if (inRange.length === 0) return null;
-  const first = inRange[0]!.name;
-  const last = inRange[inRange.length - 1]!.name;
-  return first === last ? first : `${first} to ${last}`;
 }

@@ -1,0 +1,36 @@
+// Your staff, from its tile on the Staff page (Harsh, 13 December 2026, answer a):
+// everyone who works at the school, each with a line of what they do and a
+// link to their own page.
+import type { Metadata } from "next";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { todayInIndia } from "../../subjects/logic";
+import BackToStaff from "../BackToStaff";
+import { staffCopy } from "../copy";
+import { requireAdminSchool } from "../../guard";
+import { partMetadata, partWords } from "../part-page";
+import { readStaffSetUp } from "../setup-read";
+import StaffManager from "../StaffManager";
+
+export async function generateMetadata({ params }: { params: Promise<{ school: string }> }): Promise<Metadata> {
+  return partMetadata(params, staffCopy(DEFAULT_TERMS).list.heading);
+}
+
+export default async function YourStaffPage({ params }: { params: Promise<{ school: string }> }) {
+  const { school } = await params;
+  const found = await requireAdminSchool(school);
+  const { terms, settings, copy } = await partWords(found);
+  const d = await readStaffSetUp(found, terms, undefined);
+  return (
+    <div>
+      <BackToStaff school={found.slug} words={copy.tiles.back} />
+      <StaffManager
+        school={found.slug}
+        terms={terms}
+        staff={d.staff}
+        kinds={d.kinds}
+        designations={d.designations}
+        noticeRule={{ days: settings.staffNoticeDays, today: todayInIndia() }}
+      />
+    </div>
+  );
+}

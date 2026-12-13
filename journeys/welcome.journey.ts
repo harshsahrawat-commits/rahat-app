@@ -116,13 +116,18 @@ test("7. A new family applies and the office admits the child: Omkar opens admis
 });
 
 test("11. A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who teaches Science in 8-A, and Ravi signs in with the code sent to his email", async ({ cast }) => {
-  walks("/[school]/admin/staff", "/sign-in", "/[school]", "/[school]/marks", "/[school]/admin");
+  walks("/[school]/admin/staff", "/[school]/admin/staff/add", "/sign-in", "/[school]", "/[school]/marks", "/[school]/admin");
   const ravi = { name: "Ravi Kumar", email: "ravi.kumar@dev-school.test" };
 
   // Anita (admin) adds him in one go: kind (Teacher, chosen to begin with), post title, then what he teaches (#225).
   const anita = await cast.as("anita");
   await step("Step 1: Anita adds Ravi Kumar as a TGT teacher who teaches Science in 8-A", async () => {
+    // Staff opens with a tile for each part, each opening its own page (Harsh, 13 December 2026, answer a).
     await anita.goto(`${SCHOOL}/admin/staff`);
+    for (const part of ["Add person", "Your staff", "Kinds of account", "Post titles", "Class teachers", "Other responsibilities"]) {
+      await expect(anita.getByRole("heading", { level: 2, name: part, exact: true }), part).toBeVisible();
+    }
+    await anita.getByRole("link", { name: "Open Add person" }).click();
     const add = anita.getByRole("region", { name: "Add person" });
     await add.getByRole("combobox", { name: /^Post title/ }).selectOption({ label: "TGT" });
     await add.getByRole("textbox", { name: /^Full name/ }).fill(ravi.name);

@@ -112,7 +112,7 @@ export default function PersonManager({
           designations={designations}
           noticeRule={noticeRule}
           linked={false}
-          onLeft={() => router.push(`/${school}/admin/staff`)}
+          onLeft={() => router.push(`/${school}/admin/staff/people`)}
           onSaid={setAnnounce}
         />
       </section>

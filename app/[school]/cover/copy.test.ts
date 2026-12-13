@@ -60,7 +60,7 @@ describe("pages that would tell the admin to ask the admin", () => {
     for (const w of Object.values(MARKS_COPY.nothingAdmin)) expect(w, w).not.toMatch(/ask the admin/i);
     expect(read("../marks/page.tsx")).toMatch(/isAdminRole\(actor\.role\) \?[\s\S]*admin\/teaching[\s\S]*nothingHint/);
     for (const page of ["../your-class/page.tsx", "../your-class/report-cards/page.tsx"]) {
-      expect(read(page), page).toMatch(/isAdminRole\(actor\.role\) \?[\s\S]*admin\/staff#class-teachers[\s\S]*notClassTeacherHint/);
+      expect(read(page), page).toMatch(/isAdminRole\(actor\.role\) \?[\s\S]*admin\/staff\/class-teachers[\s\S]*notClassTeacherHint/);
     }
   });
 });

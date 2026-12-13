@@ -6595,198 +6595,49 @@
    "route": "/[school]/admin/staff",
    "name": "Staff",
    "area": "School set-up",
-   "purpose": "Everyone who works at the school, added in one flow (kind of account, then post title, then what they do), each with a line of what they do and a link to their own page; the school's kinds of account and post titles; who is Class teacher of each Section; and the school's other responsibilities.",
+   "purpose": "The school's staff set-up as six tiles, numbers only, each opening its own short page (Harsh, 13 December 2026, answer a): Add person, Your staff, Kinds of account, Post titles, Class teachers and Other responsibilities. Nothing was taken away: each part is on its own page.",
    "shows": [
-    "'Add person': Kind of account (Teacher chosen first), then Post title (that kind's titles under the kind's name, then the school's own, or None), Full name, Email address unless the kind has no sign-in, Joined on; then 'What they do': for a teacher, 'Teaches' (a Class, its whole-Section subjects, and Section boxes; the Classes the post title usually teaches come first under 'Usual Classes', then 'Other Classes'; a Section with no group yet is shown greyed with 'has no group for this subject yet'; 'Add subject') and 'Class teacher of' (every Section; one that already has a Class teacher shows their name and cannot be chosen); for the Principal kind, 'Leads' (The whole school or Some Classes, with a box per Class) and their usual responsibilities; for another kind with responsibilities offered, those; otherwise 'Their post title is all Rahat needs for now.'; and From (today)",
     "Heading 'Staff' and an intro",
-    "Each person: their name as a link to their page, 'post title · kind · Sign-in ready' (or 'No sign-in'), a line of what they do today ('Teaches Mathematics to 4-A · Class teacher of 4-A'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
-    "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add kind' form (Name, 'Description'), then a card per kind",
-    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind shows no ticks and says in words what the admin does: sets up the school, manages staff, sees every record, does the work of the staff who admit children and keeps every child's record (details, family, Section, health, remarks, notes on record), takes any register and sees every published mark but never enters or changes one, and says 'This kind cannot be changed.'",
-    "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
-    "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (current through that day, #400), or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one, or whose Class teacher has a last day set (the form then starts the day after it), or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet…'). A Section has one Class teacher at a time; there is no co-class teacher",
-    "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
-    "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities', which starts with Rahat's nine usual ones (each with 'Stop using', or 'Not in use: …' and 'Use again' once stopped), with an add box and the list",
-    "Responsibilities empty states: 'Add a responsibility first.', 'Nobody holds one yet.', 'None yet. Add one, such as Head of department.'",
+    "Six tiles, three a row on a laptop: 'Add person' ('Choose their kind of account, then their post title, then what they do.'); 'Your staff' (how many are on the staff large, 'people on your staff', and '1 with a last day ahead' when any; 'No staff yet.'); 'Kinds of account' (how many in use); 'Post titles' (how many in use); 'Class teachers' ('8 of 10' large and 'Sections have a Class teacher in 2026-27'; with no session 'Class teachers are set for each academic session. Add your session first.'; with no Sections 'No Sections in 2026-27 yet.'); 'Other responsibilities' (how many are held today, or 'Nobody holds one today.'). Each has Open",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
-   "actions": [
-    {
-     "label": "Add person",
-     "does": "Adds the person with their kind, post title and sign-in (as before: a welcome email unless the kind has no sign-in), then records what they do from the From date through the same actions as Who teaches what and the Class teachers list; says what was recorded, names anything not recorded ('Not recorded: …. Add these on their page.'), and offers 'Open <name>'s page'. A post title of another kind is refused",
-     "calls": "app/actions/setup-staff.addStaffMember",
-     "at": "app/[school]/admin/staff/AddPersonForm.tsx:167"
-    },
-    {
-     "label": "Add person (what they do)",
-     "does": "Records the teaching, the Class teacher's Section and the responsibilities chosen, each through assignTeacher or assignResponsibility",
-     "calls": "app/actions/setup-staff-roles.recordWhatTheyDo",
-     "at": "app/[school]/admin/staff/AddPersonForm.tsx:184"
-    },
-    {
-     "label": "Edit, then Save",
-     "does": "Changes a person's name, kind of account, post title, joined and left dates",
-     "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:416"
-    },
-    {
-     "label": "Sign out, then Sign out",
-     "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
-     "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:328"
-    },
-    {
-     "label": "Remove, then Remove",
-     "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
-     "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:348"
-    },
-    {
-     "label": "Suggest abilities",
-     "does": "Records the new kind's name and description and asks Rahat which things it should be able to do, with a reason for each",
-     "calls": "app/actions/setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:271"
-    },
-    {
-     "label": "Tick boxes (Tick what this kind should be able to do)",
-     "does": "Ticks or unticks what the new kind may do; not saved yet",
-     "calls": null,
-     "at": "app/[school]/admin/staff/KindsManager.tsx:373"
-    },
-    {
-     "label": "Approve",
-     "does": "Makes the new kind with what is ticked, so staff can be put on it",
-     "calls": "app/actions/setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:292"
-    },
-    {
-     "label": "Edit, then Save (a kind)",
-     "does": "Changes a kind's name and description, and the ticks of the school's own kinds; Rahat's default kinds keep their ticks",
-     "calls": "app/actions/setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:582"
-    },
-    {
-     "label": "Retire, then Retire",
-     "does": "After asking, stops the kind being given to anyone new; people on it keep it",
-     "calls": "app/actions/setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:523"
-    },
-    {
-     "label": "Use again (a kind)",
-     "does": "Lets a retired kind be given again",
-     "calls": "app/actions/setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:492"
-    },
-    {
-     "label": "Add title",
-     "does": "Adds a post title to the school's list",
-     "calls": "app/actions/setup-staff.addDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:138"
-    },
-    {
-     "label": "Rename, then Save",
-     "does": "Renames a post title",
-     "calls": "app/actions/setup-staff.renameDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:326"
-    },
-    {
-     "label": "Stop using",
-     "does": "Stops offering a post title for new staff; people who hold it keep it",
-     "calls": "app/actions/setup-staff.archiveDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:251"
-    },
-    {
-     "label": "Remove, then Remove (a post title)",
-     "does": "After asking, removes a post title the school added that nobody holds",
-     "calls": "app/actions/setup-staff.removeDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:268"
-    },
-    {
-     "label": "Use again (a post title)",
-     "does": "Offers a post title no longer used again",
-     "calls": "app/actions/setup-staff.restoreDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:390"
-    },
-    {
-     "label": "Remove, then Remove (a post title no longer used)",
-     "does": "After asking, removes a post title the school added that nobody holds from the No longer used list",
-     "calls": "app/actions/setup-staff.removeDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:407"
-    },
-    {
-     "label": "Assign, then Assign; or Replace, then Replace (Class teachers)",
-     "does": "Makes a person Class teacher of a Section without one from a date; for a Section that has one, the new one replaces them from the date and the old one ends the day before",
-     "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:287"
-    },
-    {
-     "label": "Ends on, then End it (Class teachers)",
-     "does": "Ends a Class teacher's time on a chosen date; the record stays under Earlier",
-     "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:182"
-    },
-    {
-     "label": "Assign (Other responsibilities)",
-     "does": "Gives a person one of the school's responsibilities from a date, optionally for a Section, a Class or a subject",
-     "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:209"
-    },
-    {
-     "label": "Ends on, then End it (Other responsibilities)",
-     "does": "Ends a responsibility on a chosen date; the record stays under Earlier",
-     "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:122"
-    },
-    {
-     "label": "Add responsibility",
-     "does": "Adds a responsibility, such as Head of department, to the school's list",
-     "calls": "app/actions/setup-responsibilities.addResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:356"
-    },
-    {
-     "label": "Remove, then Remove (a responsibility)",
-     "does": "After asking, removes a responsibility the school added that nobody has ever held",
-     "calls": "app/actions/setup-responsibilities.removeResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:427"
-    },
-    {
-     "label": "Stop using / Use again (a responsibility)",
-     "does": "Stops giving one of Rahat's usual responsibilities, which stays on everyone who held it, or puts it back in use",
-     "calls": "app/actions/setup-responsibilities.setResponsibilityKindInUse",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:441"
-    }
-   ],
+   "actions": [],
    "leadsTo": [
     {
-     "label": "A person's name (the staff list)",
-     "to": "/[school]/admin/staff/[staffId]",
+     "label": "Open (the 'Add person' tile)",
+     "to": "/[school]/admin/staff/add",
      "when": null,
-     "at": "app/[school]/admin/staff/StaffManager.tsx:240"
+     "at": "app/[school]/admin/staff/page.tsx:83"
     },
     {
-     "label": "Open <name>'s page (after adding a person)",
-     "to": "/[school]/admin/staff/[staffId]",
-     "when": "After adding a person",
-     "at": "app/[school]/admin/staff/AddPersonForm.tsx:464"
+     "label": "Open (the 'Your staff' tile)",
+     "to": "/[school]/admin/staff/people",
+     "when": null,
+     "at": "app/[school]/admin/staff/page.tsx:83"
     },
     {
-     "label": "Go to Session and terms",
-     "to": "/[school]/admin/session",
-     "when": "the school has no session",
-     "at": "app/[school]/admin/staff/page.tsx:252"
+     "label": "Open (the 'Kinds of account' tile)",
+     "to": "/[school]/admin/staff/kinds",
+     "when": null,
+     "at": "app/[school]/admin/staff/page.tsx:83"
     },
     {
-     "label": "Go to Classes and Sections",
-     "to": "/[school]/admin/classes",
-     "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/staff/page.tsx:281",
-     "toNote": "/[school]/admin/classes?session=<id>"
+     "label": "Open (the 'Post titles' tile)",
+     "to": "/[school]/admin/staff/titles",
+     "when": null,
+     "at": "app/[school]/admin/staff/page.tsx:83"
     },
     {
-     "label": "Session pill",
-     "to": "/[school]/admin/staff",
-     "when": "the school has more than one session",
-     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
-     "toNote": "/[school]/admin/staff?session=<id>"
+     "label": "Open (the 'Class teachers' tile)",
+     "to": "/[school]/admin/staff/class-teachers",
+     "when": null,
+     "at": "app/[school]/admin/staff/page.tsx:83"
+    },
+    {
+     "label": "Open (the 'Other responsibilities' tile)",
+     "to": "/[school]/admin/staff/responsibilities",
+     "when": null,
+     "at": "app/[school]/admin/staff/page.tsx:83"
     },
     {
      "label": "Overview (side menu)",
@@ -6803,12 +6654,6 @@
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Classes and Sections (side menu, in the school's words)",
-     "to": "/[school]/admin/classes",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -6907,7 +6752,194 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/staff/page.tsx:74",
+     "at": "app/[school]/admin/staff/page.tsx:28",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": null
+  },
+  {
+   "route": "/[school]/admin/staff/add",
+   "name": "Add person",
+   "area": "School set-up",
+   "purpose": "Adding a person in one flow: kind of account, then post title, then what they do (#225). From the 'Add person' tile on Staff (Harsh, 13 December 2026, answer a).",
+   "shows": [
+    "'Add person': Kind of account (Teacher chosen first), then Post title (that kind's titles under the kind's name, then the school's own, or None), Full name, Email address unless the kind has no sign-in, Joined on; then 'What they do': for a teacher, 'Teaches' (a Class, its whole-Section subjects, and Section boxes; the Classes the post title usually teaches come first under 'Usual Classes', then 'Other Classes'; a Section with no group yet is shown greyed with 'has no group for this subject yet'; 'Add subject') and 'Class teacher of' (every Section; one that already has a Class teacher shows their name and cannot be chosen); for the Principal kind, 'Leads' (The whole school or Some Classes, with a box per Class) and their usual responsibilities; for another kind with responsibilities offered, those; otherwise 'Their post title is all Rahat needs for now.'; and From (today)",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Add person",
+     "does": "Adds the person with their kind, post title and sign-in (as before: a welcome email unless the kind has no sign-in), then records what they do from the From date through the same actions as Who teaches what and the Class teachers list; says what was recorded, names anything not recorded ('Not recorded: …. Add these on their page.'), and offers 'Open <name>'s page'. A post title of another kind is refused",
+     "calls": "app/actions/setup-staff.addStaffMember",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:168"
+    },
+    {
+     "label": "Add person (what they do)",
+     "does": "Records the teaching, the Class teacher's Section and the responsibilities chosen, each through assignTeacher or assignResponsibility",
+     "calls": "app/actions/setup-staff-roles.recordWhatTheyDo",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:185"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Staff",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/staff/BackToStaff.tsx:10"
+    },
+    {
+     "label": "Open <name>'s page (after adding a person)",
+     "to": "/[school]/admin/staff/[staffId]",
+     "when": "After adding a person",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:465"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:203"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:153"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/staff/add/page.tsx:18",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -6944,6 +6976,1010 @@
    ],
    "differences": null,
    "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest abilities' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. Teaching chosen when adding a person is the whole-Section groups of the current session; a group of children from several Sections is still made and staffed on Who teaches what. Setting a Class teacher's 'Ends on' says \"<name>'s responsibility ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
+  },
+  {
+   "route": "/[school]/admin/staff/people",
+   "name": "Your staff",
+   "area": "School set-up",
+   "purpose": "Everyone who works at the school, each with a line of what they do and a link to their own page. From the 'Your staff' tile on Staff (Harsh, 13 December 2026, answer a).",
+   "shows": [
+    "Each person: their name as a link to their page, 'post title · kind · Sign-in ready' (or 'No sign-in'), a line of what they do today ('Teaches Mathematics to 4-A · Class teacher of 4-A'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Edit, then Save",
+     "does": "Changes a person's name, kind of account, post title, joined and left dates",
+     "calls": "app/actions/setup-staff.updateStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:410"
+    },
+    {
+     "label": "Sign out, then Sign out",
+     "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
+     "calls": "app/actions/setup-staff.signOutEverywhere",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:322"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
+     "calls": "app/actions/setup-staff.removeStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:342"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Staff",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/staff/BackToStaff.tsx:10"
+    },
+    {
+     "label": "A person's name (the staff list)",
+     "to": "/[school]/admin/staff/[staffId]",
+     "when": null,
+     "at": "app/[school]/admin/staff/StaffManager.tsx:248"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:203"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:153"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/staff/people/page.tsx:20",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": null
+  },
+  {
+   "route": "/[school]/admin/staff/kinds",
+   "name": "Kinds of account",
+   "area": "School set-up",
+   "purpose": "The school's kinds of account: what each is for and what it can do in Rahat. From the 'Kinds of account' tile on Staff (Harsh, 13 December 2026, answer a).",
+   "shows": [
+    "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add kind' form (Name, 'Description'), then a card per kind",
+    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind shows no ticks and says in words what the admin does: sets up the school, manages staff, sees every record, does the work of the staff who admit children and keeps every child's record (details, family, Section, health, remarks, notes on record), takes any register and sees every published mark but never enters or changes one, and says 'This kind cannot be changed.'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Suggest abilities",
+     "does": "Records the new kind's name and description and asks Rahat which things it should be able to do, with a reason for each",
+     "calls": "app/actions/setup-kinds.proposeKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:272"
+    },
+    {
+     "label": "Tick boxes (Tick what this kind should be able to do)",
+     "does": "Ticks or unticks what the new kind may do; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/staff/KindsManager.tsx:374"
+    },
+    {
+     "label": "Approve",
+     "does": "Makes the new kind with what is ticked, so staff can be put on it",
+     "calls": "app/actions/setup-kinds.approveKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:293"
+    },
+    {
+     "label": "Edit, then Save (a kind)",
+     "does": "Changes a kind's name and description, and the ticks of the school's own kinds; Rahat's default kinds keep their ticks",
+     "calls": "app/actions/setup-kinds.updateKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:583"
+    },
+    {
+     "label": "Retire, then Retire",
+     "does": "After asking, stops the kind being given to anyone new; people on it keep it",
+     "calls": "app/actions/setup-kinds.retireKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:524"
+    },
+    {
+     "label": "Use again (a kind)",
+     "does": "Lets a retired kind be given again",
+     "calls": "app/actions/setup-kinds.restoreKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:493"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Staff",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/staff/BackToStaff.tsx:10"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:203"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:153"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/staff/kinds/page.tsx:18",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest abilities' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. Teaching chosen when adding a person is the whole-Section groups of the current session; a group of children from several Sections is still made and staffed on Who teaches what. Setting a Class teacher's 'Ends on' says \"<name>'s responsibility ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
+  },
+  {
+   "route": "/[school]/admin/staff/titles",
+   "name": "Post titles",
+   "area": "School set-up",
+   "purpose": "The school's post titles under the kind of account each belongs to. From the 'Post titles' tile on Staff (Harsh, 13 December 2026, answer a).",
+   "shows": [
+    "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Add title",
+     "does": "Adds a post title to the school's list",
+     "calls": "app/actions/setup-staff.addDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:139"
+    },
+    {
+     "label": "Rename, then Save",
+     "does": "Renames a post title",
+     "calls": "app/actions/setup-staff.renameDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:327"
+    },
+    {
+     "label": "Stop using",
+     "does": "Stops offering a post title for new staff; people who hold it keep it",
+     "calls": "app/actions/setup-staff.archiveDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:252"
+    },
+    {
+     "label": "Remove, then Remove (a post title)",
+     "does": "After asking, removes a post title the school added that nobody holds",
+     "calls": "app/actions/setup-staff.removeDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:269"
+    },
+    {
+     "label": "Use again (a post title)",
+     "does": "Offers a post title no longer used again",
+     "calls": "app/actions/setup-staff.restoreDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:391"
+    },
+    {
+     "label": "Remove, then Remove (a post title no longer used)",
+     "does": "After asking, removes a post title the school added that nobody holds from the No longer used list",
+     "calls": "app/actions/setup-staff.removeDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:408"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Staff",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/staff/BackToStaff.tsx:10"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:203"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:153"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/staff/titles/page.tsx:18",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": null
+  },
+  {
+   "route": "/[school]/admin/staff/class-teachers",
+   "name": "Class teachers",
+   "area": "School set-up",
+   "purpose": "Who is Class teacher of each Section of the session shown. From the 'Class teachers' tile on Staff (Harsh, 13 December 2026, answer a), and from 'Open Staff' on a Class teacher card and Your Class.",
+   "shows": [
+    "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (current through that day, #400), or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one, or whose Class teacher has a last day set (the form then starts the day after it), or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet…'). A Section has one Class teacher at a time; there is no co-class teacher",
+    "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Assign, then Assign; or Replace, then Replace (Class teachers)",
+     "does": "Makes a person Class teacher of a Section without one from a date; for a Section that has one, the new one replaces them from the date and the old one ends the day before",
+     "calls": "app/actions/setup-responsibilities.assignResponsibility",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:288"
+    },
+    {
+     "label": "Ends on, then End it (Class teachers)",
+     "does": "Ends a Class teacher's time on a chosen date; the record stays under Earlier",
+     "calls": "app/actions/setup-responsibilities.endResponsibility",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:183"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Staff",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/staff/BackToStaff.tsx:10"
+    },
+    {
+     "label": "Go to Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "the school has no session",
+     "at": "app/[school]/admin/staff/class-teachers/page.tsx:46"
+    },
+    {
+     "label": "Go to Classes and Sections",
+     "to": "/[school]/admin/classes",
+     "when": "the shown session has no Sections",
+     "at": "app/[school]/admin/staff/class-teachers/page.tsx:75"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/staff/class-teachers",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:203"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:153"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/staff/class-teachers/page.tsx:32",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": null
+  },
+  {
+   "route": "/[school]/admin/staff/responsibilities",
+   "name": "Other responsibilities",
+   "area": "School set-up",
+   "purpose": "Who holds the school's other responsibilities, and the school's own list of them. From the 'Other responsibilities' tile on Staff (Harsh, 13 December 2026, answer a).",
+   "shows": [
+    "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities', which starts with Rahat's nine usual ones (each with 'Stop using', or 'Not in use: …' and 'Use again' once stopped), with an add box and the list",
+    "Responsibilities empty states: 'Add a responsibility first.', 'Nobody holds one yet.', 'None yet. Add one, such as Head of department.'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Assign (Other responsibilities)",
+     "does": "Gives a person one of the school's responsibilities from a date, optionally for a Section, a Class or a subject",
+     "calls": "app/actions/setup-responsibilities.assignResponsibility",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:210"
+    },
+    {
+     "label": "Ends on, then End it (Other responsibilities)",
+     "does": "Ends a responsibility on a chosen date; the record stays under Earlier",
+     "calls": "app/actions/setup-responsibilities.endResponsibility",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:123"
+    },
+    {
+     "label": "Add responsibility",
+     "does": "Adds a responsibility, such as Head of department, to the school's list",
+     "calls": "app/actions/setup-responsibilities.addResponsibilityKind",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:357"
+    },
+    {
+     "label": "Remove, then Remove (a responsibility)",
+     "does": "After asking, removes a responsibility the school added that nobody has ever held",
+     "calls": "app/actions/setup-responsibilities.removeResponsibilityKind",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:428"
+    },
+    {
+     "label": "Stop using / Use again (a responsibility)",
+     "does": "Stops giving one of Rahat's usual responsibilities, which stays on everyone who held it, or puts it back in use",
+     "calls": "app/actions/setup-responsibilities.setResponsibilityKindInUse",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:442"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Staff",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/staff/BackToStaff.tsx:10"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:203"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:153"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/staff/responsibilities/page.tsx:19",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": null
   },
   {
    "route": "/[school]/admin/departments",
@@ -7239,19 +8275,19 @@
      "label": "Edit, then Save",
      "does": "Changes the person's name, kind of account, post title (this kind's or the school's own), joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:416"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:410"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "Ends every sign-in the person has",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:328"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:322"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes the person from the school's staff and goes back to Staff",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:348"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:342"
     },
     {
      "label": "Add teaching",
@@ -7310,10 +8346,10 @@
    ],
    "leadsTo": [
     {
-     "label": "← Staff",
-     "to": "/[school]/admin/staff",
+     "label": "← Your staff",
+     "to": "/[school]/admin/staff/people",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:184"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:186"
     },
     {
      "label": "Open (a relieving letter being written)",
@@ -7336,15 +8372,15 @@
     },
     {
      "label": "After Remove",
-     "to": "/[school]/admin/staff",
+     "to": "/[school]/admin/staff/people",
      "when": "After removing the person",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:104"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:115"
     },
     {
      "label": "The person's name",
      "to": "/[school]/admin/staff/[staffId]",
      "when": "Never here: the row shared with the Staff list makes the name a link only on the list; on this page it is plain text",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:240"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:248"
     },
     {
      "label": "Open handover",

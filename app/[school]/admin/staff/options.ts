@@ -23,3 +23,14 @@ export type DutyOption = {
   scope: "section" | "classes" | "subject" | "none";
   archived: boolean;
 };
+
+/** A kind of account as the staff forms offer it (moved here from StaffManager so the Add person page reads no list of people). */
+export type KindOption = {
+  id: string;
+  name: string;
+  /** Rahat's key for one of its defaults ("teacher"); null for the school's own. */
+  builtInKey: string | null;
+  noSignIn: boolean;
+  /** A retired kind is offered only as the kind a person already has. */
+  active: boolean;
+};
