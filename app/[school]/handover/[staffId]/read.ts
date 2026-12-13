@@ -17,7 +17,7 @@ import { filesWith, handoverLines, myOpenedParts, packageParts, staffName, type 
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
-import { contentsViewer, readClassPart } from "./contents-read";
+import { contentsViewer, readClassPart, readClassTeacherPart, readDepartmentPart } from "./contents-read";
 
 export type HandoverPage = {
   leaverName: string;
@@ -144,11 +144,22 @@ async function withContents(actor: StaffActor, slug: string, parts: PartView[], 
   const today = todayInIndia();
   const viewer = contentsViewer(actor, leaverId);
   const groupOf = new Map(groups.map((g) => [g.id, g] as const));
+  const contentsOf = async (p: PartView): Promise<HoldItem[]> => {
+    switch (p.part) {
+      case "group": {
+        const group = groupOf.get(p.ref);
+        return group ? readClassPart(viewer, slug, group, today, leaverId) : [];
+      }
+      case "class_teacher":
+        return readClassTeacherPart(viewer, slug, p.ref, today, leaverId);
+      case "head":
+      case "job":
+        return readDepartmentPart(viewer, slug, { part: p.part, ref: p.ref, deptId: p.deptId });
+    }
+  };
   return Promise.all(
     parts.map(async (p) => {
-      const group = p.part === "group" ? groupOf.get(p.ref) : undefined;
-      const contents = group ? await readClassPart(viewer, slug, group, today, leaverId) : [];
-      return { ...p, contents };
+      return { ...p, contents: await contentsOf(p) };
     }),
   );
 }

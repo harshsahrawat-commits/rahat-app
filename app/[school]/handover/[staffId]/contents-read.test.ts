@@ -10,10 +10,36 @@ import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-m
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/app/[school]/marks/read", () => ({
+  describeGroups: async (_actor: unknown, ids: string[]) => ids.map((id) => ({ id, label: id })),
   readGroupTests: async () => [{ id: "t1", name: "Unit Test 1", conductedOn: "2026-07-20", publishedAt: "2026-07-30T10:00:00Z", sharedAt: null, counts: { marked: 5, absent: 0, missing: 0, total: 5 } }],
 }));
 
-import { contentsViewer, readClassPart } from "./contents-read";
+// A Class teacher part's Section, 6-B, and the reads it shares with other screens, which have tests of their own.
+vi.mock("@/app/[school]/classes/read", () => ({
+  readSectionView: async () => ({
+    classId: "class-6",
+    sessionId: "s",
+    children: ["c1", "c2", "c3", "c4", "c5"].map((c, i) => ({ studentId: c, name: `Child ${c}`, rollNo: i + 1 })),
+  }),
+}));
+vi.mock("@/app/[school]/classes/section-parts", () => ({ readTermAttendance: async () => ({ term: { name: "Term 2" }, days: 40, percent: 90, children: [] }) }));
+vi.mock("@/app/[school]/calendar-reads", () => ({ schoolCalendars: async () => [] }));
+// The Class's rule as Your Class counts it, over the school year: Child c4 is below 75%, Child c5 close but above it.
+vi.mock("@/app/[school]/your-class/attendance-rules-read", () => ({
+  readSectionRules: async () => ({
+    rules: [
+      {
+        minPercent: 75,
+        children: [
+          { studentId: "c4", name: "Child c4", standing: { band: "below", percent: 71.2 } },
+          { studentId: "c5", name: "Child c5", standing: { band: "close", percent: 76 } },
+        ],
+      },
+    ],
+  }),
+}));
+
+import { contentsViewer, readClassPart, readClassTeacherPart, readDepartmentPart } from "./contents-read";
 import type { StaffActor } from "@/lib/school/staff-actor";
 
 const VERMA = "staff-verma";
@@ -117,5 +143,93 @@ describe("the tests in a class part", () => {
     const verma = actor("teacher", VERMA);
     expect(await testLines(contentsViewer(verma, GUPTA))).toEqual([["Unit Test 1, held Monday, 20 July 2026: published", "/ngps/marks/tests/t1"]]);
     expect((verma.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.handover_class_tests")).toEqual([]);
+  });
+});
+
+// ─── a Class teacher part and a department part ─────────────────────────────
+
+const KAPOOR = "staff-kapoor";
+const SIXB = "sec-6b";
+const DEPT = "dept-finance";
+
+// Whole-child remarks (no subject) on 6-B's children: only c1's is Ms Kapoor's own and not yet shared.
+const CHILD_REMARKS = [
+  { school_id: "school", student_id: "c1", subject_id: null, writer_staff_id: KAPOOR, shared_at: null },
+  { school_id: "school", student_id: "c2", subject_id: null, writer_staff_id: GUPTA, shared_at: null },
+  { school_id: "school", student_id: "c3", subject_id: null, writer_staff_id: KAPOOR, shared_at: "2026-11-20T10:00:00Z" },
+];
+// Notices: one to 6-B, one to Child c1, and one to a child of another Section, each due after today.
+const NOTICES = [
+  { school_id: "school", id: "n-sec", title: "Sports day kit", due_on: "2027-01-08", withdrawn_at: null, section_id: SIXB, student_id: null, teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-c1", title: "Fee receipt", due_on: "2027-01-06", withdrawn_at: null, section_id: null, student_id: "c1", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-far", title: "Elsewhere", due_on: "2027-01-07", withdrawn_at: null, section_id: null, student_id: "far", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+];
+const MESSAGES = [
+  { school_id: "school", id: "m1", title: "Bus timing", asker_name: "Anita Sharma", state: "open", last_message_at: "2026-12-30T10:00:00Z", about_student_id: "c2", about_section_id: null },
+];
+// Requests to Finance: r1 is with Finance now; r2 was moved on to another department; r3 is answered.
+const REQUESTS = [
+  { school_id: "school", id: "r1", title: "Fee waiver", asker_name: "Ravi Rao", sent_on: "2026-12-20", state: "open", "request_recipients.current": true, "request_recipients.department_id": DEPT },
+  { school_id: "school", id: "r2", title: "Moved on", asker_name: "Sita Iyer", sent_on: "2026-12-21", state: "open", "request_recipients.current": false, "request_recipients.department_id": DEPT },
+  { school_id: "school", id: "r3", title: "Answered", asker_name: "Mohan Das", sent_on: "2026-12-22", state: "done", "request_recipients.current": true, "request_recipients.department_id": DEPT },
+];
+
+function partsActor(role: string, staffId: string): StaffActor {
+  const supabase = createMockSupabase({
+    responses: {
+      "remarks.select": (chain) => ({ data: filtered(CHILD_REMARKS, chain).map((r) => ({ student_id: r.student_id })), error: null }),
+      "notices.select": (chain) => ({ data: filtered(NOTICES, chain), error: null }),
+      "requests.select": (chain) => ({ data: filtered([...MESSAGES, ...REQUESTS], chain), error: null }),
+      "rpc.handover_section_tests": { data: [{ teaching_group_id: "Hindi, 6-B", held: 2, published: 1, to_come: 3 }], error: null },
+    },
+  });
+  return { supabase, schoolId: "school", slug: "ngps", staffId, role, fullName: "", codes: [], userId: `user-${staffId}` } as unknown as StaffActor;
+}
+
+const ctItem = async (viewer: ReturnType<typeof contentsViewer>, key: string) =>
+  (await readClassTeacherPart(viewer, "ngps", SIXB, TODAY, GUPTA)).find((i) => i.key === key)?.lines.map((l) => l.text);
+
+describe("a Class teacher part", () => {
+  it("counts only Ms Kapoor's own whole-child remarks not yet shared: Mrs Gupta's and a shared one do not count", async () => {
+    expect(await ctItem(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "remarks")).toEqual(["4 of 5 children have no remark as a whole yet for the next parents' meeting."]);
+  });
+
+  it("lists the notices to 6-B and to its children, never one to a child of another Section, and the families' messages", async () => {
+    expect(await ctItem(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "open")).toEqual([
+      "Notice: Fee receipt, due Wednesday, 6 January 2027",
+      "Notice: Sports day kit, due Friday, 8 January 2027",
+      "Message: Bus timing, from Anita Sharma",
+    ]);
+  });
+
+  it("reads the messages as Mrs Rao, the admin, so the database decides which she sees, and tells her who sees those sent to a teacher", async () => {
+    const rao = partsActor("admin", "staff-rao");
+    expect(await ctItem(contentsViewer(rao, GUPTA), "open")).toEqual([
+      "Notice: Fee receipt, due Wednesday, 6 January 2027",
+      "Notice: Sports day kit, due Friday, 8 January 2027",
+      "Message: Bus timing, from Anita Sharma",
+      "Messages sent to a teacher are seen only by that teacher.",
+    ]);
+  });
+
+  it("names the children below the Class's attendance rule as Your Class counts them over the school year, not by this term's figures", async () => {
+    expect(await ctItem(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "attendance")).toEqual([
+      "90.0% present in Term 2, over 40 days marked",
+      "Child c4: 71.2% this school year, below 75%",
+    ]);
+  });
+
+  it("gives each class of 6-B the counts handover_section_tests() returns for whoever holds the part", async () => {
+    const kapoor = partsActor("teacher", KAPOOR);
+    expect(await ctItem(contentsViewer(kapoor, GUPTA), "section-tests")).toEqual(["Hindi, 6-B: 2 tests held, 1 published; 3 to come"]);
+    const call = (kapoor.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.handover_section_tests")[0];
+    expect(call?.args[0]).toEqual({ p_school: "school", p_leaver: GUPTA, p_section: SIXB });
+  });
+});
+
+describe("a department part", () => {
+  it("lists the requests open with Finance now, never one moved on to someone else or one answered", async () => {
+    const items = await readDepartmentPart(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "ngps", { part: "head", ref: DEPT, deptId: null });
+    expect(items.find((i) => i.key === "requests")?.lines).toEqual([{ text: "Fee waiver, from Ravi Rao, sent Sunday, 20 December 2026", href: "/ngps/messages/r1" }]);
   });
 });

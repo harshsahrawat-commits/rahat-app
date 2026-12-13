@@ -32,7 +32,7 @@ import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
-import { opensTest } from "../lib/leaving/handover-contents";
+import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-contents";
 import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
@@ -15017,6 +15017,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(gpar2.map((r) => r.notice_id)).not.toContain(child.notice_id);
         // Not yet said yes to the invitation, or staff: nothing.
         for (const uid of [GPAR3, TPRI, P1]) expect(await rows(uid), uid).toEqual([]);
+      });
+    });
+
+    it("a leaver's handover keeps a notice to one child open until the day the family's replies close, the same day parent_notices() gives", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const plain = await send("child", [s.stuPriA]);
+        const asks = await send("child", [s.stuPriA], { asks: true });
+        const day = (await client.query<{ d: string }>(`select ${TODAY}::text as d`)).rows[0].d;
+        const asksLate = await send("child", [s.stuPriA], { asks: true, due: addDays(day, 20) });
+        await as(GPAR);
+        const family = new Map(
+          (await client.query<{ notice_id: string; replies_close_on: string | null }>("select notice_id, replies_close_on::text from parent_notices()")).rows.map(
+            (r) => [r.notice_id, r.replies_close_on] as const,
+          ),
+        );
+        await as(null);
+        for (const n of [asks, asksLate]) {
+          const row = one(
+            await client.query<{ sent_at: Date; due_on: string | null; asks_reply: boolean }>("select sent_at, due_on::text, asks_reply from notices where id = $1", [n.notice_id]),
+          );
+          expect(row.asks_reply).toBe(true);
+          expect(childNoticeOpenUntil({ asksReply: true, sentAt: row.sent_at.toISOString(), dueOn: row.due_on })).toBe(family.get(n.notice_id));
+        }
+        // A notice that asks for no reply has no reply window: the family gets none, and the handover goes by its due day.
+        expect(family.get(plain.notice_id)).toBeNull();
       });
     });
 
