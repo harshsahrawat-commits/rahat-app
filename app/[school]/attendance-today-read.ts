@@ -4,9 +4,9 @@
  * how many children are placed in it, marked and present today, whether the
  * school is open for its Class, and when its first lesson of the day ends.
  * For the principal as the database knows them (schools_i_principal(), as
- * the salaries and substitutions tiles ask it), and no one else; Sections,
- * places, attendance and the timetable are what the principal reads under
- * her own sign-in.
+ * the salaries and substitutions tiles ask it) and the admin (Harsh, 13
+ * December 2026), and no one else; Sections, places, attendance and the
+ * timetable are what each of them reads under their own sign-in.
  */
 
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -15,7 +15,8 @@ import { schoolAttendanceToday, type SchoolAttendanceToday, type SectionToday } 
 import { closedSectionsOn, lessonsOn } from "@/lib/timetable/cover-day";
 import { clockInIndia } from "@/lib/timetable/times";
 import { allPages, inPieces, readSession, sessionFor, sessionsBetween } from "./cover/read";
-import { isThePrincipal } from "./cover/month-read";
+import { isAdminRole } from "@/lib/roles";
+import { seesTheSchoolAtAGlance } from "./cover/month-read";
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId" | "role">;
 
@@ -99,7 +100,7 @@ export async function readSchoolAttendanceToday(actor: Actor, today: string, now
 }
 
 /**
- * The tile for the principal, or null for anyone else. A failed read is said
+ * The tile for the principal and the admin, or null for anyone else. A failed read is said
  * on the tile, never shown as a count, and the home page still opens.
  */
 export async function readAttendanceTodayTile(
@@ -108,9 +109,9 @@ export async function readAttendanceTodayTile(
   now: Date,
   calendars: () => Promise<readonly DatedCalendar[]>,
 ): Promise<AttendanceTodayTile | null> {
-  if (actor.role !== "principal") return null;
+  if (!isAdminRole(actor.role) && actor.role !== "principal") return null;
   try {
-    if (!(await isThePrincipal(actor))) return null;
+    if (!(await seesTheSchoolAtAGlance(actor))) return null;
     return await readSchoolAttendanceToday(actor, today, now, await calendars());
   } catch (error) {
     console.error("[attendance tile] couldn't count today's attendance:", error);

@@ -26,7 +26,8 @@ import type { NewsItem } from "@/lib/notices/staff-items";
 import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
-import { isThePrincipal } from "./cover/month-read";
+import { isAdminRole } from "@/lib/roles";
+import { seesTheSchoolAtAGlance } from "./cover/month-read";
 
 /** How many days ahead a colleague's leave shows: today and the next seven. */
 export const LEAVE_AHEAD_DAYS = 7;
@@ -136,14 +137,14 @@ export function leaveNewsItems(ahead: LeaveAhead, me: string, today: string): Ne
     });
 }
 
-/** The principal's tile: who is away today, of them for half a day, and how many more in the next seven days. */
+/** The tile of the principal and the admin: who is away today, of them for half a day, and how many more in the next seven days. */
 export type LeaveTile = { today: number; half: number; later: number } | { failed: true };
 
-/** The tile for the principal, or null for anyone else. */
+/** The tile for the principal and the admin (Harsh, 13 December 2026), or null for anyone else. */
 export async function readLeaveTile(actor: Actor, ahead: LeaveAhead, today: string): Promise<LeaveTile | null> {
-  if (actor.role !== "principal") return null;
+  if (!isAdminRole(actor.role) && actor.role !== "principal") return null;
   try {
-    if (!(await isThePrincipal(actor))) return null;
+    if (!(await seesTheSchoolAtAGlance(actor))) return null;
   } catch (error) {
     console.error("[leave tile] couldn't tell whether this is the principal:", error);
     return { failed: true };

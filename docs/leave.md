@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days)
 kind: living
-verified: 2026-12-12 at 57374042
+verified: 2026-12-13 at 46eed8dd
 ---
 # Staff leave
 
@@ -840,7 +840,7 @@ What leave changes on the screens that were there before it:
   each morning; a leave made less than a week ahead, such as a sick day,
   is dated a week back too, so it is not "New" either (#876, which needs
   `staff_on_leave()` to say when each leave was approved).
-- **On leave today,** the principal's tile under "Your school at a glance":
+- **On leave today,** the tile of the principal and the admin (Harsh, 13 December 2026) under "Your school at a glance":
   how many are away today, how many of them for half a day, and how many
   more in the next seven days ("1 in the next 7 days" when nobody is away
   today). Numbers only, like the tiles beside it. Leave of one person that

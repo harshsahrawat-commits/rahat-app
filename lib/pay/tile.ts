@@ -10,20 +10,23 @@
  * month before is the one a principal asks about until the new month's
  * first record. Who: the principal as the database knows them
  * (schools_i_principal(): the Principal kind, not an in-charge of only some
- * Classes). The accounts office has Salaries instead, and so does the admin
- * (#1051).
+ * Classes), and the admin, who sees every tile the principal sees (Harsh,
+ * 13 December 2026) and holds "Look after salaries" too (#1051). The
+ * accounts office has Salaries instead.
  *
  * A failed read is said on the tile ("Couldn't count..."), never shown as a
  * count or left out as if there were nothing to say.
  */
 
 import type { StaffActor } from "@/lib/school/staff-actor";
+import { isAdminRole } from "@/lib/roles";
 import { readData } from "@/lib/supabase/read-guard";
 import { monthWords } from "./payslip";
 import { monthOf, previousMonth, type MonthCounts } from "./salaries";
 import { PAY_WORDS } from "./words";
 
-export type PayTile = { month: string; counts: MonthCounts } | { failed: true };
+/** `recordsThem` is set for the admin, who records salaries herself under Salaries. */
+export type PayTile = { month: string; counts: MonthCounts; recordsThem?: true } | { failed: true };
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId" | "role">;
 
@@ -34,18 +37,22 @@ async function countsFor(actor: Actor, month: string): Promise<MonthCounts> {
   return { onStaff: row.on_staff, recorded: row.recorded, paid: row.paid };
 }
 
-/** The tile for the principal, or null for anyone else. */
+/** The tile for the principal and the admin, or null for anyone else. */
 export async function readPayTile(actor: Actor, today: string): Promise<PayTile | null> {
-  // Only a principal's account can be the principal; nobody else is asked.
-  if (actor.role !== "principal") return null;
+  // Only a principal's account can be the principal; nobody else but the admin is asked.
+  if (!isAdminRole(actor.role) && actor.role !== "principal") return null;
   try {
-    const leads = readData(await actor.supabase.rpc("schools_i_principal")) ?? [];
+    // The admin counts as one who looks after salaries (schools_i_pay(), #1051), which
+    // leaves her out before her first day at the school: no tile then, not a failed count.
+    const asks = isAdminRole(actor.role) ? "schools_i_pay" : "schools_i_principal";
+    const leads = readData(await actor.supabase.rpc(asks)) ?? [];
     if (!leads.includes(actor.schoolId)) return null;
     // Both months at once: the month before is the one shown until this one has a record.
     const thisMonth = monthOf(today);
     const before = previousMonth(thisMonth);
     const [now, then] = await Promise.all([countsFor(actor, thisMonth), countsFor(actor, before)]);
-    return now.recorded > 0 ? { month: thisMonth, counts: now } : { month: before, counts: then };
+    const shown = now.recorded > 0 ? { month: thisMonth, counts: now } : { month: before, counts: then };
+    return isAdminRole(actor.role) ? { ...shown, recordsThem: true } : shown;
   } catch (error) {
     // Said on the tile, never shown as a count or left out (the home page still opens).
     console.error("[pay tile] couldn't count the salaries:", error);
@@ -61,7 +68,7 @@ export function payTileWords(tile: PayTile): PayTileWords {
   if ("failed" in tile) return { label: w.label, count: null, line: w.failed, detail: null, failed: true };
   const month = monthWords(tile.month);
   const { onStaff, recorded, paid } = tile.counts;
-  if (recorded === 0) return { label: w.label, count: null, line: w.nothing(month), detail: w.who, failed: false };
+  if (recorded === 0) return { label: w.label, count: null, line: w.nothing(month), detail: tile.recordsThem ? w.yours : w.who, failed: false };
   const waiting = recorded - paid;
   return {
     label: w.label,
