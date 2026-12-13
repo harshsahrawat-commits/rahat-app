@@ -32,6 +32,7 @@ import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
+import { opensTest } from "../lib/leaving/handover-contents";
 import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
@@ -45494,6 +45495,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const db = Object.fromEntries((await testsOn(w.gupta, w.g6a, w.today, ADM)).map((r) => [r.name, { marked: r.marked, absent: r.absent, missing: r.total - r.marked - r.absent, total: r.total }]));
           expect(Object.keys(db).sort()).toEqual(["Half-yearly", "Unit Test 1", "Unit Test 2"]);
           expect(db).toEqual(page);
+        });
+      });
+
+      it("the admin's handover links exactly the tests whose page her own sign-in can open", async () => {
+        await inTx(async (as) => {
+          const w = await sixA(as);
+          const rows = (await client.query("select id, published_at from handover_class_tests_on($1, $2, $3, $4::date, $5)", [S1, w.gupta, w.g6a, w.today, ADM])).rows;
+          const linked = rows.filter((r) => opensTest({ publishedAt: r.published_at }, true, false)).map((r) => r.id).sort();
+          await as(ADM);
+          const reads = (await client.query("select id from assessments where teaching_group_id = $1 and archived_at is null", [w.g6a])).rows.map((r) => r.id).sort();
+          await as(null);
+          expect(linked).toHaveLength(1);
+          expect(linked).toEqual(reads);
         });
       });
 

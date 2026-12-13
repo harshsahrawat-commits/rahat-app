@@ -12,6 +12,7 @@
  * Server-only.
  */
 
+import { addDays } from "@/lib/attendance/register";
 import { readGroupTests, type MarkGroup } from "@/app/[school]/marks/read";
 import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
 import { LINK_SECONDS } from "@/lib/school/welcome-guide";
@@ -38,10 +39,10 @@ import { isAdminRole } from "@/lib/roles";
  */
 export type ContentsViewer = StaffActor & { isAdmin: boolean; seesOpenRemarks: boolean };
 
-/** The person looking at a package, as the contents need them. */
-export function contentsViewer(actor: StaffActor, isLeaver: boolean): ContentsViewer {
+/** The person looking at the package of the leaver `leaverId`, as the contents need them. */
+export function contentsViewer(actor: StaffActor, leaverId: string): ContentsViewer {
   const isAdmin = isAdminRole(actor.role);
-  return { ...actor, isAdmin, seesOpenRemarks: !isAdmin || isLeaver };
+  return { ...actor, isAdmin, seesOpenRemarks: !isAdmin || actor.staffId === leaverId };
 }
 
 /** The lessons of a class running today, with their period's name and times. */
@@ -156,13 +157,16 @@ export async function readBookLists(actor: StaffActor, classLevelIds: readonly s
 /** Notices sent to a class or to its Sections, and messages about its Sections, as the person may read them. */
 export async function readOpen(actor: StaffActor, slug: string, groupId: string | null, sectionIds: readonly string[], today: string): Promise<HoldItem> {
   const { supabase, schoolId } = actor;
-  const select = "id, title, due_on, withdrawn_at";
+  const select = "id, title, due_on, withdrawn_at, sent_at, asks_reply";
+  // Families may reply until seven days after sending or the deadline if later (repliesCloseOn()): the read keeps any
+  // notice that could still be open, and noticeIsOpen() decides.
+  const recent = `due_on.gte.${today},sent_at.gte.${addDays(today, -8)}`;
   const [byGroup, bySection, messages] = await Promise.all([
     groupId
-      ? supabase.from("notices").select(select).eq("school_id", schoolId).eq("teaching_group_id", groupId).is("withdrawn_at", null).gte("due_on", today).then(readData)
+      ? supabase.from("notices").select(select).eq("school_id", schoolId).eq("teaching_group_id", groupId).eq("asks_reply", true).is("withdrawn_at", null).or(recent).then(readData)
       : [],
     sectionIds.length > 0
-      ? supabase.from("notices").select(select).eq("school_id", schoolId).in("section_id", [...sectionIds]).is("withdrawn_at", null).gte("due_on", today).then(readData)
+      ? supabase.from("notices").select(select).eq("school_id", schoolId).in("section_id", [...sectionIds]).eq("asks_reply", true).is("withdrawn_at", null).or(recent).then(readData)
       : [],
     sectionIds.length > 0
       ? supabase
@@ -174,7 +178,14 @@ export async function readOpen(actor: StaffActor, slug: string, groupId: string 
           .then(readData)
       : [],
   ]);
-  const notices = [...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at }));
+  const notices = [...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({
+    id: n.id,
+    title: n.title,
+    dueOn: n.due_on,
+    withdrawnAt: n.withdrawn_at,
+    sentAt: n.sent_at,
+    asksReply: n.asks_reply,
+  }));
   return openItem(
     slug,
     notices,
@@ -211,7 +222,8 @@ export async function readClassPart(viewer: ContentsViewer, slug: string, group:
   const [lessons, tests, remarks, books, open] = await Promise.all([
     readPeriods(viewer, group.id, today),
     viewer.isAdmin && !keeps ? readHandoverTests(viewer, leaverId, group.id) : readGroupTests(viewer, group.id),
-    viewer.seesOpenRemarks
+    // An admin who keeps the class's marks writes its remarks too, and reads her own.
+    viewer.seesOpenRemarks || keeps
       ? readRemarksDue(viewer, group, today)
       : readChildren(viewer, group.id, today).then((children) => ({ children, withRemark: null })),
     readBookLists(viewer, group.classLevelIds),

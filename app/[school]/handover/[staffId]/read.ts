@@ -142,7 +142,7 @@ export async function readMyHandovers(actor: StaffActor, slug: string) {
 /** Each part with what it holds, read as the person looking; parts are read side by side. */
 async function withContents(actor: StaffActor, slug: string, parts: PartView[], groups: readonly MarkGroup[], leaverId: string): Promise<HandoverPage["parts"]> {
   const today = todayInIndia();
-  const viewer = contentsViewer(actor, leaverId === actor.staffId);
+  const viewer = contentsViewer(actor, leaverId);
   const groupOf = new Map(groups.map((g) => [g.id, g] as const));
   return Promise.all(
     parts.map(async (p) => {

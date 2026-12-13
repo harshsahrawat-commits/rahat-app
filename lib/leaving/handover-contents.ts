@@ -22,6 +22,7 @@
 import { dayWithWeekday } from "@/lib/school/dates";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { SheetCounts } from "@/lib/marks/sheet";
+import { repliesCloseOn } from "@/lib/notices/compose";
 
 /** One line of an item, with where it opens, if anywhere the person can go. */
 export type HoldLine = { text: string; href?: string };
@@ -193,12 +194,16 @@ export function bookListItem(lists: readonly BookListView[]): HoldItem {
 
 // ─── open notices and messages ──────────────────────────────────────────────
 
-export type OpenNotice = { id: string; title: string; dueOn: string | null; withdrawnAt: string | null };
+export type OpenNotice = { id: string; title: string; dueOn: string | null; withdrawnAt: string | null; sentAt: string; asksReply: boolean };
 export type OpenMessage = { id: string; title: string; askerName: string; state: string; lastMessageAt: string };
 
-/** Whether a notice is still open: not withdrawn, and its replies are due today or later. */
+/**
+ * Whether a notice is still open: it asked families to reply, is not withdrawn, and families may still reply today,
+ * which is until seven days after it was sent or its deadline when that is later (repliesCloseOn(), as
+ * reply_to_notice() holds it).
+ */
 export function noticeIsOpen(n: OpenNotice, today: string): boolean {
-  return n.withdrawnAt === null && n.dueOn !== null && n.dueOn >= today;
+  return n.asksReply && n.withdrawnAt === null && repliesCloseOn(n.sentAt, n.dueOn) >= today;
 }
 
 /** The notices still open (soonest due first), then the messages still open (latest first). */
@@ -208,8 +213,9 @@ export function openItem(slug: string, notices: readonly OpenNotice[], messages:
   const lines: HoldLine[] = [
     ...notices
       .filter((n) => noticeIsOpen(n, today) && !seenN.has(n.id) && seenN.add(n.id))
-      .sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""))
-      .map((n) => ({ text: W.open.notice(n.title, day(n.dueOn ?? "")), href: `/${slug}/notices/${n.id}` })),
+      .map((n) => ({ n, closes: repliesCloseOn(n.sentAt, n.dueOn) }))
+      .sort((a, b) => a.closes.localeCompare(b.closes))
+      .map(({ n, closes }) => ({ text: W.open.notice(n.title, day(closes)), href: `/${slug}/notices/${n.id}` })),
     ...messages
       .filter((m) => m.state === "open" && !seenM.has(m.id) && seenM.add(m.id))
       .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt))

@@ -62,14 +62,19 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
     ]);
   });
 
-  it("lists the notices whose replies are still due and the messages still open, and nothing closed", () => {
+  it("lists the notices families may still reply to, the soonest to close first, and the messages still open, and nothing closed", () => {
+    const ask = { withdrawnAt: null, asksReply: true };
     const item = openItem(
       "dps",
       [
-        { id: "n1", title: "Picnic consent", dueOn: "2027-01-08", withdrawnAt: null },
-        { id: "n2", title: "Old trip", dueOn: "2026-12-20", withdrawnAt: null },
-        { id: "n3", title: "Cancelled fair", dueOn: "2027-01-10", withdrawnAt: "2026-12-30T10:00:00Z" },
-        { id: "n1", title: "Picnic consent", dueOn: "2027-01-08", withdrawnAt: null },
+        { id: "n1", title: "Picnic consent", dueOn: "2027-01-08", sentAt: "2026-12-28T05:00:00Z", ...ask },
+        { id: "n2", title: "Old trip", dueOn: "2026-12-20", sentAt: "2026-12-10T05:00:00Z", ...ask },
+        { id: "n3", title: "Cancelled fair", dueOn: "2027-01-10", sentAt: "2026-12-29T05:00:00Z", asksReply: true, withdrawnAt: "2026-12-30T10:00:00Z" },
+        // Asks no reply: nothing waits on whoever takes the class.
+        { id: "n4", title: "Sports day", dueOn: "2027-01-05", sentAt: "2026-12-30T05:00:00Z", asksReply: false, withdrawnAt: null },
+        // No deadline: families may reply for seven days after it was sent (01:30 on 28 December, India's day).
+        { id: "n5", title: "Fee form", dueOn: null, sentAt: "2026-12-27T20:00:00Z", ...ask },
+        { id: "n1", title: "Picnic consent", dueOn: "2027-01-08", sentAt: "2026-12-28T05:00:00Z", ...ask },
       ],
       [
         { id: "m1", title: "Hindi homework", askerName: "Anita Sharma", state: "open", lastMessageAt: "2026-12-30T10:00:00Z" },
@@ -78,15 +83,22 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
       TODAY,
     );
     expect(item.lines).toEqual([
+      { text: "Notice: Fee form, replies due Monday, 4 January 2027", href: "/dps/notices/n5" },
       { text: "Notice: Picnic consent, replies due Friday, 8 January 2027", href: "/dps/notices/n1" },
       { text: "Message: Hindi homework, from Anita Sharma", href: "/dps/messages/m1" },
     ]);
   });
 
-  it("says a notice with replies due today is still open and one due yesterday is not", () => {
-    expect(noticeIsOpen({ id: "n", title: "", dueOn: TODAY, withdrawnAt: null }, TODAY)).toBe(true);
-    expect(noticeIsOpen({ id: "n", title: "", dueOn: "2026-12-31", withdrawnAt: null }, TODAY)).toBe(false);
-    expect(noticeIsOpen({ id: "n", title: "", dueOn: null, withdrawnAt: null }, TODAY)).toBe(false);
+  it("keeps a notice open while families may reply, as Rahat's reply rule holds it: seven days after sending, or its deadline if later", () => {
+    const n = { id: "n", title: "", withdrawnAt: null, asksReply: true };
+    // Sent on Friday 25 December with no deadline: replies close on Friday 1 January, today.
+    expect(noticeIsOpen({ ...n, dueOn: null, sentAt: "2026-12-25T05:00:00Z" }, TODAY)).toBe(true);
+    expect(noticeIsOpen({ ...n, dueOn: null, sentAt: "2026-12-24T05:00:00Z" }, TODAY)).toBe(false);
+    // A deadline earlier than the week does not close it sooner; a later one keeps it open.
+    expect(noticeIsOpen({ ...n, dueOn: "2026-12-26", sentAt: "2026-12-25T05:00:00Z" }, TODAY)).toBe(true);
+    expect(noticeIsOpen({ ...n, dueOn: TODAY, sentAt: "2026-11-01T05:00:00Z" }, TODAY)).toBe(true);
+    expect(noticeIsOpen({ ...n, dueOn: "2026-12-31", sentAt: "2026-11-01T05:00:00Z" }, TODAY)).toBe(false);
+    expect(noticeIsOpen({ ...n, asksReply: false, dueOn: TODAY, sentAt: "2026-12-30T05:00:00Z" }, TODAY)).toBe(false);
   });
 });
 

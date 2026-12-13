@@ -45,12 +45,12 @@ function filtered<T extends Record<string, unknown>>(rows: readonly T[], chain: 
   );
 }
 
-function actor(role: string, staffId: string): StaffActor {
+function actor(role: string, staffId: string, keeps: string[] = []): StaffActor {
   const supabase = createMockSupabase({
     responses: {
       "remarks.select": (chain) => ({ data: filtered(REMARKS, chain).map((r) => ({ student_id: r.student_id })), error: null }),
       "subject_enrollments.select": { data: CHILDREN.map((c) => ({ student_id: c })), error: null },
-      "rpc.groups_i_mark": { data: [], error: null },
+      "rpc.groups_i_mark": { data: keeps, error: null },
       // The admin's view of the class on Mrs Gupta's handover: her unpublished Unit Test 2 too.
       "rpc.handover_class_tests": {
         data: [
@@ -75,24 +75,31 @@ beforeEach(() => {
 
 describe("the remarks still to write in a class part", () => {
   it("count only Mr Verma's own Hindi remarks not yet shared: Mrs Gupta's, a shared one and an English one do not count", async () => {
-    expect(await remarksLine(contentsViewer(actor("teacher", VERMA), false))).toEqual(["4 of 5 children have no remark from you yet for the next parents' meeting."]);
+    expect(await remarksLine(contentsViewer(actor("teacher", VERMA), GUPTA))).toEqual(["4 of 5 children have no remark from you yet for the next parents' meeting."]);
   });
 
   it("tell the admin, who cannot read remarks not yet shared, who sees them instead of counting every child as missing one", async () => {
-    expect(contentsViewer(actor("admin", "staff-rao"), false).seesOpenRemarks).toBe(false);
-    expect(await remarksLine(contentsViewer(actor("admin", "staff-rao"), false))).toEqual(["Remarks not yet shared are seen only by the teacher who writes them."]);
+    expect(contentsViewer(actor("admin", "staff-rao"), GUPTA).seesOpenRemarks).toBe(false);
+    expect(await remarksLine(contentsViewer(actor("admin", "staff-rao"), GUPTA))).toEqual(["Remarks not yet shared are seen only by the teacher who writes them."]);
   });
 
-  it("count them for an admin who is the leaver herself, and for every teacher", () => {
-    expect(contentsViewer(actor("admin", GUPTA), true).seesOpenRemarks).toBe(true);
-    expect(contentsViewer(actor("teacher", VERMA), false).seesOpenRemarks).toBe(true);
+  it("count them for an admin who is the leaver herself, and for every teacher", async () => {
+    expect(contentsViewer(actor("admin", GUPTA), GUPTA).seesOpenRemarks).toBe(true);
+    expect(contentsViewer(actor("admin", GUPTA), "staff-nair").seesOpenRemarks).toBe(false);
+    expect(contentsViewer(actor("teacher", VERMA), GUPTA).seesOpenRemarks).toBe(true);
+    // Mrs Gupta, an admin who is the leaver, counts her own remark on c2.
+    expect(await remarksLine(contentsViewer(actor("admin", GUPTA), GUPTA))).toEqual(["4 of 5 children have no remark from you yet for the next parents' meeting."]);
+  });
+
+  it("count her own for an admin who keeps the class's marks, because she writes its remarks too", async () => {
+    expect(await remarksLine(contentsViewer(actor("admin", "staff-rao", ["g6a"]), GUPTA))).toEqual(["5 of 5 children have no remark from you yet for the next parents' meeting."]);
   });
 });
 
 describe("the tests in a class part", () => {
   it("are read for Mrs Rao, the admin, from Mrs Gupta's handover, so her unpublished Unit Test 2 is named with how far its marks have got, unlinked", async () => {
     const rao = actor("admin", "staff-rao");
-    expect(await testLines(contentsViewer(rao, false))).toEqual([
+    expect(await testLines(contentsViewer(rao, GUPTA))).toEqual([
       ["Unit Test 2, held Friday, 18 December 2026: marks entered for 4 of 5", null],
       ["Unit Test 1, held Monday, 20 July 2026: published", "/ngps/marks/tests/t1"],
     ]);
@@ -100,9 +107,15 @@ describe("the tests in a class part", () => {
     expect(call?.args[0]).toEqual({ p_school: "school", p_leaver: GUPTA, p_group: "g6a" });
   });
 
+  it("are read by the table rules, each linked, for an admin who keeps the class's marks, never from the handover", async () => {
+    const rao = actor("admin", "staff-rao", ["g6a"]);
+    expect(await testLines(contentsViewer(rao, GUPTA))).toEqual([["Unit Test 1, held Monday, 20 July 2026: published", "/ngps/marks/tests/t1"]]);
+    expect((rao.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.handover_class_tests")).toEqual([]);
+  });
+
   it("are read for Mr Verma, a teacher, by the table rules, never from the handover", async () => {
     const verma = actor("teacher", VERMA);
-    expect(await testLines(contentsViewer(verma, false))).toEqual([["Unit Test 1, held Monday, 20 July 2026: published", "/ngps/marks/tests/t1"]]);
+    expect(await testLines(contentsViewer(verma, GUPTA))).toEqual([["Unit Test 1, held Monday, 20 July 2026: published", "/ngps/marks/tests/t1"]]);
     expect((verma.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.handover_class_tests")).toEqual([]);
   });
 });
