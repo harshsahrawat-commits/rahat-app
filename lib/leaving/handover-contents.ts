@@ -304,19 +304,16 @@ export function openItem(
 
 // ─── a Class teacher part ───────────────────────────────────────────────────
 
-/** One class of the Section, with its tests as the person may read them. */
-export type SectionGroupTests = { label: string; tests: readonly HeldTest[] };
+/** One class of the Section with how many of its tests are held, published and to come, as the database counts them. */
+export type SectionGroupTests = { label: string; held: number; published: number; toCome: number };
 
 /**
- * The Section's tests this session, one line for each class taught in it, counted and never named, so the line says
- * the same to the admin as to a teacher (F1: a test not yet published is named by its class only).
+ * The Section's tests, one line for each class taught in it, counted and never named. The counts come from
+ * handover_section_tests() (Harsh, 13 December 2026, option (a)), so whoever holds the part reads the true numbers,
+ * unpublished and planned tests counted, although the table rule shows them published tests only.
  */
-export function sectionTestsItem(groups: readonly SectionGroupTests[], today: string): HoldItem {
-  const lines = groups.map((g) => {
-    const held = g.tests.filter((t) => t.conductedOn !== null && t.conductedOn <= today);
-    const published = held.filter((t) => t.publishedAt !== null).length;
-    return { text: W.sectionTests.line(g.label, held.length, published, g.tests.length - held.length) };
-  });
+export function sectionTestsItem(groups: readonly SectionGroupTests[]): HoldItem {
+  const lines = groups.map((g) => ({ text: W.sectionTests.line(g.label, g.held, g.published, g.toCome) }));
   return { key: "section-tests", heading: W.sectionTests.heading, lines, empty: W.sectionTests.empty };
 }
 

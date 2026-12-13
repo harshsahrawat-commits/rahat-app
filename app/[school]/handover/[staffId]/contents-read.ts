@@ -337,7 +337,7 @@ async function readWaitingDocuments(actor: StaffActor, childIds: readonly string
  * roll numbers, health notes to know, attendance this term and open warnings, leave told ahead, and documents
  * waiting to be issued or signed.
  */
-export async function readClassTeacherPart(viewer: ContentsViewer, slug: string, sectionId: string, today: string): Promise<HoldItem[]> {
+export async function readClassTeacherPart(viewer: ContentsViewer, slug: string, sectionId: string, today: string, leaverId: string): Promise<HoldItem[]> {
   const { supabase, schoolId } = viewer;
   const view = await readSectionView(viewer, sectionId, today);
   if (!view) return [];
@@ -346,8 +346,10 @@ export async function readClassTeacherPart(viewer: ContentsViewer, slug: string,
   const groupIds = (readData(await supabase.from("teaching_group_sections").select("teaching_group_id").eq("school_id", schoolId).eq("section_id", sectionId)) ?? []).map(
     (l) => l.teaching_group_id,
   );
-  const [groups, attendance, rule, health, leaves, remarks, books, open, docs] = await Promise.all([
+  const [groups, counts, attendance, rule, health, leaves, remarks, books, open, docs] = await Promise.all([
     describeGroups(viewer, groupIds),
+    // How many tests each class has, unpublished and planned counted, for whoever holds the part (handover_section_tests()).
+    supabase.rpc("handover_section_tests", { p_school: schoolId, p_leaver: leaverId, p_section: sectionId }).then(readData),
     readTermAttendance(viewer, view, today, null),
     readMinPercent(viewer, view.classId, view.sessionId),
     childIds.length > 0
@@ -363,20 +365,23 @@ export async function readClassTeacherPart(viewer: ContentsViewer, slug: string,
     readOpen(viewer, slug, null, [sectionId], today, childIds, CONTENTS_WORDS.open.familiesHeading),
     readWaitingDocuments(viewer, childIds),
   ]);
-  const [tests, warnings] = await Promise.all([
-    Promise.all(groups.map(async (g) => ({ label: g.label, tests: await readGroupTests(viewer, g.id) }))),
+  const warnings =
     rule.ruleIds.length > 0 && childIds.length > 0
-      ? supabase
+      ? await supabase
           .from("attendance_warnings")
           .select("student_id, sent_at, present_days, marked_days")
           .eq("school_id", schoolId)
           .in("rule_id", rule.ruleIds)
           .in("student_id", childIds)
           .then(readData)
-      : [],
-  ]);
+      : [];
+  const countOf = new Map((counts ?? []).map((c) => [c.teaching_group_id, c] as const));
+  const tests = groups.map((g) => {
+    const c = countOf.get(g.id);
+    return { label: g.label, held: c?.held ?? 0, published: c?.published ?? 0, toCome: c?.to_come ?? 0 };
+  });
   return [
-    sectionTestsItem(tests, today),
+    sectionTestsItem(tests),
     childRemarksItem(`/${slug}/remarks/sections/${sectionId}`, childIds, viewer.seesOpenRemarks ? new Set((remarks ?? []).map((r) => r.student_id)) : null),
     bookListItem(books),
     open,

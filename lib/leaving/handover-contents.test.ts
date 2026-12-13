@@ -229,9 +229,12 @@ describe("what Ms Kapoor finds in the part for Class teacher of 6-B from Monday 
     ]);
   });
 
-  it("counts each class's tests in the Section without naming a test, the same for the admin as for a teacher", () => {
-    const item = sectionTestsItem([{ label: "Hindi, 6-B", tests: TESTS }], TODAY_K);
-    expect(item.lines).toEqual([{ text: "Hindi, 6-B: 3 tests held, 2 published; 2 to come" }]);
+  it("gives each class of the Section its line of counts, never a test's name, one held test in the singular", () => {
+    const item = sectionTestsItem([
+      { label: "Hindi, 6-B", held: 3, published: 2, toCome: 2 },
+      { label: "Sanskrit, 6-B", held: 1, published: 0, toCome: 0 },
+    ]);
+    expect(item.lines).toEqual([{ text: "Hindi, 6-B: 3 tests held, 2 published; 2 to come" }, { text: "Sanskrit, 6-B: 1 test held, 0 published; 0 to come" }]);
   });
 
   it("counts the children with no remark as a whole yet for the next parents' meeting", () => {

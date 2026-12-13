@@ -151,7 +151,7 @@ async function withContents(actor: StaffActor, slug: string, parts: PartView[], 
         return group ? readClassPart(viewer, slug, group, today, leaverId) : [];
       }
       case "class_teacher":
-        return readClassTeacherPart(viewer, slug, p.ref, today);
+        return readClassTeacherPart(viewer, slug, p.ref, today, leaverId);
       case "head":
       case "job":
         return readDepartmentPart(viewer, slug, { part: p.part, ref: p.ref, deptId: p.deptId });
