@@ -5,7 +5,7 @@ import type { FileSort } from "./file-sort";
 import { downloadFrom, FILES_PER_HOUR, fileSortOutcome, PASSAGE_MAX, partsOf, runFileSortClock, type FileSortDeps, type FileToSort } from "./file-sort-clock";
 
 // Rahat sorts a leaver's working files on its clock (L17a; migration
-// 20261212030000). Which files are listed, and whether an answer is kept, is
+// 20261213110000). Which files are listed, and whether an answer is kept, is
 // the database's (leaver_files_to_sort(), save_file_sort(); tested in
 // supabase/rls.integration.test.ts); here the database and Claude are stand-ins,
 // and what is tested is what the clock sends between them.

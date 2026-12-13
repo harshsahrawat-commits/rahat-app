@@ -5,7 +5,7 @@ import { LEAVERS_PER_CALL, leaversOutcome, runLeaversClock } from "./clock";
 
 // A leaver's working files pass on Rahat's clock the day after her last day
 // (L7a; migration 20261201140000), and sorted files then follow their parts'
-// holders each hour (F-068; migration 20261212030000). Whose files pass, and to
+// holders each hour (F-068; migration 20261213110000). Whose files pass, and to
 // whom, is the database's (documents_pass_on_leavers(), documents_follow_parts());
 // here the database is mocked.
 

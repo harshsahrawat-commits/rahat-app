@@ -51,7 +51,7 @@
 -- file is sorted (nothing sorts until the clock's new step is deployed); one
 -- nullable column on leaver_files, which the deployed app does not select.
 --
--- REVERSE: supabase/reverse/20261212030000_leaver_files_follow_their_parts.sql.
+-- REVERSE: supabase/reverse/20261213110000_leaver_files_follow_their_parts.sql.
 
 set lock_timeout = '10s';
 

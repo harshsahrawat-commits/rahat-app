@@ -45229,7 +45229,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("a leaver's working files follow the parts of her work (20261212030000)", () => {
+  describe("a leaver's working files follow the parts of her work (20261213110000)", () => {
     // F-068's answer key (docs/leaving-plan.md, Part 11, checks 12 to 21; approved by Harsh on 12 December 2026).
     // Mrs Gupta teaches Hindi to 6-A, 6-B, 6-C, 7-A and 7-B and is Class teacher of 6-B. In the checks her last day is
     // Thursday 31 December 2026 and Ms Kapoor joins on Monday 11 January; here her last day is L, 28 days from today,

@@ -1,6 +1,6 @@
 /**
  * A leaver's working files on Rahat's clock (L7a of docs/leaving-plan.md;
- * migrations 20261201140000, 20261202160000 and 20261212030000): what
+ * migrations 20261201140000, 20261202160000 and 20261213110000): what
  * /api/clock runs each hour, as service_role. The day after a member of
  * staff's last day, each working file Rahat sorted to a part of her work goes
  * to whoever holds that part, each passage kept for another part becomes a

@@ -1,4 +1,4 @@
--- Reverse of 20261212030000_leaver_files_follow_their_parts.sql: Rahat's sort
+-- Reverse of 20261213110000_leaver_files_follow_their_parts.sql: Rahat's sort
 -- of a leaver's working files, its passages, the daily move and their
 -- functions are dropped, and documents_pass_on_leavers(),
 -- leaver_files_come_back() and handover_files() are made again as

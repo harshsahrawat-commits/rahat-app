@@ -1,6 +1,6 @@
 /**
  * Rahat sorts a leaver's working files on its clock (docs/leaving-plan.md,
- * Part 11, L17a; migration 20261212030000). Each hour, as service_role, it
+ * Part 11, L17a; migration 20261213110000). Each hour, as service_role, it
  * asks the database for the files still to sort (leaver_files_to_sort():
  * files of members of staff whose last day is saved and still to come,
  * not yet sorted at their version, not changed by the admin), reads each one
