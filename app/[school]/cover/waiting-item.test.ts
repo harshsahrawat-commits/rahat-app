@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TERMS } from "@/lib/terms";
-import { coverWaitingItems, leftWaitingItems } from "./waiting-item";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { askedAboutCover, coverWaitingItems, leftWaitingItems } from "./waiting-item";
 
 describe("coverWaitingItems", () => {
   it("makes one item a day with periods still needing cover, due that day, opening the Cover page on it", () => {
@@ -47,5 +50,29 @@ describe("leftWaitingItems", () => {
     expect(leftWaitingItems("dev-school", [{ staffId: "gupta", name: "Mrs Gupta", leftOn: "2026-12-31", from: "2027-01-05" }], "2027-01-04", DEFAULT_TERMS)[0]!.what).toBe(
       "Mrs Gupta's lessons have no teacher from tomorrow",
     );
+  });
+});
+
+// The owner, 13 December 2026: "Let the admin also arrange substitutions".
+describe("who Waiting for you asks about substitutions", () => {
+  it("asks Mr Arun (teacher; Substitution in Charge of Class III) and Mrs Rao (principal)", () => {
+    expect(askedAboutCover(false, true)).toBe(true);
+    expect(askedAboutCover(false, false)).toBe(true);
+  });
+
+  it("does not ask Anita (school admin), who may arrange substitutions for every Section, so nobody is reminded twice", () => {
+    expect(askedAboutCover(true, false)).toBe(false);
+  });
+
+  it("asks Anita when she holds the Substitution in Charge herself", () => {
+    expect(askedAboutCover(true, true)).toBe(true);
+  });
+
+  it("is asked both for the days needing a substitute and for the substitutions a closed day re-checks", () => {
+    const waiting = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../waiting.ts"), "utf8");
+    for (const fn of ["coverItems", "recheckItems"]) {
+      const body = waiting.slice(waiting.indexOf(`async function ${fn}(`));
+      expect(body.slice(0, body.indexOf("\n}\n")), fn).toMatch(/askedAboutCoverHere\(actor, today\)/);
+    }
   });
 });

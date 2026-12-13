@@ -103,9 +103,13 @@ export function coverCopy(t: Terms) {
     notYours: {
       heading: "Substitutions are arranged by others here",
       body: `The Substitution in Charge of each ${t.Class} arranges its substitutions, and the principal arranges them for any ${t.Class} without one. Ask the admin if this should be you.`,
-      /** For the admin, who would otherwise be told to ask the admin (#1386): who holds it is changed on Staff. */
-      adminBody: `The Substitution in Charge of each ${t.Class} arranges its substitutions, and the principal arranges them for any ${t.Class} without one.`,
-      adminChange: { before: "Change who holds it in ", link: "School set-up", after: "." },
+      /**
+       * For the admin, who arranges substitutions for every Section (the owner,
+       * 13 December 2026), so reaches this only while the school has none.
+       */
+      adminHeading: `No ${t.Sections} yet`,
+      adminBody: `Substitutions are arranged for each ${t.Section}, and this school has none yet.`,
+      adminChange: { before: "Add them in ", link: "School set-up", after: "." },
     },
     noSession: "No session covers this day, so it has no timetable.",
     noPeriods: "This session has no bell times yet, so there are no periods to arrange.",

@@ -2,7 +2,7 @@
  * The Cover page (docs/timetable.md, "The Substitution page"), for whoever arranges
  * cover: the Substitution in Charge of some Classes, or the principal for any
  * Class without one (sections_i_arrange(); the owner's decision 3a of 15
- * November 2026). A strip of days, today and the next 14, each with how many
+ * November 2026), and the admin for every Section (the owner, 13 December 2026). A strip of days, today and the next 14, each with how many
  * teachers in the person's Sections are away; then the day chosen (?on=,
  * today by default): who is away, their lessons there, Rahat's suggestion for
  * each, and Confirm. "Mark a teacher absent" sits above, for when a teacher
@@ -89,11 +89,11 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
     return (
       <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
         <h1 className={H1}>{copy.title}</h1>
-        <h2 className="mt-8 text-[20px] font-semibold text-text">{copy.notYours.heading}</h2>
+        <h2 className="mt-8 text-[20px] font-semibold text-text">{isAdminRole(actor.role) ? copy.notYours.adminHeading : copy.notYours.heading}</h2>
         {isAdminRole(actor.role) ? (
           <p className={`mt-2 text-[18px] leading-[1.55] text-muted ${PROSE}`}>
             {copy.notYours.adminBody} {copy.notYours.adminChange.before}
-            <Link href={`/${school}/admin/staff#responsibilities`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+            <Link href={`/${school}/admin/classes`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
               {copy.notYours.adminChange.link}
             </Link>
             {copy.notYours.adminChange.after}

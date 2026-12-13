@@ -27757,7 +27757,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("who arranges substitutions: the Substitution in Charge for their Classes, the principal for every Class nobody holds, nobody else", async () => {
+    it("who arranges substitutions: the Substitution in Charge for their Classes, the principal for every Class nobody holds, the admin for every Section of their school, nobody else", async () => {
       await inTx(async (as) => {
         await week();
         const arranges = async () => (await client.query<{ id: string }>("select sections_i_arrange() as id")).rows.map((r) => r.id);
@@ -27769,10 +27769,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await arranges()).toContain(s.secSec);
         expect(await arranges()).not.toContain(s.secPriA);
         expect(await schools()).toEqual([S1]);
-        for (const uid of [TPRI, TSEC, OFF, ADM, GPAR]) {
+        for (const uid of [TPRI, TSEC, OFF, GPAR]) {
           await as(uid);
           expect(await arranges(), uid).toEqual([]);
         }
+        // The admin arranges for every Section of their school, beside whoever
+        // holds it (the owner, 13 December 2026: "Let the admin also arrange
+        // substitutions"), and for no other school's.
+        await as(ADM);
+        const everySection = (await client.query<{ id: string }>("select id from sections where school_id = $1", [S1])).rows.map((r) => r.id);
+        expect(everySection.length).toBeGreaterThan(0);
+        expect((await arranges()).sort()).toEqual(everySection.sort());
+        expect(await schools()).toEqual([S1]);
         // Another school's principal arranges only for their own school.
         await as(P2);
         for (const section of [s.secPriA, s.secPriB, s.secSec]) expect(await arranges()).not.toContain(section);
@@ -28609,16 +28617,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await close(wk.d, [s.lvl7]);
           await as(ARR);
           expect(await cards()).toEqual([]);
-          // One for Class III does: one card, for the in-charge of Class III alone.
+          // One for Class III does: one card, for whoever arranges Class III.
           await as(ADM);
           const rain = await close(wk.d, [s.lvl3]);
           await as(ARR);
           const [card] = await cards();
           expect(await cards()).toEqual([{ id: card.id, substitution_id: sub, step: "call_off", state: "open" }]);
-          for (const uid of [SUB, TPRI, T3, P1, ADM, P2, GPAR]) {
+          for (const uid of [SUB, TPRI, T3, P1, P2, GPAR]) {
             await as(uid);
             expect(await cards(), uid).toEqual([]);
           }
+          // The admin arranges substitutions for every Section too (the owner,
+          // 13 December 2026), so reads the same card; their "Waiting for you"
+          // does not ask them about it (askedAboutCover()).
+          await as(ADM);
+          expect(await cards()).toEqual([{ id: card.id, substitution_id: sub, step: "call_off", state: "open" }]);
           // Raised once: another change to the calendar raises no second card.
           await as(ADM);
           await close(wk.d, [s.lvl7], null, "Inspection");

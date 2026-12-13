@@ -164,7 +164,7 @@ import { staffLateWork, staffRequestNews } from "./requests-reads";
 import { withLateWork } from "@/lib/requests/late";
 import { slotItem } from "@/lib/my-calendar/soon";
 import { readCoverNeeds, readLeftNeeds } from "./cover/read";
-import { coverWaitingItems, leftWaitingItems } from "./cover/waiting-item";
+import { askedAboutCover, coverWaitingItems, leftWaitingItems } from "./cover/waiting-item";
 import { readRecheckCards } from "./cover/recheck-read";
 import { recheckWaitingItems } from "./cover/recheck-items";
 import { readDatedRecheckCards, readKeptAmong } from "./recheck-reads";
@@ -362,13 +362,38 @@ async function skillsToAnswer(actor: StaffActor, slug: string): Promise<WaitingI
 }
 
 /**
+ * Whether "Waiting for you" asks this person about substitutions at this
+ * school (askedAboutCover()): anyone who arranges them, but the admin only
+ * when they hold the Substitution in Charge here themselves.
+ */
+async function askedAboutCoverHere(actor: StaffActor, today: string): Promise<boolean> {
+  const admin = isAdminRole(actor.role);
+  if (!admin) return true;
+  // The admin reads every responsibility of the school; theirs that holds today.
+  const held =
+    readData(
+      await actor.supabase
+        .from("responsibility_assignments")
+        .select("id")
+        .eq("school_id", actor.schoolId)
+        .eq("staff_id", actor.staffId)
+        .eq("code", "arrangement_in_charge")
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`)
+        .limit(1),
+    ) ?? [];
+  return askedAboutCover(admin, held.length > 0);
+}
+
+/**
  * The days with periods in the person's Sections still needing cover, and
  * each teacher who leaves whose lessons there nobody has taken over (#1106);
- * none for anyone who arranges no cover. The admin is asked like anyone, as
- * the side menu and the Cover page ask: one who holds the Arrangement
- * in-charge is told.
+ * none for anyone who arranges no cover. The admin arranges for every
+ * Section but is asked only when they hold the Substitution in Charge
+ * (askedAboutCover()).
  */
 async function coverItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
+  if (!(await askedAboutCoverHere(actor, today))) return [];
   const [needs, left] = await Promise.all([readCoverNeeds(actor, today, calendars), readLeftNeeds(actor, today, calendars)]);
   if (needs.length === 0 && left.length === 0) return [];
   const { terms } = await schoolWords(actor.schoolId);
@@ -382,6 +407,7 @@ async function coverItems(actor: StaffActor, slug: string, today: string, calend
  * only one made.
  */
 async function recheckItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
+  if (!(await askedAboutCoverHere(actor, today))) return [];
   const cards = await readRecheckCards(actor, today);
   if (cards.length === 0) return [];
   const { terms } = await schoolWords(actor.schoolId);
