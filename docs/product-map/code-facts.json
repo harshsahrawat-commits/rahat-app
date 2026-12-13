@@ -68448,12 +68448,17 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/pay/tile.ts:42",
+     "at": "lib/pay/tile.ts:43",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/pay/tile.ts:44",
+     "at": "lib/pay/tile.ts:47",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/pay/tile.ts:55",
      "from": "screen"
     },
     {

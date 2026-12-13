@@ -25,7 +25,8 @@ import { monthWords } from "./payslip";
 import { monthOf, previousMonth, type MonthCounts } from "./salaries";
 import { PAY_WORDS } from "./words";
 
-export type PayTile = { month: string; counts: MonthCounts } | { failed: true };
+/** `recordsThem` is set for the admin, who records salaries herself under Salaries. */
+export type PayTile = { month: string; counts: MonthCounts; recordsThem?: true } | { failed: true };
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId" | "role">;
 
@@ -41,15 +42,17 @@ export async function readPayTile(actor: Actor, today: string): Promise<PayTile 
   // Only a principal's account can be the principal; nobody else but the admin is asked.
   if (!isAdminRole(actor.role) && actor.role !== "principal") return null;
   try {
-    if (!isAdminRole(actor.role)) {
-      const leads = readData(await actor.supabase.rpc("schools_i_principal")) ?? [];
-      if (!leads.includes(actor.schoolId)) return null;
-    }
+    // The admin counts as one who looks after salaries (schools_i_pay(), #1051), which
+    // leaves her out before her first day at the school: no tile then, not a failed count.
+    const asks = isAdminRole(actor.role) ? "schools_i_pay" : "schools_i_principal";
+    const leads = readData(await actor.supabase.rpc(asks)) ?? [];
+    if (!leads.includes(actor.schoolId)) return null;
     // Both months at once: the month before is the one shown until this one has a record.
     const thisMonth = monthOf(today);
     const before = previousMonth(thisMonth);
     const [now, then] = await Promise.all([countsFor(actor, thisMonth), countsFor(actor, before)]);
-    return now.recorded > 0 ? { month: thisMonth, counts: now } : { month: before, counts: then };
+    const shown = now.recorded > 0 ? { month: thisMonth, counts: now } : { month: before, counts: then };
+    return isAdminRole(actor.role) ? { ...shown, recordsThem: true } : shown;
   } catch (error) {
     // Said on the tile, never shown as a count or left out (the home page still opens).
     console.error("[pay tile] couldn't count the salaries:", error);
@@ -65,7 +68,7 @@ export function payTileWords(tile: PayTile): PayTileWords {
   if ("failed" in tile) return { label: w.label, count: null, line: w.failed, detail: null, failed: true };
   const month = monthWords(tile.month);
   const { onStaff, recorded, paid } = tile.counts;
-  if (recorded === 0) return { label: w.label, count: null, line: w.nothing(month), detail: w.who, failed: false };
+  if (recorded === 0) return { label: w.label, count: null, line: w.nothing(month), detail: tile.recordsThem ? w.yours : w.who, failed: false };
   const waiting = recorded - paid;
   return {
     label: w.label,

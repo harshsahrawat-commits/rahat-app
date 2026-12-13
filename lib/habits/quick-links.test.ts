@@ -214,7 +214,7 @@ describe("the pages Quick links can name", () => {
     // and nor does one conversation in Messages, or one document being signed, which is signed once and done.
     // A month's payslip is named by the month in its address; My pay holds every month. So is a month on
     // Salaries, and one person's month there names two things; Salaries holds every month. Substitutions this month
-    // is the principal's alone (schools_i_principal()), reached from their home page's tile: no place in the menu is
+    // is the principal's and the admin's alone (schools_i_principal(), and the admin), reached from their home page's tile: no place in the menu is
     // theirs alone to hold it, and under Substitution it would show to whoever arranges substitutions, whom it turns away. A plan
     // for a long leave is one person's leave, named by the address's ?who= and ?from=, which a Quick link does not
     // keep; the Leave page lists them. The letter to a child's family about an attendance rule names the child and

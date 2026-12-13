@@ -4,7 +4,7 @@ import { payTileWords, readPayTile } from "./tile";
 
 /**
  * The principal's salaries tile (docs/pay.md; the owner's 3a): numbers only,
- * for the principal alone, this month once anything is recorded for it, else
+ * for the principal and the admin (Harsh, 13 December 2026), this month once anything is recorded for it, else
  * the month before. Who may count is pay_month_counts()'s rule, proven in the
  * tenant-isolation suite; here, which month, who is asked and what it says.
  */
@@ -38,8 +38,12 @@ describe("readPayTile", () => {
   });
 
   it("counts for Anita, the admin, as for the principal, without asking whether she is the principal (Harsh, 13 December 2026)", async () => {
-    const a = actor("admin", { "rpc.pay_month_counts": counts({ "2026-11-01": [60, 3, 3], "2026-10-01": [60, 60, 60] }) });
-    expect(await readPayTile(a, TODAY)).toEqual({ month: "2026-11-01", counts: { onStaff: 60, recorded: 3, paid: 3 } });
+    const a = actor("admin", { "rpc.schools_i_pay": { data: [SCHOOL] }, "rpc.pay_month_counts": counts({ "2026-11-01": [60, 3, 3], "2026-10-01": [60, 60, 60] }) });
+    expect(await readPayTile(a, TODAY)).toEqual({ month: "2026-11-01", counts: { onStaff: 60, recorded: 3, paid: 3 }, recordsThem: true });
+  });
+
+  it("gives no tile, rather than a failed count, to an admin whose first day at the school has not come, whom the database does not yet let count", async () => {
+    expect(await readPayTile(actor("admin", { "rpc.schools_i_pay": { data: [] }, "rpc.pay_month_counts": { error: { message: "pay_not_yours" } } }), TODAY)).toBeNull();
   });
 
   it("counts this month once anything is recorded for it", async () => {
@@ -79,6 +83,10 @@ describe("readPayTile", () => {
 });
 
 describe("payTileWords", () => {
+  it("tells Anita, the admin, who records salaries herself, where to record them, rather than sending her to the accounts office", () => {
+    expect(payTileWords({ month: "2026-10-01", counts: { onStaff: 60, recorded: 0, paid: 0 }, recordsThem: true }).detail).toBe("Record them under Salaries.");
+  });
+
   it("says how many of the staff are paid for the month, and how many are recorded but not paid yet, with no amount", () => {
     expect(payTileWords({ month: "2026-10-01", counts: { onStaff: 60, recorded: 59, paid: 58 } })).toEqual({
       label: "Salaries",

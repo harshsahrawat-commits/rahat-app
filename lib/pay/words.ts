@@ -96,7 +96,7 @@ export const PAY_WORDS = {
   },
 
   /**
-   * The principal's tile on the home page (the owner's 3a): how many staff
+   * The tile on the home page of the principal and the admin (the owner's 3a; Harsh, 13 December 2026): how many staff
    * are paid for a month, numbers only, never a name or an amount.
    */
   tile: {
@@ -108,6 +108,8 @@ export const PAY_WORDS = {
     notPaid: (n: number) => (n === 1 ? "1 recorded, not paid yet" : `${n} recorded, not paid yet`),
     nothing: (month: string) => `No salaries recorded on Rahat for ${month} yet.`,
     who: "The accounts office records them on Rahat.",
+    /** For the admin, who records them herself (#1051). */
+    yours: "Record them under Salaries.",
     failed: "Couldn't count this month's salaries just now. Reload the page to try again.",
   },
 

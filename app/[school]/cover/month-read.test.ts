@@ -6,7 +6,7 @@ import { coverTileWords } from "./month-copy";
 
 /**
  * The principal's "Substitutions this month" (docs/timetable.md; the owner's 8a):
- * for the principal alone, a count per teacher of the covers that stand and
+ * for the principal and the admin (Harsh, 13 December 2026), a count per teacher of the covers that stand and
  * whose lesson is taught that day. Who reads covers, lessons and names is the
  * database's rule, proven in the tenant-isolation suite; here, who is asked,
  * what is counted and what the tile says.

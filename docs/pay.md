@@ -428,7 +428,9 @@ month the person has a payslip for, checked by their own staff row
   (`lib/pay/tile.ts`). It counts this month once anything is recorded for
   it, else the month before, since salaries are paid at the start of the
   next month; with nothing recorded it says "No salaries recorded on Rahat
-  for October 2026 yet." rather than "0 of 60". Only the principal as the
+  for October 2026 yet." rather than "0 of 60", with "The accounts office
+  records them on Rahat." for the principal and "Record them under
+  Salaries." for the admin, who records them herself. Only the principal as the
   database knows them (`schools_i_principal()`) and the admin, who sees every
   tile the principal sees (Harsh, 13 December 2026), see it; the accounts office
   has Salaries, and so does the admin. A count that could

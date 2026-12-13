@@ -137,7 +137,7 @@ export function leaveNewsItems(ahead: LeaveAhead, me: string, today: string): Ne
     });
 }
 
-/** The principal's tile: who is away today, of them for half a day, and how many more in the next seven days. */
+/** The tile of the principal and the admin: who is away today, of them for half a day, and how many more in the next seven days. */
 export type LeaveTile = { today: number; half: number; later: number } | { failed: true };
 
 /** The tile for the principal and the admin (Harsh, 13 December 2026), or null for anyone else. */
