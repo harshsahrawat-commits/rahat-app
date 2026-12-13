@@ -58,8 +58,9 @@ export type ContentsViewer = StaffActor & {
   isAdmin: boolean;
   seesOpenRemarks: boolean;
   /**
-   * A message is read only by whoever asked it and whoever it is with now (requests_i_see()), so the admin, unless
-   * she is the leaver herself, reads none of the families' messages to the class: a line says who sees them instead.
+   * A message is read only by whoever asked it and whoever it is with now (requests_i_see()): the admin reads those
+   * with a department or the office and those sent to her, never one sent to a teacher. Her reads still go through,
+   * and, unless she is the leaver herself, a line says who sees the rest.
    */
   seesMessages: boolean;
 };
@@ -214,7 +215,7 @@ export async function readOpen(
           .or(`due_on.gte.${today},and(asks_reply.is.true,sent_at.gte.${addDays(today, -8)})`)
           .then(readData)
       : [],
-    childIds.length > 0 && actor.seesMessages
+    childIds.length > 0
       ? supabase
           .from("requests")
           .select("id, title, asker_name, state, last_message_at")
@@ -223,7 +224,7 @@ export async function readOpen(
           .eq("state", "open")
           .then(readData)
       : [],
-    sectionIds.length > 0 && actor.seesMessages
+    sectionIds.length > 0
       ? supabase
           .from("requests")
           .select("id, title, asker_name, state, last_message_at")

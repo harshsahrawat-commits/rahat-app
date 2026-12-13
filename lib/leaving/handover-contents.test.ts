@@ -137,7 +137,7 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
 
   it("tells the admin, who reads only messages sent to her, who sees the families' messages", () => {
     const item = openItem("dps", [], [], TODAY, undefined, false);
-    expect(item.lines).toEqual([{ text: "Messages are seen only by whoever they were sent to." }]);
+    expect(item.lines).toEqual([{ text: "Messages sent to a teacher are seen only by that teacher." }]);
   });
 });
 
@@ -204,6 +204,15 @@ describe("what Ms Kapoor finds in the part for Class teacher of 6-B from Monday 
       "Rohan Gupta: 70.0% this school year, below 75%",
       "Diya Nair: 74.9% this school year, below 75%",
     ]);
+  });
+
+  it("still names Rohan, below the rule this school year, before Term 2's register is taken, and where the school set no terms", () => {
+    const below = [{ name: "Rohan Gupta", percent: 68, min: 75 }];
+    expect(attendanceItem({ term: "Term 2", days: 0, percent: null, below }).lines.map((l) => l.text)).toEqual([
+      "The register has not been taken this term yet.",
+      "Rohan Gupta: 68.0% this school year, below 75%",
+    ]);
+    expect(attendanceItem({ term: null, days: 0, percent: null, below }).lines.map((l) => l.text)).toEqual(["Rohan Gupta: 68.0% this school year, below 75%"]);
   });
 
   it("says when the register has not been taken this term", () => {

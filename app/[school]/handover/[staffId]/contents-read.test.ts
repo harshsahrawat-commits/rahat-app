@@ -202,12 +202,13 @@ describe("a Class teacher part", () => {
     ]);
   });
 
-  it("tells Mrs Rao, the admin, who sees the families' messages instead of reading none and saying nothing is open", async () => {
+  it("reads the messages as Mrs Rao, the admin, so the database decides which she sees, and tells her who sees those sent to a teacher", async () => {
     const rao = partsActor("admin", "staff-rao");
     expect(await ctItem(contentsViewer(rao, GUPTA), "open")).toEqual([
       "Notice: Fee receipt, due Wednesday, 6 January 2027",
       "Notice: Sports day kit, due Friday, 8 January 2027",
-      "Messages are seen only by whoever they were sent to.",
+      "Message: Bus timing, from Anita Sharma",
+      "Messages sent to a teacher are seen only by that teacher.",
     ]);
   });
 

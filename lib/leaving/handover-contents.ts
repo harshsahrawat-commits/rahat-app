@@ -78,7 +78,7 @@ export const CONTENTS_WORDS = {
     /** A notice to one child that asks for a reply and names no deadline: open until its replies close. */
     replies: (title: string, until: string) => `Notice: ${title}, replies until ${until}`,
     /** For the admin, who reads only the messages sent to her (requests_i_see()). */
-    unseenMessages: "Messages are seen only by whoever they were sent to.",
+    unseenMessages: "Messages sent to a teacher are seen only by that teacher.",
     message: (title: string, from: string) => `Message: ${title}, from ${from}`,
     empty: "Nothing open.",
   },
@@ -299,7 +299,7 @@ export function openItem(
   messages: readonly OpenMessage[],
   today: string,
   heading: string = W.open.heading,
-  /** False for the admin, who reads only the messages sent to her: a line says who sees them instead. */
+  /** False for the admin, who never reads a message sent to a teacher: a line under what she does read says so. */
   seesMessages = true,
 ): HoldItem {
   const seenN = new Set<string>();
@@ -391,9 +391,10 @@ function percentWords(p: number): string {
 
 /** The Section's attendance this term, and the children under the Class's rule, lowest first. */
 export function attendanceItem(a: AttendanceSoFar): HoldItem {
-  if (a.term === null) return { key: "attendance", heading: W.attendance.heading, lines: [], empty: W.attendance.empty };
-  if (a.percent === null) return { key: "attendance", heading: W.attendance.heading, lines: [{ text: W.attendance.none }], empty: W.attendance.empty };
-  const lines: HoldLine[] = [{ text: W.attendance.section(percentWords(a.percent), a.term, a.days) }];
+  // The term's line, when a term has begun; the children below a rule count the whole school year, so they are
+  // named even before this term's register is taken, or where the school set no terms.
+  const lines: HoldLine[] =
+    a.term === null ? [] : a.percent === null ? [{ text: W.attendance.none }] : [{ text: W.attendance.section(percentWords(a.percent), a.term, a.days) }];
   for (const c of [...a.below].sort((x, y) => (x.percent ?? 0) - (y.percent ?? 0)))
     lines.push({ text: W.attendance.child(c.name, percentWords(c.percent ?? 0), c.min) });
   return { key: "attendance", heading: W.attendance.heading, lines, empty: W.attendance.empty };

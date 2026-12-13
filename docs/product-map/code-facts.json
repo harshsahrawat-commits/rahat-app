@@ -52219,7 +52219,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:69",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:70",
      "from": "screen"
     },
     {
@@ -67078,7 +67078,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:69",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:70",
      "from": "screen"
     },
     {
