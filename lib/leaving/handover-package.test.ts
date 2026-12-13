@@ -2,7 +2,7 @@
 // 3 December 2026 (/mnt/project-files/planning/leaving/L16-plan-3-dec.md). Who sees which part is the database's
 // answer, tested in supabase/rls.integration.test.ts; these cases word the rows it gives.
 import { describe, expect, it } from "vitest";
-import { filesWith, HANDOVER_WORDS, handoverFilesLine, handoverLines, myOpenedParts, noteRefusal, noteBoxes, packageParts, partsInWords, staffName, writesNotes, type PackageRow, type PartNames } from "./handover-package";
+import { filesWith, HANDOVER_WORDS, handoverFilesLine, handoverLines, myOpenedParts, noteLine, noteRefusal, noteBoxes, packageParts, partsInWords, staffName, stillWorking, writesNotes, type PackageRow, type PartNames } from "./handover-package";
 
 const NAMES: PartNames = {
   groups: new Map([
@@ -174,15 +174,32 @@ describe("the line under a colleague's or the admin's working files on Mrs Gupta
   const none: { name: string; count: number }[] = [];
 
   it("tells Mr Verma none were passed to him, and says nothing under his list", () => {
-    expect(handoverFilesLine({ admin: false, listed: 0, filesWith: none })).toBe(HANDOVER_WORDS.noFilesYou);
-    expect(handoverFilesLine({ admin: false, listed: 2, filesWith: none })).toBeNull();
+    expect(handoverFilesLine({ admin: false, listed: 0, filesWith: none, stillHere: false })).toBe(HANDOVER_WORDS.noFilesYou);
+    expect(handoverFilesLine({ admin: false, listed: 2, filesWith: none, stillHere: false })).toBeNull();
   });
 
   it("tells the admin whom the files are with, also under the files the admin holds for a part nobody took", () => {
     const withVerma = [{ name: "Rohit Verma", count: 3 }];
-    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: withVerma })).toBe("3 working files passed to Rohit Verma. Only they open them.");
-    expect(handoverFilesLine({ admin: true, listed: 1, filesWith: withVerma })).toBe("3 working files passed to Rohit Verma. Only they open them.");
-    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: none })).toBe(HANDOVER_WORDS.noFiles);
-    expect(handoverFilesLine({ admin: true, listed: 1, filesWith: none })).toBeNull();
+    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: withVerma, stillHere: false })).toBe("3 working files passed to Rohit Verma. Only they open them.");
+    expect(handoverFilesLine({ admin: true, listed: 1, filesWith: withVerma, stillHere: false })).toBe("3 working files passed to Rohit Verma. Only they open them.");
+    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: none, stillHere: false })).toBe(HANDOVER_WORDS.noFiles);
+    expect(handoverFilesLine({ admin: true, listed: 1, filesWith: none, stillHere: false })).toBeNull();
+  });
+
+  // #1385: Anita (school admin) saved 31 December 2026 as Tarun's last day on 13 December.
+  it("tells Anita, while Tarun is still working, that his working files pass on after his last day, not that none were passed", () => {
+    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: none, stillHere: true })).toBe("Any working files pass on after the last day.");
+    expect(handoverFilesLine({ admin: false, listed: 0, filesWith: none, stillHere: true })).toBe("Any working files pass on after the last day.");
+  });
+});
+
+describe("the words under a part of Tarun's handover with no note (#1385)", () => {
+  it("says there is no note yet until the end of his last day, and that none was left after it", () => {
+    expect(stillWorking("2026-12-31", "2026-12-13")).toBe(true);
+    expect(stillWorking("2026-12-31", "2026-12-31")).toBe(true);
+    expect(stillWorking("2026-12-31", "2027-01-01")).toBe(false);
+    expect(noteLine(null, true)).toBe("No note yet.");
+    expect(noteLine(null, false)).toBe("No note was left for this part.");
+    expect(noteLine("Unit Test 2 sheets are in the cupboard.", true)).toBe("Unit Test 2 sheets are in the cupboard.");
   });
 });

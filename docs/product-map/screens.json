@@ -2336,8 +2336,8 @@
    "purpose": "A leaver's handover package (L16b; the ten checks Harsh approved on 3 December 2026): each part of the leaver's work (a class, a Class teacher post, a headship or a job), who took it and from which day, and the note the leaver left for it. Until the end of her last day the leaver writes her notes here; from the day each colleague takes a part, that part opens to them; the admin sees every part. Which parts a person sees is the database's answer (handover_package(), migration 20261211230000). From 'Write notes' in Before your last day, 'Open' on a new holder's home page for their first 14 days, and 'Open handover' on the leaver's page in School set-up.",
    "shows": [
     "The heading 'Sunita Gupta's handover' and a line for the viewer: for the leaver 'Write a few lines for each part of your work…', for a holder 'What Sunita Gupta handed over to you…', for the admin 'Each part of Sunita Gupta's work, who took it…'",
-    "A card for each part, Class teacher posts first, then classes, headships and jobs: 'Hindi, 6-A', 'Taken by Rohit Verma from Friday, 1 January 2027' or 'Nobody has taken this yet. It waits with the admin.', then the note or 'No note was left for this part.'; for the leaver up to her last day, a note box with 'Save'",
-    "For anyone but the leaver, 'Working files': the files passed to the viewer, each opening in the Workspace; for the admin '3 working files passed to Asha Kapoor. Only they open them.'; or 'No working files were passed on.'",
+    "A card for each part, Class teacher posts first, then classes, headships and jobs: 'Hindi, 6-A', 'Taken by Rohit Verma from Friday, 1 January 2027' or 'Nobody has taken this yet. It waits with the admin.', then the note, or 'No note yet.' up to her last day and 'No note was left for this part.' after it; for the leaver up to her last day, a note box with 'Save'",
+    "For anyone but the leaver, 'Working files': the files passed to the viewer, each opening in the Workspace; for the admin '3 working files passed to Asha Kapoor. Only they open them.'; or 'No working files were passed on.', and up to her last day 'Any working files pass on after the last day.'",
     "For anyone the database shows no part to, 'There is nothing here for you.'",
     "'Download PDF' under the heading, which shows 'Making PDF…' while it prints"
    ],
@@ -2360,7 +2360,7 @@
      "label": "A working file's title",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever the leaver's working files were passed to",
-     "at": "app/[school]/handover/[staffId]/page.tsx:91"
+     "at": "app/[school]/handover/[staffId]/page.tsx:92"
     },
     {
      "label": "A test's line (Tests this session, Tests to come)",

@@ -33,6 +33,8 @@ export const HANDOVER_WORDS = {
   takenBy: (name: string, day: string) => `Taken by ${name} from ${day}`,
   waiting: "Nobody has taken this yet. It waits with the admin.",
   noNote: "No note was left for this part.",
+  /** Until the end of her last day she can still write one (#1385). */
+  noNoteYet: "No note yet.",
   noteLabel: "Your note",
   noteHint: "A few lines: what is half-done, what to watch, whom to ask.",
   save: "Save",
@@ -45,6 +47,8 @@ export const HANDOVER_WORDS = {
       ? `${holders[0].count} working ${holders[0].count === 1 ? "file" : "files"} passed to ${holders[0].name}. Only they open them.`
       : `Working files passed on: ${andList(holders.map((h) => `${h.count} to ${h.name}`))}. Only they open them.`,
   noFiles: "No working files were passed on.",
+  /** Until the end of her last day nothing has passed yet, and she may have none to pass (#1385). */
+  filesLater: "Any working files pass on after the last day.",
   /** A holder with no name or email on file. */
   aColleague: "a colleague",
   /** For a colleague: the files may have gone to someone else, whom only the admin and that person see. */
@@ -163,7 +167,26 @@ export function packageParts(rows: readonly PackageRow[], names: PartNames): Par
 
 /** Whether she still writes her notes: from the day her last day is saved to the end of that day. */
 export function writesNotes(viewerIsLeaver: boolean, leftOn: string | null, today: string): boolean {
-  return viewerIsLeaver && leftOn !== null && today <= leftOn;
+  return viewerIsLeaver && stillWorking(leftOn, today);
+}
+
+/**
+ * She is still at the school: today is her last day or before it (both India
+ * dates). The database's own last day, tested against it on a real Postgres
+ * through writesNotes() (supabase/rls.integration.test.ts, check 10): notes
+ * are refused, and her files pass, from the day after.
+ */
+export function stillWorking(leftOn: string | null, today: string): boolean {
+  return leftOn !== null && today <= leftOn;
+}
+
+/**
+ * The words under a part: her note, or, with none, that none was left, or
+ * while she is still working that there is none yet, because she can still
+ * write one (#1385).
+ */
+export function noteLine(note: string | null, stillHere: boolean): string {
+  return note ?? (stillHere ? W.noNoteYet : W.noNote);
 }
 
 /** A note box in "Before your last day": one for each part of her work (plan check 1, Harsh, 3 December 2026). */
@@ -262,7 +285,10 @@ export function handoverFilesLine(o: {
   listed: number;
   /** Whom her passed files are with, each but the person looking (filesWith()). */
   filesWith: readonly { name: string; count: number }[];
+  /** She is still working (stillWorking()): her files pass on only after her last day (#1385). */
+  stillHere: boolean;
 }): string | null {
+  if (o.stillHere && o.listed === 0 && o.filesWith.length === 0) return W.filesLater;
   if (o.admin) return o.filesWith.length > 0 ? W.filesAdmin(o.filesWith) : o.listed === 0 ? W.noFiles : null;
   return o.listed === 0 ? W.noFilesYou : null;
 }

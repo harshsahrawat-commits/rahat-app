@@ -53,6 +53,8 @@ describe("the admin reads Rahat's plan for Mrs Gupta's classes from the day afte
       ["Hindi, 7-A", W.takes("Mrs Iyer")],
       ["Hindi, 7-B", W.nobody],
     ]);
+    // #1385: a colleague can be free and still not teach Hindi, so "free" alone misled.
+    expect(W.nobody).toBe("Nobody who teaches it can take it: left for a new teacher");
   });
 
   it("shows the one-lesson swap that would let Mr Verma take 6-C, in words", () => {
