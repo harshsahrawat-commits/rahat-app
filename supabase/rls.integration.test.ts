@@ -45780,6 +45780,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a file sorted to Hindi 6-A, after the admin closes 6-A Hindi before her last day, is shown going to Mr Rao whom the admin chose, the same person it passes to; the card says when her files have passed", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
+        await sort(w, sheets, `group:${w.g6a}`);
+        await as(ADM);
+        await client.query("select choose_files_receiver($1, $2, $3)", [S1, w.gupta, w.rao]);
+        await as(null);
+        await client.query("update teaching_groups set closed_on = $2::date where id = $1", [w.g6a, w.today]);
+        type Row = { part: string | null; label: string | null; holder_id: string | null; holder_name: string | null; passed: boolean };
+        const rowOn = async (day: string) =>
+          one(await client.query<Row>("select part, label, holder_id, holder_name, passed from file_sort_on($1, $2, $3::date, $4) where document_id = $5", [S1, w.gupta, day, ADM, sheets]));
+        expect(await rowOn(w.today)).toEqual({ part: "group", label: null, holder_id: w.rao, holder_name: expect.any(String), passed: false });
+        await passOn(w.H);
+        expect(await ownerOf(sheets)).toBe(RAO);
+        expect((await rowOn(w.H)).holder_id).toBe(w.rao);
+        expect((await rowOn(w.H)).passed).toBe(true);
+      });
+    });
+
     it("on Mrs Gupta's last day itself, Thursday 31 December, Rahat still lists and keeps a sort, and the admin still sees Change and Drop and can move a file to Hindi 6-A and drop the inhaler passage; on Friday 1 January the file goes to Mr Verma and Ms Kapoor receives nothing", async () => {
       await inTx(async (as) => {
         const w = await world(as);

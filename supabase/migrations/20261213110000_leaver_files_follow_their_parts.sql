@@ -460,7 +460,7 @@ comment on function public.drop_file_piece(uuid, uuid, boolean) is
 create or replace function public.file_sort_on(p_school uuid, p_leaver uuid, p_today date, p_user uuid)
 returns table (
   document_id uuid, title text, kind text, part text, ref uuid, label text, holder_id uuid, holder_name text,
-  reason text, by text, unsure text, sorted_at timestamptz, pieces jsonb, can_change boolean
+  reason text, by text, unsure text, sorted_at timestamptz, pieces jsonb, can_change boolean, passed boolean
 )
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
@@ -523,8 +523,10 @@ begin
      order by st.id limit 1
   )
   select d.id, d.title, d.kind, n.part, n.ref, h.label,
-         case when v_passed then ow.id when n.part is null then (select def.id from def) else h.holder_id end,
-         case when v_passed then ow.name when n.part is null then (select def.name from def) else h.holder_name end,
+         -- Not sure, or sorted to a part she no longer holds: whoever receives
+         -- her files as before, as documents_pass_on_leavers_on() sends it.
+         case when v_passed then ow.id when n.part is null or h.part is null then (select def.id from def) else h.holder_id end,
+         case when v_passed then ow.name when n.part is null or h.part is null then (select def.name from def) else h.holder_name end,
          coalesce(n.reason, ''), n.by, n.unsure, n.at,
          coalesce((
            select jsonb_agg(jsonb_build_object(
@@ -535,7 +537,8 @@ begin
             where p.sort_id = n.rahat_sort and p.school_id = p_school
               and (not v_passed or p.excerpt_id is not null or p.dropped_at is not null)
               and (n.part is null or (p.part, p.ref) is distinct from (n.part, n.ref))), '[]'::jsonb),
-         v_change
+         v_change,
+         v_passed
     from docs d
     left join n on n.document_id = d.id
     left join h on h.part = n.part and h.ref = n.ref
@@ -552,7 +555,7 @@ revoke execute on function public.file_sort_on(uuid, uuid, date, uuid) from publ
 create or replace function public.file_sort_for(p_school uuid, p_leaver uuid)
 returns table (
   document_id uuid, title text, kind text, part text, ref uuid, label text, holder_id uuid, holder_name text,
-  reason text, by text, unsure text, sorted_at timestamptz, pieces jsonb, can_change boolean
+  reason text, by text, unsure text, sorted_at timestamptz, pieces jsonb, can_change boolean, passed boolean
 )
 language sql stable security definer set search_path = '' as $$
   select * from public.file_sort_on(p_school, p_leaver, (now() at time zone 'Asia/Kolkata')::date, (select auth.uid()));
@@ -560,7 +563,7 @@ $$;
 revoke execute on function public.file_sort_for(uuid, uuid) from public, anon;
 grant execute on function public.file_sort_for(uuid, uuid) to authenticated;
 comment on function public.file_sort_for(uuid, uuid) is
-  'Where each of a leaver''s working files goes (F-068), for the admin at any time and for her up to the end of her last day: each file with its part and label, whoever takes it (or, when not sure, whoever receives her files as before), Rahat''s reason or the admin''s change, and the passages going to other parts with the admin''s drops; once her files passed, whoever holds each now. can_change is true for the admin up to the end of her last day, when Change and Drop work. Not sure first, then files Rahat has still to read. Nothing for anyone else: a colleague learns nothing of it before it passes.';
+  'Where each of a leaver''s working files goes (F-068), for the admin at any time and for her up to the end of her last day: each file with its part and label, whoever takes it (or, when not sure, whoever receives her files as before), Rahat''s reason or the admin''s change, and the passages going to other parts with the admin''s drops; once her files passed, whoever holds each now. A file sorted to a part she no longer holds goes, and is named, as before (label null). can_change is true for the admin up to the end of her last day, when Change and Drop work; passed is true once her files have passed. Not sure first, then files Rahat has still to read. Nothing for anyone else: a colleague learns nothing of it before it passes.';
 
 -- The parts the admin may send a file to, for Change on the leaver's page.
 create or replace function public.file_parts_on(p_school uuid, p_leaver uuid, p_today date, p_user uuid)

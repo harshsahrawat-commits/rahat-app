@@ -13034,6 +13034,7 @@ export type Database = {
           kind: string
           label: string | null
           part: string | null
+          passed: boolean
           pieces: Json
           reason: string
           ref: string | null
@@ -13053,6 +13054,7 @@ export type Database = {
           kind: string
           label: string
           part: string
+          passed: boolean
           pieces: Json
           reason: string
           ref: string
