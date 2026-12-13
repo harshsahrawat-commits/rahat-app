@@ -2342,6 +2342,32 @@
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever the leaver's working files were passed to",
      "at": "app/[school]/handover/[staffId]/page.tsx:88"
+    },
+    {
+     "label": "A test's line (Tests this session, Tests to come)",
+     "to": "/[school]/marks/tests/[testId]",
+     "when": "Under each part's note, for whoever the database shows the part to",
+     "at": "app/[school]/handover/[staffId]/PartContents.tsx:27",
+     "toNote": "the test's page; for the admin, only a published test has a link"
+    },
+    {
+     "label": "Remarks to write",
+     "to": "/[school]/remarks/groups/[groupId]",
+     "when": "Under each part's note, for whoever the database shows the part to",
+     "at": "app/[school]/handover/[staffId]/PartContents.tsx:27",
+     "toNote": "a class part: the class's remarks"
+    },
+    {
+     "label": "A notice's line (Open notices and messages)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Under each part's note, for whoever the database shows the part to",
+     "at": "app/[school]/handover/[staffId]/PartContents.tsx:27"
+    },
+    {
+     "label": "A message's line (Open notices and messages, Open requests)",
+     "to": "/[school]/messages/[requestId]",
+     "when": "Under each part's note, for whoever the database shows the part to",
+     "at": "app/[school]/handover/[staffId]/PartContents.tsx:27"
     }
    ],
    "access": [
@@ -2365,8 +2391,8 @@
      ],
      "result": "opens",
      "note": "Opens for any staff of the school; the parts shown are the database's answer: the admin sees every part, the leaver her own up to her last day, and a colleague only the parts they took, from the day they took them. Anyone else reads 'There is nothing here for you.'",
-     "at": "app/[school]/handover/[staffId]/page.tsx:37",
-     "text": "const view = await readHandover(actor, staffId.toLowerCase());"
+     "at": "app/[school]/handover/[staffId]/page.tsx:38",
+     "text": "const view = await readHandover(actor, school, staffId.toLowerCase());"
     },
     {
      "people": [
