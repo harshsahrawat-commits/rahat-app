@@ -158,10 +158,22 @@ async function sessionDay(supabase: AdminActor["supabase"], schoolId: string, se
   return { ok: true as const, day, name: session.data.name, endsOn: session.data.ends_on };
 }
 
+/** Every row of a read that answers a page at a time, as PostgREST does (at most 1,000 a request). Throws on a failed read. */
+async function allPages<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let at = 0; ; at += 1000) {
+    const got = await page(at, at + 999);
+    if (got.error) throw new Error("timetable upload lists");
+    const data = got.data ?? [];
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+
 /** The school's names the file is matched against, read as the admin. Throws on a failed read. */
 async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sessionId: string, day: string, sessionEnd: string): Promise<UploadLists> {
   // Read by school and session, never by a list of ids, which a large school's would not fit in a request.
-  const [periods, sections, groups, groupSections, assignments, staffRes, kindsRes, roomsRes, subjectsRes, names, lessons, oneTimeRes, plansRes, noticesRes] = await Promise.all([
+  const [periods, sections, groups, groupSections, assignments, staffRes, kindsRes, roomsRes, subjectsRes, names, lessons, oneTimeRows, plans, notices] = await Promise.all([
     readPeriods(supabase, schoolId, sessionId),
     readSectionsWithLabels(supabase, schoolId, sessionId),
     readGroups(supabase, schoolId, sessionId),
@@ -177,12 +189,23 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
     readLessons(supabase, schoolId, sessionId, "0001-01-01"),
     // The lessons marked one-time (an exam or event day's), and the colleagues' lessons a long leave's plan made: the
     // temporary changes a new upload leaves on their own days, told by what recorded them and never by their dates.
-    supabase.from("lessons").select("id").eq("school_id", schoolId).eq("session_id", sessionId).eq("one_time", true),
-    supabase.from("leave_plan_changes").select("staff_id, lesson_ids").eq("school_id", schoolId).eq("kind", "group"),
+    // Each read is paged, since a request answers at most 1,000 rows and the plan tables hold every session's.
+    allPages((from, to) => supabase.from("lessons").select("id").eq("school_id", schoolId).eq("session_id", sessionId).eq("one_time", true).order("id").range(from, to)),
+    allPages((from, to) =>
+      supabase.from("leave_plan_changes").select("staff_id, teaching_group_id, from_on, to_on, lesson_ids").eq("school_id", schoolId).eq("kind", "group").order("id").range(from, to),
+    ),
     // The classes a leaving teacher's notice plan handed on, which stay while the file still names her for that box.
-    supabase.from("notice_plan_changes").select("leaver_id, staff_id, made_lessons, whole_lessons").eq("school_id", schoolId).eq("kind", "group"),
+    allPages((from, to) =>
+      supabase
+        .from("notice_plan_changes")
+        .select("leaver_id, staff_id, teaching_group_id, from_on, made_lessons, whole_lessons")
+        .eq("school_id", schoolId)
+        .eq("kind", "group")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
-  if (staffRes.error || kindsRes.error || roomsRes.error || subjectsRes.error || oneTimeRes.error || plansRes.error || noticesRes.error) throw new Error("timetable upload lists");
+  if (staffRes.error || kindsRes.error || roomsRes.error || subjectsRes.error) throw new Error("timetable upload lists");
 
   const open = groups.filter((g) => g.closed_on === null || g.closed_on > day);
   const subjectName = new Map((subjectsRes.data ?? []).map((s) => [s.id, s.name] as const));
@@ -195,12 +218,7 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
     teachersOf.set(a.teaching_group_id, set);
   }
 
-  const oneTime = new Set((oneTimeRes.data ?? []).map((l) => l.id));
-  // A lesson a long leave's plan made, with the colleague it was made for.
-  const planLessons = new Map<string, string>();
-  for (const c of plansRes.data ?? []) for (const id of c.lesson_ids) planLessons.set(id, c.staff_id);
-  const handedOn = new Map<string, { leaverId: string; staffId: string }>();
-  for (const n of noticesRes.data ?? []) for (const id of [...n.made_lessons, ...n.whole_lessons]) handedOn.set(id, { leaverId: n.leaver_id, staffId: n.staff_id });
+  const oneTime = new Set(oneTimeRows.map((l) => l.id));
   const leftOn = new Map((staffRes.data ?? []).map((s) => [s.id, s.left_on] as const));
   const signsIn = new Set((kindsRes.data ?? []).filter((k) => !k.no_sign_in).map((k) => k.id));
   return {
@@ -220,8 +238,8 @@ async function listsFor(supabase: AdminActor["supabase"], schoolId: string, sess
     lessons: markTemporary(
       lessons.map((l) => ({ ...l, one_time: oneTime.has(l.id) })),
       day,
-      planLessons,
-      handedOn,
+      plans,
+      notices,
     ),
     leftOn,
     sessionEnd,

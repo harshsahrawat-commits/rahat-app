@@ -53,7 +53,7 @@ const ready = {
   "academic_sessions.select": RUNNING,
   "teaching_group_sections.select": { data: { teaching_group_id: GROUP } },
 };
-const lesson = (validFrom: string, validTo: string | null = null) => ({
+const lesson = (validFrom: string, validTo: string | null = null, oneTime = false) => ({
   id: LESSON,
   session_id: SESSION,
   period_id: PERIOD,
@@ -63,6 +63,7 @@ const lesson = (validFrom: string, validTo: string | null = null) => ({
   room_id: ROOM,
   valid_from: validFrom,
   valid_to: validTo,
+  one_time: oneTime,
 });
 
 beforeEach(() => {
@@ -163,7 +164,7 @@ describe("changeLesson", () => {
 
   it("ends a lesson already taught yesterday and starts the changed one today, to the same last day", async () => {
     const supabase = setup({
-      "lessons.select": { data: lesson("2026-04-01", "2027-01-31") },
+      "lessons.select": { data: lesson("2026-04-01", "2027-01-31", true) },
       "academic_sessions.select": RUNNING,
       "lessons.update": { data: { id: LESSON } },
       "lessons.insert": { data: { id: NEW_LESSON } },
@@ -178,6 +179,8 @@ describe("changeLesson", () => {
       room_id: ROOM,
       valid_from: "2026-11-16",
       valid_to: "2027-01-31",
+      // An exam day's lesson stays one-time when its room is changed, so a new upload still leaves it on its day.
+      one_time: true,
     });
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "lesson.changed", entityId: NEW_LESSON });
   });

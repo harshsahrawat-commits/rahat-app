@@ -339,6 +339,19 @@ describe("saveTimetableUpload", () => {
     expect(supabase.callsFor("rpc.replace_timetable")).toHaveLength(0);
   });
 
+  it("finds a long leave's plan past the first thousand rows the plan table answers, so the check agrees with the save", async () => {
+    // Mr Iyer (teacher) holds 4-A's Monday Period 1 by a plan for Sara Khan's leave; it is the 1,001st plan the school has.
+    const filler = Array.from({ length: 1000 }, (_, n) => ({ staff_id: id(500 + n), teaching_group_id: id(900), from_on: "2026-12-01", to_on: "2026-12-31", lesson_ids: [] as string[] }));
+    const plan = { staff_id: id(99), teaching_group_id: GROUP, from_on: "2026-04-01", to_on: "2027-03-31", lesson_ids: [id(20)] };
+    setup({
+      "lessons.select": lessonsAre([
+        { id: id(20), period_id: P1, weekday: 1, teaching_group_id: GROUP, staff_id: id(99), room_id: null, valid_from: "2026-04-01", valid_to: null },
+      ]),
+      "leave_plan_changes.select": paged([...filler, plan]),
+    });
+    expect(await checkTimetableUpload("sunrise", SESSION, csv([HEAD, "Monday,Period 1,4-A,Mathematics,Sara Khan,"]))).toMatchObject({ ok: true, ready: 0, ending: 0, left: 1, held: 1 });
+  });
+
   it("names the row the database refused, and saves none of the others", async () => {
     setup({
       "rpc.replace_timetable": {

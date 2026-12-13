@@ -28979,21 +28979,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const gs of (await client.query<{ g: string; sec: string }>(`select teaching_group_id as g, section_id as sec from teaching_group_sections where school_id = $1`, [S1])).rows) {
           groupInfo.get(gs.g)?.sections.push(gs.sec);
         }
-        // What a long leave's plan made, as the page reads leave_plan_changes: each lesson with the colleague it was made for.
-        const planned = new Map<string, string>();
-        for (const c of (await client.query<{ staff_id: string; lesson_ids: string[] }>(`select staff_id, lesson_ids from leave_plan_changes where school_id = $1 and kind = 'group'`, [S1])).rows) {
-          for (const id of c.lesson_ids) planned.set(id, c.staff_id);
-        }
-        // The classes a leaving teacher's notice plan handed on, as the page reads notice_plan_changes.
-        const handedOn = new Map<string, { leaverId: string; staffId: string }>();
-        for (const n of (
-          await client.query<{ leaver_id: string; staff_id: string; made_lessons: string[]; whole_lessons: string[] }>(
-            `select leaver_id, staff_id, made_lessons, whole_lessons from notice_plan_changes where school_id = $1 and kind = 'group'`,
+        // What a long leave's plan made and the classes a notice plan handed on, as the page reads leave_plan_changes and notice_plan_changes.
+        const planned = (
+          await client.query<{ staff_id: string; teaching_group_id: string | null; from_on: string; to_on: string; lesson_ids: string[] }>(
+            `select staff_id, teaching_group_id, from_on::text as from_on, to_on::text as to_on, lesson_ids from leave_plan_changes where school_id = $1 and kind = 'group'`,
             [S1],
           )
-        ).rows) {
-          for (const id of [...n.made_lessons, ...n.whole_lessons]) handedOn.set(id, { leaverId: n.leaver_id, staffId: n.staff_id });
-        }
+        ).rows;
+        const handedOn = (
+          await client.query<{ leaver_id: string; staff_id: string; teaching_group_id: string | null; from_on: string; made_lessons: string[]; whole_lessons: string[] }>(
+            `select leaver_id, staff_id, teaching_group_id, from_on::text as from_on, made_lessons, whole_lessons from notice_plan_changes where school_id = $1 and kind = 'group'`,
+            [S1],
+          )
+        ).rows;
         const weighed = weighAgainstWeek(
           sheet.map((r) => ({ groupId: r.group_id, periodId: r.period_id, weekday: r.weekday as UploadLesson["weekday"], staffId: r.staff_id, roomId: r.room_id })),
           markTemporary(rows, await today(), planned, handedOn),
@@ -29151,6 +29149,94 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await client.query("select 1 from lessons where id = $1 and valid_to = $2::date", [leave, await plus(wk.d, 14)])).rowCount).toBe(1);
           expect(await taughtBy(wk.p2, wk.w, wk.d)).toEqual([wk.t3]);
           expect(await taughtBy(wk.p2, wk.w, await plus(wk.d, 21))).toEqual([wk.tpri]);
+        });
+      });
+
+      it("Mr Arun's lesson for Mrs Rao's leave, changed in the admin's timetable (the lesson ends and a new one begins), still stays after the upload", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const t = await today();
+          // As above, but on the third day of her leave the admin changed Mr Arun's lesson: it ends and a new lesson with a new id, in no record, runs to the same last day.
+          await client.query("update lessons set valid_to = $2::date - 1 where id = $1", [wk.lTpri2, t]);
+          const end = await plus(wk.d, 14);
+          const leave = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+             values ($1, $2, $3, $4, $5, $6, $7::date, $8::date) returning id`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.t3, t, end],
+          );
+          await planMade(leave, wk.t3, wk.tpri, t, end);
+          await client.query("update lessons set valid_to = $2::date + 2 where id = $1", [leave, t]);
+          const edited = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+             values ($1, $2, $3, $4, $5, $6, $7::date + 3, $8::date) returning id`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.t3, t, end],
+          );
+          await client.query(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, $7::date)`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.tpri, await plus(end, 1)],
+          );
+          const sheet = asSheet(wk, wk.tpri);
+          const check = await theCheck(sheet);
+          await as(ADM);
+          const done = await replace(sheet);
+          expect(done).toMatchObject({ added: 0, ended: 0, removed: 0, called_off: 0 });
+          expect(check).toEqual(asDone(done));
+          await as(null);
+          expect((await client.query("select 1 from lessons where id = $1 and valid_to = $2::date", [edited, end])).rowCount).toBe(1);
+          expect(await taughtBy(wk.p2, wk.w, wk.d)).toEqual([wk.t3]);
+        });
+      });
+
+      it("Mr Arun keeps the class Mrs Rao's notice plan handed on after the admin changed his lesson (it ends and a new one begins), when the sheet still names her", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const last = await plus(wk.d, 10);
+          await client.query("update staff set left_on = $2::date where id = $1", [wk.tpri, last]);
+          await client.query("update lessons set valid_to = $2::date where id = $1", [wk.lTpri2, last]);
+          const handed = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+             values ($1, $2, $3, $4, $5, $6, $7::date + 1, $7::date + 5) returning id`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.t3, last],
+          );
+          await handedOnBy([handed], wk.tpri, wk.t3, await plus(last, 1));
+          const edited = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, $7::date + 6) returning id`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.t3, last],
+          );
+          const sheet = asSheet(wk, wk.tpri);
+          const check = await theCheck(sheet);
+          await as(ADM);
+          const done = await replace(sheet);
+          expect(done).toMatchObject({ added: 0, ended: 0, removed: 0 });
+          expect(check).toEqual(asDone(done));
+          await as(null);
+          expect((await client.query("select 1 from lessons where id = $1 and valid_to is null", [edited])).rowCount).toBe(1);
+        });
+      });
+
+      it("a plan that gave the lesson back to Mrs Rao before it began no longer holds it as Mr Arun's: a sheet naming someone else replaces it, and the page's check says the same", async () => {
+        await inTx(async (as) => {
+          const wk = await week();
+          const t = await today();
+          const from = await plus(t, 3);
+          const end = await plus(t, 20);
+          await client.query("update lessons set valid_to = $2::date - 1 where id = $1", [wk.lTpri2, from]);
+          // The plan recorded the lesson for T3 (days from..end), but the plan was ended before its first day, which hands the lesson itself back to TPRI: its id stays in the plan with her as the teacher.
+          const back = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+             values ($1, $2, $3, $4, $5, $6, $7::date, $8::date) returning id`,
+            [S1, s.sess1, wk.p2, wk.w, s.grpPriA, wk.tpri, from, end],
+          );
+          await planMade(back, wk.t3, wk.tpri, from, end);
+          const sheet = asSheet(wk, wk.arr);
+          const check = await theCheck(sheet);
+          await as(ADM);
+          const done = await replace(sheet);
+          expect(check).toEqual(asDone(done));
+          await as(null);
+          expect((await client.query("select 1 from lessons where id = $1 and valid_to = $2::date and staff_id = $3", [back, end, wk.tpri])).rowCount).toBe(0);
         });
       });
 

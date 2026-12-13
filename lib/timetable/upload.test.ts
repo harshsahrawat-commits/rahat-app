@@ -255,7 +255,8 @@ describe("which of the week's lessons a new upload leaves as temporary changes (
   const SESSION_END = "2027-03-31";
   const row = (staff: string) => ({ groupId: "g3a", periodId: "p2", weekday: 2 as const, staffId: staff, roomId: null });
   /** What a long leave's plan made: the colleague's lesson, by the lesson's id and the colleague. */
-  const plan = (...lessons: ReturnType<typeof lesson>[]) => new Map(lessons.map((l) => [l.id, l.staff_id] as const));
+  const plan = (...lessons: ReturnType<typeof lesson>[]) =>
+    lessons.map((l) => ({ staff_id: l.staff_id, teaching_group_id: "g3a", from_on: l.valid_from, to_on: l.valid_to ?? SESSION_END, lesson_ids: [l.id] }));
   const mark = (lessons: ReturnType<typeof lesson>[], planned: ReturnType<typeof lesson>[] = []) => markTemporary(lessons, DAY, plan(...planned));
 
   it("marks a lesson one-time, or a colleague's that a long leave's plan made, as temporary, whatever its dates, and never one that only has a last day or starts later", () => {
@@ -322,13 +323,40 @@ describe("which of the week's lessons a new upload leaves as temporary changes (
   it("keeps a class a leaving teacher's notice plan handed on while the file still names her for that box, and replaces it when the file names someone else", () => {
     // Mrs Rao (teacher) leaves on 20 December; her notice plan gave 3-A's Period 2 to Mr Dev (teacher) from 21 December.
     const handed = lesson("dev", "2026-12-21", null);
-    const handedOn = new Map([[handed.id, { leaverId: "rao", staffId: "dev" }]]);
-    const week = markTemporary([lesson("rao", "2026-04-01", "2026-12-20"), handed], DAY, new Map(), handedOn);
+    const handedOn = [{ leaver_id: "rao", staff_id: "dev", teaching_group_id: "g3a", from_on: "2026-12-21", made_lessons: [handed.id], whole_lessons: [] }];
+    const week = markTemporary([lesson("rao", "2026-04-01", "2026-12-20"), handed], DAY, [], handedOn);
     const limits = { day: DAY, leftOn: new Map<string, string | null>([["rao", "2026-12-20"]]), sessionEnd: SESSION_END };
     // The file still names Mrs Rao: her own row ends on her last day and Mr Dev's class stays.
     expect(weighAgainstWeek([row("rao")], week, limits)).toEqual({ ready: [], alreadySet: 1, ending: 0, left: 1, held: 0 });
     // The file names Mr Arun (teacher): a new upload is permanent, so both of theirs come off and his row is ready.
     expect(weighAgainstWeek([row("arun")], week, limits)).toEqual({ ready: [row("arun")], alreadySet: 0, ending: 2, left: 0, held: 0 });
+  });
+
+  it("still tells a colleague's leave lesson after the admin changed its room, which ends it and begins another with a new id inside the plan's days", () => {
+    // Mr Iyer (teacher) takes Mrs Sharma's Period 2 by the plan on 1 to 31 December; on 12 December the admin changes its room: the first ends on 11 December and a new lesson runs 12 to 31 December.
+    const made = lesson("iyer", "2026-12-01", "2026-12-11");
+    const edited = { ...lesson("iyer", "2026-12-12", "2026-12-31"), id: "iyer-edited" };
+    const week = markTemporary([made, edited], "2026-12-05", [{ staff_id: "iyer", teaching_group_id: "g3a", from_on: "2026-12-01", to_on: "2026-12-31", lesson_ids: [made.id] }]);
+    expect(week.map((l) => [l.id, l.temporary])).toEqual([[made.id, true], ["iyer-edited", true]]);
+  });
+
+  it("does not take a lesson of the colleague's own, outside the plan's days or in another class, for the plan's", () => {
+    const made = lesson("iyer", "2026-12-01", "2026-12-31");
+    const plans = [{ staff_id: "iyer", teaching_group_id: "g3a", from_on: "2026-12-01", to_on: "2026-12-31", lesson_ids: [made.id] }];
+    const after = { ...lesson("iyer", "2027-01-05", null), id: "after" };
+    const other = { ...lesson("iyer", "2026-12-12", "2026-12-20"), id: "other", teaching_group_id: "g9z" };
+    expect(markTemporary([made, after, other], "2026-12-05", plans).map((l) => [l.id, l.temporary])).toEqual([[made.id, true], ["after", false], ["other", false]]);
+  });
+
+  it("tells a lesson of a class handed on after its room changed, and names every leaver it was handed on from", () => {
+    const handed = lesson("dev", "2026-12-21", "2026-12-28");
+    const edited = { ...lesson("dev", "2026-12-29", null), id: "dev-edited" };
+    const notice = (leaver: string) => ({ leaver_id: leaver, staff_id: "dev", teaching_group_id: "g3a", from_on: "2026-12-21", made_lessons: [handed.id], whole_lessons: [] as string[] });
+    const week = markTemporary([handed, edited], DAY, [], [notice("rao"), notice("sen")]);
+    expect(week.map((l) => l.handedFrom)).toEqual([["rao", "sen"], ["rao", "sen"]]);
+    // The file names Ms Sen (teacher), the second of them: the class stays for her too.
+    const limits = { day: DAY, sessionEnd: SESSION_END };
+    expect(weighAgainstWeek([row("sen")], week, limits)).toEqual({ ready: [row("sen")], alreadySet: 0, ending: 0, left: 2, held: 0 });
   });
 
   it("leaves an exam day's lesson on its day while the file changes the permanent lesson around it", () => {

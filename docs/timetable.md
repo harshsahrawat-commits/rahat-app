@@ -247,11 +247,15 @@ or none. From that day:
 - a temporary change stays on its own days: a lesson marked one-time
   (`lessons.one_time`, for an exam or event day's lesson, set when it is
   made) and a colleague's lesson that a teacher's long leave plan made (kept
-  in `leave_plan_changes.lesson_ids`, while it is still the colleague's). It
+  in `leave_plan_changes.lesson_ids`, while it is still the colleague's, and
+  what the admin made of one since in Set-up's Timetable: a new room ends the
+  lesson and begins another with a new id in the same class, period and
+  weekday, inside the plan's days, which is told as `leave_plan_end()` tells
+  it; a one-time lesson keeps its mark when its room changes). It
   is told by what recorded it, never guessed from its dates, so a lesson that
   merely has a last day, such as one cut short by a leave around it, is the
   week's own and is replaced like any other. A class a leaving teacher's
-  notice plan handed on (`notice_plan_changes`) stays too while the file still
+  notice plan handed on (`notice_plan_changes`, a changed lesson of it too) stays too while the file still
   names her for that box, since her own row ends on her last day and the plan
   said who goes on after it; a file that names someone else replaces it. A row
   of the file whose only copy in the week starts later is also added for the

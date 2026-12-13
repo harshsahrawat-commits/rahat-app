@@ -47,7 +47,7 @@ export type UploadLists = {
    * exam or event day's) or a colleague's lesson a long leave's plan made.
    * replace_timetable() (migration 20261209190000) decides the same.
    */
-  lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from?: string; valid_to?: string | null; temporary?: boolean; handedFrom?: string }[];
+  lessons: readonly { teaching_group_id: string; period_id: string; weekday: number; staff_id: string; room_id: string | null; valid_from?: string; valid_to?: string | null; temporary?: boolean; handedFrom?: string[] }[];
   /** Each teaching group's kind and Sections, for the days a temporary change holds a box (a whole-Section group beside another group of its Section). */
   groupInfo?: ReadonlyMap<string, { whole: boolean; sections: readonly string[] }>;
   /** Each teacher's last day, for a row whose lesson the week carries on only up to it (null or missing: none). */
@@ -100,31 +100,64 @@ export function asItStands(l: { teaching_group_id: string; period_id: string; we
   return `${l.teaching_group_id}|${l.period_id}|${l.weekday}|${l.staff_id}|${l.room_id ?? ""}`;
 }
 
+/** A long leave's plan, as leave_plan_changes holds it for a class (kind "group"): the colleague, the class, its days and the lessons the plan made. */
+export type LeavePlanRead = { staff_id: string; teaching_group_id: string | null; from_on: string; to_on: string; lesson_ids: readonly string[] };
+/** A leaving teacher's notice plan for a class, as notice_plan_changes holds it. */
+export type NoticePlanRead = { leaver_id: string; staff_id: string; teaching_group_id: string | null; from_on: string; made_lessons: readonly string[]; whole_lessons: readonly string[] };
+
 /**
  * The session's lessons in force from the change day (`day`), each marked
  * whether it is a temporary change a new upload leaves on its own days: a
  * lesson marked one-time (an exam or event day's) or a colleague's lesson that
- * a long leave's plan made (`planLessonIds`, from leave_plan_changes, while it
- * is still the colleague's). It is told by what recorded it, never guessed
- * from its dates. `lessons` is every lesson of the session, ended ones included.
+ * a long leave's plan made, while it is still the colleague's. It is told by
+ * what recorded it, never guessed from its dates. A lesson the admin made of a
+ * recorded one since (a new room ends the lesson and begins another in the
+ * same class, period and weekday, inside the plan's days) is told the same way
+ * `leave_plan_end()` tells it. `lessons` is every lesson of the session, ended
+ * ones included, because a recorded lesson may have ended since.
  * replace_timetable() (migration 20261209190000) decides the same.
  */
-export function markTemporary<L extends { id: string; staff_id: string; valid_to: string | null; one_time?: boolean }>(
+export function markTemporary<L extends { id: string; staff_id: string; teaching_group_id: string; period_id: string; weekday: number; valid_from?: string; valid_to: string | null; one_time?: boolean }>(
   lessons: readonly L[],
   day: string,
-  planLessons: ReadonlyMap<string, string>,
-  /** A class a leaving teacher's notice plan handed on: the lesson, with the leaver it was handed on from (while the colleague still has it). */
-  handedOn: ReadonlyMap<string, { leaverId: string; staffId: string }> = new Map(),
-): (L & { temporary: boolean; handedFrom?: string })[] {
+  plans: readonly LeavePlanRead[] = [],
+  /** The classes a leaving teacher's notice plan handed on: a lesson is marked with the leavers it was handed on from (while the colleague still has it). */
+  notices: readonly NoticePlanRead[] = [],
+): (L & { temporary: boolean; handedFrom?: string[] })[] {
+  const byId = new Map(lessons.map((l) => [l.id, l] as const));
+  // A lesson in the same class, period and weekday as one a plan recorded.
+  const besideOne = (l: L, ids: readonly string[]) =>
+    ids.some((id) => {
+      const o = byId.get(id);
+      return o !== undefined && o.period_id === l.period_id && o.weekday === l.weekday;
+    });
+  const fromPlan = (l: L) =>
+    plans.some(
+      (c) =>
+        c.staff_id === l.staff_id &&
+        (c.lesson_ids.includes(l.id) ||
+          (c.teaching_group_id === l.teaching_group_id &&
+            l.valid_from !== undefined && l.valid_from >= c.from_on &&
+            l.valid_to !== null && l.valid_to <= c.to_on &&
+            besideOne(l, c.lesson_ids))),
+    );
+  const handedFrom = (l: L) =>
+    notices
+      .filter(
+        (n) =>
+          n.staff_id === l.staff_id &&
+          (n.made_lessons.includes(l.id) ||
+            n.whole_lessons.includes(l.id) ||
+            (n.teaching_group_id === l.teaching_group_id &&
+              l.valid_from !== undefined && l.valid_from >= n.from_on &&
+              besideOne(l, [...n.made_lessons, ...n.whole_lessons]))),
+      )
+      .map((n) => n.leaver_id);
   return lessons
     .filter((l) => l.valid_to === null || l.valid_to >= day)
     .map((l) => {
-      const handed = handedOn.get(l.id);
-      return {
-        ...l,
-        temporary: l.one_time === true || planLessons.get(l.id) === l.staff_id,
-        ...(handed && handed.staffId === l.staff_id ? { handedFrom: handed.leaverId } : {}),
-      };
+      const from = handedFrom(l);
+      return { ...l, temporary: l.one_time === true || fromPlan(l), ...(from.length > 0 ? { handedFrom: from } : {}) };
     });
 }
 
@@ -387,7 +420,7 @@ export function weighAgainstWeek<R extends Pick<UploadLesson, "groupId" | "perio
   // A class a leaving teacher's notice plan handed on stays, as a temporary change, while the sheet still names her for that box.
   const names = new Set(sheet.map((l) => `${l.groupId}|${l.periodId}|${l.weekday}|${l.staffId}`));
   const week = rawWeek.map((l) =>
-    !l.temporary && l.handedFrom && names.has(`${l.teaching_group_id}|${l.period_id}|${l.weekday}|${l.handedFrom}`) ? { ...l, temporary: true } : l,
+    !l.temporary && l.handedFrom?.some((leaver) => names.has(`${l.teaching_group_id}|${l.period_id}|${l.weekday}|${leaver}`)) ? { ...l, temporary: true } : l,
   );
   const copies = new Map<string, (typeof week)[number][]>();
   for (const l of week) (copies.get(asItStands(l)) ?? copies.set(asItStands(l), []).get(asItStands(l))!).push(l);

@@ -186,13 +186,25 @@ begin
                    and x.staff_id = l.staff_id and coalesce(x.room_id, v_none) = coalesce(l.room_id, v_none)),
          (l.one_time or exists (
             select 1 from public.leave_plan_changes c
-            where c.school_id = l.school_id and c.kind = 'group' and l.id = any (c.lesson_ids) and c.staff_id = l.staff_id)
+            where c.school_id = l.school_id and c.kind = 'group' and c.staff_id = l.staff_id
+              and (l.id = any (c.lesson_ids)
+                   -- What the admin made of one since, as leave_plan_end() tells it: a new room ends the lesson and
+                   -- begins another in the same group, period and weekday, inside the plan's days.
+                   or (c.teaching_group_id = l.teaching_group_id and l.valid_from >= c.from_on
+                       and l.valid_to is not null and l.valid_to <= c.to_on
+                       and exists (select 1 from public.lessons o
+                                   where o.id = any (c.lesson_ids) and o.school_id = l.school_id
+                                     and o.period_id = l.period_id and o.weekday = l.weekday))))
          -- A class a leaving teacher's notice plan handed on, while the sheet still names her for that box: her
          -- own row ends on her last day, and the plan said who goes on after it.
          or exists (
             select 1 from public.notice_plan_changes n
             where n.school_id = l.school_id and n.kind = 'group' and n.staff_id = l.staff_id
-              and (l.id = any (n.made_lessons) or l.id = any (n.whole_lessons))
+              and (l.id = any (n.made_lessons) or l.id = any (n.whole_lessons)
+                   or (n.teaching_group_id = l.teaching_group_id and l.valid_from >= n.from_on
+                       and exists (select 1 from public.lessons o
+                                   where (o.id = any (n.made_lessons) or o.id = any (n.whole_lessons)) and o.school_id = l.school_id
+                                     and o.period_id = l.period_id and o.weekday = l.weekday)))
               and exists (select 1 from pg_temp.replace_timetable_sheet x
                           where x.group_id = l.teaching_group_id and x.period_id = l.period_id and x.weekday = l.weekday
                             and x.staff_id = n.leaver_id)))
