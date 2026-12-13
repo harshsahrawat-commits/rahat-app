@@ -13243,6 +13243,34 @@ export type Database = {
         Returns: number
       }
       hand_request: { Args: { p_request_id: string; p_to_staff_id: string }; Returns: undefined }
+      // Kept by hand as nullable: a test may have no day yet and need not be published or shared.
+      handover_class_tests: {
+        Args: { p_group: string; p_leaver: string; p_school: string }
+        Returns: {
+          absent: number
+          conducted_on: string | null
+          id: string
+          marked: number
+          name: string
+          published_at: string | null
+          shared_at: string | null
+          total: number
+        }[]
+      }
+      // Kept by hand as nullable, as handover_class_tests. Called only inside handover_class_tests() (no grant to anyone).
+      handover_class_tests_on: {
+        Args: { p_group: string; p_leaver: string; p_school: string; p_today: string; p_user: string }
+        Returns: {
+          absent: number
+          conducted_on: string | null
+          id: string
+          marked: number
+          name: string
+          published_at: string | null
+          shared_at: string | null
+          total: number
+        }[]
+      }
       // Kept by hand: passed_to is null for a passed file whose document is gone and whose receiver's account was removed.
       handover_files: {
         Args: { p_leaver: string; p_school: string }
