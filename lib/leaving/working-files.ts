@@ -6,7 +6,8 @@
  * holder must have (lib/leaving/file-sort.ts). The admin reads where each
  * file goes on her page in School set-up and can change a file's part or
  * drop a passage up to the end of her last day; she reads the same lines on
- * her handover page but changes nothing (Harsh: no sorting by the leaver).
+ * her home page, in "Before your last day", but changes nothing (Harsh: no
+ * sorting by the leaver).
  *
  * Where each file goes, the order (not sure first, then files Rahat has still
  * to read) and whether Change and Drop work are the database's answers
@@ -248,13 +249,25 @@ export function workingFiles(rows: readonly FileSortRow[], opts: { passed?: bool
   });
 }
 
+/**
+ * Her own list, on her home page in "Before your last day" (check 8): the same files, with neither
+ * Change nor Drop, whatever the database's can_change says, because sorting
+ * is never the leaver's (Harsh, 12 December 2026), even when she is an admin
+ * herself (#1371).
+ */
+export function leaverView(files: readonly WorkingFile[]): WorkingFilesView {
+  return { files: files.map((f) => ({ ...f, canChange: false, canDrop: false })), parts: [], passed: false };
+}
+
 function unsureWhy(unsure: string | null): string {
   return unsure && Object.hasOwn(W.unsure, unsure) ? W.unsure[unsure as keyof typeof W.unsure] : W.unsure.model;
 }
 
-/** One row of file_excerpt_from(): the passage's leaver, her file, the part it went to and Rahat's reason. */
-// file_excerpt_from()'s row. The generated types call leaver_name a string,
-// but a leaver with no name and no email on file comes back as null.
+/**
+ * One row of file_excerpt_from(): the passage's leaver, her file, the part it
+ * went to and Rahat's reason. The generated types call leaver_name a string,
+ * but a leaver with no name and no email on file comes back as null.
+ */
 export type ExcerptRow = { leaver_name: string | null; file_title: string; label: string; reason: string };
 
 /**
