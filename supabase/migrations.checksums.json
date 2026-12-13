@@ -205,6 +205,7 @@
     "20261209180000_each_person_reads_the_school_rules_for_them.sql": "sha256:df39005c9ef22b1c4297ccb316a00b1b9e82a43f11dce062aadb23b190f7f674",
     "20261209183000_each_school_sets_its_leave_year_and_long_leave.sql": "sha256:64dcc6a89e3319e9daeb28667facb7c1841e9af9091cfbaeddf963c04fba6a2f",
     "20261209190000_a_new_timetable_upload_replaces_the_year.sql": "sha256:e6ccc9f6cb8327772049f66391e36fdd4ac87b64ba6de89c79b2499f6a7882ba",
+    "20261211230000_staff_handover_package.sql": "sha256:ea6a50c78883be43f39eccc10175cea997d1e3afde639f4bb7a522d639fe9ff2",
     "20261213100000_timetable_in_charge.sql": "sha256:d2be4b09e8787564d268dba743f1a20a7b1a11370524c1f212188126c70de5b1"
   }
 }
