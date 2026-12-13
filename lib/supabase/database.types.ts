@@ -6289,7 +6289,22 @@ export type Database = {
           school_id?: string
           sort_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "leaver_file_pieces_excerpt_id_school_id_fkey"
+            columns: ["excerpt_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leaver_file_pieces_sort_id_school_id_fkey"
+            columns: ["sort_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "leaver_file_sorts"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
       }
       leaver_file_sorts: {
         Row: {
@@ -6334,7 +6349,29 @@ export type Database = {
           unsure?: string | null
           version_no?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "leaver_file_sorts_document_id_school_id_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leaver_file_sorts_leaver_id_school_id_fkey"
+            columns: ["leaver_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leaver_file_sorts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lessons: {
         Row: {
@@ -6973,7 +7010,7 @@ export type Database = {
           part_documents: string[]
           passed_at: string | null
           passed_documents: string[]
-          passed_holders: Json
+          passed_holders: NonNullable<Json>
           passed_to: string | null
           school_id: string
           staff_id: string
@@ -6986,7 +7023,7 @@ export type Database = {
           part_documents?: string[]
           passed_at?: string | null
           passed_documents?: string[]
-          passed_holders?: Json
+          passed_holders?: NonNullable<Json>
           passed_to?: string | null
           school_id: string
           staff_id: string
@@ -6999,12 +7036,34 @@ export type Database = {
           part_documents?: string[]
           passed_at?: string | null
           passed_documents?: string[]
-          passed_holders?: Json
+          passed_holders?: NonNullable<Json>
           passed_to?: string | null
           school_id?: string
           staff_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "leaver_files_chosen_id_school_id_fkey"
+            columns: ["chosen_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leaver_files_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaver_files_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
       }
       notice_plan_changes: {
         Row: {
@@ -12413,6 +12472,7 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
+      // Kept by hand: p_part and p_ref may be null (back to going as before), which the generator cannot see.
       change_file_part: {
         Args: { p_document: string; p_part: string | null; p_ref: string | null; p_school: string }
         Returns: undefined
@@ -13004,7 +13064,7 @@ export type Database = {
         Returns: { file_title: string; label: string; leaver_name: string; reason: string }[]
       }
       file_readable: { Args: { p_file: string }; Returns: boolean }
-      // Kept by hand as nullable: a file Rahat has not read yet has no part, holder or answer.
+      // Kept by hand: holder_name is null for a part nobody takes yet.
       file_parts_for: {
         Args: { p_leaver: string; p_school: string }
         Returns: {
@@ -13023,6 +13083,8 @@ export type Database = {
           ref: string
         }[]
       }
+      // Kept by hand as nullable: a file Rahat has not read yet has no part, holder or answer; a not-sure file
+      // has no part, and a file sorted to a part she no longer holds has no label.
       file_sort_for: {
         Args: { p_leaver: string; p_school: string }
         Returns: {
@@ -13181,6 +13243,7 @@ export type Database = {
         Returns: number
       }
       hand_request: { Args: { p_request_id: string; p_to_staff_id: string }; Returns: undefined }
+      // Kept by hand: passed_to is null for a passed file whose document is gone and whose receiver's account was removed.
       handover_files: {
         Args: { p_leaver: string; p_school: string }
         Returns: { document_id: string; passed_at: string; passed_to: string | null }[]
@@ -14766,6 +14829,7 @@ export type Database = {
         }
         Returns: number
       }
+      // Kept by hand: p_part_key and p_unsure may be null (not sure, or sorted), which the generator cannot see.
       save_file_sort: {
         Args: {
           p_document: string

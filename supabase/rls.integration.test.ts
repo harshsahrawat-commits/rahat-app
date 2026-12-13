@@ -60,6 +60,7 @@ import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
+import { myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
@@ -45409,6 +45410,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await partsOn(w.gupta, addDays(L2, 1), VERMA)).map((r) => r.opens_on)).toEqual([addDays(L2, 1), addDays(L2, 1)]);
         await write(GUPTA, L2, "group", w.g6a, "Moved, still half-done");
         expect(await hintFrom("select write_handover_note_on($1, $2, $3::date, 'group', $4, 'Too late')", [S1, GUPTA, addDays(L2, 1), w.g6a])).toBe("handover_not_leaving");
+        // The package page shows her note boxes by the same last day the database keeps (writesNotes).
+        expect(writesNotes(true, L2, L2)).toBe(true);
+        expect(writesNotes(true, L2, addDays(L2, 1))).toBe(false);
       });
     });
 
@@ -45455,10 +45459,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const today = one(await client.query<{ d: string }>("select (now() at time zone 'Asia/Kolkata')::date::text as d")).d;
         const L = addDays(today, 28);
         const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
-        await client.query(
-          "insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from) values ($1, $2, $3, '2026-04-01', true, '2026-04-01')",
+        const place = await insId(
+          "insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from) values ($1, $2, $3, '2026-04-01', true, '2026-04-01') returning id",
           [S1, finance, nair],
         );
+        // She also does Payslips, which Mr Bose takes from the day after her last day, so the admin sees an opened part
+        // of hers that the admin does not hold.
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [finance]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S1, place, payslips]);
+        await addStaff(BOSE, S1, "office", "bose16");
+        await client.query("insert into department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, '2026-04-01')", [S1, finance, await staffOf(BOSE)]);
         await client.query(
           "insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from) values ($1, $2, $3, '2026-04-01', false, null)",
           [S1, finance, await staffOf(ADM)],
@@ -45466,9 +45476,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update departments set is_on = true where id = $1", [finance]);
         await client.query("update staff set left_on = $2::date where id = $1", [nair, L]);
         await client.query("update department_members set is_head = true, head_from = $3::date where department_id = $1 and staff_id = $2", [finance, await staffOf(ADM), addDays(L, 20)]);
+        await client.query(
+          `insert into department_member_jobs (school_id, member_id, job_id, created_at)
+           select $1, m.id, $2, ($5::date + time '09:00') at time zone 'Asia/Kolkata' from department_members m where m.department_id = $3 and m.staff_id = $4`,
+          [S1, payslips, finance, await staffOf(BOSE), addDays(L, 1)],
+        );
         const lineOn = async (day: string) => (await client.query("select parts, opens_on::text from my_handovers_on($1, $2::date, $3)", [S1, day, ADM])).rows;
         expect(await lineOn(addDays(L, 2))).toEqual([]);
         expect(await lineOn(addDays(L, 20))).toEqual([{ parts: 1, opens_on: addDays(L, 20) }]);
+        // The home line names the parts it counts: of every row the admin sees, only those the admin holds and that have opened.
+        const admin = await staffOf(ADM);
+        const named = async (day: string) =>
+          myOpenedParts(
+            (await partsOn(nair, day, ADM)).map((r) => ({ part: r.part as PartKind, ref: r.ref, deptId: r.dept_id, holderId: r.holder_id, holderName: r.holder_name, opensOn: r.opens_on, note: r.note })),
+            admin,
+            day,
+          );
+        expect((await partsOn(nair, addDays(L, 20), ADM)).map((r) => [r.part, r.holder_id])).toEqual([
+          ["head", admin],
+          ["job", await staffOf(BOSE)],
+        ]);
+        expect(await named(addDays(L, 2))).toEqual([]);
+        expect((await named(addDays(L, 20))).map((r) => [r.part, r.ref])).toEqual([["head", finance]]);
       });
     });
 
