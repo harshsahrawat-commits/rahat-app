@@ -6251,6 +6251,7 @@ export type Database = {
             referencedColumns: ["id", "school_id"]
           },
         ]
+      }
       leaver_file_pieces: {
         Row: {
           dropped_at: string | null
