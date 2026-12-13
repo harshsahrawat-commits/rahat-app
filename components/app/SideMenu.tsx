@@ -25,6 +25,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BookMarked,
+  CalendarClock,
   CalendarDays,
   CircleUserRound,
   ClipboardList,
@@ -92,6 +93,12 @@ type SideMenuProps = {
   looksAfterSalaries: boolean;
   /** Someone who arranges cover for a Section of this school (sections_i_arrange()): Cover appears, who is away and who covers (docs/timetable.md). */
   arrangesCover: boolean;
+  /**
+   * The Timetable in Charge of some Section of this school, not its admin
+   * (sections_i_timetable(); audit F-250): Timetable appears, the weeks of
+   * their Classes. The admin enters every week in School set-up.
+   */
+  entersTimetable: boolean;
   /** Also a parent of a child at a school using Rahat: the parent side appears (#202). */
   isParent: boolean;
   /** The menu was left collapsed on this computer. */
@@ -116,6 +123,7 @@ export default function SideMenu({
   writesNotices,
   looksAfterSalaries,
   arrangesCover,
+  entersTimetable,
   isParent,
   startCollapsed,
   bell,
@@ -182,6 +190,11 @@ export default function SideMenu({
           {arrangesCover ? (
             <li>
               <MenuLink href={`/${school}/cover`} icon={UserRoundCheck} move="step" label={MENU_COPY.cover} current={place === "cover"} />
+            </li>
+          ) : null}
+          {entersTimetable ? (
+            <li>
+              <MenuLink href={`/${school}/timetable`} icon={CalendarClock} move="page" label={MENU_COPY.timetable} current={place === "timetable"} />
             </li>
           ) : null}
           {/* Everyone's: her days left, Apply and her own leave, and for whoever approves leave, what waits for their decision (docs/leave.md; the owner, 17 November 2026). */}

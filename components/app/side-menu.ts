@@ -28,6 +28,7 @@ export const MENU_COPY = {
   workspace: "Workspace",
   /** Who is away and who covers their classes, for whoever arranges cover (docs/timetable.md; the owner's 3a, 15 November 2026). */
   cover: "Substitution",
+  timetable: "Timetable",
   /** Her days left, Apply and her own leave; for whoever approves leave, what waits for them (docs/leave.md; the owner, 17 November 2026). */
   leave: "Leave",
   admissions: "Admissions",
@@ -78,6 +79,7 @@ export type MenuPlace =
   | "messages"
   | "calendar"
   | "cover"
+  | "timetable"
   | "leave"
   | "workspace"
   | "admissions"
@@ -110,6 +112,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("messages")) return "messages";
   if (under("calendar")) return "calendar";
   if (under("cover")) return "cover";
+  if (under("timetable")) return "timetable";
   if (under("leave")) return "leave";
   if (under("workspace")) return "workspace";
   if (under("admissions")) return "admissions";
