@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
-import { changeDay, filledSlots, showsSaturday, standingFrom } from "@/lib/timetable/week";
+import { changeDay, filledSlots, standingFrom } from "@/lib/timetable/week";
 import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
@@ -22,8 +22,8 @@ import {
   readSaturdayRows,
   readSessionDates,
   readStaffNames,
-  saturdaysOf,
 } from "./read";
+import { sectionsByClass } from "./week-summary";
 import TimetableManager from "./TimetableManager";
 import UploadWeek from "./UploadWeek";
 import CoverRules from "./CoverRules";
@@ -104,23 +104,7 @@ export default async function TimetablePage({
   const day = dates ? (changeDay(today, dates) ?? dates.endsOn) : today;
   const lessons = standingFrom(await readLessons(supabase, found.id, shown.id, day), day);
 
-  // Each Section's lessons: those of the groups that draw from it.
-  const groupsOf = new Map<string, string[]>();
-  for (const gs of groupSections) {
-    const list = groupsOf.get(gs.section_id);
-    if (list) list.push(gs.teaching_group_id);
-    else groupsOf.set(gs.section_id, [gs.teaching_group_id]);
-  }
-  const byClass: { id: string; name: string; sections: { id: string; label: string; filled: number; total: number }[] }[] = [];
-  for (const s of sections) {
-    const groups = new Set(groupsOf.get(s.id) ?? []);
-    const mine = lessons.filter((l) => groups.has(l.teaching_group_id));
-    const days = showsSaturday(saturdaysOf(saturdayRows, s.classLevelId), mine) ? 6 : 5;
-    const entry = { id: s.id, label: s.label, filled: filledSlots(mine), total: periods.length * days };
-    const klass = byClass.at(-1);
-    if (klass && klass.id === s.classLevelId) klass.sections.push(entry);
-    else byClass.push({ id: s.classLevelId, name: s.className, sections: [entry] });
-  }
+  const byClass = sectionsByClass({ sections, groupSections, lessons, periods: periods.length, saturdayRows });
   // Everyone who can teach, and anyone else who still has lessons this week
   // (a teacher whose last day is set but not yet reached), so no lesson's
   // teacher is missing from the loads.

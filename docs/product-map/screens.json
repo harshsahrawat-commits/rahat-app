@@ -8204,20 +8204,20 @@
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/timetable/page.tsx:185",
+     "at": "app/[school]/admin/timetable/page.tsx:169",
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
      "label": "A Section's card",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "the session has bell times and Sections",
-     "at": "app/[school]/admin/timetable/page.tsx:200"
+     "at": "app/[school]/admin/timetable/page.tsx:184"
     },
     {
      "label": "A teacher's name",
      "to": "/[school]/admin/timetable/teachers/[staffId]",
      "when": "the session has bell times",
-     "at": "app/[school]/admin/timetable/page.tsx:223",
+     "at": "app/[school]/admin/timetable/page.tsx:207",
      "toNote": "/[school]/admin/timetable/teachers/<id>?session=<id>"
     },
     {
@@ -8398,19 +8398,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:228"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:236"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:297"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:306"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:340"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:349"
     }
    ],
    "leadsTo": [
@@ -8418,21 +8418,21 @@
      "label": "← Timetable",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/page.tsx:156",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:159",
      "toNote": "/[school]/admin/timetable?session=<id>"
     },
     {
      "label": "Timetable",
      "to": "/[school]/admin/timetable",
      "when": "the session has no bell times",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/page.tsx:169",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:172",
      "toNote": "/[school]/admin/timetable?session=<id>"
     },
     {
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "nothing is taught to the Section",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:214",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220",
      "toNote": "/[school]/admin/teaching?session=<id>"
     },
     {
@@ -8554,7 +8554,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check. A Section that is not this school's, or a mistyped address, is 'This page doesn't exist.'",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/page.tsx:72",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/page.tsx:30",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -8788,6 +8788,219 @@
    ],
    "differences": null,
    "asBuilt": "Read only: lessons are set on each Section's week. The load counts the boxes of the week the teacher teaches in, as the week stands from today."
+  },
+  {
+   "route": "/[school]/timetable",
+   "name": "Timetable",
+   "area": "Staff",
+   "purpose": "The Timetable in Charge enters the week of the Classes the admin gave them (audit F-250, the job's name the owner's of 8 December 2026): each Section of those Classes leads to its week, and Upload from Excel replaces those Sections' week. The bell times and rooms stay the admin's, in School set-up.",
+   "shows": [
+    "Heading 'Timetable' and 'The week of the Classes you enter the timetable for, as Timetable in Charge. Your school's admin sets the bell times and the rooms.', then the current session's name",
+    "'Each Section's week': when a change starts, as on School set-up's Timetable, then each of their Classes with a card per Section and '12 of 48 periods set'",
+    "With no session: 'Your school's admin has not set up this session yet.'; with no bell times: 'Your school's admin has not set the bell times yet: the week is laid out period by period.'; with no Sections: 'None of your Classes has a Section in 2026-27 yet.'",
+    "'Upload from Excel', while the week can still change, as on School set-up's Timetable but for their Sections only",
+    "Anyone else on the staff: 'Not one of your jobs' and 'The Classes' weeks are entered by your school's admin, and by the Timetable in Charge of some Classes when the admin gives that job.'"
+   ],
+   "actions": [
+    {
+     "label": "Download the template",
+     "does": "Downloads the template, whose Lists sheet names only the Sections of their Classes and the lessons taught there",
+     "calls": "app/actions/upload-timetable.timetableTemplate",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:65"
+    },
+    {
+     "label": "Check the file",
+     "does": "Reads the chosen Excel or CSV file and lists every row Rahat could not match, with the reason, saving nothing; a row for a Section outside their Classes: '7-A is not in the Classes you enter the timetable for.'",
+     "calls": "app/actions/upload-timetable.checkTimetableUpload",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:99"
+    },
+    {
+     "label": "Replace week",
+     "does": "Shown only once every row matches and the file changes something: replaces the week of their Classes' Sections with the file from the day a change starts, all or none, leaving every other Class's week as it is",
+     "calls": "app/actions/upload-timetable.saveTimetableUpload",
+     "at": "app/[school]/admin/timetable/UploadWeek.tsx:115"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A Section's card",
+     "to": "/[school]/timetable/sections/[sectionId]",
+     "when": "the session has bell times and the person holds Timetable in Charge for that Section's Class",
+     "at": "app/[school]/timetable/page.tsx:123"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/[school]/admin/timetable",
+     "when": "for the school's admin, whose Timetable is in School set-up",
+     "at": "app/[school]/timetable/page.tsx:45"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin/timetable",
+     "note": "The admin enters every week on School set-up's Timetable, so is sent there.",
+     "at": "app/[school]/timetable/page.tsx:43",
+     "text": "const place = await timetablePlace(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds Timetable in Charge today sees the Sections of the Classes it names (sections_i_timetable(), migration 20261213100000). Anyone else on the staff sees 'Not one of your jobs'.",
+     "at": "app/[school]/timetable/page.tsx:51",
+     "text": "if (place.kind === \"neither\") {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "What each person sees depends on the Classes they hold Timetable in Charge for, not on their kind of account.",
+   "asBuilt": "Only the current session's weeks. The holder sees no teacher's week, bell times, rooms or substitution settings."
+  },
+  {
+   "route": "/[school]/timetable/sections/[sectionId]",
+   "name": "A Section's week",
+   "area": "Staff",
+   "purpose": "The Timetable in Charge sets the lessons of a Section of their Classes on the same grid the admin uses.",
+   "shows": [
+    "'← Back to Timetable', the heading '9-A's week', an intro, and when a change starts",
+    "The same grid and chosen box as School set-up's Section week, with Add, Edit and Remove",
+    "With nothing taught to the Section: 'Nothing is taught to this Section yet. Your school's admin sets its subjects and who teaches them.', with no link",
+    "Plain-words refusals as on School set-up's Section week, and 'This Section is not in the Classes you enter the timetable for.' if the job changed meanwhile"
+   ],
+   "actions": [
+    {
+     "label": "Add lesson",
+     "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
+     "calls": "app/actions/setup-lessons.addLesson",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:236"
+    },
+    {
+     "label": "Edit, then Save",
+     "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
+     "calls": "app/actions/setup-lessons.changeLesson",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:306"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
+     "calls": "app/actions/setup-lessons.removeLesson",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:349"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Back to Timetable",
+     "to": "/[school]/timetable",
+     "when": null,
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:159",
+     "toNote": "/[school]/timetable?session=<id>"
+    },
+    {
+     "label": "Timetable",
+     "to": "/[school]/timetable",
+     "when": "the session has no bell times",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/view.tsx:172",
+     "toNote": "/[school]/timetable?session=<id>"
+    },
+    {
+     "label": "Go to Who teaches what",
+     "to": "/[school]/admin/teaching",
+     "when": "Never here: the link is the admin's, and the Timetable in Charge's page leaves it out",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/[school]/admin/timetable/sections/[sectionId]",
+     "when": "for the school's admin",
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:28"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin/timetable/sections/[sectionId]",
+     "note": "The admin is sent to the same Section's week in School set-up.",
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:28",
+     "text": "if (place.kind === \"admin\") redirect(`/${place.actor.slug}/admin/timetable/sections/${encodeURIComponent(sectionId)}`);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Opens for whoever holds Timetable in Charge today for this Section's Class. Anyone else, a Section of another Class, or a mistyped address is 'This page doesn't exist.'",
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29",
+     "text": "if (place.kind !== \"holder\" || !isUuid(sectionId) || !place.sections.has(sectionId)) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "Opens only for the Classes the person holds Timetable in Charge for.",
+   "asBuilt": "The lessons are dated as on School set-up's Section week; the database refuses a lesson of a group outside the holder's Classes (writes_timetable_for_group())."
   },
   {
    "route": "/[school]/admin/leave",

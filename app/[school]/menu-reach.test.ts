@@ -47,6 +47,7 @@ describe("the side menu's places", () => {
       writesNotices: false,
       looksAfterSalaries: false,
       arrangesCover: false,
+      entersTimetable: false,
       followsBoard: false,
     });
     expect(db.calls.some((c) => c.table === "rpc.my_codes")).toBe(false);
@@ -116,6 +117,23 @@ describe("the side menu's places", () => {
     expect(await admin.reach).toMatchObject({ arrangesCover: false });
   });
 
+  it("gives Timetable to Mr Dev, Timetable in Charge of a Class of this school, and not to Ms Pillai or to the admin, who enters every week in School set-up", async () => {
+    const enters = { data: ["section-here"], error: null };
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_timetable": enters, "sections.select": SOME }, { role: "teacher" });
+    expect(await here.reach).toMatchObject({ entersTimetable: true });
+    // Asked of this school's Sections among theirs.
+    const asked = here.db.callsFor("sections").map((c) => [c.method, ...c.args]);
+    expect(asked).toContainEqual(["in", "id", ["section-here"]]);
+    // The job at another school of theirs only: none of this school's Sections are theirs.
+    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_timetable": enters, "sections.select": NONE }, { role: "teacher" });
+    expect(await elsewhere.reach).toMatchObject({ entersTimetable: false });
+    const msPillai = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_timetable": NONE }, { role: "teacher" });
+    expect(await msPillai.reach).toMatchObject({ entersTimetable: false });
+    const admin = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_timetable": enters, "sections.select": SOME }, { role: "admin" });
+    expect(await admin.reach).toMatchObject({ entersTimetable: false });
+    expect(admin.db.calls.some((c) => c.table === "rpc.sections_i_timetable")).toBe(false);
+  });
+
   it("leaves out only the places whose reads failed", async () => {
     const { reach } = read(
       {
@@ -127,6 +145,7 @@ describe("the side menu's places", () => {
         "rpc.notice_audiences": FAILED,
         "rpc.schools_i_pay": FAILED,
         "rpc.sections_i_arrange": FAILED,
+        "rpc.sections_i_timetable": FAILED,
       },
       { role: "teacher" },
     );
@@ -140,6 +159,7 @@ describe("the side menu's places", () => {
       writesNotices: false,
       looksAfterSalaries: false,
       arrangesCover: false,
+      entersTimetable: false,
       followsBoard: false,
     });
   });

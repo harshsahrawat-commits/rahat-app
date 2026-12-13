@@ -184,6 +184,8 @@ export type QuickLinkReach = {
   looksAfterSalaries: boolean;
   /** Whoever arranges cover at this school (sections_i_arrange()): Cover, who is away and who covers (the owner's 3a, 15 November 2026). */
   arrangesCover: boolean;
+  /** The Timetable in Charge of some Section, not the admin (sections_i_timetable(); audit F-250): Timetable, the weeks of their Classes. */
+  entersTimetable: boolean;
   /** Whoever receives the board's circulars at a CBSE school ("circulars.receive", boards_i_follow()): Board circulars (docs/board-circulars.md). */
   followsBoard: boolean;
 };
@@ -203,6 +205,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/notices")) return "writesNotices";
   if (under("/salaries")) return "looksAfterSalaries";
   if (under("/cover")) return "arrangesCover";
+  if (under("/timetable")) return "entersTimetable";
   if (under("/circulars")) return "followsBoard";
   return null;
 }
@@ -244,6 +247,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/calendar": "Calendar",
   "/calendar/meeting/new": "New meeting or class",
   "/cover": "Substitution",
+  "/timetable": "Timetable",
   "/leave": "Leave",
   "/workspace": "Workspace",
   "/me": "My details",
@@ -335,6 +339,7 @@ export function titleAbout(screen: string, name: string): string | null {
     case "/admin/subjects/[classId]":
       return `Subjects, ${name}`;
     case "/admin/timetable/sections/[sectionId]":
+    case "/timetable/sections/[sectionId]":
       return `Timetable, ${name}`;
     case "/admin/timetable/teachers/[staffId]":
       return `${name}'s week`;
