@@ -1,0 +1,126 @@
+/**
+ * The reads behind a leaver's handover package page (L16b of
+ * docs/leaving-plan.md, Part 10): her parts as the database lets the person
+ * see them (handover_package(), migration 20261211230000), what each part is
+ * called, and her working files passed to the person (handover_files()), each
+ * read as the person, so what they may see is the database's answer. A failed
+ * read throws (readData): a package that silently came back short would hide
+ * a part someone took over.
+ *
+ * Server-only.
+ */
+
+import { describeGroups } from "@/app/[school]/marks/read";
+import { todayInIndia } from "@/lib/attendance/register";
+import { handoverLines, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
+import { sectionLabel } from "@/lib/school/labels";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { readData } from "@/lib/supabase/read-guard";
+
+export type HandoverPage = {
+  leaverName: string;
+  leftOn: string | null;
+  isLeaver: boolean;
+  parts: PartView[];
+  files: { id: string; title: string }[];
+  /** How many files passed on: the admin sees the count and who has them, never their names. */
+  fileCount: number;
+  /** Whom the files passed to, for the admin, who sees them all. */
+  filesTo: string | null;
+};
+
+export async function readHandover(actor: StaffActor, leaverId: string): Promise<HandoverPage | null> {
+  const { supabase, schoolId } = actor;
+  const [rowsRes, leaverRes, filesRes] = await Promise.all([
+    supabase.rpc("handover_package", { p_school: schoolId, p_leaver: leaverId }),
+    supabase.from("staff").select("id, full_name, email, left_on").eq("school_id", schoolId).eq("id", leaverId).maybeSingle(),
+    supabase.rpc("handover_files", { p_school: schoolId, p_leaver: leaverId }),
+  ]);
+  const rows = packageRows(readData(rowsRes) ?? []);
+  const leaver = readData(leaverRes);
+  if (rows.length === 0 || !leaver) return null;
+
+  const names = await readPartNames(actor, rows);
+
+  // Her passed files, by title, as the person may read them (a file they cannot read is left out).
+  const passed = readData(filesRes) ?? [];
+  const docIds = passed.map((f) => f.document_id);
+  const docs =
+    docIds.length > 0
+      ? (readData(await supabase.from("workspace_documents").select("id, title").eq("school_id", schoolId).in("id", docIds).is("deleted_at", null)) ?? [])
+      : [];
+  const toUser = passed[0]?.passed_to ?? null;
+  const filesTo =
+    toUser && toUser !== actor.userId
+      ? staffName(readData(await supabase.from("staff").select("full_name, email").eq("school_id", schoolId).eq("user_id", toUser).maybeSingle()))
+      : null;
+
+  return {
+    leaverName: leaver.full_name?.trim() || leaver.email || "",
+    leftOn: leaver.left_on,
+    isLeaver: leaver.id === actor.staffId,
+    parts: packageParts(rows, names),
+    files: docs.map((d) => ({ id: d.id, title: d.title })).sort((a, b) => a.title.localeCompare(b.title, "en")),
+    fileCount: passed.length,
+    filesTo,
+  };
+}
+
+type PackageRpcRow = { part: string; ref: string; dept_id: string | null; holder_id: string | null; holder_name: string | null; opens_on: string | null; note: string | null };
+
+/** handover_package()'s rows, as the screens use them. */
+export function packageRows(rows: readonly PackageRpcRow[]): PackageRow[] {
+  return rows.map((r) => ({
+    part: r.part as PartKind,
+    ref: r.ref,
+    deptId: r.dept_id,
+    holderId: r.holder_id,
+    holderName: r.holder_name,
+    opensOn: r.opens_on,
+    note: r.note,
+  }));
+}
+
+/** What each part in the rows is called, read as the person. */
+export async function readPartNames(actor: StaffActor, rows: readonly PackageRow[]): Promise<PartNames> {
+  const { supabase, schoolId } = actor;
+  const ids = (kind: PartKind) => [...new Set(rows.filter((r) => r.part === kind).map((r) => r.ref))];
+  const deptIds = [...new Set(rows.flatMap((r) => (r.deptId ? [r.deptId] : [])))];
+  const [groups, sectionRows, deptRows, jobRows] = await Promise.all([
+    describeGroups(actor, ids("group")),
+    ids("class_teacher").length > 0
+      ? supabase.from("sections").select("id, name, class_levels(name, short_name)").eq("school_id", schoolId).in("id", ids("class_teacher")).then(readData)
+      : [],
+    deptIds.length > 0 ? supabase.from("departments").select("id, name").eq("school_id", schoolId).in("id", deptIds).then(readData) : [],
+    ids("job").length > 0 ? supabase.from("department_jobs").select("id, name").eq("school_id", schoolId).in("id", ids("job")).then(readData) : [],
+  ]);
+  return {
+    groups: new Map(groups.map((g) => [g.id, g.label] as const)),
+    sections: new Map(
+      (sectionRows ?? []).flatMap((s) => (s.class_levels ? [[s.id, sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name)] as const] : [])),
+    ),
+    departments: new Map((deptRows ?? []).map((d) => [d.id, d.name] as const)),
+    jobs: new Map((jobRows ?? []).map((j) => [j.id, j.name] as const)),
+  };
+}
+
+/**
+ * The lines of "Handed over to you" on the person's home page: each leaver my_handovers() gives them today, naming
+ * the parts they took ("Sunita Gupta's handover for you: Hindi, 6-A and 6-C", Harsh's option (a), 3 December 2026).
+ * Only the parts they hold that have opened are named (myOpenedParts), because handover_package() gives the admin
+ * every row of the package.
+ */
+export async function readMyHandovers(actor: StaffActor, slug: string) {
+  const { supabase, schoolId } = actor;
+  const mine = readData(await supabase.rpc("my_handovers", { p_school: schoolId })) ?? [];
+  const today = todayInIndia();
+  const withParts = await Promise.all(
+    mine.map(async (h) => {
+      const all = packageRows(readData(await supabase.rpc("handover_package", { p_school: schoolId, p_leaver: h.leaver_id })) ?? []);
+      const rows = myOpenedParts(all, actor.staffId, today);
+      const names = await readPartNames(actor, rows);
+      return { leaverId: h.leaver_id, leaverName: h.leaver_name, opensOn: h.opens_on, partTitles: packageParts(rows, names).map((p) => p.title) };
+    }),
+  );
+  return handoverLines(slug, withParts);
+}
