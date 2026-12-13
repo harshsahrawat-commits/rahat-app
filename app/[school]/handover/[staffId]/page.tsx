@@ -10,8 +10,8 @@
  * admin reads whom her passed working files are with now (F-068, L17c); she
  * reads where each will go on her home page, in "Before your last day".
  *
- * What each part holds beyond its note and taker comes in L16c, and the PDF
- * in L16d.
+ * Under each part's note, what the part holds (L16c), read as the person
+ * looking; the PDF comes in L16d.
  */
 
 import type { Metadata } from "next";
@@ -25,6 +25,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
 import HandoverNote from "./HandoverNote";
+import PartContents from "./PartContents";
 import { readHandover } from "./read";
 
 export const metadata: Metadata = { title: W.tabTitle };
@@ -34,7 +35,7 @@ export default async function HandoverPage({ params }: { params: Promise<{ schoo
   if (!isUuid(staffId)) notFound();
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const view = await readHandover(actor, staffId.toLowerCase());
+  const view = await readHandover(actor, school, staffId.toLowerCase());
   const today = todayInIndia();
 
   if (!view) {
@@ -71,6 +72,7 @@ export default async function HandoverPage({ params }: { params: Promise<{ schoo
             ) : (
               <p className="mt-4 whitespace-pre-line text-[17px] leading-[1.55] text-text">{p.note ?? W.noNote}</p>
             )}
+            <PartContents items={p.contents} />
           </li>
         ))}
       </ul>

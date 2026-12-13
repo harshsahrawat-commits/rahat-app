@@ -21,6 +21,8 @@ vi.mock("./remarks/read", () => ({
   writesRemarks: (actor: { codes: string[] }) => actor.codes.includes("remarks.write"),
 }));
 vi.mock("./your-class/read", () => ({ readMyClassSections: mockSections }));
+// The handover reader also reads what a class part holds, which links stored files with the server-only admin client; unused here.
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 import { readBeforeLastDay } from "./before-last-day-read";
 
