@@ -209,6 +209,7 @@
     "20261213100000_timetable_in_charge.sql": "sha256:21b2c48ffae0a0ab331077dad7d891a9391cf445847881c2acdac44303e02418",
     "20261213110000_leaver_files_follow_their_parts.sql": "sha256:56daa36b6dbebe706a2b573afd0cfd661914afc05bb024c09663dfda26520df1",
     "20261213120000_timetable_plan_reads.sql": "sha256:d7fe4e8c42466d9519844fc862e7bb596a9eb811aa63d134e60d9de1b0048ad9",
-    "20261213130000_handover_class_tests.sql": "sha256:78b4134f86b3702a5cd2a45edb8cc2b7e2a03ee54e76e01a900d9e80afc77c60"
+    "20261213130000_handover_class_tests.sql": "sha256:78b4134f86b3702a5cd2a45edb8cc2b7e2a03ee54e76e01a900d9e80afc77c60",
+    "20261213140000_timetable_in_the_menu.sql": "sha256:c8f8de88b628ef31c5e93ffaac7f56559f8778fce05af2bc6cde94f5dc3ff868"
   }
 }

@@ -71,6 +71,10 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/salaries", "dev-school")).toBe("salaries");
     expect(currentPlace("/dev-school/salaries/2026-10/9f2a", "dev-school")).toBe("salaries");
     expect(currentPlace("/dev-school/cover", "dev-school")).toBe("cover");
+    expect(currentPlace("/dev-school/timetable", "dev-school")).toBe("timetable");
+    expect(currentPlace("/dev-school/timetable/sections/9a", "dev-school")).toBe("timetable");
+    // School set-up's own Timetable stays under School set-up.
+    expect(currentPlace("/dev-school/admin/timetable", "dev-school")).toBe("setUp");
   });
 
   it("raises Classes on a Section's report cards for whoever issues them, which Classes holds rather than a row of their own", () => {
@@ -185,6 +189,14 @@ describe("what the staff menu holds", () => {
     expect(menu.indexOf("/cover`")).toBeLessThan(menu.indexOf("/admissions`"));
     expect(reach).toMatch(/arrangesCoverAt\(supabase, schoolId\)/);
     expect(layouts[0]).toMatch(/arrangesCover=\{arrangesCover\}/);
+  });
+
+  it("gives Mr Dev, Timetable in Charge for Classes 9 to 12, Timetable after Substitution, and nobody without the job (audit F-250)", () => {
+    expect(menu).toMatch(/\{entersTimetable \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/timetable`\}/);
+    expect(menu.indexOf("/timetable`")).toBeGreaterThan(menu.indexOf("/cover`"));
+    expect(menu.indexOf("/timetable`")).toBeLessThan(menu.indexOf("/leave`"));
+    expect(reach).toMatch(/entersTimetableAt\(supabase, schoolId\)/);
+    expect(layouts[0]).toMatch(/entersTimetable=\{entersTimetable\}/);
   });
 
   it("gives whoever looks after salaries Salaries, after Admissions and before School set-up, as the database answers it", () => {
