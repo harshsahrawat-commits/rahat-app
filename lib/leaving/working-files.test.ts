@@ -245,6 +245,29 @@ describe("once her files have passed, the page says who has each now", () => {
     expect(f.canDrop).toBe(false);
   });
 
+  it("never says a passage that went, or was dropped, goes to nobody once her files have passed, even after its part is gone", () => {
+    // In April the 6-B Class teacher post of the session she left is no
+    // longer one of her parts, so the database gives the passages no label;
+    // the inhaler paragraph still reached Ms Kapoor on 1 January.
+    const [f] = workingFiles(
+      [
+        row({
+          by: "rahat",
+          holder_name: "Mrs Iyer",
+          can_change: false,
+          passed: true,
+          pieces: [
+            { id: id(502), part: "class_teacher", ref: SECTION_6B, label: null, holder_name: null, passage: "Aarav carries an inhaler.", reason: "Health.", dropped: false },
+            { id: id(503), part: "group", ref: HINDI_6C, label: null, holder_name: null, passage: "6-C is one chapter behind.", reason: "For 6-C.", dropped: true },
+          ],
+        }),
+      ],
+      { passed: true },
+    );
+    expect(f.pieces.map((p) => p.gone)).toEqual([false, false]);
+    expect(f.pieces[1].dropped).toBe(true);
+  });
+
   it("never calls a file Rahat was sure of not sure when it went as before because she changed it after the sort", () => {
     // Rahat sorted "Hindi plan 6-A" to Hindi, 6-A; she edited it on her last
     // day, so it went as before to Mrs Iyer (file_sort_for() then gives no part).
