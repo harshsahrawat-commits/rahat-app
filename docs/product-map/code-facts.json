@@ -52214,7 +52214,7 @@
    "gates": [
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:43",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:44",
      "from": "screen"
     },
     {
@@ -67078,7 +67078,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:43",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:44",
      "from": "screen"
     },
     {
