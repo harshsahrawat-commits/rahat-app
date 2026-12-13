@@ -2332,7 +2332,8 @@
     "The heading 'Sunita Gupta's handover' and a line for the viewer: for the leaver 'Write a few lines for each part of your work…', for a holder 'What Sunita Gupta handed over to you…', for the admin 'Each part of Sunita Gupta's work, who took it…'",
     "A card for each part, Class teacher posts first, then classes, headships and jobs: 'Hindi, 6-A', 'Taken by Rohit Verma from Friday, 1 January 2027' or 'Nobody has taken this yet. It waits with the admin.', then the note or 'No note was left for this part.'; for the leaver up to her last day, a note box with 'Save'",
     "For anyone but the leaver, 'Working files': the files passed to the viewer, each opening in the Workspace; for the admin '3 working files passed to Asha Kapoor. Only they open them.'; or 'No working files were passed on.'",
-    "For anyone the database shows no part to, 'There is nothing here for you.'"
+    "For anyone the database shows no part to, 'There is nothing here for you.'",
+    "'Download PDF' under the heading, which shows 'Making PDF…' while it prints"
    ],
    "actions": [
     {
@@ -2340,6 +2341,12 @@
      "does": "Saves the leaver's note for one part, up to the end of her last day; an empty note clears it",
      "calls": "app/actions/handover.writeHandoverNote",
      "at": "app/[school]/handover/[staffId]/HandoverNote.tsx:44"
+    },
+    {
+     "label": "Download PDF",
+     "does": "One PDF of exactly what the page shows the person, printed afresh: the school's name, each part they see with who took it, her note and what it holds, then the working files passed to them and the same line about whom the rest are with; read through the person's own client, so Mr Verma's holds his two parts and the admin's all six; saved as 'Sunita Gupta's handover.pdf'",
+     "calls": "GET /api/handover/[staffId]/pdf",
+     "at": "app/[school]/handover/[staffId]/DownloadHandover.tsx:23"
     }
    ],
    "leadsTo": [

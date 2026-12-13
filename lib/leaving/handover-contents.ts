@@ -77,7 +77,7 @@ export const CONTENTS_WORDS = {
     notice: (title: string, due: string) => `Notice: ${title}, due ${due}`,
     /** A notice to one child that asks for a reply and names no deadline: open until its replies close. */
     replies: (title: string, until: string) => `Notice: ${title}, replies until ${until}`,
-    /** For the admin, who never reads a message sent to a teacher (requests_i_see()). */
+    /** For the admin, who reads only messages sent to her or to a department, never one sent to another teacher (requests_i_see()). */
     unseenMessages: "Messages sent to a teacher are seen only by that teacher.",
     message: (title: string, from: string) => `Message: ${title}, from ${from}`,
     empty: "Nothing open.",
@@ -299,7 +299,7 @@ export function openItem(
   messages: readonly OpenMessage[],
   today: string,
   heading: string = W.open.heading,
-  /** False for the admin, who never reads a message sent to a teacher: a line under what she does read says so. */
+  /** False for the admin, who never reads a message sent to another teacher: a line under what she does read says so. */
   seesMessages = true,
 ): HoldItem {
   const seenN = new Set<string>();

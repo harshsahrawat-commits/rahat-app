@@ -135,7 +135,7 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
     expect(item.lines.map((l) => l.text)).toEqual(["Notice: Trip consent, due Thursday, 31 December 2026", "Notice: Uniform size, replies until Wednesday, 6 January 2027"]);
   });
 
-  it("tells the admin, who never reads a message sent to a teacher, who sees those", () => {
+  it("tells the admin, who reads only messages sent to her or to a department, who sees those sent to a teacher", () => {
     const item = openItem("dps", [], [], TODAY, undefined, false);
     expect(item.lines).toEqual([{ text: "Messages sent to a teacher are seen only by that teacher." }]);
   });

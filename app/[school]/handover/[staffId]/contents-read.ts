@@ -15,7 +15,7 @@
 import { addDays } from "@/lib/attendance/register";
 import { readSectionView } from "@/app/[school]/classes/read";
 import { readTermAttendance } from "@/app/[school]/classes/section-parts";
-import { schoolCalendars } from "@/app/[school]/calendar-reads";
+import { readSchoolCalendars } from "@/lib/calendar/read";
 import { readSectionRules } from "@/app/[school]/your-class/attendance-rules-read";
 import { describeGroups, readGroupTests, type MarkGroup } from "@/app/[school]/marks/read";
 import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
@@ -362,7 +362,8 @@ export async function readClassTeacherPart(viewer: ContentsViewer, slug: string,
     readRuleIds(viewer, view.classId, view.sessionId),
     // The children below a line of the Class's rules, counted as Your Class counts them: the school year up to the
     // rule's day, from attendance_rule_counts() (readSectionRules()), never from this term's figures.
-    schoolCalendars(schoolId).then((calendars) => readSectionRules(viewer, sectionId, today, calendars)),
+    // The calendar is read through the person's own client too, so the PDF route, signed in by a token, reads it as them.
+    readSchoolCalendars(supabase, schoolId).then((calendars) => readSectionRules(viewer, sectionId, today, calendars)),
     childIds.length > 0
       ? supabase.from("student_health").select("student_id, allergies, conditions, notes").eq("school_id", schoolId).in("student_id", childIds).then(readData)
       : [],
