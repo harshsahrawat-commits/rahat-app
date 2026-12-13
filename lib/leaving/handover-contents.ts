@@ -75,6 +75,10 @@ export const CONTENTS_WORDS = {
     heading: "Open notices and messages",
     familiesHeading: "Families' messages and notices",
     notice: (title: string, due: string) => `Notice: ${title}, due ${due}`,
+    /** A notice to one child that asks for a reply and names no deadline: open until its replies close. */
+    replies: (title: string, until: string) => `Notice: ${title}, replies until ${until}`,
+    /** For the admin, who reads only the messages sent to her (requests_i_see()). */
+    unseenMessages: "Messages are seen only by whoever they were sent to.",
     message: (title: string, from: string) => `Message: ${title}, from ${from}`,
     empty: "Nothing open.",
   },
@@ -108,7 +112,7 @@ export const CONTENTS_WORDS = {
   attendance: {
     heading: "Attendance so far",
     section: (percent: string, term: string, days: number) => `${percent} present in ${term}, over ${days} ${days === 1 ? "day" : "days"} marked`,
-    child: (name: string, percent: string, min: number) => `${name}: ${percent}, below ${min}%`,
+    child: (name: string, percent: string, min: number) => `${name}: ${percent} this school year, below ${min}%`,
     none: "The register has not been taken this term yet.",
     empty: "No term has begun yet.",
   },
@@ -258,7 +262,15 @@ export function bookListItem(lists: readonly BookListView[]): HoldItem {
 
 // ─── open notices and messages ──────────────────────────────────────────────
 
-export type OpenNotice = { id: string; title: string; dueOn: string | null; withdrawnAt: string | null };
+export type OpenNotice = {
+  id: string;
+  title: string;
+  /** Its deadline, as the notice states it. */
+  dueOn: string | null;
+  withdrawnAt: string | null;
+  /** The last day it is open, when later than its deadline: a notice to one child that asks for a reply (childNoticeOpenUntil()). */
+  openUntil?: string | null;
+};
 export type OpenMessage = { id: string; title: string; askerName: string; state: string; lastMessageAt: string };
 
 /**
@@ -276,7 +288,8 @@ export function childNoticeOpenUntil(n: { asksReply: boolean; sentAt: string; du
 }
 
 export function noticeIsOpen(n: OpenNotice, today: string): boolean {
-  return n.withdrawnAt === null && n.dueOn !== null && n.dueOn >= today;
+  const until = n.openUntil ?? n.dueOn;
+  return n.withdrawnAt === null && until !== null && until >= today;
 }
 
 /** The notices still open (soonest due first), then the messages still open (latest first). */
@@ -286,18 +299,25 @@ export function openItem(
   messages: readonly OpenMessage[],
   today: string,
   heading: string = W.open.heading,
+  /** False for the admin, who reads only the messages sent to her: a line says who sees them instead. */
+  seesMessages = true,
 ): HoldItem {
   const seenN = new Set<string>();
   const seenM = new Set<string>();
   const lines: HoldLine[] = [
     ...notices
       .filter((n) => noticeIsOpen(n, today) && !seenN.has(n.id) && seenN.add(n.id))
-      .sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""))
-      .map((n) => ({ text: W.open.notice(n.title, day(n.dueOn ?? "")), href: `/${slug}/notices/${n.id}` })),
+      .sort((a, b) => (a.dueOn ?? a.openUntil ?? "").localeCompare(b.dueOn ?? b.openUntil ?? ""))
+      // Worded by its deadline; one with no deadline, open only for replies, by the day its replies close.
+      .map((n) => ({
+        text: n.dueOn !== null ? W.open.notice(n.title, day(n.dueOn)) : W.open.replies(n.title, day(n.openUntil ?? "")),
+        href: `/${slug}/notices/${n.id}`,
+      })),
     ...messages
       .filter((m) => m.state === "open" && !seenM.has(m.id) && seenM.add(m.id))
       .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt))
       .map((m) => ({ text: W.open.message(m.title, m.askerName), href: `/${slug}/messages/${m.id}` })),
+    ...(seesMessages ? [] : [{ text: W.open.unseenMessages }]),
   ];
   return { key: "open", heading, lines, empty: W.open.empty };
 }
@@ -357,9 +377,11 @@ export type AttendanceSoFar = {
   term: string | null;
   days: number;
   percent: number | null;
-  children: { name: string; percent: number | null }[];
-  /** The Class's attendance rule this session, if it has one. */
-  minPercent: number | null;
+  /**
+   * The children below a line of the Class's attendance rules, counted as Your Class counts them (readSectionRules():
+   * the school year up to the rule's day), each with the line they are below.
+   */
+  below: { name: string; percent: number | null; min: number }[];
 };
 
 /** One decimal cut down, as every attendance figure shows it: "92.4%" (Harsh, 5 and 8 December 2026, #1237). */
@@ -372,11 +394,8 @@ export function attendanceItem(a: AttendanceSoFar): HoldItem {
   if (a.term === null) return { key: "attendance", heading: W.attendance.heading, lines: [], empty: W.attendance.empty };
   if (a.percent === null) return { key: "attendance", heading: W.attendance.heading, lines: [{ text: W.attendance.none }], empty: W.attendance.empty };
   const lines: HoldLine[] = [{ text: W.attendance.section(percentWords(a.percent), a.term, a.days) }];
-  const min = a.minPercent;
-  if (min !== null) {
-    for (const c of [...a.children].filter((c) => c.percent !== null && c.percent < min).sort((x, y) => (x.percent ?? 0) - (y.percent ?? 0)))
-      lines.push({ text: W.attendance.child(c.name, percentWords(c.percent ?? 0), min) });
-  }
+  for (const c of [...a.below].sort((x, y) => (x.percent ?? 0) - (y.percent ?? 0)))
+    lines.push({ text: W.attendance.child(c.name, percentWords(c.percent ?? 0), c.min) });
   return { key: "attendance", heading: W.attendance.heading, lines, empty: W.attendance.empty };
 }
 

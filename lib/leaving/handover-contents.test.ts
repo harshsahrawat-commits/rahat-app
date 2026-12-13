@@ -119,6 +119,26 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
     expect(noticeIsOpen({ id: "n", title: "", dueOn: "2026-12-31", withdrawnAt: null }, TODAY)).toBe(false);
     expect(noticeIsOpen({ id: "n", title: "", dueOn: null, withdrawnAt: null }, TODAY)).toBe(false);
   });
+
+  it("keeps a child's notice open until its replies close while naming its own deadline, and words one with no deadline by the day replies close", () => {
+    const item = openItem(
+      "dps",
+      [
+        // Deadline yesterday, replies open until next Friday: still open, still "due" its own deadline.
+        { id: "n1", title: "Trip consent", dueOn: "2026-12-31", withdrawnAt: null, openUntil: "2027-01-08" },
+        { id: "n2", title: "Uniform size", dueOn: null, withdrawnAt: null, openUntil: "2027-01-06" },
+        { id: "n3", title: "Replies closed", dueOn: null, withdrawnAt: null, openUntil: "2026-12-31" },
+      ],
+      [],
+      TODAY,
+    );
+    expect(item.lines.map((l) => l.text)).toEqual(["Notice: Trip consent, due Thursday, 31 December 2026", "Notice: Uniform size, replies until Wednesday, 6 January 2027"]);
+  });
+
+  it("tells the admin, who reads only messages sent to her, who sees the families' messages", () => {
+    const item = openItem("dps", [], [], TODAY, undefined, false);
+    expect(item.lines).toEqual([{ text: "Messages are seen only by whoever they were sent to." }]);
+  });
 });
 
 describe("what the admin finds in a class part (every test, Harsh, 13 December 2026)", () => {
@@ -168,24 +188,26 @@ describe("what Ms Kapoor finds in the part for Class teacher of 6-B from Monday 
     expect(item.lines.map((l) => l.text)).toEqual(["Aarav Sharma: allergies: Peanuts", "Rohan Gupta: conditions: Asthma; Inhaler in the bag"]);
   });
 
-  it("gives the Section's attendance this term and the children below the Class's rule, lowest first", () => {
+  it("gives the Section's attendance this term and the children below a line of the Class's rules this school year, lowest first", () => {
     const item = attendanceItem({
       term: "Term 2",
       days: 60,
       percent: 91.46,
-      minPercent: 75,
-      children: [
-        { name: "Aarav Sharma", percent: 98 },
-        { name: "Diya Nair", percent: 74.9 },
-        { name: "Rohan Gupta", percent: 70 },
+      below: [
+        { name: "Diya Nair", percent: 74.9, min: 75 },
+        { name: "Rohan Gupta", percent: 70, min: 75 },
       ],
     });
     // One decimal cut down, never rounded up (Harsh, 5 and 8 December 2026, #1237): 91.46 shows as 91.4%.
-    expect(item.lines.map((l) => l.text)).toEqual(["91.4% present in Term 2, over 60 days marked", "Rohan Gupta: 70.0%, below 75%", "Diya Nair: 74.9%, below 75%"]);
+    expect(item.lines.map((l) => l.text)).toEqual([
+      "91.4% present in Term 2, over 60 days marked",
+      "Rohan Gupta: 70.0% this school year, below 75%",
+      "Diya Nair: 74.9% this school year, below 75%",
+    ]);
   });
 
   it("says when the register has not been taken this term", () => {
-    expect(attendanceItem({ term: "Term 2", days: 0, percent: null, minPercent: 75, children: [] }).lines).toEqual([{ text: "The register has not been taken this term yet." }]);
+    expect(attendanceItem({ term: "Term 2", days: 0, percent: null, below: [] }).lines).toEqual([{ text: "The register has not been taken this term yet." }]);
   });
 
   it("lists this session's attendance warnings, the latest first", () => {

@@ -15,6 +15,8 @@
 import { addDays } from "@/lib/attendance/register";
 import { readSectionView } from "@/app/[school]/classes/read";
 import { readTermAttendance } from "@/app/[school]/classes/section-parts";
+import { schoolCalendars } from "@/app/[school]/calendar-reads";
+import { readSectionRules } from "@/app/[school]/your-class/attendance-rules-read";
 import { describeGroups, readGroupTests, type MarkGroup } from "@/app/[school]/marks/read";
 import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
 import { LINK_SECONDS } from "@/lib/school/welcome-guide";
@@ -52,12 +54,21 @@ import { isAdminRole } from "@/lib/roles";
  * teacher (policy remarks_read), so the admin, unless she is the leaver herself, gets no count of them; a class part
  * still counts her own where she keeps the class's marks (readClassPart()), because she writes its remarks too.
  */
-export type ContentsViewer = StaffActor & { isAdmin: boolean; seesOpenRemarks: boolean };
+export type ContentsViewer = StaffActor & {
+  isAdmin: boolean;
+  seesOpenRemarks: boolean;
+  /**
+   * A message is read only by whoever asked it and whoever it is with now (requests_i_see()), so the admin, unless
+   * she is the leaver herself, reads none of the families' messages to the class: a line says who sees them instead.
+   */
+  seesMessages: boolean;
+};
 
 /** The person looking at the package of the leaver `leaverId`, as the contents need them. */
 export function contentsViewer(actor: StaffActor, leaverId: string): ContentsViewer {
   const isAdmin = isAdminRole(actor.role);
-  return { ...actor, isAdmin, seesOpenRemarks: !isAdmin || actor.staffId === leaverId };
+  const seesOwn = !isAdmin || actor.staffId === leaverId;
+  return { ...actor, isAdmin, seesOpenRemarks: seesOwn, seesMessages: seesOwn };
 }
 
 /** The lessons of a class running today, with their period's name and times. */
@@ -174,7 +185,7 @@ export async function readBookLists(actor: StaffActor, classLevelIds: readonly s
  * as the person may read them.
  */
 export async function readOpen(
-  actor: StaffActor,
+  actor: ContentsViewer,
   slug: string,
   groupId: string | null,
   sectionIds: readonly string[],
@@ -203,7 +214,7 @@ export async function readOpen(
           .or(`due_on.gte.${today},and(asks_reply.is.true,sent_at.gte.${addDays(today, -8)})`)
           .then(readData)
       : [],
-    childIds.length > 0
+    childIds.length > 0 && actor.seesMessages
       ? supabase
           .from("requests")
           .select("id, title, asker_name, state, last_message_at")
@@ -212,7 +223,7 @@ export async function readOpen(
           .eq("state", "open")
           .then(readData)
       : [],
-    sectionIds.length > 0
+    sectionIds.length > 0 && actor.seesMessages
       ? supabase
           .from("requests")
           .select("id, title, asker_name, state, last_message_at")
@@ -225,7 +236,13 @@ export async function readOpen(
   const notices = [
     ...[...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at })),
     // A child's notice that asks for a reply stays open until replies close.
-    ...(byChild ?? []).map((n) => ({ id: n.id, title: n.title, dueOn: childNoticeOpenUntil({ asksReply: n.asks_reply, sentAt: n.sent_at, dueOn: n.due_on }), withdrawnAt: n.withdrawn_at })),
+    ...(byChild ?? []).map((n) => ({
+      id: n.id,
+      title: n.title,
+      dueOn: n.due_on,
+      withdrawnAt: n.withdrawn_at,
+      openUntil: childNoticeOpenUntil({ asksReply: n.asks_reply, sentAt: n.sent_at, dueOn: n.due_on }),
+    })),
   ];
   return openItem(
     slug,
@@ -233,6 +250,7 @@ export async function readOpen(
     [...(messages ?? []), ...(aboutChild ?? [])].map((m) => ({ id: m.id, title: m.title, askerName: m.asker_name, state: m.state, lastMessageAt: m.last_message_at })),
     today,
     heading,
+    actor.seesMessages,
   );
 }
 
@@ -287,21 +305,15 @@ export async function readClassPart(viewer: ContentsViewer, slug: string, group:
 }
 
 /**
- * The Class's attendance rule this session, if it has one, and every rule it had this session: a changed rule is
- * saved as a new row and the old one marked removed, and a warning sent under the old one keeps pointing at it.
+ * Every attendance rule the Class had this session: a changed rule is saved as a new row and the old one marked
+ * removed, and a warning sent under the old one keeps pointing at it.
  */
-async function readMinPercent(actor: StaffActor, classLevelId: string, sessionId: string): Promise<{ min: number | null; ruleIds: string[] }> {
+async function readRuleIds(actor: StaffActor, classLevelId: string, sessionId: string): Promise<string[]> {
   const rules =
     readData(
-      await actor.supabase
-        .from("attendance_rules")
-        .select("id, min_percent, removed_at")
-        .eq("school_id", actor.schoolId)
-        .eq("session_id", sessionId)
-        .eq("class_level_id", classLevelId),
+      await actor.supabase.from("attendance_rules").select("id").eq("school_id", actor.schoolId).eq("session_id", sessionId).eq("class_level_id", classLevelId),
     ) ?? [];
-  const current = rules.filter((r) => r.removed_at === null);
-  return { min: current.length > 0 ? Math.max(...current.map((r) => Number(r.min_percent))) : null, ruleIds: rules.map((r) => r.id) };
+  return rules.map((r) => r.id);
 }
 
 /** Documents for some children asked for and not issued, or sent for signing and not signed. */
@@ -341,12 +353,15 @@ export async function readClassTeacherPart(viewer: ContentsViewer, slug: string,
   if (!view) return [];
   const childIds = view.children.map((c) => c.studentId);
   const children = view.children.map((c) => ({ studentId: c.studentId, name: c.name, rollNo: c.rollNo }));
-  const [counts, attendance, rule, health, leaves, remarks, books, open, docs] = await Promise.all([
+  const [counts, attendance, ruleIds, rules, health, leaves, remarks, books, open, docs] = await Promise.all([
     // Each class of the Section and how many tests it has, unpublished and planned counted, for whoever holds the
     // part (handover_section_tests()); the database decides which classes count, a class closed after she went included.
     supabase.rpc("handover_section_tests", { p_school: schoolId, p_leaver: leaverId, p_section: sectionId }).then(readData),
     readTermAttendance(viewer, view, today, null),
-    readMinPercent(viewer, view.classId, view.sessionId),
+    readRuleIds(viewer, view.classId, view.sessionId),
+    // The children below a line of the Class's rules, counted as Your Class counts them: the school year up to the
+    // rule's day, from attendance_rule_counts() (readSectionRules()), never from this term's figures.
+    schoolCalendars(schoolId).then((calendars) => readSectionRules(viewer, sectionId, today, calendars)),
     childIds.length > 0
       ? supabase.from("student_health").select("student_id, allergies, conditions, notes").eq("school_id", schoolId).in("student_id", childIds).then(readData)
       : [],
@@ -370,12 +385,12 @@ export async function readClassTeacherPart(viewer: ContentsViewer, slug: string,
     readWaitingDocuments(viewer, childIds),
   ]);
   const warnings =
-    rule.ruleIds.length > 0 && childIds.length > 0
+    ruleIds.length > 0 && childIds.length > 0
       ? await supabase
           .from("attendance_warnings")
           .select("student_id, sent_at, present_days, marked_days")
           .eq("school_id", schoolId)
-          .in("rule_id", rule.ruleIds)
+          .in("rule_id", ruleIds)
           .in("student_id", childIds)
           .then(readData)
       : [];
@@ -399,8 +414,9 @@ export async function readClassTeacherPart(viewer: ContentsViewer, slug: string,
       term: attendance.term?.name ?? null,
       days: attendance.days,
       percent: attendance.percent,
-      children: attendance.children.map((c) => ({ name: c.name, percent: c.percent })),
-      minPercent: rule.min,
+      below: (rules?.rules ?? []).flatMap((r) =>
+        r.children.filter((c) => c.standing.band === "below").map((c) => ({ name: c.name, percent: c.standing.percent, min: r.minPercent })),
+      ),
     }),
     warningsItem(
       children,
