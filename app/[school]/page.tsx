@@ -131,6 +131,9 @@ import { readCircularsTile } from "./circulars-tile-read";
 import { CIRCULARS_TILE_WORDS, circularsTileWords, type CircularsTile } from "@/lib/board-circulars/tile";
 import { OFFICE_TODAY_WORDS, officeTodayLines } from "@/lib/school/office-today";
 import { readOfficeToday, type OfficeTodayTile } from "./office-today-read";
+import { HANDOVER_WORDS } from "@/lib/leaving/handover-package";
+import { readMyHandovers } from "./handover/[staffId]/read";
+import HandoverNote from "./handover/[staffId]/HandoverNote";
 
 type ClassNames = { name: string; short_name: string } | null;
 
@@ -170,7 +173,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, officeToday, beforeLastDay] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, officeToday, beforeLastDay, handovers] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -239,6 +242,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // "Before your last day" for a member of staff whose last day is saved and still to come,
     // from her own "Waiting for you" (read once for the request) and what only she can finish (L15).
     staffWaiting(school).then((w) => (w ? readBeforeLastDay(actor, school, today, w.items) : null)),
+    // "Handed over to you": each leaver whose handover parts this person took, for their first 14 days (L16b;
+    // Harsh's option (a), 3 December 2026). Which leavers, and when, is the database's answer (my_handovers()).
+    readMyHandovers(actor, school),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -393,9 +399,47 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                     </li>
                   ))}
                 </ul>
-              ) : (
+              ) : beforeLastDay.none ? (
                 <p className="mt-3 text-[18px] leading-[1.55] text-text">{beforeLastDay.none}</p>
-              )}
+              ) : null}
+              {beforeLastDay.notes.length > 0 ? (
+                <div className="mt-8">
+                  <h3 className="font-heading font-semibold text-text text-[22px]">{HANDOVER_WORDS.before.heading}</h3>
+                  <p className={`mt-2 text-muted text-[16px] leading-[1.55] ${PROSE}`}>
+                    {HANDOVER_WORDS.before.intro(beforeLastDay.notes.filter((n) => n.note !== null).length, beforeLastDay.notes.length)}
+                  </p>
+                  <ul className="mt-4 space-y-4">
+                    {beforeLastDay.notes.map((n) => (
+                      <li key={n.key} className="rounded-md border border-border bg-surface px-5 py-4">
+                        <HandoverNote school={school} part={n.part} refId={n.ref} note={n.note} title={n.title} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+          {handovers.length > 0 ? (
+            <section aria-labelledby="handed-over">
+              <h2 id="handed-over" className="font-heading font-semibold text-text text-[26px]">
+                {HANDOVER_WORDS.home.heading}
+              </h2>
+              <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
+                {handovers.map((line) => (
+                  <li key={line.key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+                    <div className="min-w-0">
+                      <p className="text-[18px] font-medium leading-[1.4] text-text">{line.what}</p>
+                      <p className="mt-1 text-[15px] leading-[1.5] text-muted">{line.detail}</p>
+                    </div>
+                    <Link
+                      href={line.href}
+                      className="inline-flex min-h-[44px] items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                    >
+                      {line.action}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           ) : null}
           <section aria-labelledby="waiting">

@@ -1,0 +1,126 @@
+// The staff handover package's words (lib/leaving/handover-package.ts), from the L16 answer key Harsh approved on
+// 3 December 2026 (/mnt/project-files/planning/leaving/L16-plan-3-dec.md). Who sees which part is the database's
+// answer, tested in supabase/rls.integration.test.ts; these cases word the rows it gives.
+import { describe, expect, it } from "vitest";
+import { HANDOVER_WORDS, handoverLines, myOpenedParts, noteRefusal, noteBoxes, packageParts, partsInWords, staffName, writesNotes, type PackageRow, type PartNames } from "./handover-package";
+
+const NAMES: PartNames = {
+  groups: new Map([
+    ["g6a", "Hindi, 6-A"],
+    ["g6b", "Hindi, 6-B"],
+    ["g6c", "Hindi, 6-C"],
+    ["g7a", "Hindi, 7-A"],
+    ["g7b", "Hindi, 7-B"],
+  ]),
+  sections: new Map([["s6b", "6-B"]]),
+  departments: new Map([["fin", "Finance"]]),
+  jobs: new Map([["pay", "Payslips"]]),
+};
+const row = (part: PackageRow["part"], ref: string, holder: [string, string, string] | null = null, note: string | null = null, deptId: string | null = null): PackageRow => ({
+  part,
+  ref,
+  deptId,
+  holderId: holder?.[0] ?? null,
+  holderName: holder?.[1] ?? null,
+  opensOn: holder?.[2] ?? null,
+  note,
+});
+const VERMA: [string, string, string] = ["v", "Rohit Verma", "2027-01-01"];
+const IYER: [string, string, string] = ["i", "Meena Iyer", "2027-01-01"];
+const NOTE = "Unit Test 2 answer sheets are in the staff room cupboard";
+
+describe("the staff handover package's words", () => {
+  it("check 1: on Monday 14 December, Mrs Gupta's Before your last day has a note box for each part of her work, Class teacher of 6-B first, with her note in 6-B's box", () => {
+    const rows = [
+      row("group", "g7b"),
+      row("group", "g6a", VERMA),
+      row("group", "g6c", VERMA),
+      row("class_teacher", "s6b", null, NOTE),
+      row("group", "g6b"),
+      row("group", "g7a", IYER),
+    ];
+    expect(noteBoxes(rows, NAMES).map((b) => [b.title, b.note])).toEqual([
+      ["Class teacher of 6-B", NOTE],
+      ["Hindi, 6-A", null],
+      ["Hindi, 6-B", null],
+      ["Hindi, 6-C", null],
+      ["Hindi, 7-A", null],
+      ["Hindi, 7-B", null],
+    ]);
+    expect(HANDOVER_WORDS.before.intro(1, 6)).toBe("A few lines for each part of your work, for whoever takes it. 1 of 6 parts have a note.");
+  });
+
+  it("check 1: she writes her notes until the end of Thursday 31 December, and not from Friday 1 January", () => {
+    expect(writesNotes(true, "2026-12-31", "2026-12-14")).toBe(true);
+    expect(writesNotes(true, "2026-12-31", "2026-12-31")).toBe(true);
+    expect(writesNotes(true, "2026-12-31", "2027-01-01")).toBe(false);
+    expect(writesNotes(false, "2026-12-31", "2026-12-14")).toBe(false);
+  });
+
+  it("check 2: Mr Verma's page shows Hindi in 6-A and 6-C, each taken by him from Friday 1 January, with her note", () => {
+    const parts = packageParts([row("group", "g6c", VERMA), row("group", "g6a", VERMA, "Chapter 7 is half-done")], NAMES);
+    expect(parts.map((p) => [p.title, p.takers, p.note])).toEqual([
+      ["Hindi, 6-A", ["Taken by Rohit Verma from Friday, 1 January 2027"], "Chapter 7 is half-done"],
+      ["Hindi, 6-C", ["Taken by Rohit Verma from Friday, 1 January 2027"], null],
+    ]);
+  });
+
+  it("check 2: on his first day the line on Mr Verma's home page names his parts, Sunita Gupta's handover for you: Hindi, 6-A and 6-C (question 1, option (a))", () => {
+    expect(handoverLines("ngps", [{ leaverId: "gupta", leaverName: "Sunita Gupta", opensOn: "2027-01-01", partTitles: ["Hindi, 6-A", "Hindi, 6-C"] }])).toEqual([
+      { key: "handover:gupta", what: "Sunita Gupta's handover for you: Hindi, 6-A and 6-C", detail: "From Friday, 1 January 2027", href: "/ngps/handover/gupta", action: "Open" },
+    ]);
+  });
+
+  it("check 4: the admin sees all six parts, the Class teacher post first, and the three nobody has taken say they wait with the admin", () => {
+    const parts = packageParts(
+      [row("group", "g6a", VERMA), row("group", "g6c", VERMA), row("group", "g7a", IYER), row("group", "g6b"), row("group", "g7b"), row("class_teacher", "s6b", null, NOTE)],
+      NAMES,
+    );
+    expect(parts.map((p) => p.title)).toEqual(["Class teacher of 6-B", "Hindi, 6-A", "Hindi, 6-B", "Hindi, 6-C", "Hindi, 7-A", "Hindi, 7-B"]);
+    expect(parts.filter((p) => p.takers[0] === HANDOVER_WORDS.waiting).map((p) => p.title)).toEqual(["Class teacher of 6-B", "Hindi, 6-B", "Hindi, 7-B"]);
+  });
+
+  it("check 7: Mrs Nair's package words her Finance headship and her Payslips job", () => {
+    const BOSE: [string, string, string] = ["b", "Arun Bose", "2027-01-01"];
+    const parts = packageParts([row("job", "pay", BOSE, "December's sheet is saved but not ticked paid", "fin"), row("head", "fin", BOSE, null, "fin")], NAMES);
+    expect(parts.map((p) => [p.title, p.note])).toEqual([
+      ["Head of Finance", null],
+      ["Payslips, Finance", "December's sheet is saved but not ticked paid"],
+    ]);
+  });
+
+  it("a part two people took lists both, once", () => {
+    const parts = packageParts([row("group", "g6a", VERMA), row("group", "g6a", ["k", "Asha Kapoor", "2027-01-11"])], NAMES);
+    expect(parts).toHaveLength(1);
+    expect(parts[0]!.takers).toEqual(["Taken by Rohit Verma from Friday, 1 January 2027", "Taken by Asha Kapoor from Monday, 11 January 2027"]);
+  });
+
+  it("check 5: Ms Kapoor's line names the Class teacher post and her two classes apart", () => {
+    expect(partsInWords(["Class teacher of 6-B", "Hindi, 6-B", "Hindi, 7-B"])).toBe("Class teacher of 6-B; Hindi, 6-B and 7-B");
+    expect(partsInWords(["Hindi, 7-A"])).toBe("Hindi, 7-A");
+  });
+
+  it("the admin's home line names only the parts the admin took and that have opened: taking Mrs Nair's Payslips job from Friday 1 January, the admin's line on that day names Payslips alone, not her Finance headship", () => {
+    const ADMIN: [string, string, string] = ["a", "Asha Rao", "2027-01-01"];
+    const LATER: [string, string, string] = ["a", "Asha Rao", "2027-01-20"];
+    const rows = [row("head", "fin", VERMA), row("job", "pay", ADMIN, null, "fin"), row("group", "g6a", LATER), row("group", "g6b")];
+    const mine = myOpenedParts(rows, "a", "2027-01-01");
+    expect(mine.map((r) => r.ref)).toEqual(["pay"]);
+    expect(packageParts(mine, NAMES).map((p) => p.title)).toEqual(["Payslips, Finance"]);
+    expect(myOpenedParts(rows, "a", "2027-01-20").map((r) => r.ref)).toEqual(["pay", "g6a"]);
+  });
+
+  it("names a member of staff with no name saved by their email: the admin reads her files went to ravi@school.in", () => {
+    expect(staffName({ full_name: null, email: "ravi@school.in" })).toBe("ravi@school.in");
+    expect(staffName({ full_name: "  ", email: "ravi@school.in" })).toBe("ravi@school.in");
+    expect(staffName({ full_name: " Ravi Shah ", email: "ravi@school.in" })).toBe("Ravi Shah");
+    expect(staffName(null)).toBeNull();
+  });
+
+  it("the database's refusals of a note are put in words", () => {
+    expect(noteRefusal("handover_not_leaving")).toBe(HANDOVER_WORDS.errors.notLeaving);
+    expect(noteRefusal("handover_not_her_part")).toBe(HANDOVER_WORDS.errors.notYours);
+    expect(noteRefusal("handover_note_too_long")).toBe(HANDOVER_WORDS.errors.tooLong);
+    expect(noteRefusal(null)).toBe(HANDOVER_WORDS.errors.tryAgain);
+  });
+});
