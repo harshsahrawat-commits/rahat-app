@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { NOTE_LINES_EFFORT, NOTE_LINES_MODEL } from "@/lib/ai-models";
+import { AnthropicError, APIConnectionError } from "@anthropic-ai/sdk";
 import { claudeNoteLines, keepLines, lineProblem, noteForLines, noteLinesPrompt, standInNoteLines, UnreadableLines, type NoteLinesClaude } from "./note-lines";
 
 const rao = noteForLines({ writer_name: "Mr Rao", body: "Aarav's mother says to call her after 6 pm, she is at work before that." });
@@ -45,9 +46,25 @@ describe("Rahat's lines repeating a note for the record", () => {
     expect(lineProblem("Leaves for his cousin's wedding on 6 May.", "Dev leaves for his cousin's wedding on May 6.")).toBeNull();
   });
 
-  it("an answer Claude gives with nothing readable is an unreadable note, not a failure to try again", async () => {
+  it("an answer cut short or refused in words, which Anthropic's client throws as unparseable, is an unreadable note, not a failure to try again", async () => {
+    const parse = vi.fn(async () => {
+      throw new AnthropicError("Failed to parse structured output: SyntaxError: Unexpected end of JSON input");
+    });
+    await expect(claudeNoteLines({ messages: { parse } } as unknown as NoteLinesClaude).read(rao)).rejects.toBeInstanceOf(UnreadableLines);
+  });
+
+  it("an answer with no text at all is an unreadable note too", async () => {
     const parse = vi.fn(async () => ({ parsed_output: null, usage: { input_tokens: 10, output_tokens: 4000 } }));
     await expect(claudeNoteLines({ messages: { parse } } as unknown as NoteLinesClaude).read(rao)).rejects.toBeInstanceOf(UnreadableLines);
+  });
+
+  it("the service down or refusing the call stays a failure, tried again next hour", async () => {
+    const parse = vi.fn(async () => {
+      throw new APIConnectionError({ message: "Connection error." });
+    });
+    const read = claudeNoteLines({ messages: { parse } } as unknown as NoteLinesClaude).read(rao);
+    await expect(read).rejects.toBeInstanceOf(APIConnectionError);
+    await expect(read).rejects.not.toBeInstanceOf(UnreadableLines);
   });
 
   it("the reader is given the writer's name and 'the child', never the child's name", () => {

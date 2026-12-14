@@ -23,7 +23,7 @@
  * another note or the family's details. The key is read on the server only.
  */
 
-import Anthropic from "@anthropic-ai/sdk";
+import Anthropic, { AnthropicError, APIError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { MODEL_PRICES, NOTE_LINES_EFFORT, NOTE_LINES_MODEL } from "@/lib/ai-models";
@@ -206,14 +206,25 @@ export function claudeNoteLines(client: NoteLinesClaude = noteLinesClient()): No
   return {
     id: "sonnet-medium",
     async read(n) {
-      const response = await client.messages.parse({
-        model: NOTE_LINES_MODEL,
-        // A few short lines, and room for its thinking: an answer cut short does not parse.
-        max_tokens: 4000,
-        system: NOTE_LINES_SYSTEM,
-        messages: [{ role: "user", content: noteLinesPrompt(n) }],
-        output_config: { effort: NOTE_LINES_EFFORT, format: zodOutputFormat(ClaudeLines) },
-      });
+      let response: Awaited<ReturnType<NoteLinesClaude["messages"]["parse"]>>;
+      try {
+        response = await client.messages.parse({
+          model: NOTE_LINES_MODEL,
+          // A few short lines, and room for its thinking: an answer cut short does not parse.
+          max_tokens: 4000,
+          system: NOTE_LINES_SYSTEM,
+          messages: [{ role: "user", content: noteLinesPrompt(n) }],
+          output_config: { effort: NOTE_LINES_EFFORT, format: zodOutputFormat(ClaudeLines) },
+        });
+      } catch (e) {
+        // The client throws, rather than answering null, when Claude's text is not the
+        // asked-for lines (cut short, or a refusal in words). The service's own errors
+        // (APIError: down, slow, refused) stay failures, worth trying again next hour.
+        if (e instanceof AnthropicError && !(e instanceof APIError) && e.message.startsWith("Failed to parse structured output")) {
+          throw new UnreadableLines("Claude's lines could not be read");
+        }
+        throw e;
+      }
       const p = response.parsed_output;
       if (!p) throw new UnreadableLines("Claude's lines could not be read");
       const lines = keepLines(n.note, p.lines);

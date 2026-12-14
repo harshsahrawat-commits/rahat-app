@@ -41,7 +41,9 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * hours, their two plain lines (lib/board-circulars/reader.ts), then the
  * fortnightly review of Feedback and ideas (lib/feedback/clock.ts), then
  * Rahat's sort of leavers' working files to the parts of their work
- * (lib/leaving/file-sort-clock.ts), each reported on its own.
+ * (lib/leaving/file-sort-clock.ts), then, last, Rahat's short lines repeating
+ * each new note on a child's page (lib/memory/note-lines-clock.ts), each
+ * reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *

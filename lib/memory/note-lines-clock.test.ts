@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { AnthropicError } from "@anthropic-ai/sdk";
 import type { Database } from "@/lib/supabase/database.types";
 import { claudeNoteLines, type NoteLinesClaude } from "./note-lines";
 import { NOTES_PER_RUN, noteLinesOutcome, runNoteLinesClock } from "./note-lines-clock";
@@ -68,7 +69,8 @@ describe("Rahat's lines on the clock", () => {
     let calls = 0;
     const parse = vi.fn(async () => {
       calls += 1;
-      return { parsed_output: calls === 1 ? null : { lines: ["Mother prefers calls after 6 pm."] }, usage: { input_tokens: 10, output_tokens: 10 } };
+      if (calls === 1) throw new AnthropicError("Failed to parse structured output: SyntaxError: Unexpected end of JSON input");
+      return { parsed_output: { lines: ["Mother prefers calls after 6 pm."] }, usage: { input_tokens: 10, output_tokens: 10 } };
     });
     const counts = await runNoteLinesClock(db, { reader: claudeNoteLines({ messages: { parse } } as unknown as NoteLinesClaude) });
     expect(recorded.map((r) => [r.p_note, r.p_lines])).toEqual([
@@ -77,6 +79,19 @@ describe("Rahat's lines on the clock", () => {
     ]);
     expect(counts).toMatchObject({ read: 1, unreadable: 1, failed: 0 });
     expect(noteLinesOutcome(counts)).toBe("ok");
+  });
+
+  it("an unreadable note whose record was refused counts as failed, not unreadable, so it is tried again", async () => {
+    const { db } = dbAnswering((fn) => {
+      if (fn === "child_notes_to_read") return { data: [raoNote], error: null };
+      return { data: null, error: { code: "42501", message: "permission denied" } };
+    });
+    const parse = vi.fn(async () => {
+      throw new AnthropicError("Failed to parse structured output: SyntaxError: Unexpected end of JSON input");
+    });
+    const counts = await runNoteLinesClock(db, { reader: claudeNoteLines({ messages: { parse } } as unknown as NoteLinesClaude) });
+    expect(counts).toMatchObject({ read: 0, unreadable: 0, failed: 1 });
+    expect(noteLinesOutcome(counts)).toBe("failed");
   });
 
   it("stops waiting for an answer at the run's end, so the run is still recorded", async () => {
