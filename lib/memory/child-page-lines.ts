@@ -15,7 +15,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { dayWithWeekday } from "@/lib/school/dates";
-import { todayInIndia } from "@/lib/attendance/register";
+import { addDays, todayInIndia } from "@/lib/attendance/register";
+import { INFO_DAYS } from "@/lib/waiting/information";
 import { patternLine, type FoundPattern } from "./patterns";
 
 type Db = SupabaseClient<Database>;
@@ -59,8 +60,6 @@ export type PatternView = { id: string; text: string; proof: string; href?: stri
 /** A line the family was told about whose pattern is no longer shown: the words they read, and who told them. */
 export type ToldView = { words: string; told: PatternTold };
 
-/** How long a told line stays on the staff side once its pattern is gone: as long as the family's own list keeps it. */
-export const TOLD_DAYS = 30;
 
 const dayOf = (iso: string) => {
   const d = todayInIndia(new Date(iso));
@@ -149,6 +148,7 @@ export async function readChildPageLines(
     if (t.pattern_id) toldOf.set(t.pattern_id, told);
     toldRows.push({ patternId: t.pattern_id, words: t.words, told });
   }
+  const keptFrom = addDays(todayInIndia(now), -(INFO_DAYS - 1));
   const shown = new Set(patternRows.filter((p) => (SHOWN_KINDS as readonly string[]).includes(p.kind)).map((p) => p.id));
   return {
     lines: lineRows.map((l) => {
@@ -170,7 +170,8 @@ export async function readChildPageLines(
     // What the family read stays in reach of "Shouldn't have gone" after its
     // line ends or this reader hides it, for as long as the family's list keeps it.
     told: toldRows
-      .filter((t) => !(t.patternId && shown.has(t.patternId)) && now.getTime() - Date.parse(t.told.sentAt) < TOLD_DAYS * 86_400_000)
+      // The family's own rule (toldItems() in lib/waiting/told-items.ts): sent on one of the last INFO_DAYS days in India.
+      .filter((t) => !(t.patternId && shown.has(t.patternId)) && todayInIndia(new Date(t.told.sentAt)) >= keptFrom)
       .map((t) => ({ words: t.words, told: t.told })),
   };
 }
