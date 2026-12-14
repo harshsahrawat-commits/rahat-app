@@ -92,6 +92,15 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
         where s.id = $1 and d.name = 'Sports'`,
       [TARUN],
     );
+    // Two days of approved leave last fortnight, with a note only his approvers read.
+    await db.query(
+      `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, note, source, state, applied_by, decided_by, decided_at, request_key)
+       select s.school_id, s.id, t.id, current_date - 10, current_date - 9, 'Sister''s wedding in Jaipur', 'recorded', 'approved', s.id, s.id, now(), gen_random_uuid()
+         from staff s join leave_types t on t.school_id = s.school_id
+        where s.id = $1
+        order by t.name limit 1`,
+      [TARUN],
+    );
   }, testLimit(300_000));
 
   afterAll(async () => {
@@ -106,6 +115,7 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
     expect(await count(READS.departments, null)).toBe(1);
     expect(await count(READS.payslips, null)).toBeGreaterThan(0);
     expect(await count(READS.absences, null)).toBe(1); // his own day away; Sunita's is hers
+    expect(await count(READS.leave, null)).toBe(1);
 
     for (const colleague of [SUNITA_USER, OFFICE_USER]) {
       for (const part of ["staff", "teaching", "responsibilities", "substitutions", "departments"] as const) {
@@ -114,6 +124,33 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
       for (const closed of ["payslips", "leave", "absences"] as const) {
         expect(await count(READS[closed], colleague), closed).toBe(0);
       }
+    }
+  });
+
+  it("Every colleague reads the days Tarun was on leave, and never why", async () => {
+    // What the page asks: staff_on_leave() over a window of this session, as each colleague.
+    const leaveAs = async (user: string) => {
+      await db.query("begin");
+      try {
+        await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+        await db.query("set local role authenticated");
+        const school = (await db.query<{ school_id: string }>("select school_id from staff where id = $1", [TARUN])).rows[0]?.school_id;
+        return (
+          await db.query(
+            "select to_jsonb(l) as row from public.staff_on_leave($1, current_date - 30, current_date) l where l.staff_id = $2",
+            [school, TARUN],
+          )
+        ).rows.map((r) => r.row as Record<string, unknown>);
+      } finally {
+        await db.query("rollback");
+      }
+    };
+    for (const colleague of [SUNITA_USER, OFFICE_USER]) {
+      const rows = await leaveAs(colleague);
+      expect(rows).toHaveLength(1);
+      // Days and dates only: no note, no kind of leave.
+      expect(Object.keys(rows[0]!).sort()).toEqual(["ends_on", "full_name", "half", "staff_id", "starts_on"]);
+      expect(JSON.stringify(rows)).not.toMatch(/wedding|Jaipur/i);
     }
   });
 

@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 553ed2a
+verified: 2026-12-14 at f0634a6
 ---
 # Memory: what Rahat remembers for each person
 
@@ -462,18 +462,20 @@ sent in time order.
   4.3). A member of staff's page is read by every employee of the school
   (Harsh, 14 December 2026, replacing audit F-089's "that person and the
   people above them"): Part A, her work in the school's records, and Part B,
-  what Rahat has learned about how she works, side by side; never her pay, her
-  leave or its reasons, or a home address. Part A is built
+  what Rahat has learned about how she works, side by side; never her pay, why
+  she was on leave or which kind, or a home address. Part A is built
   (`app/[school]/staff/[staffId]/page.tsx`, `lib/staff-page/read.ts`): her
   post title, Class teacher posts, subjects with their Sections, other
   responsibilities and departments, the same lines as her home page's "Your
-  responsibilities", and her substitutions this session; it opens from "Your
+  responsibilities", her substitutions this session, and her days of leave
+  this session in school days with the latest leave's dates, read through
+  `staff_on_leave()` and `leave_days()`, which every member of staff may call
+  and which return no reason or kind; it opens from "Your
   page" on My details and "Staff page" on her page in School set-up. Under
   Part A, everyone but the admin has "Request change", which opens New
   message to the school's admin as something to do, titled "My page" or
   "Meena Sharma's page" (`lib/staff-page/ask-change.ts`; task P6). Part B's
-  lines and her leave taken are still to come (the memory page plan, tasks
-  DB3 and P5, and a database function for leave days).
+  lines are still to come (the memory page plan, tasks DB3 and P5).
 
 ## 9. How it was built
 

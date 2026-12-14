@@ -16,9 +16,13 @@
  * plan's DB3 (a table every employee reads and only she deletes from); until
  * then the page keeps its place and holds none.
  *
- * Never read here: her pay (payslips, pay_batches), her leave and its reasons
- * (staff_leaves, staff_absences), her phone, email or any home address. Her
- * leave taken comes later through a database function that returns days only.
+ * Her leave taken this session comes through staff_on_leave(), the database
+ * function every member of staff may call (the Leave page's "Also away"): it
+ * answers approved leave as names, dates and half days only, never a reason or
+ * a kind, so the page can say how many days and when, and nothing of why.
+ *
+ * Never read here: her pay (payslips, pay_batches), her leave rows and their
+ * reasons (staff_leaves, staff_absences), her phone, email or any home address.
  *
  * Server-only. A failed read throws (readData).
  */
@@ -28,6 +32,7 @@ import { cache } from "react";
 import { readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
 import { readStaffWork } from "@/app/[school]/admin/staff/work-read";
 import { responsibilityLines, roleInSchool, type DepartmentPlace, type ResponsibilityLine } from "@/app/[school]/my-responsibilities";
+import { addDays } from "@/lib/calendar/days";
 import { headshipOn } from "@/lib/school/departments";
 import type { createClient } from "@/lib/supabase/server";
 import { readCount, readData } from "@/lib/supabase/read-guard";
@@ -47,6 +52,8 @@ export type StaffPage = {
     held: ResponsibilityLine[];
     /** Substitutions she took this session up to yesterday, taught or supervised, not counting any cancelled. */
     substitutions: { count: number; latestOn: string | null };
+    /** Approved leave this session up to today, in school days, and the latest leave's dates. Never its reason or kind. */
+    leave: { days: number; latestFrom: string | null; latestTo: string | null };
   };
   partB: { lines: LearnedLine[] };
 };
@@ -103,25 +110,43 @@ async function readStaffPageOnce(supabase: ServerSupabase, schoolId: string, sta
     staffId: person.id,
     name: person.full_name ?? "",
     leftOn: person.left_on,
-    partA: { held, substitutions: await readSubstitutionsThisSession(supabase, schoolId, staffId, today, readData(schoolRow)?.current_session_id ?? null) },
+    partA: { held, ...(await readThisSession(supabase, schoolId, staffId, today, readData(schoolRow)?.current_session_id ?? null)) },
     partB: { lines: [] },
   };
 }
 
-/** How many lessons she took for an absent colleague this session, up to yesterday, and the latest day. */
-async function readSubstitutionsThisSession(
+const NONE = { substitutions: { count: 0, latestOn: null }, leave: { days: 0, latestFrom: null, latestTo: null } };
+
+/** Her substitutions and her leave this session, both counted inside the school's current session. */
+async function readThisSession(
   supabase: ServerSupabase,
   schoolId: string,
   staffId: string,
   today: string,
   sessionId: string | null,
-): Promise<{ count: number; latestOn: string | null }> {
-  if (!sessionId) return { count: 0, latestOn: null };
+): Promise<Pick<StaffPage["partA"], "substitutions" | "leave">> {
+  if (!sessionId) return NONE;
   const session = readData(
     await supabase.from("academic_sessions").select("starts_on, ends_on").eq("id", sessionId).eq("school_id", schoolId).maybeSingle(),
   );
-  if (!session) return { count: 0, latestOn: null };
-  // Taken: up to yesterday, so a lesson later today is not counted before it is taught.
+  if (!session) return NONE;
+  const [substitutions, leave] = await Promise.all([
+    readSubstitutions(supabase, schoolId, staffId, today, session),
+    readLeaveTaken(supabase, schoolId, staffId, today, session),
+  ]);
+  return { substitutions, leave };
+}
+
+type Session = { starts_on: string; ends_on: string };
+
+/** How many lessons she took for an absent colleague this session, up to yesterday, and the latest day. */
+async function readSubstitutions(
+  supabase: ServerSupabase,
+  schoolId: string,
+  staffId: string,
+  today: string,
+  session: Session,
+): Promise<{ count: number; latestOn: string | null }> {  // Taken: up to yesterday, so a lesson later today is not counted before it is taught.
   const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   const until = session.ends_on < yesterday ? session.ends_on : yesterday;
   if (until < session.starts_on) return { count: 0, latestOn: null };
@@ -140,4 +165,52 @@ async function readSubstitutionsThisSession(
   const count = readCount(latest);
   const rows = readData(latest) ?? [];
   return { count, latestOn: rows[0]?.on_date ?? null };
+}
+
+/** staff_on_leave() answers at most 63 days at a time (p_to - p_from <= 62). */
+const WINDOW_DAYS = 62;
+
+/**
+ * Her approved leave this session, from its first day to today, counted in
+ * school days as the leave rules count them (a half day is half). Read through
+ * staff_on_leave(), window by window; a leave that crosses a window's edge comes
+ * back in both, so each is kept once by its dates.
+ */
+async function readLeaveTaken(
+  supabase: ServerSupabase,
+  schoolId: string,
+  staffId: string,
+  today: string,
+  session: Session,
+): Promise<StaffPage["partA"]["leave"]> {
+  const until = session.ends_on < today ? session.ends_on : today;
+  if (until < session.starts_on) return NONE.leave;
+  const windows: { from: string; to: string }[] = [];
+  for (let from = session.starts_on; from <= until; from = addDays(from, WINDOW_DAYS + 1)) {
+    const end = addDays(from, WINDOW_DAYS);
+    windows.push({ from, to: end < until ? end : until });
+  }
+  const answered = await Promise.all(
+    windows.map(async (w) => readData(await supabase.rpc("staff_on_leave", { p_school: schoolId, p_from: w.from, p_to: w.to })) ?? []),
+  );
+  const hers = new Map<string, { from: string; to: string; half: boolean }>();
+  for (const row of answered.flat()) {
+    if (row.staff_id !== staffId) continue;
+    // Only the days inside this session and up to today count as taken.
+    const from = row.starts_on < session.starts_on ? session.starts_on : row.starts_on;
+    const to = row.ends_on > until ? until : row.ends_on;
+    if (from > to) continue;
+    hers.set(`${row.starts_on}|${row.ends_on}`, { from, to, half: row.half });
+  }
+  if (hers.size === 0) return NONE.leave;
+  const leaves = [...hers.values()];
+  const counted = await Promise.all(
+    leaves.map(async (l) =>
+      Number(
+        readData(await supabase.rpc("leave_days", { p_school: schoolId, p_counts: "school_days", p_from: l.from, p_to: l.to, p_half: l.half ? "first" : null })) ?? 0,
+      ),
+    ),
+  );
+  const latest = leaves.reduce((a, b) => (b.from > a.from ? b : a));
+  return { days: counted.reduce((a, b) => a + b, 0), latestFrom: latest.from, latestTo: latest.to };
 }

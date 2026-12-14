@@ -3,10 +3,11 @@
 // school's records", is her work today, read by lib/staff-page/read.ts from
 // the rows every member of the school's staff may read: her post title, the
 // Section she is Class teacher of, what she teaches, her other
-// responsibilities, her departments and her substitutions this session. Part
-// B, "What Rahat has learned", stands beside it; its lines come with the
-// plan's DB3, so for now it says there are none yet. Never on this page: her
-// pay, her leave or its reasons, her phone or a home address.
+// responsibilities, her departments, her substitutions this session and how
+// many days of leave she took this session. Part B, "What Rahat has learned",
+// stands beside it; its lines come with the plan's DB3, so for now it says
+// there are none yet. Never on this page: her pay, why she was on leave or
+// which kind, her phone or a home address.
 //
 // "Request change" under Part A, for everyone but the admin (task P6), opens a
 // message to the admin, who changes these records (lib/staff-page/ask-change.ts).
@@ -44,7 +45,7 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
   const page = await readStaffPage(actor.supabase, actor.schoolId, staffId.toLowerCase(), todayInIndia());
   if (!page) notFound();
   const own = page.staffId === actor.staffId;
-  const { held, substitutions } = page.partA;
+  const { held, substitutions, leave } = page.partA;
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -70,6 +71,8 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
           )}
           <h3 className="mt-6 font-heading font-semibold text-text text-[18px]">{W.partA.substitutions}</h3>
           <p className="mt-1 text-[17px] leading-[1.55] text-text">{W.partA.substitutionsLine(substitutions.count, substitutions.latestOn)}</p>
+          <h3 className="mt-6 font-heading font-semibold text-text text-[18px]">{W.partA.leave}</h3>
+          <p className="mt-1 text-[17px] leading-[1.55] text-text">{W.partA.leaveLine(leave.days, leave.latestFrom, leave.latestTo)}</p>
           {offersAskChange(actor.role) ? (
             // Part A is the school's records, which the admin changes in School set-up (P6).
             <div className="mt-6">

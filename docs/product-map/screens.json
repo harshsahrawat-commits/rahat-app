@@ -12414,6 +12414,7 @@
     "The heading 'Meena Sharma' and a line: for the person herself 'Your work at the school, from the school's records. Every member of staff sees this page.', for anyone else 'Meena Sharma's work at the school\u2026'",
     "'In the school's records': her post title or kind of account, 'Class teacher of 8-B', 'Subject teacher, Science: 8-B and 8-C', her other responsibilities with where they apply, and her departments, the same lines as her home page's 'Your responsibilities'; or 'Nothing is recorded yet.'",
     "'Substitutions': '2 this session, the latest on 9 December.' or 'None this session.', cancelled ones not counted",
+    "'Leave': '3.5 school days this session, the latest from 2 to 4 December.' or 'None this session.', approved leave up to today, never why or which kind",
     "'What Rahat has learned', beside it: 'How Meena Sharma works, as the work records show it. Each line names its proof.', and, until Rahat's learned lines are built, 'Nothing yet. Rahat adds lines here once the work records show a clear pattern.'",
     "For everyone but the admin, under Part A: 'Request change', and 'Something missing or wrong? The admin updates these records in School set-up.'"
    ],
@@ -12423,7 +12424,7 @@
      "label": "Request change",
      "to": "/[school]/messages/new",
      "when": "For everyone but the admin",
-     "at": "app/[school]/staff/[staffId]/page.tsx:77",
+     "at": "app/[school]/staff/[staffId]/page.tsx:80",
      "toNote": "/[school]/messages/new?page=<the person's id>"
     }
    ],
@@ -12448,7 +12449,7 @@
      ],
      "result": "opens",
      "note": "Opens for any staff of the school, the person's own page and every colleague's alike (Harsh's decision 4 of 14 December 2026: every employee sees both parts). Someone not on this school's staff, or an address that is not a person's, is 'not found'.",
-     "at": "app/[school]/staff/[staffId]/page.tsx:44",
+     "at": "app/[school]/staff/[staffId]/page.tsx:45",
      "text": "const page = await readStaffPage(actor.supabase, actor.schoolId, staffId.toLowerCase(), todayInIndia());"
     },
     {
