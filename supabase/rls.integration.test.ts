@@ -46910,6 +46910,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(P1);
         expect(await wrongs()).toBe(1);
         expect(await hides()).toBe(0);
+        await client.query("delete from child_pattern_hides where pattern_id = $1", [p]);
+        await as(TPRI);
+        expect(await hides()).toBe(1);
         for (const who of [TSEC, GPAR, P2]) {
           await as(who);
           expect(await wrongs(), who).toBe(0);

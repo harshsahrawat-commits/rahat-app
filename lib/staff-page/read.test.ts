@@ -1,0 +1,126 @@
+// Check 5 of the memory page plan (Harsh approved it on 14 December 2026,
+// /mnt/project-files/planning/memory-page/plan.md): "Every employee who opens
+// Mrs Sharma's page sees her Classes, responsibilities and Part B lines, and
+// never her pay, leave reasons or address."
+//
+// Who may open the page is the database's answer (every member of the school's
+// staff reads teaching_assignments and responsibility_assignments), proven on a
+// real database in ./staff-page.integration.test.ts. This test holds what the
+// page reads and shows: her work today, the place for Part B, and nothing from
+// pay, leave or a home address, even when a row carries one.
+
+import { describe, expect, it, vi } from "vitest";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+
+vi.mock("server-only", () => ({}));
+
+const SCHOOL = "11111111-1111-4111-8111-111111111111";
+const SHARMA = "22222222-2222-4222-8222-222222222222";
+const SECTION_8B = "33333333-3333-4333-8333-333333333333";
+const CLASS_8 = "44444444-4444-4444-8444-444444444444";
+const SCIENCE = "55555555-5555-4555-8555-555555555555";
+const GROUP = "66666666-6666-4666-8666-666666666666";
+const SESSION = "77777777-7777-4777-8777-777777777777";
+const TODAY = "2026-12-14";
+
+function schoolOfMrsSharma() {
+  return createMockSupabase({
+    user: { id: "guard-user" },
+    responses: {
+      // A row that also carries what must never show, as a careless select would bring it.
+      "staff.select": {
+        data: {
+          id: SHARMA,
+          full_name: "Meena Sharma",
+          left_on: null,
+          staff_designations: { name: "TGT" },
+          staff_kinds: { name: "Teacher" },
+          address: "14 Civil Lines, Jaipur",
+          salary: 52000,
+          phone: "9876543210",
+        },
+        error: null,
+      },
+      "vocab.select": {
+        data: [
+          { code: "class_teacher", label: "Class teacher", school_id: null, sort_order: 1, meta: {}, archived_at: null },
+          { code: "exam_in_charge", label: "Exam in charge", school_id: SCHOOL, sort_order: 2, meta: {}, archived_at: null },
+        ],
+        error: null,
+      },
+      "teaching_assignments.select": (chain) => ({
+        data: chain.some((c) => c.method === "range" && (c.args[0] as number) > 0)
+          ? []
+          : [{ id: "ta1", staff_id: SHARMA, teaching_group_id: GROUP, valid_from: "2026-04-01", valid_to: null }],
+        error: null,
+      }),
+      "responsibility_assignments.select": (chain) => ({
+        data: chain.some((c) => c.method === "range" && (c.args[0] as number) > 0)
+          ? []
+          : [
+              { id: "r1", staff_id: SHARMA, code: "class_teacher", section_id: SECTION_8B, class_level_id: null, subject_id: null, class_level_ids: null, valid_from: "2026-04-01", valid_to: null },
+              { id: "r2", staff_id: SHARMA, code: "exam_in_charge", section_id: null, class_level_id: null, subject_id: null, class_level_ids: null, valid_from: "2026-04-01", valid_to: null },
+            ],
+        error: null,
+      }),
+      "teaching_groups.select": { data: [{ id: GROUP, name: null, kind: "section", subject_id: SCIENCE, closed_on: null }], error: null },
+      "teaching_group_sections.select": { data: [{ teaching_group_id: GROUP, section_id: SECTION_8B }], error: null },
+      "sections.select": { data: [{ id: SECTION_8B, name: "B", class_level_id: CLASS_8 }], error: null },
+      "class_levels.select": { data: [{ id: CLASS_8, name: "Class VIII", short_name: "8", sort_order: 8 }], error: null },
+      "subjects.select": { data: [{ id: SCIENCE, name: "Science" }], error: null },
+      // In the Exam cell, which the school has switched on, and in Sports, which it has switched off.
+      "department_members.select": {
+        data: [
+          { id: "d1", valid_to: null, is_head: false, head_from: null, head_to: null, departments: { name: "Exam cell", is_on: true, sort_order: 1 }, department_member_jobs: [] },
+          { id: "d2", valid_to: null, is_head: false, head_from: null, head_to: null, departments: { name: "Sports", is_on: false, sort_order: 2 }, department_member_jobs: [] },
+        ],
+        error: null,
+      },
+      "schools.select": { data: { current_session_id: SESSION }, error: null },
+      "academic_sessions.select": { data: { starts_on: "2026-04-01", ends_on: "2027-03-31" }, error: null },
+      // Two taken this session: one for an absent colleague's lesson, one supervised.
+      "substitutions.select": { data: [{ on_date: "2026-12-09" }], count: 2, error: null },
+    },
+  });
+}
+
+describe("Mrs Sharma's page, opened by any employee of her school", () => {
+  // Check 5's Part B lines join this test with the plan's DB3, the table they live in.
+  it("Every employee who opens Mrs Sharma's page sees her Classes and responsibilities, and never her pay, leave reasons or address", async () => {
+    const { readStaffPage } = await import("./read");
+    const supabase = schoolOfMrsSharma();
+    const page = await readStaffPage(supabase as never, SCHOOL, SHARMA, TODAY);
+    expect(page).not.toBeNull();
+
+    // Her Classes and responsibilities, as the school's records hold them today.
+    const lines = page!.partA.held.map((l) => (l.where ? `${l.what}: ${l.where}` : l.what));
+    // A department the school switched off does no work of its own, so it is not on the page.
+    expect(lines).toEqual(["TGT", "Class teacher of 8-B", "Subject teacher, Science: 8-B", "Exam in charge", "Exam cell department"]);
+    expect(page!.partA.substitutions).toEqual({ count: 2, latestOn: "2026-12-09" });
+    // Counted this session only, up to yesterday (a lesson later today is not taken yet), and never one called off.
+    const counted = supabase.callsFor("substitutions");
+    expect(counted).toContainEqual(expect.objectContaining({ method: "gte", args: ["on_date", "2026-04-01"] }));
+    expect(counted).toContainEqual(expect.objectContaining({ method: "lte", args: ["on_date", "2026-12-13"] }));
+    expect(counted).toContainEqual(expect.objectContaining({ method: "is", args: ["cancelled_at", null] }));
+
+    // Part B stands on the page with her Part A. Its lines come from DB3 of the plan;
+    // until that table exists the place is there and holds none.
+    expect(page!.partB.lines).toEqual([]);
+
+    // Never her pay, her leave or a home address: not read, and not passed through.
+    const read = supabase.calls.map((c) => c.table);
+    for (const table of ["payslips", "pay_batches", "staff_leaves", "staff_absences", "leave_staff_days", "leave_emergencies"]) {
+      expect(read).not.toContain(table);
+    }
+    const staffSelect = supabase.callsFor("staff").find((c) => c.method === "select")!;
+    expect(String(staffSelect.args[0])).not.toMatch(/address|salary|pay|phone|email|reason/);
+    const shown = JSON.stringify(page);
+    expect(shown).not.toMatch(/Civil Lines|52000|9876543210/);
+  });
+
+  it("A person who is not on the school's staff is not found", async () => {
+    const { readStaffPage } = await import("./read");
+    const supabase = createMockSupabase({ responses: { "staff.select": { data: null, error: null } } });
+    expect(await readStaffPage(supabase as never, SCHOOL, SHARMA, TODAY)).toBeNull();
+  });
+});

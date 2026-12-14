@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at f0634a6
+verified: 2026-12-14 at 3ed1c2c
 ---
 # Memory: what Rahat remembers for each person
 
@@ -473,11 +473,21 @@ sent in time order.
   Q5): a child's page read only by the people who work with the child (the
   parents, the teachers, the staff who look after the child, the medical room
   included, the principal, the vice principal and the admin), never by every
-  employee; a member of staff's page by that person and the people above them
-  in the school (Harsh, 5 December 2026, audit F-089); each viewer's page drawn only
-  from what they may already read, every learned line with its sources. It
-  reverses "nothing inferred is shown", so it comes after the five capabilities
-  (the build plan, section 4.3).
+  employee; each viewer's page drawn only from what they may already read,
+  every learned line with its sources. It reverses "nothing inferred is
+  shown", so it comes after the five capabilities (the build plan, section
+  4.3). A member of staff's page is read by every employee of the school
+  (Harsh, 14 December 2026, replacing audit F-089's "that person and the
+  people above them"): Part A, her work in the school's records, and Part B,
+  what Rahat has learned about how she works, side by side; never her pay, her
+  leave or its reasons, or a home address. Part A is built
+  (`app/[school]/staff/[staffId]/page.tsx`, `lib/staff-page/read.ts`): her
+  post title, Class teacher posts, subjects with their Sections, other
+  responsibilities and departments, the same lines as her home page's "Your
+  responsibilities", and her substitutions this session; it opens from "Your
+  page" on My details and "Staff page" on her page in School set-up. Part B's
+  lines, her leave taken and "Ask to change" are still to come (the memory
+  page plan, tasks DB3, P5 and P6).
 
 ## 9. How it was built
 
