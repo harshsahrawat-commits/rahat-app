@@ -95,6 +95,12 @@ export async function runPatternsClock(db: Db, options: PatternsClockOptions = {
     // the run before anyone is recorded; the next hour tries again.
     const rulesOf = new Map<string, PatternRule[]>();
     if (fresh.length > 0) {
+      // The rules read carries the year's marks for every listed child, so it
+      // never starts once the time is up.
+      if (now() >= deadline) {
+        counts.behind = true;
+        return counts;
+      }
       const rules = await db.rpc("child_attendance_rules_to_check", { p_students: fresh.map((child) => child.student_id) });
       if (rules.error) {
         counts.callsFailed += 1;

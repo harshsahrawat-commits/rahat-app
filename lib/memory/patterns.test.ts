@@ -220,7 +220,7 @@ describe("the nightly check for attendance under the Class's rule", () => {
     expect(patternLine(below([rule(days(400, 299), 75, "2028-12-31")])[0], "Aarav")).toContain("74.7%");
   });
 
-  it("a child exactly on the line, 75 of 100 days, meets it, so no line, and a line already there ends", () => {
+  it("a child exactly on the line, 75 of 100 days, meets it, so no line is found", () => {
     expect(below([rule(days(100, 75))])).toEqual([]);
   });
 
