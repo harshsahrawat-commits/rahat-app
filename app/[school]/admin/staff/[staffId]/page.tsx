@@ -24,6 +24,7 @@ import { readNoticePlan } from "./notice-plan-read";
 import PersonManager, { type AbilityView } from "./PersonManager";
 import RelievingLetter from "./RelievingLetter";
 import { HANDOVER_WORDS } from "@/lib/leaving/handover-package";
+import { STAFF_PAGE_WORDS } from "@/lib/staff-page/words";
 import StillPointing from "./StillPointing";
 
 // One member of staff (#225, docs/staff-kinds.md section 8): their details,
@@ -227,6 +228,15 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         />
       ) : null}
       {letters ? <RelievingLetter school={found.slug} schoolId={found.id} staffId={staffId} name={view.name} view={letters} /> : null}
+      {/* The page every member of staff sees about this person's work (lib/staff-page). */}
+      <p className="mt-10">
+        <Link
+          href={`/${found.slug}/staff/${staffId}`}
+          className="inline-flex min-h-[44px] items-center text-[17px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+        >
+          {STAFF_PAGE_WORDS.setUp}
+        </Link>
+      </p>
       {person.left_on ? (
         // Her handover package: every part of her work, who took it and her note for it (L16b).
         <p className="mt-10">

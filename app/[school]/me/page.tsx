@@ -10,6 +10,7 @@ import { formatIndianMobile } from "@/lib/contact";
 import { HABITS_PAGE_COPY } from "@/lib/habits/arrangement";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { PAY_WORDS } from "@/lib/pay/words";
+import { STAFF_PAGE_WORDS } from "@/lib/staff-page/words";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,7 +29,8 @@ import SignaturePhoto from "./SignaturePhoto";
 // I'm gone" (the Rahat bar, step 18a, lib/agent/away-switch.ts), whose
 // switch is offered only on a device where they ticked "Remember device";
 // and "Your signature", the photo of their handwritten signature Rahat places
-// on a document they sign in Rahat (the signing tail's S2); and "Your pay",
+// on a document they sign in Rahat (the signing tail's S2); "Your page", the
+// way to their own staff page that every colleague sees (lib/staff-page); and "Your pay",
 // the way to My pay, their own salary a month at a time (docs/pay.md); and
 // "Leaving the school", where they give notice of their last day
 // (./GiveNotice.tsx; docs/leaving-plan.md, Part 1).
@@ -77,6 +79,20 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
         email={user?.email ?? null}
       />
       <SignaturePhoto school={school} url={photoUrl} />
+      <section aria-labelledby="own-page" className="mt-12">
+        <h2 id="own-page" className="font-heading font-semibold text-text text-[22px] leading-tight">
+          {STAFF_PAGE_WORDS.myDetails.heading}
+        </h2>
+        <p className={`mt-2 text-muted text-[15px] leading-[1.5] ${PROSE}`}>{STAFF_PAGE_WORDS.myDetails.hint}</p>
+        <p className="mt-3">
+          <Link
+            href={`/${school}/staff/${actor.staffId}`}
+            className="inline-flex min-h-[44px] items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+          >
+            {STAFF_PAGE_WORDS.myDetails.open}
+          </Link>
+        </p>
+      </section>
       <section aria-labelledby="pay" className="mt-12">
         <h2 id="pay" className="font-heading font-semibold text-text text-[22px] leading-tight">
           {PAY_WORDS.fromMyDetails.heading}

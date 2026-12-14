@@ -1,0 +1,91 @@
+// A staff member's page (the memory page plan, task P2; Harsh's decision 4 of
+// 14 December 2026): every employee of the school opens it. Part A, "In the
+// school's records", is her work today, read by lib/staff-page/read.ts from
+// the rows every member of the school's staff may read: her post title, the
+// Section she is Class teacher of, what she teaches, her other
+// responsibilities, her departments and her substitutions this session. Part
+// B, "What Rahat has learned", stands beside it; its lines come with the
+// plan's DB3, so for now it says there are none yet. Never on this page: her
+// pay, her leave or its reasons, her phone or a home address.
+//
+// From "Your page" on My details, and "Open page" on her page in School
+// set-up. Someone who is not on this school's staff, or an address that is not
+// a person's, is "not found". The [school] layout above has already turned
+// away anyone not of the school.
+
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { todayInIndia } from "@/lib/attendance/register";
+import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { isUuid } from "@/lib/school/sessions";
+import { staffForPage } from "@/lib/school/staff-actor";
+import { readStaffPage } from "@/lib/staff-page/read";
+import { STAFF_PAGE_WORDS as W } from "@/lib/staff-page/words";
+
+export async function generateMetadata({ params }: { params: Promise<{ school: string; staffId: string }> }): Promise<Metadata> {
+  const { school, staffId } = await params;
+  if (!isUuid(staffId)) return { title: W.notFound };
+  const actor = await staffForPage(school);
+  if (!actor) return {};
+  const page = await readStaffPage(actor.supabase, actor.schoolId, staffId.toLowerCase(), todayInIndia());
+  return { title: page ? W.title(page.name) : W.notFound };
+}
+
+export default async function StaffPage({ params }: { params: Promise<{ school: string; staffId: string }> }) {
+  const { school, staffId } = await params;
+  if (!isUuid(staffId)) notFound();
+  const actor = await staffForPage(school);
+  if (!actor) notFound();
+  const page = await readStaffPage(actor.supabase, actor.schoolId, staffId.toLowerCase(), todayInIndia());
+  if (!page) notFound();
+  const own = page.staffId === actor.staffId;
+  const { held, substitutions } = page.partA;
+
+  return (
+    <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{page.name}</h1>
+      <p className={`mt-3 text-[17px] leading-[1.55] text-muted ${PROSE}`}>{own ? W.leadOwn : W.lead(page.name)}</p>
+
+      <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <section aria-labelledby="part-a" className="rounded-md border border-border bg-surface px-6 py-5">
+          <h2 id="part-a" className="font-heading font-semibold text-text text-[22px]">
+            {W.partA.heading}
+          </h2>
+          {held.length > 0 ? (
+            <ul className="mt-3 space-y-2">
+              {held.map((l) => (
+                <li key={l.key} className="text-[17px] leading-[1.55] text-text">
+                  {l.what}
+                  {l.where ? <span className="text-muted">: {l.where}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-[17px] text-muted">{W.partA.none}</p>
+          )}
+          <h3 className="mt-6 font-heading font-semibold text-text text-[18px]">{W.partA.substitutions}</h3>
+          <p className="mt-1 text-[17px] leading-[1.55] text-text">{W.partA.substitutionsLine(substitutions.count, substitutions.latestOn)}</p>
+        </section>
+
+        <section aria-labelledby="part-b" className="rounded-md border border-border bg-surface px-6 py-5">
+          <h2 id="part-b" className="font-heading font-semibold text-text text-[22px]">
+            {W.partB.heading}
+          </h2>
+          <p className="mt-1 text-[15px] text-muted">{own ? W.partB.leadOwn : W.partB.lead(page.name)}</p>
+          {page.partB.lines.length > 0 ? (
+            <ul className="mt-3 space-y-3">
+              {page.partB.lines.map((l) => (
+                <li key={l.id}>
+                  <p className="text-[17px] leading-[1.55] text-text">{l.text}</p>
+                  <p className="text-[15px] text-muted">{l.proof}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-[17px] text-muted">{own ? W.partB.noneOwn : W.partB.none}</p>
+          )}
+        </section>
+      </div>
+    </section>
+  );
+}
