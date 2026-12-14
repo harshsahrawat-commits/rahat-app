@@ -136,6 +136,10 @@ tables stay empty until then. A member of staff reads a pattern only when the ta
 `marks` and `attendance` hand them every row behind it; Not useful
 (`child_pattern_hides`) hides it for that person alone. Families read none of
 these tables; they get pattern lines through Tell the parent, later.
+For the check of attendance under a Class's rule, Rahat's server also reads
+each checked child's rules and every mark they count
+(`child_attendance_rules_to_check()`, `20261214050000`; see
+`docs/attendance-rules.md`), and keeps every counted mark as the pattern's proof.
 
 **The operations** (`lib/memory/operations.ts`) are what every screen calls:
 the staff side through `app/actions/memory.ts`, parents through
