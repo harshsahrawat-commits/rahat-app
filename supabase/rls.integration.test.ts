@@ -48023,18 +48023,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("The bus attendant, staff at Aarav's school who reads no attendance, neither sees nor marks a line built from his attendance", async () => {
+    it("The bus escort, staff at Aarav's school who reads no attendance, neither sees nor marks a line built from his attendance", async () => {
       const BUS = "00000000-1111-1111-1111-0000000000b5";
       await inTx(async (as) => {
         const kind = await insId(
           `insert into staff_kinds (school_id, name, description, codes)
-           values ($1, 'Bus attendant', 'Rides the morning bus', '{}'::text[]) returning id`,
+           values ($1, 'Bus escort', 'Rides the evening bus and reads no attendance', '{}'::text[]) returning id`,
           [S1],
         );
-        await client.query("insert into auth.users (id, email) values ($1, 'bus@example.test')", [BUS]);
+        await client.query("insert into auth.users (id, email) values ($1, 'bus.escort@example.test')", [BUS]);
         await client.query(
           `insert into staff (school_id, user_id, role, kind_id, full_name, email)
-           values ($1, $2, 'teacher', $3, 'Bus Attendant', 'bus@example.test')`,
+           values ($1, $2, 'teacher', $3, 'Bus Escort', 'bus.escort@example.test')`,
           [S1, BUS, kind],
         );
         await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
