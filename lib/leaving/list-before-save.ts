@@ -43,6 +43,7 @@ export const STAFF_LIST_COVERS: Readonly<Record<string, readonly StandItem["kind
 
 /** Each registry row about a child (or his family) that is not simply kept: the child list's kinds, or why none. */
 export const CHILD_LIST_COVERS: Readonly<Record<string, readonly ChildStandItem["kind"][] | NoLine>> = {
+  "child_pattern_checks.student_id": { noLine: "The nightly checks stop looking at him by themselves; nothing waits on anyone." },
   "enrollments.student_id": { noLine: "His place in his Section ends with the save itself." },
   "guardians.user_id": { noLine: "His family's sign-in stays open (L10)." },
   "meeting_invites.targets": ["meeting"],

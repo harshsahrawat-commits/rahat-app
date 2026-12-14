@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-13 at b21dd9a
+verified: 2026-12-14 at f0634a6
 ---
 # When someone leaves the school
 
@@ -457,6 +457,11 @@ whose access has closed.
 | child_leaving_notices | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
 | child_leaving_notices | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
 | child_leaving_notices | settled_by_staff_id | staff | kept | A record of who did it. |  |
+| child_note_line_wrongs | staff_id | staff | kept | A record of who marked Rahat's line Wrong, kept with their name. |  |
+| child_note_lines | student_id | child | kept | Rahat's lines repeating notes on his record are kept with the notes, and shown only while the note holds and he is on the page of someone who may read it. |  |
+| child_pattern_checks | student_id | child | stops | The nightly checks stop looking at him after his last day (`child_patterns_to_check()`, 20261214030000). | `child_patterns_to_check()` |
+| child_pattern_hides | user_id | account | kept | Which pattern lines a person hid with Not useful; only they read it. |  |
+| child_patterns | student_id | child | kept | The pattern lines on his page stay as they were on his last day, since the nightly checks stop. |  |
 | class_book_lists | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
 | cleared_items | user_id | account | kept | What she cleared from her own lists; never changed, read only by her. |  |
 | consents | student_id | child | kept | His family's consents are kept, never deleted. |  |

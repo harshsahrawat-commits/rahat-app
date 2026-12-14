@@ -120,6 +120,23 @@ substitutions in a child's Section come from `parent_child_substitutions`
 - A search result from Supermemory is a pointer: Rahat reads the rows through
   the rules before showing anything.
 
+**The memory page's lines** (migration `20261214030000_child_memory_lines.sql`;
+the owner, 14 December 2026), stored for a child's memory page before its
+screens are built. `child_note_lines` holds Rahat's short lines repeating one
+note for the record, written only by `child_note_lines_record()` (a note is
+read once, `child_note_reads`). A line reads with its note while the note
+holds (`replaced_at` and `until_on` empty), and a line someone marks Wrong
+(`child_note_line_wrongs`, with who and when) is hidden for everyone.
+`child_patterns` holds pattern lines with proof. The nightly checks that fill
+it (fixed code, never a model) are still to be built: they are to read each
+child still at the school once a day (`child_patterns_to_check()`,
+`child_pattern_checks`), and `child_patterns_record()` keeps what they found
+and ends what they no longer find. Nothing calls these functions yet, so the
+tables stay empty until then. A member of staff reads a pattern only when the table rules on
+`marks` and `attendance` hand them every row behind it; Not useful
+(`child_pattern_hides`) hides it for that person alone. Families read none of
+these tables; they get pattern lines through Tell the parent, later.
+
 **The operations** (`lib/memory/operations.ts`) are what every screen calls:
 the staff side through `app/actions/memory.ts`, parents through
 `/api/parent/memory` and `/api/parent/memory/[entryId]`. The Rahat bar's diary
