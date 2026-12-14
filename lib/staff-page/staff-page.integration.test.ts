@@ -92,6 +92,23 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
         where s.id = $1 and d.name = 'Sports'`,
       [TARUN],
     );
+    // His approved leave this month, of a kind counted in school days: two days last fortnight with a
+    // note only his approvers read; a morning off and an afternoon off on one day; and a week he came
+    // back from early.
+    await db.query(
+      `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, half, back_on, ended_by, ended_at, note, source, state, applied_by, decided_by, decided_at, request_key)
+       select s.school_id, s.id, t.id, v.starts_on, v.ends_on, v.half, v.back_on, case when v.back_on is not null then s.id end, case when v.back_on is not null then now() end, v.note, 'recorded', 'approved', s.id, s.id, now(), gen_random_uuid()
+         from staff s
+         join lateral (select id from leave_types where school_id = s.school_id and counts = 'school_days' order by name limit 1) t on true
+         cross join (values
+           (current_date - 10, current_date - 9, null, null::date, 'Sister''s wedding in Jaipur'),
+           (current_date - 20, current_date - 20, 'first', null::date, null),
+           (current_date - 20, current_date - 20, 'second', null::date, null),
+           (current_date - 30, current_date - 24, null, current_date - 27, null)
+         ) as v(starts_on, ends_on, half, back_on, note)
+        where s.id = $1`,
+      [TARUN],
+    );
   }, testLimit(300_000));
 
   afterAll(async () => {
@@ -106,6 +123,7 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
     expect(await count(READS.departments, null)).toBe(1);
     expect(await count(READS.payslips, null)).toBeGreaterThan(0);
     expect(await count(READS.absences, null)).toBe(1); // his own day away; Sunita's is hers
+    expect(await count(READS.leave, null)).toBe(4);
 
     for (const colleague of [SUNITA_USER, OFFICE_USER]) {
       for (const part of ["staff", "teaching", "responsibilities", "substitutions", "departments"] as const) {
@@ -114,6 +132,46 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
       for (const closed of ["payslips", "leave", "absences"] as const) {
         expect(await count(READS[closed], colleague), closed).toBe(0);
       }
+    }
+  });
+
+  it("Every colleague reads the days Tarun was on leave, and never why", async () => {
+    // What the page asks: staff_on_leave() over a window of this session, as each colleague.
+    const school = (await db.query<{ school_id: string }>("select school_id from staff where id = $1", [TARUN])).rows[0]!.school_id;
+    // The days the leave rules count for him this month, read with no rule in the way.
+    const counted = Number(
+      (await db.query("select coalesce(sum(amount), 0) as n from public.leave_counted_days($1, $2, current_date - 30, current_date)", [school, TARUN])).rows[0]
+        .n,
+    );
+    expect(counted).toBeGreaterThan(0);
+    // What the page does, as a colleague: his rows from staff_on_leave(), each counted by leave_days().
+    const leaveAs = async (user: string) => {
+      await db.query("begin");
+      try {
+        await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+        await db.query("set local role authenticated");
+        const rows = (
+          await db.query("select to_jsonb(l) as row from public.staff_on_leave($1, current_date - 30, current_date) l where l.staff_id = $2", [school, TARUN])
+        ).rows.map((r) => r.row as { starts_on: string; ends_on: string; half: boolean });
+        let days = 0;
+        for (const r of rows) {
+          days += Number(
+            (await db.query("select public.leave_days($1, 'school_days', $2, $3, $4) as n", [school, r.starts_on, r.ends_on, r.half ? "first" : null])).rows[0].n,
+          );
+        }
+        return { rows, days };
+      } finally {
+        await db.query("rollback");
+      }
+    };
+    for (const colleague of [SUNITA_USER, OFFICE_USER]) {
+      const { rows, days } = await leaveAs(colleague);
+      // Two leaves on one day come back as two rows, and the early return is already cut off.
+      expect(rows).toHaveLength(4);
+      expect(days).toBe(counted);
+      // Days and dates only: no note, no kind of leave.
+      for (const row of rows) expect(Object.keys(row).sort()).toEqual(["ends_on", "full_name", "half", "staff_id", "starts_on"]);
+      expect(JSON.stringify(rows)).not.toMatch(/wedding|Jaipur/i);
     }
   });
 

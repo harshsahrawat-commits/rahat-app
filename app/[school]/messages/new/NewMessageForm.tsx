@@ -96,7 +96,8 @@ export default function NewMessageForm({
   about: { id: string; name: string } | null;
   today: string;
   cover?: Cover | null;
-  setup?: { back: string } | null;
+  /** Asking the admin: about the person's responsibilities, or (with its own title) about a staff member's page. */
+  setup?: { back: string; title?: string } | null;
   /** A fixed form to one person, with its title to begin with: a notice's reply, or asking about late work (its own words above To). */
   reply?: { back: string; title: string; legend?: string; hint?: string } | null;
   /** Opened from "Ask in Messages" on a notice about `about`: take the words typed there. */
@@ -112,7 +113,7 @@ export default function NewMessageForm({
   );
   const [kind, setKind] = useState<RequestKind>(cover || setup ? "task" : "question");
   const [title, setTitle] = useState(() =>
-    cover ? COVER_WORDS.title(cover.label, cover.day, today) : setup ? ASK_ADMIN_WORDS.compose.title : reply ? reply.title : "",
+    cover ? COVER_WORDS.title(cover.label, cover.day, today) : setup ? (setup.title ?? ASK_ADMIN_WORDS.compose.title) : reply ? reply.title : "",
   );
   // A form opened for one purpose (cover, asking the admin, replying to a notice): no child, and its own words above To.
   const fixed = cover

@@ -12,6 +12,10 @@ import type { Terms } from "@/lib/terms";
 const day = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "UTC" });
 
+/** "2 to 4 December", or "28 November to 2 December" across a month. */
+const dayRange = (from: string, to: string) =>
+  from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))} to ${day(to)}` : `${day(from)} to ${day(to)}`;
+
 export const STAFF_PAGE_WORDS = {
   title: (name: string) => `${name} — Rahat`,
   notFound: "Not found — Rahat",
@@ -23,8 +27,18 @@ export const STAFF_PAGE_WORDS = {
     heading: "In the school's records",
     none: "Nothing is recorded yet.",
     substitutions: "Substitutions",
+    /** Under "Request change". */
+    askHint: "Something missing or wrong? The admin updates these records in School set-up.",
     substitutionsLine: (count: number, latestOn: string | null) =>
       count === 0 ? "None this session." : latestOn ? `${count} this session, the latest on ${day(latestOn)}.` : `${count} this session.`,
+    leave: "Leave",
+    /** Days and dates only: why she was away, and which kind of leave, are never on this page. */
+    leaveLine: (days: number, from: string | null, to: string | null) => {
+      if (!from || !to) return "None this session.";
+      const counted = days === 0.5 ? "Half a school day" : `${days} school ${days === 1 ? "day" : "days"}`;
+      const when = from === to ? `on ${day(from)}` : `from ${dayRange(from, to)}`;
+      return `${counted} this session, the latest ${when}.`;
+    },
   },
   partB: {
     heading: "What Rahat has learned",
