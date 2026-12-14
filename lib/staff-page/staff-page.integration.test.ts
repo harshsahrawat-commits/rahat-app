@@ -20,6 +20,7 @@ import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
+import { staffListRows, type StaffListSource } from "./list";
 import { findStaffLines, showsPartB, type LearnedRegister, type LearnedReply, type LearnedSubstitution } from "./learned";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 
@@ -236,17 +237,70 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
     }
   });
 
-  it("Sunita and the office read every name on the Staff list, with each post title, and staff of another school read none", async () => {
-    // What readStaffList() selects (lib/staff-page/read.ts), as each person.
-    const list = "select count(*)::int as n from staff s left join staff_designations d on d.id = s.designation_id where s.school_id = (select school_id from staff where id = $1)";
-    const named = "select count(*)::int as n from staff s join staff_designations d on d.id = s.designation_id where s.school_id = (select school_id from staff where id = $1)";
-    const everyone = await count(list, null);
-    expect(everyone).toBeGreaterThan(3);
-    for (const colleague of [SUNITA_USER, OFFICE_USER]) {
-      expect(await count(list, colleague), colleague).toBe(everyone);
-      expect(await count(named, colleague), colleague).toBe(await count(named, null));
+  // What readStaffList() selects (lib/staff-page/read.ts), read as one person, and the list it makes.
+  const staffListAs = async (user: string, today: string) => {
+    await db.query("savepoint list_as");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+    await db.query("set local role authenticated");
+    const rows = (
+      await db.query<StaffListSource>(
+        `select s.id, s.full_name, to_char(s.left_on, 'YYYY-MM-DD') as left_on,
+                case when d.id is null then null else json_build_object('name', d.name) end as staff_designations
+           from staff s left join staff_designations d on d.id = s.designation_id
+          where s.school_id = (select school_id from staff where id = $1)`,
+        [TARUN],
+      )
+    ).rows;
+    await db.query("rollback to savepoint list_as");
+    return staffListRows(rows, today);
+  };
+
+  it("Sunita and the office read every name on People, the staff list, with each post title, and staff of another school read none", async () => {
+    await db.query("begin");
+    try {
+      const today = (await db.query<{ d: string }>("select to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as d")).rows[0]!.d;
+      const current = (
+        await db.query<{ n: number }>(
+          `select count(*)::int as n from staff where school_id = (select school_id from staff where id = $1)
+             and (left_on is null or left_on >= (now() at time zone 'Asia/Kolkata')::date) and coalesce(trim(full_name), '') <> ''`,
+          [TARUN],
+        )
+      ).rows[0]!.n;
+      expect(current).toBeGreaterThan(3);
+      for (const colleague of [SUNITA_USER, OFFICE_USER]) {
+        const list = await staffListAs(colleague, today);
+        expect(list, colleague).toHaveLength(current);
+        expect(list.some((p) => p.post !== null), colleague).toBe(true);
+      }
+      expect(await staffListAs(OTHER_SCHOOL_USER, today)).toEqual([]);
+    } finally {
+      await db.query("rollback");
     }
-    expect(await count(list, OTHER_SCHOOL_USER)).toBe(0);
+  });
+
+  it("Sunita is on People, the staff list, exactly while the database counts her as the school's staff: on her last day, and not the day after", async () => {
+    for (const [lastDay, daysAgo] of [["today", 0], ["yesterday", 1]] as const) {
+      await db.query("begin");
+      try {
+        const { today, school } = (
+          await db.query<{ today: string; school: string }>(
+            `update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - $2::int where user_id = $1
+             returning to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as "today", school_id as "school"`,
+            [SUNITA_USER, daysAgo],
+          )
+        ).rows[0]!;
+        await db.query("savepoint as_sunita");
+        await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: SUNITA_USER, role: "authenticated" })]);
+        await db.query("set local role authenticated");
+        const staffToday = (await db.query<{ yes: boolean }>("select public.is_school_staff($1) as yes", [school])).rows[0]!.yes;
+        await db.query("rollback to savepoint as_sunita");
+        const listed = (await staffListAs(OFFICE_USER, today)).some((p) => p.name.startsWith("Sunita"));
+        expect(listed, `last day ${lastDay}: People`).toBe(staffToday);
+        expect(staffToday, `last day ${lastDay}: is_school_staff()`).toBe(lastDay === "today");
+      } finally {
+        await db.query("rollback");
+      }
+    }
   });
 
   it("Staff of another school reach nothing of his page", async () => {

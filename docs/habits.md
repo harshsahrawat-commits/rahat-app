@@ -135,7 +135,7 @@ first."). Rahat's suggestion fills only a place the pins leave empty: it shows
 with a bulb, the tag "Suggested", one line ("You open it most afternoons",
 "You open it most Tuesdays", never the hour itself), "Keep", which pins the
 page, and "Remove", which keeps it away for four weeks. Rahat never suggests a
-page the side menu already holds (Home, Your Class, Classes, Students, Marks,
+page the side menu already holds (Home, Your Class, Classes, Students, People, Marks,
 Remarks, Notices, Messages, Calendar, Workspace, Cover, Leave, Applications, Salaries,
 School set-up, Your chats, My memory, My pay, My details: `MENU_PLACES`), nor the day's register (a Class
 teacher's own waits in "Waiting for you" every morning, and any other is a
@@ -400,7 +400,7 @@ it.
 | 6 | The day's work | Ordered by rules about the work, fixed for the day; habit breaks ties only and never hides an item. Since 31 October 2026 the tie is between items equally urgent and due the same day in "Waiting for you" |
 | 7 | The silent month | Only for the guesses (suggested Quick links, the class chooser by the day, the order); Recent, "Last opened" and remembered choices from the first day |
 | 8 | Pass mark | 80% per person over at least 20 occasions across three weeks, beating plain recency, for anything that changes what leads or what a picker opens on; a suggested Quick link on at least half the days the person opened Rahat in the last three weeks, on at least 5 of them in 3 different weeks |
-| 9 | Quick links | Four; pinned by hand first; a suggestion fills an empty place only and never replaces a pin; under the school's places in the side menu (Q2 a, 31 October 2026). The owner's choice (a), 1 November 2026: never suggest a page the side menu already holds; pinning one by hand is still allowed (migration `20261101230000_habits_links_outside_menu.sql`, with Workspace added by `20261102040000`, Classes by `20261103220000`, Your chats by `20261104160000`, Messages by `20261110170000`, My pay and Salaries by `20261116190000`, Cover by `20261116213000`, Leave by `20261117090000`, Feedback and ideas by `20261201180000`, Timetable, for the Timetable in Charge, by `20261213140000`, and Staff, for everyone, by `20261214060000`). A page about one record is suggested only with its record |
+| 9 | Quick links | Four; pinned by hand first; a suggestion fills an empty place only and never replaces a pin; under the school's places in the side menu (Q2 a, 31 October 2026). The owner's choice (a), 1 November 2026: never suggest a page the side menu already holds; pinning one by hand is still allowed (migration `20261101230000_habits_links_outside_menu.sql`, with Workspace added by `20261102040000`, Classes by `20261103220000`, Your chats by `20261104160000`, Messages by `20261110170000`, My pay and Salaries by `20261116190000`, Cover by `20261116213000`, Leave by `20261117090000`, Feedback and ideas by `20261201180000`, Timetable, for the Timetable in Charge, by `20261213140000`, and People, for everyone, by `20261214060000`). A page about one record is suggested only with its record |
 | 10 | The habits page | Two exits kept apart, "Stop arranging" and "Forget everything"; "Undo" (one change) worded apart from "Forget this" (the habit) |
 | 11 | The gate | The planted-habits school year as an automated test and a walkthrough on the Mac; real teachers first use habits at the first pilot school (Q4, 31 October 2026) |
 | 12 | Who sees the no-names counts | The Rahat team only; in a small school a count by kind is a count by person |

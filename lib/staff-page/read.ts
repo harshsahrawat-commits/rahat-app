@@ -283,7 +283,7 @@ async function readLeaveTaken(
 /** The Staff list (lib/staff-page/list.ts): the school's staff today, by name. A failed read is an error, not an empty list. */
 export async function readStaffList(supabase: ServerSupabase, schoolId: string, today: string): Promise<StaffListRow[]> {
   const rows = readData(
-    await supabase.from("staff").select("id, full_name, joined_on, left_on, staff_designations(name)").eq("school_id", schoolId),
+    await supabase.from("staff").select("id, full_name, left_on, staff_designations(name)").eq("school_id", schoolId),
   ) as StaffListSource[] | null;
   return staffListRows(rows ?? [], today);
 }

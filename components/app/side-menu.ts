@@ -19,7 +19,7 @@ export const MENU_COPY = {
   yourClass: "Your Class",
   students: "Students",
   /** Everyone at the school today, each name opening that person's page (Harsh's answer (a), 14 December 2026). */
-  staff: "Staff",
+  staff: "People",
   marks: "Marks",
   remarks: "Remarks",
   notices: "Notices",

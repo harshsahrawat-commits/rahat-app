@@ -115,7 +115,7 @@
      "at": "components/app/SideMenu.tsx:162"
     },
     {
-     "label": "Staff",
+     "label": "People",
      "to": "/[school]/staff",
      "when": "Every member of staff (Harsh's answer (a), 14 December 2026)",
      "at": "components/app/SideMenu.tsx:166"
@@ -12413,13 +12413,13 @@
   },
   {
    "route": "/[school]/staff",
-   "name": "Staff",
+   "name": "People",
    "area": "Staff",
-   "purpose": "The Staff list (Harsh's answer (a), 14 December 2026): in every employee's side menu, everyone working at the school today by name, each name opening that person's page, which every employee reads (Harsh's decision 4 of 14 December 2026). A name and a post title only.",
+   "purpose": "People, the staff list (Harsh's answer (a), 14 December 2026, named by Harsh the same day): in every employee's side menu, everyone working at the school today by name, each name opening that person's page, which every employee reads (Harsh's decision 4 of 14 December 2026). A name and a post title only.",
    "shows": [
-    "The heading 'Staff' and 'Everyone working at the school today. Open a name to see that person's page.'",
+    "The heading 'People' and 'Everyone working at the school today. Open a name to see that person's page.'",
     "'42 people', then each person by name, A to Z, with their post title, such as 'Anjali Sharma TGT', and '(You)' beside the person's own name; or 'No one is on the school's staff yet.'",
-    "Not on it: someone whose last day has passed, or who joins after today"
+    "Not on it: someone whose last day has passed. A new joiner is on it as soon as the admin adds them"
    ],
    "actions": [],
    "leadsTo": [
@@ -12480,7 +12480,7 @@
    "route": "/[school]/staff/[staffId]",
    "name": "<the person's name>",
    "area": "Staff",
-   "purpose": "A staff member's page (the memory page plan, task P2; Harsh's decision 4 of 14 December 2026, which replaces audit F-089's 'the person and those above'): every employee of the school sees her work in the school's records (Part A) and what Rahat has learned about how she works (Part B), side by side. Never her pay, why she was on leave or which kind, her phone or a home address. 'Request change' under Part A of her own page writes to the admin, who changes these records (task P6). From her name on the Staff list in every employee's side menu, 'Open page' under 'Your page' on My details, and 'Staff page' on her page in School set-up.",
+   "purpose": "A staff member's page (the memory page plan, task P2; Harsh's decision 4 of 14 December 2026, which replaces audit F-089's 'the person and those above'): every employee of the school sees her work in the school's records (Part A) and what Rahat has learned about how she works (Part B), side by side. Never her pay, why she was on leave or which kind, her phone or a home address. 'Request change' under Part A of her own page writes to the admin, who changes these records (task P6). From her name on People, the staff list in every employee's side menu, 'Open page' under 'Your page' on My details, and 'Staff page' on her page in School set-up.",
    "shows": [
     "The heading 'Meena Sharma' and a line: for the person herself 'Your work at the school, from the school's records. Every member of staff sees this page.', for anyone else 'Meena Sharma's work at the school\u2026'",
     "'In the school's records': her post title or kind of account, 'Class teacher of 8-B', 'Subject teacher, Science: 8-B and 8-C', her other responsibilities with where they apply, and her departments, the same lines as her home page's 'Your responsibilities'; or 'Nothing is recorded yet.'",
@@ -12504,7 +12504,7 @@
      "label": "Request change",
      "to": "/[school]/messages/new",
      "when": "For everyone but the admin",
-     "at": "app/[school]/staff/[staffId]/page.tsx:87",
+     "at": "app/[school]/staff/[staffId]/page.tsx:88",
      "toNote": "/[school]/messages/new?page=<her own staff id>"
     }
    ],
@@ -12529,7 +12529,7 @@
      ],
      "result": "opens",
      "note": "Opens for any staff of the school, the person's own page and every colleague's alike (Harsh's decision 4 of 14 December 2026: every employee sees both parts). Someone not on this school's staff, or an address that is not a person's, is 'not found'.",
-     "at": "app/[school]/staff/[staffId]/page.tsx:50",
+     "at": "app/[school]/staff/[staffId]/page.tsx:51",
      "text": "const page = await readStaffPage(actor.supabase, actor.schoolId, staffId.toLowerCase(), todayInIndia());"
     },
     {

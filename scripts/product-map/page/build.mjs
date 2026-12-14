@@ -196,7 +196,7 @@ const SHORT = {
   "/[school]/leave": "Leave",
   "/[school]/leave/plan": "Long leave plan",
   "/[school]/handover/[staffId]": "Handover package",
-  "/[school]/staff": "Staff",
+  "/[school]/staff": "People",
   "/[school]/staff/[staffId]": "A staff member's page",
 };
 const AREAS = [

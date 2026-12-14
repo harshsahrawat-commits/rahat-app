@@ -1,6 +1,6 @@
 -- Reverse of migration 20261214060000_staff_in_the_menu.sql: puts back
 -- habits_suggest_links() as 20261213140000_timetable_in_the_menu.sql made it,
--- which may suggest the Staff list as a Quick link though the side menu holds
+-- which may suggest People, the staff list, as a Quick link though the side menu holds
 -- it for everyone.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes
@@ -8,7 +8,7 @@
 -- It is not a migration: it lives outside supabase/migrations, so neither db
 -- reset nor db push runs it, and it has no checksum entry.
 --
--- WHAT IT LOSES. Nothing stored. A suggestion of the Staff list the migration
+-- WHAT IT LOSES. Nothing stored. A suggestion of People the migration
 -- ended "in the menu" stays ended; the next night may suggest it again.
 
 set lock_timeout = '10s';

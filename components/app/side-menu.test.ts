@@ -185,14 +185,14 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/\{looksAfterSalaries \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/salaries`\}/);
   });
 
-  it("gives every employee Staff, right after Students, whatever their job (Harsh's answer (a), 14 December 2026)", () => {
+  it("gives every employee People, the staff list, right after Students, whatever their job (Harsh's answer (a), 14 December 2026)", () => {
     expect(menu).toMatch(/<MenuLink href=\{`\/\$\{school\}\/staff`\}[^>]*label=\{MENU_COPY\.staff\}/);
     const students = menu.indexOf("/students`");
     expect(menu.indexOf("/staff`")).toBeGreaterThan(students);
     // Nothing between the two rows, and no condition around Staff's: everyone has it, as everyone has Students.
     const between = menu.slice(students, menu.indexOf("<MenuLink href={`/${school}/staff`}"));
     expect(between).not.toMatch(/MenuLink|\? \(/);
-    expect(MENU_COPY.staff).toBe("Staff");
+    expect(MENU_COPY.staff).toBe("People");
   });
 
   it("gives whoever arranges cover at this school Cover, after Workspace and before Admissions, as the Cover page answers it", () => {

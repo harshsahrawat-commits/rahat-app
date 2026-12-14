@@ -1,6 +1,6 @@
--- Staff joins the side menu for every employee (Harsh's answer (a), 14
--- December 2026): a row after Students opening the Staff list
--- (app/[school]/staff/page.tsx), the school's staff today by name, each name
+-- People, the staff list, joins the side menu for every employee (Harsh's
+-- answer (a), 14 December 2026, and his name for it): a row after Students
+-- opening app/[school]/staff/page.tsx, the school's staff today by name, each name
 -- opening that person's page, which every employee reads (Harsh's decision 4
 -- of 14 December 2026; docs/memory.md, section 8). So habits' suggested Quick
 -- links leave '/staff' out like the menu's other places (Harsh's choice (a),

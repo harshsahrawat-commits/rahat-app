@@ -498,8 +498,8 @@ sent in time order.
   responsibilities", her substitutions this session, and her days of leave
   this session in school days with the latest leave's dates, read through
   `staff_on_leave()` and `leave_days()`, which every member of staff may call
-  and which return no reason or kind; it opens from her name on the
-  Staff list in every employee's side menu (`app/[school]/staff/page.tsx`,
+  and which return no reason or kind; it opens from her name on
+  People, the staff list in every employee's side menu (`app/[school]/staff/page.tsx`,
   `lib/staff-page/list.ts`; Harsh's answer (a), 14 December 2026), from "Your
   page" on My details and from "Staff page" on her page in School set-up. Under
   Part A of her own page, she (unless she is the admin) has "Request change",

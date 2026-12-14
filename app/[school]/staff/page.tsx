@@ -1,5 +1,5 @@
-// The Staff list (Harsh's answer (a), 14 December 2026): in every employee's
-// side menu, the school's staff today by name, each opening that person's page
+// People (Harsh's answer (a), 14 December 2026, and his name for it the same
+// day): in every employee's side menu, the school's staff today by name, each opening that person's page
 // (./[staffId]/page.tsx), which every employee may read (Harsh's decision 4 of
 // 14 December 2026). A name and a post title only (lib/staff-page/list.ts).
 //

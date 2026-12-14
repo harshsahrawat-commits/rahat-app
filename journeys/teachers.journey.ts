@@ -149,12 +149,12 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
 
   // Sunita (teacher; Class teacher of 8-A): every employee reads his page (Harsh, 14 December 2026).
   const sunita = await cast.as("sunita");
-  await step("Step 6: Sunita finds Tarun under Staff in her side menu and opens his page", async () => {
-    // Every employee reaches a colleague's page from the Staff list (Harsh's answer (a), 14 December 2026).
+  await step("Step 6: Sunita finds Tarun under People in her side menu and opens his page", async () => {
+    // Every employee reaches a colleague's page from People (Harsh's answer (a), 14 December 2026).
     await sunita.goto(`${SCHOOL}`);
-    await sunita.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Staff", exact: true }).click();
-    await expect(sunita.getByRole("heading", { level: 1, name: "Staff" })).toBeVisible();
-    await sunita.getByRole("list", { name: "Staff" }).getByRole("link", { name: new RegExp(`^${PEOPLE.tarun.name}`) }).click();
+    await sunita.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "People", exact: true }).click();
+    await expect(sunita.getByRole("heading", { level: 1, name: "People" })).toBeVisible();
+    await sunita.getByRole("list", { name: "People" }).getByRole("link", { name: new RegExp(`^${PEOPLE.tarun.name}`) }).click();
     await expect(sunita).toHaveURL(page);
   });
   await step("Finish: Sunita reads Tarun's Class and what Rahat has learned on his page, and nothing of his pay, with no Request change", async () => {

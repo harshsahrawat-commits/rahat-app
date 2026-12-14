@@ -15,8 +15,9 @@
 // (task P6), opens a message to the admin, who changes these records
 // (lib/staff-page/ask-change.ts).
 //
-// From "Open page" under "Your page" on My details, and "Staff page" on her
-// page in School set-up. Someone who is not on this school's staff, or an address that is not
+// From her name on People, the staff list in every employee's side menu (../page.tsx),
+// "Open page" under "Your page" on My details, and "Staff page" on her page in
+// School set-up. Someone who is not on this school's staff, or an address that is not
 // a person's, is "not found". The [school] layout above has already turned
 // away anyone not of the school.
 

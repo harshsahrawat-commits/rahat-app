@@ -223,8 +223,8 @@ describe("the pages Quick links can name", () => {
     // Your time at the school and its pages are for a member of staff in the days after their last day, who has
     // no side menu and no Quick links (the leaving plan, Part 9). A leaver's handover package is reached for a few
     // weeks from the line on its new holder's home page and from the leaver's page in School set-up (L16b). A
-    // staff member's page (the memory page plan, P2) is reached from My details and School set-up; Quick links has
-    // no way yet to name the person a pinned one is about, so it is not pinned until colleagues have a way to it.
+    // staff member's page (the memory page plan, P2) is reached from People in the side menu, My details and
+    // School set-up; Quick links has no way yet to name the person a pinned one is about, so it is not pinned.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
