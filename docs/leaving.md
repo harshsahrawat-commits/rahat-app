@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-14 at c285ce9
+verified: 2026-12-14 at 3f9f6f3
 ---
 # When someone leaves the school
 
@@ -641,7 +641,7 @@ whose access has closed.
 | staff_leaving_notices | staff_id | staff | kept | Her notice is kept, with the day she named and the last day the admin saved. | `staff_leaving_notice_settles()` |
 | staff_leaving_notices | settled_by_staff_id | staff | kept | A record of who did it. |  |
 | staff_pattern_checks | staff_id | staff | stops | The nightly checks stop looking at her after her last day (`staff_patterns_to_check()`, 20261214040000). | `staff_patterns_to_check()` |
-| staff_patterns | staff_id | staff | kept | The Part B lines on her page stay as they were on her last day, since the nightly checks stop; after it she can no longer delete one, as she reads nothing of the school. |  |
+| staff_patterns | staff_id | staff | kept | The Part B lines stay as they were on her last day, since the nightly checks stop; after it her page shows none of them (`lib/staff-page/read.ts`), and she can no longer delete one, as she reads nothing of the school. |  |
 | student_admissions | student_id | child | ends | His admission ends on his last day, with the reason. | `withdraw_student()` |
 | student_admissions | entered_in_error_by | staff | kept | A record of who did it, kept with their name. |  |
 | student_claims | student_id | child | kept | Where each fact about him came from; kept. |  |

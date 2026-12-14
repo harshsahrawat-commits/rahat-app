@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 3f9f6f3
+verified: 2026-12-14 at 448e441
 ---
 # Memory: what Rahat remembers for each person
 
@@ -143,6 +143,10 @@ find. Each line is worded from its numbers and dates alone
 `marks` and `attendance` hand them every row behind it; Not useful
 (`child_pattern_hides`) hides it for that person alone. Families read none of
 these tables; they get pattern lines through Tell the parent, later.
+For the check of attendance under a Class's rule, Rahat's server also reads
+each checked child's rules and every mark they count
+(`child_attendance_rules_to_check()`, `20261214050000`; see
+`docs/attendance-rules.md`), and keeps every counted mark as the pattern's proof.
 
 **The operations** (`lib/memory/operations.ts`) are what every screen calls:
 the staff side through `app/actions/memory.ts`, parents through
@@ -499,20 +503,26 @@ sent in time order.
   Part A of her own page, she (unless she is the admin) has "Request change",
   which opens New message to the school's admin as something to do, titled
   "My page"; a colleague reading it has none (`lib/staff-page/ask-change.ts`;
-  task P6). Part B's lines are stored (migration
-  `20261214040000_staff_memory_lines.sql`, task DB3) and not yet shown: every
+  task P6). Part B's lines (migration
+  `20261214040000_staff_memory_lines.sql`, task DB3; task P5) stand beside
+  Part A, each worded by fixed words with its proof as counts and dates
+  (`lib/staff-page/learned-words.ts`), and on her own page each has "Delete",
+  which asks once before the line goes for good: every
   member of the school's staff reads her open lines in `staff_patterns`, but
   not the records behind each one; only she deletes one, through
   `staff_pattern_delete()`, not the admin or the principal, and a deleted line
   never comes back. A line is one of three kinds only, the substitutions she
   usually takes, the time of day she usually takes a Section's attendance
   register, and answering parents the same day, so no line counts lateness
-  (Harsh, 14 December 2026). The nightly checks (task P5, still to be built)
-  read her work records alone through `staff_patterns_to_check()` (the
+  (Harsh, 14 December 2026). The nightly checks on Rahat's clock
+  (`lib/staff-page/learned.ts`, `lib/staff-page/learned-clock.ts`; the
+  thresholds are in `docs/operations.md`, "Rahat's clock") read her work
+  records alone through `staff_patterns_to_check()` (the
   substitutions she took, the attendance registers she saved, her replies to
   families' messages), never her diary or her chats with Rahat, and
   `staff_patterns_record()` keeps what they found, checking every proving
-  record is hers.
+  record is hers. User journey 15 (`docs/user-journeys.md`) walks the page as
+  Tarun and as a colleague, Part B included.
 
 ## 9. How it was built
 
