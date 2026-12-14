@@ -54,6 +54,15 @@ describe("going to a page with no model", () => {
     expect(await match("open 5-अ register", TEACHER)).toMatchObject({ href: "/dev-school/sections/s-5ah/attendance", title: "5-अ register" });
   });
 
+  it("opens People when Sunita (teacher) asks for staff or colleagues, and School set-up's Staff when Anita (admin) asks for staff (Harsh's answer (a), 14 December 2026)", async () => {
+    const list = { screen: "/staff", href: "/dev-school/staff", title: "People" };
+    expect(await match("people", TEACHER)).toEqual(list);
+    expect(await match("staff", TEACHER)).toEqual(list);
+    expect(await match("open colleagues", TEACHER)).toEqual(list);
+    expect(await match("all staff", PRINCIPAL)).toEqual(list);
+    expect(await match("staff", ADMIN)).toMatchObject({ screen: "/admin/staff", href: "/dev-school/admin/staff" });
+  });
+
   it("opens the person's own pages by their names", async () => {
     expect(await match("take me to the notices page", PRINCIPAL)).toEqual({ screen: "/notices", href: "/dev-school/notices", title: "Notices" });
     expect(await match("Show me School set-up", ADMIN)).toEqual({ screen: "/admin", href: "/dev-school/admin", title: "School set-up" });
