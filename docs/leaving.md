@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-14 at 3f9f6f3
+verified: 2026-12-14 at 3985473
 ---
 # When someone leaves the school
 
@@ -561,6 +561,10 @@ whose access has closed.
 | notices | withdrawn_by_user_id | staff | kept | Who withdrew a notice, with their name that day (`withdrawn_by_name`): the sender, or the colleague holding it after the sender left, whom its page, the notice as it reached staff and families, and the Rahat bar name (#1149). Kept as it was written. |  |
 | notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open; the list before Save shows it. | L7b, #1192 |
 | onboarding_cases | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| pattern_tellings | student_id | child | kept | Which pattern lines on his page his family was told, in what words, kept. After his last day no new line is put to them (`pattern_tellings_due()`, 20261214070000). | `pattern_tellings_due()` |
+| pattern_tellings | class_teacher_user_id | staff | kept | The Class teacher asked on a "Tell the parents?" card, kept as a record; once she is no longer the child's Class teacher, her Send is refused, and the next night's tidy withdraws her waiting card and puts the line to the Class teacher there is now (`pattern_tellings_tidy()`). | `send_pattern_telling()`, `pattern_tellings_tidy()` |
+| pattern_tellings | sent_by | staff | kept | A record of who did it, kept with their name. |  |
+| pattern_tellings | wrong_by | account | kept | A record of who did it. |  |
 | pay_batches | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
 | payslips | staff_id | staff | kept | Her payslips are kept, and her last month's is still made. She reads her own in her last days (`my_leaving_days()`, 20261202230000). | `docs/pay.md` |
 | person_state | user_id | account | kept | When she was last seen in Rahat at the school. |  |

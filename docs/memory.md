@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 966f137
+verified: 2026-12-14 at 3985473
 ---
 # Memory: what Rahat remembers for each person
 
@@ -148,7 +148,36 @@ find. Each line is worded from its numbers and dates alone
 (`patternLine()`), never with a reason. A member of staff reads a pattern only when the table rules on
 `marks` and `attendance` hand them every row behind it; Not useful
 (`child_pattern_hides`) hides it for that person alone. Families read none of
-these tables; they get pattern lines through Tell the parent, later.
+these tables.
+
+**A pattern line reaches the family through Tell the parent** (migration
+`20261214070000_pattern_lines_reach_parents.sql`; the owner's answer (b), 14
+December 2026). A plain fact about attendance (a weekday the child keeps
+missing, a long absence, attendance under the Class's rule) goes to the family
+directly from Rahat; marks falling first goes to the child's Class teacher as
+a "Tell the parents?" card (a Rahat card with the tool `tell_parents_pattern`)
+and reaches the family only once she sends it, in her words
+(`send_pattern_telling()`). Which is which is fixed by the pattern's kind,
+never by a model. `pattern_tellings` keeps every line put to a family: its
+route, the words, the records behind them, and whether it was offered, sent
+(by Rahat or by the Class teacher), dropped or lapsed. The staff who read
+every record behind it read it; a parent reads only what reached their own
+children (`patterns_told_to_my_family()`). Only Rahat's server records one
+(`pattern_telling_record()`, from the night's list `pattern_tellings_due()`),
+and the database keeps the rules: a marks line only while every test behind
+it is shared with families, at Send too; only a child with a confirmed family
+on Rahat; the same line of a child at most once in 30 days, where a question
+that lapsed unanswered does not count (it is put again) and a Decline does, so
+a declined line that still holds is put again after its 30 days; a direct line only while the school's direct sending is open, otherwise the
+Class teacher is asked, and with no Class teacher the line waits. A pattern
+that ends cancels its waiting card, and `pattern_tellings_tidy()`, run before
+each night's list, withdraws a card put to someone no longer the child's
+Class teacher or about a test since taken back from families. A member of
+staff who reads every record behind a direct line can mark it "shouldn't have
+gone" (`pattern_telling_should_not_have_gone()`, with a line in the ledger);
+`tell_parent_direct_open()` then answers no for the school, for notes and
+pattern lines alike. The clock's step that calls these, the card and the
+parent's lists come in the change after the database's.
 For the check of attendance under a Class's rule, Rahat's server also reads
 each checked child's rules and every mark they count
 (`child_attendance_rules_to_check()`, `20261214050000`; see
