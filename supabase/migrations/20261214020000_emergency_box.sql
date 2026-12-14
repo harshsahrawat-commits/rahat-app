@@ -18,7 +18,8 @@
 -- student_health and guardians keep these rows from most staff: it answers
 -- only a current member of staff of the child's school (is_school_staff(),
 -- which ends the day after their last day), only for a child still in the
--- school, and never a parent or another school's staff. Nothing is written
+-- school (not archived, and up to his recorded last day:
+-- child_recorded_last_day(), 20261202200000), and never a parent or another school's staff. Nothing is written
 -- and nothing existing changes.
 --
 -- Its reverse, supabase/reverse/20261214020000_emergency_box.sql, drops it.
@@ -38,19 +39,22 @@ language sql stable security definer set search_path = '' as $$
   from public.students stu
   left join public.student_health h
     on h.student_id = stu.id and h.school_id = stu.school_id
-  -- The family's main contact; failing one marked main, the first by name.
-  -- A link the parent denied is no contact.
+  -- The family's main contact: a parent with a phone before one without,
+  -- since the box is for calling; among those, the one marked main, then by
+  -- name. A link the parent denied is no contact.
   left join lateral (
     select g.full_name, sg.relation, g.phone
     from public.student_guardians sg
     join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
     where sg.student_id = stu.id and sg.school_id = stu.school_id
       and sg.denied_at is null
-    order by sg.is_primary_contact desc, g.full_name, g.id
+    order by (g.phone is null), sg.is_primary_contact desc, g.full_name, g.id
     limit 1
   ) c on true
   where stu.id = p_student
     and stu.archived_at is null
+    -- Still in the school: no last day recorded, or not yet past it.
+    and coalesce(public.child_recorded_last_day(stu.school_id, stu.id) >= (now() at time zone 'Asia/Kolkata')::date, true)
     and public.is_school_staff(stu.school_id);
 $$;
 revoke execute on function public.child_emergency_card(uuid) from public, anon;

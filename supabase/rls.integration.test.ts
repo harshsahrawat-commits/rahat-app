@@ -46725,6 +46725,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("A child shows the box up to his last day, and not after the office records that he left", async () => {
+      await inTx(async (as) => {
+        await client.query(`update enrollments set valid_to = ${TODAY}, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+        await client.query(`update student_admissions set left_on = ${TODAY}, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+        await as(TSEC);
+        expect(await boxOf(s.stuPriA)).toHaveLength(1);
+      });
+      await inTx(async (as) => {
+        await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+        await client.query(`update student_admissions set left_on = ${TODAY} - 1, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+        await as(TSEC);
+        expect(await boxOf(s.stuPriA)).toEqual([]);
+      });
+    });
+
+    it("When the parent marked main has no phone, the box shows the parent who has one", async () => {
+      await inTx(async (as) => {
+        await withFamily();
+        await client.query("update guardians set phone = null where full_name = 'Meera Mehta'");
+        await client.query("update guardians set phone = '9800000002' where id = $1", [s.gdnS1]);
+        await as(TSEC);
+        const [box] = await boxOf(s.stuPriA);
+        expect([box.contact_name, box.contact_phone]).toEqual(["Parent", "9800000002"]);
+      });
+    });
+
     it("A link the parent denied is never the contact shown", async () => {
       await inTx(async (as) => {
         await client.query("update student_guardians set denied_at = now() where student_id = $1", [s.stuPriA]);
