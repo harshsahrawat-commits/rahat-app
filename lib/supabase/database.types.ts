@@ -12578,6 +12578,17 @@ export type Database = {
       // Supabase's sign-in service alone runs it, before every sign-in (its
       // custom access token hook; no grant to anyone else).
       check_sign_in: { Args: { event: Json }; Returns: Json }
+      child_emergency_card: {
+        Args: { p_student: string }
+        Returns: {
+          allergies: string | null
+          blood_group: string | null
+          conditions: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          contact_relation: string | null
+        }[]
+      }
       child_family_contacts: {
         Args: { p_student: string }
         Returns: {

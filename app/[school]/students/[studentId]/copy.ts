@@ -161,3 +161,41 @@ export const ERROR_COPY = {
     tryAgain: "Rahat couldn't take it back just now. Try again in a moment.",
   },
 };
+
+/**
+ * The "In an emergency" box at the top of a child's page (the memory page
+ * plan, DB1; Harsh, 14 December 2026): what any member of staff needs when
+ * they reach a hurt or unwell child, from child_emergency_card() (migration
+ * 20261214020000). Every member of staff of the school sees it; the health
+ * notes stay in the Health part, for the staff who care for the child.
+ */
+export type EmergencyCard = {
+  blood_group: string | null;
+  conditions: string | null;
+  allergies: string | null;
+  contact_name: string | null;
+  contact_relation: string | null;
+  contact_phone: string | null;
+};
+
+export const EMERGENCY_COPY = {
+  heading: "In an emergency",
+  hint: (child: string) => `For any member of staff helping ${child} when hurt or unwell.`,
+  bloodGroup: "Blood group",
+  conditions: "Conditions",
+  allergies: "Allergies",
+  contact: "Main contact",
+};
+
+/** The box's rows: "Meera Mehta (Mother), 9800000001" for the contact; an empty field stays empty, shown as a dash. */
+export function emergencyRows(card: EmergencyCard): { label: string; value: string | null }[] {
+  const contact = card.contact_name
+    ? `${card.contact_name.trim()} (${relationWord(card.contact_relation)})${card.contact_phone ? `, ${card.contact_phone}` : ""}`
+    : null;
+  return [
+    { label: EMERGENCY_COPY.bloodGroup, value: card.blood_group },
+    { label: EMERGENCY_COPY.conditions, value: card.conditions },
+    { label: EMERGENCY_COPY.allergies, value: card.allergies },
+    { label: EMERGENCY_COPY.contact, value: contact },
+  ];
+}

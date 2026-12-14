@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-12-09 at 580c88a
+verified: 2026-12-14 at 553ed2a
 ---
 
 # Database decisions
@@ -218,6 +218,11 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    never records it. Not built yet: today the database lets the admin, and
    whoever holds health within reach, record it (#64; the owner, 3 October
    2026), and no screen records it.
+   Decided by Harsh on 14 Dec 2026: every member of staff of the school reads
+   a child's blood group, conditions, allergies and the family's main contact
+   in the "In an emergency" box on the child's page, so whoever reaches a
+   hurt child can help; the health notes keep the readers above
+   (`child_emergency_card()`, migration `20261214020000`).
 4. **Writes follow responsibility (the target).** Rights are to follow the
    current assignment: the Class teacher maintains her Section's children's
    details, subject teachers enter marks for the teaching groups they teach
