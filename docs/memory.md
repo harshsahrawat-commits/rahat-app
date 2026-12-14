@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 3985473
+verified: 2026-12-14 at c59eb75
 ---
 # Memory: what Rahat remembers for each person
 
@@ -176,8 +176,16 @@ Class teacher or about a test since taken back from families. A member of
 staff who reads every record behind a direct line can mark it "shouldn't have
 gone" (`pattern_telling_should_not_have_gone()`, with a line in the ledger);
 `tell_parent_direct_open()` then answers no for the school, for notes and
-pattern lines alike. The clock's step that calls these, the card and the
-parent's lists come in the change after the database's.
+pattern lines alike. Rahat's clock tells families each hour, right after
+the nightly checks (`lib/memory/pattern-tellings-clock.ts`; `docs/operations.md`,
+"Rahat's clock"): the tidy, then the list, each line worded by `patternLine()`
+and recorded, directly unless `TELL_PATTERNS_DIRECT` is `off`. The Class
+teacher's card is `lib/agent/changes/tell-parents-pattern.ts`: it shows what
+the family would read and what Rahat found, Edit opens the words, and "Tell
+parents" sends them under her sign-in (`tell-parents-pattern-run.ts`); what
+was sent can't be called back. The calls to the record are
+`lib/memory/pattern-tellings.ts`. Not built yet: the parent's lists showing
+these lines.
 For the check of attendance under a Class's rule, Rahat's server also reads
 each checked child's rules and every mark they count
 (`child_attendance_rules_to_check()`, `20261214050000`; see
