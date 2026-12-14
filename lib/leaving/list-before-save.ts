@@ -35,6 +35,7 @@ export const STAFF_LIST_COVERS: Readonly<Record<string, readonly StandItem["kind
   "requests.asker_staff_id": { noLine: "A request she sent stays open and waits on whoever she asked (L14)." },
   "responsibility_assignments.staff_id": ["classTeacher"],
   "staff.user_id": { noLine: "Her sign-in closes; the page says so." },
+  "staff_pattern_checks.staff_id": { noLine: "The nightly checks stop looking at her by themselves; nothing waits on anyone." },
   "substitutions.staff_id": ["substitution"],
   "teaching_assignments.staff_id": ["lesson"],
   "workspace_documents.owner_id": ["files"],
