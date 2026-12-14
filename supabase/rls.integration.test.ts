@@ -47161,14 +47161,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const rule = async (level: string, setBy: string, min: number, until: string | null) =>
       one(await client.query<{ id: string }>(SAVE, [s.sess1, level, setBy, min, until])).id;
     type Row = { student_id: string; rule_id: string; min_percent: number; counted_until: string; attendance: { id: string; day: string; status: string }[] };
-    /** As Rahat's server: what the check reads for some children. */
-    const read = async (children: string[]) =>
-      (
+    /** As Rahat's server (the service role, as the nightly clock runs): what the check reads for some children. */
+    const read = async (children: string[]) => {
+      await client.query("set local role service_role");
+      const rows = (
         await client.query<Row>(
           "select student_id, rule_id, min_percent, counted_until::text, attendance from child_attendance_rules_to_check($1::uuid[])",
           [children],
         )
       ).rows;
+      await client.query("reset role");
+      return rows;
+    };
     const mark = (child: string, section: string, day: string, status: string) =>
       insId("insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, $4, $5) returning id", [
         S1,
@@ -47247,12 +47251,49 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Last school year's rule and last school year's marks are never read for this year's check", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const past = await insId(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id",
+          [S1],
+        );
+        const pastSec = await insSection(S1, past, s.lvl3, "A");
+        // Aarav was at the school last year too, in 3-A of 2025-26.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update student_admissions set admitted_on = '2025-04-01' where id = $1", [s.admPriA]);
+        await client.query("set local session_replication_role = origin");
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status) values ($1, $2, $3, $4, $5, '2025-04-01', '2026-03-31', 'promoted')",
+          [S1, s.stuPriA, s.admPriA, pastSec, past],
+        );
+        const lastYear = await mark(s.stuPriA, pastSec, "2026-01-10", "absent");
+        await client.query("insert into attendance_rules (school_id, session_id, class_level_id, set_by, min_percent) values ($1, $2, $3, 'school', 90)", [
+          S1,
+          past,
+          s.lvl3,
+        ]);
+        await as(ADM);
+        const id = await rule(s.lvl3, "school", 80, null);
+        await as(null);
+        const rows = await read([s.stuPriA]);
+        expect(rows.map((r) => r.rule_id)).toEqual([id]);
+        expect(rows[0].attendance.map((a) => a.id)).toEqual([s.attPriA]);
+        expect(rows[0].attendance.map((a) => a.id)).not.toContain(lastYear);
+      });
+    });
+
     it("Nobody signed in can run the check's read, not the admin, a teacher or a parent", async () => {
       await inTx(async (as) => {
         for (const who of [ADM, P1, TPRI, GPAR]) {
           await as(who);
           expect(await attempt("select * from child_attendance_rules_to_check($1::uuid[])", [[s.stuPriA]]), who).not.toBeNull();
         }
+        // Plain Postgres grants no role a function by default, as Supabase does, so the grants are read too.
+        await as(null);
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.child_attendance_rules_to_check(uuid[])', 'execute') as ok", [role])).ok;
+        expect([await can("authenticated"), await can("anon"), await can("service_role")]).toEqual([false, false, true]);
       });
     });
   });
