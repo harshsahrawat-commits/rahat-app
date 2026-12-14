@@ -118,7 +118,7 @@ const HABITS = { nights: 12, people: 3, behind: 0, visitsDeleted: 40, leaversRem
 /** An hour after every child has had today's check: one call that lists nobody. */
 const PATTERNS = { children: 0, found: 0, failed: 0, calls: 1, callsFailed: 0, behind: false };
 /** An hour with no line to tell a family and no question to withdraw. */
-const TELLINGS = { withdrawn: 0, listed: 0, sent: 0, offered: 0, passed: 0, failed: 0, callsFailed: 0, behind: false };
+const TELLINGS = { withdrawn: 0, listed: 0, sent: 0, offered: 0, passed: 0, failed: 0, callsFailed: 0, listFailed: false, behind: false };
 /** An hour after every member of staff has had today's check: one call that lists nobody. */
 const LEARNED = { staff: 0, found: 0, failed: 0, calls: 1, callsFailed: 0, behind: false };
 
@@ -310,6 +310,9 @@ describe("POST /api/clock", () => {
 
     vi.mocked(runPatternTellingsClock).mockResolvedValueOnce({ ...TELLINGS, callsFailed: 1 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
+
+    vi.mocked(runPatternTellingsClock).mockResolvedValueOnce({ ...TELLINGS, callsFailed: 1, listFailed: true });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ outcome: "partial" });
   });
 
   it("reads no note with a model while Rahat's lines are switched off, and reads them after the nightly checks once switched on", async () => {

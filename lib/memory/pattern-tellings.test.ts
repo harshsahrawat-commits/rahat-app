@@ -62,11 +62,11 @@ describe("the record of pattern lines put to families", () => {
       data: [{ pattern_id: "p1", school_id: "s1", student_id: "c1", kind: "weekday_absence", facts: null, first_name: "Aarav", full_name: "Aarav Mehta" }],
       error: null,
     });
-    expect(await readPatternsDue(db, 50)).toEqual({
+    expect(await readPatternsDue(db, 50, true)).toEqual({
       ok: true,
       value: [{ patternId: "p1", schoolId: "s1", studentId: "c1", kind: "weekday_absence", facts: {}, firstName: "Aarav", fullName: "Aarav Mehta" }],
     });
-    expect(rpc).toHaveBeenCalledWith("pattern_tellings_due", { p_limit: 50 });
+    expect(rpc).toHaveBeenCalledWith("pattern_tellings_due", { p_limit: 50, p_send: true });
     expect(await tidyPatternTellings(dbAnswering({ data: 3, error: null }).db)).toEqual({ ok: true, value: 3 });
   });
 

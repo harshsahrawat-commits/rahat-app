@@ -15,9 +15,11 @@
  * becomes the Class teacher's "Tell the parents?" card. The database decides
  * which, and refuses a line that changed since the list (ended, told in the
  * last 30 days, a test taken back, no family or Class teacher any more): that
- * line is passed over, not a failure.
+ * line is passed over, not a failure. The list is read with the same switch
+ * the lines are recorded with, so it never holds a line nobody can take.
  *
- * Counts only, never a name or an id. Nothing here throws.
+ * Counts only, never a name or an id. Nothing here throws: a line whose facts
+ * cannot be worded counts as failed and the next one goes ahead.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -33,9 +35,21 @@ export const TELLINGS_PER_CALL = 100;
 /** How long the step keeps starting new lines, from its start. */
 export const PATTERN_TELLINGS_BUDGET_MS = 10_000;
 
+/** The database's longest card title (pattern_telling_record). */
+const TITLE_MAX = 200;
+const TITLE_REST = "'s parents what the numbers show";
+
 export const PATTERN_TELLING_CARD = {
-  /** The Class teacher's card, imperative like every card's title ("Mark 3 absent in 3-A"). */
-  title: (child: string) => `Tell ${child}'s parents what the numbers show`,
+  /**
+   * The Class teacher's card, imperative like every card's title ("Mark 3
+   * absent in 3-A"). A very long name is cut, so the title always fits and
+   * the line is never refused for it every hour.
+   */
+  title: (child: string) => {
+    const name = child.trim();
+    const room = TITLE_MAX - "Tell ".length - TITLE_REST.length;
+    return `Tell ${name.length > room ? `${name.slice(0, room - 1).trimEnd()}…` : name}${TITLE_REST}`;
+  },
 } as const;
 
 export type PatternTellingsClockCounts = {
@@ -51,6 +65,8 @@ export type PatternTellingsClockCounts = {
   failed: number;
   /** Calls to the tidy and the list that failed. */
   callsFailed: number;
+  /** The list itself could not be read, so no line was tried. */
+  listFailed: boolean;
   /** Lines were left for the next hour (the time ran out, or the list was full). */
   behind: boolean;
 };
@@ -71,7 +87,7 @@ export async function runPatternTellingsClock(db: Db, options: PatternTellingsCl
   const now = options.now ?? Date.now;
   const deadline = Math.min(now() + (options.budgetMs ?? PATTERN_TELLINGS_BUDGET_MS), options.stopBy ?? Infinity);
   const direct = options.direct ?? tellPatternsDirect();
-  const counts: PatternTellingsClockCounts = { withdrawn: 0, listed: 0, sent: 0, offered: 0, passed: 0, failed: 0, callsFailed: 0, behind: false };
+  const counts: PatternTellingsClockCounts = { withdrawn: 0, listed: 0, sent: 0, offered: 0, passed: 0, failed: 0, callsFailed: 0, listFailed: false, behind: false };
 
   if (now() >= deadline) {
     counts.behind = true;
@@ -83,9 +99,10 @@ export async function runPatternTellingsClock(db: Db, options: PatternTellingsCl
   if (tidied.ok) counts.withdrawn = tidied.value;
   else counts.callsFailed += 1;
 
-  const due = await readPatternsDue(db, TELLINGS_PER_CALL);
+  const due = await readPatternsDue(db, TELLINGS_PER_CALL, direct);
   if (!due.ok) {
     counts.callsFailed += 1;
+    counts.listFailed = true;
     return counts;
   }
   counts.listed = due.value.length;
@@ -94,7 +111,13 @@ export async function runPatternTellingsClock(db: Db, options: PatternTellingsCl
       counts.behind = true;
       return counts;
     }
-    const words = patternLine({ kind: line.kind, facts: line.facts }, line.firstName);
+    let words: string;
+    try {
+      words = patternLine({ kind: line.kind, facts: line.facts }, line.firstName);
+    } catch {
+      counts.failed += 1;
+      continue;
+    }
     const told = await recordPatternTelling(db, line.patternId, words, direct, PATTERN_TELLING_CARD.title(line.fullName));
     if (told.ok) {
       if (told.value.state === "sent") counts.sent += 1;
@@ -114,8 +137,9 @@ export function patternTellingsHadWork(counts: PatternTellingsClockCounts): bool
   return counts.behind || counts.callsFailed > 0 || counts.listed + counts.withdrawn > 0;
 }
 
+/** Failed only when the list could not be read; a failed tidy alone leaves the step partial. */
 export function patternTellingsOutcome(counts: PatternTellingsClockCounts): "ok" | "partial" | "failed" {
-  if (counts.callsFailed > 0 && counts.sent + counts.offered === 0) return "failed";
+  if (counts.listFailed) return "failed";
   if (counts.callsFailed > 0 || counts.failed > 0 || counts.behind) return "partial";
   return "ok";
 }

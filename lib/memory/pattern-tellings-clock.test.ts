@@ -71,20 +71,25 @@ describe("telling families about pattern lines on Rahat's clock", () => {
       { p_pattern: "p-mondays", p_words: "Absent on 4 of the last 6 Mondays", p_send: true, p_title: "Tell Aarav Mehta's parents what the numbers show" },
       { p_pattern: "p-english", p_words: "English fell in each of Aarav's last three tests: 52, 44, 38", p_send: true, p_title: "Tell Aarav Mehta's parents what the numbers show" },
     ]);
-    expect(counts).toEqual({ withdrawn: 0, listed: 2, sent: 1, offered: 1, passed: 0, failed: 0, callsFailed: 0, behind: false });
+    expect(counts).toEqual({ withdrawn: 0, listed: 2, sent: 1, offered: 1, passed: 0, failed: 0, callsFailed: 0, listFailed: false, behind: false });
     expect(patternTellingsHadWork(counts)).toBe(true);
     expect(patternTellingsOutcome(counts)).toBe("ok");
   });
 
-  it("with direct sending switched off, asks the database to put every line to the Class teacher", async () => {
+  it("with direct sending switched off, lists and records every line for the Class teacher, so a line with no Class teacher is never listed", async () => {
     const sends: unknown[] = [];
+    const lists: unknown[] = [];
     const { db } = dbAnswering((fn, args) => {
       if (fn === "pattern_tellings_tidy") return { data: 0, error: null };
-      if (fn === "pattern_tellings_due") return { data: [mondays], error: null };
+      if (fn === "pattern_tellings_due") {
+        lists.push(args);
+        return { data: [mondays], error: null };
+      }
       sends.push(args.p_send);
       return { data: [{ telling_id: "t", telling_state: "offered" }], error: null };
     });
     await runPatternTellingsClock(db, { direct: false });
+    expect(lists).toEqual([{ p_limit: TELLINGS_PER_CALL, p_send: false }]);
     expect(sends).toEqual([false]);
   });
 
@@ -103,7 +108,7 @@ describe("telling families about pattern lines on Rahat's clock", () => {
       return { data: [{ telling_id: "t", telling_state: "sent" }], error: null };
     });
     const counts = await runPatternTellingsClock(db, { direct: true });
-    expect(counts).toEqual({ withdrawn: 2, listed: 3, sent: 1, offered: 0, passed: 1, failed: 1, callsFailed: 0, behind: false });
+    expect(counts).toEqual({ withdrawn: 2, listed: 3, sent: 1, offered: 0, passed: 1, failed: 1, callsFailed: 0, listFailed: false, behind: false });
     expect(patternTellingsOutcome(counts)).toBe("partial");
   });
 
@@ -112,7 +117,7 @@ describe("telling families about pattern lines on Rahat's clock", () => {
       fn === "pattern_tellings_due" ? { data: null, error: { code: "57014", message: "timeout" } } : { data: 0, error: null },
     );
     const counts = await runPatternTellingsClock(listDown.db, { direct: true });
-    expect(counts).toMatchObject({ listed: 0, callsFailed: 1 });
+    expect(counts).toMatchObject({ listed: 0, callsFailed: 1, listFailed: true });
     expect(patternTellingsOutcome(counts)).toBe("failed");
 
     const tidyDown = dbAnswering((fn) => {
@@ -123,6 +128,29 @@ describe("telling families about pattern lines on Rahat's clock", () => {
     const partly = await runPatternTellingsClock(tidyDown.db, { direct: true });
     expect(partly).toMatchObject({ sent: 1, callsFailed: 1 });
     expect(patternTellingsOutcome(partly)).toBe("partial");
+
+    // A failed tidy with nothing to tell did all it could: partial, not failed.
+    const tidyDownIdle = dbAnswering((fn) =>
+      fn === "pattern_tellings_tidy" ? { data: null, error: { code: "57014", message: "timeout" } } : { data: [], error: null },
+    );
+    const idle = await runPatternTellingsClock(tidyDownIdle.db, { direct: true });
+    expect(idle).toMatchObject({ listed: 0, callsFailed: 1, listFailed: false });
+    expect(patternTellingsOutcome(idle)).toBe("partial");
+  });
+
+  it("a line whose stored facts cannot be worded counts as failed, and the next line is still told", async () => {
+    const broken = { ...english, pattern_id: "p-broken", facts: { subject: "English" } };
+    const recorded: unknown[] = [];
+    const { db } = dbAnswering((fn, args) => {
+      if (fn === "pattern_tellings_tidy") return { data: 0, error: null };
+      if (fn === "pattern_tellings_due") return { data: [broken, mondays], error: null };
+      recorded.push(args.p_pattern);
+      return { data: [{ telling_id: "t", telling_state: "sent" }], error: null };
+    });
+    const counts = await runPatternTellingsClock(db, { direct: true });
+    expect(recorded).toEqual(["p-mondays"]);
+    expect(counts).toMatchObject({ listed: 2, sent: 1, failed: 1 });
+    expect(patternTellingsOutcome(counts)).toBe("partial");
   });
 
   it("starts no line once the time is up, and says lines were left", async () => {
@@ -155,7 +183,11 @@ describe("telling families about pattern lines on Rahat's clock", () => {
     expect(patternTellingsHadWork(await runPatternTellingsClock(idle.db, { direct: true }))).toBe(false);
   });
 
-  it("the card's title names the child in full", () => {
+  it("the card's title names the child in full, and cuts a very long name so the title always fits the card", () => {
     expect(PATTERN_TELLING_CARD.title("Aarav Mehta")).toBe("Tell Aarav Mehta's parents what the numbers show");
+    const long = PATTERN_TELLING_CARD.title(`Aarav ${"Kumar ".repeat(60)}Mehta`);
+    expect(long.length).toBeLessThanOrEqual(200);
+    expect(long.startsWith("Tell Aarav Kumar Kumar")).toBe(true);
+    expect(long.endsWith("…'s parents what the numbers show")).toBe(true);
   });
 });

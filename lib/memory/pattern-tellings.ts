@@ -109,8 +109,8 @@ export async function tidyPatternTellings(service: Db): Promise<PatternTellingRe
 }
 
 /** For Rahat's server: the open pattern lines families are still to be told about, oldest first. */
-export async function readPatternsDue(service: Db, limit: number): Promise<PatternTellingResult<PatternDue[]>> {
-  const { data, error } = await service.rpc("pattern_tellings_due", { p_limit: limit });
+export async function readPatternsDue(service: Db, limit: number, send: boolean): Promise<PatternTellingResult<PatternDue[]>> {
+  const { data, error } = await service.rpc("pattern_tellings_due", { p_limit: limit, p_send: send });
   if (error) return refused(error, "pattern_tellings_due");
   const rows = Array.isArray(data) ? data : [];
   return {
