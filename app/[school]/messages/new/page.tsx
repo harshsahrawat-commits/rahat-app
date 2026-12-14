@@ -4,7 +4,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isId } from "@/lib/requests/compose";
 import { DAY_AFTER_WORDS, SOMEONE_INSIDE } from "@/lib/leaving/day-after-card";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
-import { askChangeWords, offersAskChange, pageIdFrom } from "@/lib/staff-page/ask-change";
+import { ASK_CHANGE_WORDS, offersAskChange, pageIdFrom } from "@/lib/staff-page/ask-change";
 import { COVER_WORDS, colleaguesToAsk, coverDayOk, registerHref } from "@/lib/requests/cover";
 import { NAMED_ROLES } from "@/lib/attendance/naming";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
@@ -65,12 +65,11 @@ const words = MESSAGES_WORDS.compose;
  * child, with the family chosen and the words typed on the notice carried
  * over by the browser (lib/requests/notice-ask.ts), never through the address.
  *
- * REQUEST CHANGE (the memory page plan, P6): from "Request change" on a staff
- * member's page (?page=<staff id>; lib/staff-page/ask-change.ts), the same
- * form writes to the school's admin only, as something to do titled "My page"
- * or "<name>'s page", nothing about a child. Not for the admin, who changes the
- * records in School set-up; an id not of the school's staff opens the ordinary
- * form.
+ * REQUEST CHANGE (the memory page plan, P6): from "Request change" on her own
+ * staff page (?page=<her staff id>; lib/staff-page/ask-change.ts), the same
+ * form writes to the school's admin only, as something to do titled "My page",
+ * nothing about a child. Not for the admin, who changes the records in School
+ * set-up; any other id opens the ordinary form.
  *
  * ASK THE ADMIN ABOUT A LEAVER (the leaving plan, L14): from the principal's
  * day-after card in Waiting for you (?leaver=<staff id>;
@@ -189,15 +188,12 @@ export default async function NewMessagePage({
     );
   }
 
-  // "Request change" on a staff member's page: the school's admins only, as something to do, titled by whose page.
+  // "Request change" on her own staff page: the school's admins only, as something to do titled "My page".
+  // Another person's id opens the ordinary form: only she asks for changes to her page.
   const pageId = pageIdFrom(page);
-  const pageOf = pageId
-    ? readData(await actor.supabase.from("staff").select("id, full_name").eq("id", pageId).eq("school_id", actor.schoolId).maybeSingle())
-    : null;
-  if (pageOf && offersAskChange(actor.role)) {
-    const own = pageOf.id === actor.staffId;
-    const ask = askChangeWords(pageOf.full_name?.trim() || SOMEONE_INSIDE, own);
-    const back = `/${school}/staff/${pageOf.id}`;
+  if (pageId && pageId === actor.staffId && offersAskChange(actor.role, true)) {
+    const ask = ASK_CHANGE_WORDS;
+    const back = `/${school}/staff/${pageId}`;
     const people = await adminPeople();
     return (
       <section className={`${PAGE_GUTTER} py-12 md:py-16`}>

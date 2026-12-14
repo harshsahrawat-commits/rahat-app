@@ -143,10 +143,12 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
 
   // Sunita (teacher; Class teacher of 8-A): every employee reads his page (Harsh, 14 December 2026).
   const sunita = await cast.as("sunita");
-  await step("Finish: Sunita reads Tarun's Class on his page, and nothing of his pay", async () => {
+  await step("Finish: Sunita reads Tarun's Class on his page, and nothing of his pay, with no Request change", async () => {
     await sunita.goto(page);
     await expect(sunita.getByRole("heading", { level: 1, name: PEOPLE.tarun.name })).toBeVisible();
     await expect(sunita.getByRole("region", { name: "In the school's records" }).getByText("Class teacher of 4-A")).toBeVisible();
     await expect(sunita.getByRole("main").getByText(/salary|payslip|₹/i)).toHaveCount(0);
+    // Only Tarun asks for changes to his page (decision 4).
+    await expect(sunita.getByRole("link", { name: "Request change" })).toHaveCount(0);
   });
 });

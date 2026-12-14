@@ -68961,7 +68961,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:183",
+     "at": "app/[school]/messages/new/page.tsx:182",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -68972,7 +68972,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:216",
+     "at": "app/[school]/messages/new/page.tsx:212",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -68983,7 +68983,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:254",
+     "at": "app/[school]/messages/new/page.tsx:250",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -68994,7 +68994,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:295",
+     "at": "app/[school]/messages/new/page.tsx:291",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -69005,7 +69005,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:343",
+     "at": "app/[school]/messages/new/page.tsx:339",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -69016,7 +69016,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/new/page.tsx:372",
+     "at": "app/[school]/messages/new/page.tsx:368",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -69028,7 +69028,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:128",
+     "at": "app/[school]/messages/new/page.tsx:127",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -69050,7 +69050,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:171",
+     "at": "app/[school]/messages/new/page.tsx:170",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -69072,7 +69072,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:204",
+     "at": "app/[school]/messages/new/page.tsx:200",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -69094,7 +69094,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:235",
+     "at": "app/[school]/messages/new/page.tsx:231",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -69116,7 +69116,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:274",
+     "at": "app/[school]/messages/new/page.tsx:270",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -69138,7 +69138,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:322",
+     "at": "app/[school]/messages/new/page.tsx:318",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -69590,12 +69590,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/new/page.tsx:109",
+     "at": "app/[school]/messages/new/page.tsx:108",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/new/page.tsx:108",
+     "at": "app/[school]/messages/new/page.tsx:107",
      "from": "screen"
     },
     {
@@ -69630,7 +69630,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/staff-page/ask-change.ts:28",
+     "at": "lib/staff-page/ask-change.ts:29",
      "from": "screen"
     },
     {
@@ -85906,27 +85906,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:42",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:44",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:46",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/staff/[staffId]/page.tsx:34",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
      "at": "app/[school]/staff/[staffId]/page.tsx:43",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/staff/[staffId]/page.tsx:45",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/staff/[staffId]/page.tsx:47",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/staff/[staffId]/page.tsx:35",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/staff/[staffId]/page.tsx:44",
      "from": "screen"
     },
     {
@@ -85941,7 +85941,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/staff-page/ask-change.ts:28",
+     "at": "lib/staff-page/ask-change.ts:29",
      "from": "screen"
     },
     {

@@ -23,7 +23,7 @@ const GROUP = "66666666-6666-4666-8666-666666666666";
 const SESSION = "77777777-7777-4777-8777-777777777777";
 const TODAY = "2026-12-14";
 
-function schoolOfMrsSharma(leave: typeof LEAVE = LEAVE, schoolDays: (from: string, to: string) => number = (from) => (from === "2026-12-02" ? 3 : 0)) {
+function schoolOfMrsSharma(leave: typeof LEAVE = LEAVE, schoolDays: (from: string, to: string) => number = (from) => (from === "2026-12-02" ? 3 : from === "2026-12-03" ? 1 : 0)) {
   return createMockSupabase({
     user: { id: "guard-user" },
     responses: {
@@ -138,7 +138,7 @@ describe("Mrs Sharma's page, opened by any employee of her school", () => {
     const { readStaffPage } = await import("./read");
     const supabase = schoolOfMrsSharma();
     const page = await readStaffPage(supabase as never, SCHOOL, SHARMA, TODAY);
-    // Her two leaves, each once although a window edge may cross one; Mr Iyer's is not hers.
+    // Her two leaves, each once although a window edge may cross one. Mr Iyer's 3 December is a school day, and is not hers.
     expect(page!.partA.leave).toEqual({ days: 3.5, latestFrom: "2026-12-02", latestTo: "2026-12-04" });
     // Read in windows staff_on_leave() answers (at most 63 days), from the session's first day to today, with no gap.
     const windows = supabase.calls

@@ -9,8 +9,9 @@
 // there are none yet. Never on this page: her pay, why she was on leave or
 // which kind, her phone or a home address.
 //
-// "Request change" under Part A, for everyone but the admin (task P6), opens a
-// message to the admin, who changes these records (lib/staff-page/ask-change.ts).
+// "Request change" under Part A, on her own page only and not for the admin
+// (task P6), opens a message to the admin, who changes these records
+// (lib/staff-page/ask-change.ts).
 //
 // From "Open page" under "Your page" on My details, and "Staff page" on her
 // page in School set-up. Someone who is not on this school's staff, or an address that is not
@@ -73,7 +74,7 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
           <p className="mt-1 text-[17px] leading-[1.55] text-text">{W.partA.substitutionsLine(substitutions.count, substitutions.latestOn)}</p>
           <h3 className="mt-6 font-heading font-semibold text-text text-[18px]">{W.partA.leave}</h3>
           <p className="mt-1 text-[17px] leading-[1.55] text-text">{W.partA.leaveLine(leave.days, leave.latestFrom, leave.latestTo)}</p>
-          {offersAskChange(actor.role) ? (
+          {offersAskChange(actor.role, own) ? (
             // Part A is the school's records, which the admin changes in School set-up (P6).
             <div className="mt-6">
               <Link
