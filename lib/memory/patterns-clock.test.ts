@@ -10,8 +10,9 @@ import { CHILDREN_PER_CALL, patternsOutcome, runPatternsClock } from "./patterns
 
 type Answer = { data: unknown; error: { code: string; message: string } | null };
 
-function dbAnswering(handler: (fn: string, args: Record<string, unknown>) => Answer) {
-  const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => handler(fn, args));
+/** The rules read answers `rules` (no rules unless a test gives some); every other call goes to the handler. */
+function dbAnswering(handler: (fn: string, args: Record<string, unknown>) => Answer, rules: Answer = { data: [], error: null }) {
+  const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => (fn === "child_attendance_rules_to_check" ? rules : handler(fn, args)));
   return { db: { rpc } as unknown as SupabaseClient<Database>, rpc };
 }
 
@@ -58,6 +59,54 @@ describe("the nightly checks on Rahat's clock", () => {
     // A list shorter than asked holds every child waiting today: no second call.
     expect(counts).toEqual({ children: 2, found: 1, failed: 0, calls: 1, callsFailed: 0, behind: false });
     expect(patternsOutcome(counts)).toBe("ok");
+  });
+
+  it("Aarav, present on 88 of 125 days under his Class's 75% rule, is recorded below the rule with all 125 days as proof", async () => {
+    // One mark a day from 1 July, the first 88 present.
+    const days = Array.from({ length: 125 }, (_, i) => ({
+      id: `a${String(i).padStart(3, "0")}`,
+      day: new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10),
+      status: i < 88 ? "present" : "absent",
+    }));
+    const recorded: Record<string, unknown>[] = [];
+    const { db, rpc } = dbAnswering(
+      (fn, args) => {
+        if (fn === "child_patterns_to_check") return { data: [{ ...aarav, marks: [] }, meera], error: null };
+        recorded.push(args);
+        return { data: 1, error: null };
+      },
+      { data: [{ student_id: "aarav", rule_id: "rule-75", min_percent: 75, counted_until: "2027-01-01", attendance: days }], error: null },
+    );
+
+    const counts = await runPatternsClock(db, { today: "2027-01-05" });
+
+    expect(rpc.mock.calls.find(([fn]) => fn === "child_attendance_rules_to_check")?.[1]).toEqual({ p_students: ["aarav", "meera"] });
+    expect(recorded[0].p_found).toEqual([
+      expect.objectContaining({ kind: "attendance_below_rule", key: "attendance_below_rule", attendance_ids: days.map((d) => d.id) }),
+    ]);
+    expect((recorded[0].p_found as { facts: unknown }[])[0].facts).toEqual({ rule_id: "rule-75", min_percent: 75, percent: 70.4, present: 88, marked: 125, until: "2027-01-01" });
+    expect(recorded[1]).toEqual({ p_school: "school-1", p_student: "meera", p_found: [] });
+    expect(counts).toEqual({ children: 2, found: 1, failed: 0, calls: 1, callsFailed: 0, behind: false });
+  });
+
+  it("when the rules can't be read, no child is recorded, so no line under a rule is ended by mistake", async () => {
+    const { db, rpc } = dbAnswering(
+      (fn) => (fn === "child_patterns_to_check" ? { data: [aarav, meera], error: null } : { data: 1, error: null }),
+      { data: null, error: { code: "42501", message: "denied" } },
+    );
+    const counts = await runPatternsClock(db);
+    expect(rpc.mock.calls.filter(([fn]) => fn === "child_patterns_record")).toHaveLength(0);
+    expect(counts).toEqual({ children: 0, found: 0, failed: 0, calls: 1, callsFailed: 1, behind: false });
+    expect(patternsOutcome(counts)).toBe("failed");
+  });
+
+  it("when the time runs out while the children are listed, the year's rules and marks are not read", async () => {
+    let t = 0;
+    const { db, rpc } = dbAnswering(() => ({ data: [aarav, meera], error: null }));
+    // The first look at the clock is before the list; by the next the time is up.
+    const counts = await runPatternsClock(db, { now: () => (t += 100), budgetMs: 150 });
+    expect(rpc.mock.calls.map(([fn]) => fn)).toEqual(["child_patterns_to_check"]);
+    expect(counts.behind).toBe(true);
   });
 
   it("a full list of children followed by the time running out says children still wait", async () => {

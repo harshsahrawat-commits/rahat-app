@@ -137,10 +137,12 @@ it (`lib/memory/patterns.ts`, fixed code, never a model; run by Rahat's clock,
 (`child_patterns_to_check()`, `child_pattern_checks`): marks falling in each of
 the last three published tests of a subject, absent on 4 of the last 6 of one
 weekday (days inside any run of five absent days left out), and a long absence of five
-recorded school days or more still going. The fourth check of the plan,
-attendance under the Class's rule (`attendance_below_rule`), needs a read of
-the whole school year and the rule that `child_patterns_to_check()` does not
-give, so it comes with its own database step.
+recorded school days or more still going, and attendance under the Class's
+rule (`attendance_below_rule`), judged as the attendance rules pages judge it
+(`standingOf()` in `lib/attendance-rules/count.ts`: no verdict before 10 days
+are marked until the rule's day has passed), one line for the strictest rule
+the child falls below ("Present on 70.4% of school days to 1 Jan; the Class's
+rule is 75%", the percentage rounded down to one decimal).
 `child_patterns_record()` keeps what they found and ends what they no longer
 find. Each line is worded from its numbers and dates alone
 (`patternLine()`), never with a reason. A member of staff reads a pattern only when the table rules on
@@ -151,6 +153,8 @@ For the check of attendance under a Class's rule, Rahat's server also reads
 each checked child's rules and every mark they count
 (`child_attendance_rules_to_check()`, `20261214050000`; see
 `docs/attendance-rules.md`), and keeps every counted mark as the pattern's proof.
+If that read fails, the clock records no child in that call, so no line under
+a rule is ended by mistake.
 
 **The operations** (`lib/memory/operations.ts`) are what every screen calls:
 the staff side through `app/actions/memory.ts`, parents through
