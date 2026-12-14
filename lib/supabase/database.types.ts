@@ -7691,6 +7691,110 @@ export type Database = {
           },
         ]
       }
+      pattern_tellings: {
+        Row: {
+          attendance_ids: string[]
+          card_id: string | null
+          class_teacher_user_id: string | null
+          decided_at: string | null
+          id: string
+          key: string
+          kind: string
+          made_at: string
+          mark_ids: string[]
+          pattern_id: string | null
+          route: string
+          school_id: string
+          section_label: string | null
+          sent_as: string | null
+          sent_at: string | null
+          sent_by: string | null
+          sent_by_name: string | null
+          state: string
+          student_id: string
+          words: string
+          wrong_at: string | null
+          wrong_by: string | null
+        }
+        Insert: {
+          attendance_ids?: string[]
+          card_id?: string | null
+          class_teacher_user_id?: string | null
+          decided_at?: string | null
+          id?: string
+          key: string
+          kind: string
+          made_at?: string
+          mark_ids?: string[]
+          pattern_id?: string | null
+          route: string
+          school_id: string
+          section_label?: string | null
+          sent_as?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          sent_by_name?: string | null
+          state: string
+          student_id: string
+          words: string
+          wrong_at?: string | null
+          wrong_by?: string | null
+        }
+        Update: {
+          attendance_ids?: string[]
+          card_id?: string | null
+          class_teacher_user_id?: string | null
+          decided_at?: string | null
+          id?: string
+          key?: string
+          kind?: string
+          made_at?: string
+          mark_ids?: string[]
+          pattern_id?: string | null
+          route?: string
+          school_id?: string
+          section_label?: string | null
+          sent_as?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          sent_by_name?: string | null
+          state?: string
+          student_id?: string
+          words?: string
+          wrong_at?: string | null
+          wrong_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pattern_tellings_card_id_school_id_fkey"
+            columns: ["card_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_cards"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "pattern_tellings_pattern_id_school_id_fkey"
+            columns: ["pattern_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "child_patterns"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "pattern_tellings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pattern_tellings_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       pay_batches: {
         Row: {
           file_name: string | null
@@ -14751,6 +14855,38 @@ export type Database = {
           uniform: string | null
         }[]
       }
+      pattern_telling_record: {
+        Args: { p_pattern: string; p_send: boolean; p_title: string; p_words: string }
+        Returns: {
+          telling_id: string
+          telling_state: string
+        }[]
+      }
+      pattern_telling_should_not_have_gone: { Args: { p_telling: string }; Returns: undefined }
+      pattern_tellings_due: {
+        Args: { p_limit: number }
+        Returns: {
+          facts: Json
+          first_name: string
+          full_name: string
+          kind: string
+          pattern_id: string
+          school_id: string
+          student_id: string
+        }[]
+      }
+      patterns_told_to_my_family: {
+        Args: { s: string }
+        Returns: {
+          from_rahat: boolean
+          section_label: string | null
+          sent_at: string
+          sent_by_name: string | null
+          student_id: string
+          telling_id: string
+          words: string
+        }[]
+      }
       pay_adds_up: {
         Args: { p_deductions: number; p_gross: number; p_lines: Json; p_net: number }
         Returns: boolean
@@ -15379,6 +15515,10 @@ export type Database = {
         Returns: string
       }
       send_note_telling: {
+        Args: { p_telling: string; p_words: string }
+        Returns: undefined
+      }
+      send_pattern_telling: {
         Args: { p_telling: string; p_words: string }
         Returns: undefined
       }
