@@ -5,6 +5,8 @@ import { feedbackOutcome, runFeedbackClock } from "@/lib/feedback/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { patternsOutcome, runPatternsClock } from "@/lib/memory/patterns-clock";
+import { claudeNoteLines } from "@/lib/memory/note-lines";
+import { noteLinesOutcome, runNoteLinesClock } from "@/lib/memory/note-lines-clock";
 import { memoryCopy } from "@/lib/memory/operations";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
@@ -18,7 +20,7 @@ import { boardOutcome, runBoardClock } from "@/lib/board-circulars/watch";
 import { firecrawlFile, firecrawlPage } from "@/lib/board-circulars/firecrawl";
 import { readCircularPdf, readerOutcome, runReaderClock } from "@/lib/board-circulars/reader";
 import { jevAsker } from "@/lib/jev/system-one";
-import { boardCircularsEnabled } from "@/lib/feature-flags";
+import { boardCircularsEnabled, noteLinesEnabled } from "@/lib/feature-flags";
 import { requestsOutcome, runRequestsClock } from "@/lib/requests/clock";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock";
@@ -39,7 +41,9 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * hours, their two plain lines (lib/board-circulars/reader.ts), then the
  * fortnightly review of Feedback and ideas (lib/feedback/clock.ts), then
  * Rahat's sort of leavers' working files to the parts of their work
- * (lib/leaving/file-sort-clock.ts), each reported on its own.
+ * (lib/leaving/file-sort-clock.ts), then, last, Rahat's short lines repeating
+ * each new note on a child's page (lib/memory/note-lines-clock.ts), each
+ * reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -130,7 +134,7 @@ export async function POST(request: Request) {
   const feedback = await runFeedbackClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // Leavers' working files, each to the part of her work it goes with: a few
   // Claude calls, started only before the moment to stop and never waited for
-  // past ten seconds before the function is stopped, so last. Files left over
+  // past ten seconds before the function is stopped, so near the end. Files left over
   // wait for the next hour; her last day is usually weeks away.
   const fileSort = await runFileSortClock(db, {
     sort: sortWorkingFile,
@@ -140,6 +144,18 @@ export async function POST(request: Request) {
     stopBy: runStarted + STOP_STARTING_MS,
     endBy: runStarted + maxDuration * 1000 - 10_000,
   });
+  // Rahat's lines repeating new notes for the record: up to twenty Claude
+  // calls, so after every quick part and the file sort, started only before
+  // the moment to stop and never waited for past ten seconds before the
+  // function is stopped. Off until switched on (noteLinesEnabled), when it
+  // reports nothing read.
+  const noteLines = noteLinesEnabled()
+    ? await runNoteLinesClock(db, {
+        reader: claudeNoteLines(),
+        stopBy: runStarted + STOP_STARTING_MS,
+        endBy: runStarted + maxDuration * 1000 - 10_000,
+      })
+    : { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0, listFailed: false, usd: 0 };
   const outcome = runOutcome(
     memoryOutcome(memory),
     habitsOutcome(habits),
@@ -147,6 +163,8 @@ export async function POST(request: Request) {
     // check for the day the list is empty, as the feedback review's idle hours.
     // An hour that ran out of time first still counts: children were waiting.
     ...(!patterns.behind && patterns.calls === 1 && patterns.children + patterns.failed + patterns.callsFailed === 0 ? [] : [patternsOutcome(patterns)]),
+    // The lines count only in an hour they had notes, or could not list them.
+    ...(!noteLines.listFailed && noteLines.read + noteLines.failed + noteLines.unreadable === 0 ? [] : [noteLinesOutcome(noteLines)]),
     documentsOutcome(documents),
     rahatOutcome(rahat),
     requestsOutcome(requests),
@@ -173,14 +191,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, learned, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, learned, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

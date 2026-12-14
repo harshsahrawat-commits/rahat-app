@@ -30,6 +30,17 @@ export function boardCircularsEnabled(env: Env = process.env): boolean {
   return env.BOARD_CIRCULARS?.trim().toLowerCase() === "on";
 }
 
+/**
+ * Rahat's lines repeating notes for the record on a child's memory page
+ * (lib/memory/note-lines.ts), read on Rahat's clock. OFF until the reader has
+ * been measured on the bank of notes and wrong guesses
+ * (lib/memory/note-lines-bank.ts; the AI model rule: a model's use is tested
+ * before it is decided); then MEMORY_NOTE_LINES=on switches it on.
+ */
+export function noteLinesEnabled(env: Env = process.env): boolean {
+  return env.MEMORY_NOTE_LINES?.trim().toLowerCase() === "on";
+}
+
 // Cloudflare's published test site key that always passes (Turnstile docs,
 // "Testing"). supabase/config.toml pairs it with the matching test secret.
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";

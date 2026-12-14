@@ -19,6 +19,7 @@
     "test:jev:router": "SKIP_JEV=0 vitest run lib/agent/router.live.test.ts",
     "standing:bank": "SKIP_STANDING=0 vitest run lib/requests/standing-checks.live.test.ts",
     "tell-parent:bank": "SKIP_TELL_PARENT=0 vitest run lib/memory/tell-parent.live.test.ts",
+    "note-lines:bank": "SKIP_NOTE_LINES=0 vitest run lib/memory/note-lines.live.test.ts",
     "cards:read": "SKIP_CARD_READING=0 vitest run lib/documents/example-reader.live.test.ts",
     "letterheads:read": "SKIP_LETTERHEAD_READING=0 vitest run lib/documents/letterhead-reader.live.test.ts",
     "documents:read": "SKIP_DOCUMENT_READING=0 vitest run lib/documents/document-reader.live.test.ts",
