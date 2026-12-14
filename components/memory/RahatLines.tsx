@@ -27,7 +27,7 @@ function RahatTag() {
   );
 }
 
-function Line({ text, under, button, done, act }: { text: string; under: string; button: string; done: string; act: () => Promise<{ ok: true } | { ok: false; error: string }> }) {
+function Line({ text, under, href, button, done, act }: { text: string; under: string; href?: string; button: string; done: string; act: () => Promise<{ ok: true } | { ok: false; error: string }> }) {
   const [pending, startTransition] = useTransition();
   const [answered, setAnswered] = useState(false);
   const [gone, setGone] = useState(false);
@@ -41,7 +41,13 @@ function Line({ text, under, button, done, act }: { text: string; under: string;
         <span>{text}</span>
       </p>
       <p className="mt-1 flex flex-wrap items-center gap-x-4 text-[15px] text-muted">
-        <span>{under}</span>
+        {href ? (
+          <a href={href} className="underline underline-offset-2 hover:text-text">
+            {under}
+          </a>
+        ) : (
+          <span>{under}</span>
+        )}
         <TextButton
           busy={pending}
           onClick={() => {
@@ -92,7 +98,7 @@ export default function RahatLines({ slug, first, lines, patterns }: Props) {
         ) : (
           <ul className="mt-4 grid gap-5">
             {patterns.map((p) => (
-              <Line key={p.id} text={p.text} under={p.proof} button={COPY.notUseful} done={COPY.hiddenDone} act={() => hidePatternForMe(slug, p.id)} />
+              <Line key={p.id} text={p.text} under={p.proof} href={p.href} button={COPY.notUseful} done={COPY.hiddenDone} act={() => hidePatternForMe(slug, p.id)} />
             ))}
           </ul>
         )}

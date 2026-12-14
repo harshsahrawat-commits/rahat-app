@@ -13034,6 +13034,18 @@
      "at": "app/[school]/students/[studentId]/page.tsx:343"
     },
     {
+     "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
+     "to": "/[school]/students/[studentId]",
+     "when": "Under a \"What the numbers show\" line about falling marks: down the same page to the child's Marks",
+     "at": "components/memory/RahatLines.tsx:45"
+    },
+    {
+     "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
+     "to": "/[school]/students/[studentId]",
+     "when": "The same link, handed to each line by the part that lists them",
+     "at": "components/memory/RahatLines.tsx:101"
+    },
+    {
      "label": "Take back",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Once an admission that came from an application is entered in error: the application, back at its earlier step",

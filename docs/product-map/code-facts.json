@@ -88963,7 +88963,7 @@
      "kind": "link",
      "written": "/${school}/marks/tests/${r.id}",
      "pattern": "/*/marks/tests/*",
-     "at": "app/[school]/marks/ChildMarks.tsx:45",
+     "at": "app/[school]/marks/ChildMarks.tsx:46",
      "from": "screen",
      "targets": [
       "/[school]/marks/tests/[testId]"
@@ -89075,6 +89075,18 @@
      "targets": [
       "/[school]/workspace/[documentId]"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/memory/RahatLines.tsx:45",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "p.href",
+     "at": "components/memory/RahatLines.tsx:101",
+     "from": "screen"
     },
     {
      "kind": "link",

@@ -8,6 +8,7 @@
 
 import Link from "next/link";
 import { formatDate } from "@/lib/dates";
+import { CHILD_MARKS_ANCHOR } from "@/lib/memory/child-page-lines";
 import { formatMarks } from "@/lib/marks/sheet";
 import { MARKS_COPY } from "./copy";
 import type { ChildResult } from "./results";
@@ -24,7 +25,7 @@ export default function ChildMarks({ school, results }: { school: string; result
   const cell = "px-3 py-2.5 text-left align-top";
   const cols = RESULTS.childColumns;
   return (
-    <section aria-label={RESULTS.childHeading} className="mt-10">
+    <section id={CHILD_MARKS_ANCHOR} aria-label={RESULTS.childHeading} className="mt-10">
       <h2 className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">{RESULTS.childHeading}</h2>
       <div className="mt-4 overflow-x-auto rounded-md border border-border bg-bg">
         <table className="w-full border-collapse text-[18px]">

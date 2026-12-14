@@ -46,16 +46,19 @@ describe("Wrong and Not useful on a child's memory page", () => {
   it("a second Wrong, refused by the database because the line is already hidden, is a success once the first can be read", async () => {
     // The database's answer to a second press (42501, the first still readable)
     // is proven in supabase/rls.integration.test.ts, "A second Wrong...".
-    setup({
+    const lines = setup({
       "child_note_line_wrongs.insert": { error: { code: "42501", message: "denied" } },
       "child_note_line_wrongs.select": { data: [{ line_id: id(20) }] },
     });
     expect(await markRahatLineWrong("sunrise", id(20))).toEqual({ ok: true });
-    setup({
+    // The read-back asks about this line alone, not any line pressed before.
+    expect(lines.callsFor("child_note_line_wrongs")).toContainEqual(expect.objectContaining({ method: "eq", args: ["line_id", id(20)] }));
+    const hides = setup({
       "child_pattern_hides.insert": { error: { code: "42501", message: "denied" } },
       "child_pattern_hides.select": { data: [{ pattern_id: id(30) }] },
     });
     expect(await hidePatternForMe("sunrise", id(30))).toEqual({ ok: true });
+    expect(hides.callsFor("child_pattern_hides")).toContainEqual(expect.objectContaining({ method: "eq", args: ["pattern_id", id(30)] }));
   });
 
   it("a refusal with no earlier press is said in words: the line is out of reach", async () => {

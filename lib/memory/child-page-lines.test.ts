@@ -31,7 +31,7 @@ describe("Rahat's lines on Aarav's memory page", () => {
     const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
 
     expect(shown.lines).toEqual([{ id: "l1", text: "Mother prefers calls after 6 pm.", from: "From Mr Rao's note of 14 Dec" }]);
-    expect(shown.patterns).toEqual([{ id: "p1", text: "Maths fell in each of Aarav's last three tests: 52, 44, 38", proof: "Tests on 2 Nov, 16 Nov, 1 Dec" }]);
+    expect(shown.patterns).toEqual([{ id: "p1", text: "Maths fell in each of Aarav's last three tests: 52, 44, 38", proof: "Tests on 2 Nov, 16 Nov, 1 Dec", href: "#child-marks" }]);
     expect(supabase.callsFor("child_note_lines")).toContainEqual(expect.objectContaining({ method: "eq", args: ["student_id", AARAV] }));
     expect(supabase.callsFor("child_patterns")).toContainEqual(expect.objectContaining({ method: "eq", args: ["student_id", AARAV] }));
   });
@@ -54,6 +54,20 @@ describe("Rahat's lines on Aarav's memory page", () => {
     });
     const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
     expect(shown.patterns).toEqual([{ id: "p2", text: "Absent on 4 of the last 6 Mondays", proof: "Mondays from 2 Nov to 7 Dec" }]);
+  });
+
+  it("a long absence names the first and last school day behind it, in that order", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "child_note_lines.select": { data: [] },
+        "child_patterns.select": {
+          data: [{ id: "p3", kind: "long_absence", facts: { days: 6, from: "2026-12-02", to: "2026-12-09" }, found_on: "2026-12-14" }],
+        },
+      },
+    });
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
+    expect(shown.patterns).toHaveLength(1);
+    expect(shown.patterns[0].proof).toBe("School days from 2 Dec to 9 Dec");
   });
 
   it("a failed read is an error, never an empty page", async () => {

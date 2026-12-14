@@ -29,7 +29,11 @@ export const RAHAT_LINES_COPY = {
 } as const;
 
 export type RahatLineView = { id: string; text: string; from: string };
-export type PatternView = { id: string; text: string; proof: string };
+/** href: where the records behind it are, when they are on the child's page (the marks table). */
+export type PatternView = { id: string; text: string; proof: string; href?: string };
+
+/** The child's marks table on the same page (app/[school]/marks/ChildMarks.tsx). */
+export const CHILD_MARKS_ANCHOR = "child-marks";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
@@ -81,7 +85,10 @@ export async function readChildPageLines(
       .map((p) => {
         const kind = p.kind as FoundPattern["kind"];
         const facts = (p.facts ?? {}) as Record<string, unknown>;
-        return { id: p.id, text: patternLine({ kind, facts }, first), proof: proofOf(kind, facts) };
+        const view: PatternView = { id: p.id, text: patternLine({ kind, facts }, first), proof: proofOf(kind, facts) };
+        // The marks behind a falling line are in the table below; the attendance register has no one-child view yet.
+        if (kind === "marks_falling") view.href = `#${CHILD_MARKS_ANCHOR}`;
+        return view;
       }),
   };
 }
