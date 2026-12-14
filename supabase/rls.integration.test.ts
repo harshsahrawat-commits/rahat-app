@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
 import { afterAll, afterEach, aroundEach, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
+import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
@@ -47282,6 +47283,39 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(rows.map((r) => r.rule_id)).toEqual([id]);
         expect(rows[0].attendance.map((a) => a.id)).toEqual([s.attPriA]);
         expect(rows[0].attendance.map((a) => a.id)).not.toContain(lastYear);
+      });
+    });
+
+    it("The nightly line's present and marked days for Aarav match attendance_rule_counts() on the same rule, leave, medical days and the rule's own day included", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await rule(s.lvl3, "school", 80, "2026-11-01");
+        await as(null);
+        // Aarav: present on 1 May (seeded) and 2 June; away on 10 days of three kinds; one absence after the rule's day.
+        await mark(s.stuPriA, s.secPriA, "2026-06-02", "present");
+        for (let i = 1; i <= 6; i += 1) await mark(s.stuPriA, s.secPriA, `2026-07-${String(i).padStart(2, "0")}`, "absent");
+        for (let i = 1; i <= 2; i += 1) await mark(s.stuPriA, s.secPriA, `2026-08-${String(i).padStart(2, "0")}`, "approved_leave");
+        for (let i = 1; i <= 2; i += 1) await mark(s.stuPriA, s.secPriA, `2026-09-${String(i).padStart(2, "0")}`, "medical_leave");
+        // On the rule's day itself: counted by both.
+        await mark(s.stuPriA, s.secPriA, "2026-11-01", "absent");
+        await mark(s.stuPriA, s.secPriA, "2026-11-10", "absent");
+        const [r] = await read([s.stuPriA]);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        const [line] = findPatterns({
+          marks: [],
+          attendance: [],
+          rules: [{ ruleId: r.rule_id, minPercent: r.min_percent, countedUntil: r.counted_until, attendance: r.attendance as PatternDay[] }],
+          today,
+        });
+        const db = one(
+          await client.query<{ present: number; absent: number; approved_leave: number; medical_leave: number }>(
+            "select present, absent, approved_leave, medical_leave from attendance_rule_counts($1) where student_id = $2",
+            [id, s.stuPriA],
+          ),
+        );
+        expect(line.facts).toMatchObject({ rule_id: id, present: db.present, marked: db.present + db.absent + db.approved_leave + db.medical_leave });
+        expect(line.facts).toMatchObject({ present: 2, marked: 13 });
+        expect(line.attendance_ids).toHaveLength(13);
       });
     });
 
