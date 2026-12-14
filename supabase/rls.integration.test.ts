@@ -47346,6 +47346,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await proof(line({ kind: "register_time", key: "register_time:sec", marks: [hisMark] })), "a colleague's attendance mark").toBe("staff_patterns_proof");
         const notAnswered = await familyMessage(null);
         expect(await proof(line({ kind: "parent_replies", key: "parent_replies", requests: [notAnswered] })), "a message she never answered").toBe("staff_patterns_proof");
+        const colleagues = await familyMessage(TPRI, { fromStaff: TSEC });
+        expect(await proof(line({ kind: "parent_replies", key: "parent_replies", requests: [colleagues] })), "a colleague's question, not a family's").toBe("staff_patterns_proof");
+        const askerSide = await familyMessage(TPRI, { side: "asker" });
+        expect(await proof(line({ kind: "parent_replies", key: "parent_replies", requests: [askerSide] })), "a message of hers that is not a reply").toBe("staff_patterns_proof");
         const answered = await familyMessage(TPRI);
         expect(await proof(line({ kind: "parent_replies", key: "parent_replies", requests: [answered] })), "a message she answered").toBe("no error");
       });
@@ -47394,11 +47398,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         const sub = await substitutionOf(TPRI);
         const staff = await staffOf(TPRI);
+        // A substitution of hers tomorrow has not happened yet, so it is not listed.
+        const tomorrow = await substitutionOf(TPRI);
+        await client.query(`update substitutions set on_date = ${TODAYD} + 1 where id = $1`, [tomorrow]);
         const mark = await markOf(TPRI);
         // 3-B's register of two days ago, caught up only yesterday, says nothing about when she takes it.
         await markOf(TPRI, { section: s.secPriB, student: s.stuPriB, day: `${TODAYD} - 2` });
         // A colleague's attendance register is his, not hers.
         await markOf(TSEC, { section: s.secSec, student: s.stuSec });
+        // 3-B's register yesterday, started by a colleague at 08:00; at 11:30 she corrected one child's mark in it.
+        // That is not taking 3-B's attendance register.
+        const another = await insStudent(S1, "Kabir Test");
+        await admitAndPlace(another, s.secPriB);
+        await markOf(TSEC, { section: s.secPriB, student: s.stuPriB, at: `((${TODAYD} - 1)::timestamp + time '08:00') at time zone 'Asia/Kolkata'` });
+        await markOf(TPRI, { section: s.secPriB, student: another, at: `((${TODAYD} - 1)::timestamp + time '11:30') at time zone 'Asia/Kolkata'` });
         const answered = await familyMessage(TPRI);
         await familyMessage(null);
         // Not a family's message she answered: a message of hers on the family's own side, and a colleague's question she answered.

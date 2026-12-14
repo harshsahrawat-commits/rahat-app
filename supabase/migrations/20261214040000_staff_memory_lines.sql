@@ -193,9 +193,11 @@ grant execute on function public.staff_patterns_record(uuid, uuid, jsonb) to ser
 -- the school, with their work records of the last 120 days and nothing else:
 -- the substitutions they took (not called off), with the teaching group and
 -- day; the first moment each day they saved a mark in a Section's attendance
--- register, counting only marks saved on the register's own day (a mark taken
--- back is gone from the register, and one caught up a day later says nothing
--- about when she takes it); and when they first answered each family's
+-- register, counting only a register she started (no earlier mark in it that
+-- day is anyone else's, so correcting one child's mark late in a colleague's
+-- register is not taking it) and only marks saved on the register's own day (a
+-- mark taken back is gone from the register, and one caught up a day later
+-- says nothing about when she takes it); and when they first answered each family's
 -- message, beside when it was sent. No diary, no chat with Rahat, no leave,
 -- no pay.
 create or replace function public.staff_patterns_to_check(p_limit integer)
@@ -221,6 +223,11 @@ language sql stable security definer set search_path = '' as $$
           and (a.marked_at at time zone 'Asia/Kolkata')::date = a.day
         order by a.section_id, a.day, a.marked_at
       ) f
+      where not exists (
+        select 1 from public.attendance o
+        where o.section_id = f.section_id and o.day = f.day and o.school_id = st.school_id
+          and o.marked_at < f.marked_at and o.marked_by is distinct from st.id
+      )
     ), '[]'::jsonb),
     coalesce((
       select jsonb_agg(jsonb_build_object('requestId', q.id, 'sentAt', q.sent_at, 'answeredAt', q.answered_at) order by q.sent_at)
