@@ -18,6 +18,8 @@ export const MENU_COPY = {
   home: "Home",
   yourClass: "Your Class",
   students: "Students",
+  /** Everyone at the school today, each name opening that person's page (Harsh's answer (a), 14 December 2026). */
+  staff: "Staff",
   marks: "Marks",
   remarks: "Remarks",
   notices: "Notices",
@@ -73,6 +75,7 @@ export type MenuPlace =
   | "yourClass"
   | "classes"
   | "students"
+  | "staff"
   | "marks"
   | "remarks"
   | "notices"
@@ -106,6 +109,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("your-class")) return "yourClass";
   if (under("classes") || under("report-cards")) return "classes";
   if (under("students")) return "students";
+  if (under("staff")) return "staff";
   if (under("marks")) return "marks";
   if (under("remarks")) return "remarks";
   if (under("notices")) return "notices";

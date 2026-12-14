@@ -44,6 +44,7 @@ import { readGroupLabels } from "@/app/[school]/cover/read";
 import { sectionLabel } from "@/lib/school/labels";
 import { showsPartB } from "./learned";
 import { learnedLineWords, type StoredLine } from "./learned-words";
+import { staffListRows, type StaffListRow, type StaffListSource } from "./list";
 import { STAFF_PAGE_WORDS } from "./words";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -277,4 +278,12 @@ async function readLeaveTaken(
   // The latest leave keeps its own dates, so one still running reads to its last day.
   const latest = taken.reduce((a, b) => (b.from > a.from ? b : a));
   return { days: taken.reduce((a, b) => a + b.days, 0), latestFrom: latest.startsOn, latestTo: latest.endsOn };
+}
+
+/** The Staff list (lib/staff-page/list.ts): the school's staff today, by name. A failed read is an error, not an empty list. */
+export async function readStaffList(supabase: ServerSupabase, schoolId: string, today: string): Promise<StaffListRow[]> {
+  const rows = readData(
+    await supabase.from("staff").select("id, full_name, joined_on, left_on, staff_designations(name)").eq("school_id", schoolId),
+  ) as StaffListSource[] | null;
+  return staffListRows(rows ?? [], today);
 }

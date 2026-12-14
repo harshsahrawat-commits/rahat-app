@@ -236,6 +236,19 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
     }
   });
 
+  it("Sunita and the office read every name on the Staff list, with each post title, and staff of another school read none", async () => {
+    // What readStaffList() selects (lib/staff-page/read.ts), as each person.
+    const list = "select count(*)::int as n from staff s left join staff_designations d on d.id = s.designation_id where s.school_id = (select school_id from staff where id = $1)";
+    const named = "select count(*)::int as n from staff s join staff_designations d on d.id = s.designation_id where s.school_id = (select school_id from staff where id = $1)";
+    const everyone = await count(list, null);
+    expect(everyone).toBeGreaterThan(3);
+    for (const colleague of [SUNITA_USER, OFFICE_USER]) {
+      expect(await count(list, colleague), colleague).toBe(everyone);
+      expect(await count(named, colleague), colleague).toBe(await count(named, null));
+    }
+    expect(await count(list, OTHER_SCHOOL_USER)).toBe(0);
+  });
+
   it("Staff of another school reach nothing of his page", async () => {
     for (const part of Object.keys(READS) as (keyof typeof READS)[]) {
       expect(await count(READS[part], OTHER_SCHOOL_USER), part).toBe(0);

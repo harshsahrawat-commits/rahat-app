@@ -70,6 +70,9 @@ export const PAGE_WORDS: readonly PageWords[] = [
   { screen: "/admin", words: ["school set-up", "school setup", "set-up", "setup"] },
   { screen: "/admin/settings", words: ["school settings", "settings"] },
   { screen: "/admin/staff", words: ["staff"] },
+  // The Staff list stands in for School set-up's Staff for everyone else (Harsh's answer (a), 14 December 2026).
+  { screen: "/staff", words: ["staff"], insteadOf: "/admin/staff" },
+  { screen: "/staff", words: ["colleagues", "all staff"] },
   { screen: "/admin/staff/people", words: ["staff list", "your staff"] },
   { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true },
   // The register as it is read under Classes, for whoever reads it without

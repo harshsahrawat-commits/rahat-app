@@ -108,7 +108,7 @@ test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 
 });
 
 test("15. A staff member's page: Tarun opens his page, asks the admin to change it, and Sunita reads his work and what Rahat has learned but never his pay", async ({ cast }) => {
-  walks("/[school]/me", "/[school]/staff/[staffId]", "/[school]/messages/new", "/[school]/messages/[requestId]", "/[school]/messages");
+  walks("/[school]/me", "/[school]/staff", "/[school]/staff/[staffId]", "/[school]/messages/new", "/[school]/messages/[requestId]", "/[school]/messages");
   const ask = "I also teach Science to 4-A from Monday.";
 
   // Tarun (teacher; Class teacher of 4-A) opens his own page from My details (the memory page plan, P2).
@@ -149,8 +149,15 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
 
   // Sunita (teacher; Class teacher of 8-A): every employee reads his page (Harsh, 14 December 2026).
   const sunita = await cast.as("sunita");
+  await step("Step 6: Sunita finds Tarun under Staff in her side menu and opens his page", async () => {
+    // Every employee reaches a colleague's page from the Staff list (Harsh's answer (a), 14 December 2026).
+    await sunita.goto(`${SCHOOL}`);
+    await sunita.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Staff", exact: true }).click();
+    await expect(sunita.getByRole("heading", { level: 1, name: "Staff" })).toBeVisible();
+    await sunita.getByRole("list", { name: "Staff" }).getByRole("link", { name: new RegExp(`^${PEOPLE.tarun.name}`) }).click();
+    await expect(sunita).toHaveURL(page);
+  });
   await step("Finish: Sunita reads Tarun's Class and what Rahat has learned on his page, and nothing of his pay, with no Request change", async () => {
-    await sunita.goto(page);
     await expect(sunita.getByRole("heading", { level: 1, name: PEOPLE.tarun.name })).toBeVisible();
     await expect(sunita.getByRole("region", { name: "In the school's records" }).getByText("Class teacher of 4-A")).toBeVisible();
     await expect(sunita.getByRole("main").getByText(/salary|payslip|₹/i)).toHaveCount(0);

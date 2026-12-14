@@ -43,6 +43,8 @@ describe("which place the menu raises as the current page", () => {
   it("raises each place on its own page and every page beneath it", () => {
     expect(currentPlace("/dev-school/students", "dev-school")).toBe("students");
     expect(currentPlace("/dev-school/students/9f2a", "dev-school")).toBe("students");
+    expect(currentPlace("/dev-school/staff", "dev-school")).toBe("staff");
+    expect(currentPlace("/dev-school/staff/7b31", "dev-school")).toBe("staff");
     expect(currentPlace("/dev-school/your-class", "dev-school")).toBe("yourClass");
     expect(currentPlace("/dev-school/classes", "dev-school")).toBe("classes");
     expect(currentPlace("/dev-school/classes/4c1d", "dev-school")).toBe("classes");
@@ -181,6 +183,16 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/\{runsAdmissions \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admissions`\}/);
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);
     expect(menu).toMatch(/\{looksAfterSalaries \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/salaries`\}/);
+  });
+
+  it("gives every employee Staff, right after Students, whatever their job (Harsh's answer (a), 14 December 2026)", () => {
+    expect(menu).toMatch(/<MenuLink href=\{`\/\$\{school\}\/staff`\}[^>]*label=\{MENU_COPY\.staff\}/);
+    const students = menu.indexOf("/students`");
+    expect(menu.indexOf("/staff`")).toBeGreaterThan(students);
+    // Nothing between the two rows, and no condition around Staff's: everyone has it, as everyone has Students.
+    const between = menu.slice(students, menu.indexOf("<MenuLink href={`/${school}/staff`}"));
+    expect(between).not.toMatch(/MenuLink|\? \(/);
+    expect(MENU_COPY.staff).toBe("Staff");
   });
 
   it("gives whoever arranges cover at this school Cover, after Workspace and before Admissions, as the Cover page answers it", () => {
