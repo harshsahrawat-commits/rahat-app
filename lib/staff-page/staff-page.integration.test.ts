@@ -5,8 +5,10 @@
 // reads of lib/staff-page/read.ts as colleagues of the seeded teacher (Tarun
 // Teacher Test, Class teacher of 4-A): another teacher and the office, who
 // must reach all of his Part A, and none of his payslips or his leave; and a
-// member of staff of another school, who reaches nothing. Part B's lines join
-// this check with the plan's DB3, the table they live in.
+// member of staff of another school, who reaches nothing. Part B's half runs
+// the nightly checks as Rahat's clock does (staff_patterns_to_check(), then
+// findStaffLines(), then staff_patterns_record()) and reads his lines as his
+// colleagues.
 //
 // The local seed (supabase/seed.sql) replayed onto a fresh database after the
 // real migrations, on the RLS suite's disposable server
@@ -18,6 +20,7 @@ import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
+import { findStaffLines, showsPartB, type LearnedRegister, type LearnedReply, type LearnedSubstitution } from "./learned";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
@@ -172,6 +175,64 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
       // Days and dates only: no note, no kind of leave.
       for (const row of rows) expect(Object.keys(row).sort()).toEqual(["ends_on", "full_name", "half", "staff_id", "starts_on"]);
       expect(JSON.stringify(rows)).not.toMatch(/wedding|Jaipur/i);
+    }
+  });
+
+  it("Every colleague who opens Tarun's page reads the Part B line the nightly checks found in his substitutions, and staff of another school do not", async () => {
+    await db.query("begin");
+    try {
+      // Three more Mondays he was the substitute for the same lesson of Sunita's, before last week's.
+      await db.query(
+        `insert into substitutions (school_id, lesson_id, on_date, kind, staff_id, confirmed_by)
+         select s.school_id, s.lesson_id, s.on_date - 7 * n, 'substitute', $1, $1
+           from substitutions s cross join generate_series(1, 2) as n
+          where s.staff_id = $1`,
+        [TARUN],
+      );
+      // The clock's own chain, as Rahat's server runs it.
+      type Listed = { school_id: string; staff_id: string; substitutions: LearnedSubstitution[]; registers: LearnedRegister[]; replies: LearnedReply[] };
+      const his = (await db.query<Listed>("select * from public.staff_patterns_to_check(500)")).rows.find((r) => r.staff_id === TARUN)!;
+      expect(his.substitutions).toHaveLength(3);
+      const found = findStaffLines(his);
+      expect(found.map((f) => f.kind)).toEqual(["usual_substitution"]);
+      await db.query("select public.staff_patterns_record($1, $2, $3::jsonb)", [his.school_id, TARUN, JSON.stringify(found)]);
+
+      const readAs = async (user: string) => {
+        await db.query("savepoint as_user");
+        await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+        await db.query("set local role authenticated");
+        // What the page reads: his open lines, and the teaching group each names.
+        const lines = (await db.query<{ kind: string; facts: { groupId: string } }>("select kind, facts from staff_patterns where staff_id = $1", [TARUN])).rows;
+        const groups = lines.length > 0 ? (await db.query("select id from teaching_groups where id = $1", [lines[0]!.facts.groupId])).rows.length : 0;
+        await db.query("rollback to savepoint as_user");
+        return { lines: lines.map((l) => l.kind), groups };
+      };
+      for (const colleague of [SUNITA_USER, OFFICE_USER]) {
+        expect(await readAs(colleague), colleague).toEqual({ lines: ["usual_substitution"], groups: 1 });
+      }
+      expect(await readAs(OTHER_SCHOOL_USER)).toEqual({ lines: [], groups: 0 });
+    } finally {
+      await db.query("rollback");
+    }
+  });
+
+  it("Tarun's page shows Part B up to his last day and not after, exactly when the nightly checks still look at him", async () => {
+    for (const [lastDay, looked] of [["today", true], ["yesterday", false]] as const) {
+      await db.query("begin");
+      try {
+        const { today, leftOn } = (
+          await db.query<{ today: string; leftOn: string }>(
+            `update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - $2::int where id = $1
+             returning to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as "today", to_char(left_on, 'YYYY-MM-DD') as "leftOn"`,
+            [TARUN, lastDay === "today" ? 0 : 1],
+          )
+        ).rows[0]!;
+        const listed = (await db.query<{ staff_id: string }>("select staff_id from public.staff_patterns_to_check(500)")).rows.some((r) => r.staff_id === TARUN);
+        expect(listed, `last day ${lastDay}: the nightly checks`).toBe(looked);
+        expect(showsPartB(leftOn, today), `last day ${lastDay}: his page`).toBe(looked);
+      } finally {
+        await db.query("rollback");
+      }
     }
   });
 

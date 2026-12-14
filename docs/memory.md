@@ -496,16 +496,21 @@ sent in time order.
   Part A of her own page, she (unless she is the admin) has "Request change",
   which opens New message to the school's admin as something to do, titled
   "My page"; a colleague reading it has none (`lib/staff-page/ask-change.ts`;
-  task P6). Part B's lines are stored (migration
-  `20261214040000_staff_memory_lines.sql`, task DB3) and not yet shown: every
+  task P6). Part B's lines (migration
+  `20261214040000_staff_memory_lines.sql`, task DB3; task P5) stand beside
+  Part A, each worded by fixed words with its proof as counts and dates
+  (`lib/staff-page/learned-words.ts`), and on her own page each has "Delete",
+  which asks once before the line goes for good: every
   member of the school's staff reads her open lines in `staff_patterns`, but
   not the records behind each one; only she deletes one, through
   `staff_pattern_delete()`, not the admin or the principal, and a deleted line
   never comes back. A line is one of three kinds only, the substitutions she
   usually takes, the time of day she usually takes a Section's attendance
   register, and answering parents the same day, so no line counts lateness
-  (Harsh, 14 December 2026). The nightly checks (task P5, still to be built)
-  read her work records alone through `staff_patterns_to_check()` (the
+  (Harsh, 14 December 2026). The nightly checks on Rahat's clock
+  (`lib/staff-page/learned.ts`, `lib/staff-page/learned-clock.ts`; the
+  thresholds are in `docs/operations.md`, "Rahat's clock") read her work
+  records alone through `staff_patterns_to_check()` (the
   substitutions she took, the attendance registers she saved, her replies to
   families' messages), never her diary or her chats with Rahat, and
   `staff_patterns_record()` keeps what they found, checking every proving
