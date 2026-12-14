@@ -47154,6 +47154,107 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("The nightly check for children below their Class's attendance rule reads each listed child's rules and the marks they count, for Rahat's server alone (memory page P4; 20261214050000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const SAVE = "select save_attendance_rule($1, $2, $3, $4, $5::date, null, null) as id";
+    /** As the admin: a rule for a Class in the seeded year. */
+    const rule = async (level: string, setBy: string, min: number, until: string | null) =>
+      one(await client.query<{ id: string }>(SAVE, [s.sess1, level, setBy, min, until])).id;
+    type Row = { student_id: string; rule_id: string; min_percent: number; counted_until: string; attendance: { id: string; day: string; status: string }[] };
+    /** As Rahat's server: what the check reads for some children. */
+    const read = async (children: string[]) =>
+      (
+        await client.query<Row>(
+          "select student_id, rule_id, min_percent, counted_until::text, attendance from child_attendance_rules_to_check($1::uuid[])",
+          [children],
+        )
+      ).rows;
+    const mark = (child: string, section: string, day: string, status: string) =>
+      insId("insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, $4, $5) returning id", [
+        S1,
+        section,
+        child,
+        day,
+        status,
+      ]);
+
+    it("For Aarav, Rahat reads his Class's rule of 75% counted to 1 November, with each of his marks of the year up to that day and none after", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await rule(s.lvl3, "board", 75, "2026-11-01");
+        await as(null);
+        const october = await mark(s.stuPriA, s.secPriA, "2026-10-01", "absent");
+        const lastDay = await mark(s.stuPriA, s.secPriA, "2026-11-01", "medical_leave");
+        await mark(s.stuPriA, s.secPriA, "2026-11-10", "absent");
+        const rows = await read([s.stuPriA]);
+        expect(rows.map((r) => [r.student_id, r.rule_id, r.min_percent, r.counted_until])).toEqual([[s.stuPriA, id, 75, "2026-11-01"]]);
+        expect(rows[0].attendance).toEqual([
+          { id: s.attPriA, day: "2026-05-01", status: "present" },
+          { id: october, day: "2026-10-01", status: "absent" },
+          { id: lastDay, day: "2026-11-01", status: "medical_leave" },
+        ]);
+      });
+    });
+
+    it("A rule with no day of its own is counted up to today, as attendance_rule_counts() counts it, and the school's stricter rule comes first", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const board = await rule(s.lvl3, "board", 75, "2027-01-01");
+        const own = await rule(s.lvl3, "school", 80, null);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        const counted = one(await client.query<{ d: string }>("select distinct counted_until::text as d from attendance_rule_counts($1)", [own])).d;
+        await as(null);
+        const rows = await read([s.stuPriA]);
+        expect(rows.map((r) => [r.rule_id, r.min_percent, r.counted_until])).toEqual([
+          [own, 80, today],
+          [board, 75, today],
+        ]);
+        expect(counted).toBe(today);
+      });
+    });
+
+    it("Rahat reads nothing for a child whose Class has no rule, a removed rule, or a child it did not ask about", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await rule(s.lvl3, "school", 80, null);
+        await as(null);
+        expect(await read([s.stuSec])).toEqual([]);
+        expect((await read([s.stuPriA, s.stuPriB])).map((r) => r.student_id).sort()).toEqual([s.stuPriA, s.stuPriB].sort());
+        expect((await read([s.stuPriB])).map((r) => r.student_id)).toEqual([s.stuPriB]);
+        await as(ADM);
+        await client.query("select remove_attendance_rule($1)", [id]);
+        await as(null);
+        expect(await read([s.stuPriA, s.stuPriB])).toEqual([]);
+      });
+    });
+
+    it("A child moved to another Class during the year is read under the new Class's rule only", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        await rule(s.lvl3, "school", 85, null);
+        const seven = await rule(s.lvl7, "school", 80, null);
+        await as(null);
+        await client.query("update enrollments set valid_to = '2026-05-15', status = 'section_changed' where student_id = $1 and valid_to is null", [
+          s.stuPriA,
+        ]);
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, '2026-05-16')",
+          [S1, s.stuPriA, s.admPriA, s.secSec, s.sess1],
+        );
+        expect((await read([s.stuPriA])).map((r) => r.rule_id)).toEqual([seven]);
+      });
+    });
+
+    it("Nobody signed in can run the check's read, not the admin, a teacher or a parent", async () => {
+      await inTx(async (as) => {
+        for (const who of [ADM, P1, TPRI, GPAR]) {
+          await as(who);
+          expect(await attempt("select * from child_attendance_rules_to_check($1::uuid[])", [[s.stuPriA]]), who).not.toBeNull();
+        }
+      });
+    });
+  });
+
   describe("Part B of a staff member's page: every member of staff reads her lines, only she deletes one, and a deleted line never comes back (Harsh, 14 December 2026; 20261214040000)", () => {
     const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
     const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
