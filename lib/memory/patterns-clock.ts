@@ -90,39 +90,37 @@ export async function runPatternsClock(db: Db, options: PatternsClockOptions = {
     }
     const listed = (Array.isArray(data) ? data : []) as Listed[];
     const fresh = listed.filter((child) => !refused.has(child.student_id));
-    // The rules of each listed child's Class. Without them a child's line
-    // under a rule would be ended as no longer true, so a failed read stops
-    // the run before anyone is recorded; the next hour tries again.
-    const rulesOf = new Map<string, PatternRule[]>();
-    if (fresh.length > 0) {
-      // The rules read carries the year's marks for every listed child, so it
-      // never starts once the time is up.
-      if (now() >= deadline) {
-        counts.behind = true;
-        return counts;
-      }
-      const rules = await db.rpc("child_attendance_rules_to_check", { p_students: fresh.map((child) => child.student_id) });
-      if (rules.error) {
-        counts.callsFailed += 1;
-        console.error("[clock] child_attendance_rules_to_check failed:", rules.error.code, rules.error.message);
-        return counts;
-      }
-      for (const r of (Array.isArray(rules.data) ? rules.data : []) as RuleRow[]) {
-        rulesOf.set(r.student_id, [
-          ...(rulesOf.get(r.student_id) ?? []),
-          {
-            ruleId: r.rule_id,
-            minPercent: r.min_percent,
-            countedUntil: r.counted_until,
-            attendance: (Array.isArray(r.attendance) ? r.attendance : []) as PatternDay[],
-          },
-        ]);
-      }
-    }
+    // The rules of each listed child's Class, read once per call, just before
+    // the first child, after that child's own time check: the read carries the
+    // year's marks for every listed child, so it never starts once the time is
+    // up. Without the rules a child's line under a rule would be ended as no
+    // longer true, so a failed read stops the run before anyone is recorded;
+    // the next hour tries again.
+    let rulesOf: Map<string, PatternRule[]> | null = null;
     for (const child of fresh) {
       if (now() >= deadline) {
         counts.behind = true;
         return counts;
+      }
+      if (!rulesOf) {
+        rulesOf = new Map();
+        const rules = await db.rpc("child_attendance_rules_to_check", { p_students: fresh.map((c) => c.student_id) });
+        if (rules.error) {
+          counts.callsFailed += 1;
+          console.error("[clock] child_attendance_rules_to_check failed:", rules.error.code, rules.error.message);
+          return counts;
+        }
+        for (const r of (Array.isArray(rules.data) ? rules.data : []) as RuleRow[]) {
+          rulesOf.set(r.student_id, [
+            ...(rulesOf.get(r.student_id) ?? []),
+            {
+              ruleId: r.rule_id,
+              minPercent: r.min_percent,
+              countedUntil: r.counted_until,
+              attendance: (Array.isArray(r.attendance) ? r.attendance : []) as PatternDay[],
+            },
+          ]);
+        }
       }
       const found = findPatterns({
         marks: (Array.isArray(child.marks) ? child.marks : []) as PatternMark[],

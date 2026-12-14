@@ -100,6 +100,15 @@ describe("the nightly checks on Rahat's clock", () => {
     expect(patternsOutcome(counts)).toBe("failed");
   });
 
+  it("when the time runs out while the children are listed, the year's rules and marks are not read", async () => {
+    let t = 0;
+    const { db, rpc } = dbAnswering(() => ({ data: [aarav, meera], error: null }));
+    // The first look at the clock is before the list; by the next the time is up.
+    const counts = await runPatternsClock(db, { now: () => (t += 100), budgetMs: 150 });
+    expect(rpc.mock.calls.map(([fn]) => fn)).toEqual(["child_patterns_to_check"]);
+    expect(counts.behind).toBe(true);
+  });
+
   it("a full list of children followed by the time running out says children still wait", async () => {
     let t = 0;
     const full = Array.from({ length: CHILDREN_PER_CALL }, (_, i) => ({ ...meera, student_id: `child-${i}` }));
