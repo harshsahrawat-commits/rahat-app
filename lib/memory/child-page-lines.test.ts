@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { readChildPageLines, RAHAT_LINES_COPY } from "./child-page-lines";
+
+// What a child's memory page shows from Rahat: lines repeating notes, each
+// naming its note's writer, and pattern lines worded from their numbers.
+// Who reads which row is the database's rule (supabase/rls.integration.test.ts);
+// this reads what the database hands the reader.
+
+const SCHOOL = "school-1";
+const AARAV = "aarav";
+
+describe("Rahat's lines on Aarav's memory page", () => {
+  it("shows Mr Rao's note as 'Mother prefers calls after 6 pm', from Mr Rao's note, and Maths falling worded from its marks", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "child_note_lines.select": { data: [{ id: "l1", body: "Mother prefers calls after 6 pm.", note_id: "n1", record_notes: { writer_name: "Mr Rao", about_on: "2026-12-14" } }] },
+        "child_patterns.select": {
+          data: [
+            {
+              id: "p1",
+              kind: "marks_falling",
+              facts: { subject: "Maths", scores: [52, 44, 38], max: 100, dates: ["2026-11-02", "2026-11-16", "2026-12-01"] },
+              found_on: "2026-12-14",
+            },
+          ],
+        },
+      },
+    });
+
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
+
+    expect(shown.lines).toEqual([{ id: "l1", text: "Mother prefers calls after 6 pm.", from: "From Mr Rao's note of 14 Dec" }]);
+    expect(shown.patterns).toEqual([{ id: "p1", text: "Maths fell in each of Aarav's last three tests: 52, 44, 38", proof: "Tests on 2 Nov, 16 Nov, 1 Dec" }]);
+    expect(supabase.callsFor("child_note_lines")).toContainEqual(expect.objectContaining({ method: "eq", args: ["student_id", AARAV] }));
+    expect(supabase.callsFor("child_patterns")).toContainEqual(expect.objectContaining({ method: "eq", args: ["student_id", AARAV] }));
+  });
+
+  it("an attendance pattern names the days behind it", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "child_note_lines.select": { data: [] },
+        "child_patterns.select": {
+          data: [
+            {
+              id: "p2",
+              kind: "weekday_absence",
+              facts: { weekday: 1, absent: 4, of: 6, dates: ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"] },
+              found_on: "2026-12-14",
+            },
+          ],
+        },
+      },
+    });
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
+    expect(shown.patterns).toEqual([{ id: "p2", text: "Absent on 4 of the last 6 Mondays", proof: "Mondays from 2 Nov to 7 Dec" }]);
+  });
+
+  it("a failed read is an error, never an empty page", async () => {
+    const supabase = createMockSupabase({ responses: { "child_note_lines.select": { error: { message: "denied", code: "42501" } }, "child_patterns.select": { data: [] } } });
+    await expect(readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav")).rejects.toThrow();
+  });
+
+  it("buttons are one word or two: Wrong and Not useful", () => {
+    expect(RAHAT_LINES_COPY.wrong).toBe("Wrong");
+    expect(RAHAT_LINES_COPY.notUseful).toBe("Not useful");
+  });
+});

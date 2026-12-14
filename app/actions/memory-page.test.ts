@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+/**
+ * Wrong and Not useful on a child's memory page, with Supabase and "who is
+ * asking" mocked. Who may press them is the database's rule, proven in the
+ * tenant-isolation suite; here: what is written, as whom, and the refusals in
+ * words.
+ */
+
+const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+  mockStaffForAction: vi.fn(),
+  mockRevalidatePath: vi.fn(),
+}));
+vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+
+import { hidePatternForMe, markRahatLineWrong } from "./memory-page";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const SCHOOL = id(1);
+
+function setup(responses: MockResponses = {}) {
+  const supabase = createMockSupabase({ user: { id: "user-1" }, responses });
+  mockStaffForAction.mockResolvedValue({
+    ok: true,
+    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: id(7), role: "teacher", fullName: "Mrs Sharma", codes: [] },
+  });
+  return supabase;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("Wrong and Not useful on a child's memory page", () => {
+  it("Mrs Sharma's Wrong records the line at her school; the database fills in who and when", async () => {
+    const supabase = setup();
+    expect(await markRahatLineWrong("sunrise", id(20))).toEqual({ ok: true });
+    expect(supabase.callsFor("child_note_line_wrongs")).toContainEqual(
+      expect.objectContaining({ method: "insert", args: [{ line_id: id(20), school_id: SCHOOL }] }),
+    );
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("a second Wrong, refused by the database because the line is already hidden, is a success once the first can be read", async () => {
+    // The database's answer to a second press (42501, the first still readable)
+    // is proven in supabase/rls.integration.test.ts, "A second Wrong...".
+    setup({
+      "child_note_line_wrongs.insert": { error: { code: "42501", message: "denied" } },
+      "child_note_line_wrongs.select": { data: [{ line_id: id(20) }] },
+    });
+    expect(await markRahatLineWrong("sunrise", id(20))).toEqual({ ok: true });
+    setup({
+      "child_pattern_hides.insert": { error: { code: "42501", message: "denied" } },
+      "child_pattern_hides.select": { data: [{ pattern_id: id(30) }] },
+    });
+    expect(await hidePatternForMe("sunrise", id(30))).toEqual({ ok: true });
+  });
+
+  it("a refusal with no earlier press is said in words: the line is out of reach", async () => {
+    setup({
+      "child_note_line_wrongs.insert": { error: { code: "42501", message: "denied" } },
+      "child_note_line_wrongs.select": { data: [] },
+    });
+    expect(await markRahatLineWrong("sunrise", id(20))).toEqual({ ok: false, error: "You can't read this line any more." });
+  });
+
+  it("Not useful hides a pattern for Mrs Sharma alone, and asks nothing for a malformed id", async () => {
+    const supabase = setup();
+    expect(await hidePatternForMe("sunrise", id(30))).toEqual({ ok: true });
+    expect(supabase.callsFor("child_pattern_hides")).toContainEqual(expect.objectContaining({ method: "insert", args: [{ pattern_id: id(30) }] }));
+    const again = setup();
+    expect((await hidePatternForMe("sunrise", "not-an-id")).ok).toBe(false);
+    expect(again.calls).toHaveLength(0);
+  });
+
+  it("someone not signed in is asked to sign in", async () => {
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
+    expect(await markRahatLineWrong("sunrise", id(20))).toEqual({ ok: false, error: "Your sign-in has ended. Sign in again." });
+  });
+});
