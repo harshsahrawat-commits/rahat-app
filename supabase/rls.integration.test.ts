@@ -46637,6 +46637,105 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("the In an emergency box on a child's page: every member of staff of the school sees what helps a hurt child, never the health notes (Harsh, 14 December 2026; 20261214020000)", () => {
+    type Box = { blood_group: string | null; conditions: string | null; allergies: string | null; contact_name: string | null; contact_relation: string | null; contact_phone: string | null };
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const boxOf = async (student: string): Promise<Box[]> =>
+      (await client.query<Box>("select * from child_emergency_card($1)", [student])).rows;
+    // stuPriA's family: the seeded father, and a mother marked main contact with a phone.
+    const withFamily = async () => {
+      await client.query("update student_health set conditions = 'Asthma', allergies = 'Peanuts' where student_id = $1", [s.stuPriA]);
+      const mother = await insId("insert into guardians (school_id, full_name, phone) values ($1, 'Meera Mehta', '9800000001') returning id", [S1]);
+      await client.query(
+        "insert into student_guardians (school_id, student_id, guardian_id, relation, is_primary_contact) values ($1, $2, $3, 'mother', true)",
+        [S1, s.stuPriA, mother],
+      );
+    };
+
+    it("Mr Dev, who teaches another Class, sees Aarav's blood group, conditions, allergies and his mother's phone", async () => {
+      await inTx(async (as) => {
+        await withFamily();
+        await as(TSEC);
+        expect(await boxOf(s.stuPriA)).toEqual([
+          { blood_group: "O+", conditions: "Asthma", allergies: "Peanuts", contact_name: "Meera Mehta", contact_relation: "mother", contact_phone: "9800000001" },
+        ]);
+      });
+    });
+
+    it("The box never holds the health notes, which stay with the staff who care for the child", async () => {
+      await inTx(async (as) => {
+        await as(TSEC);
+        const cols = (await client.query("select * from child_emergency_card($1)", [s.stuPriA])).fields.map((f) => f.name);
+        expect(cols).not.toContain("notes");
+        // And the table itself still keeps the row from a teacher of another Class.
+        expect((await client.query("select id from student_health where student_id = $1", [s.stuPriA])).rows).toEqual([]);
+      });
+    });
+
+    it("The office and the principal see the box too", async () => {
+      for (const who of [OFF, P1]) {
+        await inTx(async (as) => {
+          await as(who);
+          expect((await boxOf(s.stuPriA)).map((b) => b.blood_group)).toEqual(["O+"]);
+        });
+      }
+    });
+
+    it("A child with no health recorded still shows the family's main contact", async () => {
+      await inTx(async (as) => {
+        await as(TSEC);
+        const [box] = await boxOf(s.stuPriB);
+        expect(box.blood_group).toBeNull();
+        expect(box.contact_name).toBe("Other Parent");
+      });
+    });
+
+    it("A parent gets no box, not even for their own child", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        expect(await boxOf(s.stuPriA)).toEqual([]);
+      });
+    });
+
+    it("Another school's principal gets no box for a child of this school", async () => {
+      await inTx(async (as) => {
+        await as(P2);
+        expect(await boxOf(s.stuPriA)).toEqual([]);
+      });
+    });
+
+    it("Mr Dev sees the box on his last day, and not the day after it", async () => {
+      await inTx(async (as) => {
+        await client.query(`update staff set left_on = ${TODAY} where user_id = $1`, [TSEC]);
+        await as(TSEC);
+        expect(await boxOf(s.stuPriA)).toHaveLength(1);
+      });
+      await inTx(async (as) => {
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1`, [TSEC]);
+        await as(TSEC);
+        expect(await boxOf(s.stuPriA)).toEqual([]);
+      });
+    });
+
+    it("A child whose record is archived has no box", async () => {
+      await inTx(async (as) => {
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await as(TSEC);
+        expect(await boxOf(s.stuPriA)).toEqual([]);
+      });
+    });
+
+    it("A link the parent denied is never the contact shown", async () => {
+      await inTx(async (as) => {
+        await client.query("update student_guardians set denied_at = now() where student_id = $1", [s.stuPriA]);
+        await as(TSEC);
+        const [box] = await boxOf(s.stuPriA);
+        expect(box.contact_name).toBeNull();
+        expect(box.blood_group).toBe("O+");
+      });
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

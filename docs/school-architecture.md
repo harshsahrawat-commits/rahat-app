@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-13 at 46eed8dd
+verified: 2026-12-14 at 553ed2a
 ---
 
 # How Rahat understands a school
@@ -1746,6 +1746,12 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   medical room (its teacher, nurse or doctor) update a child's health; the
   admin sees it but does not record it. Not built yet: today the staff named
   above and the admin can update it, and parents cannot.
+  Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
+  staff of the school sees an "In an emergency" box at the top of each child's
+  page, with the child's blood group, conditions, allergies and the family's
+  main contact (name, relation, phone), so whoever reaches a hurt child can
+  help; the health notes stay with the readers above. Built as
+  `child_emergency_card()` (migration `20261214020000_emergency_box.sql`).
 - **Personal details** (date of birth, address) and **family contact details**
   (parents' names, phone numbers and emails) are two abilities. The Class
   teacher (their own Section), subject teachers (the children they teach), the
