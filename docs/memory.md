@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at c285ce9
+verified: 2026-12-14 at 3f9f6f3
 ---
 # Memory: what Rahat remembers for each person
 
@@ -136,6 +136,10 @@ tables stay empty until then. A member of staff reads a pattern only when the ta
 `marks` and `attendance` hand them every row behind it; Not useful
 (`child_pattern_hides`) hides it for that person alone. Families read none of
 these tables; they get pattern lines through Tell the parent, later.
+For the check of attendance under a Class's rule, Rahat's server also reads
+each checked child's rules and every mark they count
+(`child_attendance_rules_to_check()`, `20261214050000`; see
+`docs/attendance-rules.md`), and keeps every counted mark as the pattern's proof.
 
 **The operations** (`lib/memory/operations.ts`) are what every screen calls:
 the staff side through `app/actions/memory.ts`, parents through

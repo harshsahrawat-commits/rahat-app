@@ -47199,7 +47199,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("A rule with no day of its own is counted up to today, as attendance_rule_counts() counts it, and the school's stricter rule comes first", async () => {
       await inTx(async (as) => {
         await as(ADM);
-        const board = await rule(s.lvl3, "board", 75, "2027-01-01");
+        // The board's day is a month ahead of today, inside the year, so today is counted for both.
+        const ahead = one(await client.query<{ d: string }>(`select (${TODAY} + 30)::text as d`)).d;
+        const board = await rule(s.lvl3, "board", 75, ahead);
         const own = await rule(s.lvl3, "school", 80, null);
         const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
         const counted = one(await client.query<{ d: string }>("select distinct counted_until::text as d from attendance_rule_counts($1)", [own])).d;
