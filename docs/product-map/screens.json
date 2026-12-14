@@ -12415,16 +12415,25 @@
     "'In the school's records': her post title or kind of account, 'Class teacher of 8-B', 'Subject teacher, Science: 8-B and 8-C', her other responsibilities with where they apply, and her departments, the same lines as her home page's 'Your responsibilities'; or 'Nothing is recorded yet.'",
     "'Substitutions': '2 this session, the latest on 9 December.' or 'None this session.', cancelled ones not counted",
     "'Leave': '3.5 school days this session, the latest from 2 to 4 December.' or 'None this session.', approved leave up to today, never why or which kind",
-    "'What Rahat has learned', beside it: 'How Meena Sharma works, as the work records show it. Each line names its proof.', and, until Rahat's learned lines are built, 'Nothing yet. Rahat adds lines here once the work records show a clear pattern.'",
+    "'What Rahat has learned', beside it: 'How Meena Sharma works, as the work records show it. Each line names its proof.', then her lines from the nightly checks (task P5), each with its proof as counts and dates, such as 'Usually the substitute for Maths, 8-B' ('From 4 substitutions, 2 October to 20 November.'), 'Usually takes 8-B's attendance register around 8:10 am' ('From 11 days of that attendance register, 2 to 13 November.') or 'Usually answers parents' messages the same day'; never a line that counts lateness. With none, 'Nothing yet. Rahat adds lines here once the work records show a clear pattern.'",
+    "On her own page, above her lines, 'A line you delete is gone for good, and Rahat never adds it again.', and 'Delete' under each line; a colleague reading it has none",
+    "After her last day, no Part B lines: 'Rahat no longer learns from these work records, as this member of staff has left the school.'",
     "On her own page, unless she is the admin, under Part A: 'Request change', and 'Something missing or wrong? The admin updates these records in School set-up.'; a colleague reading it has none"
    ],
-   "actions": [],
+   "actions": [
+    {
+     "label": "Delete (under one of her Part B lines, on her own page only)",
+     "does": "Asks once, 'Delete this line for good? Rahat never adds it again.', with 'Keep' and 'Delete forever' (Escape keeps it); 'Delete forever' deletes the line for good through staff_pattern_delete(), which refuses anyone but her, and the page redraws without it. Says 'That line could not be deleted. Try again.' if it couldn't",
+     "calls": "app/actions/staff-page.deleteLearnedLine",
+     "at": "app/[school]/staff/[staffId]/DeleteLine.tsx:39"
+    }
+   ],
    "leadsTo": [
     {
      "label": "Request change",
      "to": "/[school]/messages/new",
      "when": "For everyone but the admin",
-     "at": "app/[school]/staff/[staffId]/page.tsx:81",
+     "at": "app/[school]/staff/[staffId]/page.tsx:87",
      "toNote": "/[school]/messages/new?page=<her own staff id>"
     }
    ],
@@ -12449,7 +12458,7 @@
      ],
      "result": "opens",
      "note": "Opens for any staff of the school, the person's own page and every colleague's alike (Harsh's decision 4 of 14 December 2026: every employee sees both parts). Someone not on this school's staff, or an address that is not a person's, is 'not found'.",
-     "at": "app/[school]/staff/[staffId]/page.tsx:46",
+     "at": "app/[school]/staff/[staffId]/page.tsx:50",
      "text": "const page = await readStaffPage(actor.supabase, actor.schoolId, staffId.toLowerCase(), todayInIndia());"
     },
     {

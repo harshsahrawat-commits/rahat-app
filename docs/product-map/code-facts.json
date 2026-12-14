@@ -85905,13 +85905,8 @@
    ],
    "gates": [
     {
-     "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:43",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:45",
+     "gate": "isAdminRole",
+     "at": "app/[school]/leave/read.ts:489",
      "from": "screen"
     },
     {
@@ -85920,13 +85915,23 @@
      "from": "screen"
     },
     {
-     "gate": "staffForPage",
-     "at": "app/[school]/staff/[staffId]/page.tsx:35",
+     "gate": "notFound",
+     "at": "app/[school]/staff/[staffId]/page.tsx:49",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/staff/[staffId]/page.tsx:51",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/staff/[staffId]/page.tsx:44",
+     "at": "app/[school]/staff/[staffId]/page.tsx:39",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/staff/[staffId]/page.tsx:48",
      "from": "screen"
     },
     {
@@ -86047,11 +86052,6 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/leave-news.ts:145",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/leave/read.ts:489",
      "from": "layout"
     },
     {
@@ -86211,6 +86211,11 @@
     }
    ],
    "actions": [
+    {
+     "action": "staff-page.deleteLearnedLine",
+     "at": "app/[school]/staff/[staffId]/DeleteLine.tsx:15",
+     "from": "screen"
+    },
     {
      "action": "auth.signOut",
      "at": "app/[school]/layout.tsx:23",

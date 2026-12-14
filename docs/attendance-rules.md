@@ -1,8 +1,8 @@
 ---
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
-read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
+read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules(), parent_child_tests() or child_attendance_rules_to_check(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-09 at 3af613b0
+verified: 2026-12-14 at 3f9f6f3
 ---
 # Attendance rules for each Class
 
@@ -362,6 +362,7 @@ download. The Board's own form comes later, as its own small flow.
 | Every member of the school's staff | The rules (`attendance_rules`) |
 | A confirmed parent | The rules their own child is under, those of the Class the child is in on each rule's last day counted, never who set them (`parent_child_attendance_rules()`), and their child's tests from today on, for the leave form (`parent_child_tests()`, never a mark) |
 | Whoever already reads a child's register | That child's days under a rule (`attendance_rule_counts()`, run as the caller, so the register's own read rule decides). Places are read school-wide and marks are not, so a Class teacher who reads one Section's register gets the Class's other Sections' children back with no days counted: Your Class and the letter pass her Section until the rule's day, and after it keep only the rows of her Section's children today |
+| Rahat's server alone (the memory page's nightly checks) | For the children it checks, each child's rules this school year and every mark they count, up to the same day as `attendance_rule_counts()` (`child_attendance_rules_to_check()`, `20261214050000`); what it finds reaches staff only through `child_patterns`, which the nightly code gives every counted mark as proof, so its read rule shows the line only to someone who reads them all |
 | The child's Class teacher, the principal and the admin | The warnings sent to the child's family (`attendance_warnings`, read as a child's leave is read) |
 
 ## The warnings

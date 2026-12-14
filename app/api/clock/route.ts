@@ -21,13 +21,15 @@ import { jevAsker } from "@/lib/jev/system-one";
 import { boardCircularsEnabled } from "@/lib/feature-flags";
 import { requestsOutcome, runRequestsClock } from "@/lib/requests/clock";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock";
 
 /**
  * Rahat's clock (migration 20261031200000; docs/operations.md, "Rahat's
  * clock"). Once an hour the database's pg_cron job calls this address, and it
  * does the work nobody's visit would: memory's (lib/memory/clock.ts), then
  * habits' nightly summary (lib/habits/clock.ts), then the nightly checks
- * behind a child's memory page (lib/memory/patterns-clock.ts), then the Workspace's
+ * behind a child's memory page (lib/memory/patterns-clock.ts), then the nightly checks
+ * behind Part B of a staff member's page (lib/staff-page/learned-clock.ts), then the Workspace's
  * Deleted list and unused uploads after 30 days (lib/documents/clock.ts),
  * then Rahat's chats after 30 days and its cards after 7
  * (lib/agent/clock.ts), then requests' upkeep and counters
@@ -83,6 +85,9 @@ export async function POST(request: Request) {
   // The nightly checks for a child's memory page: each child once a day,
   // plain code and a few quick calls, started only before the moment to stop.
   const patterns = await runPatternsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  // The nightly checks for Part B of a staff member's page: each person once
+  // a day, plain code and a few quick calls, started only before the moment to stop.
+  const learned = await runLearnedClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // The Workspace's 30 days: a few capped calls, after habits'.
   const documents = await runDocumentsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // Rahat's own records: one call, whatever the time left, since it is the
@@ -157,6 +162,9 @@ export async function POST(request: Request) {
     // nothing is due or its batch is still running, and an idle "ok" would turn
     // a run whose every other part failed into a "partial", as the circulars'.
     ...(feedback.errors === 0 && (feedback.did === "nothing" || feedback.did === "skipped" || feedback.did === "running") ? [] : [feedbackOutcome(feedback)]),
+    // The checks count only in an hour they had people: after each person's
+    // check for the day the list is empty, as the feedback review's idle hours.
+    ...(!learned.behind && learned.calls === 1 && learned.staff + learned.failed + learned.callsFailed === 0 ? [] : [learnedOutcome(learned)]),
     // The sort counts only in an hour it had files: most hours there are none,
     // and an idle "ok" would turn a run whose every other part failed into a "partial".
     ...(!fileSort.listFailed && fileSort.sorted + fileSort.notSure + fileSort.failed + fileSort.callsFailed === 0 ? [] : [fileSortOutcome(fileSort)]),
@@ -165,14 +173,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, learned, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, learned, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";
