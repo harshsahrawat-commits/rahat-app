@@ -34,7 +34,9 @@
 --      days, so a pattern that comes and goes does not tell the family again
 --      and again. A question that lapsed unanswered does not count: the
 --      Class teacher there is then is asked again; a Decline holds for its
---      30 days, after which a line that still holds is put again.
+--      30 days, after which a line that still holds is put again. A plain
+--      fact with no Class teacher to ask is listed only when the server will
+--      send it (p_send), so a line nobody can take never holds the list up.
 --   §5 pattern_telling_record(), for Rahat's server: a plain fact is sent at
 --      once when the server asks and the school's direct sending is open;
 --      otherwise, and for every marks line, the child's Class teacher gets a
@@ -346,7 +348,7 @@ revoke execute on function public.pattern_telling_marks_shared(uuid[]) from publ
 
 -- ─── §4 the lines a family is still to be told ───────────────────────────────
 
-create or replace function public.pattern_tellings_due(p_limit integer)
+create or replace function public.pattern_tellings_due(p_limit integer, p_send boolean)
 returns table (pattern_id uuid, school_id uuid, student_id uuid, kind text, facts jsonb, first_name text, full_name text)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.school_id, p.student_id, p.kind, p.facts,
@@ -366,15 +368,15 @@ language sql stable security definer set search_path = '' as $$
      and public.pattern_telling_has_family(p.school_id, p.student_id)
      and (
        public.pattern_telling_class_teacher(p.school_id, p.student_id) is not null
-       or (p.kind <> 'marks_falling' and public.tell_parent_direct_open(p.school_id))
+       or (p.kind <> 'marks_falling' and coalesce(p_send, false) and public.tell_parent_direct_open(p.school_id))
      )
    order by p.found_on, p.id
    limit greatest(least(coalesce(p_limit, 50), 500), 0);
 $$;
-revoke execute on function public.pattern_tellings_due(integer) from public, anon, authenticated;
-grant execute on function public.pattern_tellings_due(integer) to service_role;
-comment on function public.pattern_tellings_due(integer) is
-  'For Rahat''s server: the open pattern lines on children still at the school with a family on Rahat that the family has not been told about, oldest first: a marks line only once every test behind it is shared with families, and the same line of a child at most once in 30 days (a question that lapsed unanswered does not count, so it is put again; one the Class teacher declined counts for its 30 days). Listed only when a Class teacher can be asked, or the line is a plain fact Rahat may still send directly.';
+revoke execute on function public.pattern_tellings_due(integer, boolean) from public, anon, authenticated;
+grant execute on function public.pattern_tellings_due(integer, boolean) to service_role;
+comment on function public.pattern_tellings_due(integer, boolean) is
+  'For Rahat''s server: the open pattern lines on children still at the school with a family on Rahat that the family has not been told about, oldest first: a marks line only once every test behind it is shared with families, and the same line of a child at most once in 30 days (a question that lapsed unanswered does not count, so it is put again; one the Class teacher declined counts for its 30 days). Listed only when a Class teacher can be asked, or the line is a plain fact Rahat may still send directly and p_send says the server will send it (the same p_send it then passes to pattern_telling_record), so a line nobody can take never holds the list up.';
 
 -- ─── §5 recording a telling ─────────────────────────────────────────────────
 

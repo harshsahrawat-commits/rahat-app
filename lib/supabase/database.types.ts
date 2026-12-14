@@ -14864,7 +14864,7 @@ export type Database = {
       }
       pattern_telling_should_not_have_gone: { Args: { p_telling: string }; Returns: undefined }
       pattern_tellings_due: {
-        Args: { p_limit: number }
+        Args: { p_limit: number; p_send: boolean }
         Returns: {
           facts: Json
           first_name: string

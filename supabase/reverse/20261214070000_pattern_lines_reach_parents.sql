@@ -33,7 +33,7 @@ drop function if exists public.patterns_told_to_my_family(uuid);
 drop function if exists public.pattern_telling_should_not_have_gone(uuid);
 drop function if exists public.send_pattern_telling(uuid, text);
 drop function if exists public.pattern_telling_record(uuid, text, boolean, text);
-drop function if exists public.pattern_tellings_due(integer);
+drop function if exists public.pattern_tellings_due(integer, boolean);
 
 -- Notes alone again, before the table it reads goes.
 create or replace function public.tell_parent_direct_open(s uuid) returns boolean

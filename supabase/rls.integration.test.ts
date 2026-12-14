@@ -47693,7 +47693,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       return rows;
     };
     const share = () => client.query("update assessments set shared_with_parents_at = now() where id = $1", [s.asmPubPriA]);
-    const due = async () => (await client.query<{ pattern_id: string }>("select pattern_id from pattern_tellings_due(500)")).rows.map((r) => r.pattern_id);
+    const due = async (send = true) =>
+      (await client.query<{ pattern_id: string }>("select pattern_id from pattern_tellings_due(500, $1)", [send])).rows.map((r) => r.pattern_id);
     const SEND = "select send_pattern_telling($1, $2)";
     const MARK = "select pattern_telling_should_not_have_gone($1)";
 
@@ -47755,8 +47756,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async () => {
         await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [s.secPriA]);
         await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
+        // With the server's switch off and no Class teacher, nobody can take the line,
+        // so the night's list leaves it out rather than offer it every hour.
+        expect(await due(false)).not.toContain(await patternId(mondays.key));
+        expect(await due(true)).toContain(await patternId(mondays.key));
         expect(await recordHint(mondays.key, MONDAYS, false)).toBe("pattern_telling_no_class_teacher");
         await makeClassTeacher(TPRI, s.secPriA);
+        expect(await due(false)).toContain(await patternId(mondays.key));
         const offered = await record(mondays.key, MONDAYS, false);
         expect(offered.state).toBe("offered");
         expect(await telling(offered.id)).toMatchObject({ route: "direct", class_teacher_user_id: TPRI });
@@ -48075,7 +48081,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("Recording, the list and the nightly tidy are the server's; sending, marking and the family's list are for those signed in; the helpers are nobody's", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
-      for (const fn of ["pattern_telling_record(uuid,text,boolean,text)", "pattern_tellings_due(integer)", "pattern_tellings_tidy()"]) {
+      for (const fn of ["pattern_telling_record(uuid,text,boolean,text)", "pattern_tellings_due(integer,boolean)", "pattern_tellings_tidy()"]) {
         expect(await can("service_role", fn), fn).toBe(true);
         for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
