@@ -46868,6 +46868,96 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("A line marked Wrong stays gone after Mr Rao corrects his note; a new line from the correction shows", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const note = await raoNote();
+        await as(null);
+        await recordLines(note, ["Mother prefers calls after 6 pm."]);
+        await as(TPRI);
+        const [line] = await lineIds();
+        await client.query("insert into child_note_line_wrongs (line_id, school_id) values ($1, $2)", [line, S1]);
+        const corrected = one(
+          await client.query<{ id: string }>("select correct_record_note($1, gen_random_uuid(), $2) as id", [
+            note,
+            "Aarav's mother says to call after 6 pm; his father collects him on Fridays.",
+          ]),
+        ).id;
+        await as(null);
+        await recordLines(corrected, ["Mother prefers calls after 6 pm.", "Father collects him on Fridays."]);
+        await as(TPRI);
+        const shown = (await client.query<{ body: string }>("select body from child_note_lines")).rows.map((r) => r.body);
+        expect(shown).toEqual(["Father collects him on Fridays."]);
+      });
+    });
+
+    it("Who marked a line Wrong is read only by staff who read its note, and a Not useful hide only by the person who pressed it", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const note = await raoNote();
+        await as(null);
+        await recordLines(note, ["Mother prefers calls after 6 pm."]);
+        await recordPatterns([pattern({ marks: [s.mrkPubPriA] })]);
+        await as(TPRI);
+        const [line] = await lineIds();
+        const [p] = await patternIds();
+        await client.query("insert into child_note_line_wrongs (line_id, school_id) values ($1, $2)", [line, S1]);
+        await client.query("insert into child_pattern_hides (pattern_id) values ($1)", [p]);
+        const wrongs = async () => (await client.query("select line_id from child_note_line_wrongs")).rows.length;
+        const hides = async () => (await client.query("select pattern_id from child_pattern_hides")).rows.length;
+        expect(await wrongs()).toBe(1);
+        expect(await hides()).toBe(1);
+        await as(P1);
+        expect(await wrongs()).toBe(1);
+        expect(await hides()).toBe(0);
+        for (const who of [TSEC, GPAR, P2]) {
+          await as(who);
+          expect(await wrongs(), who).toBe(0);
+          expect(await hides(), who).toBe(0);
+        }
+      });
+    });
+
+    it("Plan check 3: a pattern on Aarav's English marks reaches his English teacher and not the teacher who takes his Section for Drawing; a Drawing pattern the other way round", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const drawing = await insId("insert into subjects (school_id, name) values ($1, 'Drawing') returning id", [S1]);
+        await client.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+          [S1, s.sess1, s.lvl3, drawing],
+        );
+        const drawingPriA = await groupOf(s.secPriA, drawing);
+        await client.query(
+          `insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), $3, '2026-04-01')`,
+          [S1, TSEC, drawingPriA],
+        );
+        const asm = await insAssessment(S1, drawingPriA);
+        const mark = await insMark(S1, asm, s.stuPriA);
+        await client.query("update assessments set published_at = now() where id = $1", [asm]);
+        await recordPatterns([pattern({ marks: [s.mrkPubPriA] }), pattern({ key: "marks_falling:drawing", marks: [mark] })]);
+        const keys = async () => (await client.query<{ key: string }>("select key from child_patterns order by key")).rows.map((r) => r.key);
+        await as(TPRI);
+        expect(await keys()).toEqual(["marks_falling:english"]);
+        await as(TSEC);
+        expect(await keys()).toEqual(["marks_falling:drawing"]);
+        await as(P1);
+        expect(await keys()).toEqual(["marks_falling:drawing", "marks_falling:english"]);
+      });
+    });
+
+    it("A pattern whose attendance record is no longer there shows to nobody", async () => {
+      await inTx(async (as) => {
+        await recordPatterns([pattern({ key: "weekday_absence:1", marks: [s.mrkPubPriA], att: [s.attPriA] })]);
+        await as(null);
+        await client.query("delete from attendance where id = $1", [s.attPriA]);
+        for (const who of [TPRI, P1, ADM]) {
+          await as(who);
+          expect(await patternIds(), who).toEqual([]);
+        }
+      });
+    });
+
     it("Rahat leaves out a line over 300 letters, counts a repeated line once, and won't read a note no longer true", async () => {
       await inTx(async (as) => {
         await as(TPRI);

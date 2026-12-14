@@ -147,7 +147,9 @@ grant select, insert (line_id, school_id) on public.child_note_line_wrongs to au
 -- Rahat's server records what it read in one note: its lines (none, one or a
 -- few). Only a current note on a child can be read; a note already read is
 -- left as it was. A line over 300 letters is left out rather than failing
--- the note, so no note is read again night after night.
+-- the note, so no note is read again night after night. A line someone
+-- marked Wrong on an earlier version of the same note is not written again
+-- when the corrected version is read, so Wrong holds through corrections.
 create or replace function public.child_note_lines_record(p_note uuid, p_lines text[], p_model text)
 returns integer
 language plpgsql security definer set search_path = '' as $$
@@ -165,7 +167,15 @@ begin
     return 0;
   end if;
   foreach v_body in array coalesce(p_lines, '{}'::text[]) loop
-    if char_length(btrim(coalesce(v_body, ''))) between 1 and 300 then
+    if char_length(btrim(coalesce(v_body, ''))) between 1 and 300
+       and not exists (
+         select 1
+           from public.child_note_line_wrongs w
+           join public.child_note_lines l on l.id = w.line_id
+           join public.record_notes n on n.id = l.note_id
+          where n.chain_id = v_note.chain_id
+            and lower(btrim(l.body)) = lower(btrim(v_body))
+       ) then
       insert into public.child_note_lines (school_id, student_id, note_id, body, model)
       values (v_note.school_id, v_note.student_id, p_note, btrim(v_body), p_model)
       on conflict (note_id, body) do nothing;
