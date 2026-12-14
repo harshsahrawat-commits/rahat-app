@@ -11219,10 +11219,10 @@ export type Database = {
       }
       staff_patterns: {
         Row: {
+          attendance_ids: string[]
           checked_at: string
           deleted_at: string | null
           ended_at: string | null
-          event_ids: number[]
           facts: Json
           found_on: string
           id: string
@@ -11234,10 +11234,10 @@ export type Database = {
           substitution_ids: string[]
         }
         Insert: {
+          attendance_ids?: string[]
           checked_at?: string
           deleted_at?: string | null
           ended_at?: string | null
-          event_ids?: number[]
           facts: Json
           found_on?: string
           id?: string
@@ -11249,10 +11249,10 @@ export type Database = {
           substitution_ids?: string[]
         }
         Update: {
+          attendance_ids?: string[]
           checked_at?: string
           deleted_at?: string | null
           ended_at?: string | null
-          event_ids?: number[]
           facts?: Json
           found_on?: string
           id?: string

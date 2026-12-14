@@ -19,7 +19,8 @@
 --    day; the page words each one from fixed words that never count anything
 --    late (lib/staff-page/learned-words.ts).
 -- 4. The checks read her work records only: substitutions she took, the
---    attendance registers she saved (the events ledger), and her replies to
+--    attendance marks she saved (the attendance register itself, whose
+--    marker and time the database stamps, never the request), and her replies to
 --    families' messages. Never her private diary (personal_memory) and never
 --    her chats with Rahat (check 7).
 --
@@ -40,7 +41,7 @@ create table public.staff_patterns (
   facts jsonb not null,
   -- The records that prove it, each checked as hers when it is written.
   substitution_ids uuid[] not null default '{}',
-  event_ids bigint[] not null default '{}',
+  attendance_ids uuid[] not null default '{}',
   request_ids uuid[] not null default '{}',
   found_on date not null default (now() at time zone 'Asia/Kolkata')::date,
   checked_at timestamptz not null default now(),
@@ -52,7 +53,15 @@ create table public.staff_patterns (
   foreign key (staff_id, school_id) references public.staff (id, school_id) on delete cascade,
   constraint staff_patterns_kind check (kind in ('usual_substitution', 'register_time', 'parent_replies')),
   constraint staff_patterns_key check (char_length(key) between 1 and 200),
-  constraint staff_patterns_proof check (cardinality(substitution_ids) + cardinality(event_ids) + cardinality(request_ids) > 0)
+  -- Each kind is proved by its own records and no others.
+  constraint staff_patterns_proof check (
+    (kind = 'usual_substitution' and cardinality(substitution_ids) > 0
+      and cardinality(attendance_ids) = 0 and cardinality(request_ids) = 0)
+    or (kind = 'register_time' and cardinality(attendance_ids) > 0
+      and cardinality(substitution_ids) = 0 and cardinality(request_ids) = 0)
+    or (kind = 'parent_replies' and cardinality(request_ids) > 0
+      and cardinality(substitution_ids) = 0 and cardinality(attendance_ids) = 0)
+  )
 );
 create unique index staff_patterns_open on public.staff_patterns (school_id, staff_id, key)
   where ended_at is null and deleted_at is null;
@@ -101,8 +110,9 @@ alter table public.staff_pattern_checks enable row level security;
 -- Rahat's server records one person's lines after a night's checks: each found
 -- line is kept (the same key updates its numbers and proof), each open line
 -- not found again ends, and a key she deleted is never written again. Every
--- proving record must be hers, at this school: a substitution she took, an
--- attendance mark she saved, a family's message she answered.
+-- proving record must be hers, at this school: a substitution she took and
+-- nobody called off, an attendance mark the register says she saved, a
+-- family's message she answered.
 create or replace function public.staff_patterns_record(p_school uuid, p_staff uuid, p_found jsonb)
 returns integer
 language plpgsql security definer set search_path = '' as $$
@@ -110,7 +120,7 @@ declare
   v_item jsonb;
   v_keys text[] := '{}';
   v_subs uuid[];
-  v_events bigint[];
+  v_marks uuid[];
   v_requests uuid[];
   v_count integer := 0;
 begin
@@ -122,7 +132,7 @@ begin
   end if;
   for v_item in select * from jsonb_array_elements(coalesce(p_found, '[]'::jsonb)) loop
     v_subs := coalesce(array(select jsonb_array_elements_text(v_item -> 'substitution_ids'))::uuid[], '{}');
-    v_events := coalesce(array(select jsonb_array_elements_text(v_item -> 'event_ids'))::bigint[], '{}');
+    v_marks := coalesce(array(select jsonb_array_elements_text(v_item -> 'attendance_ids'))::uuid[], '{}');
     v_requests := coalesce(array(select jsonb_array_elements_text(v_item -> 'request_ids'))::uuid[], '{}');
     if exists (
       select 1 from unnest(v_subs) as x(id)
@@ -131,10 +141,10 @@ begin
         where su.id = x.id and su.school_id = p_school and su.staff_id = p_staff and su.cancelled_at is null
       )
     ) or exists (
-      select 1 from unnest(v_events) as x(id)
+      select 1 from unnest(v_marks) as x(id)
       where not exists (
-        select 1 from public.events e
-        where e.id = x.id and e.school_id = p_school and e.actor_id = p_staff and e.action = 'attendance.recorded'
+        select 1 from public.attendance a
+        where a.id = x.id and a.school_id = p_school and a.marked_by = p_staff
       )
     ) or exists (
       select 1 from unnest(v_requests) as x(id)
@@ -156,12 +166,13 @@ begin
       continue;
     end if;
     update public.staff_patterns
-       set facts = v_item -> 'facts', substitution_ids = v_subs, event_ids = v_events, request_ids = v_requests, checked_at = now()
+       set kind = v_item ->> 'kind', facts = v_item -> 'facts', substitution_ids = v_subs, attendance_ids = v_marks,
+           request_ids = v_requests, checked_at = now()
      where school_id = p_school and staff_id = p_staff and key = v_item ->> 'key'
        and ended_at is null and deleted_at is null;
     if not found then
-      insert into public.staff_patterns (school_id, staff_id, kind, key, facts, substitution_ids, event_ids, request_ids)
-      values (p_school, p_staff, v_item ->> 'kind', v_item ->> 'key', v_item -> 'facts', v_subs, v_events, v_requests);
+      insert into public.staff_patterns (school_id, staff_id, kind, key, facts, substitution_ids, attendance_ids, request_ids)
+      values (p_school, p_staff, v_item ->> 'kind', v_item ->> 'key', v_item -> 'facts', v_subs, v_marks, v_requests);
     end if;
     v_count := v_count + 1;
   end loop;
@@ -182,8 +193,11 @@ grant execute on function public.staff_patterns_record(uuid, uuid, jsonb) to ser
 -- the school, with their work records of the last 120 days and nothing else:
 -- the substitutions they took (not called off), with the teaching group and
 -- day; the first moment each day they saved a mark in a Section's attendance
--- register; and when they first answered each family's message, beside when
--- it was sent. No diary, no chat with Rahat, no leave, no pay.
+-- register, counting only marks saved on the register's own day (a mark taken
+-- back is gone from the register, and one caught up a day later says nothing
+-- about when she takes it); and when they first answered each family's
+-- message, beside when it was sent. No diary, no chat with Rahat, no leave,
+-- no pay.
 create or replace function public.staff_patterns_to_check(p_limit integer)
 returns table (school_id uuid, staff_id uuid, substitutions jsonb, registers jsonb, replies jsonb)
 language sql stable security definer set search_path = '' as $$
@@ -197,15 +211,15 @@ language sql stable security definer set search_path = '' as $$
         and su.on_date < (now() at time zone 'Asia/Kolkata')::date
     ), '[]'::jsonb),
     coalesce((
-      select jsonb_agg(jsonb_build_object('eventId', f.id, 'sectionId', f.section_id, 'day', f.day, 'at', f.created_at) order by f.day)
+      select jsonb_agg(jsonb_build_object('attendanceId', f.id, 'sectionId', f.section_id, 'day', f.day, 'at', f.marked_at) order by f.day)
       from (
-        select distinct on (e.payload ->> 'section_id', e.payload ->> 'day')
-               e.id, (e.payload ->> 'section_id') as section_id, (e.payload ->> 'day') as day, e.created_at
-        from public.events e
-        where e.school_id = st.school_id and e.actor_id = st.id and e.action = 'attendance.recorded'
-          and e.created_at > now() - interval '120 days'
-          and e.payload ? 'section_id' and e.payload ? 'day'
-        order by e.payload ->> 'section_id', e.payload ->> 'day', e.created_at
+        select distinct on (a.section_id, a.day) a.id, a.section_id, a.day, a.marked_at
+        from public.attendance a
+        where a.marked_by = st.id and a.school_id = st.school_id
+          and a.day > (now() at time zone 'Asia/Kolkata')::date - 120
+          and a.day < (now() at time zone 'Asia/Kolkata')::date
+          and (a.marked_at at time zone 'Asia/Kolkata')::date = a.day
+        order by a.section_id, a.day, a.marked_at
       ) f
     ), '[]'::jsonb),
     coalesce((

@@ -47159,10 +47159,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
     const lineIds = async () => (await client.query<{ id: string }>("select id from staff_patterns")).rows.map((r) => r.id);
     /** On the owner connection: one substitution Mrs Sharma (TPRI here) took last week, for a colleague's English lesson. */
+    let periods = 0;
     const substitutionOf = async (uid: string) => {
+      periods += 1;
       const period = await insId(
-        "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
-        [S1, s.sess1],
+        `insert into timetable_periods (school_id, session_id, name, starts_at, ends_at)
+         values ($1, $2, 'Period ' || $3::int, time '07:00' + $3::int * interval '45 minutes', time '07:40' + $3::int * interval '45 minutes') returning id`,
+        [S1, s.sess1, periods],
       );
       const lesson = await insId(
         `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
@@ -47175,12 +47178,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         [S1, lesson, monday, await staffOf(uid), await staffOf(P1)],
       );
     };
-    const line = (o: { key?: string; kind?: string; subs?: string[]; requests?: string[] } = {}) => ({
+    /** On the owner connection: one attendance mark the register says this person saved, yesterday at 08:10 unless said otherwise. */
+    const markOf = async (uid: string, o: { section?: string; student?: string; at?: string; day?: string } = {}) =>
+      insId(
+        `insert into attendance (school_id, section_id, student_id, day, status, marked_by, marked_at)
+         values ($1, $2, $3, ${o.day ?? `${TODAYD} - 1`}, 'present', $4, ${o.at ?? `((${TODAYD} - 1)::timestamp + time '08:10') at time zone 'Asia/Kolkata'`}) returning id`,
+        [S1, o.section ?? s.secPriA, o.student ?? s.stuPriA, await staffOf(uid)],
+      );
+    /**
+     * On the owner connection: a family's message about 3-A's child (or a colleague's, `fromStaff`), and one later
+     * message on it by this person on the given side: "recipient" is her reply; "asker" is not.
+     */
+    const familyMessage = async (by: string | null, o: { side?: string; fromStaff?: string } = {}) => {
+      const request = o.fromStaff
+        ? await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title,
+                                   sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, 'Colleague', 'question', 'Timetable',
+                     now() - interval '2 days', ${TODAYD} - 2, now() - interval '2 days', ${TODAYD} + 5) returning id`,
+            [S1, await staffOf(o.fromStaff)],
+          )
+        : await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id,
+                                   sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Homework', $2,
+                     now() - interval '2 days', ${TODAYD} - 2, now() - interval '2 days', ${TODAYD} + 5) returning id`,
+            [S1, s.stuPriA],
+          );
+      await client.query(
+        `insert into request_messages (request_id, school_id, side, author_name, author_staff_id, body, message_key, sent_at)
+         values ($1, $2, $3, 'x', $4, 'Thank you, noted.', gen_random_uuid(), now() - interval '1 day')`,
+        [request, S1, by ? (o.side ?? "recipient") : "asker", by ? await staffOf(by) : null],
+      );
+      return request;
+    };
+    const line = (o: { key?: string; kind?: string; subs?: string[]; marks?: string[]; requests?: string[] } = {}) => ({
       key: o.key ?? "usual_substitution:3-A english",
       kind: o.kind ?? "usual_substitution",
       facts: { where: "3-A English", times: 4, of: 6 },
       substitution_ids: o.subs ?? [],
-      event_ids: [],
+      attendance_ids: o.marks ?? [],
       request_ids: o.requests ?? [],
     });
     const recordLines = async (items: object[], uid = TPRI) =>
@@ -47225,6 +47262,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("A line the nightly check has ended is gone from her page, and Mrs Sharma can't delete it either", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await recordLines([line({ subs: [await substitutionOf(TPRI)] })]);
+        const [id] = (await client.query<{ id: string }>("select id from staff_patterns")).rows.map((r) => r.id);
+        await recordLines([]);
+        await as(TPRI);
+        expect(await hintFrom("select staff_pattern_delete($1)", [id])).toBe("staff_pattern_not_hers");
+        await as(null);
+        expect(one(await client.query<{ gone: boolean }>("select deleted_at is null and ended_at is not null as gone from staff_patterns where id = $1", [id])).gone).toBe(true);
+      });
+    });
+
     it("Mrs Sharma deletes 'Usually the substitute for 3-A English', and it does not come back when the nightly check finds it again", async () => {
       await inTx(async (as) => {
         await as(null);
@@ -47242,6 +47292,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         const kept = (await client.query("select id from staff_patterns where key = 'usual_substitution:3-A english'")).rows;
         expect(kept).toHaveLength(1);
+      });
+    });
+
+    it("A line found again with other records takes the kind those records prove", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await recordLines([line({ key: "3-A", subs: [await substitutionOf(TPRI)] })]);
+        await recordLines([line({ key: "3-A", kind: "register_time", marks: [await markOf(TPRI)] })]);
+        expect((await client.query<{ kind: string }>("select kind from staff_patterns where key = '3-A' and ended_at is null")).rows).toEqual([{ kind: "register_time" }]);
       });
     });
 
@@ -47274,16 +47333,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Rahat can't prove Mrs Sharma's line with a colleague's substitution or a family's message she never answered", async () => {
+    it("Rahat can't prove Mrs Sharma's line with a colleague's substitution or attendance register, a called-off substitution, or a family's message she never answered", async () => {
       await inTx(async (as) => {
         await as(null);
-        const theirs = await substitutionOf(TSEC);
         const staff = await staffOf(TPRI);
-        expect(await hintFrom("select staff_patterns_record($1, $2, $3::jsonb)", [S1, staff, JSON.stringify([line({ subs: [theirs] })])])).toBe("staff_patterns_proof");
-        const notAnswered = "00000000-0000-4000-8000-00000000abcd";
-        expect(await hintFrom("select staff_patterns_record($1, $2, $3::jsonb)", [S1, staff, JSON.stringify([line({ kind: "parent_replies", key: "parent_replies", requests: [notAnswered] })])])).toBe(
-          "staff_patterns_proof",
-        );
+        const proof = async (item: object) => hintFrom("select staff_patterns_record($1, $2, $3::jsonb)", [S1, staff, JSON.stringify([item])]);
+        expect(await proof(line({ subs: [await substitutionOf(TSEC)] })), "a colleague's substitution").toBe("staff_patterns_proof");
+        const calledOff = await substitutionOf(TPRI);
+        await client.query("update substitutions set cancelled_at = now(), cancelled_why = 'lesson_ended' where id = $1", [calledOff]);
+        expect(await proof(line({ subs: [calledOff] })), "a called-off substitution").toBe("staff_patterns_proof");
+        const hisMark = await markOf(TSEC, { section: s.secSec, student: s.stuSec });
+        expect(await proof(line({ kind: "register_time", key: "register_time:sec", marks: [hisMark] })), "a colleague's attendance mark").toBe("staff_patterns_proof");
+        const notAnswered = await familyMessage(null);
+        expect(await proof(line({ kind: "parent_replies", key: "parent_replies", requests: [notAnswered] })), "a message she never answered").toBe("staff_patterns_proof");
+        const answered = await familyMessage(TPRI);
+        expect(await proof(line({ kind: "parent_replies", key: "parent_replies", requests: [answered] })), "a message she answered").toBe("no error");
+      });
+    });
+
+    it("Each kind of Part B line is proved by its own records: a same-day-replies line can't rest on substitutions", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const sub = await substitutionOf(TPRI);
+        const mark = await markOf(TPRI);
+        for (const item of [
+          line({ kind: "parent_replies", key: "parent_replies", subs: [sub] }),
+          line({ kind: "register_time", key: "register_time:3-A", subs: [sub] }),
+          line({ kind: "usual_substitution", marks: [mark] }),
+          line({ subs: [sub], marks: [mark] }),
+        ]) {
+          expect((await attempt("select staff_patterns_record($1, $2, $3::jsonb)", [S1, await staffOf(TPRI), JSON.stringify([item])]))?.code, item.kind).toBe("23514");
+        }
       });
     });
 
@@ -47309,33 +47389,47 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("The nightly checks read Mrs Sharma's substitutions and the attendance registers she saved, never her private diary, and check her once a day", async () => {
+    it("The nightly checks read Mrs Sharma's substitutions, the attendance registers she saved on the day and the families she answered, never her private diary, and check her once a day", async () => {
       await inTx(async (as) => {
         await as(null);
         const sub = await substitutionOf(TPRI);
         const staff = await staffOf(TPRI);
-        await client.query(
-          "insert into events (school_id, actor_id, entity_type, action, payload) values ($1, $2, 'attendance', 'attendance.recorded', jsonb_build_object('section_id', $3::text, 'day', current_date::text))",
-          [S1, staff, s.secPriA],
-        );
+        const mark = await markOf(TPRI);
+        // 3-B's register of two days ago, caught up only yesterday, says nothing about when she takes it.
+        await markOf(TPRI, { section: s.secPriB, student: s.stuPriB, day: `${TODAYD} - 2` });
         // A colleague's attendance register is his, not hers.
-        await client.query(
-          "insert into events (school_id, actor_id, entity_type, action, payload) values ($1, $2, 'attendance', 'attendance.recorded', jsonb_build_object('section_id', $3::text, 'day', current_date::text))",
-          [S1, await staffOf(TSEC), s.secSec],
-        );
+        await markOf(TSEC, { section: s.secSec, student: s.stuSec });
+        const answered = await familyMessage(TPRI);
+        await familyMessage(null);
+        // Not a family's message she answered: a message of hers on the family's own side, and a colleague's question she answered.
+        await familyMessage(TPRI, { side: "asker" });
+        await familyMessage(TPRI, { fromStaff: TSEC });
         await client.query(
           "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'Feeling low about the 3-A parents meeting', current_date, gen_random_uuid())",
           [S1, TPRI],
         );
-        type Row = { staff_id: string; substitutions: { id: string }[]; registers: { sectionId: string }[]; replies: unknown[] };
+        type Row = { staff_id: string; substitutions: { id: string }[]; registers: { attendanceId: string; sectionId: string }[]; replies: { requestId: string }[] };
         const listed = async () => (await client.query<Row>("select * from staff_patterns_to_check(500)")).rows.find((r) => r.staff_id === staff);
         const hers = await listed();
         expect(hers).toBeDefined();
         expect(hers!.substitutions.map((x) => x.id)).toEqual([sub]);
-        expect(hers!.registers.map((x) => x.sectionId)).toEqual([s.secPriA]);
+        expect(hers!.registers.map((x) => [x.attendanceId, x.sectionId])).toEqual([[mark, s.secPriA]]);
+        expect(hers!.replies.map((x) => x.requestId)).toEqual([answered]);
         expect(JSON.stringify(hers)).not.toMatch(/Feeling low|parents meeting/);
         await recordLines([]);
         expect(await listed()).toBeUndefined();
+      });
+    });
+
+    it("After Mrs Sharma's last day the nightly checks stop looking at her", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const staff = await staffOf(TPRI);
+        const onList = async () => (await client.query<{ staff_id: string }>("select staff_id from staff_patterns_to_check(500)")).rows.some((r) => r.staff_id === staff);
+        await client.query(`update staff set left_on = ${TODAYD} where id = $1`, [staff]);
+        expect(await onList(), "on her last day").toBe(true);
+        await client.query(`update staff set left_on = ${TODAYD} - 1 where id = $1`, [staff]);
+        expect(await onList(), "after her last day").toBe(false);
       });
     });
   });
