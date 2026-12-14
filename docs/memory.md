@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 7f8781c
+verified: 2026-12-14 at 1f2884c
 ---
 # Memory: what Rahat remembers for each person
 
@@ -128,11 +128,18 @@ read once, `child_note_reads`). A line reads with its note while the note
 holds (`replaced_at` and `until_on` empty), and a line someone marks Wrong
 (`child_note_line_wrongs`, with who and when) is hidden for everyone.
 `child_patterns` holds pattern lines with proof. The nightly checks that fill
-it (fixed code, never a model) are still to be built: they are to read each
-child still at the school once a day (`child_patterns_to_check()`,
-`child_pattern_checks`), and `child_patterns_record()` keeps what they found
-and ends what they no longer find. Nothing calls these functions yet, so the
-tables stay empty until then. A member of staff reads a pattern only when the table rules on
+it (`lib/memory/patterns.ts`, fixed code, never a model; run by Rahat's clock,
+`lib/memory/patterns-clock.ts`) read each child still at the school once a day
+(`child_patterns_to_check()`, `child_pattern_checks`): marks falling in each of
+the last three published tests of a subject, absent on 4 of the last 6 of one
+weekday (days inside any run of five absent days left out), and a long absence of five
+recorded school days or more still going. The fourth check of the plan,
+attendance under the Class's rule (`attendance_below_rule`), needs a read of
+the whole school year and the rule that `child_patterns_to_check()` does not
+give, so it comes with its own database step.
+`child_patterns_record()` keeps what they found and ends what they no longer
+find. Each line is worded from its numbers and dates alone
+(`patternLine()`), never with a reason. A member of staff reads a pattern only when the table rules on
 `marks` and `attendance` hand them every row behind it; Not useful
 (`child_pattern_hides`) hides it for that person alone. Families read none of
 these tables; they get pattern lines through Tell the parent, later.
