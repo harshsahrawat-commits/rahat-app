@@ -78,9 +78,31 @@ describe("the record of who was told", () => {
       },
     });
     expect(await readToldToFamily(parent as never, "school-1")).toEqual([
-      { id: "tl-1", studentId: "stu-1", words: WORDS, fromRahat: true, sentByName: null, sectionLabel: "4-A", sentAt: "2026-11-11T05:00:00Z" },
+      { id: "tl-1", studentId: "stu-1", about: "note", words: WORDS, fromRahat: true, sentByName: null, sectionLabel: "4-A", sentAt: "2026-11-11T05:00:00Z" },
     ]);
     await expect(readToldToFamily(db({ "rpc.notes_told_to_my_family": { error: { message: "down" } } }) as never, "school-1")).rejects.toThrow();
+  });
+
+  it("reads the pattern lines a family was told with its notes, newest first, and a failed read of either throws", async () => {
+    const both = {
+      "rpc.notes_told_to_my_family": {
+        data: [{ telling_id: "tl-1", student_id: "stu-1", words: WORDS, from_rahat: true, sent_by_name: null, section_label: "4-A", sent_at: "2026-11-11T05:00:00Z" }],
+      },
+      "rpc.patterns_told_to_my_family": {
+        data: [
+          { telling_id: "pt-1", student_id: "stu-1", words: "Absent on 4 of the last 6 Mondays", from_rahat: true, sent_by_name: null, section_label: "4-A", sent_at: "2026-11-12T05:00:00Z" },
+          { telling_id: "pt-2", student_id: "stu-1", words: "English fell", from_rahat: false, sent_by_name: "Ritu Sharma", section_label: "4-A", sent_at: "2026-11-10T05:00:00Z" },
+        ],
+      },
+    };
+    const told = await readToldToFamily(db(both) as never, "school-1");
+    expect(told.map((t) => [t.id, t.about])).toEqual([
+      ["pt-1", "pattern"],
+      ["tl-1", "note"],
+      ["pt-2", "pattern"],
+    ]);
+    expect(told[0]).toEqual({ id: "pt-1", studentId: "stu-1", about: "pattern", words: "Absent on 4 of the last 6 Mondays", fromRahat: true, sentByName: null, sectionLabel: "4-A", sentAt: "2026-11-12T05:00:00Z" });
+    await expect(readToldToFamily(db({ ...both, "rpc.patterns_told_to_my_family": { error: { message: "down" } } }) as never, "school-1")).rejects.toThrow();
   });
 });
 

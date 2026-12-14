@@ -7,7 +7,10 @@
  * that Rahat sent on its own, "From Rahat, for 4-A's school team". Read by
  * notes_told_to_my_family() (migration 20261111040000), which shows a parent
  * only what reached their own children; each stays 30 days, or until the
- * parent clears it, and asks nothing of them.
+ * parent clears it, and asks nothing of them. A line of what the numbers show
+ * (the memory page, Harsh's answer (b) of 14 December 2026) comes the same
+ * way, from patterns_told_to_my_family() (migration 20261214070000): a plain
+ * fact about attendance from Rahat, or a marks line from the Class teacher.
  *
  * The words themselves are the item's second line: the family reads them
  * here, and on the child's page, where the same list shows.
@@ -26,6 +29,11 @@ export const TOLD_ITEM_COPY = {
   /** Rahat's, under the "From Rahat" tag: "A note about Aarav Mehta, for 4-A's school team". */
   fromRahat: (child: string, section: string | null) =>
     section ? `A note about ${child}, for ${section}'s school team` : `A note about ${child}, for the school team`,
+  /** A pattern line the Class teacher sent: "What the numbers show for Aarav Mehta, from Ritu Sharma". */
+  patternFromTeacher: (child: string, teacher: string) => `What the numbers show for ${child}, from ${teacher}`,
+  /** One Rahat sent on its own: "What the numbers show for Aarav Mehta, for 4-A's school team". */
+  patternFromRahat: (child: string, section: string | null) =>
+    section ? `What the numbers show for ${child}, for ${section}'s school team` : `What the numbers show for ${child}, for the school team`,
   /** A teacher whose name was not kept. */
   someone: "the school",
   open: (child: string) => `Open ${child}'s page`,
@@ -36,6 +44,13 @@ const COPY = TOLD_ITEM_COPY;
 /** The key a cleared item is remembered by: one per telling. */
 export const toldKey = (tellingId: string) => `told:${tellingId}`;
 
+/** The item's first line: what it is about, and from whom. */
+function whatOf(t: ToldToFamily, child: string): string {
+  const teacher = t.sentByName ?? COPY.someone;
+  if (t.about === "pattern") return t.fromRahat ? COPY.patternFromRahat(child, t.sectionLabel) : COPY.patternFromTeacher(child, teacher);
+  return t.fromRahat ? COPY.fromRahat(child, t.sectionLabel) : COPY.fromTeacher(child, teacher);
+}
+
 /** A parent's notes about one child: one for each thing the school told them in the last 30 days. */
 export function toldItems(child: { id: string; fullName: string }, told: readonly ToldToFamily[], today: string): InfoItem[] {
   const first = addDays(today, -(INFO_DAYS - 1));
@@ -44,7 +59,7 @@ export function toldItems(child: { id: string; fullName: string }, told: readonl
     return [
       {
         key: toldKey(t.id),
-        what: t.fromRahat ? COPY.fromRahat(child.fullName, t.sectionLabel) : COPY.fromTeacher(child.fullName, t.sentByName ?? COPY.someone),
+        what: whatOf(t, child.fullName),
         detail: t.words,
         arrivedAt: t.sentAt,
         href: `/parent/children/${encodeURIComponent(child.id)}#for-your-information`,

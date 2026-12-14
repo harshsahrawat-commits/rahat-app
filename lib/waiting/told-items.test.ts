@@ -13,6 +13,7 @@ const TODAY = "2026-11-11";
 const FROM_RITU: ToldToFamily = {
   id: uid(10),
   studentId: AARAV.id,
+  about: "note",
   words: "Aarav is finding fractions hard; we are giving him extra practice in class.",
   fromRahat: false,
   sentByName: "Ritu Sharma",
@@ -22,6 +23,7 @@ const FROM_RITU: ToldToFamily = {
 const FROM_RAHAT: ToldToFamily = {
   id: uid(11),
   studentId: AARAV.id,
+  about: "note",
   words: "Aarav will sit in the front row from Monday so he can see the board.",
   fromRahat: true,
   sentByName: null,
@@ -47,6 +49,28 @@ describe("a note the school told the family about", () => {
     const [item] = toldItems(AARAV, [FROM_RAHAT], TODAY);
     expect(item).toMatchObject({ what: "A note about Aarav Mehta, for 4-A's school team", fromRahat: true });
     expect(toldItems(AARAV, [{ ...FROM_RAHAT, sectionLabel: null }], TODAY)[0]!.what).toBe("A note about Aarav Mehta, for the school team");
+  });
+
+  it("Plan check 8: 'Absent on 4 of the last 6 Mondays' reaches Aarav's mother From Rahat, as what the numbers show, and Mrs Sharma's marks line with her name", () => {
+    const mondays: ToldToFamily = { ...FROM_RAHAT, id: uid(12), about: "pattern", words: "Absent on 4 of the last 6 Mondays", sectionLabel: "3-A" };
+    expect(toldItems(AARAV, [mondays], TODAY)).toEqual([
+      {
+        key: toldKey(uid(12)),
+        what: "What the numbers show for Aarav Mehta, for 3-A's school team",
+        detail: "Absent on 4 of the last 6 Mondays",
+        arrivedAt: FROM_RAHAT.sentAt,
+        href: `/parent/children/${uid(1)}#for-your-information`,
+        action: "Open Aarav Mehta's page",
+        fromRahat: true,
+      },
+    ]);
+    const english: ToldToFamily = { ...FROM_RITU, id: uid(13), about: "pattern", words: "English fell in each of Aarav's last three tests: 52, 44, 38", sentByName: "Mrs Sharma" };
+    expect(toldItems(AARAV, [english], TODAY)[0]).toMatchObject({
+      what: "What the numbers show for Aarav Mehta, from Mrs Sharma",
+      detail: "English fell in each of Aarav's last three tests: 52, 44, 38",
+    });
+    expect(toldItems(AARAV, [english], TODAY)[0]).not.toHaveProperty("fromRahat");
+    expect(toldItems(AARAV, [{ ...mondays, sectionLabel: null }], TODAY)[0]!.what).toBe("What the numbers show for Aarav Mehta, for the school team");
   });
 
   it("keeps each 30 days, and only the child's own", () => {

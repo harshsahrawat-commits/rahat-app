@@ -184,8 +184,15 @@ teacher's card is `lib/agent/changes/tell-parents-pattern.ts`: it shows what
 the family would read and what Rahat found, Edit opens the words, and "Tell
 parents" sends them under her sign-in (`tell-parents-pattern-run.ts`); what
 was sent can't be called back. The calls to the record are
-`lib/memory/pattern-tellings.ts`. Not built yet: the parent's lists showing
-these lines.
+`lib/memory/pattern-tellings.ts`. A parent finds each line they were told
+in "For your information", on the bell and on the child's page for 30 days,
+read with the notes they were told about (`readToldToFamily()`;
+`lib/waiting/told-items.ts`: "What the numbers show for Aarav Mehta, for
+3-A's school team", or "from" the Class teacher, with the words beneath). On
+the staff side, a pattern line the family was told about says who told them
+and when, and one Rahat sent on its own carries "Shouldn't have gone"
+(`components/memory/RahatLines.tsx`, `markPatternToldShouldNotHaveGone()` in
+`app/actions/memory-page.ts`).
 For the check of attendance under a Class's rule, Rahat's server also reads
 each checked child's rules and every mark they count
 (`child_attendance_rules_to_check()`, `20261214050000`; see
@@ -264,7 +271,9 @@ want of credit but cannot warn before it (#452).
   tagged "Rahat" and naming the note it comes from, with Wrong (hidden for
   everyone, `child_note_line_wrongs`); and "What the numbers show", the
   nightly pattern lines, each naming the records behind it, with Not useful
-  (hidden for that person, `child_pattern_hides`). Each reader gets only the
+  (hidden for that person, `child_pattern_hides`); a line the family was
+  told about says who told them, with "Shouldn't have gone" on Rahat's own
+  send. Each reader gets only the
   rows the database lets them read; a second press on a line already hidden
   counts as done (`app/actions/memory-page.ts`).
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the

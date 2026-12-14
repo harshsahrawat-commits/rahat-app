@@ -16,6 +16,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
+import { readPatternsToldToFamily } from "./pattern-tellings";
 import type { NoteVerdict, TellResult } from "./tell-parent";
 
 type Db = SupabaseClient<Database>;
@@ -139,10 +140,12 @@ export async function markTellingWrong(db: Db, tellingId: string): Promise<Telli
   return { ok: true, value: null };
 }
 
-/** One thing a family was told about a note on their child. */
+/** One thing a family was told about their child: a note on record, or a line of what the numbers show. */
 export type ToldToFamily = {
   id: string;
   studentId: string;
+  /** A note on record (migration 20261111040000), or a pattern line from the nightly checks (20261214070000). */
+  about: "note" | "pattern";
   words: string;
   /** Rahat sent it on its own ("From Rahat, for 4-A's school team"), or a teacher did. */
   fromRahat: boolean;
@@ -153,18 +156,25 @@ export type ToldToFamily = {
   sentAt: string;
 };
 
-/** What the signed-in parent was told about their own children at a school, newest first. A failed read throws. */
+/**
+ * What the signed-in parent was told about their own children at a school,
+ * notes and pattern lines together, newest first. A failed read of either
+ * throws, so the family's lists never leave out what Rahat could not read.
+ */
 export async function readToldToFamily(db: Db, schoolId: string): Promise<ToldToFamily[]> {
-  const rows = readData(await db.rpc("notes_told_to_my_family", { s: schoolId })) ?? [];
-  return rows.map((r) => ({
+  const [notes, patterns] = await Promise.all([db.rpc("notes_told_to_my_family", { s: schoolId }), readPatternsToldToFamily(db, schoolId)]);
+  const told: ToldToFamily[] = (readData(notes) ?? []).map((r) => ({
     id: r.telling_id,
     studentId: r.student_id,
+    about: "note" as const,
     words: r.words,
     fromRahat: r.from_rahat,
     sentByName: r.sent_by_name,
     sectionLabel: r.section_label,
     sentAt: r.sent_at,
   }));
+  for (const p of patterns) told.push({ ...p, about: "pattern" });
+  return told.sort((a, b) => b.sentAt.localeCompare(a.sentAt));
 }
 
 /** What a family was told about a note on the child's page: Rahat's own send or the writer's, and whether it was marked "shouldn't have gone". */

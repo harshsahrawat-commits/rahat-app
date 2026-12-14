@@ -6,13 +6,16 @@
  * marks it Wrong, which hides it for everyone and records who; a pattern line
  * marked Not useful is hidden for that person alone. The database decides who
  * may press either (child_note_line_wrongs and child_pattern_hides, migration
- * 20261214030000), so a refusal here only says it in words.
+ * 20261214030000), so a refusal here only says it in words. The same holds
+ * for "Shouldn't have gone" on a pattern line Rahat told the family on its
+ * own (pattern_telling_should_not_have_gone(), migration 20261214070000).
  */
 
 import { revalidatePath } from "next/cache";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import { MEMORY_WORDS } from "@/lib/memory/words";
+import { markPatternTellingWrong } from "@/lib/memory/pattern-tellings";
 
 /** The two buttons' own refusal words: they save no note, so the note-writing words would not fit. */
 const LINE_WORDS = {
@@ -78,6 +81,29 @@ export async function hidePatternForMe(slug: string, patternId: string): Promise
     return !seen.error && (seen.data ?? []).length > 0;
   });
   if (refused) return refused;
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+const NOT_DIRECT = "Only what Rahat told a family on its own can be marked here.";
+
+/**
+ * "Shouldn't have gone": a member of staff who reads a pattern line marks
+ * what Rahat told the family on its own as something that should not have
+ * gone. The family keeps what they read; from then on Rahat asks the Class
+ * teacher before telling any family at this school, notes included, and the
+ * ledger keeps who marked it. Marking it again changes nothing.
+ */
+export async function markPatternToldShouldNotHaveGone(slug: string, tellingId: string): Promise<Done> {
+  if (!isUuid(tellingId)) return { ok: false, error: NOT_DIRECT };
+  const g = await signedIn(slug);
+  if (!g.ok) return g;
+  // staffForAction re-reads the signed-in user before anything is written.
+  const result = await markPatternTellingWrong(g.actor.supabase, tellingId);
+  if (!result.ok) {
+    const r = result.refusal;
+    return { ok: false, error: r === "out_of_reach" || r === "not_yours" ? OUT_OF_REACH_LINE : r === "not_direct" ? NOT_DIRECT : MEMORY_WORDS.refusals.try_again };
+  }
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }
