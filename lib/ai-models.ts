@@ -337,6 +337,19 @@ export const TELL_PARENT_CHECK_MODEL = DEFAULT_MODEL;
 export const TELL_PARENT_CHECK_EFFORT = "low";
 
 /**
+ * Rahat's short lines repeating a note for the record on a child's memory
+ * page (the owner, 14 December 2026; lib/memory/note-lines.ts): Sonnet 5.5
+ * at "medium", the plan's choice, since a line must say only what the note
+ * says, in fewer words, which takes some care. Measured on the bank of
+ * notes and wrong guesses (lib/memory/note-lines-bank.ts) before it is
+ * switched on.
+ */
+export const NOTE_LINES_MODEL = DEFAULT_MODEL;
+
+/** Sent with NOTE_LINES_MODEL, as above. */
+export const NOTE_LINES_EFFORT = "medium";
+
+/**
  * The JEV model every caller asks (lib/jev/system-one.ts): a notice's urgency
  * (decision 6a, lib/notices/level.ts) and a saved note's promise
  * (lib/memory/promise-reader.ts). Pinned to the versioned name that answered
