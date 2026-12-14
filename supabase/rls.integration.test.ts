@@ -46942,6 +46942,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("A second Wrong on a hidden line, or a second Not useful, is refused, and the first press can still be read, so the screen can call it done", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const note = await raoNote();
+        await as(null);
+        await recordLines(note, ["Mother prefers calls after 6 pm."]);
+        await recordPatterns([pattern({ marks: [s.mrkPubPriA] })]);
+        await as(TPRI);
+        const [line] = await lineIds();
+        const [p] = await patternIds();
+        await client.query("insert into child_note_line_wrongs (line_id, school_id) values ($1, $2)", [line, S1]);
+        await client.query("insert into child_pattern_hides (pattern_id) values ($1)", [p]);
+        await as(P1);
+        const again = await attempt("insert into child_note_line_wrongs (line_id, school_id) values ($1, $2)", [line, S1]);
+        expect(again?.code).toBe("42501");
+        expect((await client.query("select 1 from child_note_line_wrongs where line_id = $1", [line])).rows).toHaveLength(1);
+        await as(TPRI);
+        const hideAgain = await attempt("insert into child_pattern_hides (pattern_id) values ($1)", [p]);
+        expect(hideAgain?.code).toBe("42501");
+        expect((await client.query("select 1 from child_pattern_hides where pattern_id = $1", [p])).rows).toHaveLength(1);
+      });
+    });
+
     it("Plan check 3: a pattern on Aarav's English marks reaches his English teacher and not the teacher who takes his Section for Drawing; a Drawing pattern the other way round", async () => {
       await inTx(async (as) => {
         await as(null);
