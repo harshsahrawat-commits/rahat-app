@@ -46891,6 +46891,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("A Wrong on one note's line leaves the same words from Mr Rao's other note showing", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const first = await raoNote();
+        await as(null);
+        await recordLines(first, ["Mother prefers calls after 6 pm."]);
+        await as(TPRI);
+        const [line] = await lineIds();
+        await client.query("insert into child_note_line_wrongs (line_id, school_id) values ($1, $2)", [line, S1]);
+        const second = await raoNote("Spoke to Aarav's mother again: she prefers calls after 6 pm.");
+        await as(null);
+        await recordLines(second, ["Mother prefers calls after 6 pm."]);
+        await as(TPRI);
+        const shown = (await client.query<{ note_id: string }>("select note_id from child_note_lines")).rows.map((r) => r.note_id);
+        expect(shown).toEqual([second]);
+      });
+    });
+
     it("Who marked a line Wrong is read only by staff who read its note, and a Not useful hide only by the person who pressed it", async () => {
       await inTx(async (as) => {
         await as(TPRI);
@@ -46924,7 +46942,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("Plan check 3: a pattern on Aarav's English marks reaches his English teacher and not the teacher who takes his Section for Drawing; a Drawing pattern the other way round", async () => {
       await inTx(async (as) => {
         await as(null);
-        const drawing = await insId("insert into subjects (school_id, name) values ($1, 'Drawing') returning id", [S1]);
+        const drawing = await insId("insert into subjects (school_id, name) values ($1, 'Pottery') returning id", [S1]);
         await client.query(
           "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
           [S1, s.sess1, s.lvl3, drawing],
