@@ -5,6 +5,7 @@ import { runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
 import { runHabitsClock } from "@/lib/habits/clock";
 import { runPatternsClock } from "@/lib/memory/patterns-clock";
+import { runPatternTellingsClock } from "@/lib/memory/pattern-tellings-clock";
 import { runLearnedClock } from "@/lib/staff-page/learned-clock";
 import { runNoteLinesClock } from "@/lib/memory/note-lines-clock";
 import { runDocumentsClock } from "@/lib/documents/clock";
@@ -40,6 +41,10 @@ vi.mock("@/lib/habits/clock", async (importOriginal) => {
 vi.mock("@/lib/memory/patterns-clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/memory/patterns-clock")>();
   return { ...actual, runPatternsClock: vi.fn() };
+});
+vi.mock("@/lib/memory/pattern-tellings-clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/memory/pattern-tellings-clock")>();
+  return { ...actual, runPatternTellingsClock: vi.fn() };
 });
 vi.mock("@/lib/staff-page/learned-clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/staff-page/learned-clock")>();
@@ -112,6 +117,8 @@ const HABITS = { nights: 12, people: 3, behind: 0, visitsDeleted: 40, leaversRem
 
 /** An hour after every child has had today's check: one call that lists nobody. */
 const PATTERNS = { children: 0, found: 0, failed: 0, calls: 1, callsFailed: 0, behind: false };
+/** An hour with no line to tell a family and no question to withdraw. */
+const TELLINGS = { withdrawn: 0, listed: 0, sent: 0, offered: 0, passed: 0, failed: 0, callsFailed: 0, behind: false };
 /** An hour after every member of staff has had today's check: one call that lists nobody. */
 const LEARNED = { staff: 0, found: 0, failed: 0, calls: 1, callsFailed: 0, behind: false };
 
@@ -176,6 +183,7 @@ beforeEach(() => {
   vi.mocked(runMemoryClock).mockReset().mockResolvedValue({ ...COUNTS });
   vi.mocked(runHabitsClock).mockReset().mockResolvedValue({ ...HABITS });
   vi.mocked(runPatternsClock).mockReset().mockResolvedValue({ ...PATTERNS });
+  vi.mocked(runPatternTellingsClock).mockReset().mockResolvedValue({ ...TELLINGS });
   vi.mocked(runLearnedClock).mockReset().mockResolvedValue({ ...LEARNED });
   vi.mocked(runNoteLinesClock).mockReset().mockResolvedValue({ ...NOTE_LINES_OFF });
   vi.mocked(runDocumentsClock).mockReset().mockResolvedValue({ ...DOCUMENTS });
@@ -229,7 +237,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, patterns: PATTERNS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -240,7 +248,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, patterns: PATTERNS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -284,6 +292,23 @@ describe("POST /api/clock", () => {
     vi.mocked(runPatternsClock).mockResolvedValueOnce({ ...PATTERNS, behind: true });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
     vi.mocked(runPatternsClock).mockResolvedValueOnce({ ...PATTERNS, calls: 0, behind: true });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
+  });
+
+  it("tells families what the nightly checks found right after them, before the same moment, and counts it only in an hour it had lines", async () => {
+    wireRuns();
+    await call(`Bearer ${SECRET}`);
+    expect(vi.mocked(runPatternsClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runPatternTellingsClock).mock.invocationCallOrder[0]);
+    expect(vi.mocked(runPatternTellingsClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runLearnedClock).mock.invocationCallOrder[0]);
+    expect(vi.mocked(runPatternTellingsClock).mock.calls[0]![1]!.stopBy).toBe(vi.mocked(runPatternsClock).mock.calls[0]![1]!.stopBy);
+
+    vi.mocked(runPatternTellingsClock).mockResolvedValueOnce({ ...TELLINGS, listed: 3, sent: 2, offered: 1 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "ok", patternTellings: { sent: 2, offered: 1 } });
+
+    vi.mocked(runPatternTellingsClock).mockResolvedValueOnce({ ...TELLINGS, listed: 2, sent: 1, failed: 1 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
+
+    vi.mocked(runPatternTellingsClock).mockResolvedValueOnce({ ...TELLINGS, callsFailed: 1 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
   });
 

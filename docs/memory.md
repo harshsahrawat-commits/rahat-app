@@ -176,8 +176,16 @@ Class teacher or about a test since taken back from families. A member of
 staff who reads every record behind a direct line can mark it "shouldn't have
 gone" (`pattern_telling_should_not_have_gone()`, with a line in the ledger);
 `tell_parent_direct_open()` then answers no for the school, for notes and
-pattern lines alike. The clock's step that calls these, the card and the
-parent's lists come in the change after the database's.
+pattern lines alike. Rahat's clock tells families each hour, right after
+the nightly checks (`lib/memory/pattern-tellings-clock.ts`; `docs/operations.md`,
+"Rahat's clock"): the tidy, then the list, each line worded by `patternLine()`
+and recorded, directly unless `TELL_PATTERNS_DIRECT` is `off`. The Class
+teacher's card is `lib/agent/changes/tell-parents-pattern.ts`: it shows what
+the family would read and what Rahat found, Edit opens the words, and "Tell
+parents" sends them under her sign-in (`tell-parents-pattern-run.ts`); what
+was sent can't be called back. The calls to the record are
+`lib/memory/pattern-tellings.ts`. Not built yet: the parent's lists showing
+these lines.
 For the check of attendance under a Class's rule, Rahat's server also reads
 each checked child's rules and every mark they count
 (`child_attendance_rules_to_check()`, `20261214050000`; see

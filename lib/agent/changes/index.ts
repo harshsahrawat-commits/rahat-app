@@ -34,6 +34,7 @@ import { addChartChange, editCellsChange } from "./sheets";
 import { editSlidesChange } from "./slides";
 import { messageChange, replyChange } from "./requests";
 import { tellParentChange } from "./tell-parent";
+import { tellParentsPatternChange } from "./tell-parents-pattern";
 import { reportAbsenceChange } from "./cover";
 import { arrangeCoverChange } from "./arrange-cover";
 import { applyLeaveChange } from "./leave";
@@ -82,6 +83,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   messageChange,
   replyChange,
   tellParentChange,
+  tellParentsPatternChange,
   reportAbsenceChange,
   arrangeCoverChange,
   applyLeaveChange,

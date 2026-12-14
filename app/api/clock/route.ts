@@ -5,6 +5,7 @@ import { feedbackOutcome, runFeedbackClock } from "@/lib/feedback/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { patternsOutcome, runPatternsClock } from "@/lib/memory/patterns-clock";
+import { patternTellingsHadWork, patternTellingsOutcome, runPatternTellingsClock } from "@/lib/memory/pattern-tellings-clock";
 import { claudeNoteLines } from "@/lib/memory/note-lines";
 import { noteLinesOutcome, runNoteLinesClock } from "@/lib/memory/note-lines-clock";
 import { memoryCopy } from "@/lib/memory/operations";
@@ -30,7 +31,8 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * clock"). Once an hour the database's pg_cron job calls this address, and it
  * does the work nobody's visit would: memory's (lib/memory/clock.ts), then
  * habits' nightly summary (lib/habits/clock.ts), then the nightly checks
- * behind a child's memory page (lib/memory/patterns-clock.ts), then the nightly checks
+ * behind a child's memory page (lib/memory/patterns-clock.ts) and telling
+ * families what they found (lib/memory/pattern-tellings-clock.ts), then the nightly checks
  * behind Part B of a staff member's page (lib/staff-page/learned-clock.ts), then the Workspace's
  * Deleted list and unused uploads after 30 days (lib/documents/clock.ts),
  * then Rahat's chats after 30 days and its cards after 7
@@ -89,6 +91,10 @@ export async function POST(request: Request) {
   // The nightly checks for a child's memory page: each child once a day,
   // plain code and a few quick calls, started only before the moment to stop.
   const patterns = await runPatternsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  // The lines those checks found, put to each child's family (directly, or
+  // through the Class teacher's card): a few quick calls, right after them so
+  // a line found tonight reaches the family tonight.
+  const patternTellings = await runPatternTellingsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // The nightly checks for Part B of a staff member's page: each person once
   // a day, plain code and a few quick calls, started only before the moment to stop.
   const learned = await runLearnedClock(db, { stopBy: runStarted + STOP_STARTING_MS });
@@ -163,6 +169,8 @@ export async function POST(request: Request) {
     // check for the day the list is empty, as the feedback review's idle hours.
     // An hour that ran out of time first still counts: children were waiting.
     ...(!patterns.behind && patterns.calls === 1 && patterns.children + patterns.failed + patterns.callsFailed === 0 ? [] : [patternsOutcome(patterns)]),
+    // Telling families counts only in an hour it had lines or questions to withdraw, as the checks.
+    ...(patternTellingsHadWork(patternTellings) ? [patternTellingsOutcome(patternTellings)] : []),
     // The lines count only in an hour they had notes, or could not list them.
     ...(!noteLines.listFailed && noteLines.read + noteLines.failed + noteLines.unreadable === 0 ? [] : [noteLinesOutcome(noteLines)]),
     documentsOutcome(documents),
@@ -191,14 +199,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";
