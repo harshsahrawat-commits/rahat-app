@@ -72,6 +72,17 @@ describe("Approve on Mrs Sharma's Tell the parents card", () => {
     });
   });
 
+  it("sends Mrs Sharma's card for a child whose name is over 200 characters, as the database writes the name whole", async () => {
+    // pattern_telling_record() puts students.full_name, which has no limit, into the card uncut.
+    const long = { ...CARD, child: { id: uid(2), name: `Aarav ${"Mehta".repeat(49)}` } };
+    expect(long.child.name.length).toBeGreaterThan(200);
+    const a = actions();
+    const done = await tellParentsPatternRuntime(a).carryOut(long, ctx);
+    expect(a.send).toHaveBeenCalledWith(db, uid(1), ENGLISH);
+    expect(done).toMatchObject({ ok: true, after: { telling: uid(1), words: ENGLISH } });
+    expect((done as { summary: string }).summary.length).toBeLessThanOrEqual(300);
+  });
+
   it("says the database's refusal in words, refuses a version that is not this card, and has no Undo", async () => {
     const refusedWith = async (refusal: Parameters<typeof tellParentsPatternRefusal>[0]) =>
       tellParentsPatternRuntime(actions({ send: vi.fn(async () => ({ ok: false as const, refusal })) })).carryOut(CARD, ctx);

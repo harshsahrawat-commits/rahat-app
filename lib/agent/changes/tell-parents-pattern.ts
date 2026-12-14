@@ -30,8 +30,8 @@ export const TELL_PARENTS_PATTERN_MAX = 2000;
 export const TellParentsPattern = z.object({
   /** The telling Rahat recorded, which the Class teacher's Send turns into a sent one. */
   telling: z.guid(),
-  /** The child the line is about, by name ("Aarav Mehta"). */
-  child: z.object({ id: z.guid(), name: z.string().trim().min(1).max(200) }),
+  /** The child the line is about, by name ("Aarav Mehta"), whole: the database writes students.full_name, which has no limit, so no cap here. */
+  child: z.object({ id: z.guid(), name: z.string().trim().min(1) }),
   /** The line as Rahat found it, from the child's numbers and dates. */
   line: z.string().trim().min(1).max(TELL_PARENTS_PATTERN_MAX),
   /** What the family reads: the line until the Class teacher edits it. */
