@@ -42,6 +42,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 import { readGroupLabels } from "@/app/[school]/cover/read";
 import { sectionLabel } from "@/lib/school/labels";
+import { showsPartB } from "./learned";
 import { learnedLineWords, type StoredLine } from "./learned-words";
 import { STAFF_PAGE_WORDS } from "./words";
 
@@ -118,8 +119,7 @@ async function readStaffPageOnce(supabase: ServerSupabase, schoolId: string, sta
     name: person.full_name ?? "",
     leftOn: person.left_on,
     partA: { held, ...(await readThisSession(supabase, schoolId, staffId, today, readData(schoolRow)?.current_session_id ?? null)) },
-    // After her last day the nightly checks stop looking at her, so her lines would only grow old: none are shown.
-    partB: { lines: person.left_on !== null && person.left_on < today ? [] : await readLearnedLines(supabase, schoolId, staffId) },
+    partB: { lines: showsPartB(person.left_on, today) ? await readLearnedLines(supabase, schoolId, staffId) : [] },
   };
 }
 

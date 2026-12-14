@@ -20,7 +20,7 @@ import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
-import { findStaffLines, type LearnedRegister, type LearnedReply, type LearnedSubstitution } from "./learned";
+import { findStaffLines, showsPartB, type LearnedRegister, type LearnedReply, type LearnedSubstitution } from "./learned";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
@@ -213,6 +213,26 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
       expect(await readAs(OTHER_SCHOOL_USER)).toEqual({ lines: [], groups: 0 });
     } finally {
       await db.query("rollback");
+    }
+  });
+
+  it("Tarun's page shows Part B up to his last day and not after, exactly when the nightly checks still look at him", async () => {
+    for (const [lastDay, looked] of [["today", true], ["yesterday", false]] as const) {
+      await db.query("begin");
+      try {
+        const { today, leftOn } = (
+          await db.query<{ today: string; leftOn: string }>(
+            `update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - $2::int where id = $1
+             returning to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as "today", to_char(left_on, 'YYYY-MM-DD') as "leftOn"`,
+            [TARUN, lastDay === "today" ? 0 : 1],
+          )
+        ).rows[0]!;
+        const listed = (await db.query<{ staff_id: string }>("select staff_id from public.staff_patterns_to_check(500)")).rows.some((r) => r.staff_id === TARUN);
+        expect(listed, `last day ${lastDay}: the nightly checks`).toBe(looked);
+        expect(showsPartB(leftOn, today), `last day ${lastDay}: his page`).toBe(looked);
+      } finally {
+        await db.query("rollback");
+      }
     }
   });
 

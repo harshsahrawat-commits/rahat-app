@@ -79,9 +79,16 @@ describe("the nightly checks for Part B of a staff member's page", () => {
     expect(findStaffLines({ ...none, replies })).toEqual([]);
   });
 
-  it("Answers are judged by the day in India: a message at 11 pm answered at 11:30 pm the same evening counts", () => {
-    const replies = Array.from({ length: 5 }, (_, i) => reply(i + 1, `2026-11-1${i}T23:00:00`, `2026-11-1${i}T23:30:00`));
+  it("Answers are judged by the day in India: a message at 4 am answered at 6 am the same morning counts", () => {
+    // 4 am India is the evening before in UTC (22:30), 6 am is the same day (00:30): a UTC day would split them.
+    const replies = Array.from({ length: 5 }, (_, i) => reply(i + 1, `2026-11-1${i}T04:00:00`, `2026-11-1${i}T06:00:00`));
     expect(findStaffLines({ ...none, replies })[0]?.request_ids).toHaveLength(5);
+  });
+
+  it("Answers are judged by the day in India: a message at 11 pm answered at 12:30 am, after midnight, is the next day", () => {
+    // Both moments fall on the same UTC day (17:30 and 19:00), so a UTC day would wrongly count them.
+    const replies = Array.from({ length: 5 }, (_, i) => reply(i + 1, `2026-11-1${i}T23:00:00`, `2026-11-1${i + 1}T00:30:00`));
+    expect(findStaffLines({ ...none, replies })).toEqual([]);
   });
 
   it("No work records, no lines: a new teacher's Part B stays empty", () => {

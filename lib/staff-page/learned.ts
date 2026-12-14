@@ -128,3 +128,12 @@ function sameDayReplies(replies: LearnedReply[]): FoundLine[] {
 export function findStaffLines(records: { substitutions: LearnedSubstitution[]; registers: LearnedRegister[]; replies: LearnedReply[] }): FoundLine[] {
   return [...usualSubstitutions(records.substitutions), ...registerTimes(records.registers), ...sameDayReplies(records.replies)];
 }
+
+/**
+ * Whether her page shows Part B: up to and including her last day. After it the nightly checks
+ * (staff_patterns_to_check(), which keeps staff whose left_on is India's today or later) stop
+ * looking at her, so her lines would only grow old. staff-page.integration.test.ts compares the two.
+ */
+export function showsPartB(leftOn: string | null, today: string): boolean {
+  return leftOn === null || leftOn >= today;
+}
