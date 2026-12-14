@@ -68,7 +68,14 @@ function schoolOfMrsSharma() {
       "sections.select": { data: [{ id: SECTION_8B, name: "B", class_level_id: CLASS_8 }], error: null },
       "class_levels.select": { data: [{ id: CLASS_8, name: "Class VIII", short_name: "8", sort_order: 8 }], error: null },
       "subjects.select": { data: [{ id: SCIENCE, name: "Science" }], error: null },
-      "department_members.select": { data: [], error: null },
+      // In the Exam cell, which the school has switched on, and in Sports, which it has switched off.
+      "department_members.select": {
+        data: [
+          { id: "d1", valid_to: null, is_head: false, head_from: null, head_to: null, departments: { name: "Exam cell", is_on: true, sort_order: 1 }, department_member_jobs: [] },
+          { id: "d2", valid_to: null, is_head: false, head_from: null, head_to: null, departments: { name: "Sports", is_on: false, sort_order: 2 }, department_member_jobs: [] },
+        ],
+        error: null,
+      },
       "schools.select": { data: { current_session_id: SESSION }, error: null },
       "academic_sessions.select": { data: { starts_on: "2026-04-01", ends_on: "2027-03-31" }, error: null },
       // Two taken this session: one for an absent colleague's lesson, one supervised.
@@ -87,11 +94,14 @@ describe("Mrs Sharma's page, opened by any employee of her school", () => {
 
     // Her Classes and responsibilities, as the school's records hold them today.
     const lines = page!.partA.held.map((l) => (l.where ? `${l.what}: ${l.where}` : l.what));
-    expect(lines).toEqual(["TGT", "Class teacher of 8-B", "Subject teacher, Science: 8-B", "Exam in charge"]);
+    // A department the school switched off does no work of its own, so it is not on the page.
+    expect(lines).toEqual(["TGT", "Class teacher of 8-B", "Subject teacher, Science: 8-B", "Exam in charge", "Exam cell department"]);
     expect(page!.partA.substitutions).toEqual({ count: 2, latestOn: "2026-12-09" });
-    // Counted up to yesterday: a lesson later today is not taken yet.
+    // Counted this session only, up to yesterday (a lesson later today is not taken yet), and never one called off.
     const counted = supabase.callsFor("substitutions");
+    expect(counted).toContainEqual(expect.objectContaining({ method: "gte", args: ["on_date", "2026-04-01"] }));
     expect(counted).toContainEqual(expect.objectContaining({ method: "lte", args: ["on_date", "2026-12-13"] }));
+    expect(counted).toContainEqual(expect.objectContaining({ method: "is", args: ["cancelled_at", null] }));
 
     // Part B stands on the page with her Part A. Its lines come from DB3 of the plan;
     // until that table exists the place is there and holds none.

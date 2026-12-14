@@ -35,6 +35,7 @@ const READS = {
   teaching: "select count(*)::int as n from teaching_assignments where staff_id = $1",
   responsibilities: "select count(*)::int as n from responsibility_assignments where staff_id = $1",
   substitutions: "select count(*)::int as n from substitutions where staff_id = $1",
+  departments: "select count(*)::int as n from department_members where staff_id = $1",
   payslips: "select count(*)::int as n from payslips where staff_id = $1",
   leave: "select count(*)::int as n from staff_leaves where staff_id = $1",
   absences: "select count(*)::int as n from staff_absences where staff_id = $1",
@@ -68,6 +69,29 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
          from staff where id = $1`,
       [TARUN],
     );
+    // Last week's Monday Sunita was away, and Tarun took her Monday lesson: a substitution of his for colleagues to read.
+    await db.query(
+      `with day as (select current_date - (extract(isodow from current_date)::int - 1) - 7 as d),
+            away as (
+              insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, reported_by, request_key, source)
+              select school_id, id, (select d from day), (select d from day), 'unwell', id, gen_random_uuid(), 'self'
+                from staff where user_id = $2
+              returning id, school_id)
+       insert into substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by)
+       select away.school_id, l.id, (select d from day), away.id, 'substitute', $1, $1
+         from away join lessons l on l.school_id = away.school_id
+         join staff s on s.id = l.staff_id and s.user_id = $2
+        where l.weekday = 1
+        limit 1`,
+      [TARUN, SUNITA_USER],
+    );
+    // And a place in one of the school's departments.
+    await db.query(
+      `insert into department_members (school_id, department_id, staff_id, valid_from)
+       select d.school_id, d.id, $1, current_date - 30 from departments d join staff s on s.school_id = d.school_id
+        where s.id = $1 and d.name = 'Sports'`,
+      [TARUN],
+    );
   }, testLimit(300_000));
 
   afterAll(async () => {
@@ -78,11 +102,13 @@ dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues",
     // What is there, read with no rule in the way.
     expect(await count(READS.teaching, null)).toBeGreaterThan(0);
     expect(await count(READS.responsibilities, null)).toBeGreaterThan(0);
+    expect(await count(READS.substitutions, null)).toBe(1);
+    expect(await count(READS.departments, null)).toBe(1);
     expect(await count(READS.payslips, null)).toBeGreaterThan(0);
-    expect(await count(READS.absences, null)).toBe(1);
+    expect(await count(READS.absences, null)).toBe(1); // his own day away; Sunita's is hers
 
     for (const colleague of [SUNITA_USER, OFFICE_USER]) {
-      for (const part of ["staff", "teaching", "responsibilities", "substitutions"] as const) {
+      for (const part of ["staff", "teaching", "responsibilities", "substitutions", "departments"] as const) {
         expect(await count(READS[part], colleague), part).toBe(await count(READS[part], null));
       }
       for (const closed of ["payslips", "leave", "absences"] as const) {
