@@ -47741,7 +47741,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("A marks line is never put to a family before every test behind it is shared with families", async () => {
+    it("A marks line is never put to a family before every test behind it is shared with families, and is not listed while 3-A has no Class teacher to ask", async () => {
       await inTx(async () => {
         await makeClassTeacher(TPRI, s.secPriA);
         await recordPatterns([{ ...marks, marks: [s.mrkPubPriA] }]);
@@ -47749,6 +47749,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await recordHint(marks.key, MATHS)).toBe("pattern_telling_not_shared");
         await share();
         expect(await due()).toContain(await patternId(marks.key));
+        // Shared, but with nobody to ask: a marks line never goes directly, so even
+        // with direct sending open and the server sending, it waits off the list.
+        await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [s.secPriA]);
+        expect(one(await client.query<{ open: boolean }>("select tell_parent_direct_open($1) as open", [S1])).open).toBe(true);
+        expect(await due(true)).not.toContain(await patternId(marks.key));
+        expect(await recordHint(marks.key, MATHS)).toBe("pattern_telling_no_class_teacher");
       });
     });
 
