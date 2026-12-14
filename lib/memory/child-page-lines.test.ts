@@ -70,6 +70,28 @@ describe("Rahat's lines on Aarav's memory page", () => {
     expect(shown.patterns[0].proof).toBe("School days from 2 Dec to 9 Dec");
   });
 
+  it("Aarav's attendance under his Class's rule shows, naming the marked days it counts", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "child_note_lines.select": { data: [] },
+        "child_patterns.select": {
+          data: [
+            {
+              id: "p4",
+              kind: "attendance_below_rule",
+              facts: { rule_id: "r1", min_percent: 75, percent: 70.4, present: 57, marked: 81, until: "2027-01-01" },
+              found_on: "2026-12-14",
+            },
+          ],
+        },
+      },
+    });
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
+    expect(shown.patterns).toEqual([
+      { id: "p4", text: "Present on 70.4% of school days to 1 Jan; the Class's rule is 75%", proof: "81 school days marked to 1 Jan" },
+    ]);
+  });
+
   it("a failed read is an error, never an empty page", async () => {
     const supabase = createMockSupabase({ responses: { "child_note_lines.select": { error: { message: "denied", code: "42501" } }, "child_patterns.select": { data: [] } } });
     await expect(readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav")).rejects.toThrow();

@@ -35,6 +35,9 @@ export type PatternView = { id: string; text: string; proof: string; href?: stri
 /** The child's marks table on the same page (app/[school]/marks/ChildMarks.tsx). */
 export const CHILD_MARKS_ANCHOR = "child-marks";
 
+/** Every kind the nightly checks write (lib/memory/patterns.ts); a kind left out here would vanish from the page in silence. */
+const SHOWN_KINDS = ["marks_falling", "weekday_absence", "long_absence", "attendance_below_rule"] as const satisfies readonly FoundPattern["kind"][];
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 
@@ -50,6 +53,7 @@ function proofOf(kind: FoundPattern["kind"], facts: Record<string, unknown>): st
     const dates = facts.dates as string[];
     return `${WEEKDAYS[facts.weekday as number]} from ${short(dates[0])} to ${short(dates[dates.length - 1])}`;
   }
+  if (kind === "attendance_below_rule") return `${facts.marked as number} school days marked to ${short(facts.until as string)}`;
   return `School days from ${short(facts.from as string)} to ${short(facts.to as string)}`;
 }
 
@@ -81,7 +85,7 @@ export async function readChildPageLines(
       return { id: l.id, text: l.body, from: note ? `From ${note.writer_name}'s note of ${short(note.about_on)}` : "From a note" };
     }),
     patterns: patternRows
-      .filter((p) => p.kind === "marks_falling" || p.kind === "weekday_absence" || p.kind === "long_absence")
+      .filter((p) => (SHOWN_KINDS as readonly string[]).includes(p.kind))
       .map((p) => {
         const kind = p.kind as FoundPattern["kind"];
         const facts = (p.facts ?? {}) as Record<string, unknown>;
