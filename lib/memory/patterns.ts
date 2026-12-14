@@ -7,6 +7,8 @@
  * its line disappears (child_patterns_record()).
  */
 
+import { NO_DAYS, shownPercent, standingOf, type DayCounts } from "@/lib/attendance-rules/count";
+
 /** A published mark of the child, with its subject and the test's date. */
 export type PatternMark = {
   id: string;
@@ -21,7 +23,7 @@ export type PatternMark = {
 export type PatternDay = { id: string; day: string; status: string };
 
 export type FoundPattern = {
-  kind: "marks_falling" | "weekday_absence" | "long_absence";
+  kind: "marks_falling" | "weekday_absence" | "long_absence" | "attendance_below_rule";
   key: string;
   subject_id: string | null;
   facts: Record<string, unknown>;
@@ -140,9 +142,78 @@ function longAbsence(days: PatternDay[]): FoundPattern[] {
   ];
 }
 
-/** Every pattern a child's published marks and attendance prove tonight. */
-export function findPatterns(input: { marks: PatternMark[]; attendance: PatternDay[] }): FoundPattern[] {
-  return [...marksFalling(input.marks), ...weekdayAbsence(input.attendance, longRunDays(input.attendance)), ...longAbsence(input.attendance)];
+/**
+ * An attendance rule of the child's Class, as child_attendance_rules_to_check()
+ * reads it: the least percentage, the day it is counted up to (today until the
+ * rule's own day has passed), and every mark of the school year it counts.
+ */
+export type PatternRule = { ruleId: string; minPercent: number; countedUntil: string; attendance: PatternDay[] };
+
+const COUNTED: Record<string, keyof DayCounts> = {
+  present: "present",
+  absent: "absent",
+  approved_leave: "approvedLeave",
+  medical_leave: "medicalLeave",
+};
+
+/**
+ * Attendance under a rule of the child's Class, judged exactly as the
+ * attendance rules pages judge it (standingOf() in
+ * lib/attendance-rules/count.ts): present × 100 under the line × marked, and
+ * no verdict before EARLY_DAYS days are marked, until the rule's day has
+ * passed. One line however many rules the child is under: the strictest rule
+ * they fall below, so a child under both the board's 75% and the school's 80%
+ * reads the school's. Its proof is every mark the rule counts, so a member of
+ * staff sees the line only when they read every day behind the percentage.
+ */
+function attendanceBelowRule(rules: PatternRule[], today: string): FoundPattern[] {
+  let worst: { rule: PatternRule; ids: string[]; present: number; marked: number; percent: number } | null = null;
+  for (const rule of rules) {
+    const counts: DayCounts = { ...NO_DAYS };
+    const ids: string[] = [];
+    for (const d of byDate(rule.attendance, (x) => x.day)) {
+      const field = COUNTED[d.status];
+      if (!field || d.day > rule.countedUntil) continue;
+      counts[field] += 1;
+      ids.push(d.id);
+    }
+    const standing = standingOf(counts, { minPercent: rule.minPercent, countedUntil: rule.countedUntil, closeDays: 0 }, today, 0);
+    if (standing.band !== "below" || standing.percent === null) continue;
+    if (worst && worst.rule.minPercent >= rule.minPercent) continue;
+    worst = { rule, ids, present: standing.present, marked: standing.marked, percent: standing.percent };
+  }
+  if (!worst) return [];
+  return [
+    {
+      kind: "attendance_below_rule",
+      key: "attendance_below_rule",
+      subject_id: null,
+      facts: {
+        rule_id: worst.rule.ruleId,
+        min_percent: worst.rule.minPercent,
+        percent: worst.percent,
+        present: worst.present,
+        marked: worst.marked,
+        until: worst.rule.countedUntil,
+      },
+      mark_ids: [],
+      attendance_ids: worst.ids,
+    },
+  ];
+}
+
+/**
+ * Every pattern a child's published marks and attendance prove tonight; with
+ * the rules of the child's Class and today in India, attendance under a rule
+ * too.
+ */
+export function findPatterns(input: { marks: PatternMark[]; attendance: PatternDay[]; rules?: PatternRule[]; today?: string }): FoundPattern[] {
+  return [
+    ...marksFalling(input.marks),
+    ...weekdayAbsence(input.attendance, longRunDays(input.attendance)),
+    ...longAbsence(input.attendance),
+    ...(input.rules && input.today ? attendanceBelowRule(input.rules, input.today) : []),
+  ];
 }
 
 function shortDate(isoDay: string): string {
@@ -158,6 +229,9 @@ export function patternLine(pattern: Pick<FoundPattern, "kind" | "facts">, first
     const max = f.max as number | null;
     const shown = max === null ? scores.map((s) => `${s}%`).join(", ") : scores.join(", ") + (max === 100 ? "" : ` out of ${max}`);
     return `${f.subject} fell in each of ${firstName}'s last three tests: ${shown}`;
+  }
+  if (pattern.kind === "attendance_below_rule") {
+    return `Present on ${shownPercent(f.percent as number)} of school days to ${shortDate(f.until as string)}; the Class's rule is ${f.min_percent}%`;
   }
   if (pattern.kind === "weekday_absence") {
     return `Absent on ${f.absent} of the last ${f.of} ${WEEKDAYS[f.weekday as number]}`;

@@ -3,7 +3,9 @@
  * 14 December 2026; docs/memory.md): what /api/clock runs each hour, as
  * service_role. child_patterns_to_check() lists the children still at the
  * school not yet checked today in India, with their published marks and
- * recent attendance; findPatterns() (lib/memory/patterns.ts) finds each one's
+ * recent attendance; child_attendance_rules_to_check() adds the attendance
+ * rules of each one's Class with the marks they count; findPatterns()
+ * (lib/memory/patterns.ts) finds each one's
  * patterns in plain code; child_patterns_record() keeps them and ends any not
  * found again. So each child is checked once a day, whichever hour reaches
  * them, and a school larger than one call is finished over the next hours.
@@ -15,7 +17,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
-import { findPatterns, type PatternDay, type PatternMark } from "./patterns";
+import { todayInIndia } from "@/lib/attendance/register";
+import { findPatterns, type PatternDay, type PatternMark, type PatternRule } from "./patterns";
 
 type Db = SupabaseClient<Database>;
 
@@ -37,7 +40,7 @@ export type PatternsClockCounts = {
   children: number;
   found: number;
   failed: number;
-  /** Calls to child_patterns_to_check(), and those that failed. */
+  /** Calls to child_patterns_to_check(), and the calls that failed (child_attendance_rules_to_check()'s too). */
   calls: number;
   callsFailed: number;
   /** Children were left for the next hour because the time ran out. */
@@ -49,13 +52,17 @@ export type PatternsClockOptions = {
   budgetMs?: number;
   /** No child starts at or after this moment (ms). */
   stopBy?: number;
+  /** Today in India (YYYY-MM-DD), for the attendance rules; the real day when left out. */
+  today?: string;
 };
 
 type Listed = { school_id: string; student_id: string; marks: unknown; attendance: unknown };
+type RuleRow = { student_id: string; rule_id: string; min_percent: number; counted_until: string; attendance: unknown };
 
 export async function runPatternsClock(db: Db, options: PatternsClockOptions = {}): Promise<PatternsClockCounts> {
   const now = options.now ?? Date.now;
   const deadline = Math.min(now() + (options.budgetMs ?? PATTERNS_BUDGET_MS), options.stopBy ?? Infinity);
+  const today = options.today ?? todayInIndia();
   const counts: PatternsClockCounts = { children: 0, found: 0, failed: 0, calls: 0, callsFailed: 0, behind: false };
 
   // Children refused this run: the list names them first again, so each
@@ -83,6 +90,29 @@ export async function runPatternsClock(db: Db, options: PatternsClockOptions = {
     }
     const listed = (Array.isArray(data) ? data : []) as Listed[];
     const fresh = listed.filter((child) => !refused.has(child.student_id));
+    // The rules of each listed child's Class. Without them a child's line
+    // under a rule would be ended as no longer true, so a failed read stops
+    // the run before anyone is recorded; the next hour tries again.
+    const rulesOf = new Map<string, PatternRule[]>();
+    if (fresh.length > 0) {
+      const rules = await db.rpc("child_attendance_rules_to_check", { p_students: fresh.map((child) => child.student_id) });
+      if (rules.error) {
+        counts.callsFailed += 1;
+        console.error("[clock] child_attendance_rules_to_check failed:", rules.error.code, rules.error.message);
+        return counts;
+      }
+      for (const r of (Array.isArray(rules.data) ? rules.data : []) as RuleRow[]) {
+        rulesOf.set(r.student_id, [
+          ...(rulesOf.get(r.student_id) ?? []),
+          {
+            ruleId: r.rule_id,
+            minPercent: r.min_percent,
+            countedUntil: r.counted_until,
+            attendance: (Array.isArray(r.attendance) ? r.attendance : []) as PatternDay[],
+          },
+        ]);
+      }
+    }
     for (const child of fresh) {
       if (now() >= deadline) {
         counts.behind = true;
@@ -91,6 +121,8 @@ export async function runPatternsClock(db: Db, options: PatternsClockOptions = {
       const found = findPatterns({
         marks: (Array.isArray(child.marks) ? child.marks : []) as PatternMark[],
         attendance: (Array.isArray(child.attendance) ? child.attendance : []) as PatternDay[],
+        rules: rulesOf.get(child.student_id) ?? [],
+        today,
       });
       const recorded = await db.rpc("child_patterns_record", {
         p_school: child.school_id,

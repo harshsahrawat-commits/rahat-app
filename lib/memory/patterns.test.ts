@@ -179,3 +179,81 @@ describe("the nightly checks on a child's marks and attendance", () => {
     expect(findPatterns({ marks: [], attendance })).toEqual([]);
   });
 });
+
+describe("the nightly check for attendance under the Class's rule", () => {
+  /** One mark a day from 1 June 2026, the first `present` present and the rest absent. */
+  function days(marked: number, present: number, rest = "absent"): PatternDay[] {
+    return Array.from({ length: marked }, (_, i) =>
+      day(`d${String(i).padStart(3, "0")}`, new Date(Date.UTC(2026, 5, 1 + i)).toISOString().slice(0, 10), i < present ? "present" : rest),
+    );
+  }
+  const rule = (attendance: PatternDay[], minPercent = 75, countedUntil = "2027-01-01", ruleId = "rule-board") => ({ ruleId, minPercent, countedUntil, attendance });
+  const below = (rules: ReturnType<typeof rule>[], today = "2027-01-05") => findPatterns({ marks: [], attendance: [], rules, today });
+
+  it("Aarav, present on 88 of 125 days to 1 January under his Class's 75% rule, reads 'Present on 70.4% of school days to 1 Jan; the Class's rule is 75%'", () => {
+    const all = days(125, 88);
+    const found = below([rule(all)]);
+    expect(found).toEqual([
+      {
+        kind: "attendance_below_rule",
+        key: "attendance_below_rule",
+        subject_id: null,
+        facts: { rule_id: "rule-board", min_percent: 75, percent: 70.4, present: 88, marked: 125, until: "2027-01-01" },
+        mark_ids: [],
+        attendance_ids: all.map((d) => d.id),
+      },
+    ]);
+    expect(patternLine(found[0], "Aarav")).toBe("Present on 70.4% of school days to 1 Jan; the Class's rule is 75%");
+  });
+
+  it("every day on leave, approved or medical, counts as a day away and is part of the proof", () => {
+    const all = [...days(80, 70), day("l1", "2026-09-01", "approved_leave"), ...Array.from({ length: 19 }, (_, i) => day(`m${i}`, `2026-10-${String(i + 1).padStart(2, "0")}`, "medical_leave"))];
+    const [found] = below([rule(all)]);
+    expect(found.facts).toMatchObject({ present: 70, marked: 100, percent: 70 });
+    expect(found.attendance_ids).toHaveLength(100);
+    expect(patternLine(found, "Aarav")).toBe("Present on 70.0% of school days to 1 Jan; the Class's rule is 75%");
+  });
+
+  it("the percentage is rounded down, so 373 of 500 days reads 74.6% and 299 of 400 reads 74.7%, never 75%", () => {
+    // Days run past 1 January here, so these rules count to the end of 2028.
+    expect(patternLine(below([rule(days(500, 373), 75, "2028-12-31")])[0], "Aarav")).toContain("74.6%");
+    expect(patternLine(below([rule(days(400, 299), 75, "2028-12-31")])[0], "Aarav")).toContain("74.7%");
+  });
+
+  it("a child exactly on the line, 75 of 100 days, meets it, so no line, and a line already there ends", () => {
+    expect(below([rule(days(100, 75))])).toEqual([]);
+  });
+
+  it("no line before 10 days are marked while the rule's day is still ahead: Meera away 3 of her first 9 days", () => {
+    expect(below([rule(days(9, 6), 75, "2026-12-14")], "2026-12-14")).toEqual([]);
+    expect(below([rule(days(10, 6), 75, "2026-12-14")], "2026-12-14")).toHaveLength(1);
+  });
+
+  it("once the rule's day has passed, even a few days marked are a verdict, as on the attendance rules pages", () => {
+    expect(below([rule(days(9, 6))], "2027-01-05")).toHaveLength(1);
+  });
+
+  it("under both the board's 75% and the school's 80%, one line names the school's 80%", () => {
+    const all = days(100, 70);
+    const found = below([rule(all, 75, "2027-01-01", "rule-board"), rule(all, 80, "2027-01-01", "rule-school")]);
+    expect(found).toHaveLength(1);
+    expect(found[0].facts).toMatchObject({ rule_id: "rule-school", min_percent: 80 });
+  });
+
+  it("a child who meets the board's 75% but not the school's 80% reads the school's rule", () => {
+    const all = days(100, 78);
+    const found = below([rule(all, 80, "2027-01-01", "rule-school"), rule(all, 75, "2027-01-01", "rule-board")]);
+    expect(found.map((f) => f.facts.rule_id)).toEqual(["rule-school"]);
+  });
+
+  it("a mark after the rule's day is not counted and not proof", () => {
+    const all = [...days(100, 70), day("late", "2027-01-03", "present")];
+    const [found] = below([rule(all)]);
+    expect(found.facts).toMatchObject({ present: 70, marked: 100 });
+    expect(found.attendance_ids).not.toContain("late");
+  });
+
+  it("with no rule for the child's Class, there is no line", () => {
+    expect(below([])).toEqual([]);
+  });
+});
