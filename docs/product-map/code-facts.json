@@ -88963,7 +88963,7 @@
      "kind": "link",
      "written": "/${school}/marks/tests/${r.id}",
      "pattern": "/*/marks/tests/*",
-     "at": "app/[school]/marks/ChildMarks.tsx:45",
+     "at": "app/[school]/marks/ChildMarks.tsx:46",
      "from": "screen",
      "targets": [
       "/[school]/marks/tests/[testId]"
@@ -89075,6 +89075,18 @@
      "targets": [
       "/[school]/workspace/[documentId]"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/memory/RahatLines.tsx:45",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "p.href",
+     "at": "components/memory/RahatLines.tsx:101",
+     "from": "screen"
     },
     {
      "kind": "link",
@@ -89538,27 +89550,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:171",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
      "at": "app/[school]/students/[studentId]/page.tsx:173",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:185",
+     "at": "app/[school]/students/[studentId]/page.tsx:175",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:187",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:172",
+     "at": "app/[school]/students/[studentId]/page.tsx:174",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:187",
+     "at": "app/[school]/students/[studentId]/page.tsx:189",
      "from": "screen"
     },
     {
@@ -89941,6 +89953,16 @@
     {
      "action": "memory.saveNoteOnRecord",
      "at": "components/memory/NoteItem.tsx:28",
+     "from": "screen"
+    },
+    {
+     "action": "memory-page.hidePatternForMe",
+     "at": "components/memory/RahatLines.tsx:17",
+     "from": "screen"
+    },
+    {
+     "action": "memory-page.markRahatLineWrong",
+     "at": "components/memory/RahatLines.tsx:17",
      "from": "screen"
     },
     {

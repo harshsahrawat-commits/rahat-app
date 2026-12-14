@@ -13034,6 +13034,18 @@
      "at": "app/[school]/students/[studentId]/page.tsx:343"
     },
     {
+     "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
+     "to": "/[school]/students/[studentId]",
+     "when": "Under a \"What the numbers show\" line about falling marks: down the same page to the child's Marks",
+     "at": "components/memory/RahatLines.tsx:45"
+    },
+    {
+     "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
+     "to": "/[school]/students/[studentId]",
+     "when": "The same link, handed to each line by the part that lists them",
+     "at": "components/memory/RahatLines.tsx:101"
+    },
+    {
      "label": "Take back",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Once an admission that came from an application is entered in error: the application, back at its earlier step",
@@ -13168,7 +13180,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:172",
+     "at": "app/[school]/students/[studentId]/page.tsx:174",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -13182,7 +13194,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:185",
+     "at": "app/[school]/students/[studentId]/page.tsx:187",
      "text": "if (!student) notFound();"
     },
     {
@@ -13196,7 +13208,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:171",
+     "at": "app/[school]/students/[studentId]/page.tsx:173",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],

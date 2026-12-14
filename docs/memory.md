@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 1f2884c
+verified: 2026-12-14 at 966f137
 ---
 # Memory: what Rahat remembers for each person
 
@@ -220,7 +220,16 @@ want of credit but cannot warn before it (#452).
 - **A child's page**: "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
   record", "What changed" and "As of" a date. The admin sees all of it
-  for every child, and "Remove" on each note for the record (#1051).
+  for every child, and "Remove" on each note for the record (#1051). Under
+  them, two parts Rahat fills (`components/memory/RahatLines.tsx`,
+  `lib/memory/child-page-lines.ts`, the owner's plan of 14 December 2026):
+  "What colleagues know", Rahat's lines repeating notes for the record, each
+  tagged "Rahat" and naming the note it comes from, with Wrong (hidden for
+  everyone, `child_note_line_wrongs`); and "What the numbers show", the
+  nightly pattern lines, each naming the records behind it, with Not useful
+  (hidden for that person, `child_pattern_hides`). Each reader gets only the
+  rows the database lets them read; a second press on a line already hidden
+  counts as done (`app/actions/memory-page.ts`).
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the
   same note box, for notes read by everyone who handles admissions.
 - **The home page and the bell**: a promise sits in "Waiting for you" and the
