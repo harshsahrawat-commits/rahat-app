@@ -12,9 +12,13 @@
  * read those rows already (is_school_staff() on teaching_assignments,
  * responsibility_assignments, department_members and substitutions).
  *
- * Part B is what Rahat has learned about how she works. Its lines come with the
- * plan's DB3 (a table every employee reads and only she deletes from); until
- * then the page keeps its place and holds none.
+ * Part B is what Rahat has learned about how she works: her open lines in
+ * staff_patterns (migration 20261214040000), which every member of the
+ * school's staff may read and only she deletes, found each night from her work
+ * records (lib/staff-page/learned.ts) and worded here by fixed words
+ * (lib/staff-page/learned-words.ts), with the names of the teaching groups and
+ * Sections they are about. The records behind a line are never read here; its
+ * proof is worded from its counts and dates.
  *
  * Her leave taken this session comes through staff_on_leave(), the database
  * function every member of staff may call (the Leave page's "Also away"): it
@@ -36,11 +40,14 @@ import { addDays } from "@/lib/calendar/days";
 import { headshipOn } from "@/lib/school/departments";
 import type { createClient } from "@/lib/supabase/server";
 import { readCount, readData } from "@/lib/supabase/read-guard";
+import { readGroupLabels } from "@/app/[school]/cover/read";
+import { sectionLabel } from "@/lib/school/labels";
+import { learnedLineWords, type StoredLine } from "./learned-words";
 import { STAFF_PAGE_WORDS } from "./words";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
-/** A line Rahat learned about how she works, with its proof (Part B; built with the plan's DB3). */
+/** A line Rahat learned about how she works, with its proof in words (Part B). */
 export type LearnedLine = { id: string; text: string; proof: string };
 
 export type StaffPage = {
@@ -111,8 +118,53 @@ async function readStaffPageOnce(supabase: ServerSupabase, schoolId: string, sta
     name: person.full_name ?? "",
     leftOn: person.left_on,
     partA: { held, ...(await readThisSession(supabase, schoolId, staffId, today, readData(schoolRow)?.current_session_id ?? null)) },
-    partB: { lines: [] },
+    // After her last day the nightly checks stop looking at her, so her lines would only grow old: none are shown.
+    partB: { lines: person.left_on !== null && person.left_on < today ? [] : await readLearnedLines(supabase, schoolId, staffId) },
   };
+}
+
+/** The fixed order of Part B's kinds on the page. */
+const KIND_ORDER = ["usual_substitution", "register_time", "parent_replies"];
+
+/** Her open Part B lines in words; a line whose names can't be read is left out rather than shown half-worded. */
+async function readLearnedLines(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<LearnedLine[]> {
+  // The row rule hands every member of the school's staff her open lines only (not ended, not deleted).
+  const rows = (readData(
+    await supabase.from("staff_patterns").select("id, kind, facts, found_on").eq("school_id", schoolId).eq("staff_id", staffId).order("found_on").order("id"),
+  ) ?? []) as (StoredLine & { found_on: string })[];
+  if (rows.length === 0) return [];
+  const idsOf = (kind: string, field: string) =>
+    [...new Set(rows.filter((r) => r.kind === kind).flatMap((r) => {
+      const v = (r.facts as Record<string, unknown> | null)?.[field];
+      return typeof v === "string" ? [v] : [];
+    }))];
+  const groupIds = idsOf("usual_substitution", "groupId");
+  const sectionIds = idsOf("register_time", "sectionId");
+  const [groups, sections] = await Promise.all([
+    groupIds.length > 0 ? readGroupLabels(supabase, schoolId, groupIds).then((r) => r.labels) : new Map<string, string>(),
+    readSectionNames(supabase, schoolId, sectionIds),
+  ]);
+  return [...rows]
+    .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
+    .flatMap((r) => {
+      const words = learnedLineWords(r, { groups, sections });
+      return words ? [{ id: r.id, ...words }] : [];
+    });
+}
+
+/** Sections' labels ("8-B") by id. */
+async function readSectionNames(supabase: ServerSupabase, schoolId: string, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const sectionRows = readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", ids)) ?? [];
+  const classIds = [...new Set(sectionRows.map((r) => r.class_level_id))];
+  const classRows = classIds.length > 0 ? (readData(await supabase.from("class_levels").select("id, name, short_name").eq("school_id", schoolId).in("id", classIds)) ?? []) : [];
+  const classes = new Map(classRows.map((c) => [c.id, c] as const));
+  return new Map(
+    sectionRows.flatMap((r) => {
+      const klass = classes.get(r.class_level_id);
+      return klass ? [[r.id, sectionLabel({ name: klass.name, shortName: klass.short_name }, r.name)] as const] : [];
+    }),
+  );
 }
 
 const NONE = { substitutions: { count: 0, latestOn: null }, leave: { days: 0, latestFrom: null, latestTo: null } };

@@ -23,7 +23,11 @@ const GROUP = "66666666-6666-4666-8666-666666666666";
 const SESSION = "77777777-7777-4777-8777-777777777777";
 const TODAY = "2026-12-14";
 
-function schoolOfMrsSharma(leave: typeof LEAVE = LEAVE, schoolDays: (from: string, to: string) => number = (from) => (from === "2026-12-02" ? 3 : from === "2026-12-03" ? 1 : 0)) {
+function schoolOfMrsSharma(
+  leave: typeof LEAVE = LEAVE,
+  schoolDays: (from: string, to: string) => number = (from) => (from === "2026-12-02" ? 3 : from === "2026-12-03" ? 1 : 0),
+  leftOn: string | null = null,
+) {
   return createMockSupabase({
     user: { id: "guard-user" },
     responses: {
@@ -32,7 +36,7 @@ function schoolOfMrsSharma(leave: typeof LEAVE = LEAVE, schoolDays: (from: strin
         data: {
           id: SHARMA,
           full_name: "Meena Sharma",
-          left_on: null,
+          left_on: leftOn,
           staff_designations: { name: "TGT" },
           staff_kinds: { name: "Teacher" },
           address: "14 Civil Lines, Jaipur",
@@ -68,6 +72,14 @@ function schoolOfMrsSharma(leave: typeof LEAVE = LEAVE, schoolDays: (from: strin
       "sections.select": { data: [{ id: SECTION_8B, name: "B", class_level_id: CLASS_8 }], error: null },
       "class_levels.select": { data: [{ id: CLASS_8, name: "Class VIII", short_name: "8", sort_order: 8 }], error: null },
       "subjects.select": { data: [{ id: SCIENCE, name: "Science" }], error: null },
+      // Her Part B lines, as the row rule hands them to any member of staff (open, not deleted).
+      "staff_patterns.select": {
+        data: [
+          { id: "line-2", kind: "register_time", facts: { sectionId: SECTION_8B, minutes: 490, days: 11, firstOn: "2026-11-02", latestOn: "2026-11-13" }, found_on: "2026-11-14" },
+          { id: "line-1", kind: "usual_substitution", facts: { groupId: GROUP, times: 4, firstOn: "2026-10-02", latestOn: "2026-11-20" }, found_on: "2026-11-21" },
+        ],
+        error: null,
+      },
       // In the Exam cell, which the school has switched on, and in Sports, which it has switched off.
       "department_members.select": {
         data: [
@@ -101,8 +113,7 @@ const LEAVE = [
 ];
 
 describe("Mrs Sharma's page, opened by any employee of her school", () => {
-  // Check 5's Part B lines join this test with the plan's DB3, the table they live in.
-  it("Every employee who opens Mrs Sharma's page sees her Classes and responsibilities, and never her pay, leave reasons or address", async () => {
+  it("Every employee who opens Mrs Sharma's page sees her Classes, responsibilities and Part B lines, and never her pay, leave reasons or address", async () => {
     const { readStaffPage } = await import("./read");
     const supabase = schoolOfMrsSharma();
     const page = await readStaffPage(supabase as never, SCHOOL, SHARMA, TODAY);
@@ -119,9 +130,15 @@ describe("Mrs Sharma's page, opened by any employee of her school", () => {
     expect(counted).toContainEqual(expect.objectContaining({ method: "lte", args: ["on_date", "2026-12-13"] }));
     expect(counted).toContainEqual(expect.objectContaining({ method: "is", args: ["cancelled_at", null] }));
 
-    // Part B stands on the page with her Part A. Its lines come from DB3 of the plan;
-    // until that table exists the place is there and holds none.
-    expect(page!.partB.lines).toEqual([]);
+    // Part B stands on the page with her Part A: her lines in fixed words, each with its proof as counts and dates.
+    expect(page!.partB.lines).toEqual([
+      { id: "line-1", text: "Usually the substitute for Science, 8-B", proof: "From 4 substitutions, 2 October to 20 November." },
+      { id: "line-2", text: "Usually takes 8-B's attendance register around 8:10 am", proof: "From 11 days of that attendance register, 2 to 13 November." },
+    ]);
+    // Her lines only, and never the records behind them.
+    const learned = supabase.callsFor("staff_patterns");
+    expect(learned).toContainEqual(expect.objectContaining({ method: "eq", args: ["staff_id", SHARMA] }));
+    expect(String(learned.find((c) => c.method === "select")!.args[0])).not.toMatch(/_ids/);
 
     // Never her pay, her leave or a home address: not read, and not passed through.
     const read = supabase.calls.map((c) => c.table);
@@ -132,6 +149,17 @@ describe("Mrs Sharma's page, opened by any employee of her school", () => {
     expect(String(staffSelect.args[0])).not.toMatch(/address|salary|pay|phone|email|reason/);
     const shown = JSON.stringify(page);
     expect(shown).not.toMatch(/Civil Lines|52000|9876543210/);
+  });
+
+  it("After Mrs Sharma's last day her page shows no Part B lines, since the nightly checks no longer look at her records", async () => {
+    const { readStaffPage } = await import("./read");
+    const supabase = schoolOfMrsSharma(LEAVE, undefined, "2026-12-01");
+    const page = await readStaffPage(supabase as never, SCHOOL, SHARMA, TODAY);
+    expect(page!.partB.lines).toEqual([]);
+    expect(supabase.callsFor("staff_patterns")).toEqual([]);
+    // On her last day itself she is still at the school, and her lines show.
+    const lastDay = await readStaffPage(schoolOfMrsSharma(LEAVE, undefined, TODAY) as never, SCHOOL, SHARMA, TODAY);
+    expect(lastDay!.partB.lines).toHaveLength(2);
   });
 
   it("Every employee sees how many days Mrs Sharma was on leave this session, and never why", async () => {
