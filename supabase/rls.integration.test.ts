@@ -47284,7 +47284,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("The nightly line's present and marked days for Aarav match attendance_rule_counts() on the same rule, leave and medical days included", async () => {
+    it("The nightly line's present and marked days for Aarav match attendance_rule_counts() on the same rule, leave, medical days and the rule's own day included", async () => {
       await inTx(async (as) => {
         await as(ADM);
         const id = await rule(s.lvl3, "school", 80, "2026-11-01");
@@ -47294,6 +47294,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (let i = 1; i <= 6; i += 1) await mark(s.stuPriA, s.secPriA, `2026-07-${String(i).padStart(2, "0")}`, "absent");
         for (let i = 1; i <= 2; i += 1) await mark(s.stuPriA, s.secPriA, `2026-08-${String(i).padStart(2, "0")}`, "approved_leave");
         for (let i = 1; i <= 2; i += 1) await mark(s.stuPriA, s.secPriA, `2026-09-${String(i).padStart(2, "0")}`, "medical_leave");
+        // On the rule's day itself: counted by both.
+        await mark(s.stuPriA, s.secPriA, "2026-11-01", "absent");
         await mark(s.stuPriA, s.secPriA, "2026-11-10", "absent");
         const [r] = await read([s.stuPriA]);
         const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
@@ -47310,8 +47312,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ),
         );
         expect(line.facts).toMatchObject({ rule_id: id, present: db.present, marked: db.present + db.absent + db.approved_leave + db.medical_leave });
-        expect(line.facts).toMatchObject({ present: 2, marked: 12 });
-        expect(line.attendance_ids).toHaveLength(12);
+        expect(line.facts).toMatchObject({ present: 2, marked: 13 });
+        expect(line.attendance_ids).toHaveLength(13);
       });
     });
 

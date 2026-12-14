@@ -246,10 +246,11 @@ describe("the nightly check for attendance under the Class's rule", () => {
     expect(found.map((f) => f.facts.rule_id)).toEqual(["rule-school"]);
   });
 
-  it("a mark after the rule's day is not counted and not proof", () => {
-    const all = [...days(100, 70), day("late", "2027-01-03", "present")];
+  it("a mark on the rule's day itself is counted and kept as proof, and a mark after it is not", () => {
+    const all = [...days(100, 70), day("onDay", "2027-01-01", "present"), day("late", "2027-01-03", "present")];
     const [found] = below([rule(all)]);
-    expect(found.facts).toMatchObject({ present: 70, marked: 100 });
+    expect(found.facts).toMatchObject({ present: 71, marked: 101 });
+    expect(found.attendance_ids).toContain("onDay");
     expect(found.attendance_ids).not.toContain("late");
   });
 
