@@ -4,6 +4,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isId } from "@/lib/requests/compose";
 import { DAY_AFTER_WORDS, SOMEONE_INSIDE } from "@/lib/leaving/day-after-card";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
+import { ASK_CHANGE_WORDS, offersAskChange, pageIdFrom } from "@/lib/staff-page/ask-change";
 import { COVER_WORDS, colleaguesToAsk, coverDayOk, registerHref } from "@/lib/requests/cover";
 import { NAMED_ROLES } from "@/lib/attendance/naming";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
@@ -64,6 +65,12 @@ const words = MESSAGES_WORDS.compose;
  * child, with the family chosen and the words typed on the notice carried
  * over by the browser (lib/requests/notice-ask.ts), never through the address.
  *
+ * REQUEST CHANGE (the memory page plan, P6): from "Request change" on her own
+ * staff page (?page=<her staff id>; lib/staff-page/ask-change.ts), the same
+ * form writes to the school's admin only, as something to do titled "My page",
+ * nothing about a child. Not for the admin, who changes the records in School
+ * set-up; any other id opens the ordinary form.
+ *
  * ASK THE ADMIN ABOUT A LEAVER (the leaving plan, L14): from the principal's
  * day-after card in Waiting for you (?leaver=<staff id>;
  * lib/leaving/day-after-card.ts), the same form writes to the school's admin
@@ -92,10 +99,11 @@ export default async function NewMessagePage({
     from?: string | string[];
     late?: string | string[];
     leaver?: string | string[];
+    page?: string | string[];
   }>;
 }) {
   const { school } = await params;
-  const { child, register, day, setup, notice, from, late, leaver } = await searchParams;
+  const { child, register, day, setup, notice, from, late, leaver, page } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const today = todayInIndia();
@@ -171,6 +179,36 @@ export default async function NewMessagePage({
         ) : (
           <p className={`mt-3 text-text text-[18px] leading-[1.55] ${PROSE}`}>
             {ask.none}{" "}
+            <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+              {words.title}
+            </a>
+          </p>
+        )}
+      </section>
+    );
+  }
+
+  // "Request change" on her own staff page: the school's admins only, as something to do titled "My page".
+  // Another person's id opens the ordinary form: only she asks for changes to her page.
+  const pageId = pageIdFrom(page);
+  if (pageId && pageId === actor.staffId && offersAskChange(actor.role, true)) {
+    const ask = ASK_CHANGE_WORDS;
+    const back = `/${school}/staff/${pageId}`;
+    const people = await adminPeople();
+    return (
+      <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+        <a href={back} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+          {ask.back}
+        </a>
+        <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{ask.heading}</h1>
+        {people.length > 0 ? (
+          <>
+            <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{ask.intro}</p>
+            <NewMessageForm school={school} schoolId={actor.schoolId} people={people} about={null} today={today} setup={{ back, title: ask.title }} />
+          </>
+        ) : (
+          <p className={`mt-3 text-text text-[18px] leading-[1.55] ${PROSE}`}>
+            {ASK_ADMIN_WORDS.compose.none}{" "}
             <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
               {words.title}
             </a>

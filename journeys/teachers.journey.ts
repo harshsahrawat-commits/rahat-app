@@ -1,8 +1,8 @@
-// User journeys of teachers (docs/user-journeys.md, journeys 1 and 4). Each
+// User journeys of teachers (docs/user-journeys.md, journeys 1, 4 and 15). Each
 // test is one scene of a school's day with the made-up people of Dev School;
 // what it expects comes from decisions already recorded, never from what the
 // code happens to do.
-import { SCHOOL, expect, step, test, walks } from "./kit";
+import { PEOPLE, SCHOOL, expect, step, test, walks } from "./kit";
 
 test("1. A child's sick day reaches the attendance register: Pooja tells the school Aarav is unwell, and Tarun saves 4-A's attendance register", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/sections/[sectionId]/attendance", "/[school]/classes", "/[school]/classes/[classId]");
@@ -104,5 +104,51 @@ test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 
     await priya.getByRole("link", { name: /^Class IV / }).click();
     await priya.getByRole("link", { name: /^4-A / }).click();
     await expect(priya.getByRole("main").getByText(/Unit test 3/).first()).toBeVisible();
+  });
+});
+
+test("15. A staff member's page: Tarun opens his page, asks the admin to change it, and Sunita reads his work but never his pay", async ({ cast }) => {
+  walks("/[school]/me", "/[school]/staff/[staffId]", "/[school]/messages/new", "/[school]/messages/[requestId]", "/[school]/messages");
+  const ask = "I also teach Science to 4-A from Monday.";
+
+  // Tarun (teacher; Class teacher of 4-A) opens his own page from My details (the memory page plan, P2).
+  const tarun = await cast.as("tarun");
+  await step("Step 1: Tarun opens his page from Your page on My details", async () => {
+    await tarun.goto(`${SCHOOL}/me`);
+    await tarun.getByRole("region", { name: "Your page" }).getByRole("link", { name: "Open page" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: PEOPLE.tarun.name })).toBeVisible();
+  });
+  await step("Step 2: his page shows his Class in the school's records, his substitutions and his leave, beside what Rahat has learned", async () => {
+    const records = tarun.getByRole("region", { name: "In the school's records" });
+    await expect(records.getByText("Class teacher of 4-A")).toBeVisible();
+    await expect(records.getByRole("heading", { name: "Substitutions" })).toBeVisible();
+    await expect(records.getByRole("heading", { name: "Leave" })).toBeVisible();
+    await expect(tarun.getByRole("region", { name: "What Rahat has learned" })).toBeVisible();
+  });
+  const page = tarun.url();
+  await step("Step 3: Tarun asks the admin to change his page with Request change (P6)", async () => {
+    await tarun.getByRole("link", { name: "Request change" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Ask the admin to change your page" })).toBeVisible();
+    await tarun.getByRole("textbox", { name: "Message" }).fill(ask);
+    await tarun.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "My page" })).toBeVisible();
+  });
+
+  // Anita (admin) changes the records in School set-up, so the request reaches her.
+  const anita = await cast.as("anita");
+  await step("Step 4: Anita finds Tarun's request under Messages", async () => {
+    await anita.goto(`${SCHOOL}/messages`);
+    await expect(anita.getByRole("link", { name: /^My page/ }).first()).toBeVisible();
+  });
+
+  // Sunita (teacher; Class teacher of 8-A): every employee reads his page (Harsh, 14 December 2026).
+  const sunita = await cast.as("sunita");
+  await step("Finish: Sunita reads Tarun's Class on his page, and nothing of his pay, with no Request change", async () => {
+    await sunita.goto(page);
+    await expect(sunita.getByRole("heading", { level: 1, name: PEOPLE.tarun.name })).toBeVisible();
+    await expect(sunita.getByRole("region", { name: "In the school's records" }).getByText("Class teacher of 4-A")).toBeVisible();
+    await expect(sunita.getByRole("main").getByText(/salary|payslip|₹/i)).toHaveCount(0);
+    // Only Tarun asks for changes to his page (decision 4).
+    await expect(sunita.getByRole("link", { name: "Request change" })).toHaveCount(0);
   });
 });

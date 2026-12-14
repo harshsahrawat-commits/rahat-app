@@ -23,7 +23,7 @@ const GROUP = "66666666-6666-4666-8666-666666666666";
 const SESSION = "77777777-7777-4777-8777-777777777777";
 const TODAY = "2026-12-14";
 
-function schoolOfMrsSharma() {
+function schoolOfMrsSharma(leave: typeof LEAVE = LEAVE, schoolDays: (from: string, to: string) => number = (from) => (from === "2026-12-02" ? 3 : from === "2026-12-03" ? 1 : 0)) {
   return createMockSupabase({
     user: { id: "guard-user" },
     responses: {
@@ -80,9 +80,25 @@ function schoolOfMrsSharma() {
       "academic_sessions.select": { data: { starts_on: "2026-04-01", ends_on: "2027-03-31" }, error: null },
       // Two taken this session: one for an absent colleague's lesson, one supervised.
       "substitutions.select": { data: [{ on_date: "2026-12-09" }], count: 2, error: null },
+      "rpc.staff_on_leave": (chain) => {
+        const { p_from, p_to } = chain[0]!.args[0] as { p_from: string; p_to: string };
+        return { data: leave.filter((l) => l.starts_on <= p_to && l.ends_on >= p_from), error: null };
+      },
+      // School days: 2 to 4 December are three, a half day is half.
+      "rpc.leave_days": (chain) => {
+        const { p_from, p_to, p_half } = chain[0]!.args[0] as { p_from: string; p_to: string; p_half: string | null };
+        return { data: p_half ? 0.5 : schoolDays(p_from, p_to), error: null };
+      },
     },
   });
 }
+
+/** Approved leave as staff_on_leave() answers for a window: names and dates only, never a reason or a type. */
+const LEAVE = [
+  { staff_id: SHARMA, full_name: "Meena Sharma", starts_on: "2026-12-02", ends_on: "2026-12-04", half: false },
+  { staff_id: SHARMA, full_name: "Meena Sharma", starts_on: "2026-09-10", ends_on: "2026-09-10", half: true },
+  { staff_id: "99999999-9999-4999-8999-999999999999", full_name: "Ravi Iyer", starts_on: "2026-12-03", ends_on: "2026-12-03", half: false },
+];
 
 describe("Mrs Sharma's page, opened by any employee of her school", () => {
   // Check 5's Part B lines join this test with the plan's DB3, the table they live in.
@@ -116,6 +132,57 @@ describe("Mrs Sharma's page, opened by any employee of her school", () => {
     expect(String(staffSelect.args[0])).not.toMatch(/address|salary|pay|phone|email|reason/);
     const shown = JSON.stringify(page);
     expect(shown).not.toMatch(/Civil Lines|52000|9876543210/);
+  });
+
+  it("Every employee sees how many days Mrs Sharma was on leave this session, and never why", async () => {
+    const { readStaffPage } = await import("./read");
+    const supabase = schoolOfMrsSharma();
+    const page = await readStaffPage(supabase as never, SCHOOL, SHARMA, TODAY);
+    // Her two leaves, each once although a window edge may cross one. Mr Iyer's 3 December is a school day, and is not hers.
+    expect(page!.partA.leave).toEqual({ days: 3.5, latestFrom: "2026-12-02", latestTo: "2026-12-04" });
+    // Read in windows staff_on_leave() answers (at most 63 days), from the session's first day to today, with no gap.
+    const windows = supabase.calls
+      .filter((c) => c.table === "rpc.staff_on_leave")
+      .map((c) => c.args[0] as { p_school: string; p_from: string; p_to: string });
+    expect(windows[0]!.p_from).toBe("2026-04-01");
+    expect(windows.at(-1)!.p_to).toBe(TODAY);
+    for (const [i, w] of windows.entries()) {
+      expect(w.p_school).toBe(SCHOOL);
+      expect((Date.parse(w.p_to) - Date.parse(w.p_from)) / 86_400_000).toBeLessThanOrEqual(62);
+      if (i > 0) expect(Date.parse(w.p_from) - Date.parse(windows[i - 1]!.p_to)).toBe(86_400_000);
+    }
+    // Counted in school days, as the leave rules count them.
+    const counted = supabase.calls.filter((c) => c.table === "rpc.leave_days").map((c) => c.args[0]);
+    expect(counted).toContainEqual({ p_school: SCHOOL, p_counts: "school_days", p_from: "2026-12-02", p_to: "2026-12-04", p_half: null });
+    expect(JSON.stringify(page)).not.toMatch(/reason|Medical|Casual/i);
+  });
+
+  it("Two leaves on one day both count, a leave across a window's edge counts once, and a leave still running shows its own last day", async () => {
+    const { readStaffPage } = await import("./read");
+    const leave = [
+      // A half day off in the morning, and the sick afternoon that made it a whole day: two rows, one day.
+      { staff_id: SHARMA, full_name: "Meena Sharma", starts_on: "2026-09-10", ends_on: "2026-09-10", half: true },
+      { staff_id: SHARMA, full_name: "Meena Sharma", starts_on: "2026-09-10", ends_on: "2026-09-10", half: true },
+      // 5 to 8 October crosses the edge between the windows of 5 August to 6 October and 7 October to 8 December.
+      { staff_id: SHARMA, full_name: "Meena Sharma", starts_on: "2026-10-05", ends_on: "2026-10-08", half: false },
+      // From 12 to 18 December, still running on the 14th.
+      { staff_id: SHARMA, full_name: "Meena Sharma", starts_on: "2026-12-12", ends_on: "2026-12-18", half: false },
+    ];
+    const days = (from: string, to: string) => (from === "2026-10-05" && to === "2026-10-08" ? 4 : from === "2026-12-12" && to === "2026-12-14" ? 1 : 0);
+    const supabase = schoolOfMrsSharma(leave, days);
+    const page = await readStaffPage(supabase as never, SCHOOL, SHARMA, TODAY);
+    // 0.5 + 0.5 + 4 + 1 (12 and 13 December are a weekend; counted up to today only).
+    expect(page!.partA.leave).toEqual({ days: 6, latestFrom: "2026-12-12", latestTo: "2026-12-18" });
+    // The October leave was counted once, from its first day to its last.
+    const october = supabase.calls.filter((c) => c.table === "rpc.leave_days" && (c.args[0] as { p_from: string }).p_from === "2026-10-05");
+    expect(october).toHaveLength(1);
+  });
+
+  it("A leave only on days the school was closed reads as none", async () => {
+    const { readStaffPage } = await import("./read");
+    const leave = [{ staff_id: SHARMA, full_name: "Meena Sharma", starts_on: "2026-08-15", ends_on: "2026-08-15", half: false }];
+    const page = await readStaffPage(schoolOfMrsSharma(leave, () => 0) as never, SCHOOL, SHARMA, TODAY);
+    expect(page!.partA.leave).toEqual({ days: 0, latestFrom: null, latestTo: null });
   });
 
   it("A person who is not on the school's staff is not found", async () => {
