@@ -43,6 +43,8 @@ describe("the nightly checks on a child's marks and attendance", () => {
   it("an equal mark is not a fall, and two tests are not enough", () => {
     expect(findPatterns({ marks: [mark("a", "2026-11-02", 52), mark("b", "2026-11-16", 52), mark("c", "2026-12-01", 38)], attendance: [] })).toEqual([]);
     expect(findPatterns({ marks: [mark("a", "2026-11-02", 52), mark("b", "2026-11-16", 44)], attendance: [] })).toEqual([]);
+    // The last two equal: 52, 44, 44 is not "fell in each".
+    expect(findPatterns({ marks: [mark("a", "2026-11-02", 52), mark("b", "2026-11-16", 44), mark("c", "2026-12-01", 44)], attendance: [] })).toEqual([]);
   });
 
   it("each subject is checked on its own, by share of the test's marks", () => {
@@ -112,6 +114,44 @@ describe("the nightly checks on a child's marks and attendance", () => {
     expect(findPatterns({ marks: [], attendance: mondays.slice(1).map((d, i) => day(`a${i}`, d, "absent")) }).map((f) => f.kind)).toEqual([
       "long_absence",
     ]);
+  });
+
+  it("only the last six of a weekday count: 4 absent Mondays followed by 6 present ones finds nothing", () => {
+    const mondays = Array.from({ length: 10 }, (_, i) => new Date(Date.UTC(2026, 8, 7 + 7 * i)).toISOString().slice(0, 10));
+    const attendance = mondays.map((d, i) => day(`m${i}`, d, i < 4 ? "absent" : "present"));
+    expect(findPatterns({ marks: [], attendance })).toEqual([]);
+  });
+
+  it("four weeks absent sick is one long-absence line, not a weekday line for every weekday as well", () => {
+    const attendance: PatternDay[] = [];
+    // Present Monday to Saturday for four weeks from 19 Oct, then absent every school day for four weeks from 16 Nov.
+    for (let w = 0; w < 8; w += 1) {
+      for (let d = 0; d < 6; d += 1) {
+        const on = new Date(Date.UTC(2026, 9, 19 + 7 * w + d)).toISOString().slice(0, 10);
+        attendance.push(day(`d${w}-${d}`, on, w < 4 ? "present" : "absent"));
+      }
+    }
+    const found = findPatterns({ marks: [], attendance });
+    expect(found.map((f) => f.kind)).toEqual(["long_absence"]);
+    expect(patternLine(found[0], "Aarav")).toBe("Absent for the last 24 school days, since 16 Nov");
+  });
+
+  it("four days absent is not a long absence, and leave days are not counted in one", () => {
+    const four = ["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"];
+    expect(findPatterns({ marks: [], attendance: [day("p", "2026-12-01", "present"), ...four.map((d, i) => day(`x${i}`, d, "absent"))] })).toEqual([]);
+    const afterLeave = [
+      day("l1", "2026-11-30", "medical_leave"),
+      day("l2", "2026-12-01", "approved_leave"),
+      ...["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-07"].map((d, i) => day(`a${i}`, d, "absent")),
+    ];
+    const found = findPatterns({ marks: [], attendance: afterLeave });
+    expect(found).toEqual([expect.objectContaining({ kind: "long_absence", facts: { days: 5, from: "2026-12-02", to: "2026-12-07" } })]);
+    const leaveInside = [
+      ...["2026-12-01", "2026-12-02"].map((d, i) => day(`b${i}`, d, "absent")),
+      day("l", "2026-12-03", "medical_leave"),
+      ...["2026-12-04", "2026-12-05", "2026-12-07"].map((d, i) => day(`c${i}`, d, "absent")),
+    ];
+    expect(findPatterns({ marks: [], attendance: leaveInside })).toEqual([]);
   });
 
   it("a long absence: five school days or more in a row, still going on the last day recorded", () => {
