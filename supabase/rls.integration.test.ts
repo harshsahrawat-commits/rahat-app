@@ -47154,6 +47154,192 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("Part B of a staff member's page: every member of staff reads her lines, only she deletes one, and a deleted line never comes back (Harsh, 14 December 2026; 20261214040000)", () => {
+    const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const lineIds = async () => (await client.query<{ id: string }>("select id from staff_patterns")).rows.map((r) => r.id);
+    /** On the owner connection: one substitution Mrs Sharma (TPRI here) took last week, for a colleague's English lesson. */
+    const substitutionOf = async (uid: string) => {
+      const period = await insId(
+        "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+        [S1, s.sess1],
+      );
+      const lesson = await insId(
+        `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+         values ($1, $2, $3, 1, $4, $5, '2026-04-01') returning id`,
+        [S1, s.sess1, period, s.grpPriA, await staffOf(TSEC)],
+      );
+      const monday = one(await client.query<{ d: string }>(`select (${TODAYD} - extract(isodow from ${TODAYD})::int - 6)::text as d`)).d;
+      return insId(
+        "insert into substitutions (school_id, lesson_id, on_date, kind, staff_id, confirmed_by) values ($1, $2, $3::date, 'substitute', $4, $5) returning id",
+        [S1, lesson, monday, await staffOf(uid), await staffOf(P1)],
+      );
+    };
+    const line = (o: { key?: string; kind?: string; subs?: string[]; requests?: string[] } = {}) => ({
+      key: o.key ?? "usual_substitution:3-A english",
+      kind: o.kind ?? "usual_substitution",
+      facts: { where: "3-A English", times: 4, of: 6 },
+      substitution_ids: o.subs ?? [],
+      event_ids: [],
+      request_ids: o.requests ?? [],
+    });
+    const recordLines = async (items: object[], uid = TPRI) =>
+      client.query("select staff_patterns_record($1, $2, $3::jsonb)", [S1, await staffOf(uid), JSON.stringify(items)]);
+
+    it("Every member of staff who opens Mrs Sharma's page reads her Part B line, and her parent-side readers and another school do not", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await recordLines([line({ subs: [await substitutionOf(TPRI)] })]);
+        for (const who of [TPRI, TSEC, OFF, CNS, P1, ADM]) {
+          await as(who);
+          expect(await lineIds(), who).toHaveLength(1);
+        }
+        for (const who of [GPAR, PAR, P2]) {
+          await as(who);
+          expect(await lineIds(), who).toEqual([]);
+        }
+      });
+    });
+
+    it("Only Mrs Sharma deletes her line: the admin, the principal and a colleague are refused, and once she deletes it nobody reads it", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await recordLines([line({ subs: [await substitutionOf(TPRI)] })]);
+        const [id] = await (async () => {
+          await as(TPRI);
+          return lineIds();
+        })();
+        for (const who of [ADM, P1, TSEC]) {
+          await as(who);
+          expect(await hintFrom("select staff_pattern_delete($1)", [id]), who).toBe("staff_pattern_not_hers");
+          expect(await lineIds()).toEqual([id]);
+        }
+        await as(TPRI);
+        await client.query("select staff_pattern_delete($1)", [id]);
+        for (const who of [TPRI, TSEC, P1, ADM]) {
+          await as(who);
+          expect(await lineIds(), who).toEqual([]);
+        }
+        await as(TPRI);
+        expect(await hintFrom("select staff_pattern_delete($1)", [id])).toBe("staff_pattern_not_hers");
+      });
+    });
+
+    it("Mrs Sharma deletes 'Usually the substitute for 3-A English', and it does not come back when the nightly check finds it again", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const sub = await substitutionOf(TPRI);
+        await recordLines([line({ subs: [sub] })]);
+        await as(TPRI);
+        const [id] = await lineIds();
+        await client.query("select staff_pattern_delete($1)", [id]);
+        await as(null);
+        await recordLines([line({ subs: [sub] })]);
+        await recordLines([]);
+        await recordLines([line({ subs: [sub] })]);
+        await as(TSEC);
+        expect(await lineIds()).toEqual([]);
+        await as(null);
+        const kept = (await client.query("select id from staff_patterns where key = 'usual_substitution:3-A english'")).rows;
+        expect(kept).toHaveLength(1);
+      });
+    });
+
+    it("A line the nightly check no longer finds leaves her page, and the same line found again keeps its place", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const sub = await substitutionOf(TPRI);
+        await recordLines([line({ subs: [sub] }), line({ key: "usual_substitution:7-A english", subs: [sub] })]);
+        await as(P1);
+        const first = await lineIds();
+        expect(first).toHaveLength(2);
+        await as(null);
+        await recordLines([line({ subs: [sub] })]);
+        await as(P1);
+        const left = await lineIds();
+        expect(left).toHaveLength(1);
+        expect(first).toContain(left[0]);
+      });
+    });
+
+    it("Part B has no kind of line that counts lateness: Rahat can't record one", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const sub = await substitutionOf(TPRI);
+        for (const kind of ["late_registers", "slow_replies", "lateness"]) {
+          expect((await attempt("select staff_patterns_record($1, $2, $3::jsonb)", [S1, await staffOf(TPRI), JSON.stringify([line({ kind, subs: [sub] })])]))?.code, kind).toBe(
+            "23514",
+          );
+        }
+      });
+    });
+
+    it("Rahat can't prove Mrs Sharma's line with a colleague's substitution or a family's message she never answered", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const theirs = await substitutionOf(TSEC);
+        const staff = await staffOf(TPRI);
+        expect(await hintFrom("select staff_patterns_record($1, $2, $3::jsonb)", [S1, staff, JSON.stringify([line({ subs: [theirs] })])])).toBe("staff_patterns_proof");
+        const notAnswered = "00000000-0000-4000-8000-00000000abcd";
+        expect(await hintFrom("select staff_patterns_record($1, $2, $3::jsonb)", [S1, staff, JSON.stringify([line({ kind: "parent_replies", key: "parent_replies", requests: [notAnswered] })])])).toBe(
+          "staff_patterns_proof",
+        );
+      });
+    });
+
+    it("Nobody signed in writes a Part B line, reads its proof, reads the nightly list, or deletes a line by changing it directly", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const sub = await substitutionOf(TPRI);
+        await recordLines([line({ subs: [sub] })]);
+        const staff = await staffOf(TPRI);
+        for (const who of [TPRI, P1, ADM]) {
+          await as(who);
+          expect(await attempt("select staff_patterns_record($1, $2, '[]'::jsonb)", [S1, staff]), who).not.toBeNull();
+          expect(await attempt("select * from staff_patterns_to_check(5)"), who).not.toBeNull();
+          expect(await attempt("select staff_id from staff_pattern_checks"), who).not.toBeNull();
+          expect(await attempt("select substitution_ids from staff_patterns"), who).not.toBeNull();
+          expect(await attempt("update staff_patterns set deleted_at = now()"), who).not.toBeNull();
+          expect(await attempt("delete from staff_patterns"), who).not.toBeNull();
+          expect(
+            await attempt("insert into staff_patterns (school_id, staff_id, kind, key, facts, substitution_ids) values ($1, $2, 'usual_substitution', 'k', '{}', $3)", [S1, staff, [sub]]),
+            who,
+          ).not.toBeNull();
+        }
+      });
+    });
+
+    it("The nightly checks read Mrs Sharma's substitutions and the attendance registers she saved, never her private diary, and check her once a day", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const sub = await substitutionOf(TPRI);
+        const staff = await staffOf(TPRI);
+        await client.query(
+          "insert into events (school_id, actor_id, entity_type, action, payload) values ($1, $2, 'attendance', 'attendance.recorded', jsonb_build_object('section_id', $3::text, 'day', current_date::text))",
+          [S1, staff, s.secPriA],
+        );
+        // A colleague's attendance register is his, not hers.
+        await client.query(
+          "insert into events (school_id, actor_id, entity_type, action, payload) values ($1, $2, 'attendance', 'attendance.recorded', jsonb_build_object('section_id', $3::text, 'day', current_date::text))",
+          [S1, await staffOf(TSEC), s.secSec],
+        );
+        await client.query(
+          "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'Feeling low about the 3-A parents meeting', current_date, gen_random_uuid())",
+          [S1, TPRI],
+        );
+        type Row = { staff_id: string; substitutions: { id: string }[]; registers: { sectionId: string }[]; replies: unknown[] };
+        const listed = async () => (await client.query<Row>("select * from staff_patterns_to_check(500)")).rows.find((r) => r.staff_id === staff);
+        const hers = await listed();
+        expect(hers).toBeDefined();
+        expect(hers!.substitutions.map((x) => x.id)).toEqual([sub]);
+        expect(hers!.registers.map((x) => x.sectionId)).toEqual([s.secPriA]);
+        expect(JSON.stringify(hers)).not.toMatch(/Feeling low|parents meeting/);
+        await recordLines([]);
+        expect(await listed()).toBeUndefined();
+      });
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

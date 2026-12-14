@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 3ed1c2c
+verified: 2026-12-14 at c285ce9
 ---
 # Memory: what Rahat remembers for each person
 
@@ -492,8 +492,20 @@ sent in time order.
   Part A of her own page, she (unless she is the admin) has "Request change",
   which opens New message to the school's admin as something to do, titled
   "My page"; a colleague reading it has none (`lib/staff-page/ask-change.ts`;
-  task P6). Part B's
-  lines are still to come (the memory page plan, tasks DB3 and P5).
+  task P6). Part B's lines are stored (migration
+  `20261214040000_staff_memory_lines.sql`, task DB3) and not yet shown: every
+  member of the school's staff reads her open lines in `staff_patterns`, but
+  not the records behind each one; only she deletes one, through
+  `staff_pattern_delete()`, not the admin or the principal, and a deleted line
+  never comes back. A line is one of three kinds only, the substitutions she
+  usually takes, the time of day she usually takes a Section's attendance
+  register, and answering parents the same day, so no line counts lateness
+  (Harsh, 14 December 2026). The nightly checks (task P5, still to be built)
+  read her work records alone through `staff_patterns_to_check()` (the
+  substitutions she took, the attendance registers she saved, her replies to
+  families' messages), never her diary or her chats with Rahat, and
+  `staff_patterns_record()` keeps what they found, checking every proving
+  record is hers.
 
 ## 9. How it was built
 

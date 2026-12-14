@@ -11184,6 +11184,102 @@ export type Database = {
           },
         ]
       }
+      staff_pattern_checks: {
+        Row: {
+          checked_on: string
+          school_id: string
+          staff_id: string
+        }
+        Insert: {
+          checked_on: string
+          school_id: string
+          staff_id: string
+        }
+        Update: {
+          checked_on?: string
+          school_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_pattern_checks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_pattern_checks_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      staff_patterns: {
+        Row: {
+          checked_at: string
+          deleted_at: string | null
+          ended_at: string | null
+          event_ids: number[]
+          facts: Json
+          found_on: string
+          id: string
+          key: string
+          kind: string
+          request_ids: string[]
+          school_id: string
+          staff_id: string
+          substitution_ids: string[]
+        }
+        Insert: {
+          checked_at?: string
+          deleted_at?: string | null
+          ended_at?: string | null
+          event_ids?: number[]
+          facts: Json
+          found_on?: string
+          id?: string
+          key: string
+          kind: string
+          request_ids?: string[]
+          school_id: string
+          staff_id: string
+          substitution_ids?: string[]
+        }
+        Update: {
+          checked_at?: string
+          deleted_at?: string | null
+          ended_at?: string | null
+          event_ids?: number[]
+          facts?: Json
+          found_on?: string
+          id?: string
+          key?: string
+          kind?: string
+          request_ids?: string[]
+          school_id?: string
+          staff_id?: string
+          substitution_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_patterns_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_patterns_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_admissions: {
         Row: {
           admitted_on: string
@@ -15650,6 +15746,21 @@ export type Database = {
       staff_on_leave: {
         Args: { p_from: string; p_school: string; p_to: string }
         Returns: { ends_on: string; full_name: string; half: boolean; staff_id: string; starts_on: string }[]
+      }
+      staff_pattern_delete: { Args: { p_pattern: string }; Returns: undefined }
+      staff_patterns_record: {
+        Args: { p_found: Json; p_school: string; p_staff: string }
+        Returns: number
+      }
+      staff_patterns_to_check: {
+        Args: { p_limit: number }
+        Returns: {
+          registers: Json
+          replies: Json
+          school_id: string
+          staff_id: string
+          substitutions: Json
+        }[]
       }
       staff_on_rahat_today: { Args: { p_staff: string; s: string }; Returns: boolean }
       start_arranging_again: { Args: { p_school_id: string }; Returns: undefined }
