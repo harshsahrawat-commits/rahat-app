@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-12 at 261584db
+verified: 2026-12-14 at f0634a6
 ---
 # Memory: what Rahat remembers for each person
 
@@ -119,6 +119,23 @@ substitutions in a child's Section come from `parent_child_substitutions`
   helper filters on `left_on`; seven days later the clock removes their diary.
 - A search result from Supermemory is a pointer: Rahat reads the rows through
   the rules before showing anything.
+
+**The memory page's lines** (migration `20261214030000_child_memory_lines.sql`;
+the owner, 14 December 2026), stored for a child's memory page before its
+screens are built. `child_note_lines` holds Rahat's short lines repeating one
+note for the record, written only by `child_note_lines_record()` (a note is
+read once, `child_note_reads`). A line reads with its note while the note
+holds (`replaced_at` and `until_on` empty), and a line someone marks Wrong
+(`child_note_line_wrongs`, with who and when) is hidden for everyone.
+`child_patterns` holds pattern lines with proof. The nightly checks that fill
+it (fixed code, never a model) are still to be built: they are to read each
+child still at the school once a day (`child_patterns_to_check()`,
+`child_pattern_checks`), and `child_patterns_record()` keeps what they found
+and ends what they no longer find. Nothing calls these functions yet, so the
+tables stay empty until then. A member of staff reads a pattern only when the table rules on
+`marks` and `attendance` hand them every row behind it; Not useful
+(`child_pattern_hides`) hides it for that person alone. Families read none of
+these tables; they get pattern lines through Tell the parent, later.
 
 **The operations** (`lib/memory/operations.ts`) are what every screen calls:
 the staff side through `app/actions/memory.ts`, parents through
