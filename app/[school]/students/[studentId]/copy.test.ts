@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ERROR_DAYS } from "@/lib/admissions/entered-in-error";
-import { ERROR_COPY, joinNames, LEAVING_COPY, relationWord, SIGN_IN_COPY } from "./copy";
+import { emergencyRows, ERROR_COPY, joinNames, LEAVING_COPY, relationWord, SIGN_IN_COPY } from "./copy";
 
 describe("the words of a child's parent sign-in", () => {
   it("names relations as people say them", () => {
@@ -93,5 +93,34 @@ describe("the words of a child's leaving (#1026)", () => {
 
   it("says left from the day after the last day", () => {
     expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-30", "29 November 2026")).toBe("Aarav left the school on 29 November 2026.");
+  });
+});
+
+describe("the In an emergency box on a child's page (Harsh, 14 December 2026)", () => {
+  const card = {
+    blood_group: "O+",
+    conditions: "Asthma",
+    allergies: "Peanuts",
+    contact_name: " Meera Mehta ",
+    contact_relation: "mother",
+    contact_phone: "9800000001",
+  };
+
+  it("shows Aarav's blood group, conditions, allergies and his mother's name and phone", () => {
+    expect(emergencyRows(card)).toEqual([
+      { label: "Blood group", value: "O+" },
+      { label: "Conditions", value: "Asthma" },
+      { label: "Allergies", value: "Peanuts" },
+      { label: "Main contact", value: "Meera Mehta (Mother), 9800000001" },
+    ]);
+  });
+
+  it("keeps a contact with no phone, and leaves the contact empty when the family has none", () => {
+    expect(emergencyRows({ ...card, contact_phone: null })[3].value).toBe("Meera Mehta (Mother)");
+    expect(emergencyRows({ ...card, contact_name: null })[3].value).toBeNull();
+  });
+
+  it("never names the health notes", () => {
+    expect(emergencyRows(card).map((r) => r.label)).not.toContain("Notes");
   });
 });

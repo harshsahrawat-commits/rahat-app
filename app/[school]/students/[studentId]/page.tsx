@@ -42,7 +42,7 @@ import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leavin
 import EnteredInError from "./EnteredInError";
 import ChildLeaves from "./ChildLeaves";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
-import { ERROR_COPY } from "./copy";
+import { EMERGENCY_COPY, emergencyRows, ERROR_COPY } from "./copy";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
@@ -231,6 +231,10 @@ export default async function StudentRecordPage({
   const contacts = sees.family
     ? (readData(await supabase.rpc("child_family_contacts", { p_student: studentId })) ?? [])
     : [];
+  // The "In an emergency" box: every member of staff of the school reads it
+  // (child_emergency_card(), Harsh, 14 December 2026), the full Health part
+  // below stays with those who care for the child.
+  const emergency = (readData(await supabase.rpc("child_emergency_card", { p_student: studentId })) ?? [])[0] ?? null;
   const health = sees.health
     ? readData(
         await supabase
@@ -473,6 +477,13 @@ export default async function StudentRecordPage({
             </div>
           ) : null}
         </dl>
+
+        {emergency ? (
+          <>
+            <Panel heading={EMERGENCY_COPY.heading} rows={emergencyRows(emergency)} />
+            <p className="mt-2 text-[15px] text-muted">{EMERGENCY_COPY.hint(first)}</p>
+          </>
+        ) : null}
 
         {memoryShown ? (
           // Two columns on a laptop and wider: the notes, and the story by date.

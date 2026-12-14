@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-13 at 46eed8dd
+verified: 2026-12-14 at 553ed2a
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -177,7 +177,7 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | details, family, take and see attendance, enter marks for the groups they teach (since migration `20261128000000`; the owner, 27 November 2026: a principal is a teacher with more responsibilities, and CBSE's Bye-Law 9.2.25 asks her to teach a period a day), see published marks, health, write remarks, send notices to parents; receive the board's circulars (since migration `20261128120000`); forms, Tasks and report cards when built | every child (an in-charge: their Classes) |
 | Teacher | PGT, TGT, PRT, NTT, PET | details, family, take and see attendance, enter marks, health, write remarks, send notices to parents; forms when built. Pre-primary (NTT) teachers fill in a Holistic Progress Card in place of marks where a school switches it on during its onboarding week (the owner, 5 December 2026, audit F-162; not built yet) | the children they teach or look after |
 | Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | details, family, see attendance, see published marks, health, write remarks | every child |
-| Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks, send notices to parents; forms and Tasks when built; no health | every child |
+| Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks, send notices to parents; forms and Tasks when built; no health beyond the "In an emergency" box every member of staff sees (Harsh, 14 Dec 2026) | every child |
 | Accounts | Accountant, fee clerk | look after salaries; fees when built | every child |
 | Medical | nurse, doctor | health | every child |
 | Library and laboratory | Librarian, laboratory staff | library when built | every child |
