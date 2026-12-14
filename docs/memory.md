@@ -123,8 +123,12 @@ substitutions in a child's Section come from `parent_child_substitutions`
 **The memory page's lines** (migration `20261214030000_child_memory_lines.sql`;
 the owner, 14 December 2026), stored for a child's memory page before its
 screens are built. `child_note_lines` holds Rahat's short lines repeating one
-note for the record, written only by `child_note_lines_record()` (a note is
-read once, `child_note_reads`). A line reads with its note while the note
+note for the record (`lib/memory/note-lines.ts`: Sonnet 5.5 at medium writes,
+plain rules keep only lines with no guess, no judgment and no number the note
+did not give;
+measured on `lib/memory/note-lines-bank.ts`, off until `MEMORY_NOTE_LINES=on`),
+written only by `child_note_lines_record()` (a note is read once,
+`child_note_reads`). A line reads with its note while the note
 holds (`replaced_at` and `until_on` empty), and a line someone marks Wrong
 (`child_note_line_wrongs`, with who and when) is hidden for everyone.
 `child_patterns` holds pattern lines with proof. The nightly checks that fill
