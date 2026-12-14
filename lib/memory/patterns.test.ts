@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+
+import { findPatterns, patternLine, type PatternMark, type PatternDay } from "./patterns";
+
+const maths = { subjectId: "sub-maths", subjectName: "Maths" };
+const english = { subjectId: "sub-eng", subjectName: "English" };
+
+function mark(id: string, on: string, obtained: number, max = 100, subject = maths): PatternMark {
+  return { id, on, obtained, max, ...subject };
+}
+
+function day(id: string, on: string, status: string): PatternDay {
+  return { id, day: on, status };
+}
+
+describe("the nightly checks on a child's marks and attendance", () => {
+  it("After Aarav scores 52, 44 and 38 in his last three Maths tests, Rahat finds that Maths fell in each of them", () => {
+    const found = findPatterns({
+      marks: [mark("m1", "2026-11-02", 52), mark("m2", "2026-11-16", 44), mark("m3", "2026-12-01", 38)],
+      attendance: [],
+    });
+    expect(found).toEqual([
+      {
+        kind: "marks_falling",
+        key: "marks_falling:sub-maths",
+        subject_id: "sub-maths",
+        facts: { subject: "Maths", scores: [52, 44, 38], max: 100, dates: ["2026-11-02", "2026-11-16", "2026-12-01"] },
+        mark_ids: ["m1", "m2", "m3"],
+        attendance_ids: [],
+      },
+    ]);
+    expect(patternLine(found[0], "Aarav")).toBe("Maths fell in each of Aarav's last three tests: 52, 44, 38");
+  });
+
+  it("only the last three tests count, so an older high mark before a rise finds nothing", () => {
+    const found = findPatterns({
+      marks: [mark("m0", "2026-10-01", 90), mark("m1", "2026-11-02", 40), mark("m2", "2026-11-16", 44), mark("m3", "2026-12-01", 38)],
+      attendance: [],
+    });
+    expect(found).toEqual([]);
+  });
+
+  it("an equal mark is not a fall, and two tests are not enough", () => {
+    expect(findPatterns({ marks: [mark("a", "2026-11-02", 52), mark("b", "2026-11-16", 52), mark("c", "2026-12-01", 38)], attendance: [] })).toEqual([]);
+    expect(findPatterns({ marks: [mark("a", "2026-11-02", 52), mark("b", "2026-11-16", 44)], attendance: [] })).toEqual([]);
+  });
+
+  it("each subject is checked on its own, by share of the test's marks", () => {
+    const found = findPatterns({
+      marks: [
+        mark("e1", "2026-11-01", 18, 20, english),
+        mark("m1", "2026-11-02", 52),
+        mark("e2", "2026-11-15", 15, 20, english),
+        mark("e3", "2026-12-02", 12, 20, english),
+        mark("m2", "2026-11-16", 60),
+      ],
+      attendance: [],
+    });
+    expect(found.map((f) => f.key)).toEqual(["marks_falling:sub-eng"]);
+    expect(patternLine(found[0], "Aarav")).toBe("English fell in each of Aarav's last three tests: 18, 15, 12 out of 20");
+  });
+
+  it("tests out of different totals are compared and shown as a share", () => {
+    const found = findPatterns({
+      marks: [mark("m1", "2026-11-02", 45, 50), mark("m2", "2026-11-16", 70, 100), mark("m3", "2026-12-01", 12, 20)],
+      attendance: [],
+    });
+    expect(patternLine(found[0], "Aarav")).toBe("Maths fell in each of Aarav's last three tests: 90%, 70%, 60%");
+  });
+
+  it("shares that round to the same whole percent are not a fall, so the line never shows 70%, 70%", () => {
+    const found = findPatterns({
+      marks: [mark("m1", "2026-11-02", 176, 250), mark("m2", "2026-11-16", 351, 500), mark("m3", "2026-12-01", 13, 20)],
+      attendance: [],
+    });
+    expect(found).toEqual([]);
+  });
+
+  it("two tests on the same date are taken in the same order every night, whatever order they arrive in", () => {
+    const marks = [mark("m1", "2026-11-02", 60), mark("m2b", "2026-11-16", 45), mark("m2a", "2026-11-16", 50), mark("m4", "2026-12-01", 40)];
+    const one = findPatterns({ marks, attendance: [] });
+    const other = findPatterns({ marks: [...marks].reverse(), attendance: [] });
+    expect(other).toEqual(one);
+    expect(one.map((p) => p.mark_ids)).toEqual([["m2a", "m2b", "m4"]]);
+  });
+
+  it("Absent on 4 of the last 6 Mondays, with all six Mondays as the proof", () => {
+    const mondays = ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"];
+    const statuses = ["absent", "present", "absent", "absent", "present", "absent"];
+    const attendance = [
+      ...mondays.map((d, i) => day(`a${i}`, d, statuses[i])),
+      day("t1", "2026-12-08", "present"),
+    ];
+    const found = findPatterns({ marks: [], attendance });
+    expect(found).toEqual([
+      {
+        kind: "weekday_absence",
+        key: "weekday_absence:1",
+        subject_id: null,
+        facts: { weekday: 1, absent: 4, of: 6, dates: mondays },
+        mark_ids: [],
+        attendance_ids: ["a0", "a1", "a2", "a3", "a4", "a5"],
+      },
+    ]);
+    expect(patternLine(found[0], "Aarav")).toBe("Absent on 4 of the last 6 Mondays");
+  });
+
+  it("3 of the last 6 Mondays, or fewer than six Mondays recorded, finds nothing; leave is not an absence", () => {
+    const mondays = ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"];
+    const three = ["absent", "present", "absent", "medical_leave", "present", "absent"];
+    expect(findPatterns({ marks: [], attendance: mondays.map((d, i) => day(`a${i}`, d, three[i])) })).toEqual([]);
+    expect(findPatterns({ marks: [], attendance: mondays.slice(1).map((d, i) => day(`a${i}`, d, "absent")) }).map((f) => f.kind)).toEqual([
+      "long_absence",
+    ]);
+  });
+
+  it("a long absence: five school days or more in a row, still going on the last day recorded", () => {
+    const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-07"];
+    const attendance = [day("p", "2026-11-30", "present"), ...days.map((d, i) => day(`x${i}`, d, "absent"))];
+    const found = findPatterns({ marks: [], attendance });
+    expect(found).toEqual([
+      {
+        kind: "long_absence",
+        key: "long_absence",
+        subject_id: null,
+        facts: { days: 6, from: "2026-12-01", to: "2026-12-07" },
+        mark_ids: [],
+        attendance_ids: ["x0", "x1", "x2", "x3", "x4", "x5"],
+      },
+    ]);
+    expect(patternLine(found[0], "Aarav")).toBe("Absent for the last 6 school days, since 1 Dec");
+  });
+
+  it("the long absence ends once the child is back, so the line disappears", () => {
+    const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"];
+    const attendance = [...days.map((d, i) => day(`x${i}`, d, "absent")), day("back", "2026-12-07", "present")];
+    expect(findPatterns({ marks: [], attendance })).toEqual([]);
+  });
+});

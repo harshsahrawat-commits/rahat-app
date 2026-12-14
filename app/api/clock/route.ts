@@ -4,6 +4,7 @@ import { documentsOutcome, runDocumentsClock } from "@/lib/documents/clock";
 import { feedbackOutcome, runFeedbackClock } from "@/lib/feedback/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
+import { patternsOutcome, runPatternsClock } from "@/lib/memory/patterns-clock";
 import { memoryCopy } from "@/lib/memory/operations";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
@@ -25,7 +26,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Rahat's clock (migration 20261031200000; docs/operations.md, "Rahat's
  * clock"). Once an hour the database's pg_cron job calls this address, and it
  * does the work nobody's visit would: memory's (lib/memory/clock.ts), then
- * habits' nightly summary (lib/habits/clock.ts), then the Workspace's
+ * habits' nightly summary (lib/habits/clock.ts), then the nightly checks
+ * behind a child's memory page (lib/memory/patterns-clock.ts), then the Workspace's
  * Deleted list and unused uploads after 30 days (lib/documents/clock.ts),
  * then Rahat's chats after 30 days and its cards after 7
  * (lib/agent/clock.ts), then requests' upkeep and counters
@@ -78,6 +80,9 @@ export async function POST(request: Request) {
   // Habits' night, beside memory's work and not inside it: each keeps its
   // own counts in the run's summary.
   const habits = await runHabitsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  // The nightly checks for a child's memory page: each child once a day,
+  // plain code and a few quick calls, started only before the moment to stop.
+  const patterns = await runPatternsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // The Workspace's 30 days: a few capped calls, after habits'.
   const documents = await runDocumentsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // Rahat's own records: one call, whatever the time left, since it is the
@@ -133,6 +138,10 @@ export async function POST(request: Request) {
   const outcome = runOutcome(
     memoryOutcome(memory),
     habitsOutcome(habits),
+    // The checks count only in an hour they had children: after each child's
+    // check for the day the list is empty, as the feedback review's idle hours.
+    // An hour that ran out of time first still counts: children were waiting.
+    ...(!patterns.behind && patterns.calls === 1 && patterns.children + patterns.failed + patterns.callsFailed === 0 ? [] : [patternsOutcome(patterns)]),
     documentsOutcome(documents),
     rahatOutcome(rahat),
     requestsOutcome(requests),
@@ -156,14 +165,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";
