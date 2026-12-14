@@ -107,7 +107,7 @@ test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 
   });
 });
 
-test("15. A staff member's page: Tarun opens his page, asks the admin to change it, and Sunita reads his work but never his pay", async ({ cast }) => {
+test("15. A staff member's page: Tarun opens his page, asks the admin to change it, and Sunita reads his work and what Rahat has learned but never his pay", async ({ cast }) => {
   walks("/[school]/me", "/[school]/staff/[staffId]", "/[school]/messages/new", "/[school]/messages/[requestId]", "/[school]/messages");
   const ask = "I also teach Science to 4-A from Monday.";
 
@@ -125,8 +125,14 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
     await expect(records.getByRole("heading", { name: "Leave" })).toBeVisible();
     await expect(tarun.getByRole("region", { name: "What Rahat has learned" })).toBeVisible();
   });
+  await step("Step 3: no work records of his show a pattern yet, so what Rahat has learned is empty and says when lines arrive", async () => {
+    // A line comes only from his own work records, never a guess (the memory page plan, check 6; P5).
+    const learned = tarun.getByRole("region", { name: "What Rahat has learned" });
+    await expect(learned.getByText(/Rahat adds lines here as your work records show a clear pattern/)).toBeVisible();
+    await expect(learned.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  });
   const page = tarun.url();
-  await step("Step 3: Tarun asks the admin to change his page with Request change (P6)", async () => {
+  await step("Step 4: Tarun asks the admin to change his page with Request change (P6)", async () => {
     await tarun.getByRole("link", { name: "Request change" }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: "Ask the admin to change your page" })).toBeVisible();
     await tarun.getByRole("textbox", { name: "Message" }).fill(ask);
@@ -136,18 +142,22 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
 
   // Anita (admin) changes the records in School set-up, so the request reaches her.
   const anita = await cast.as("anita");
-  await step("Step 4: Anita finds Tarun's request under Messages", async () => {
+  await step("Step 5: Anita finds Tarun's request under Messages", async () => {
     await anita.goto(`${SCHOOL}/messages`);
     await expect(anita.getByRole("link", { name: /^My page/ }).first()).toBeVisible();
   });
 
   // Sunita (teacher; Class teacher of 8-A): every employee reads his page (Harsh, 14 December 2026).
   const sunita = await cast.as("sunita");
-  await step("Finish: Sunita reads Tarun's Class on his page, and nothing of his pay, with no Request change", async () => {
+  await step("Finish: Sunita reads Tarun's Class and what Rahat has learned on his page, and nothing of his pay, with no Request change", async () => {
     await sunita.goto(page);
     await expect(sunita.getByRole("heading", { level: 1, name: PEOPLE.tarun.name })).toBeVisible();
     await expect(sunita.getByRole("region", { name: "In the school's records" }).getByText("Class teacher of 4-A")).toBeVisible();
     await expect(sunita.getByRole("main").getByText(/salary|payslip|₹/i)).toHaveCount(0);
+    // Every employee reads Part B too (check 5), and only Tarun could delete a line of it.
+    const learned = sunita.getByRole("region", { name: "What Rahat has learned" });
+    await expect(learned).toBeVisible();
+    await expect(learned.getByRole("button", { name: "Delete" })).toHaveCount(0);
     // Only Tarun asks for changes to his page (decision 4).
     await expect(sunita.getByRole("link", { name: "Request change" })).toHaveCount(0);
   });

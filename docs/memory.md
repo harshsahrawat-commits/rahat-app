@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 3f9f6f3
+verified: 2026-12-14 at 714c241
 ---
 # Memory: what Rahat remembers for each person
 
@@ -510,7 +510,8 @@ sent in time order.
   substitutions she took, the attendance registers she saved, her replies to
   families' messages), never her diary or her chats with Rahat, and
   `staff_patterns_record()` keeps what they found, checking every proving
-  record is hers.
+  record is hers. User journey 15 (`docs/user-journeys.md`) walks the page as
+  Tarun and as a colleague, Part B included.
 
 ## 9. How it was built
 
