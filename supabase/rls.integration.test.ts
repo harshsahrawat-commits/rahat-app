@@ -7233,7 +7233,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, issued documents, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -47761,6 +47761,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(offered.state).toBe("offered");
         expect(await telling(offered.id)).toMatchObject({ route: "direct", class_teacher_user_id: TPRI });
       });
+      await inTx(async () => {
+        const long = { key: "long_absence", kind: "long_absence" };
+        const LONG = "Absent for the last 5 school days, since 1 Dec";
+        await makeClassTeacher(TPRI, s.secPriA);
+        await recordPatterns([{ ...mondays, att: [s.attPriA] }, { ...long, att: [s.attPriA] }]);
+        const first = await record(mondays.key, MONDAYS);
+        expect(first.state).toBe("sent");
+        // One direct send marked "shouldn't have gone" closes direct sending at the school.
+        await client.query("update pattern_tellings set wrong_at = now() where id = $1", [first.id]);
+        expect(one(await client.query<{ open: boolean }>("select tell_parent_direct_open($1) as open", [S1])).open).toBe(false);
+        // Closed, with no Class teacher either, the long absence waits unlisted.
+        await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [s.secPriA]);
+        expect(await due()).not.toContain(await patternId(long.key));
+        expect(await recordHint(long.key, LONG)).toBe("pattern_telling_no_class_teacher");
+        // With a Class teacher, the server's "send" still becomes her card.
+        await makeClassTeacher(TPRI, s.secPriA);
+        expect(await due()).toContain(await patternId(long.key));
+        const later = await record(long.key, LONG, true);
+        expect(later.state).toBe("offered");
+        expect(await telling(later.id)).toMatchObject({ route: "direct", class_teacher_user_id: TPRI, sent_as: null });
+      });
     });
 
     it("A child with no family on Rahat is not told, and is not listed", async () => {
@@ -47784,8 +47805,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(SEND, [declined.id, MATHS])).toBe("pattern_telling_decided");
         await as(null);
         expect((await telling(declined.id)).state).toBe("dropped");
-        // Declined holds: the line is not put again.
+        // Declined holds for 30 days: the line is not put again until they are over.
         expect(await due()).not.toContain(await patternId(marks.key));
+        expect(await recordHint(marks.key, MATHS)).toBe("pattern_telling_recent");
+        // 31 days on (the guard keeps made_at, so it is set past it, as a clock would).
+        await client.query("set local session_replication_role = replica");
+        await client.query("update pattern_tellings set made_at = now() - interval '31 days' where id = $1", [declined.id]);
+        await client.query("set local session_replication_role = origin");
+        expect(await due()).toContain(await patternId(marks.key));
+        expect((await record(marks.key, MATHS)).state).toBe("offered");
       });
       await inTx(async () => {
         await makeClassTeacher(TPRI, s.secPriA);
@@ -47992,6 +48020,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         expect(one(await client.query<{ wrong_at: string | null }>("select wrong_at from pattern_tellings where id = $1", [sent.id])).wrong_at).toBeNull();
         expect(one(await client.query<{ open: boolean }>("select tell_parent_direct_open($1) as open", [S1])).open).toBe(true);
+      });
+    });
+
+    it("The bus attendant, staff at Aarav's school who reads no attendance, neither sees nor marks a line built from his attendance", async () => {
+      const BUS = "00000000-1111-1111-1111-0000000000b5";
+      await inTx(async (as) => {
+        const kind = await insId(
+          `insert into staff_kinds (school_id, name, description, codes)
+           values ($1, 'Bus attendant', 'Rides the morning bus', '{}'::text[]) returning id`,
+          [S1],
+        );
+        await client.query("insert into auth.users (id, email) values ($1, 'bus@example.test')", [BUS]);
+        await client.query(
+          `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+           values ($1, $2, 'teacher', $3, 'Bus Attendant', 'bus@example.test')`,
+          [S1, BUS, kind],
+        );
+        await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
+        const sent = await record(mondays.key, MONDAYS);
+        await as(BUS);
+        // He is staff of the school, but reads no attendance.
+        expect(one(await client.query<{ yes: boolean }>("select is_school_staff($1) as yes", [S1])).yes).toBe(true);
+        expect((await client.query("select id from attendance where id = $1", [s.attPriA])).rows).toEqual([]);
+        expect((await client.query("select id from pattern_tellings")).rows).toEqual([]);
+        expect(await hintFrom(MARK, [sent.id])).toBe("pattern_telling_out_of_reach");
+        expect((await client.query("update pattern_tellings set wrong_at = now()")).rowCount).toBe(0);
+        await as(null);
+        expect(one(await client.query<{ wrong_at: string | null }>("select wrong_at from pattern_tellings where id = $1", [sent.id])).wrong_at).toBeNull();
       });
     });
 

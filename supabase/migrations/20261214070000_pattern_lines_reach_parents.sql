@@ -33,7 +33,8 @@
 --      shared with families; the same line of a child at most once in 30
 --      days, so a pattern that comes and goes does not tell the family again
 --      and again. A question that lapsed unanswered does not count: the
---      Class teacher there is then is asked again; Decline holds.
+--      Class teacher there is then is asked again; a Decline holds for its
+--      30 days, after which a line that still holds is put again.
 --   §5 pattern_telling_record(), for Rahat's server: a plain fact is sent at
 --      once when the server asks and the school's direct sending is open;
 --      otherwise, and for every marks line, the child's Class teacher gets a
@@ -203,8 +204,9 @@ create policy pattern_tellings_mark_wrong on public.pattern_tellings
 
 -- A family is told about a pattern line once, and one question waits on a
 -- line of a child at a time. A question that lapsed (its card expired or was
--- withdrawn) does not count, so the line can be put again.
-create unique index pattern_tellings_pattern_once on public.pattern_tellings (pattern_id) where state <> 'lapsed';
+-- withdrawn) does not count, so the line can be put again, nor does one the
+-- Class teacher declined once its 30 days are over (§4).
+create unique index pattern_tellings_pattern_once on public.pattern_tellings (pattern_id) where state in ('offered', 'sent');
 create unique index pattern_tellings_offered_once on public.pattern_tellings (school_id, student_id, key) where state = 'offered';
 create index pattern_tellings_student_idx on public.pattern_tellings (student_id, school_id, made_at desc);
 create index pattern_tellings_key_idx on public.pattern_tellings (school_id, student_id, key, made_at desc);
@@ -354,7 +356,7 @@ language sql stable security definer set search_path = '' as $$
    where p.ended_at is null
      and stu.archived_at is null
      and coalesce(public.child_recorded_last_day(stu.school_id, stu.id) >= (now() at time zone 'Asia/Kolkata')::date, true)
-     and not exists (select 1 from public.pattern_tellings t where t.pattern_id = p.id and t.state <> 'lapsed')
+     and not exists (select 1 from public.pattern_tellings t where t.pattern_id = p.id and t.state in ('offered', 'sent'))
      and not exists (
        select 1 from public.pattern_tellings t
         where t.school_id = p.school_id and t.student_id = p.student_id and t.key = p.key
@@ -372,7 +374,7 @@ $$;
 revoke execute on function public.pattern_tellings_due(integer) from public, anon, authenticated;
 grant execute on function public.pattern_tellings_due(integer) to service_role;
 comment on function public.pattern_tellings_due(integer) is
-  'For Rahat''s server: the open pattern lines on children still at the school with a family on Rahat that the family has not been told about, oldest first: a marks line only once every test behind it is shared with families, and the same line of a child at most once in 30 days (a question that lapsed unanswered does not count, so it is put again; one the Class teacher declined does). Listed only when a Class teacher can be asked, or the line is a plain fact Rahat may still send directly.';
+  'For Rahat''s server: the open pattern lines on children still at the school with a family on Rahat that the family has not been told about, oldest first: a marks line only once every test behind it is shared with families, and the same line of a child at most once in 30 days (a question that lapsed unanswered does not count, so it is put again; one the Class teacher declined counts for its 30 days). Listed only when a Class teacher can be asked, or the line is a plain fact Rahat may still send directly.';
 
 -- ─── §5 recording a telling ─────────────────────────────────────────────────
 
@@ -389,7 +391,7 @@ declare
   v_id uuid;
 begin
   select * into v_pat from public.child_patterns p where p.id = p_pattern for update;
-  select * into v from public.pattern_tellings t where t.pattern_id = p_pattern and t.state <> 'lapsed';
+  select * into v from public.pattern_tellings t where t.pattern_id = p_pattern and t.state in ('offered', 'sent');
   if v.id is not null then
     return query select v.id, v.state;
     return;

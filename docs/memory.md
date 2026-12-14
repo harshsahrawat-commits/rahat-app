@@ -167,8 +167,8 @@ children (`patterns_told_to_my_family()`). Only Rahat's server records one
 and the database keeps the rules: a marks line only while every test behind
 it is shared with families, at Send too; only a child with a confirmed family
 on Rahat; the same line of a child at most once in 30 days, where a question
-that lapsed unanswered does not count (it is put again) and a Decline does; a
-direct line only while the school's direct sending is open, otherwise the
+that lapsed unanswered does not count (it is put again) and a Decline does, so
+a declined line that still holds is put again after its 30 days; a direct line only while the school's direct sending is open, otherwise the
 Class teacher is asked, and with no Class teacher the line waits. A pattern
 that ends cancels its waiting card, and `pattern_tellings_tidy()`, run before
 each night's list, withdraws a card put to someone no longer the child's
