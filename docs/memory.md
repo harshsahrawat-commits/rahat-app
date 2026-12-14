@@ -132,7 +132,7 @@ it (`lib/memory/patterns.ts`, fixed code, never a model; run by Rahat's clock,
 `lib/memory/patterns-clock.ts`) read each child still at the school once a day
 (`child_patterns_to_check()`, `child_pattern_checks`): marks falling in each of
 the last three published tests of a subject, absent on 4 of the last 6 of one
-weekday (days inside a long absence left out), and a long absence of five
+weekday (days inside any run of five absent days left out), and a long absence of five
 recorded school days or more still going. The fourth check of the plan,
 attendance under the Class's rule (`attendance_below_rule`), needs a read of
 the whole school year and the rule that `child_patterns_to_check()` does not

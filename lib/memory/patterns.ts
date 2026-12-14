@@ -81,13 +81,13 @@ function marksFalling(marks: PatternMark[]): FoundPattern[] {
 }
 
 /**
- * A weekday the child keeps missing. Days inside a long absence still going
- * are left out, so four weeks away sick is one long-absence line, not one
- * more line for every weekday as well.
+ * A weekday the child keeps missing. Days inside any run of five or more
+ * absent days in a row, still going or over, are left out, so four weeks away
+ * sick is one long-absence line, and no weekday lines once the child is back.
  */
-function weekdayAbsence(days: PatternDay[], inLongAbsence: ReadonlySet<string>): FoundPattern[] {
+function weekdayAbsence(days: PatternDay[], inLongRuns: ReadonlySet<string>): FoundPattern[] {
   const found: FoundPattern[] = [];
-  const counted = days.filter((d) => !inLongAbsence.has(d.id));
+  const counted = days.filter((d) => !inLongRuns.has(d.id));
   for (let weekday = 0; weekday < 7; weekday += 1) {
     const last = byDate(counted.filter((d) => weekdayOf(d.day) === weekday), (d) => d.day).slice(-WEEKDAY_WINDOW);
     if (last.length < WEEKDAY_WINDOW) continue;
@@ -103,6 +103,22 @@ function weekdayAbsence(days: PatternDay[], inLongAbsence: ReadonlySet<string>):
     });
   }
   return found;
+}
+
+/** The days of every run of LONG_ABSENCE_DAYS or more absent days in a row, over or still going. */
+function longRunDays(days: PatternDay[]): Set<string> {
+  const inRuns = new Set<string>();
+  let run: string[] = [];
+  const close = () => {
+    if (run.length >= LONG_ABSENCE_DAYS) run.forEach((id) => inRuns.add(id));
+    run = [];
+  };
+  for (const d of byDate(days, (x) => x.day)) {
+    if (d.status === "absent") run.push(d.id);
+    else close();
+  }
+  close();
+  return inRuns;
 }
 
 function longAbsence(days: PatternDay[]): FoundPattern[] {
@@ -126,9 +142,7 @@ function longAbsence(days: PatternDay[]): FoundPattern[] {
 
 /** Every pattern a child's published marks and attendance prove tonight. */
 export function findPatterns(input: { marks: PatternMark[]; attendance: PatternDay[] }): FoundPattern[] {
-  const long = longAbsence(input.attendance);
-  const inLongAbsence = new Set(long.flatMap((p) => p.attendance_ids));
-  return [...marksFalling(input.marks), ...weekdayAbsence(input.attendance, inLongAbsence), ...long];
+  return [...marksFalling(input.marks), ...weekdayAbsence(input.attendance, longRunDays(input.attendance)), ...longAbsence(input.attendance)];
 }
 
 function shortDate(isoDay: string): string {

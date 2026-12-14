@@ -134,6 +134,8 @@ describe("the nightly checks on a child's marks and attendance", () => {
     const found = findPatterns({ marks: [], attendance });
     expect(found.map((f) => f.kind)).toEqual(["long_absence"]);
     expect(patternLine(found[0], "Aarav")).toBe("Absent for the last 24 school days, since 16 Nov");
+    // Back on Monday 14 Dec: the long absence ends, and no weekday line takes its place.
+    expect(findPatterns({ marks: [], attendance: [...attendance, day("back", "2026-12-14", "present")] })).toEqual([]);
   });
 
   it("four days absent is not a long absence, and leave days are not counted in one", () => {
