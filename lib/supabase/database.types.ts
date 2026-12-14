@@ -2870,6 +2870,252 @@ export type Database = {
           },
         ]
       }
+      child_note_line_wrongs: {
+        Row: {
+          line_id: string
+          school_id: string
+          staff_id: string | null
+          staff_name: string | null
+          wrong_at: string
+        }
+        Insert: {
+          line_id: string
+          school_id: string
+          staff_id?: string | null
+          staff_name?: string | null
+          wrong_at?: string
+        }
+        Update: {
+          line_id?: string
+          school_id?: string
+          staff_id?: string | null
+          staff_name?: string | null
+          wrong_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_note_line_wrongs_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: true
+            referencedRelation: "child_note_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "child_note_line_wrongs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      child_note_lines: {
+        Row: {
+          body: string
+          id: string
+          made_at: string
+          model: string
+          note_id: string
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          body: string
+          id?: string
+          made_at?: string
+          model: string
+          note_id: string
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          made_at?: string
+          model?: string
+          note_id?: string
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_note_lines_note_id_school_id_fkey"
+            columns: ["note_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "record_notes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "child_note_lines_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "child_note_lines_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      child_note_reads: {
+        Row: {
+          lines: number
+          note_id: string
+          read_at: string
+          school_id: string
+        }
+        Insert: {
+          lines: number
+          note_id: string
+          read_at?: string
+          school_id: string
+        }
+        Update: {
+          lines?: number
+          note_id?: string
+          read_at?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_note_reads_note_id_school_id_fkey"
+            columns: ["note_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "record_notes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "child_note_reads_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      child_pattern_checks: {
+        Row: {
+          checked_on: string
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          checked_on: string
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          checked_on?: string
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_pattern_checks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "child_pattern_checks_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      child_pattern_hides: {
+        Row: {
+          hidden_at: string
+          pattern_id: string
+          user_id: string
+        }
+        Insert: {
+          hidden_at?: string
+          pattern_id: string
+          user_id?: string
+        }
+        Update: {
+          hidden_at?: string
+          pattern_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_pattern_hides_pattern_id_fkey"
+            columns: ["pattern_id"]
+            isOneToOne: false
+            referencedRelation: "child_patterns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      child_patterns: {
+        Row: {
+          attendance_ids: string[]
+          checked_at: string
+          ended_at: string | null
+          facts: Json
+          found_on: string
+          id: string
+          key: string
+          kind: string
+          mark_ids: string[]
+          school_id: string
+          student_id: string
+          subject_id: string | null
+        }
+        Insert: {
+          attendance_ids?: string[]
+          checked_at?: string
+          ended_at?: string | null
+          facts: Json
+          found_on?: string
+          id?: string
+          key: string
+          kind: string
+          mark_ids?: string[]
+          school_id: string
+          student_id: string
+          subject_id?: string | null
+        }
+        Update: {
+          attendance_ids?: string[]
+          checked_at?: string
+          ended_at?: string | null
+          facts?: Json
+          found_on?: string
+          id?: string
+          key?: string
+          kind?: string
+          mark_ids?: string[]
+          school_id?: string
+          student_id?: string
+          subject_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_patterns_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "child_patterns_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       child_leaving_notices: {
         Row: {
           id: string
@@ -12609,6 +12855,38 @@ export type Database = {
       }
       // Kept by hand, for the same reason: a part the caller is not shown, or
       // one never recorded, is empty.
+      child_note_line_is_wrong: { Args: { p_line: string }; Returns: boolean }
+      child_note_line_note: { Args: { p_line: string }; Returns: string }
+      child_note_lines_record: {
+        Args: { p_lines: string[]; p_model: string; p_note: string }
+        Returns: number
+      }
+      child_notes_to_read: {
+        Args: { p_limit: number }
+        Returns: {
+          about_on: string
+          body: string
+          note_id: string
+          school_id: string
+          student_id: string
+          writer_name: string
+        }[]
+      }
+      child_pattern_hidden_by_me: { Args: { p_pattern: string }; Returns: boolean }
+      child_patterns_record: {
+        Args: { p_found: Json; p_school: string; p_student: string }
+        Returns: number
+      }
+      child_patterns_to_check: {
+        Args: { p_limit: number }
+        Returns: {
+          attendance: Json
+          first_name: string
+          marks: Json
+          school_id: string
+          student_id: string
+        }[]
+      }
       child_record: {
         Args: { p_student: string }
         Returns: {
