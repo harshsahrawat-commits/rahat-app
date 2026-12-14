@@ -52,7 +52,7 @@ export type StaffPage = {
     held: ResponsibilityLine[];
     /** Substitutions she took this session up to yesterday, taught or supervised, not counting any cancelled. */
     substitutions: { count: number; latestOn: string | null };
-    /** Approved leave this session up to today, in school days, and the latest leave's dates. Never its reason or kind. */
+    /** Approved leave this session up to today, in school days, and the latest leave's own dates. Never its reason or kind. */
     leave: { days: number; latestFrom: string | null; latestTo: string | null };
   };
   partB: { lines: LearnedLine[] };
@@ -172,9 +172,13 @@ const WINDOW_DAYS = 62;
 
 /**
  * Her approved leave this session, from its first day to today, counted in
- * school days as the leave rules count them (a half day is half). Read through
- * staff_on_leave(), window by window; a leave that crosses a window's edge comes
- * back in both, so each is kept once by its dates.
+ * school days (a half day is half, a day the school is closed is none), whatever
+ * the kind of leave: the page knows no kind, so a leave the Leave page counts in
+ * every day (Maternity leave, say) reads here in school days, as the line says.
+ * Read through staff_on_leave(), window by window. A leave that crosses a
+ * window's edge comes back from both, so each row is kept only from the window
+ * that holds the first day of it this session; two leaves on one day (a half
+ * day and a sick afternoon) are two rows and both count.
  */
 async function readLeaveTaken(
   supabase: ServerSupabase,
@@ -191,26 +195,34 @@ async function readLeaveTaken(
     windows.push({ from, to: end < until ? end : until });
   }
   const answered = await Promise.all(
-    windows.map(async (w) => readData(await supabase.rpc("staff_on_leave", { p_school: schoolId, p_from: w.from, p_to: w.to })) ?? []),
+    windows.map(async (w) => ({
+      w,
+      rows: readData(await supabase.rpc("staff_on_leave", { p_school: schoolId, p_from: w.from, p_to: w.to })) ?? [],
+    })),
   );
-  const hers = new Map<string, { from: string; to: string; half: boolean }>();
-  for (const row of answered.flat()) {
-    if (row.staff_id !== staffId) continue;
-    // Only the days inside this session and up to today count as taken.
-    const from = row.starts_on < session.starts_on ? session.starts_on : row.starts_on;
-    const to = row.ends_on > until ? until : row.ends_on;
-    if (from > to) continue;
-    hers.set(`${row.starts_on}|${row.ends_on}`, { from, to, half: row.half });
+  const leaves: { startsOn: string; endsOn: string; from: string; to: string; half: boolean }[] = [];
+  for (const { w, rows } of answered) {
+    for (const row of rows) {
+      if (row.staff_id !== staffId) continue;
+      // Only the days inside this session and up to today count as taken.
+      const from = row.starts_on < session.starts_on ? session.starts_on : row.starts_on;
+      const to = row.ends_on > until ? until : row.ends_on;
+      if (from > to || from < w.from || from > w.to) continue;
+      leaves.push({ startsOn: row.starts_on, endsOn: row.ends_on, from, to, half: row.half });
+    }
   }
-  if (hers.size === 0) return NONE.leave;
-  const leaves = [...hers.values()];
   const counted = await Promise.all(
-    leaves.map(async (l) =>
-      Number(
+    leaves.map(async (l) => ({
+      ...l,
+      days: Number(
         readData(await supabase.rpc("leave_days", { p_school: schoolId, p_counts: "school_days", p_from: l.from, p_to: l.to, p_half: l.half ? "first" : null })) ?? 0,
       ),
-    ),
+    })),
   );
-  const latest = leaves.reduce((a, b) => (b.from > a.from ? b : a));
-  return { days: counted.reduce((a, b) => a + b, 0), latestFrom: latest.from, latestTo: latest.to };
+  // A leave only on days the school was closed counts none, and is not "the latest".
+  const taken = counted.filter((l) => l.days > 0);
+  if (taken.length === 0) return NONE.leave;
+  // The latest leave keeps its own dates, so one still running reads to its last day.
+  const latest = taken.reduce((a, b) => (b.from > a.from ? b : a));
+  return { days: taken.reduce((a, b) => a + b.days, 0), latestFrom: latest.startsOn, latestTo: latest.endsOn };
 }
