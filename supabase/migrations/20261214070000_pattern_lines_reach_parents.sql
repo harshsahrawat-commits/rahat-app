@@ -32,7 +32,8 @@
 --      a family on Rahat; a marks line only once every test behind it is
 --      shared with families; the same line of a child at most once in 30
 --      days, so a pattern that comes and goes does not tell the family again
---      and again.
+--      and again. A question that lapsed unanswered does not count: the
+--      Class teacher there is then is asked again; Decline holds.
 --   §5 pattern_telling_record(), for Rahat's server: a plain fact is sent at
 --      once when the server asks and the school's direct sending is open;
 --      otherwise, and for every marks line, the child's Class teacher gets a
@@ -40,9 +41,13 @@
 --      in the same step.
 --   §6 The card: declined, the telling is dropped; expired, cancelled or
 --      failed, it lapses. A pattern that ends (the marks rise again) cancels
---      its waiting card.
+--      its waiting card, and pattern_tellings_tidy(), run by the server
+--      before each night's list, withdraws a card put to someone no longer
+--      the child's Class teacher or about a test since taken back from
+--      families.
 --   §7 send_pattern_telling(): the Class teacher's Send, in her words, while
---      she is still the child's Class teacher and the pattern still holds.
+--      she is still the child's Class teacher, the pattern still holds and
+--      every test behind a marks line is still shared with families.
 --   §8 pattern_telling_should_not_have_gone(): the staff who read a telling
 --      mark a direct send wrong (an update through the table's own rules, so
 --      it reaches only those who read every record behind it); direct sending
@@ -113,7 +118,6 @@ create table public.pattern_tellings (
   wrong_by uuid references auth.users(id) on delete set null,
   made_at timestamptz not null default now(),
   unique (id, school_id),
-  unique (pattern_id),
   foreign key (pattern_id, school_id) references public.child_patterns (id, school_id) on delete set null (pattern_id),
   -- A child someone was told about is never deleted, as with notes (#146).
   foreign key (student_id, school_id) references public.students (id, school_id) on delete restrict,
@@ -177,14 +181,30 @@ create policy pattern_tellings_read on public.pattern_tellings
   );
 
 -- "Shouldn't have gone" (§8): whoever reads a line Rahat sent on its own may
--- mark it; the guard lets only wrong_at change, once, and fills in who.
+-- mark it; the guard lets only wrong_at change, once, and fills in who. The
+-- read rule is repeated here because Postgres applies a table's select rules
+-- to an update only when the update reads a column (a where or a returning):
+-- an update with neither would otherwise reach every school's lines.
 create policy pattern_tellings_mark_wrong on public.pattern_tellings
   for update to authenticated
-  using (state = 'sent' and sent_as = 'rahat' and wrong_at is null)
+  using (
+    state = 'sent' and sent_as = 'rahat' and wrong_at is null
+    and public.is_school_staff(school_id)
+    and not exists (
+      select 1 from unnest(mark_ids) as m(id)
+      where not exists (select 1 from public.marks x where x.id = m.id)
+    )
+    and not exists (
+      select 1 from unnest(attendance_ids) as a(id)
+      where not exists (select 1 from public.attendance x where x.id = a.id)
+    )
+  )
   with check (state = 'sent' and sent_as = 'rahat');
 
 -- A family is told about a pattern line once, and one question waits on a
--- line of a child at a time.
+-- line of a child at a time. A question that lapsed (its card expired or was
+-- withdrawn) does not count, so the line can be put again.
+create unique index pattern_tellings_pattern_once on public.pattern_tellings (pattern_id) where state <> 'lapsed';
 create unique index pattern_tellings_offered_once on public.pattern_tellings (school_id, student_id, key) where state = 'offered';
 create index pattern_tellings_student_idx on public.pattern_tellings (student_id, school_id, made_at desc);
 create index pattern_tellings_key_idx on public.pattern_tellings (school_id, student_id, key, made_at desc);
@@ -334,11 +354,11 @@ language sql stable security definer set search_path = '' as $$
    where p.ended_at is null
      and stu.archived_at is null
      and coalesce(public.child_recorded_last_day(stu.school_id, stu.id) >= (now() at time zone 'Asia/Kolkata')::date, true)
-     and not exists (select 1 from public.pattern_tellings t where t.pattern_id = p.id)
+     and not exists (select 1 from public.pattern_tellings t where t.pattern_id = p.id and t.state <> 'lapsed')
      and not exists (
        select 1 from public.pattern_tellings t
         where t.school_id = p.school_id and t.student_id = p.student_id and t.key = p.key
-          and t.made_at > now() - interval '30 days'
+          and t.state <> 'lapsed' and t.made_at > now() - interval '30 days'
      )
      and (p.kind <> 'marks_falling' or public.pattern_telling_marks_shared(p.mark_ids))
      and public.pattern_telling_has_family(p.school_id, p.student_id)
@@ -352,7 +372,7 @@ $$;
 revoke execute on function public.pattern_tellings_due(integer) from public, anon, authenticated;
 grant execute on function public.pattern_tellings_due(integer) to service_role;
 comment on function public.pattern_tellings_due(integer) is
-  'For Rahat''s server: the open pattern lines on children still at the school with a family on Rahat that the family has not been told about, oldest first: a marks line only once every test behind it is shared with families, and the same line of a child at most once in 30 days. Listed only when a Class teacher can be asked, or the line is a plain fact Rahat may still send directly.';
+  'For Rahat''s server: the open pattern lines on children still at the school with a family on Rahat that the family has not been told about, oldest first: a marks line only once every test behind it is shared with families, and the same line of a child at most once in 30 days (a question that lapsed unanswered does not count, so it is put again; one the Class teacher declined does). Listed only when a Class teacher can be asked, or the line is a plain fact Rahat may still send directly.';
 
 -- ─── §5 recording a telling ─────────────────────────────────────────────────
 
@@ -369,7 +389,7 @@ declare
   v_id uuid;
 begin
   select * into v_pat from public.child_patterns p where p.id = p_pattern for update;
-  select * into v from public.pattern_tellings t where t.pattern_id = p_pattern;
+  select * into v from public.pattern_tellings t where t.pattern_id = p_pattern and t.state <> 'lapsed';
   if v.id is not null then
     return query select v.id, v.state;
     return;
@@ -381,7 +401,7 @@ begin
   if exists (
     select 1 from public.pattern_tellings t
      where t.school_id = v_pat.school_id and t.student_id = v_pat.student_id and t.key = v_pat.key
-       and t.made_at > now() - interval '30 days'
+       and t.state <> 'lapsed' and t.made_at > now() - interval '30 days'
   ) then
     raise exception 'the family heard of this line in the last 30 days'
       using errcode = 'check_violation', hint = 'pattern_telling_recent';
@@ -503,6 +523,44 @@ create trigger pattern_tellings_pattern_ended after update of ended_at on public
   for each row when (old.ended_at is null and new.ended_at is not null)
   execute function public.pattern_tellings_pattern_ended();
 
+-- Before each night's list (§4): a question put to someone who is no longer
+-- the child's Class teacher, or on a test since taken back from families, is
+-- withdrawn, so the line can be put to the Class teacher there is now, or
+-- wait until the test is shared again. A question whose card was deleted
+-- lapses too.
+create or replace function public.pattern_tellings_tidy() returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_n integer;
+  v_m integer;
+begin
+  -- Cancelling the card lapses the question (§6).
+  update public.rahat_cards c
+     set status = 'cancelled', decided_at = now()
+   where c.status = 'waiting' and c.tool = 'tell_parents_pattern'
+     and c.id in (
+       select t.card_id from public.pattern_tellings t
+        where t.state = 'offered' and t.card_id is not null
+          and (
+            public.pattern_telling_class_teacher(t.school_id, t.student_id) is distinct from t.class_teacher_user_id
+            or (t.kind = 'marks_falling' and not public.pattern_telling_marks_shared(t.mark_ids))
+          )
+     );
+  get diagnostics v_n = row_count;
+  -- A card answered or withdrawn already settled its question (§6); one
+  -- approved and being carried out is left to send it.
+  update public.pattern_tellings t
+     set state = 'lapsed', decided_at = now()
+   where t.state = 'offered' and t.card_id is null;
+  get diagnostics v_m = row_count;
+  return v_n + v_m;
+end;
+$$;
+revoke execute on function public.pattern_tellings_tidy() from public, anon, authenticated;
+grant execute on function public.pattern_tellings_tidy() to service_role;
+comment on function public.pattern_tellings_tidy() is
+  'For Rahat''s server, before each night''s pattern_tellings_due(): withdraws a waiting "Tell the parents?" card put to someone who is no longer the child''s Class teacher, or about a test since taken back from families, and lapses any question left without a waiting card. Answers how many it withdrew or lapsed.';
+
 -- ─── §7 the Class teacher's Send ────────────────────────────────────────────
 
 create or replace function public.send_pattern_telling(p_telling uuid, p_words text) returns void
@@ -529,6 +587,12 @@ begin
     raise exception 'only the child''s Class teacher tells the family'
       using errcode = 'insufficient_privilege', hint = 'pattern_telling_out_of_reach';
   end if;
+  -- A test taken back from families since the card was made (unpublished or
+  -- archived) holds the line back, as it did before the card.
+  if v.kind = 'marks_falling' and not public.pattern_telling_marks_shared(v.mark_ids) then
+    raise exception 'a marks line goes to a family only once every test behind it is shared with families'
+      using errcode = 'check_violation', hint = 'pattern_telling_not_shared';
+  end if;
   if p_words is null or char_length(btrim(p_words)) not between 1 and 2000 then
     raise exception 'the words for the family are 1 to 2000 characters'
       using errcode = 'check_violation', hint = 'pattern_telling_words';
@@ -546,7 +610,7 @@ $$;
 revoke execute on function public.send_pattern_telling(uuid, text) from public, anon;
 grant execute on function public.send_pattern_telling(uuid, text) to authenticated;
 comment on function public.send_pattern_telling(uuid, text) is
-  'The Class teacher asked sends a pattern line Rahat put to her as "Tell the parents?", in her words (1 to 2000 characters), while it waits, the pattern still holds and she is still the child''s Class teacher. The family reads it with her name (patterns_told_to_my_family).';
+  'The Class teacher asked sends a pattern line Rahat put to her as "Tell the parents?", in her words (1 to 2000 characters), while it waits, the pattern still holds, every test behind a marks line is still shared with families and she is still the child''s Class teacher. The family reads it with her name (patterns_told_to_my_family).';
 
 -- ─── §8 "Shouldn't have gone" ───────────────────────────────────────────────
 -- Run as the person signed in, so it reaches only a telling they read

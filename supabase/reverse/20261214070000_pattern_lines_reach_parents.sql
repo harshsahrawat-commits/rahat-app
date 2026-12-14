@@ -27,6 +27,7 @@ drop trigger if exists pattern_tellings_answer on public.rahat_cards;
 drop function if exists public.pattern_tellings_answer();
 drop trigger if exists pattern_tellings_pattern_ended on public.child_patterns;
 drop function if exists public.pattern_tellings_pattern_ended();
+drop function if exists public.pattern_tellings_tidy();
 
 drop function if exists public.patterns_told_to_my_family(uuid);
 drop function if exists public.pattern_telling_should_not_have_gone(uuid);

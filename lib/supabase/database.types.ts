@@ -14875,6 +14875,7 @@ export type Database = {
           student_id: string
         }[]
       }
+      pattern_tellings_tidy: { Args: Record<PropertyKey, never>; Returns: number }
       patterns_told_to_my_family: {
         Args: { s: string }
         Returns: {

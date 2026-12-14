@@ -47761,6 +47761,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(SEND, [declined.id, MATHS])).toBe("pattern_telling_decided");
         await as(null);
         expect((await telling(declined.id)).state).toBe("dropped");
+        // Declined holds: the line is not put again.
+        expect(await due()).not.toContain(await patternId(marks.key));
       });
       await inTx(async () => {
         await makeClassTeacher(TPRI, s.secPriA);
@@ -47769,6 +47771,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const waits = await record(marks.key, MATHS);
         await client.query("update rahat_cards set status = 'expired', decided_at = now() where id = $1", [(await telling(waits.id)).card_id]);
         expect((await telling(waits.id)).state).toBe("lapsed");
+        // Left unanswered, the line is put to her again the next night.
+        expect(await due()).toContain(await patternId(marks.key));
+        const again = await record(marks.key, MATHS);
+        expect(again.id).not.toBe(waits.id);
+        expect(await telling(again.id)).toMatchObject({ state: "offered", class_teacher_user_id: TPRI });
       });
       await inTx(async (as) => {
         await makeClassTeacher(TPRI, s.secPriA);
@@ -47805,6 +47812,53 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         await as(TPRI);
         expect(await hintFrom(SEND, [offered.id, MATHS])).toBe("pattern_telling_out_of_reach");
+      });
+    });
+
+    const TIDY = "select pattern_tellings_tidy() as n";
+    const tidy = async () => one(await client.query<{ n: number }>(TIDY)).n;
+
+    it("When Mrs Sharma stops being 3-A's Class teacher, the next night withdraws her waiting card and asks Mr Rao, the new Class teacher, instead", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await share();
+        await recordPatterns([{ ...marks, marks: [s.mrkPubPriA] }]);
+        const first = await record(marks.key, MATHS);
+        const firstCard = (await telling(first.id)).card_id!;
+        // Nothing to withdraw while she is still the Class teacher.
+        expect(await tidy()).toBe(0);
+        expect(await due()).not.toContain(await patternId(marks.key));
+        await makeClassTeacher(TSEC, s.secPriA);
+        expect(await tidy()).toBe(1);
+        expect((await card(firstCard)).status).toBe("cancelled");
+        expect((await telling(first.id)).state).toBe("lapsed");
+        await as(TPRI);
+        expect(await hintFrom(SEND, [first.id, MATHS])).toBe("pattern_telling_decided");
+        await as(null);
+        expect(await due()).toContain(await patternId(marks.key));
+        const next = await record(marks.key, MATHS);
+        expect(await telling(next.id)).toMatchObject({ state: "offered", class_teacher_user_id: TSEC });
+        expect((await card((await telling(next.id)).card_id!)).user_id).toBe(TSEC);
+      });
+    });
+
+    it("A marks line whose test is taken back from families before Mrs Sharma sends it stays with her: Send is refused, and the next night withdraws the card", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await share();
+        await recordPatterns([{ ...marks, marks: [s.mrkPubPriA] }]);
+        const offered = await record(marks.key, MATHS);
+        await client.query("update assessments set shared_with_parents_at = null where id = $1", [s.asmPubPriA]);
+        await as(TPRI);
+        expect(await hintFrom(SEND, [offered.id, MATHS])).toBe("pattern_telling_not_shared");
+        await as(null);
+        expect(await toldTo(as, GPAR)).toEqual([]);
+        expect(await tidy()).toBe(1);
+        expect((await telling(offered.id)).state).toBe("lapsed");
+        expect(await due()).not.toContain(await patternId(marks.key));
+        // Shared again, it is put to her again.
+        await share();
+        expect(await due()).toContain(await patternId(marks.key));
       });
     });
 
@@ -47904,6 +47958,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("An update with no filter from Aarav's mother, another family or another school's principal marks nothing 'Shouldn't have gone', so direct sending stays open", async () => {
+      await inTx(async (as) => {
+        await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
+        const sent = await record(mondays.key, MONDAYS);
+        for (const uid of [GPAR, GPAR2, P2]) {
+          await as(uid);
+          expect((await client.query("update pattern_tellings set wrong_at = now()")).rowCount, uid).toBe(0);
+        }
+        await as(null);
+        expect(one(await client.query<{ wrong_at: string | null }>("select wrong_at from pattern_tellings where id = $1", [sent.id])).wrong_at).toBeNull();
+        expect(one(await client.query<{ open: boolean }>("select tell_parent_direct_open($1) as open", [S1])).open).toBe(true);
+      });
+    });
+
     it("The table shows a telling to the staff who read every record behind its words, and to no parent", async () => {
       await inTx(async (as) => {
         await makeClassTeacher(TPRI, s.secPriA);
@@ -47925,10 +47993,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Recording and the list are the server's; sending, marking and the family's list are for those signed in; the helpers are nobody's", async () => {
+    it("Recording, the list and the nightly tidy are the server's; sending, marking and the family's list are for those signed in; the helpers are nobody's", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
-      for (const fn of ["pattern_telling_record(uuid,text,boolean,text)", "pattern_tellings_due(integer)"]) {
+      for (const fn of ["pattern_telling_record(uuid,text,boolean,text)", "pattern_tellings_due(integer)", "pattern_tellings_tidy()"]) {
         expect(await can("service_role", fn), fn).toBe(true);
         for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
