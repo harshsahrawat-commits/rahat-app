@@ -468,9 +468,12 @@ sent in time order.
   post title, Class teacher posts, subjects with their Sections, other
   responsibilities and departments, the same lines as her home page's "Your
   responsibilities", and her substitutions this session; it opens from "Your
-  page" on My details and "Staff page" on her page in School set-up. Part B's
-  lines, her leave taken and "Ask to change" are still to come (the memory
-  page plan, tasks DB3, P5 and P6).
+  page" on My details and "Staff page" on her page in School set-up. Under
+  Part A, everyone but the admin has "Request change", which opens New
+  message to the school's admin as something to do, titled "My page" or
+  "Meena Sharma's page" (`lib/staff-page/ask-change.ts`; task P6). Part B's
+  lines and her leave taken are still to come (the memory page plan, tasks
+  DB3 and P5, and a database function for leave days).
 
 ## 9. How it was built
 

@@ -23,6 +23,8 @@ export const STAFF_PAGE_WORDS = {
     heading: "In the school's records",
     none: "Nothing is recorded yet.",
     substitutions: "Substitutions",
+    /** Under "Request change". */
+    askHint: "Something missing or wrong? The admin updates these records in School set-up.",
     substitutionsLine: (count: number, latestOn: string | null) =>
       count === 0 ? "None this session." : latestOn ? `${count} this session, the latest on ${day(latestOn)}.` : `${count} this session.`,
   },
