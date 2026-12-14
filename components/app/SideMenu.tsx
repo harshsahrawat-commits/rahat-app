@@ -29,6 +29,7 @@ import {
   CalendarDays,
   CircleUserRound,
   ClipboardList,
+  Contact,
   Banknote,
   FolderOpen,
   GraduationCap,
@@ -159,6 +160,10 @@ export default function SideMenu({
           ) : null}
           <li>
             <MenuLink href={`/${school}/students`} icon={Users} move="lean" label={MENU_COPY.students} current={place === "students"} />
+          </li>
+          {/* Everyone's: the school's staff today, each name opening that person's page, which every employee reads (Harsh's answer (a), 14 December 2026). */}
+          <li>
+            <MenuLink href={`/${school}/staff`} icon={Contact} move="lift" label={MENU_COPY.staff} current={place === "staff"} />
           </li>
           {usesMarks ? (
             <li>

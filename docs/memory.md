@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 448e441
+verified: 2026-12-14 at 1f2884c
 ---
 # Memory: what Rahat remembers for each person
 
@@ -498,8 +498,10 @@ sent in time order.
   responsibilities", her substitutions this session, and her days of leave
   this session in school days with the latest leave's dates, read through
   `staff_on_leave()` and `leave_days()`, which every member of staff may call
-  and which return no reason or kind; it opens from "Your
-  page" on My details and "Staff page" on her page in School set-up. Under
+  and which return no reason or kind; it opens from her name on
+  People, the staff list in every employee's side menu (`app/[school]/staff/page.tsx`,
+  `lib/staff-page/list.ts`; Harsh's answer (a), 14 December 2026), from "Your
+  page" on My details and from "Staff page" on her page in School set-up. Under
   Part A of her own page, she (unless she is the admin) has "Request change",
   which opens New message to the school's admin as something to do, titled
   "My page"; a colleague reading it has none (`lib/staff-page/ask-change.ts`;
