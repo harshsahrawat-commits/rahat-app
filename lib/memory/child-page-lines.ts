@@ -35,15 +35,18 @@ export const RAHAT_LINES_COPY = {
   toldByTeacher: (who: string, when: string) => `${who} told the family on ${when}.`,
   toldByRahat: (section: string | null, when: string) =>
     section ? `Rahat told the family on ${when}, for ${section}'s school team.` : `Rahat told the family on ${when}, for the school team.`,
-  toldWrong: (when: string) => `Marked "shouldn't have gone" on ${when}. Rahat now asks the Class teacher before telling any family at this school.`,
+  toldWrong: (when: string) => `Marked "shouldn't have gone" on ${when}. Rahat no longer tells families at this school on its own; a teacher is asked first.`,
   // button-words-allow: the same action and words as on a note the family was told about (components/memory/copy.ts), so one name for one action
   wrongTold: "Shouldn't have gone",
   wrongToldAria: "Mark what Rahat told the family as something that shouldn't have gone",
   wrongToldQuestion:
-    "Mark this as something the family shouldn't have been told? They keep what they read, but from now on Rahat asks the Class teacher before telling any family at this school.",
+    "Mark this as something the family shouldn't have been told? They keep what they read, but from now on Rahat no longer tells families at this school on its own: a teacher is asked first.",
   wrongToldConfirm: "Mark it",
   wrongTolding: "Marking…",
   cancel: "Cancel",
+  /** Lines the family was told about whose pattern is no longer on the page (it ended, or this reader hid it). */
+  toldHeading: "Told the family",
+  toldHint: "Lines the family was told about in the last 30 days that are no longer shown above.",
 } as const;
 
 export type RahatLineView = { id: string; text: string; from: string };
@@ -52,6 +55,12 @@ export type PatternTold = { tellingId: string; byRahat: boolean; sentByName: str
 
 /** href: where the records behind it are, when they are on the child's page (the marks table). told: the family was told about it. */
 export type PatternView = { id: string; text: string; proof: string; href?: string; told?: PatternTold };
+
+/** A line the family was told about whose pattern is no longer shown: the words they read, and who told them. */
+export type ToldView = { words: string; told: PatternTold };
+
+/** How long a told line stays on the staff side once its pattern is gone: as long as the family's own list keeps it. */
+export const TOLD_DAYS = 30;
 
 const dayOf = (iso: string) => {
   const d = todayInIndia(new Date(iso));
@@ -99,7 +108,8 @@ export async function readChildPageLines(
   schoolId: string,
   studentId: string,
   first: string,
-): Promise<{ lines: RahatLineView[]; patterns: PatternView[] }> {
+  now: Date = new Date(),
+): Promise<{ lines: RahatLineView[]; patterns: PatternView[]; told: ToldView[] }> {
   const [lines, patterns, tellings] = await Promise.all([
     supabase
       .from("child_note_lines")
@@ -115,26 +125,31 @@ export async function readChildPageLines(
       .order("found_on", { ascending: false }),
     supabase
       .from("pattern_tellings")
-      .select("id, pattern_id, sent_as, sent_by_name, section_label, sent_at, wrong_at")
+      .select("id, pattern_id, words, sent_as, sent_by_name, section_label, sent_at, wrong_at")
       .eq("school_id", schoolId)
       .eq("student_id", studentId)
-      .eq("state", "sent"),
+      .eq("state", "sent")
+      .order("sent_at", { ascending: false }),
   ]);
   const lineRows = readData(lines) ?? [];
   const patternRows = readData(patterns) ?? [];
   // A line is told to a family once, so at most one sent telling per pattern.
   const toldOf = new Map<string, PatternTold>();
+  const toldRows: { patternId: string | null; words: string; told: PatternTold }[] = [];
   for (const t of readData(tellings) ?? []) {
-    if (!t.pattern_id || !t.sent_at) continue;
-    toldOf.set(t.pattern_id, {
+    if (!t.sent_at) continue;
+    const told: PatternTold = {
       tellingId: t.id,
       byRahat: t.sent_as === "rahat",
       sentByName: t.sent_by_name,
       sectionLabel: t.section_label,
       sentAt: t.sent_at,
       wrongAt: t.wrong_at,
-    });
+    };
+    if (t.pattern_id) toldOf.set(t.pattern_id, told);
+    toldRows.push({ patternId: t.pattern_id, words: t.words, told });
   }
+  const shown = new Set(patternRows.filter((p) => (SHOWN_KINDS as readonly string[]).includes(p.kind)).map((p) => p.id));
   return {
     lines: lineRows.map((l) => {
       const note = (Array.isArray(l.record_notes) ? l.record_notes[0] : l.record_notes) as { writer_name: string; about_on: string } | null;
@@ -152,5 +167,10 @@ export async function readChildPageLines(
         if (told) view.told = told;
         return view;
       }),
+    // What the family read stays in reach of "Shouldn't have gone" after its
+    // line ends or this reader hides it, for as long as the family's list keeps it.
+    told: toldRows
+      .filter((t) => !(t.patternId && shown.has(t.patternId)) && now.getTime() - Date.parse(t.told.sentAt) < TOLD_DAYS * 86_400_000)
+      .map((t) => ({ words: t.words, told: t.told })),
   };
 }

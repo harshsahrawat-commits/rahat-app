@@ -520,7 +520,7 @@ export default async function StudentRecordPage({
 
         {memoryShown ? (
           <div className="mt-12">
-            <RahatLines slug={school} first={first} lines={rahatLines.lines} patterns={rahatLines.patterns} />
+            <RahatLines slug={school} first={first} lines={rahatLines.lines} patterns={rahatLines.patterns} told={rahatLines.told} />
           </div>
         ) : null}
 

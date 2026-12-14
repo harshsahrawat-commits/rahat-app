@@ -90,12 +90,12 @@ const NOT_DIRECT = "Only what Rahat told a family on its own can be marked here.
 /**
  * "Shouldn't have gone": a member of staff who reads a pattern line marks
  * what Rahat told the family on its own as something that should not have
- * gone. The family keeps what they read; from then on Rahat asks the Class
- * teacher before telling any family at this school, notes included, and the
- * ledger keeps who marked it. Marking it again changes nothing.
+ * gone. The family keeps what they read; from then on Rahat tells no family
+ * at this school on its own, notes included (a note goes to its writer, a
+ * pattern line to the Class teacher), and the ledger keeps who marked it. Marking it again changes nothing.
  */
 export async function markPatternToldShouldNotHaveGone(slug: string, tellingId: string): Promise<Done> {
-  if (!isUuid(tellingId)) return { ok: false, error: NOT_DIRECT };
+  if (!isUuid(tellingId)) return { ok: false, error: OUT_OF_REACH_LINE };
   const g = await signedIn(slug);
   if (!g.ok) return g;
   // staffForAction re-reads the signed-in user before anything is written.

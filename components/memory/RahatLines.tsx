@@ -9,7 +9,9 @@
  * "Rahat" tag, since Rahat wrote it. The page hands in only what the
  * database let this reader read (lib/memory/child-page-lines.ts). A pattern
  * line the family was told about says who told them and when, and one Rahat
- * sent on its own carries "Shouldn't have gone", as a note does.
+ * sent on its own carries "Shouldn't have gone", as a note does. Once that
+ * line ends, or this reader hides it, what the family read stays below under
+ * "Told the family" for the family's 30 days, so the mark is still in reach.
  */
 
 import { useState, useTransition } from "react";
@@ -24,9 +26,10 @@ import {
   type PatternTold,
   type PatternView,
   type RahatLineView,
+  type ToldView,
 } from "@/lib/memory/child-page-lines";
 
-type Props = { slug: string; first: string; lines: RahatLineView[]; patterns: PatternView[] };
+type Props = { slug: string; first: string; lines: RahatLineView[]; patterns: PatternView[]; told?: ToldView[] };
 
 function RahatTag() {
   return (
@@ -138,7 +141,7 @@ function Line({
   );
 }
 
-export default function RahatLines({ slug, first, lines, patterns }: Props) {
+export default function RahatLines({ slug, first, lines, patterns, told = [] }: Props) {
   return (
     <div className="grid gap-12 xl:grid-cols-2">
       <section aria-labelledby="rahat-colleagues">
@@ -172,6 +175,22 @@ export default function RahatLines({ slug, first, lines, patterns }: Props) {
             ))}
           </ul>
         )}
+        {told.length > 0 ? (
+          <section aria-labelledby="rahat-told" className="mt-8">
+            <h3 id="rahat-told" className="font-heading font-semibold text-text text-[20px] leading-[1.25]">
+              {COPY.toldHeading}
+            </h3>
+            <p className="mt-1 text-[15px] text-muted">{COPY.toldHint}</p>
+            <ul className="mt-3 grid gap-5">
+              {told.map((t) => (
+                <li key={t.told.tellingId}>
+                  <p className="text-[18px] leading-[1.5] text-text">{t.words}</p>
+                  <Told slug={slug} told={t.told} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </section>
     </div>
   );

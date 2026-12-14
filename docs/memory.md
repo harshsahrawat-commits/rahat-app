@@ -192,7 +192,9 @@ read with the notes they were told about (`readToldToFamily()`;
 the staff side, a pattern line the family was told about says who told them
 and when, and one Rahat sent on its own carries "Shouldn't have gone"
 (`components/memory/RahatLines.tsx`, `markPatternToldShouldNotHaveGone()` in
-`app/actions/memory-page.ts`).
+`app/actions/memory-page.ts`). Once that line ends, or the reader hides it,
+what the family read stays under "Told the family" for the family's 30 days,
+so the mark stays in reach.
 For the check of attendance under a Class's rule, Rahat's server also reads
 each checked child's rules and every mark they count
 (`child_attendance_rules_to_check()`, `20261214050000`; see
@@ -273,7 +275,8 @@ want of credit but cannot warn before it (#452).
   nightly pattern lines, each naming the records behind it, with Not useful
   (hidden for that person, `child_pattern_hides`); a line the family was
   told about says who told them, with "Shouldn't have gone" on Rahat's own
-  send. Each reader gets only the
+  send, and "Told the family" keeps for 30 days what the family read once
+  its line is gone. Each reader gets only the
   rows the database lets them read; a second press on a line already hidden
   counts as done (`app/actions/memory-page.ts`).
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the

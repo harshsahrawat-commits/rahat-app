@@ -45,25 +45,55 @@ describe("Rahat's lines on Aarav's memory page", () => {
         "child_patterns.select": { data: [MONDAYS, ENGLISH] },
         "pattern_tellings.select": {
           data: [
-            { id: "t1", pattern_id: "p2", sent_as: "rahat", sent_by_name: null, section_label: "3-A", sent_at: "2026-12-14T04:00:00Z", wrong_at: null },
-            { id: "t2", pattern_id: "p3", sent_as: "class_teacher", sent_by_name: "Mrs Sharma", section_label: "3-A", sent_at: "2026-12-13T10:00:00Z", wrong_at: null },
+            { id: "t1", pattern_id: "p2", words: "Absent on 4 of the last 6 Mondays", sent_as: "rahat", sent_by_name: null, section_label: "3-A", sent_at: "2026-12-14T04:00:00Z", wrong_at: null },
+            { id: "t2", pattern_id: "p3", words: "English fell", sent_as: "class_teacher", sent_by_name: "Mrs Sharma", section_label: "3-A", sent_at: "2026-12-13T10:00:00Z", wrong_at: null },
             // A line told before it ended and was found again: not this line.
-            { id: "t0", pattern_id: "p-old", sent_as: "rahat", sent_by_name: null, section_label: "3-A", sent_at: "2026-11-01T04:00:00Z", wrong_at: null },
+            { id: "t0", pattern_id: "p-old", words: "Absent for 5 days", sent_as: "rahat", sent_by_name: null, section_label: "3-A", sent_at: "2026-11-01T04:00:00Z", wrong_at: null },
           ],
         },
       },
     });
-    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", new Date("2026-12-15T06:00:00Z"));
     const [mondays, english] = shown.patterns;
     expect(mondays!.told).toEqual({ tellingId: "t1", byRahat: true, sentByName: null, sectionLabel: "3-A", sentAt: "2026-12-14T04:00:00Z", wrongAt: null });
     expect(patternToldLine(mondays!.told!)).toBe("Rahat told the family on Monday, 14 December 2026, for 3-A's school team.");
     expect(patternToldLine(english!.told!)).toBe("Mrs Sharma told the family on Sunday, 13 December 2026.");
     expect(patternWrongLine(mondays!.told!)).toBeNull();
+    // Once marked, a note goes to its writer and a pattern line to the Class
+    // teacher (tell_parent_direct_open(), 20261111040000 and 20261214070000),
+    // so the words promise only that a teacher is asked first.
     expect(patternWrongLine({ ...mondays!.told!, wrongAt: "2026-12-15T06:00:00Z" })).toBe(
-      `Marked "shouldn't have gone" on Tuesday, 15 December 2026. Rahat now asks the Class teacher before telling any family at this school.`,
+      `Marked "shouldn't have gone" on Tuesday, 15 December 2026. Rahat no longer tells families at this school on its own; a teacher is asked first.`,
     );
+    // Both lines are shown above, and the old one is past the family's 30 days: nothing told stands alone.
+    expect(shown.told).toEqual([]);
     expect(supabase.callsFor("pattern_tellings")).toContainEqual(expect.objectContaining({ method: "eq", args: ["state", "sent"] }));
     expect(supabase.callsFor("pattern_tellings")).toContainEqual(expect.objectContaining({ method: "eq", args: ["student_id", AARAV] }));
+  });
+
+  it("What Rahat told Aarav's family stays on his page with 'Shouldn't have gone' after the Mondays line ends or Mrs Sharma hides it, for the family's 30 days", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "child_note_lines.select": { data: [] },
+        // The Mondays line ended (or she pressed Not useful), so the database no longer hands it to her.
+        "child_patterns.select": { data: [] },
+        "pattern_tellings.select": {
+          data: [
+            { id: "t1", pattern_id: "p2", words: "Absent on 4 of the last 6 Mondays", sent_as: "rahat", sent_by_name: null, section_label: "3-A", sent_at: "2026-12-14T04:00:00Z", wrong_at: null },
+            { id: "t0", pattern_id: "p-old", words: "Absent for 5 days", sent_as: "rahat", sent_by_name: null, section_label: "3-A", sent_at: "2026-11-01T04:00:00Z", wrong_at: null },
+          ],
+        },
+      },
+    });
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", new Date("2026-12-21T06:00:00Z"));
+    expect(shown.patterns).toEqual([]);
+    expect(shown.told).toEqual([
+      {
+        words: "Absent on 4 of the last 6 Mondays",
+        told: { tellingId: "t1", byRahat: true, sentByName: null, sectionLabel: "3-A", sentAt: "2026-12-14T04:00:00Z", wrongAt: null },
+      },
+    ]);
+    expect(RAHAT_LINES_COPY.toldHeading).toBe("Told the family");
   });
 
   it("an attendance pattern names the days behind it", async () => {
