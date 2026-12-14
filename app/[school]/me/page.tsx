@@ -44,7 +44,7 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
   const {
     data: { user },
   } = await actor.supabase.auth.getUser();
-  const [meRead, away, photoRead, noticeRead, { settings }] = await Promise.all([
+  const [meRead, away, photoRead, noticeRead, { settings, terms }] = await Promise.all([
     actor.supabase.from("staff").select("full_name, phone, joined_on, left_on").eq("id", actor.staffId).maybeSingle(),
     readAwaySwitch(actor.supabase, actor.schoolId),
     actor.supabase.rpc("my_signature_image", { p_school_id: actor.schoolId }),
@@ -83,7 +83,7 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
         <h2 id="own-page" className="font-heading font-semibold text-text text-[22px] leading-tight">
           {STAFF_PAGE_WORDS.myDetails.heading}
         </h2>
-        <p className={`mt-2 text-muted text-[15px] leading-[1.5] ${PROSE}`}>{STAFF_PAGE_WORDS.myDetails.hint}</p>
+        <p className={`mt-2 text-muted text-[15px] leading-[1.5] ${PROSE}`}>{STAFF_PAGE_WORDS.myDetails.hint(terms)}</p>
         <p className="mt-3">
           <Link
             href={`/${school}/staff/${actor.staffId}`}

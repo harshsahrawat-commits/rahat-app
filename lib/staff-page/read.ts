@@ -24,6 +24,7 @@
  */
 
 import "server-only";
+import { cache } from "react";
 import { readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
 import { readStaffWork } from "@/app/[school]/admin/staff/work-read";
 import { responsibilityLines, roleInSchool, type DepartmentPlace, type ResponsibilityLine } from "@/app/[school]/my-responsibilities";
@@ -44,14 +45,19 @@ export type StaffPage = {
   leftOn: string | null;
   partA: {
     held: ResponsibilityLine[];
-    /** Substitutions she took this session, not counting any cancelled. */
+    /** Substitutions she took this session up to yesterday, taught or supervised, not counting any cancelled. */
     substitutions: { count: number; latestOn: string | null };
   };
   partB: { lines: LearnedLine[] };
 };
 
-/** Her page, or null when nobody of that id is on this school's staff. */
-export async function readStaffPage(supabase: ServerSupabase, schoolId: string, staffId: string, today: string): Promise<StaffPage | null> {
+/**
+ * Her page, or null when nobody of that id is on this school's staff. Cached
+ * for one request, so the page's title and the page share one set of reads.
+ */
+export const readStaffPage = cache(readStaffPageOnce);
+
+async function readStaffPageOnce(supabase: ServerSupabase, schoolId: string, staffId: string, today: string): Promise<StaffPage | null> {
   const person = readData(
     await supabase
       .from("staff")
@@ -102,7 +108,7 @@ export async function readStaffPage(supabase: ServerSupabase, schoolId: string, 
   };
 }
 
-/** How many lessons she took for an absent colleague this session up to today, and the latest day. */
+/** How many lessons she took for an absent colleague this session, up to yesterday, and the latest day. */
 async function readSubstitutionsThisSession(
   supabase: ServerSupabase,
   schoolId: string,
@@ -115,19 +121,23 @@ async function readSubstitutionsThisSession(
     await supabase.from("academic_sessions").select("starts_on, ends_on").eq("id", sessionId).eq("school_id", schoolId).maybeSingle(),
   );
   if (!session) return { count: 0, latestOn: null };
-  const until = session.ends_on < today ? session.ends_on : today;
-  // Counted by the database, so a busy year never meets the 1,000-row cap of one read.
-  const taken = () =>
-    supabase
-      .from("substitutions")
-      .select("on_date", { count: "exact" })
-      .eq("school_id", schoolId)
-      .eq("staff_id", staffId)
-      .is("cancelled_at", null)
-      .gte("on_date", session.starts_on)
-      .lte("on_date", until);
-  const [counted, latest] = await Promise.all([taken().limit(1), taken().order("on_date", { ascending: false }).limit(1)]);
-  const count = readCount(counted);
+  // Taken: up to yesterday, so a lesson later today is not counted before it is taught.
+  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const until = session.ends_on < yesterday ? session.ends_on : yesterday;
+  if (until < session.starts_on) return { count: 0, latestOn: null };
+  // One read gives the count and the latest day, so the two always agree; the
+  // database counts, so a busy year never meets the 1,000-row cap of one read.
+  const latest = await supabase
+    .from("substitutions")
+    .select("on_date", { count: "exact" })
+    .eq("school_id", schoolId)
+    .eq("staff_id", staffId)
+    .is("cancelled_at", null)
+    .gte("on_date", session.starts_on)
+    .lte("on_date", until)
+    .order("on_date", { ascending: false })
+    .limit(1);
+  const count = readCount(latest);
   const rows = readData(latest) ?? [];
   return { count, latestOn: rows[0]?.on_date ?? null };
 }

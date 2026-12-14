@@ -8,8 +8,8 @@
 // plan's DB3, so for now it says there are none yet. Never on this page: her
 // pay, her leave or its reasons, her phone or a home address.
 //
-// From "Your page" on My details, and "Open page" on her page in School
-// set-up. Someone who is not on this school's staff, or an address that is not
+// From "Open page" under "Your page" on My details, and "Staff page" on her
+// page in School set-up. Someone who is not on this school's staff, or an address that is not
 // a person's, is "not found". The [school] layout above has already turned
 // away anyone not of the school.
 

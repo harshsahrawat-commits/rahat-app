@@ -72,16 +72,14 @@ function schoolOfMrsSharma() {
       "schools.select": { data: { current_session_id: SESSION }, error: null },
       "academic_sessions.select": { data: { starts_on: "2026-04-01", ends_on: "2027-03-31" }, error: null },
       // Two taken this session: one for an absent colleague's lesson, one supervised.
-      "substitutions.select": (chain) =>
-        chain.some((c) => c.method === "order")
-          ? { data: [{ on_date: "2026-12-09" }], error: null }
-          : { data: [{ on_date: "2026-11-20" }], count: 2, error: null },
+      "substitutions.select": { data: [{ on_date: "2026-12-09" }], count: 2, error: null },
     },
   });
 }
 
 describe("Mrs Sharma's page, opened by any employee of her school", () => {
-  it("Every employee who opens Mrs Sharma's page sees her Classes, responsibilities and Part B lines, and never her pay, leave reasons or address", async () => {
+  // Check 5's Part B lines join this test with the plan's DB3, the table they live in.
+  it("Every employee who opens Mrs Sharma's page sees her Classes and responsibilities, and never her pay, leave reasons or address", async () => {
     const { readStaffPage } = await import("./read");
     const supabase = schoolOfMrsSharma();
     const page = await readStaffPage(supabase as never, SCHOOL, SHARMA, TODAY);
@@ -91,6 +89,9 @@ describe("Mrs Sharma's page, opened by any employee of her school", () => {
     const lines = page!.partA.held.map((l) => (l.where ? `${l.what}: ${l.where}` : l.what));
     expect(lines).toEqual(["TGT", "Class teacher of 8-B", "Subject teacher, Science: 8-B", "Exam in charge"]);
     expect(page!.partA.substitutions).toEqual({ count: 2, latestOn: "2026-12-09" });
+    // Counted up to yesterday: a lesson later today is not taken yet.
+    const counted = supabase.callsFor("substitutions");
+    expect(counted).toContainEqual(expect.objectContaining({ method: "lte", args: ["on_date", "2026-12-13"] }));
 
     // Part B stands on the page with her Part A. Its lines come from DB3 of the plan;
     // until that table exists the place is there and holds none.

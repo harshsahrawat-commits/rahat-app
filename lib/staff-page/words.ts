@@ -7,6 +7,8 @@
  * Pure: no Supabase, no React.
  */
 
+import type { Terms } from "@/lib/terms";
+
 const day = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "UTC" });
 
@@ -22,9 +24,7 @@ export const STAFF_PAGE_WORDS = {
     none: "Nothing is recorded yet.",
     substitutions: "Substitutions",
     substitutionsLine: (count: number, latestOn: string | null) =>
-      count === 0
-        ? "None this session."
-        : `${count} this session, the latest on ${day(latestOn!)}.`,
+      count === 0 ? "None this session." : latestOn ? `${count} this session, the latest on ${day(latestOn)}.` : `${count} this session.`,
   },
   partB: {
     heading: "What Rahat has learned",
@@ -43,7 +43,8 @@ export const STAFF_PAGE_WORDS = {
   /** On My details: the way to her own page. */
   myDetails: {
     heading: "Your page",
-    hint: "Your work at the school as every member of staff sees it: your Classes, your responsibilities and your substitutions.",
+    /** In the school's own word for Classes ("Grades", "Standards"). */
+    hint: (t: Terms) => `Your work at the school as every member of staff sees it: your ${t.Classes}, your responsibilities and your substitutions.`,
     open: "Open page",
   },
   /** On her page in School set-up, for the admin. */

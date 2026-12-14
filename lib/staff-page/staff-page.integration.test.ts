@@ -40,7 +40,7 @@ const READS = {
   absences: "select count(*)::int as n from staff_absences where staff_id = $1",
 } as const;
 
-dbDescribe("Tarun's page, opened by his colleagues on a real database", () => {
+dbDescribe("check 5 on a real database: Tarun's page, opened by his colleagues", () => {
   let db: pg.Client;
 
   const count = async (sql: string, user: string | null) => {
@@ -74,7 +74,7 @@ dbDescribe("Tarun's page, opened by his colleagues on a real database", () => {
     await db?.end();
   });
 
-  it("Every employee who opens Mrs Sharma's page sees her Classes, responsibilities and Part B lines, and never her pay, leave reasons or address", async () => {
+  it("Every colleague who opens Tarun's page reads his Classes and responsibilities, and never his pay or why he is away", async () => {
     // What is there, read with no rule in the way.
     expect(await count(READS.teaching, null)).toBeGreaterThan(0);
     expect(await count(READS.responsibilities, null)).toBeGreaterThan(0);
