@@ -5,9 +5,11 @@
 // Section she is Class teacher of, what she teaches, her other
 // responsibilities, her departments, her substitutions this session and how
 // many days of leave she took this session. Part B, "What Rahat has learned",
-// stands beside it; its lines come with the plan's DB3, so for now it says
-// there are none yet. Never on this page: her pay, why she was on leave or
-// which kind, her phone or a home address.
+// stands beside it: the lines the nightly checks found in her work records
+// (task P5), each with its proof as counts and dates, never a line that counts
+// lateness. On her own page each line has "Delete", and a deleted line never
+// comes back (DeleteLine.tsx). Never on this page: her pay, why she was on
+// leave or which kind, her phone or a home address.
 //
 // "Request change" under Part A, on her own page only and not for the admin
 // (task P6), opens a message to the admin, who changes these records
@@ -27,7 +29,9 @@ import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { ASK_CHANGE_BUTTON, askChangeHref, offersAskChange } from "@/lib/staff-page/ask-change";
 import { readStaffPage } from "@/lib/staff-page/read";
+import { LEARNED_WORDS } from "@/lib/staff-page/learned-words";
 import { STAFF_PAGE_WORDS as W } from "@/lib/staff-page/words";
+import DeleteLine from "./DeleteLine";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; staffId: string }> }): Promise<Metadata> {
   const { school, staffId } = await params;
@@ -46,6 +50,8 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
   const page = await readStaffPage(actor.supabase, actor.schoolId, staffId.toLowerCase(), todayInIndia());
   if (!page) notFound();
   const own = page.staffId === actor.staffId;
+  // After her last day the nightly checks stop, so the page shows no Part B lines (read.ts leaves them out).
+  const left = page.leftOn !== null && page.leftOn < todayInIndia();
   const { held, substitutions, leave } = page.partA;
 
   return (
@@ -93,17 +99,19 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
             {W.partB.heading}
           </h2>
           <p className="mt-1 text-[15px] text-muted">{own ? W.partB.leadOwn : W.partB.lead(page.name)}</p>
+          {own && page.partB.lines.length > 0 ? <p className="mt-1 text-[15px] text-muted">{LEARNED_WORDS.deleteHint}</p> : null}
           {page.partB.lines.length > 0 ? (
             <ul className="mt-3 space-y-3">
               {page.partB.lines.map((l) => (
                 <li key={l.id}>
                   <p className="text-[17px] leading-[1.55] text-text">{l.text}</p>
                   <p className="text-[15px] text-muted">{l.proof}</p>
+                  {own ? <DeleteLine slug={school} lineId={l.id} line={l.text} /> : null}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-[17px] text-muted">{own ? W.partB.noneOwn : W.partB.none}</p>
+            <p className="mt-3 text-[17px] text-muted">{left ? LEARNED_WORDS.noneLeft : own ? W.partB.noneOwn : W.partB.none}</p>
           )}
         </section>
       </div>
