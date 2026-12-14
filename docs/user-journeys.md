@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-14 at 7f8781c
+verified: 2026-12-15 at ead662e
 ---
 # The user journeys
 
@@ -46,8 +46,9 @@ the product map (`walks()` in `journeys/kit.ts`).
 | 13 | Feedback reaches the Rahat team: Tarun sends an idea under Feedback and ideas; Tara (Rahat team; on no school's staff) signs in with her password, finds it in Dev School's case file, and cannot open Dev School's Students page | `journeys/team.journey.ts` | Yes |
 | 14 | The doors stay shut: Omar (principal at Other School) on Dev School's Students page, Pooja on Diya's page, a visitor not signed in on Dev School's home | `journeys/doors.journey.ts` | Yes |
 | 15 | A staff member's page: Tarun opens his page from Your page on My details and sees Class teacher of 4-A in the school's records with his substitutions and leave, beside what Rahat has learned, still empty because no work records of his show a pattern; he asks the admin to change it with Request change; Anita (admin) finds "My page" under Messages; Sunita finds him under People in her side menu (Harsh's answer (a), 14 December 2026) and reads his Class and what Rahat has learned on his page, nothing of his pay, and no Request change or Delete, which are his alone (every employee reads it, Harsh, 14 December 2026; the memory page plan, P2, P5, P6 and P8). A Part B line and its Delete are not walked, because the test stack's sample school has no past work records and runs no nightly checks; `lib/staff-page/staff-page.integration.test.ts` and `app/actions/staff-page.test.ts` cover them | `journeys/teachers.journey.ts` | Yes |
+| 16 | A child's page: Sunita (teacher; Class teacher of 8-A), who is given none of Aarav's subjects (child in 4-A), finds him under Students and reads his "In an emergency" box (blood group, conditions, allergies, and Pooja, his mother, as main contact), but not his health notes or what Rahat has learned about him; Arun (Accounts; looks after salaries) reads the same box; Tarun (Class teacher of 4-A) reads the box, the health notes, "What colleagues know" and "What the numbers show" (every employee sees the box, Harsh, 14 December 2026, in place of audit F-003's readers for these facts; the memory page plan, check 4, P1 and P8). A line in either part, its Wrong or Not useful, and what the family was told are not walked, because the test stack writes no note lines (`MEMORY_NOTE_LINES` is off) and runs no nightly checks; `supabase/rls.integration.test.ts`, `lib/memory/child-page-lines.test.ts` and `app/actions/memory-page.test.ts` cover them | `journeys/teachers.journey.ts` | Yes |
 
-The 14 journeys of the plan are in place, and journey 15 joined with the staff page (14 December 2026).
+The 14 journeys of the plan are in place; journey 15 joined with the staff page and journey 16 with the child's page (14 December 2026).
 
 Journeys that add people to the school (7 and 11) live in
 `journeys/welcome.journey.ts`, which runs last: Playwright takes the files in

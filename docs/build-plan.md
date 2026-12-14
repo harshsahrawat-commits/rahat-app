@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-13 at d891bdc5
+verified: 2026-12-15 at ead662e
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -306,11 +306,11 @@ builds, with what changed on 25 October.
   telling the parent** was built with requests on 11 November 2026 (#738, #741,
   #754 and #756, one migration, with a test bank of notes that must never reach
   a parent on Rahat's word); **a page per person of
-  everything known and learned** (about seven pull requests and one or two
-  migrations, with who-may-read rules for each kind of viewer) comes at step 6
-  or later, after habits and the Rahat bar. Placed on 20 November 2026
-  (decision 17): before the videos, so it is built by the end of step 9 at
-  the latest, beside the type of user it is first shown to.
+  everything known and learned**, placed on 20 November 2026 before the videos
+  (decision 17), was built on 14 December 2026 by the memory page plan: a
+  child's page with the "In an emergency" box, what colleagues know and what
+  the numbers show, told to families through Tell the parent, and a staff
+  member's page every employee reads (the memory document, sections 3 and 8).
 
 **2. The Rahat bar** ([as built](rahat-bar.md); the task bank, the race and the gate in its section 9; planned on 4 November 2026 as about twenty-five pull requests and six migrations, built from 4 to 8 November in 76 merged pull requests, its plan, fixes, reminders and the gate's checks included, and eight migrations)
 
