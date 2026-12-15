@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at c59eb75
+verified: 2026-12-14 at 03190af
 ---
 # Memory: what Rahat remembers for each person
 
@@ -184,8 +184,17 @@ teacher's card is `lib/agent/changes/tell-parents-pattern.ts`: it shows what
 the family would read and what Rahat found, Edit opens the words, and "Tell
 parents" sends them under her sign-in (`tell-parents-pattern-run.ts`); what
 was sent can't be called back. The calls to the record are
-`lib/memory/pattern-tellings.ts`. Not built yet: the parent's lists showing
-these lines.
+`lib/memory/pattern-tellings.ts`. A parent finds each line they were told
+in "For your information", on the bell and on the child's page for 30 days,
+read with the notes they were told about (`readToldToFamily()`;
+`lib/waiting/told-items.ts`: "What the numbers show for Aarav Mehta, for
+3-A's school team", or "from" the Class teacher, with the words beneath). On
+the staff side, a pattern line the family was told about says who told them
+and when, and one Rahat sent on its own carries "Shouldn't have gone"
+(`components/memory/RahatLines.tsx`, `markPatternToldShouldNotHaveGone()` in
+`app/actions/memory-page.ts`). Once that line ends, or the reader hides it,
+what the family read stays under "Told the family" for the family's 30 days,
+so the mark stays in reach.
 For the check of attendance under a Class's rule, Rahat's server also reads
 each checked child's rules and every mark they count
 (`child_attendance_rules_to_check()`, `20261214050000`; see
@@ -264,7 +273,10 @@ want of credit but cannot warn before it (#452).
   tagged "Rahat" and naming the note it comes from, with Wrong (hidden for
   everyone, `child_note_line_wrongs`); and "What the numbers show", the
   nightly pattern lines, each naming the records behind it, with Not useful
-  (hidden for that person, `child_pattern_hides`). Each reader gets only the
+  (hidden for that person, `child_pattern_hides`); a line the family was
+  told about says who told them, with "Shouldn't have gone" on Rahat's own
+  send, and "Told the family" keeps for 30 days what the family read once
+  its line is gone. Each reader gets only the
   rows the database lets them read; a second press on a line already hidden
   counts as done (`app/actions/memory-page.ts`).
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the

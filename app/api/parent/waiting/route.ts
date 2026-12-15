@@ -61,7 +61,10 @@ const KEYS_PER_READ = 50;
  * lib/requests/news.ts says which wait for the family and which are news);
  * and what the school told the family about a note on a child from
  * `notes_told_to_my_family()`, gated by is_guardian_of() (migration
- * 20261111040000); and each child's leaves from `parent_child_leaves()`,
+ * 20261111040000), and the pattern lines it told them from
+ * `patterns_told_to_my_family()`, gated the same way (migration
+ * 20261214070000), read together (a failure of either fails the lists);
+ * and each child's leaves from `parent_child_leaves()`,
  * gated by is_guardian_of() (migration 20261122060000), for a leave still
  * waiting for its reason.
  *

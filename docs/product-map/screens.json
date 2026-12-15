@@ -13037,13 +13037,13 @@
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
      "to": "/[school]/students/[studentId]",
      "when": "Under a \"What the numbers show\" line about falling marks: down the same page to the child's Marks",
-     "at": "components/memory/RahatLines.tsx:45"
+     "at": "components/memory/RahatLines.tsx:115"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
      "to": "/[school]/students/[studentId]",
      "when": "The same link, handed to each line by the part that lists them",
-     "at": "components/memory/RahatLines.tsx:101"
+     "at": "components/memory/RahatLines.tsx:172"
     },
     {
      "label": "Take back",

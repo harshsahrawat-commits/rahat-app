@@ -15,7 +15,7 @@ const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
-import { hidePatternForMe, markRahatLineWrong } from "./memory-page";
+import { hidePatternForMe, markPatternToldShouldNotHaveGone, markRahatLineWrong } from "./memory-page";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -81,5 +81,23 @@ describe("Wrong and Not useful on a child's memory page", () => {
   it("someone not signed in is asked to sign in", async () => {
     mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
     expect(await markRahatLineWrong("sunrise", id(20))).toEqual({ ok: false, error: "Your sign-in has ended. Sign in again." });
+  });
+});
+
+describe("Shouldn't have gone on a pattern line Rahat told the family", () => {
+  it("Mrs Sharma marks what Rahat told Aarav's family through the database's own function, as herself", async () => {
+    const supabase = setup();
+    expect(await markPatternToldShouldNotHaveGone("sunrise", id(30))).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.pattern_telling_should_not_have_gone")[0]!.args[0]).toEqual({ p_telling: id(30) });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("says the database's refusals in words, and refuses an id that is not one", async () => {
+    setup({ "rpc.pattern_telling_should_not_have_gone": { error: { code: "42501", message: "x", hint: "pattern_telling_out_of_reach" } } });
+    expect(await markPatternToldShouldNotHaveGone("sunrise", id(30))).toEqual({ ok: false, error: "You can't read this line any more." });
+    setup({ "rpc.pattern_telling_should_not_have_gone": { error: { code: "23514", message: "x", hint: "pattern_telling_not_direct" } } });
+    expect(await markPatternToldShouldNotHaveGone("sunrise", id(30))).toEqual({ ok: false, error: "Only what Rahat told a family on its own can be marked here." });
+    // Like Wrong and Not useful beside it, an id that is not one is a line out of reach.
+    expect(await markPatternToldShouldNotHaveGone("sunrise", "not-an-id")).toEqual({ ok: false, error: "You can't read this line any more." });
   });
 });
