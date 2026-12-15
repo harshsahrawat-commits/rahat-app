@@ -267,8 +267,8 @@ want of credit but cannot warn before it (#452).
   "In an emergency": the child's blood group, conditions, allergies and the
   family's main contact (`child_emergency_card()`, migration
   `20261214020000_emergency_box.sql`; Harsh, 14 December 2026), never the
-  health notes, which stay with the staff who look after the child, the
-  medical room and the admin. Then "Notes", with a note box ("Only I see this" or "For the
+  health notes, which stay with the staff who teach or look after the
+  child, the principal, the counsellor, the medical room and the admin. Then "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
   record", "What changed" and "As of" a date. The admin sees all of it
   for every child, and "Remove" on each note for the record (#1051). Under
@@ -556,7 +556,7 @@ sent in time order.
   (section 3) is drawn for each viewer only from what they may already read:
   "What colleagues know" and "What the numbers show" follow the details rule,
   like the notes (the staff who teach or look after the child, the principal,
-  the counsellor and the admin), every line with its sources, and a pattern
+  the counsellor, the office and the admin), every line with its sources, and a pattern
   line only for whoever reads every record behind it; every other employee
   reads the "In an emergency" box alone; the family reads what was told to
   them (section 2, "A pattern line reaches the family"). User journey 16

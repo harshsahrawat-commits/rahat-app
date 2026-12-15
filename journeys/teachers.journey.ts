@@ -179,6 +179,7 @@ test("16. A child's page: every member of staff reads Aarav's In an emergency bo
   const notes = "Inhaler in the school bag.";
 
   // Sunita (teacher; Class teacher of 8-A) is given none of 4-A's subjects (teaching_assignments in supabase/seed.sql), so she does not look after Aarav.
+  // The sample timetable does give her 4-A's Hindi in period 5, but who reads a child's details follows teaching assignments, not the timetable (codes_for_child).
   const sunita = await cast.as("sunita");
   await step("Step 1: Sunita finds Aarav under Students and opens his page", async () => {
     await sunita.goto(`${SCHOOL}/students`);
