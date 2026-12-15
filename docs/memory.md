@@ -557,8 +557,9 @@ sent in time order.
   "What colleagues know" and "What the numbers show" follow the details rule,
   like the notes (the staff who teach or look after the child, the principal,
   the counsellor, the office and the admin), every line with its sources, and a pattern
-  line only for whoever reads every record behind it; every other employee
-  reads the "In an emergency" box alone; the family reads what was told to
+  line only for whoever reads every record behind it; of the memory page,
+  every other employee reads the "In an emergency" box alone, and the
+  medical room also reads Health (section 3); the family reads what was told to
   them (section 2, "A pattern line reaches the family"). User journey 16
   (`docs/user-journeys.md`) walks it as a teacher of another Class, as
   Accounts and as the child's Class teacher. Still open: a falling-marks
