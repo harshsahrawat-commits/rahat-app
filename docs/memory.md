@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-14 at 03190af
+verified: 2026-12-15 at ead662e
 ---
 # Memory: what Rahat remembers for each person
 
@@ -121,8 +121,8 @@ substitutions in a child's Section come from `parent_child_substitutions`
   the rules before showing anything.
 
 **The memory page's lines** (migration `20261214030000_child_memory_lines.sql`;
-the owner, 14 December 2026), stored for a child's memory page before its
-screens are built. `child_note_lines` holds Rahat's short lines repeating one
+the owner, 14 December 2026), shown on a child's page (section 3).
+`child_note_lines` holds Rahat's short lines repeating one
 note for the record (`lib/memory/note-lines.ts`: Sonnet 5.5 at medium writes,
 plain rules keep only lines with no guess, no judgment and no number the note
 did not give;
@@ -263,7 +263,12 @@ want of credit but cannot warn before it (#452).
   it that the reader may read. Last, "Your skills": how many skills are in use
   and the way to `/[school]/memory/skills`, the steps Rahat follows by name
   ([the Rahat bar](rahat-bar.md), section 7).
-- **A child's page**: "Notes", with a note box ("Only I see this" or "For the
+- **A child's page**: at the top, for every member of staff of the school,
+  "In an emergency": the child's blood group, conditions, allergies and the
+  family's main contact (`child_emergency_card()`, migration
+  `20261214020000_emergency_box.sql`; Harsh, 14 December 2026), never the
+  health notes, which stay with the staff who teach or look after the
+  child, the principal, the counsellor, the medical room and the admin. Then "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
   record", "What changed" and "As of" a date. The admin sees all of it
   for every child, and "Remove" on each note for the record (#1051). Under
@@ -412,7 +417,7 @@ tests sit beside their files (`lib/memory/*.test.ts`,
 | Q2 | Where "what changed" shows | No new block: "For your information", for staff and parents alike, including a child's move to another Section and a new Class teacher; the child's page keeps the dated story (30 October 2026) |
 | Q3 | Who is told of a new note for the record | The child's Class teacher and subject teachers, never the principal or vice principal (30 October 2026); Rahat choosing the audience note by note, and telling the parent, comes later (section 8) |
 | Q4 | The remarks panel | Shows the teacher's own notes about the child (30 October 2026) |
-| Q5 | What Supermemory learns | A page per person comes later (section 8); until then nothing it infers is shown (30 October 2026) |
+| Q5 | What Supermemory learns | A page per person comes later (section 8); until then nothing it infers is shown (30 October 2026). Replaced on 14 December 2026 by the memory page plan: a child's page and a staff member's page show what Rahat found with its proof, worded by fixed code or repeating a colleague's note, never a guess (sections 3 and 8); Supermemory still feeds no page |
 | B | My memory's layout | A card per child, over one long list (1 November 2026) |
 
 ## 7. Supermemory, and why the record stays in Rahat
@@ -547,13 +552,20 @@ sent in time order.
   asks first and then stops Rahat telling any family at the school without
   the writer.
 - **A page per person of everything known and learned** (the owner's answer
-  Q5): a child's page read only by the people who work with the child (the
-  parents, the teachers, the staff who look after the child, the medical room
-  included, the principal, the vice principal and the admin), never by every
-  employee; each viewer's page drawn only from what they may already read,
-  every learned line with its sources. It reverses "nothing inferred is
-  shown", so it comes after the five capabilities (the build plan, section
-  4.3). A member of staff's page is read by every employee of the school
+  Q5, built by the memory page plan of 14 December 2026). A child's page
+  (section 3) is drawn for each viewer only from what they may already read:
+  "What colleagues know" and "What the numbers show" follow the details rule,
+  like the notes (the staff who teach or look after the child, the principal,
+  the counsellor, the office and the admin), every line with its sources, and a pattern
+  line only for whoever reads every record behind it; of the memory page,
+  every other employee reads the "In an emergency" box alone, and the
+  medical room also reads Health (section 3); the family reads what was told to
+  them (section 2, "A pattern line reaches the family"). User journey 16
+  (`docs/user-journeys.md`) walks it as a teacher of another Class, as
+  Accounts and as the child's Class teacher. Still open: a falling-marks
+  line links down to the child's Marks, but an attendance line (a weekday,
+  a long absence, under the Class's rule) only names its days, because Rahat
+  has no page of one child's attendance yet. A member of staff's page is read by every employee of the school
   (Harsh, 14 December 2026, replacing audit F-089's "that person and the
   people above them"): Part A, her work in the school's records, and Part B,
   what Rahat has learned about how she works, side by side; never her pay, why

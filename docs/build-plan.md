@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-13 at d891bdc5
+verified: 2026-12-15 at ead662e
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -46,9 +46,9 @@ Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 20
 | 4. Habits | 11 | None | Nothing: its document as built, [habits.md](habits.md), replaced its plan after this count (9 November 2026) |
 | 5. Documents | 25 | About 13 | Signing, parents' consents, send for review, the transfer certificate and parents' uploads, with requests; Rahat's four document tools and a layout changed in words, with the bar; the sheet, then slides |
 
-**Where the build stands on 20 November 2026** (checked against `main` at `e62e4f4`). Group 1 and the main build of each of the five capabilities are done, and so is voice. Still open from the five: memory's page per person (decision 17) and what documents' own document lists as still to come ([documents](documents.md), section 10). Of group 2, the timetable with cover (its last Rahat bar tool merged on 20 November 2026) and salaries are built; what is finishing is staff leave (its records merged on 20 November 2026, its screens to come; [leave](leave.md)), and children's leave after it. Four of group 2's flows left the plan as flows of their own on 20 November (decision 13). What follows, in order (section 6): the groundwork of step 7, capability 6 at step 8, then one type of user at a time at step 9. The count in the table above is the 9 November count and was not taken again.
+**Where the build stands on 20 November 2026** (checked against `main` at `e62e4f4`). Group 1 and the main build of each of the five capabilities are done, and so is voice. Still open from the five: memory's page per person (decision 17; built on 14 December 2026, [memory](memory.md), section 8) and what documents' own document lists as still to come ([documents](documents.md), section 10). Of group 2, the timetable with cover (its last Rahat bar tool merged on 20 November 2026) and salaries are built; what is finishing is staff leave (its records merged on 20 November 2026, its screens to come; [leave](leave.md)), and children's leave after it. Four of group 2's flows left the plan as flows of their own on 20 November (decision 13). What follows, in order (section 6): the groundwork of step 7, capability 6 at step 8, then one type of user at a time at step 9. The count in the table above is the 9 November count and was not taken again.
 
-Requests were the critical path; they and memory's last four were built by 11 November 2026, and about half of documents' last thirteen, the ones marked "with requests" above, follow them. Rahat's document tools, the sheet, slides and voice do not wait for requests and can run in the other lane. Not counted above, because they come after the five (step 6 and after): group 2, the loader's second half, memory's page per person (about seven) and the later-in-version-1 flows; nor the groundwork (13 pull requests, 4 database changes) and capability 6 (15 pull requests, about 6 database changes) agreed on 20 November 2026.
+Requests were the critical path; they and memory's last four were built by 11 November 2026, and about half of documents' last thirteen, the ones marked "with requests" above, follow them. Rahat's document tools, the sheet, slides and voice do not wait for requests and can run in the other lane. Not counted above, because they come after the five (step 6 and after): group 2, the loader's second half, memory's page per person (about seven; built on 14 December 2026) and the later-in-version-1 flows; nor the groundwork (13 pull requests, 4 database changes) and capability 6 (15 pull requests, about 6 database changes) agreed on 20 November 2026.
 
 ## 1. The picture
 
@@ -306,11 +306,11 @@ builds, with what changed on 25 October.
   telling the parent** was built with requests on 11 November 2026 (#738, #741,
   #754 and #756, one migration, with a test bank of notes that must never reach
   a parent on Rahat's word); **a page per person of
-  everything known and learned** (about seven pull requests and one or two
-  migrations, with who-may-read rules for each kind of viewer) comes at step 6
-  or later, after habits and the Rahat bar. Placed on 20 November 2026
-  (decision 17): before the videos, so it is built by the end of step 9 at
-  the latest, beside the type of user it is first shown to.
+  everything known and learned**, placed on 20 November 2026 before the videos
+  (decision 17), was built on 14 December 2026 by the memory page plan: a
+  child's page with the "In an emergency" box, what colleagues know and what
+  the numbers show, told to families through Tell the parent, and a staff
+  member's page every employee reads (the memory document, sections 3 and 8).
 
 **2. The Rahat bar** ([as built](rahat-bar.md); the task bank, the race and the gate in its section 9; planned on 4 November 2026 as about twenty-five pull requests and six migrations, built from 4 to 8 November in 76 merged pull requests, its plan, fixes, reminders and the gate's checks included, and eight migrations)
 

@@ -1,4 +1,4 @@
-// User journeys of teachers (docs/user-journeys.md, journeys 1, 4 and 15). Each
+// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15 and 16). Each
 // test is one scene of a school's day with the made-up people of Dev School;
 // what it expects comes from decisions already recorded, never from what the
 // code happens to do.
@@ -167,5 +167,60 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
     await expect(learned.getByRole("button", { name: "Delete" })).toHaveCount(0);
     // Only Tarun asks for changes to his page (decision 4).
     await expect(sunita.getByRole("link", { name: "Request change" })).toHaveCount(0);
+  });
+});
+
+test("16. A child's page: every member of staff reads Aarav's In an emergency box, and only those who look after him read his health notes and what Rahat has learned", async ({ cast }) => {
+  walks("/[school]/students", "/[school]/students/[studentId]");
+  const child = "Aarav Test";
+  // Aarav's emergency facts in the sample school (supabase/seed.sql): what every member of staff reads.
+  const box = ["B+", "Mild asthma", "Peanuts", `${PEOPLE.pooja.name} (Mother), 9800000001`];
+  // His health notes, which stay with those who look after him (the memory page plan, check 4).
+  const notes = "Inhaler in the school bag.";
+
+  // Sunita (teacher; Class teacher of 8-A) is given none of 4-A's subjects (teaching_assignments in supabase/seed.sql), so she does not look after Aarav.
+  // The sample timetable does give her 4-A's Hindi in period 5, but who reads a child's details follows teaching assignments, not the timetable (codes_for_child).
+  const sunita = await cast.as("sunita");
+  await step("Step 1: Sunita finds Aarav under Students and opens his page", async () => {
+    await sunita.goto(`${SCHOOL}/students`);
+    const find = sunita.getByRole("search").filter({ has: sunita.getByRole("searchbox", { name: "Find child" }) });
+    await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
+    await sunita.getByRole("link", { name: `Open ${child}'s record` }).click();
+    await expect(sunita.getByRole("heading", { level: 1, name: child })).toBeVisible();
+  });
+  const page = sunita.url();
+  await step("Step 2: Sunita reads his In an emergency box: blood group, conditions, allergies and his mother as main contact", async () => {
+    // Every member of staff sees the box, so whoever reaches a hurt child can help (Harsh, 14 December 2026; replaces audit F-003's readers for these facts).
+    const emergency = sunita.getByRole("region", { name: "In an emergency" });
+    for (const fact of box) await expect(emergency.getByText(fact, { exact: true })).toBeVisible();
+  });
+  await step("Step 3: Sunita reads neither his health notes nor what Rahat has learned about him, as she does not look after him", async () => {
+    await expect(sunita.getByRole("main")).not.toContainText(notes);
+    await expect(sunita.getByRole("region", { name: "Health" })).toHaveCount(0);
+    await expect(sunita.getByRole("heading", { name: "What colleagues know" })).toHaveCount(0);
+    await expect(sunita.getByRole("heading", { name: "What the numbers show" })).toHaveCount(0);
+  });
+
+  // Arun (Accounts; looks after salaries) teaches no child at all.
+  const arun = await cast.as("arun");
+  await step("Step 4: Arun opens Aarav's page and reads the same In an emergency box, and no health notes", async () => {
+    await arun.goto(page);
+    await expect(arun.getByRole("heading", { level: 1, name: child })).toBeVisible();
+    const emergency = arun.getByRole("region", { name: "In an emergency" });
+    for (const fact of box) await expect(emergency.getByText(fact, { exact: true })).toBeVisible();
+    await expect(arun.getByRole("main")).not.toContainText(notes);
+  });
+
+  // Tarun (teacher; Class teacher of 4-A) looks after Aarav.
+  const tarun = await cast.as("tarun");
+  await step("Finish: Tarun, Aarav's Class teacher, reads the box, his health notes, and what colleagues know and what the numbers show", async () => {
+    await tarun.goto(page);
+    const emergency = tarun.getByRole("region", { name: "In an emergency" });
+    for (const fact of box) await expect(emergency.getByText(fact, { exact: true })).toBeVisible();
+    await expect(tarun.getByRole("region", { name: "Health" }).getByText(notes, { exact: true })).toBeVisible();
+    // Both parts are empty on the test stack: no note lines are written (MEMORY_NOTE_LINES is off) and no nightly checks run.
+    await expect(tarun.getByRole("region", { name: "What colleagues know" }).getByText("Nothing yet.")).toBeVisible();
+    await expect(tarun.getByRole("region", { name: "What the numbers show" }).getByText("Nothing yet.")).toBeVisible();
   });
 });
