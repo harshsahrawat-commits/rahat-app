@@ -6,6 +6,7 @@ import {
   MISSING_VALUE,
   childPath,
   deniedScreen,
+  failedHeading,
   gateDecision,
   groupChildren,
   groupPending,
@@ -706,5 +707,16 @@ describe("what a child's page says once he has left the school", () => {
       lastDay: "15 Dec 2026",
       readsUntil: "15 Mar 2027",
     });
+  });
+});
+
+// #419: a page that simply isn't the family's is not a failure.
+describe("the heading over a page that did not open", () => {
+  it("says the page is not for the family when the endpoint answered that it isn't theirs", () => {
+    expect(failedHeading({ ok: false, error: "That notice wasn't sent to your family.", notYours: true })).toBe("Not for your family");
+  });
+
+  it("keeps \"Couldn't load\" for a read that really failed", () => {
+    expect(failedHeading({ ok: false, error: "Couldn't load right now. Try again in a moment." })).toBe("Couldn't load");
   });
 });

@@ -56,8 +56,17 @@ export type ChildRecord = {
   identityConfirmedAt: string | null;
 };
 
-/** A read that either arrived or said why it didn't, in the endpoint's words. */
-export type Loaded<T> = { ok: true; value: T } | { ok: false; error: string };
+/**
+ * A read that either arrived or said why it didn't, in the endpoint's words.
+ * `notYours` marks the endpoint's 404: the address is not the family's (another
+ * family's notice or child, or an id that never existed), which is not a failure (#419).
+ */
+export type Loaded<T> = { ok: true; value: T } | { ok: false; error: string; notYours?: true };
+
+/** The heading over a page that did not open: "Not for your family" when it isn't theirs, "Couldn't load" when the read failed. */
+export function failedHeading(read: { ok: false; error: string; notYours?: true }): string {
+  return read.notYours ? PARENT_COPY.failed.notYours : PARENT_COPY.failed.heading;
+}
 
 /** Shown when a record has no value for a field. Never a blank. */
 export const MISSING_VALUE = "Not recorded";
