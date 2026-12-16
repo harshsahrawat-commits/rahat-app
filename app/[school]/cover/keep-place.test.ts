@@ -1,4 +1,5 @@
 // Checks the keyboard's place after a button leaves the page with its row (#861).
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { keepPlace } from "./keep-place";
 
@@ -37,5 +38,19 @@ describe("the keyboard's place after Call off, Back after all or I can come afte
     p.run();
     expect(p.state.frames).toHaveLength(0);
     expect(p.state.focused).toBe(0);
+  });
+});
+
+describe("the keyboard's place while Call off or Cancel absence asks to confirm", () => {
+  const source = readFileSync(new URL("./CoverDay.tsx", import.meta.url), "utf8");
+
+  it("puts the focus on Mark back or the confirm when the question opens, and back on the button after Cancel", () => {
+    for (const run of ["cancelCover", "withdrawAbsence"]) {
+      expect(source).toMatch(new RegExp(`<SecondaryButton\\s+type="button"\\s+autoFocus\\s+busy=\\{action\\.pending\\}\\s+onClick=\\{\\(\\) => action\\.run\\(\\(\\) => ${run}\\(`));
+    }
+    expect(source.match(/<TextButton\s+type="button"\s+autoFocus=\{cameBack\}/g)).toHaveLength(2);
+    expect(source.match(/setAsking\(false\);\s+setCameBack\(true\);/g)).toHaveLength(2);
+    // Opening again forgets it, or the row would pull the focus back onto a button about to go after Mark back.
+    expect(source.match(/setAsking\(true\);\s+setCameBack\(false\);/g)).toHaveLength(2);
   });
 });

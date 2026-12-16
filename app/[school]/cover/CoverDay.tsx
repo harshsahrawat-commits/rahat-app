@@ -371,12 +371,22 @@ function Choose({
 
 function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: string; coverId: string; name: string; periodName: string; lesson: string; words: CoverCopy }) {
   const [asking, setAsking] = useState(false);
+  // Keyboard: opening the question puts the focus on its confirm, and Cancel puts it back on Call off (#861).
+  const [cameBack, setCameBack] = useState(false);
   const action = useCoverAction();
   const w = words.callOff;
   if (!asking)
     return (
       <span className="inline-flex flex-wrap items-center gap-x-3">
-        <TextButton type="button" aria-label={w.aria(periodName, lesson)} onClick={() => setAsking(true)}>
+        <TextButton
+          type="button"
+          autoFocus={cameBack}
+          aria-label={w.aria(periodName, lesson)}
+          onClick={() => {
+            setAsking(true);
+            setCameBack(false);
+          }}
+        >
           {w.button}
         </TextButton>
         <FormMessage error={action.error} done={action.done} />
@@ -387,12 +397,19 @@ function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: str
       <span className="text-[15px] text-text">{w.question(name)}</span>
       <SecondaryButton
         type="button"
+        autoFocus
         busy={action.pending}
         onClick={() => action.run(() => cancelCover(slug, coverId), { doneMessage: w.done, onDone: () => setAsking(false), aloud: true })}
       >
         {action.pending ? w.pending : w.confirm}
       </SecondaryButton>
-      <TextButton type="button" onClick={() => setAsking(false)}>
+      <TextButton
+        type="button"
+        onClick={() => {
+          setAsking(false);
+          setCameBack(true);
+        }}
+      >
         {words.back.cancel}
       </TextButton>
       <FormMessage error={action.error} />
@@ -415,12 +432,22 @@ function BackAfterAll({
   leave: "ahead" | "running" | null;
 }) {
   const [asking, setAsking] = useState(false);
+  // Keyboard: opening the question puts the focus on its confirm, and Cancel puts it back on Cancel absence (#861).
+  const [cameBack, setCameBack] = useState(false);
   const action = useCoverAction();
   const w = words.back;
   if (!asking)
     return (
       <span className="inline-flex flex-wrap items-center gap-x-3">
-        <TextButton type="button" aria-label={w.aria(name)} onClick={() => setAsking(true)}>
+        <TextButton
+          type="button"
+          autoFocus={cameBack}
+          aria-label={w.aria(name)}
+          onClick={() => {
+            setAsking(true);
+            setCameBack(false);
+          }}
+        >
           {w.button}
         </TextButton>
         <FormMessage error={action.error} done={action.done} />
@@ -433,12 +460,19 @@ function BackAfterAll({
       </span>
       <SecondaryButton
         type="button"
+        autoFocus
         busy={action.pending}
         onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: w.done(name), onDone: () => setAsking(false), aloud: true })}
       >
         {action.pending ? w.pending : w.confirm}
       </SecondaryButton>
-      <TextButton type="button" onClick={() => setAsking(false)}>
+      <TextButton
+        type="button"
+        onClick={() => {
+          setAsking(false);
+          setCameBack(true);
+        }}
+      >
         {w.cancel}
       </TextButton>
       <FormMessage error={action.error} />
