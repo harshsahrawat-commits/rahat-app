@@ -35,7 +35,7 @@ type Props = {
   /** On a child's page: what the family was told about each note on record, by the note's id (lib/memory/tellings.ts, readToldAboutChild). */
   told?: ReadonlyMap<string, NoteTold>;
   /** On a child's page: whether this reader may mark what Rahat told the family as "shouldn't have gone" (may_mark_telling_wrong(): the child's Class teacher or the admin). */
-  marksWrong?: boolean;
+  marksWrong: boolean;
 };
 
 const NONE: ReadonlyMap<string, NoteTold> = new Map();
@@ -48,7 +48,7 @@ function List({
   today,
   empty,
   told = NONE,
-  marksWrong = false,
+  marksWrong,
 }: {
   slug: string;
   notes: NoteView[];
@@ -57,7 +57,7 @@ function List({
   today: string;
   empty: string;
   told?: ReadonlyMap<string, NoteTold>;
-  marksWrong?: boolean;
+  marksWrong: boolean;
 }) {
   return (
     <div className="mt-3">
@@ -86,7 +86,7 @@ function List({
   );
 }
 
-export default function NotesPanel({ slug, rows, studentId, applicationId, boxLabel, recordHint, recordLead, sourcePlace, canWrite, isAdmin, today, told, marksWrong = false }: Props) {
+export default function NotesPanel({ slug, rows, studentId, applicationId, boxLabel, recordHint, recordLead, sourcePlace, canWrite, isAdmin, today, told, marksWrong }: Props) {
   const notes = splitNotes(rows);
   const hasYours = notes.yours.length + notes.yoursClosed.length > 0;
   return (
@@ -111,7 +111,7 @@ export default function NotesPanel({ slug, rows, studentId, applicationId, boxLa
         <>
           <h3 className="mt-8 text-[22px] font-semibold leading-[1.25] text-text">{COPY.yoursHeading}</h3>
           <p className="mt-1 text-[15px] leading-[1.5] text-muted">{COPY.yoursLead}</p>
-          <List slug={slug} notes={notes.yours} closed={notes.yoursClosed} isAdmin={isAdmin} today={today} empty={COPY.noneYours} />
+          <List slug={slug} notes={notes.yours} closed={notes.yoursClosed} isAdmin={isAdmin} today={today} empty={COPY.noneYours} marksWrong={false} />
         </>
       ) : null}
     </section>

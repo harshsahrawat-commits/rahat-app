@@ -1,4 +1,4 @@
--- Reverse of migration 20261216090000_shouldnt_have_gone_class_teacher_and_admin.sql:
+-- Reverse of migration 20261216130000_shouldnt_have_gone_class_teacher_and_admin.sql:
 -- whoever reads a note or a pattern line Rahat told a family on its own may
 -- mark it "shouldn't have gone" again, as 20261111040000 §7 and
 -- 20261214070000 §8 wrote it, and may_mark_telling_wrong() goes.

@@ -38,6 +38,7 @@ import {
 import { ConfirmRemove, PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { MEMORY_MAX } from "@/lib/memory/limits";
+import { showsShouldntHaveGone } from "@/lib/memory/shouldnt-have-gone";
 import { NOTES_COPY } from "./copy";
 import { toldLine, wrongLine, type NoteTold, type NoteView } from "./note-views";
 import RelatedNotes from "./RelatedNotes";
@@ -59,12 +60,12 @@ type Props = {
   /** On a child's page: what the family was told about this note, if anything. */
   told?: NoteTold;
   /** Whether this reader may mark what Rahat told the family as "shouldn't have gone": the child's Class teacher or the admin (Harsh, 16 December 2026). */
-  marksWrong?: boolean;
+  marksWrong: boolean;
 };
 
 type Done = { ok: true } | { ok: false; error: string };
 
-export default function NoteItem({ slug, note, isAdmin, today, heading, readers, related = false, told, marksWrong = false }: Props) {
+export default function NoteItem({ slug, note, isAdmin, today, heading, readers, related = false, told, marksWrong }: Props) {
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(note.body);
@@ -219,7 +220,7 @@ export default function NoteItem({ slug, note, isAdmin, today, heading, readers,
               onConfirm={() => run(() => removeNoteOnRecord(slug, note.entryId))}
             />
           ) : null}
-          {told && told.byRahat && !told.wrongAt && marksWrong ? (
+          {told && showsShouldntHaveGone(told, marksWrong) ? (
             <ConfirmRemove
               label={COPY.wrong}
               ariaLabel={COPY.wrongAria}

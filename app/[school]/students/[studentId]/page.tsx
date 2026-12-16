@@ -27,6 +27,7 @@ import WhatChanged from "./WhatChanged";
 import NotesPanel from "@/components/memory/NotesPanel";
 import RahatLines from "@/components/memory/RahatLines";
 import { readChildPageLines } from "@/lib/memory/child-page-lines";
+import { mayMarkFromAnswer } from "@/lib/memory/shouldnt-have-gone";
 import ScrollToHash from "@/components/app/ScrollToHash";
 import { NOTES_COPY } from "@/components/memory/copy";
 import { aboutChild, childTimeline, placeAsOf } from "@/lib/memory/operations";
@@ -509,7 +510,7 @@ export default async function StudentRecordPage({
               isAdmin={isAdmin}
               today={today}
               told={told}
-              marksWrong={marksWrongAnswer === true}
+              marksWrong={mayMarkFromAnswer(marksWrongAnswer)}
             />
             {writes ? (
               <WhatChanged
@@ -524,7 +525,7 @@ export default async function StudentRecordPage({
 
         {memoryShown ? (
           <div className="mt-12">
-            <RahatLines slug={school} first={first} lines={rahatLines.lines} patterns={rahatLines.patterns} told={rahatLines.told} marksWrong={marksWrongAnswer === true} />
+            <RahatLines slug={school} first={first} lines={rahatLines.lines} patterns={rahatLines.patterns} told={rahatLines.told} marksWrong={mayMarkFromAnswer(marksWrongAnswer)} />
           </div>
         ) : null}
 

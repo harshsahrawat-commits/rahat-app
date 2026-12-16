@@ -24151,7 +24151,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect(await hintFrom(MARK, [sent.id]), uid).toBe("telling_out_of_reach");
         }
-        // Only the child's Class teacher and the admin mark it (Harsh, 16 December 2026, 20261216090000):
+        // Only the child's Class teacher and the admin mark it (Harsh, 16 December 2026, 20261216130000):
         // the counsellor and the principal read the note and are refused in words.
         await as(null);
         await makeClassTeacher(TPRI, s.secPriA);
@@ -48197,7 +48197,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Only Aarav's Class teacher and the admin may mark a direct line 'Shouldn't have gone': a teacher of another Class, the principal, the counsellor and the office read it and are refused, and the button's own question answers the same (Harsh, 16 December 2026; 20261216090000)", async () => {
+    it("Only Aarav's Class teacher and the admin may mark a direct line 'Shouldn't have gone': a teacher of another Class, the principal, the counsellor and the office read it and are refused, and the button's own question answers the same (Harsh, 16 December 2026; 20261216130000)", async () => {
       await inTx(async (as) => {
         await makeClassTeacher(TPRI, s.secPriA);
         await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
@@ -48217,9 +48217,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes, uid).toBe(true);
         }
-        // Another school's admin is not this school's.
-        await as(P2);
-        expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes).toBe(false);
+        // Another school's admin, and another school's principal, are not this school's.
+        await as(null);
+        const ADM_S2 = "00000000-9393-9393-9393-000000000001"; // Mrs Rao, the admin of school 2
+        await addStaff(ADM_S2, S2, "admin", "adm-s2");
+        for (const uid of [ADM_S2, P2]) {
+          await as(uid);
+          expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes, uid).toBe(false);
+        }
         await as(TPRI);
         expect(await hintFrom(MARK, [sent.id])).toBe("no error");
         await as(null);

@@ -1792,7 +1792,7 @@
      "label": "Done / Not done",
      "does": "Marks a promise done, or not done, in a card's whole list or the search results",
      "calls": "app/actions/memory.markCommitmentDone",
-     "at": "components/memory/NoteItem.tsx:165"
+     "at": "components/memory/NoteItem.tsx:166"
     },
     {
      "label": "Done (on a card in Promises)",
@@ -1810,19 +1810,19 @@
      "label": "Correct (then 'Save correction')",
      "does": "A new version of the note; the old wording stays, dated",
      "calls": "app/actions/memory.saveMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:170"
+     "at": "components/memory/NoteItem.tsx:171"
     },
     {
      "label": "No longer true / True again",
      "does": "Closes a note from today, or opens it again",
      "calls": "app/actions/memory.closeMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:175"
+     "at": "components/memory/NoteItem.tsx:176"
     },
     {
      "label": "Delete (then 'Delete forever')",
      "does": "Deletes one of the person's own notes for good, every version, in Rahat and in Supermemory",
      "calls": "app/actions/memory.forgetMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:188"
+     "at": "components/memory/NoteItem.tsx:189"
     },
     {
      "label": "Add (how you like to work)",
@@ -1848,13 +1848,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:344"
+     "at": "app/[school]/memory/page.tsx:345"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:406"
+     "at": "app/[school]/memory/page.tsx:407"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -10894,7 +10894,7 @@
      "label": "Check claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:630",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
      "toNote": "its session and Class"
     },
     {
@@ -13031,19 +13031,19 @@
      "label": "Wrong (on a line in 'What colleagues know')",
      "does": "Hides Rahat's line for everyone who reads the child's page, keeping who marked it and when; the note itself stays",
      "calls": "app/actions/memory-page.markRahatLineWrong",
-     "at": "components/memory/RahatLines.tsx:159"
+     "at": "components/memory/RahatLines.tsx:160"
     },
     {
      "label": "Not useful (on a line in 'What the numbers show')",
      "does": "Hides the pattern line for the person who pressed it alone; others still read it",
      "calls": "app/actions/memory-page.hidePatternForMe",
-     "at": "components/memory/RahatLines.tsx:174"
+     "at": "components/memory/RahatLines.tsx:175"
     },
     {
      "label": "Shouldn't have gone, then Mark it (under a line Rahat told the family on its own)",
      "does": "Only for the child's Class teacher and the admin (may_mark_telling_wrong(), Harsh, 16 December 2026). Asks first, then records that Rahat's direct send was wrong; from then on Rahat tells no family at the school on its own, for notes and pattern lines alike, and a teacher is asked first",
      "calls": "app/actions/memory-page.markPatternToldShouldNotHaveGone",
-     "at": "components/memory/RahatLines.tsx:60"
+     "at": "components/memory/RahatLines.tsx:61"
     }
    ],
    "leadsTo": [
@@ -13051,25 +13051,25 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:343"
+     "at": "app/[school]/students/[studentId]/page.tsx:344"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
      "to": "/[school]/students/[studentId]",
      "when": "Under a \"What the numbers show\" line about falling marks: down the same page to the child's Marks",
-     "at": "components/memory/RahatLines.tsx:117"
+     "at": "components/memory/RahatLines.tsx:118"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
      "to": "/[school]/students/[studentId]",
      "when": "The same link, handed to each line by the part that lists them",
-     "at": "components/memory/RahatLines.tsx:174"
+     "at": "components/memory/RahatLines.tsx:175"
     },
     {
      "label": "Mondays from 9 Nov to 14 Dec",
      "to": "/[school]/students/[studentId]/attendance",
      "when": "Under a \"What the numbers show\" line about attendance (a weekday absence, a long absence, attendance under the Class's rule): the child's attendance page with that line's days marked",
-     "at": "components/memory/RahatLines.tsx:117",
+     "at": "components/memory/RahatLines.tsx:118",
      "toNote": "/[school]/students/<the child's id>/attendance?line=<the line's id>"
     },
     {
@@ -13207,7 +13207,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:174",
+     "at": "app/[school]/students/[studentId]/page.tsx:175",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -13221,7 +13221,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:187",
+     "at": "app/[school]/students/[studentId]/page.tsx:188",
      "text": "if (!student) notFound();"
     },
     {
@@ -13235,7 +13235,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:173",
+     "at": "app/[school]/students/[studentId]/page.tsx:174",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],

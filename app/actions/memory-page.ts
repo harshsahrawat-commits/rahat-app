@@ -90,7 +90,7 @@ const NOT_DIRECT = "Only what Rahat told a family on its own can be marked here.
 
 /**
  * "Shouldn't have gone": the child's Class teacher or the admin, reading a
- * pattern line (Harsh, 16 December 2026; migration 20261216090000), marks
+ * pattern line (Harsh, 16 December 2026; migration 20261216130000), marks
  * what Rahat told the family on its own as something that should not have
  * gone. The family keeps what they read; from then on Rahat tells no family
  * at this school on its own, notes included (a note goes to its writer, a

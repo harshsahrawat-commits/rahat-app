@@ -16,6 +16,7 @@
  */
 
 import { useState, useTransition } from "react";
+import { showsShouldntHaveGone } from "@/lib/memory/shouldnt-have-gone";
 import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 import { ConfirmRemove, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage } from "@/app/[school]/admin/ui/fields";
@@ -31,7 +32,7 @@ import {
 } from "@/lib/memory/child-page-lines";
 
 /** marksWrong: this reader may mark what Rahat told the family "shouldn't have gone" (may_mark_telling_wrong(): the child's Class teacher or the admin). */
-type Props = { slug: string; first: string; lines: RahatLineView[]; patterns: PatternView[]; told?: ToldView[]; marksWrong?: boolean };
+type Props = { slug: string; first: string; lines: RahatLineView[]; patterns: PatternView[]; told?: ToldView[]; marksWrong: boolean };
 
 function RahatTag() {
   return (
@@ -55,7 +56,7 @@ function Told({ slug, told, marksWrong }: { slug: string; told: PatternTold; mar
         {patternToldLine(shown)}
         {wrongAt ? ` ${patternWrongLine(shown)}` : null}
       </p>
-      {told.byRahat && !wrongAt && marksWrong ? (
+      {showsShouldntHaveGone(shown, marksWrong) ? (
         <div className="-ml-1 mt-1">
           <ConfirmRemove
             label={COPY.wrongTold}
@@ -143,7 +144,7 @@ function Line({
   );
 }
 
-export default function RahatLines({ slug, first, lines, patterns, told = [], marksWrong = false }: Props) {
+export default function RahatLines({ slug, first, lines, patterns, told = [], marksWrong }: Props) {
   return (
     <div className="grid gap-12 xl:grid-cols-2">
       <section aria-labelledby="rahat-colleagues">

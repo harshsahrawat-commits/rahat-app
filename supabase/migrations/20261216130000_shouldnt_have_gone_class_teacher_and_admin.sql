@@ -21,7 +21,7 @@
 --   §3 notes: telling_should_not_have_gone() refuses someone else who reads
 --      the note (hint telling_not_marker); whoever cannot read it is refused
 --      as before. Everything else in both functions is as before.
--- The reverse is supabase/reverse/20261216090000_shouldnt_have_gone_class_teacher_and_admin.sql.
+-- The reverse is supabase/reverse/20261216130000_shouldnt_have_gone_class_teacher_and_admin.sql.
 
 set lock_timeout = '10s';
 

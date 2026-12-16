@@ -304,7 +304,7 @@ export async function closeNoteOnRecord(slug: string, noteId: string, until: str
 /**
  * The child's Class teacher or the admin marks what Rahat told a family on
  * its own as "shouldn't have gone" (memory's idea B; who may press, Harsh,
- * 16 December 2026, migration 20261216090000). The
+ * 16 December 2026, migration 20261216130000). The
  * family keeps what they read; from then on Rahat asks the writer before
  * telling any family at this school (telling_should_not_have_gone(),
  * migration 20261111040000, with a line in the ledger). Marking it again
