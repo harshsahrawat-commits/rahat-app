@@ -59,6 +59,7 @@ type DbError = { code?: string; hint?: string | null };
 
 /** The database's refusal of a files receiver in words. */
 function receiverRefusal(error: DbError): string {
+  if (error.hint === "files_own") return words.filesOwn;
   if (error.hint === "files_not_admin" || error.code === "42501") return words.notAdmin;
   if (error.hint === "files_receiver") return words.receiverNotColleague;
   if (error.hint === "files_passed") return words.filesPassed;

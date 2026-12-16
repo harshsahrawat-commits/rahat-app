@@ -117,13 +117,12 @@ describe("the admin reads where each of Mrs Gupta's working files goes", () => {
         passage: "Aarav carries an inhaler; he must not run in the heat.",
         why: "The Class teacher of 6-B must know about Aarav's health.",
         dropped: false,
-        gone: false,
       },
     ]);
     expect(f.canDrop).toBe(true);
   });
 
-  it("says a file sorted to a part that is no longer hers goes as before, to whom the database names, and that its passage for such a part goes to nobody", () => {
+  it("says a file sorted to a part that is no longer hers goes as before, to whom the database names, and so does its passage for such a part (#1368)", () => {
     // The admin ended Mrs Gupta's 6-A teaching before her last day: her
     // "Unit test 6-A" was sorted to it, so the pass-on sends it as before
     // (documents_pass_on_leavers_on(), migration 20261213110000), and
@@ -137,12 +136,13 @@ describe("the admin reads where each of Mrs Gupta's working files goes", () => {
         holder_name: "Mrs Iyer",
         by: "rahat",
         reason: "The unit test for 6-A.",
-        pieces: [{ id: id(501), part: "group", ref: HINDI_6C, label: null, holder_name: null, passage: "6-C is one chapter behind.", reason: "For 6-C.", dropped: false }],
+        pieces: [{ id: id(501), part: "group", ref: HINDI_6C, label: null, holder_name: "Mrs Iyer", passage: "6-C is one chapter behind.", reason: "For 6-C.", dropped: false }],
       }),
     ]);
     expect(f.where).toBe("Rahat: a part no longer theirs, so it goes to Mrs Iyer");
     expect(f.state).toBe("sorted");
-    expect(f.pieces[0].gone).toBe(true);
+    // A passage for a part no longer hers goes where a whole file sorted to it goes (Harsh's checks 14 and 20, card D-0015; #1368).
+    expect(f.pieces[0].to).toBe("a part no longer theirs, so it goes to Mrs Iyer");
   });
 
   it("says a dropped passage goes to nobody, so Undo can send it again (check 7)", () => {
@@ -266,7 +266,6 @@ describe("once her files have passed, the page says who has each now", () => {
       { passed: true },
     );
     expect(f.pieces[0].to).toBe("Class teacher of 6-B (Ms Kapoor)");
-    expect(f.pieces[0].gone).toBe(false);
     expect(f.canDrop).toBe(false);
   });
 
@@ -289,8 +288,24 @@ describe("once her files have passed, the page says who has each now", () => {
       ],
       { passed: true },
     );
-    expect(f.pieces.map((p) => p.gone)).toEqual([false, false]);
+    expect(f.pieces.map((p) => p.to)).toEqual(["a part no longer theirs", "a part no longer theirs"]);
     expect(f.pieces[1].dropped).toBe(true);
+  });
+
+  it("says who got a passage for a part she no longer held, once her files have passed (#1368)", () => {
+    const [f] = workingFiles(
+      [
+        row({
+          by: "rahat",
+          holder_name: "Mrs Iyer",
+          can_change: false,
+          passed: true,
+          pieces: [{ id: id(504), part: "class_teacher", ref: SECTION_6B, label: null, holder_name: "Mrs Iyer", passage: "Aarav carries an inhaler.", reason: "Health.", dropped: false }],
+        }),
+      ],
+      { passed: true },
+    );
+    expect(f.pieces[0].to).toBe("a part no longer theirs, so it went to Mrs Iyer");
   });
 
   it("never calls a file Rahat was sure of not sure when it went as before because she changed it after the sort", () => {
