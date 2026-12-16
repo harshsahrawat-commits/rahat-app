@@ -174,13 +174,13 @@ function Passage({ school, staffId, title, piece, canDrop }: { school: string; s
 
   return (
     <li className="min-w-0 border-l-2 border-edge pl-4">
-      <p className="text-[15px] font-medium text-text">{piece.gone ? w.passageGone : w.passageTo(piece.to)}</p>
+      <p className="text-[15px] font-medium text-text">{w.passageTo(piece.to)}</p>
       <blockquote className={`mt-1 whitespace-pre-line break-words text-[15px] ${piece.dropped ? "text-muted line-through" : "text-text"}`}>
         {piece.passage}
       </blockquote>
       {piece.why ? <p className="mt-1 text-[15px] text-muted">{piece.why}</p> : null}
       {piece.dropped ? <p className="mt-1 text-[15px] text-text">{w.dropped}</p> : null}
-      {canDrop && !piece.gone ? (
+      {canDrop ? (
         <TextButton
           type="button"
           busy={busy}
