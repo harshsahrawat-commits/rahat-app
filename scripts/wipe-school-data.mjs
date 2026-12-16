@@ -145,6 +145,9 @@ async function readForeignReferencesIntoPublic(db) {
 
 // ── storage ──────────────────────────────────────────────────────────────────
 
+/** Each object's size as the listing gave it, by "bucket/name", so a download can be checked against it. */
+const listedSize = new Map();
+
 /**
  * Every object name in a bucket, walking folders because the Storage API
  * lists one level at a time.
@@ -170,6 +173,7 @@ async function listAllObjects(supabase, bucket, prefix = "") {
       if (entry.id === null || entry.id === undefined) {
         names.push(...(await listAllObjects(supabase, bucket, full)));
       } else {
+        listedSize.set(`${bucket}/${full}`, entry.metadata?.size);
         names.push(full);
       }
     }
@@ -214,9 +218,12 @@ async function downloadAll(supabase, bucket, names, dir) {
     const { data, error } = await supabase.storage.from(bucket).download(name);
     if (error || !data) throw new Error(`download of "${bucket}/${name}" failed: ${error?.message ?? "no data"}`);
     const buf = Buffer.from(await data.arrayBuffer());
-    // The dashboard's "create folder" leaves a zero-byte placeholder; every
-    // real upload has bytes, and an empty copy would be no copy at all.
-    if (buf.length === 0 && !name.endsWith("/.emptyFolderPlaceholder")) {
+    // An empty copy of a file that has bytes would be no copy at all. The
+    // dashboard's "create folder" leaves a zero-byte placeholder, and an upload
+    // link can be sent an empty body (#248), so a file the listing says is
+    // empty is copied as empty.
+    const expected = listedSize.get(`${bucket}/${name}`);
+    if (buf.length === 0 && expected !== 0 && !name.endsWith("/.emptyFolderPlaceholder")) {
       throw new Error(`download of "${bucket}/${name}" returned 0 bytes; stopping before removal`);
     }
     const dest = join(dir, name);
