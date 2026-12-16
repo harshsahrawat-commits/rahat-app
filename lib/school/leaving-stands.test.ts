@@ -7,7 +7,9 @@ import {
   cameBackWords,
   childStandLine,
   standLine,
+  splitStands,
   standsHeading,
+  waitingNowLine,
   type BackItem,
   type ChildStandItem,
   type StandItem,
@@ -191,3 +193,37 @@ describe("the list before Save (L7b)", () => {
   });
 });
 
+
+// #988 item 1, the coordinator's choice (a), 16 December 2026: when the last day is more than a week away,
+// what waits on the person today (leave to decide, requests to them, work they are handling) goes under its own line.
+describe("a last day more than a week away puts what waits on them today under its own line (#988)", () => {
+  const leave: StandItem = { kind: "leave", person: "Ravi Kumar", from: "2026-12-21", to: "2026-12-22", takers: ["Asha Rao"] };
+  const request: StandItem = { kind: "request", title: "Bus pass", takers: ["Asha Rao"] };
+  const handling: StandItem = { kind: "handling", title: "Lab order", dept: "Science" };
+  const meeting: StandItem = { kind: "meeting", next: "2027-04-05", until: null, title: "Science meeting" };
+  const classTeacher: StandItem = { kind: "classTeacher", section: "8-B", takers: ["Meena Iyer"] };
+  const all = [handling, classTeacher, leave, meeting, request];
+
+  it("Mr Arun's last day is 31 March and today is 16 December: Ravi's leave, the bus pass request and the lab order wait on him now", () => {
+    const { after, now } = splitStands(all, "2027-03-31", "2026-12-16");
+    expect(now.map((i) => i.kind)).toEqual(["leave", "request", "handling"]);
+    expect(after.map((i) => i.kind)).toEqual(["meeting", "classTeacher"]);
+  });
+
+  it("a last day exactly a week away, or nearer, keeps everything in one list", () => {
+    for (const leftOn of ["2026-12-23", "2026-12-16"]) {
+      const { after, now } = splitStands(all, leftOn, "2026-12-16");
+      expect(now).toEqual([]);
+      expect(after.map((i) => i.kind)).toEqual(["meeting", "leave", "request", "handling", "classTeacher"]);
+    }
+  });
+
+  it("a last day eight days away splits them", () => {
+    expect(splitStands(all, "2026-12-24", "2026-12-16").now.map((i) => i.kind)).toEqual(["leave", "request", "handling"]);
+  });
+
+  it("the line names the person, or says them before Save", () => {
+    expect(waitingNowLine("Arun Mehta")).toBe("Waiting on Arun Mehta now: they may settle these before they leave.");
+    expect(LEAVING_LIST_WORDS.waitingNow).toBe("Waiting on them now: they may settle these before they leave.");
+  });
+});

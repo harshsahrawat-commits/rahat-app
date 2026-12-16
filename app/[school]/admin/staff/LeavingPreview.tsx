@@ -11,7 +11,8 @@
 
 import { useEffect, useState } from "react";
 import { previewStaffLeaving } from "@/app/actions/leaving-list";
-import { LEAVING_LIST_WORDS as w, STAND_ORDER, standLine, type StandItem } from "@/lib/school/leaving-stands";
+import { LEAVING_LIST_WORDS as w, splitStands, standLine, type StandItem } from "@/lib/school/leaving-stands";
+import { todayInIndia } from "../subjects/logic";
 import { isIsoDay } from "@/lib/timetable/cover-day";
 
 /** How long typing must pause before the list is read again. */
@@ -55,26 +56,35 @@ export default function LeavingPreview({ school, staffId, day, savedDay }: { sch
       </p>
     );
   }
-  const sorted = [...state.items].sort((a, b) => STAND_ORDER.indexOf(a.kind) - STAND_ORDER.indexOf(b.kind));
+  // With a typed day more than a week away, what waits on them now has its own line (#988).
+  const { after, now } = splitStands(state.items, wanted, todayInIndia());
   return (
     <div aria-live="polite" className="flex max-w-[60rem] flex-col gap-2">
-      <p className="text-[15px] font-medium text-text">{w.staffHeading(wanted, sorted.length)}</p>
-      {sorted.length > 0 ? (
+      <p className="text-[15px] font-medium text-text">{w.staffHeading(wanted, state.items.length)}</p>
+      {state.items.length > 0 ? <p className="text-[14px] text-muted">{w.beforeSave}</p> : null}
+      {after.length > 0 ? <PreviewList items={after} /> : null}
+      {now.length > 0 ? (
         <>
-          <p className="text-[14px] text-muted">{w.beforeSave}</p>
-          <ul className="divide-y divide-border rounded-md border border-border bg-sheet">
-            {sorted.map((item, i) => {
-              const line = standLine(item);
-              return (
-                <li key={i} className="px-4 py-2">
-                  <p className="text-[15px] text-text">{line.what}</p>
-                  <p className="text-[15px] text-muted">{line.then}</p>
-                </li>
-              );
-            })}
-          </ul>
+          <p className="text-[15px] font-medium text-text">{w.waitingNow}</p>
+          <PreviewList items={now} />
         </>
       ) : null}
     </div>
+  );
+}
+
+function PreviewList({ items }: { items: readonly StandItem[] }) {
+  return (
+    <ul className="divide-y divide-border rounded-md border border-border bg-sheet">
+      {items.map((item, i) => {
+        const line = standLine(item);
+        return (
+          <li key={i} className="px-4 py-2">
+            <p className="text-[15px] text-text">{line.what}</p>
+            <p className="text-[15px] text-muted">{line.then}</p>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
