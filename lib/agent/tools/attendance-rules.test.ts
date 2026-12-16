@@ -495,7 +495,7 @@ describe("whose registers the bar counts the rules in", () => {
   it("counts a Class teacher's own Section although her kind of account holds neither attendance tick, as the register itself does (audit F-046)", async () => {
     const db = createMockSupabase({
       responses: {
-        "rpc.sections_in_scope": { data: [] },
+        "rpc.sections_in_scope_list": { data: [] },
         "rpc.registers_i_keep": { data: ["s3a"] },
         "rpc.schools_i_admin": { data: [] },
       },

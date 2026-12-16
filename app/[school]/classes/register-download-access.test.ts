@@ -23,7 +23,7 @@ function signIn(role: string, db: { keeps?: string[]; sees?: string[]; marks?: s
     responses: {
       "rpc.registers_i_keep": { data: db.keeps ?? [] },
       "rpc.schools_i_admin": { data: db.admins ?? [] },
-      "rpc.sections_in_scope": (chain) => {
+      "rpc.sections_in_scope_list": (chain) => {
         const code = (chain[0]!.args[0] as { p_code: string }).p_code;
         return { data: code === "attendance.see" ? (db.sees ?? []) : (db.marks ?? []) };
       },

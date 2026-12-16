@@ -99,8 +99,8 @@ export const REAL_REGISTER_READS: RegisterReads = {
   async access(ctx) {
     // Who reads a register, as attendance_read decides: the two ticks' reach and the registers the person keeps.
     const [sees, ticked, keeps, admin, covers] = await Promise.all([
-      ctx.db.rpc("sections_in_scope", { p_code: "attendance.see" }),
-      ctx.db.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+      ctx.db.rpc("sections_in_scope_list", { p_code: "attendance.see" }),
+      ctx.db.rpc("sections_in_scope_list", { p_code: "attendance.mark" }),
       ctx.db.rpc("registers_i_keep"),
       ctx.db.rpc("schools_i_admin"),
       ctx.db.rpc("registers_i_cover"),

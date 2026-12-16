@@ -15786,6 +15786,7 @@ export type Database = {
       sections_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_i_timetable: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_in_scope: { Args: { p_code: string }; Returns: string[] }
+      sections_in_scope_list: { Args: { p_code: string }; Returns: string[] }
       seed_default_departments: { Args: { s: string }; Returns: undefined }
       seed_default_leave_types: { Args: { s: string }; Returns: undefined }
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
