@@ -40,6 +40,7 @@ import {
   checkNoTruncateTriggers,
   checkTarget,
   compareMigrations,
+  copyStandsForFile,
   describeApiUrl,
   describeDatabaseUrl,
   expectedConfirmation,
@@ -218,12 +219,9 @@ async function downloadAll(supabase, bucket, names, dir) {
     const { data, error } = await supabase.storage.from(bucket).download(name);
     if (error || !data) throw new Error(`download of "${bucket}/${name}" failed: ${error?.message ?? "no data"}`);
     const buf = Buffer.from(await data.arrayBuffer());
-    // An empty copy of a file that has bytes would be no copy at all. The
-    // dashboard's "create folder" leaves a zero-byte placeholder, and an upload
-    // link can be sent an empty body (#248), so a file the listing says is
-    // empty is copied as empty.
-    const expected = listedSize.get(`${bucket}/${name}`);
-    if (buf.length === 0 && expected !== 0 && !name.endsWith("/.emptyFolderPlaceholder")) {
+    // An empty copy of a file that has bytes would be no copy at all
+    // (copyStandsForFile, tested in wipe-school-data.test.ts).
+    if (!copyStandsForFile(name, buf.length, listedSize.get(`${bucket}/${name}`))) {
       throw new Error(`download of "${bucket}/${name}" returned 0 bytes; stopping before removal`);
     }
     const dest = join(dir, name);

@@ -17,6 +17,7 @@ import {
   checkNoTruncateTriggers,
   checkTarget,
   compareMigrations,
+  copyStandsForFile,
   describeApiUrl,
   describeDatabaseUrl,
   expectedConfirmation,
@@ -364,5 +365,24 @@ describe("The wipe empties every Storage bucket Rahat stores files in (#248)", (
   it("refuses a project with a bucket it does not know, so no school's files survive unseen", () => {
     expect(() => checkBuckets([...BUCKETS, "report-cards"])).toThrow(WipeRefusal);
     expect(() => checkBuckets([...BUCKETS, "report-cards"])).toThrow(/"report-cards" is not one the wipe knows/);
+  });
+});
+
+describe("The wipe removes a stored file only once it holds a real copy (#248)", () => {
+  it("accepts an empty copy of a file the bucket lists as 0 bytes", () => {
+    expect(copyStandsForFile("school-1/app-1/photo-1.jpg", 0, 0)).toBe(true);
+  });
+
+  it("refuses an empty copy of a file the bucket lists with bytes", () => {
+    expect(copyStandsForFile("school-1/app-1/photo-1.jpg", 0, 204800)).toBe(false);
+  });
+
+  it("refuses an empty copy when the listing gave no size", () => {
+    expect(copyStandsForFile("school-1/app-1/photo-1.jpg", 0, undefined)).toBe(false);
+  });
+
+  it("accepts the dashboard's empty folder placeholder and any copy with bytes", () => {
+    expect(copyStandsForFile("school-1/.emptyFolderPlaceholder", 0, undefined)).toBe(true);
+    expect(copyStandsForFile("school-1/app-1/photo-1.jpg", 204800, 204800)).toBe(true);
   });
 });

@@ -406,6 +406,23 @@ export function compareMigrations(before, after) {
 }
 
 /**
+ * Whether a downloaded copy can stand for the stored file, so the file may
+ * then be removed. An empty copy of a file that has bytes would be no copy at
+ * all, so an empty download passes only when the bucket's listing gave the
+ * file as 0 bytes (an upload link can be sent an empty body, #248) or it is
+ * the dashboard's zero-byte folder placeholder. A size the listing left out
+ * does not count as empty.
+ * @param {string} name  the object's path in its bucket
+ * @param {number} downloadedBytes
+ * @param {number | undefined} listedSize  the size the listing gave, if any
+ * @returns {boolean}
+ */
+export function copyStandsForFile(name, downloadedBytes, listedSize) {
+  if (downloadedBytes > 0) return true;
+  return listedSize === 0 || name.endsWith("/.emptyFolderPlaceholder");
+}
+
+/**
  * The buckets found against the ones the wipe empties. A missing one is
  * refused: every bucket comes with the schema, so its absence means the wrong
  * project or a broken one. An unknown one is refused too: the check after the
