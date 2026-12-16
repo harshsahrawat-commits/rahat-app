@@ -205,13 +205,17 @@ export function doesLine(
 ): string | null {
   if (!work) return null;
   const parts: string[] = [];
-  const bySubject = new Map<string, string[]>();
-  for (const t of work.teaching.filter((x) => isCurrent(x, today))) {
+  // Each subject's Sections in the school's order of Classes ("4-A and 8-A"),
+  // as the teacher's home page lists them, not in the order they were given (#400).
+  const bySubject = new Map<string, { label: string; place: number }[]>();
+  for (const t of work.teaching.filter((x) => isCurrent(x, today) && !x.closedOn)) {
     const subject = t.groupName ? `${t.subject} (${t.groupName})` : t.subject;
-    bySubject.set(subject, [...(bySubject.get(subject) ?? []), t.sections]);
+    bySubject.set(subject, [...(bySubject.get(subject) ?? []), ...t.sectionList]);
   }
   if (bySubject.size > 0) {
-    parts.push(words.teaches([...bySubject.entries()].map(([subject, where]) => `${subject} to ${andList(where)}`).join("; ")));
+    const inOrder = (where: { label: string; place: number }[]) =>
+      [...new Map([...where].sort((a, b) => a.place - b.place).map((x) => [x.label, x.label])).values()];
+    parts.push(words.teaches([...bySubject.entries()].map(([subject, where]) => `${subject} to ${andList(inOrder(where))}`).join("; ")));
   }
   for (const d of work.duties.filter((x) => isCurrent(x, today))) {
     if (isBuiltInResponsibility(d.code)) parts.push(words.classTeacherOf(d.where ?? ""));
