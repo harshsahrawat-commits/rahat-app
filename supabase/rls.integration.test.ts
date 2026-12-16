@@ -22508,6 +22508,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // A ticked place has no end day of its own: it runs to its year's last day. A group of a year that is over
+    // still reached the family, because whom a group reaches was read from the places open today whatever their
+    // year (#991). Now a place with no end day counts only up to its year's last day.
+    describe("a group of a school year that is over reaches nobody (#991)", () => {
+      const reached = async (g: string) =>
+        (await client.query<{ id: string }>("select audience_children($1, 'group', array[$2]::uuid[]) as id", [S1, g])).rows.map((r) => r.id);
+      /** Inside inTx, on the owner connection: 2026-27 ends `days` from today. Triggers are off for this write
+       * only (the year's own guards would refuse a year ending before its terms), and the case rolls it back. */
+      const yearEndsIn = async (days: number) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query(`update academic_sessions set ends_on = ${TODAY} + $2::int where id = $1`, [s.sess1, days]);
+        await client.query("set local session_replication_role = origin");
+      };
+
+      it("Aarav, ticked into 2026-27's Olympiad group with no end day, is reached on its last day and by nothing once it is over", async () => {
+        await inTx(async () => {
+          const g = await club();
+          await client.query(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+             values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01')`,
+            [S1, s.stuPriA, s.sess1, s.subjS1, g],
+          );
+          await yearEndsIn(0);
+          expect(await reached(g)).toEqual([s.stuPriA]);
+          await yearEndsIn(-1);
+          expect(await reached(g)).toEqual([]);
+        });
+      });
+    });
+
     // #1006, the older half of the closing case above: a whole Section's own subject group. School 1's 3-B English
     // group (grpPriB) is one; stuPriB is in it through their place in 3-B, a membership only Rahat writes.
     describe("a whole Section's group that closes before a leaver's last day (20261124200000)", () => {
