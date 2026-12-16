@@ -46,10 +46,18 @@ describe("Rahat issues a leaving child's progress record and cover page on the c
     const d = deps();
     const r = await runTransferClock(db, d);
     expect(r).toEqual({ issued: 1, failed: 0 });
-    expect(calls.map((c) => c.fn)).toEqual(["transfer_packages_due", "transfer_progress_data", "transfer_issue_start", "finish_issue", "transfer_issue_shown"]);
-    expect(calls[2].args).toMatchObject({ p_school: "sch", p_student: "aarav", p_kind: "progress_record" });
-    expect(String(calls[2].args.p_code_hash)).toMatch(/^[0-9a-f]{64}$/);
-    expect(calls[3].args).toEqual({ p_issue: "iss-1", p_file: "file-1" });
+    // It first asks for anything an earlier hour filed but could not show (#1160); here there is none.
+    expect(calls.map((c) => c.fn)).toEqual([
+      "transfer_issues_unshown",
+      "transfer_packages_due",
+      "transfer_progress_data",
+      "transfer_issue_start",
+      "finish_issue",
+      "transfer_issue_shown",
+    ]);
+    expect(calls[3].args).toMatchObject({ p_school: "sch", p_student: "aarav", p_kind: "progress_record" });
+    expect(String(calls[3].args.p_code_hash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(calls[4].args).toEqual({ p_issue: "iss-1", p_file: "file-1" });
     expect(d.file).toHaveBeenCalledWith(expect.objectContaining({ schoolId: "sch", path: "sch/issued/iss-1.pdf" }));
     expect(transferOutcome(r)).toBe("ok");
   });
@@ -76,6 +84,29 @@ describe("Rahat issues a leaving child's progress record and cover page on the c
     });
     expect(await runTransferClock(db, deps())).toEqual({ issued: 1, failed: 0 });
     expect(calls.filter((c) => c.fn === "transfer_issue_shown")).toHaveLength(3);
+  });
+
+  it("Aarav's progress record, filed an hour ago but never shown because all three tries failed, is shown to his family on the next hour without being printed again (#1160)", async () => {
+    const { db, calls } = fakeDb({
+      transfer_issues_unshown: () => ({ data: [{ issue_id: "iss-1" }] }),
+      transfer_packages_due: () => ({ data: [] }),
+    });
+    const d = deps();
+    expect(await runTransferClock(db, d)).toEqual({ issued: 0, failed: 0 });
+    expect(calls.filter((c) => c.fn === "transfer_issue_shown").map((c) => c.args)).toEqual([{ p_issue: "iss-1" }]);
+    expect(d.print).not.toHaveBeenCalled();
+    expect(calls.map((c) => c.fn)).not.toContain("transfer_issue_start");
+  });
+
+  it("when showing it again fails too, the hour counts it as failed and the next hour tries again (#1160)", async () => {
+    const { db } = fakeDb({
+      transfer_issues_unshown: () => ({ data: [{ issue_id: "iss-1" }] }),
+      transfer_issue_shown: () => ({ error: { code: "08006", message: "connection lost" } }),
+      transfer_packages_due: () => ({ data: [] }),
+    });
+    const r = await runTransferClock(db, deps());
+    expect(r).toEqual({ issued: 0, failed: 1 });
+    expect(transferOutcome(r)).toBe("failed");
   });
 
   it("when the school's look cannot be read, no number is used up", async () => {
