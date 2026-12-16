@@ -26419,6 +26419,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Aarav left a month ago, came back and left again today: the office is reminded once, for today's leaving, and one press of Marked in UDISE+ clears it (#1159)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          // His earlier stay, written as the school's records would hold it:
+          // admitted 50 days ago, left 30 days ago; this stay began 20 days ago.
+          await client.query("reset role");
+          await client.query("set local session_replication_role = replica");
+          await client.query(`update student_admissions set admitted_on = ${TODAYD} - 20 where student_id = $1 and left_on is null`, [s.stuPriA]);
+          const earlier = one(await client.query<{ id: string }>(
+            `insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason)
+             values ($1, $2, ${TODAYD} - 50, ${TODAYD} - 30, 'Moving to Delhi') returning id`,
+            [S1, s.stuPriA],
+          )).id;
+          await client.query("set local session_replication_role = origin");
+          await recordLeaving(as, await dayIs(0));
+          await as(OFF);
+          const waiting = async () => (await client.query<{ student_id: string; last_day: string }>(
+            "select student_id, last_day::text from transfer_udise_waiting($1)", [S1],
+          )).rows.filter((r) => r.student_id === s.stuPriA);
+          // One reminder, for the leaving the mark records: today's.
+          expect((await waiting()).map((r) => r.last_day)).toEqual([await dayIs(0)]);
+          await client.query("select mark_udise_released($1, $2)", [S1, s.stuPriA]);
+          expect(await waiting()).toEqual([]);
+          // The mark went on today's leaving, not the earlier one.
+          expect((await client.query("select 1 from transfer_udise_releases where admission_id = $1", [earlier])).rowCount).toBe(0);
+        });
+      });
+
       it("the database knows a transfer certificate by its name exactly as the office's screen does", async () => {
         for (const { name, tc } of TC_TITLE_CASES) {
           expect(one(await client.query<{ tc: boolean }>("select transfer_is_tc_title($1) as tc", [name])).tc, name).toBe(tc);
