@@ -19,6 +19,10 @@
  * school offers a kind of leave (absence_ahead_is_leave, #1219): only a page
  * opened before the school's first kind of leave still sends one.
  *
+ * Since 20261216150000 it refuses her own absence today without one of the
+ * three emergency reasons (absence_emergency_reason) or without her words
+ * (absence_emergency_words, #914), in the Can't come form's own words.
+ *
  * Since 20261209120000 confirm_cover() refuses the principal while the
  * school's setting says never (cover_staff_principal, #1238): only a page
  * opened before the setting was switched off still offers her.
@@ -33,6 +37,8 @@ export const COVER_HINTS = [
   "absence_not_yours",
   "absence_when",
   "absence_ahead_is_leave",
+  "absence_emergency_reason",
+  "absence_emergency_words",
   "absence_after_leaving",
   "absence_periods",
   "absence_reason",
@@ -102,6 +108,10 @@ export function refusalWords(error: DbError, E: CoverCopy["errors"], step: Cover
       return step === "withdraw" ? E.absenceOver : E.when;
     case "absence_ahead_is_leave":
       return E.aheadIsLeave;
+    case "absence_emergency_reason":
+      return E.emergencyReason;
+    case "absence_emergency_words":
+      return E.emergencyWords;
     case "absence_after_leaving":
       return E.afterLeaving;
     case "absence_periods":

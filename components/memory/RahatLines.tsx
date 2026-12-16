@@ -9,12 +9,14 @@
  * "Rahat" tag, since Rahat wrote it. The page hands in only what the
  * database let this reader read (lib/memory/child-page-lines.ts). A pattern
  * line the family was told about says who told them and when, and one Rahat
- * sent on its own carries "Shouldn't have gone", as a note does. Once that
+ * sent on its own carries "Shouldn't have gone" for the child's Class teacher
+ * and the admin, as a note does. Once that
  * line ends, or this reader hides it, what the family read stays below under
  * "Told the family" for the family's 30 days, so the mark is still in reach.
  */
 
 import { useState, useTransition } from "react";
+import { showsShouldntHaveGone } from "@/lib/memory/shouldnt-have-gone";
 import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 import { ConfirmRemove, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage } from "@/app/[school]/admin/ui/fields";
@@ -29,7 +31,8 @@ import {
   type ToldView,
 } from "@/lib/memory/child-page-lines";
 
-type Props = { slug: string; first: string; lines: RahatLineView[]; patterns: PatternView[]; told?: ToldView[] };
+/** marksWrong: this reader may mark what Rahat told the family "shouldn't have gone" (may_mark_telling_wrong(): the child's Class teacher or the admin). */
+type Props = { slug: string; first: string; lines: RahatLineView[]; patterns: PatternView[]; told?: ToldView[]; marksWrong: boolean };
 
 function RahatTag() {
   return (
@@ -40,7 +43,7 @@ function RahatTag() {
 }
 
 /** Under a pattern line the family was told about: who told them and when, and "Shouldn't have gone" on Rahat's own send. */
-function Told({ slug, told }: { slug: string; told: PatternTold }) {
+function Told({ slug, told, marksWrong }: { slug: string; told: PatternTold; marksWrong: boolean }) {
   const [pending, startTransition] = useTransition();
   const [answered, setAnswered] = useState(false);
   const [wrongAt, setWrongAt] = useState(told.wrongAt);
@@ -53,7 +56,7 @@ function Told({ slug, told }: { slug: string; told: PatternTold }) {
         {patternToldLine(shown)}
         {wrongAt ? ` ${patternWrongLine(shown)}` : null}
       </p>
-      {told.byRahat && !wrongAt ? (
+      {showsShouldntHaveGone(shown, marksWrong) ? (
         <div className="-ml-1 mt-1">
           <ConfirmRemove
             label={COPY.wrongTold}
@@ -141,7 +144,7 @@ function Line({
   );
 }
 
-export default function RahatLines({ slug, first, lines, patterns, told = [] }: Props) {
+export default function RahatLines({ slug, first, lines, patterns, told = [], marksWrong }: Props) {
   return (
     <div className="grid gap-12 xl:grid-cols-2">
       <section aria-labelledby="rahat-colleagues">
@@ -170,7 +173,7 @@ export default function RahatLines({ slug, first, lines, patterns, told = [] }: 
           <ul className="mt-4 grid gap-5">
             {patterns.map((p) => (
               <Line key={p.id} text={p.text} under={p.proof} href={p.href} button={COPY.notUseful} done={COPY.hiddenDone} act={() => hidePatternForMe(slug, p.id)}>
-                {p.told ? <Told slug={slug} told={p.told} /> : null}
+                {p.told ? <Told slug={slug} told={p.told} marksWrong={marksWrong} /> : null}
               </Line>
             ))}
           </ul>
@@ -185,7 +188,7 @@ export default function RahatLines({ slug, first, lines, patterns, told = [] }: 
               {told.map((t) => (
                 <li key={t.told.tellingId}>
                   <p className="text-[18px] leading-[1.5] text-text">{t.words}</p>
-                  <Told slug={slug} told={t.told} />
+                  <Told slug={slug} told={t.told} marksWrong={marksWrong} />
                 </li>
               ))}
             </ul>

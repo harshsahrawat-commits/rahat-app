@@ -226,6 +226,10 @@
     "20261216100000_whole_number_settings_read_as_numbers.sql": "sha256:7174367029df6db44f1d480ce45ec7aed771a842a6bd60cd3f370862f2daa764",
     "20261216110000_own_absence_ahead_is_leave.sql": "sha256:ce644e4e94d9b90c90bfdad9d287166ae86202a39781360af07d882b0b6c9c1e",
     "20261216120000_transfer_documents_shown_on_a_later_hour.sql": "sha256:8b81029e1cbed2347e75cac00c7fcc584dfb87a1728def2c09042b11173e207c",
+    "20261216130000_shouldnt_have_gone_class_teacher_and_admin.sql": "sha256:8f67fab2c3f2c4fecf0dcc48ee4a5d139f1a80bc1bd8741aa12a9cb7537688de",
+    "20261216140000_parent_with_no_link_left_has_a_last_day.sql": "sha256:8facc21dcf4bc0e9284d07cca987e5ae03f4de293a0e61798a7c3bb533d287d9",
+    "20261216150000_own_absence_today_needs_reason_and_words.sql": "sha256:76380147cde4b23ecf8c170108008c32bb831bc4d77fb24b8c8756c3b9c85118",
+    "20261216160000_closing_a_group_takes_off_a_teacher_not_yet_started.sql": "sha256:106c5dbcd83d61debd288a49bd8943860ef0fd4dedf0642b7f7085b63d8adba2",
     "20261216170000_udise_reminder_only_for_the_newest_leaving.sql": "sha256:880ccd6820f7465909ca082c1531ed1f2c7fe3bffdf491612e65a80e39eadd65"
   }
 }

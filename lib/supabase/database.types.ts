@@ -14231,6 +14231,10 @@ export type Database = {
       }
       mark_request_done: { Args: { p_request_id: string }; Returns: undefined }
       mark_udise_released: { Args: { p_school: string; p_student: string }; Returns: string }
+      may_mark_telling_wrong: {
+        Args: { p_school: string; p_student: string }
+        Returns: boolean
+      }
       may_take_register: {
         Args: { p_day: string; p_section: string }
         Returns: boolean

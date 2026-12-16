@@ -201,6 +201,264 @@ export function checkCandidate(facts) {
   return { migration: problems.length === 0 ? picked.migration : null, problems };
 }
 
+// ---------------------------------------------------------------------------
+// Starting by itself (the owner, 16 December 2026: "Why are you still
+// requiring me to push these database changes by sending the go command?").
+// A Claude thread's own safety check will not start a production push without
+// the owner's line in that thread, so GitHub starts the job on the events that
+// make a pull request ready: the reviewer's clean review, CI finishing green,
+// or the repository turning public in the morning. Nothing here can push: it
+// only decides whether to hand the pull request to the job, which then runs
+// every check above again before it touches production.
+
+/** The account GitHub Actions' own token writes as, which writes the job's results. */
+export const ACTIONS_BOT = "github-actions[bot]";
+
+/**
+ * The pull request and commit a newly posted review names, when it is a
+ * review comment from the owner's account on a pull request. Anything else
+ * (a comment on an issue, by someone else, or of another kind) names nothing.
+ *
+ * @param {{ action?: string, issue?: { number?: number, pull_request?: object | null }, comment?: { body?: string | null, user?: { login?: string, type?: string } | null } }} event
+ * @param {string} owner
+ * @returns {{ pr: number, sha: string } | null}
+ */
+export function reviewFromComment(event, owner) {
+  if (event.action !== "created" || !event.issue?.pull_request) return null;
+  const user = event.comment?.user;
+  if (user?.login !== owner || user?.type !== "User") return null;
+  const first = (event.comment?.body ?? "").split(/\r?\n/)[0].trim();
+  const match = /^Claude review of ([0-9a-f]{40})$/.exec(first);
+  if (!match || !Number.isInteger(event.issue.number)) return null;
+  return { pr: event.issue.number, sha: match[1] };
+}
+
+/**
+ * The commit and pull requests a finished CI run speaks for: only a green run
+ * started by a pull request counts. GitHub leaves the list of pull requests
+ * empty for one from another repository, and sometimes for its own, so an
+ * empty list means "look the commit up".
+ *
+ * @param {{ workflow_run?: { event?: string, conclusion?: string | null, head_sha?: string, pull_requests?: Array<{ number: number, base?: { ref?: string } }> } }} event
+ * @returns {{ sha: string, prs: number[] } | null}
+ */
+export function pullRequestsFromRun(event) {
+  const run = event.workflow_run;
+  if (!run || run.event !== "pull_request" || run.conclusion !== "success") return null;
+  if (!SHA.test(run.head_sha ?? "")) return null;
+  const prs = (run.pull_requests ?? []).filter((pull) => pull.base?.ref === "main").map((pull) => pull.number);
+  return { sha: /** @type {string} */ (run.head_sha), prs };
+}
+
+/**
+ * True when the job has already tried this commit: it wrote a result on the
+ * pull request naming it, other than a dry run's (passed or stopped) or a
+ * run that stood aside for another migration. The job starts by itself
+ * once for each head commit; a new commit gets a new try, and a thread or the
+ * owner can always start it by hand.
+ *
+ * @param {Array<{ body?: string | null, user?: { login?: string } | null }>} comments
+ * @param {string} sha
+ * @returns {boolean}
+ */
+export function alreadyTried(comments, sha) {
+  return comments.some((comment) => {
+    const body = comment.body ?? "";
+    return (
+      comment.user?.login === ACTIONS_BOT &&
+      body.startsWith("Promote migration") &&
+      !body.startsWith("Promote migration, dry run only") &&
+      !body.startsWith("Promote migration stood aside") &&
+      body.includes(sha)
+    );
+  });
+}
+
+/** The migrations a pull request adds, by file name, in order. */
+function addedMigrations(files) {
+  return files
+    .filter((file) => file.status === "added")
+    .map((file) => MIGRATION.exec(file.filename))
+    .filter(Boolean)
+    .map((match) => /** @type {RegExpExecArray} */ (match)[1])
+    .sort();
+}
+
+/**
+ * True when the job's comments say a push started on this pull request: its
+ * migration went live, or the push failed part way. A result that stopped or
+ * stood aside before touching production, or a dry run's, does not count.
+ *
+ * @param {Array<{ body?: string | null, user?: { login?: string } | null }>} comments
+ * @returns {boolean}
+ */
+export function pushStarted(comments) {
+  return comments.some((comment) => {
+    const body = comment.body ?? "";
+    return (
+      comment.user?.login === ACTIONS_BOT &&
+      ["Promote migration: `", "Promote migration pushed", "Promote migration failed during"].some((start) => body.startsWith(start))
+    );
+  });
+}
+
+/**
+ * Why a ready pull request must still wait for another open one, so that one
+ * migration is in flight at a time and they reach production in the order of
+ * their timestamps (the Supabase CLI refuses one older than production's
+ * newest). It waits while another open pull request's migration was pushed and
+ * has not merged yet, and while another open pull request, not a draft, adds a
+ * migration that comes before its own. A thread lets it go ahead by merging
+ * the other, or by making the other a draft when it is set aside.
+ *
+ * @param {{ pr: number, files: Array<{ filename: string, status: string }> }} candidate
+ * @param {Array<{ pr: number, draft?: boolean, files: Array<{ filename: string, status: string }>, comments: Parameters<typeof pushStarted>[0] }>} others the other open pull requests into main from this repository
+ * @returns {string[]}
+ */
+export function waitsForAnother(candidate, others) {
+  const reasons = [];
+  const own = addedMigrations(candidate.files)[0];
+  for (const other of others) {
+    if (other.pr === candidate.pr) continue;
+    if (pushStarted(other.comments)) {
+      reasons.push(`Pull request #${other.pr}'s migration was pushed and it has not merged yet; one migration at a time.`);
+      continue;
+    }
+    if (other.draft || !own) continue;
+    const earlier = addedMigrations(other.files).find((name) => name < own);
+    if (earlier) {
+      reasons.push(`Pull request #${other.pr} adds ${earlier}, which comes first; merge it, or make it a draft to let this one go ahead.`);
+    }
+  }
+  return reasons;
+}
+
+/** True when an event started the run, not a person or a thread by hand. */
+export function startedByItself(eventName) {
+  return eventName !== "workflow_dispatch";
+}
+
+/**
+ * The open pull requests that can hold a migration back: those into main
+ * from this repository, other than the one being promoted. A pull request
+ * from someone else's copy never counts, so a stranger cannot stop the queue
+ * by opening one with an early-named migration.
+ *
+ * @param {Array<{ number: number, draft?: boolean, base?: { ref?: string }, head?: { repo?: { full_name?: string } | null } }>} open
+ * @param {number} pr
+ * @param {string} fullName this repository, owner/name
+ * @returns {Array<{ number: number, draft: boolean }>}
+ */
+export function pullRequestsToWeigh(open, pr, fullName) {
+  return open
+    .filter((pull) => pull.number !== pr && pull.base?.ref === "main" && pull.head?.repo?.full_name === fullName)
+    .map((pull) => ({ number: pull.number, draft: pull.draft === true }));
+}
+
+/**
+ * What the push job does with a run after looking again: go on, do nothing
+ * and write nothing (skip), or, just before the push, stop and say it stood
+ * aside (stop). A run started by hand always goes on to the full checks.
+ *
+ * @param {{ byItself: boolean, again: boolean, waits: string[] }} state
+ * @returns {"go" | "skip" | "stop"}
+ */
+export function queueDecision({ byItself, again, waits }) {
+  if (!byItself || waits.length === 0) return "go";
+  return again ? "stop" : "skip";
+}
+
+/**
+ * The whole look a run takes after waiting in the queue: a run an event
+ * started asks every reason to wait (waitsInQueue), and the answer decides
+ * what it does (queueDecision). A run started by hand asks none, since the
+ * thread that started it chose this commit. Kept in one function, with tests,
+ * so the job cannot act on the answer without asking the question.
+ *
+ * @param {{ byItself: boolean } & Parameters<typeof waitsInQueue>[0]} queued
+ * @returns {{ decision: "go" | "skip" | "stop", waits: string[] }}
+ */
+export function queueVerdict(queued) {
+  const waits = queued.byItself ? waitsInQueue(queued) : [];
+  return { decision: queueDecision({ byItself: queued.byItself, again: queued.again, waits }), waits };
+}
+
+/**
+ * Whether an event names no pull request of its own, so the job looks at
+ * every open one: the repository turning public in the morning, and the
+ * timer every 20 minutes, which catches a pull request made a draft, closed,
+ * reopened or marked ready.
+ *
+ * @param {string} eventName
+ * @returns {boolean}
+ */
+export function listsEveryOpenPullRequest(eventName) {
+  return eventName === "public" || eventName === "schedule";
+}
+
+/**
+ * Why a run that an event started, and that waited in the queue, must not go
+ * on now: the job already tried this commit, the pull request became a
+ * draft, or another migration was pushed or comes first. The check just
+ * before the push (again) skips the first reason, since this run's own result
+ * is not written yet.
+ *
+ * @param {{ again: boolean, pr: number, sha: string, pull: { draft?: boolean }, comments: Parameters<typeof alreadyTried>[0], files: Array<{ filename: string, status: string }>, others: Parameters<typeof waitsForAnother>[1] }} queued
+ * @returns {string[]}
+ */
+export function waitsInQueue(queued) {
+  if (!queued.again && alreadyTried(queued.comments, queued.sha)) {
+    return [`The job already ran for pull request #${queued.pr} at ${queued.sha}.`];
+  }
+  return [
+    ...(queued.pull.draft ? [`Pull request #${queued.pr} became a draft; a draft is never promoted by itself.`] : []),
+    ...waitsForAnother({ pr: queued.pr, files: queued.files }, queued.others),
+  ];
+}
+
+/**
+ * Whether a pull request is ready for the job to start by itself: everything
+ * checkCandidate asks about the pull request, its checks and its review, and
+ * it is not a draft, it touches supabase/migrations/ and the job has not tried
+ * this commit yet. A pull request that is not ready yet is left alone, with
+ * nothing written on it: the event that makes it ready starts the job then.
+ * One that is ready but whose migration files are wrong (two migrations, no
+ * reverse) is handed over, so the job stops on it loudly instead of waiting
+ * in silence.
+ *
+ * @param {Parameters<typeof checkCandidate>[0] & { pull: { draft?: boolean } }} facts
+ * @returns {{ ready: boolean, reasons: string[] }}
+ */
+export function readyToStart(facts) {
+  const reasons = [];
+  if (!facts.files.some((file) => [file.filename, file.previous_filename].some((name) => name?.startsWith("supabase/migrations/")))) {
+    return { ready: false, reasons: ["It changes no migration."] };
+  }
+  if (facts.pull.draft) reasons.push("It is a draft; a draft is never promoted by itself.");
+  const { problems } = checkCandidate(facts);
+  const fileProblems = new Set(pickMigration(facts.files).problems);
+  reasons.push(...problems.filter((problem) => !fileProblems.has(problem)));
+  if (alreadyTried(facts.comments, facts.sha)) {
+    reasons.push(`The job already ran for ${facts.sha}; start it by hand to try that commit again.`);
+  }
+  return { ready: reasons.length === 0, reasons };
+}
+
+/**
+ * Of the pull requests ready at once (the morning scan can find several), the
+ * one whose migration comes first, so they reach production in the order of
+ * their timestamps. The others follow: each must be brought up to date with
+ * main after this one merges, and its checks finishing starts the job again.
+ *
+ * @param {Array<{ pr: number, sha: string, files: Array<{ filename: string, status: string }> }>} ready
+ * @returns {{ pr: number, sha: string } | null}
+ */
+export function firstToPromote(ready) {
+  const named = ready.map((candidate) => ({ candidate, first: addedMigrations(candidate.files)[0] ?? "" }));
+  named.sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : a.candidate.pr - b.candidate.pr));
+  return named.length > 0 ? { pr: named[0].candidate.pr, sha: named[0].candidate.sha } : null;
+}
+
 /**
  * Reads the Supabase CLI's answer (`--output-format json`, CLI 2.122.1).
  *
@@ -286,16 +544,22 @@ export function checkUpToDate(text) {
  * The comment the job writes on the pull request when it ends, so the thread
  * and the owner read the result where the change lives.
  *
- * @param {{ jobStatus: string, pushOutcome: string, afterOutcome?: string, dryRun: boolean, migration: string, sha: string, runUrl: string }} run
+ * @param {{ jobStatus: string, pushOutcome: string, afterOutcome?: string, dryRun: boolean, waited?: boolean, migration: string, sha: string, runUrl: string }} run
  *   jobStatus is GitHub's job.status; pushOutcome and afterOutcome are the
  *   outcomes of the push step and of the check after it ("success",
  *   "failure", "cancelled" or "skipped", or "" when it never started).
  * @returns {string}
  */
-export function reportText({ jobStatus, pushOutcome, afterOutcome = "", dryRun, migration, sha, runUrl }) {
+export function reportText({ jobStatus, pushOutcome, afterOutcome = "", dryRun, waited = false, migration, sha, runUrl }) {
   const pushStarted = pushOutcome === "success" || pushOutcome === "failure" || pushOutcome === "cancelled";
   if (jobStatus === "success" && dryRun) {
     return `Promote migration, dry run only: production would receive exactly \`${migration}\` from ${sha}. Nothing was pushed.\n\nRun: ${runUrl}`;
+  }
+  if (dryRun) {
+    return `Promote migration, dry run only, stopped at ${sha}. Nothing was pushed; the reasons are in the run.\n\nRun: ${runUrl}`;
+  }
+  if (waited && !pushStarted) {
+    return `Promote migration stood aside before touching production, at ${sha}: another pull request's migration goes first, or this one became a draft. It starts again by itself on the next event.\n\nRun: ${runUrl}`;
   }
   if (jobStatus === "success" && pushOutcome === "success") {
     return `Promote migration: \`${migration}\` is live in production from ${sha}. A second dry run found production up to date, and app.userahat.com/api/health answered 200.\n\nRun: ${runUrl}`;
@@ -306,5 +570,5 @@ export function reportText({ jobStatus, pushOutcome, afterOutcome = "", dryRun, 
   if (pushStarted) {
     return `Promote migration failed during or after the push${migration ? ` of \`${migration}\`` : ""} from ${sha}. Production may hold part of it: read the run before anything else, and attempt no repair alone (CLAUDE.md, "How a change moves").\n\nRun: ${runUrl}`;
   }
-  return `Promote migration stopped before touching production. The reasons are in the run.\n\nRun: ${runUrl}`;
+  return `Promote migration stopped before touching production${sha ? `, at ${sha}` : ""}. The reasons are in the run.\n\nRun: ${runUrl}`;
 }

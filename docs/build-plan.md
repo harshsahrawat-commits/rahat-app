@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-15 at ead662e
+verified: 2026-12-16 at 0bc1cdd
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -548,13 +548,13 @@ new member of staff or parent adds a space.
   the loader, and each flow's own). Each touches the same shared files (the tenant-isolation suite, the
   checksum manifest, the generated types) and reaches the hosted database in
   order, one exact commit at a time (`CLAUDE.md`, "How a change moves"). While
-  production holds no real school data, a Claude Code thread applies it itself
-  once its review is clean and its checks green, after testing its reverse,
-  through the GitHub job "Promote migration", with no line from the owner,
-  and reports it afterwards (`CLAUDE.md`, "Claude Code projects"; the owner,
+  production holds no real school data, the GitHub job "Promote migration"
+  applies it by itself once its review is clean and its checks green, after
+  the thread tested its reverse, with no line from the owner, and the thread
+  reports it afterwards (`CLAUDE.md`, "Claude Code projects"; the owner,
   29 October 2026; the go for each migration of 5 December 2026 ended on
-  8 December 2026, and the one line the Mac still asked for on
-  12 December 2026). So
+  8 December 2026, the one line the Mac still asked for on 12 December 2026,
+  and a thread pressing start on 16 December 2026). So
   migrations queue across all lanes; everything without a
   migration runs side by side.
 - **Two lanes.** Two lanes of work that share no files run side by side

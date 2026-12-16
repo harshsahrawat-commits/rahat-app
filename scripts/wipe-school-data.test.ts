@@ -311,6 +311,10 @@ describe("verifyAfter", () => {
     expect(verifyAfter({ ...clean, tableCounts: [...clean.tableCounts, { table: "rahat_modules", rows: 3 }] })).toEqual({ ok: true, problems: [] });
   });
 
+  it("does not count a run the hourly clock logged after the wipe emptied its log (#1449)", () => {
+    expect(verifyAfter({ ...clean, tableCounts: [...clean.tableCounts, { table: "clock_runs", rows: 1 }] })).toEqual({ ok: true, problems: [] });
+  });
+
   it("names every leftover", () => {
     const r = verifyAfter({
       ...clean,
