@@ -29,7 +29,7 @@ import { PARENT_COPY } from "./copy";
 import { useFamily } from "./FamilyGate";
 import { fetchConversation, stepOnRequest, type FamilyConversation, type FamilyStep } from "./parent-api";
 import { useParentLists } from "./ParentLists";
-import type { Loaded } from "./parent-view";
+import { failedHeading, type Loaded } from "./parent-view";
 
 const words = FAMILY_MESSAGES_WORDS;
 const talk = FAMILY_MESSAGES_WORDS.conversation;
@@ -97,7 +97,7 @@ export default function ParentConversation({ requestId, justSent }: { requestId:
         </p>
       ) : !conversation.ok ? (
         <div className="mt-6 max-w-[720px]">
-          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{PARENT_COPY.failed.heading}</h1>
+          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{failedHeading(conversation)}</h1>
           {/* The endpoint's own words, unrewritten. */}
           <p className="mt-4 text-muted text-[18px] leading-[1.6]">{conversation.error}</p>
         </div>
