@@ -225,6 +225,7 @@
     "20261216090000_leaving_admin_does_not_choose_her_own_receiver.sql": "sha256:cffb69d8102c94f094fe7365b3100af5c77711cdcf2bcdd0320b25fe65125a48",
     "20261216100000_whole_number_settings_read_as_numbers.sql": "sha256:7174367029df6db44f1d480ce45ec7aed771a842a6bd60cd3f370862f2daa764",
     "20261216110000_own_absence_ahead_is_leave.sql": "sha256:ce644e4e94d9b90c90bfdad9d287166ae86202a39781360af07d882b0b6c9c1e",
-    "20261216120000_transfer_documents_shown_on_a_later_hour.sql": "sha256:8b81029e1cbed2347e75cac00c7fcc584dfb87a1728def2c09042b11173e207c"
+    "20261216120000_transfer_documents_shown_on_a_later_hour.sql": "sha256:8b81029e1cbed2347e75cac00c7fcc584dfb87a1728def2c09042b11173e207c",
+    "20261216160000_closing_a_group_takes_off_a_teacher_not_yet_started.sql": "sha256:106c5dbcd83d61debd288a49bd8943860ef0fd4dedf0642b7f7085b63d8adba2"
   }
 }

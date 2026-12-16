@@ -3663,6 +3663,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
+    it("Mrs Sharma, given 3-B's English from next Monday, is taken off it when the admin closes the group today, instead of teaching a closed group that one Monday; a teacher starting on the closing day itself ends that day (#1065)", async () => {
+      // As a closing takes out a child whose place begins after it (#1021, #1064): her assignment never began.
+      const club = await id(
+        `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+         values ($1, $2, (select subject_id from class_subjects where id = $3), 'custom', 'English 3-B') returning id`,
+        [S1, fx.s1.session, fx.s1.mathsCs],
+      );
+      const running = await id(
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01') returning id",
+        [S1, fx.s1.staff, club],
+      );
+      const nextMonday = await id(
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-11-16') returning id",
+        [S1, fx.tsec, club],
+      );
+      const closingDay = await id(
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to) values ($1, $2, $3, '2026-11-10', '2027-03-31') returning id",
+        [S1, fx.tsec, club],
+      );
+      try {
+        await asUser(ADM, async (c) => {
+          await c.query("update teaching_groups set closed_on = '2026-11-10' where id = $1", [club]);
+          const rows = await c.query<{ id: string; valid_to: string }>(
+            "select id, valid_to::text from teaching_assignments where teaching_group_id = $1 order by valid_from",
+            [club],
+          );
+          expect(rows.rows).toEqual([
+            { id: running, valid_to: "2026-11-10" },
+            { id: closingDay, valid_to: "2026-11-10" },
+          ]);
+          expect(rows.rows.map((r) => r.id)).not.toContain(nextMonday);
+        });
+      } finally {
+        await client.query("delete from teaching_assignments where teaching_group_id = $1", [club]);
+        await client.query("delete from teaching_groups where id = $1", [club]);
+      }
+    });
+
     it("the responsibilities' rules: responsibility_unknown, class_teacher_needs_section, responsibility_moves", async () => {
       expect(
         await hintOf(
