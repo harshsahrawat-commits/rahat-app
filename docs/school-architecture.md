@@ -467,6 +467,12 @@ mark in the group from the move's day on keeps the place, so a mark never
 refuses a move. If the school wants the child to stay, the admin adds the new
 Section to the group and ticks them again.
 
+A ticked membership has no end day of its own: it runs to the last day of its
+year. Whom a group's notices and meetings reach counts such a membership only
+up to that day (`audience_children()`, migration `20261216200000`, #991), so a
+group of a year that is over reaches nobody, and nobody has to untick its
+children.
+
 A last day can be recorded up to sixty days ahead, and until it the child is
 still in their groups. A child ticked into a group after that, or a choice
 given its group after that, gets a membership that ends on the same last day

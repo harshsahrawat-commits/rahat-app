@@ -233,6 +233,7 @@
     "20261216170000_udise_reminder_only_for_the_newest_leaving.sql": "sha256:880ccd6820f7465909ca082c1531ed1f2c7fe3bffdf491612e65a80e39eadd65",
     "20261216180000_undated_mark_refuses_leaving_in_its_own_words.sql": "sha256:75c9ada7a25f14aa52d64fcf71ab7f921c0f05ba1f1d6628e3b0e7bb92cdb78a",
     "20261216190000_server_key_runs_no_signed_in_or_trigger_helpers.sql": "sha256:7e2feb5a621788d181a55de302aafe6613942330d7ca3fbe651bfa92a9811d37",
+    "20261216200000_last_years_group_reaches_nobody.sql": "sha256:632b8d37ce3e9747cab1be0bcc70d727cf0ceccef15d16c0defaad4afd88236b",
     "20261216220000_moved_child_leaves_groups_of_old_section.sql": "sha256:9d58ce57825f8511f58eba449cdbcc3d5d8aeb505e9944ffdb99c7831bf7aab9"
   }
 }
