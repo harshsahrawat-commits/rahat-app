@@ -302,8 +302,9 @@ export async function closeNoteOnRecord(slug: string, noteId: string, until: str
 }
 
 /**
- * A member of staff who may read the note, or the admin, marks what Rahat
- * told a family on its own as "shouldn't have gone" (memory's idea B). The
+ * The child's Class teacher or the admin marks what Rahat told a family on
+ * its own as "shouldn't have gone" (memory's idea B; who may press, Harsh,
+ * 16 December 2026, migration 20261216130000). The
  * family keeps what they read; from then on Rahat asks the writer before
  * telling any family at this school (telling_should_not_have_gone(),
  * migration 20261111040000, with a line in the ledger). Marking it again
@@ -318,7 +319,12 @@ export async function markToldShouldNotHaveGone(slug: string, tellingId: string)
     const refusal = result.refusal;
     return {
       ok: false,
-      error: refusal === "out_of_reach" || refusal === "not_yours" ? NOTES_COPY.wrongRefused.out_of_reach : refusal === "not_direct" ? NOTES_COPY.wrongRefused.not_direct : words.refusals.try_again,
+      error:
+        refusal === "out_of_reach" || refusal === "not_yours"
+          ? NOTES_COPY.wrongRefused.out_of_reach
+          : refusal === "not_marker"
+            ? NOTES_COPY.wrongRefused.not_marker
+            : refusal === "not_direct" ? NOTES_COPY.wrongRefused.not_direct : words.refusals.try_again,
     };
   }
   revalidatePath("/[school]", "layout");

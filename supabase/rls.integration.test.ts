@@ -17408,6 +17408,181 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // #1182: a parent with no counted link left at a school (he said no, or the
+    // office removed or moved his link) has the day that last link ended
+    // treated like a last day, so his diary there goes 97 days later; the
+    // coordinator's choice (a), 16 December 2026.
+    const familyDue = () =>
+      asClock(async () =>
+        (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_family_leavers_due()")).rows,
+      );
+    const endedOn = async (user: string) =>
+      (await client.query<{ d: string }>(
+        `select (${TODAY} - ended_on)::text as d from family_links_ended where school_id = $1 and user_id = $2`, [S1, user],
+      )).rows.map((r) => r.d);
+    const endedAgo = (user: string, days: number) =>
+      client.query(`update family_links_ended set ended_on = ${TODAY} - $3::integer where school_id = $1 and user_id = $2`, [S1, user, days]);
+
+    it("Aarav's father says no to his link: his diary at the school is kept on the 96th day after his no and goes on the 97th, as after a last day (#1182)", async () => {
+      await deniedFor(GPAR, "select * from family_links_ended");
+      await deniedFor(ADM, "select * from family_links_ended");
+      for (const [daysAgo, goes] of [[96, false], [97, true]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+          expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+          await as(null);
+          expect(await endedOn(GPAR)).toEqual(["0"]);
+          await endedAgo(GPAR, daysAgo);
+          expect(await familyDue(), `${daysAgo} days after his no`).toEqual(goes ? [{ school_id: S1, owner_user_id: GPAR, entries: 1 }] : []);
+        });
+      }
+    });
+
+    it("the office removes Aarav's link to his father, or takes his login off his parent record: his diary at the school goes 97 days later (#1182)", async () => {
+      for (const how of ["removed", "unlinked"] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+          if (how === "removed") {
+            await as(OFF);
+            expect((await client.query("delete from student_guardians where id = $1", [s.sgPriA])).rowCount).toBe(1);
+          } else {
+            await as(null);
+            await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+          }
+          await as(null);
+          expect(await endedOn(GPAR), how).toEqual(["0"]);
+          expect(await familyDue(), how).toEqual([]);
+          await endedAgo(GPAR, 97);
+          expect(await familyDue(), how).toEqual([{ school_id: S1, owner_user_id: GPAR, entries: 1 }]);
+        });
+      }
+    });
+
+    it("the office takes Aarav's father's login off his parent record in January and gives it back days later; when he says no in June, his 97 days count from June, not January (#1182)", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+        await as(null);
+        await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+        await endedAgo(GPAR, 160);
+        await client.query("update guardians set user_id = $1 where id = $2", [GPAR, s.gdnS1]);
+        expect(await endedOn(GPAR)).toEqual([]);
+        await as(GPAR);
+        await client.query("select parent_deny_links($1)", [S1]);
+        await as(null);
+        expect(await endedOn(GPAR)).toEqual(["0"]);
+        expect(await familyDue()).toEqual([]);
+      });
+    });
+
+    it("Diya's invited father who never said yes gets no last day when he says no or the office removes his link: the Rahat bar never opened for him (#1182)", async () => {
+      await inTx(async (as) => {
+        await as(GPAR3);
+        expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+        await as(OFF);
+        expect((await client.query("delete from student_guardians where id = $1", [s.sgSecPending])).rowCount).toBe(1);
+        await as(null);
+        expect(await endedOn(GPAR3)).toEqual([]);
+        expect(one(await client.query<{ d: string | null }>("select public.family_last_day($1, $2)::text as d", [S1, GPAR3])).d).toBeNull();
+      });
+    });
+
+    it("Aarav's father says no, then is linked again and says yes before his 97 days are up: his diary at the school stays (#1182)", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+        await client.query("select parent_deny_links($1)", [S1]);
+        await as(null);
+        await endedAgo(GPAR, 90);
+        await client.query(
+          "update student_guardians set denied_at = null, denied_by = null, confirmed_at = now(), confirmed_by = $1 where id = $2",
+          [GPAR, s.sgPriA],
+        );
+        expect(await endedOn(GPAR)).toEqual([]);
+        expect(await familyDue()).toEqual([]);
+        expect(await asClock(() => hintFrom("select memory_remove_family_leaver($1, $2)", [S1, GPAR]))).toBe("memory_not_due");
+      });
+    });
+
+    it("Aarav left on 16 November and the office removes his father's link, or takes his login off his parent record, on 16 December: his father's 97 days still count from 16 November (#1182)", async () => {
+      for (const how of ["removed", "unlinked"] as const) {
+        await inTx(async (as) => {
+          await as(OFF);
+          await client.query(`select withdraw_student($1, ${TODAY} - 30, 'Moving to Pune')`, [s.stuPriA]);
+          await as(null);
+          const lastDay = async () => one(await client.query<{ d: string | null }>(`select (${TODAY} - public.family_last_day($1, $2))::text as d`, [S1, GPAR])).d;
+          expect(await lastDay(), how).toBe("30");
+          if (how === "removed") {
+            await as(OFF);
+            expect((await client.query("delete from student_guardians where id = $1", [s.sgPriA])).rowCount).toBe(1);
+            await as(null);
+          } else {
+            await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+          }
+          expect(await endedOn(GPAR), how).toEqual(["30"]);
+          expect(await lastDay(), how).toBe("30");
+        });
+      }
+    });
+
+    it("Aarav's father says no, and 30 days later the office removes the link he said no to, or takes his login off his parent record: his 97 days still count from his no (#1182)", async () => {
+      for (const how of ["removed", "unlinked"] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select parent_deny_links($1)", [S1]);
+          await as(null);
+          await endedAgo(GPAR, 30);
+          if (how === "removed") {
+            await as(OFF);
+            expect((await client.query("delete from student_guardians where id = $1", [s.sgPriA])).rowCount).toBe(1);
+            await as(null);
+          } else {
+            await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+          }
+          expect(await endedOn(GPAR), how).toEqual(["30"]);
+        });
+      }
+    });
+
+    it("Aarav left on 16 November and his sister Diya is still at the school; on 16 December their father says no to both: his 97 days count from 16 December, not from Aarav's last day (#1182)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, s.stuPriB, s.gdnS1, GPAR],
+        );
+        await as(OFF);
+        await client.query(`select withdraw_student($1, ${TODAY} - 30, 'Moving to Pune')`, [s.stuPriA]);
+        await as(null);
+        expect(one(await client.query<{ d: string | null }>("select public.family_last_day($1, $2)::text as d", [S1, GPAR])).d).toBeNull();
+        await as(GPAR);
+        expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+        await as(null);
+        expect(await endedOn(GPAR)).toEqual(["0"]);
+      });
+    });
+
+    it("the functions behind a parent's ended links are nobody's to call (#1182)", async () => {
+      for (const fn of [
+        "family_counted_links(uuid,uuid)",
+        "family_links_ended_clear(uuid,uuid)",
+        "family_links_ended_stamp(uuid,uuid,date)",
+        "student_guardians_family_links_back()",
+        "student_guardians_family_links_ended()",
+        "guardians_family_links_ended()",
+        "guardians_family_links_back()",
+        "family_last_day(uuid,uuid)",
+      ]) {
+        for (const role of ["authenticated", "service_role", "anon"]) {
+          const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+          expect(ok, `${role} ${fn}`).toBe(false);
+        }
+      }
+    });
+
     it("clock_call is nobody's to call but the schedule's owner", async () => {
       const can = async (role: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.clock_call()', 'execute') as ok", [role])).ok;
@@ -24145,7 +24320,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a direct send marked wrong stops Rahat's direct sending at that school, once, with a line in the ledger", async () => {
+    it("a direct send marked wrong by the child's Class teacher stops Rahat's direct sending at that school, once, with a line in the ledger; the counsellor and the principal, who read the note, cannot mark it", async () => {
       await inTx(async (as) => {
         const sent = await record(await noteBy(as), "direct", { send: true });
         const byWriter = await record(await noteBy(as), "writer");
@@ -24156,14 +24331,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect(await hintFrom(MARK, [sent.id]), uid).toBe("telling_out_of_reach");
         }
+        // Only the child's Class teacher and the admin mark it (Harsh, 16 December 2026, 20261216130000):
+        // the counsellor and the principal read the note and are refused in words.
+        await as(null);
+        await makeClassTeacher(TPRI, s.secPriA);
+        for (const uid of [CNS, P1]) {
+          await as(uid);
+          expect(await hintFrom(MARK, [sent.id]), uid).toBe("telling_not_marker");
+        }
         await as(TPRI);
         expect(await hintFrom(MARK, [byWriter.id])).toBe("telling_not_direct");
-        await as(CNS);
         expect(await hintFrom(MARK, [sent.id])).toBe("no error");
         await as(ADM);
         expect(await hintFrom(MARK, [sent.id])).toBe("no error");
         await as(null);
-        expect((await telling(sent.id)).wrong_by).toBe(CNS);
+        expect((await telling(sent.id)).wrong_by).toBe(TPRI);
         expect(
           (await client.query("select 1 from events where action = 'note_telling.wrong' and entity_id = $1 and payload ->> 'telling_id' = $2", [s.stuPriA, sent.id])).rowCount,
         ).toBe(1);
@@ -48491,7 +48673,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("A direct line marked 'Shouldn't have gone' by a member of staff who reads it stops Rahat telling families directly at that school, notes included, with a line in the ledger", async () => {
+    it("A direct line marked 'Shouldn't have gone' by Aarav's Class teacher stops Rahat telling families directly at that school, notes included, with a line in the ledger", async () => {
       await inTx(async (as) => {
         await makeClassTeacher(TPRI, s.secPriA);
         await share();
@@ -48523,6 +48705,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const note = one(await client.query<{ id: string }>("select note_for_record($1, gen_random_uuid(), 'Sits in the front row from Monday.', null, $2) as id", [S1, s.stuPriA])).id;
         await as(null);
         expect(one(await client.query<{ state: string }>("select telling_state as state from tell_parent_record($1, 'direct', 'jev', null, 'Front row.', true)", [note])).state).toBe("offered");
+      });
+    });
+
+    it("Only Aarav's Class teacher and the admin may mark a direct line 'Shouldn't have gone': a teacher of another Class, the principal, the counsellor and the office read it and are refused, and the button's own question answers the same (Harsh, 16 December 2026; 20261216130000)", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
+        const sent = await record(mondays.key, MONDAYS);
+        const MAY = "select may_mark_telling_wrong($1, $2) as yes";
+        for (const uid of [TSEC, P1, CNS, OFF]) {
+          await as(uid);
+          // They read the line and what the family was told.
+          expect((await client.query("select id from pattern_tellings where id = $1", [sent.id])).rowCount, uid).toBe(1);
+          expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes, uid).toBe(false);
+          expect(await hintFrom(MARK, [sent.id]), uid).toBe("pattern_telling_not_marker");
+          expect((await client.query("update pattern_tellings set wrong_at = now() where id = $1", [sent.id])).rowCount, uid).toBe(0);
+        }
+        await as(null);
+        expect(one(await client.query<{ wrong_at: string | null }>("select wrong_at from pattern_tellings where id = $1", [sent.id])).wrong_at).toBeNull();
+        for (const uid of [TPRI, ADM]) {
+          await as(uid);
+          expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes, uid).toBe(true);
+        }
+        // Another school's admin, and another school's principal, are not this school's.
+        await as(null);
+        const ADM_S2 = "00000000-9393-9393-9393-000000000001"; // Mrs Rao, the admin of school 2
+        await addStaff(ADM_S2, S2, "admin", "adm-s2");
+        for (const uid of [ADM_S2, P2]) {
+          await as(uid);
+          expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes, uid).toBe(false);
+        }
+        await as(TPRI);
+        expect(await hintFrom(MARK, [sent.id])).toBe("no error");
+        await as(null);
+        expect((await telling(sent.id)).wrong_by).toBe(TPRI);
+      });
+    });
+
+    it("A Class teacher's mark ends with her time as Class teacher: once 3-A has another, she reads the line and may no longer mark it", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
+        const sent = await record(mondays.key, MONDAYS);
+        await makeClassTeacher(TSEC, s.secPriA);
+        await as(TPRI);
+        expect(await hintFrom(MARK, [sent.id])).toBe("pattern_telling_not_marker");
+        await as(TSEC);
+        expect(await hintFrom(MARK, [sent.id])).toBe("no error");
       });
     });
 
@@ -48622,7 +48852,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("service_role", fn), fn).toBe(true);
         for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
-      for (const fn of ["send_pattern_telling(uuid,text)", "pattern_telling_should_not_have_gone(uuid)", "patterns_told_to_my_family(uuid)"]) {
+      for (const fn of ["send_pattern_telling(uuid,text)", "pattern_telling_should_not_have_gone(uuid)", "patterns_told_to_my_family(uuid)", "may_mark_telling_wrong(uuid,uuid)"]) {
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }

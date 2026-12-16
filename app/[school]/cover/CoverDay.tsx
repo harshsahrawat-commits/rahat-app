@@ -27,7 +27,7 @@
  * leave_not_yours); anyone else reads who ends it.
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { addDays } from "@/lib/calendar/days";
 import { cancelCover, confirmCovers, withdrawAbsence } from "@/app/actions/cover";
 import type { AbsentTeacher, CoverRow, DayPeriod } from "@/lib/timetable/cover-day";
@@ -371,12 +371,24 @@ function Choose({
 
 function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: string; coverId: string; name: string; periodName: string; lesson: string; words: CoverCopy }) {
   const [asking, setAsking] = useState(false);
+  // Keyboard: opening the question puts the focus on its confirm, and Cancel puts it back on Call off (#861).
+  const [cameBack, setCameBack] = useState(false);
+  // The question is read with Cancel and the confirm, since the focus lands on Cancel and skips it.
+  const questionId = useId();
   const action = useCoverAction();
   const w = words.callOff;
   if (!asking)
     return (
       <span className="inline-flex flex-wrap items-center gap-x-3">
-        <TextButton type="button" aria-label={w.aria(periodName, lesson)} onClick={() => setAsking(true)}>
+        <TextButton
+          type="button"
+          autoFocus={cameBack}
+          aria-label={w.aria(periodName, lesson)}
+          onClick={() => {
+            setAsking(true);
+            setCameBack(false);
+          }}
+        >
           {w.button}
         </TextButton>
         <FormMessage error={action.error} done={action.done} />
@@ -384,15 +396,27 @@ function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: str
     );
   return (
     <span role="group" aria-label={w.aria(periodName, lesson)} className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="text-[15px] text-text">{w.question(name)}</span>
+      <span id={questionId} className="text-[15px] text-text">
+        {w.question(name)}
+      </span>
       <SecondaryButton
         type="button"
+        aria-describedby={questionId}
         busy={action.pending}
-        onClick={() => action.run(() => cancelCover(slug, coverId), { doneMessage: w.done, onDone: () => setAsking(false), aloud: true })}
+        onClick={() => action.run(() => cancelCover(slug, coverId), { doneMessage: w.done, onDone: () => setAsking(false), aloud: true, keepPlace: true })}
       >
         {action.pending ? w.pending : w.confirm}
       </SecondaryButton>
-      <TextButton type="button" onClick={() => setAsking(false)}>
+      <TextButton
+        type="button"
+        autoFocus
+        aria-describedby={questionId}
+        busy={action.pending}
+        onClick={() => {
+          setAsking(false);
+          setCameBack(true);
+        }}
+      >
         {words.back.cancel}
       </TextButton>
       <FormMessage error={action.error} />
@@ -415,12 +439,24 @@ function BackAfterAll({
   leave: "ahead" | "running" | null;
 }) {
   const [asking, setAsking] = useState(false);
+  // Keyboard: opening the question puts the focus on its confirm, and Cancel puts it back on Cancel absence (#861).
+  const [cameBack, setCameBack] = useState(false);
+  // The question is read with Cancel and the confirm, since the focus lands on Cancel and skips it.
+  const questionId = useId();
   const action = useCoverAction();
   const w = words.back;
   if (!asking)
     return (
       <span className="inline-flex flex-wrap items-center gap-x-3">
-        <TextButton type="button" aria-label={w.aria(name)} onClick={() => setAsking(true)}>
+        <TextButton
+          type="button"
+          autoFocus={cameBack}
+          aria-label={w.aria(name)}
+          onClick={() => {
+            setAsking(true);
+            setCameBack(false);
+          }}
+        >
           {w.button}
         </TextButton>
         <FormMessage error={action.error} done={action.done} />
@@ -428,17 +464,27 @@ function BackAfterAll({
     );
   return (
     <span role="group" aria-label={w.aria(name)} className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="text-[15px] text-text">
+      <span id={questionId} className="text-[15px] text-text">
         {leave === "ahead" ? w.questionLeaveAhead(name) : leave === "running" ? w.questionLeave(name) : w.question(name)}
       </span>
       <SecondaryButton
         type="button"
+        aria-describedby={questionId}
         busy={action.pending}
-        onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: w.done(name), onDone: () => setAsking(false), aloud: true })}
+        onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: w.done(name), onDone: () => setAsking(false), aloud: true, keepPlace: true })}
       >
         {action.pending ? w.pending : w.confirm}
       </SecondaryButton>
-      <TextButton type="button" onClick={() => setAsking(false)}>
+      <TextButton
+        type="button"
+        autoFocus
+        aria-describedby={questionId}
+        busy={action.pending}
+        onClick={() => {
+          setAsking(false);
+          setCameBack(true);
+        }}
+      >
         {w.cancel}
       </TextButton>
       <FormMessage error={action.error} />

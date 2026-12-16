@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classRuns, countGroups, listInWords, monthInWords } from "./helpers";
+import { classRuns, countGroups, listInWords, monthInWords, tellAfterChange } from "./helpers";
 
 const CLASSES = ["Nursery", "LKG", "UKG", "Class I", "Class II", "Class X", "Class XI", "Class XII"].map((name, i) => ({
   id: `c${i}`,
@@ -38,5 +38,25 @@ describe("the Calendar page's words about Classes", () => {
   it("names a month", () => {
     expect(monthInWords("2026-11")).toBe("November 2026");
     expect(monthInWords("2027-03")).toBe("March 2027");
+  });
+});
+
+describe("What the Calendar page says after the admin removes a day", () => {
+  const today = "2026-10-30";
+  const day = (startsOn: string) => ({
+    kind: "closed",
+    name: "Diwali break",
+    startsOn,
+    endsOn: startsOn,
+    wholeSchool: true,
+    classLevelIds: [],
+  });
+
+  it("asks to tell staff and families when the removed day is in the next seven days", () => {
+    expect(tellAfterChange("d1", day("2026-11-02"), null, true, CLASSES, today)).not.toBeNull();
+  });
+
+  it("asks nothing for a removed day further ahead, so the page says the day was removed instead", () => {
+    expect(tellAfterChange("d1", day("2026-12-20"), null, true, CLASSES, today)).toBeNull();
   });
 });
