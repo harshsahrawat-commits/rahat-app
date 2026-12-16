@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-16 at aace2fc8
+verified: 2026-12-16 at 0e8a7e2
 ---
 # When someone leaves the school
 
@@ -505,9 +505,9 @@ whose access has closed.
 | guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | guardians | user_id | family | closes | A family's sign-in reads each child for 90 days after his last day, and has the Rahat bar only while a child of theirs is still at the school (`family_window_open()`, `memory_side_open()`, 20261202200000). Seven days after the 90 days their diary, chats, cards, scheduled tasks and own skills at the school are erased (`family_leaver_due()`, 20261202210000); the guardian row stays. A parent with no confirmed link left keeps their diary for now (#1182). | `family_window_open()`, `family_leaver_due()` |
 | handover_notes | leaver_id | staff | kept | Her handover note for each part of her work, written up to the end of her last day and kept: whoever takes each part reads its note from the day they take it, and the admin reads every one (`handover_parts_on()`, 20261211230000). | `write_handover_note_on()` |
-| habit_arrangement | user_id | staff | kept | Her arrangement history; read only by her while she is current staff, so nobody reads it after her last day; erased on the seventh day after her last day (`habits_nightly()`, 20261101120000), so "kept" is wrong here until #1215 is fixed. |  |
-| habit_summaries | user_id | staff | kept | Her nightly habit summaries; read only by her while she is current staff; erased on the seventh day after her last day (`habits_nightly()`, 20261101120000), so "kept" is wrong here until #1215 is fixed. |  |
-| habit_visits | user_id | staff | kept | The screens she opened, deleted after 90 days as everyone's are, and all of hers on the seventh day after her last day, with her summaries and arrangement (`habits_nightly()`, 20261101120000; Harsh kept the seventh day on 5 December 2026, audit F-132), so "kept" is wrong here until #1215 is fixed; read only by her while she is current staff. |  |
+| habit_arrangement | user_id | staff | erased | Her arrangement history; read only by her while she is current staff, so nobody reads it after her last day; erased on the seventh day after her last day (`habits_nightly()`). | 20261101120000 |
+| habit_summaries | user_id | staff | erased | Her nightly habit summaries; read only by her while she is current staff; erased on the seventh day after her last day (`habits_nightly()`). | 20261101120000 |
+| habit_visits | user_id | staff | erased | The screens she opened, deleted after 90 days as everyone's are, and all of hers on the seventh day after her last day, with her summaries and arrangement (`habits_nightly()`; Harsh kept the seventh day on 5 December 2026, audit F-132); read only by her while she is current staff. | 20261101120000 |
 | habit_visits | subject_id | several | kept | A child's or a colleague's page someone opened, deleted after 90 days as every visit is. |  |
 | identity_claims | student_id | child | kept | Where each fact about him came from; kept, never rewritten. |  |
 | identity_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |

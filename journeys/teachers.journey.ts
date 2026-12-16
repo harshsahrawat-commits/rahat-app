@@ -170,8 +170,8 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
   });
 });
 
-test("16. A child's page: every member of staff reads Aarav's In an emergency box, and only those who look after him read his health notes and what Rahat has learned", async ({ cast }) => {
-  walks("/[school]/students", "/[school]/students/[studentId]");
+test("16. A child's page: every member of staff reads Aarav's In an emergency box, and only those who look after him read his health notes, what Rahat has learned and his attendance", async ({ cast }) => {
+  walks("/[school]/students", "/[school]/students/[studentId]", "/[school]/students/[studentId]/attendance");
   const child = "Aarav Test";
   // Aarav's emergency facts in the sample school (supabase/seed.sql): what every member of staff reads.
   const box = ["B+", "Mild asthma", "Peanuts", `${PEOPLE.pooja.name} (Mother), 9800000001`];
@@ -211,10 +211,16 @@ test("16. A child's page: every member of staff reads Aarav's In an emergency bo
     for (const fact of box) await expect(emergency.getByText(fact, { exact: true })).toBeVisible();
     await expect(arun.getByRole("main")).not.toContainText(notes);
   });
+  await step("Step 5: Arun opens Aarav's attendance and is told there are no days he can see, as the database gives Accounts none", async () => {
+    // The page an attendance line on Aarav's page opens (Harsh, 16 December 2026); attendance_read decides who reads which days.
+    await arun.goto(`${page}/attendance`);
+    await expect(arun.getByRole("heading", { level: 1, name: "Aarav's attendance" })).toBeVisible();
+    await expect(arun.getByText("No days of Aarav's attendance that you can see.")).toBeVisible();
+  });
 
   // Tarun (teacher; Class teacher of 4-A) looks after Aarav.
   const tarun = await cast.as("tarun");
-  await step("Finish: Tarun, Aarav's Class teacher, reads the box, his health notes, and what colleagues know and what the numbers show", async () => {
+  await step("Step 6: Tarun, Aarav's Class teacher, reads the box, his health notes, and what colleagues know and what the numbers show", async () => {
     await tarun.goto(page);
     const emergency = tarun.getByRole("region", { name: "In an emergency" });
     for (const fact of box) await expect(emergency.getByText(fact, { exact: true })).toBeVisible();
@@ -222,5 +228,12 @@ test("16. A child's page: every member of staff reads Aarav's In an emergency bo
     // Both parts are empty on the test stack: no note lines are written (MEMORY_NOTE_LINES is off) and no nightly checks run.
     await expect(tarun.getByRole("region", { name: "What colleagues know" }).getByText("Nothing yet.")).toBeVisible();
     await expect(tarun.getByRole("region", { name: "What the numbers show" }).getByText("Nothing yet.")).toBeVisible();
+  });
+  await step("Finish: Tarun opens Aarav's attendance and reads his marked days month by month, his absences among them", async () => {
+    // No line is open on the test stack (no nightly checks run), so no day is marked Counted; lib/memory/child-attendance.test.ts covers that.
+    await tarun.goto(`${page}/attendance`);
+    await expect(tarun.getByRole("heading", { level: 1, name: "Aarav's attendance" })).toBeVisible();
+    await expect(tarun.getByText(/^Absent: \d+$/)).toBeVisible();
+    await expect(tarun.getByRole("main").getByText("Absent", { exact: true }).first()).toBeVisible();
   });
 });
