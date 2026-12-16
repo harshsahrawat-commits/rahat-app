@@ -17542,6 +17542,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
+    it("Aarav left on 16 November and his sister Diya is still at the school; on 16 December their father says no to both: his 97 days count from 16 December, not from Aarav's last day (#1182)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, s.stuPriB, s.gdnS1, GPAR],
+        );
+        await as(OFF);
+        await client.query(`select withdraw_student($1, ${TODAY} - 30, 'Moving to Pune')`, [s.stuPriA]);
+        await as(null);
+        expect(one(await client.query<{ d: string | null }>("select public.family_last_day($1, $2)::text as d", [S1, GPAR])).d).toBeNull();
+        await as(GPAR);
+        expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+        await as(null);
+        expect(await endedOn(GPAR)).toEqual(["0"]);
+      });
+    });
+
     it("the functions behind a parent's ended links are nobody's to call (#1182)", async () => {
       for (const fn of [
         "family_counted_links(uuid,uuid)",
