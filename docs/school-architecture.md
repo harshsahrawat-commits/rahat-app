@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-16 at c44d964
+verified: 2026-12-16 at 225833a
 ---
 
 # How Rahat understands a school
@@ -458,6 +458,12 @@ without first unticking the child. A mark in the group on a test held after
 that day refuses the leaving, as it does for a whole Section's subject, and
 the form says so. A move to another Section leaves a ticked membership as it
 is: the child is still at the school.
+
+A ticked membership has no end day of its own: it runs to the last day of its
+year. Whom a group's notices and meetings reach counts such a membership only
+up to that day (`audience_children()`, migration `20261216200000`, #991), so a
+group of a year that is over reaches nobody, and nobody has to untick its
+children.
 
 A last day can be recorded up to sixty days ahead, and until it the child is
 still in their groups. A child ticked into a group after that, or a choice
