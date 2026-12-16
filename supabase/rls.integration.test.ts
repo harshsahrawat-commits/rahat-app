@@ -64,6 +64,7 @@ import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
 import { myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
+import { WORKING_FILES_WORDS, filesPassed, workingFiles, type FileSortRow } from "../lib/leaving/working-files";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
@@ -46849,6 +46850,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select change_file_part_on($1, $2, $3::date, $4, 'group', $5)", [S1, ADM, w.today, sheets, w.g6c]);
         await client.query("select drop_file_piece_on($1, $2, $3::date, $4, true)", [S1, ADM, w.today, piece]);
         expect(one(await client.query<{ label: string }>("select label from file_sort_on($1, $2, $3::date, $4) where document_id = $5", [S1, w.gupta, w.today, ADM, sheets])).label).toBe("Hindi, 6-C");
+      });
+    });
+
+    it("a passage for Class teacher of 6-B, a post Mrs Gupta stops holding before her last day, goes where her 6-B PTM notes sorted to that post go, as the admin's page said, on Friday 1 January (#1368)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await client.query("update staff set joined_on = null where id = $1", [w.kapoor]);
+        await classTeacher(w, w.kapoor, w.H, null);
+        const ptm = await doc("6-B PTM notes", "Speak to Aarav's mother about his Hindi handwriting.");
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        await sort(w, ptm, `class_teacher:${w.sec6b}`);
+        await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
+        // The admin ends her Class teacher post of 6-B today, before her last day.
+        await client.query("update responsibility_assignments set valid_to = $2::date where staff_id = $1 and code = 'class_teacher' and section_id = $3", [w.gupta, w.today, w.sec6b]);
+        // The page names the same person for the passage as for the whole file sorted to that post.
+        const page = workingFiles((await client.query<FileSortRow>("select * from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, ADM])).rows);
+        const ptmRow = page.find((f) => f.title === "6-B PTM notes")!;
+        const receiver = one(await client.query<{ holder_name: string }>("select holder_name from file_sort_on($1, $2, $3::date, $4) where document_id = $5", [S1, w.gupta, w.today, ADM, ptm])).holder_name;
+        expect(ptmRow.where).toBe(`Rahat: ${WORKING_FILES_WORDS.partGone(receiver)}`);
+        expect(page.find((f) => f.title === "Hindi plan, 6-B")!.pieces.map((p) => [p.passage, p.to])).toEqual([[INHALER, WORKING_FILES_WORDS.partGone(receiver)]]);
+        // On Friday 1 January the passage reaches whoever received the PTM notes.
+        await passOn(w.H);
+        const to = await ownerOf(ptm);
+        expect(to).not.toBe(GUPTA);
+        const excerpt = (await heldBy(to)).filter((d) => d.title === "From Mrs Gupta's 'Hindi plan, 6-B'" || d.words.includes("inhaler"));
+        expect(excerpt.map((d) => d.words)).toEqual([INHALER]);
+        expect(one(await client.query<{ excerpt: boolean }>("select excerpt_id is not null as excerpt from leaver_file_pieces where id = $1", [await pieceOf(plan)])).excerpt).toBe(true);
+        // Once her files have passed, the admin's page says who got the passage.
+        const rows = (await client.query<FileSortRow>("select * from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, ADM])).rows;
+        const after = workingFiles(rows, { passed: filesPassed(rows) });
+        expect(after.find((f) => f.title === "Hindi plan, 6-B")!.pieces.map((p) => p.to)).toEqual([WORKING_FILES_WORDS.partWent(receiver)]);
       });
     });
 
