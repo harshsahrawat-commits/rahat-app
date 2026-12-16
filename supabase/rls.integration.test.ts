@@ -63,7 +63,7 @@ import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
-import { myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
+import { filesStillPassing, handoverFilesLine, myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
 import { WORKING_FILES_WORDS, filesPassed, workingFiles, type FileSortRow } from "../lib/leaving/working-files";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
@@ -44127,6 +44127,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const hisPayslips = async () =>
       (await client.query<{ staff_id: string; net: string }>("select staff_id, net::text from payslips order by net")).rows;
 
+    it("the school's days after a last day saved as 10.0 still give Mr Khan ten days, and its staff notice period saved as 10.0 still counts ten days before his last day (#1358)", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        await as(null);
+        await client.query(
+          `insert into school_settings (school_id, key, value) values ($1, 'leaver_access_days', '10.0'::jsonb), ($1, 'staff_notice_days', '10.0'::jsonb)
+           on conflict (school_id, key) do update set value = excluded.value`,
+          [S1],
+        );
+        await khanLeft(as, khan, 9);
+        const lastDay = await dayIs(-9);
+        await as(KHAN);
+        expect(await hisDays()).toEqual([{ school_id: S1, last_day: lastDay, until_on: await dayIs(1) }]);
+        await as(null);
+        await client.query("update staff set left_on_saved_on = null where id = $1", [khan]);
+        const began = one(
+          await client.query<{ d: string }>("select public.staff_notice_began($1, $2, $3::date, false)::text as d", [S1, khan, lastDay]),
+        ).d;
+        expect(began).toBe(await dayIs(-19));
+      });
+    });
+
     it("Rahat emails Mr Khan's later payslips and his relieving letter from exactly the day his days in Rahat are over, as the database counts them, with the default two days, none or five", async () => {
       await inTx(async (as) => {
         const khan = await khanJoins(as);
@@ -46543,6 +46565,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await ownerOf(sheets)).toBe(RAO);
         expect((await rowOn(w.H)).holder_id).toBe(w.rao);
         expect((await rowOn(w.H)).passed).toBe(true);
+      });
+    });
+
+    it("just after midnight on Friday 1 January, before Rahat's clock passes Mrs Gupta's files, her handover tells the admin they are still being passed on, not that none were passed; once passed, it says whom they are with (#1391)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
+        await sort(w, sheets, `group:${w.g6a}`);
+        const lineOn = async (day: string) => {
+          const rows = (await client.query<{ passed: boolean }>("select passed from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, day, ADM])).rows;
+          const passedTo = (await client.query<{ n: number }>("select count(*)::int as n from leaver_files where school_id = $1 and staff_id = $2 and passed_at is not null", [S1, w.gupta])).rows[0]!.n;
+          return handoverFilesLine({ admin: true, listed: 0, filesWith: passedTo > 0 ? [{ name: "Rohit Verma", count: 1 }] : [], stillHere: false, passing: filesStillPassing(rows) });
+        };
+        expect(await lineOn(w.H)).toBe("Working files are still being passed on. Look again soon.");
+        await passOn(w.H);
+        expect(await lineOn(w.H)).toBe("1 working file passed to Rohit Verma. Only they open them.");
       });
     });
 

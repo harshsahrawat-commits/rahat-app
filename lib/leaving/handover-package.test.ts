@@ -2,7 +2,7 @@
 // 3 December 2026 (/mnt/project-files/planning/leaving/L16-plan-3-dec.md). Who sees which part is the database's
 // answer, tested in supabase/rls.integration.test.ts; these cases word the rows it gives.
 import { describe, expect, it } from "vitest";
-import { filesWith, HANDOVER_WORDS, handoverFilesLine, handoverLines, myOpenedParts, noteLine, noteRefusal, noteBoxes, packageParts, partsInWords, staffName, stillWorking, writesNotes, type PackageRow, type PartNames } from "./handover-package";
+import { dayAfterLastDay, filesStillPassing, filesWith, HANDOVER_WORDS, handoverFilesLine, handoverLines, myOpenedParts, noteLine, noteRefusal, noteBoxes, packageParts, partsInWords, staffName, stillWorking, writesNotes, type PackageRow, type PartNames } from "./handover-package";
 
 const NAMES: PartNames = {
   groups: new Map([
@@ -190,6 +190,34 @@ describe("the line under a colleague's or the admin's working files on Mrs Gupta
   it("tells Anita, while Tarun is still working, that his working files pass on after his last day, not that none were passed", () => {
     expect(handoverFilesLine({ admin: true, listed: 0, filesWith: none, stillHere: true })).toBe("Any working files pass on after the last day.");
     expect(handoverFilesLine({ admin: false, listed: 0, filesWith: none, stillHere: true })).toBe("Any working files pass on after the last day.");
+  });
+
+  // #1391: Tarun's last day is Thursday 31 December 2026; Rahat's hourly clock passes his three files at 01:00 on Friday 1 January.
+  it("tells Anita (school admin) at 00:20 on 1 January that Tarun's working files are still being passed on, not that none were passed (#1391)", () => {
+    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: none, stillHere: false, passing: true, dayAfter: true })).toBe("Working files are still being passed on. Look again soon.");
+    // Once the clock has passed them, she reads whom they are with; with none to pass, that none were passed.
+    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: [{ name: "Rohit Verma", count: 3 }], stillHere: false, passing: false, dayAfter: true })).toBe("3 working files passed to Rohit Verma. Only they open them.");
+    expect(handoverFilesLine({ admin: true, listed: 0, filesWith: none, stillHere: false, passing: false, dayAfter: true })).toBe(HANDOVER_WORDS.noFiles);
+  });
+
+  it("tells Mr Verma (teacher; took Tarun's Hindi, 7-B) on 1 January that no working files have reached him yet, and from 2 January that none were passed to him (#1391)", () => {
+    expect(handoverFilesLine({ admin: false, listed: 0, filesWith: none, stillHere: false, passing: false, dayAfter: true })).toBe("No working files have reached you yet.");
+    expect(handoverFilesLine({ admin: false, listed: 0, filesWith: none, stillHere: false, passing: false, dayAfter: false })).toBe(HANDOVER_WORDS.noFilesYou);
+    expect(handoverFilesLine({ admin: false, listed: 2, filesWith: none, stillHere: false, passing: false, dayAfter: true })).toBeNull();
+  });
+
+  it("knows 1 January is the day after Tarun's last day of 31 December, and 2 January is not (#1391)", () => {
+    expect(dayAfterLastDay("2026-12-31", "2027-01-01")).toBe(true);
+    expect(dayAfterLastDay("2026-12-31", "2026-12-31")).toBe(false);
+    expect(dayAfterLastDay("2026-12-31", "2027-01-02")).toBe(false);
+    expect(dayAfterLastDay("2027-02-28", "2027-03-01")).toBe(true);
+    expect(dayAfterLastDay(null, "2027-01-01")).toBe(false);
+  });
+
+  it("reads Tarun's files as still being passed on only while file_sort_for() lists his files and none has passed (#1391)", () => {
+    expect(filesStillPassing([{ passed: false }, { passed: false }])).toBe(true);
+    expect(filesStillPassing([{ passed: true }, { passed: true }])).toBe(false);
+    expect(filesStillPassing([])).toBe(false);
   });
 });
 

@@ -59578,6 +59578,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/handover/[staffId]/read.ts:72",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
@@ -74926,6 +74931,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/handover/[staffId]/contents-read.ts:70",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/handover/[staffId]/read.ts:72",
      "from": "screen"
     },
     {
