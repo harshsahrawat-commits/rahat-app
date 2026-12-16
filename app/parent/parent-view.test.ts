@@ -713,7 +713,7 @@ describe("what a child's page says once he has left the school", () => {
 // #419: a page that simply isn't the family's is not a failure.
 describe("the heading over a page that did not open", () => {
   it("says the page is not for the family when the endpoint answered that it isn't theirs", () => {
-    expect(failedHeading({ ok: false, error: "That notice wasn't sent to your family.", notYours: true })).toBe("Not for your family");
+    expect(failedHeading({ ok: false, error: "That notice wasn't sent to your family.", notYours: true })).toBe("Not on your list");
   });
 
   it("keeps \"Couldn't load\" for a read that really failed", () => {
