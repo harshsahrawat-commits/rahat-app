@@ -31,18 +31,37 @@ const CUSTOM_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export type SkipReason = "bad_id" | "same_id" | "nothing_new" | "too_big";
 
 export type StartResult =
-  | { ok: true; batchId: string; sent: string[]; skipped: { customId: string; reason: SkipReason }[] }
+  /** found: the batch was not sent now but found already made by an earlier send whose reply was lost (#1100). */
+  | { ok: true; batchId: string; sent: string[]; skipped: { customId: string; reason: SkipReason }[]; found?: true }
   | { ok: false; reason: "no_key" | "nothing_to_send" | "failed"; skipped: { customId: string; reason: SkipReason }[] };
+
+/**
+ * What the clock knows: tonight's batches Rahat already holds, never taken
+ * for these nights; and, for nights an earlier call sent without a reply,
+ * the earliest moment they could have gone, to look from before sending.
+ */
+export type SentBefore = { since?: string; known: readonly string[] };
+
+/** How far Anthropic's clock may run behind Rahat's when a batch's creation time is compared. */
+const CLOCK_SKEW_MS = 5 * 60_000;
 
 /**
  * Sends tonight's nights as one batch. A night with nothing new is left out
  * (the cheap check before paying), and so is one with a custom_id the API
  * would refuse or that another night already has, or a case too long to read.
+ *
+ * Sending a batch cannot be repeated safely: Anthropic may make the batch and
+ * the reply be lost on the way back. So the client never sends it again by
+ * itself, and when sending fails, or when the clock sends again nights an
+ * earlier call could not (sentBefore), Rahat first looks for a batch of these
+ * nights Anthropic already made, and keeps that one instead of paying for a
+ * second (#1100).
  */
 export async function startNights(
   requests: readonly NightRequest[],
   model: string = NIGHTLY_RUN_MODEL,
   effort: "low" | "medium" | "high" = NIGHTLY_RUN_EFFORT,
+  sentBefore?: SentBefore,
 ): Promise<StartResult> {
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: "no_key", skipped: [] };
   const skipped: { customId: string; reason: SkipReason }[] = [];
@@ -68,13 +87,48 @@ export async function startNights(
     else batch.push({ custom_id: customId, params });
   }
   if (batch.length === 0) return { ok: false, reason: "nothing_to_send", skipped };
+  const sent = batch.map((r) => r.custom_id);
+  const known = new Set(sentBefore?.known ?? []);
+  // No retries: a create whose reply was lost may already have made the batch, and a second would bill every
+  // school's night twice. The clock sends again on its next turn, after looking for that batch (#1100).
+  const client = new Anthropic({ maxRetries: 0 });
+  if (sentBefore?.since !== undefined) {
+    const made = await madeAlready(client, sentBefore.since, known, batch.length);
+    if (made === undefined) return { ok: false, reason: "failed", skipped };
+    if (made !== null) return { ok: true, batchId: made, sent, skipped, found: true };
+  }
+  const sendingFrom = new Date().toISOString();
   try {
-    const client = new Anthropic({ maxRetries: 2 });
     const created = await client.messages.batches.create({ requests: batch });
-    return { ok: true, batchId: created.id, sent: batch.map((r) => r.custom_id), skipped };
+    return { ok: true, batchId: created.id, sent, skipped };
   } catch (e) {
     logFailure("sending the batch failed", e);
+    const made = await madeAlready(client, sendingFrom, known, batch.length);
+    if (made) return { ok: true, batchId: made, sent, skipped, found: true };
     return { ok: false, reason: "failed", skipped };
+  }
+}
+
+/**
+ * The newest batch Anthropic made since a moment, of as many requests as
+ * these nights, that Rahat does not know yet: the one a send whose reply was
+ * lost made. null when there is none; undefined when the list could not be
+ * read, so the caller sends nothing rather than risk paying twice.
+ */
+async function madeAlready(client: Anthropic, since: string, known: ReadonlySet<string>, count: number): Promise<string | null | undefined> {
+  try {
+    const from = Date.parse(since) - CLOCK_SKEW_MS;
+    // Newest first; an evening's sends are minutes apart, so the first page reaches back far enough.
+    const page = await client.messages.batches.list({ limit: 20 });
+    for (const b of page.data) {
+      if (Date.parse(b.created_at) < from || known.has(b.id)) continue;
+      const c = b.request_counts;
+      if (c.processing + c.succeeded + c.errored + c.canceled + c.expired === count) return b.id;
+    }
+    return null;
+  } catch (e) {
+    logFailure("looking for a batch already made failed", e);
+    return undefined;
   }
 }
 
