@@ -23,17 +23,17 @@ import {
   checkPushed,
   checkUpToDate,
   firstToPromote,
+  listsEveryOpenPullRequest,
   parseInputs,
   pullRequestsFromRun,
   pullRequestsToWeigh,
-  queueDecision,
+  queueVerdict,
   readCliResult,
   readyToStart,
   reportText,
   reviewFromComment,
   startedByItself,
   waitsForAnother,
-  waitsInQueue,
 } from "./promote-migration-lib.mjs";
 
 const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
@@ -135,7 +135,7 @@ async function find() {
       }
       candidates = prs.map((pr) => ({ pr, sha: run.sha }));
     }
-  } else if (name === "public" || name === "schedule") {
+  } else if (listsEveryOpenPullRequest(name)) {
     const open = await getAll(`/repos/${REPOSITORY}/pulls?state=open&base=main`);
     candidates = open.map((pull) => ({ pr: pull.number, sha: pull.head.sha }));
   }
@@ -187,18 +187,16 @@ async function check() {
   // this one then does nothing now and writes nothing, so a later event (its
   // update with main after the other merges) starts it again.
   const again = process.env.CHECK_STAGE === "again";
-  const waits = byItself
-    ? waitsInQueue({
-        again,
-        pr: inputs.pr,
-        sha: inputs.sha,
-        pull: known.pull,
-        comments: known.comments,
-        files: known.files,
-        others: await otherOpenPullRequests(inputs.pr, repo),
-      })
-    : [];
-  const decision = queueDecision({ byItself, again, waits });
+  const { decision, waits } = queueVerdict({
+    byItself,
+    again,
+    pr: inputs.pr,
+    sha: inputs.sha,
+    pull: known.pull,
+    comments: known.comments,
+    files: known.files,
+    others: await otherOpenPullRequests(inputs.pr, repo),
+  });
   // Just before the push it is too late to step aside quietly: stop, and
   // the result on the pull request says it stood aside, which the next
   // event does not count as a try.

@@ -25,7 +25,9 @@ import {
   pullRequestsFromRun,
   pullRequestsToWeigh,
   pushStarted,
+  listsEveryOpenPullRequest,
   queueDecision,
+  queueVerdict,
   readyToStart,
   reportText,
   reviewFromComment,
@@ -776,10 +778,54 @@ describe("Check 17: the last look before the push really stops it", () => {
     expect(push).not.toMatch(/always\(\)|cancelled\(\)|failure\(\)/);
   });
 
+  const DRAFT = "Pull request #1446 became a draft; a draft is never promoted by itself.";
+  const look = (overrides: object = {}) => ({
+    byItself: true,
+    again: false,
+    pr: 1446,
+    sha: HEAD,
+    pull: { draft: false },
+    comments: [] as Array<{ body: string; user: { login: string; type: string } }>,
+    files: [{ filename: "supabase/migrations/20261216160000_closing_a_group.sql", status: "added" }],
+    others: [] as Array<{ pr: number; draft: boolean; files: Array<{ filename: string; status: string }>; comments: [] }>,
+    ...overrides,
+  });
+  const earlier = { pr: 1445, draft: false, files: [{ filename: "supabase/migrations/20261216150000_own_absence_today.sql", status: "added" }], comments: [] as [] };
+
+  it("asks, for a run an event started, whether its pull request became a draft while it waited, and does nothing", () => {
+    expect(queueVerdict(look({ pull: { draft: true } }))).toEqual({ decision: "skip", waits: [DRAFT] });
+  });
+
+  it("asks it again just before the push, and stops there saying it stood aside", () => {
+    expect(queueVerdict(look({ again: true, pull: { draft: true } }))).toEqual({ decision: "stop", waits: [DRAFT] });
+  });
+
+  it("asks whether an earlier migration went ahead while it waited, and stops just before the push", () => {
+    const verdict = queueVerdict(look({ again: true, others: [earlier] }));
+    expect(verdict.decision).toBe("stop");
+    expect(verdict.waits).toEqual([
+      "Pull request #1445 adds 20261216150000_own_absence_today.sql, which comes first; merge it, or make it a draft to let this one go ahead.",
+    ]);
+  });
+
+  it("asks nothing for a run started by hand, which goes on to the full checks", () => {
+    expect(queueVerdict(look({ byItself: false, again: true, pull: { draft: true }, others: [earlier] }))).toEqual({ decision: "go", waits: [] });
+  });
+
+  it("looks at every open pull request when the repository turns public and on the timer, and only then", () => {
+    expect(listsEveryOpenPullRequest("public")).toBe(true);
+    expect(listsEveryOpenPullRequest("schedule")).toBe(true);
+    for (const event of ["issue_comment", "workflow_run", "workflow_dispatch"]) expect(listsEveryOpenPullRequest(event)).toBe(false);
+  });
+
   it("decides in the job with the tested rules, not with code of its own", () => {
     const script = readFileSync(path.join(__dirname, "promote-migration.mjs"), "utf8");
     expect(script).toContain('const byItself = startedByItself(process.env.GITHUB_EVENT_NAME ?? "");');
-    expect(script).toContain("const decision = queueDecision({ byItself, again, waits });");
+    expect(script).toContain(
+      "const { decision, waits } = queueVerdict({\n    byItself,\n    again,\n    pr: inputs.pr,\n    sha: inputs.sha,\n    pull: known.pull,\n    comments: known.comments,\n    files: known.files,\n    others: await otherOpenPullRequests(inputs.pr, repo),\n  });",
+    );
+    expect(script).toContain("} else if (listsEveryOpenPullRequest(name)) {\n    const open = await getAll(");
+    expect(script).not.toMatch(/const (waits|decision) =/);
     expect(script).toContain('if (decision === "stop") {\n    setOutput("waited", "true");\n    stop(waits);');
     expect(script).toContain("pullRequestsToWeigh(open, pr, repo.full_name)");
   });

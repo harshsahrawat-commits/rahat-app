@@ -369,6 +369,34 @@ export function queueDecision({ byItself, again, waits }) {
 }
 
 /**
+ * The whole look a run takes after waiting in the queue: a run an event
+ * started asks every reason to wait (waitsInQueue), and the answer decides
+ * what it does (queueDecision). A run started by hand asks none, since the
+ * thread that started it chose this commit. Kept in one function, with tests,
+ * so the job cannot act on the answer without asking the question.
+ *
+ * @param {{ byItself: boolean } & Parameters<typeof waitsInQueue>[0]} queued
+ * @returns {{ decision: "go" | "skip" | "stop", waits: string[] }}
+ */
+export function queueVerdict(queued) {
+  const waits = queued.byItself ? waitsInQueue(queued) : [];
+  return { decision: queueDecision({ byItself: queued.byItself, again: queued.again, waits }), waits };
+}
+
+/**
+ * Whether an event names no pull request of its own, so the job looks at
+ * every open one: the repository turning public in the morning, and the
+ * timer every 20 minutes, which catches a pull request made a draft, closed,
+ * reopened or marked ready.
+ *
+ * @param {string} eventName
+ * @returns {boolean}
+ */
+export function listsEveryOpenPullRequest(eventName) {
+  return eventName === "public" || eventName === "schedule";
+}
+
+/**
  * Why a run that an event started, and that waited in the queue, must not go
  * on now: the job already tried this commit, the pull request became a
  * draft, or another migration was pushed or comes first. The check just
