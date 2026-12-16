@@ -39,11 +39,11 @@ export const WORKING_FILES_WORDS = {
   aPartGone: "a part no longer theirs",
   /** A file sorted to a part she no longer holds goes as before (documents_pass_on_leavers_on()). */
   partGone: (to: string) => `a part no longer theirs, so it goes to ${to}`,
+  /** Once her files have passed: who got a passage for a part she no longer held. */
+  partWent: (to: string) => `a part no longer theirs, so it went to ${to}`,
   notSureTag: "Not sure",
   passageTo: (to: string) => `A passage for ${to}`,
   dropped: "Dropped: this passage goes to nobody.",
-  /** A passage for a part she no longer holds becomes nobody's document (documents_pass_on_leavers_on()). */
-  passageGone: "A passage for a part no longer theirs, so it goes to nobody.",
   /** Why Rahat is not sure, when its answer carries no reason of its own. */
   unsure: {
     model: "Rahat could not tell which part of the work it belongs to.",
@@ -112,8 +112,6 @@ export type FilePiece = {
   passage: string;
   why: string;
   dropped: boolean;
-  /** Its part is no longer hers, so it goes to nobody and Drop has nothing to stop. */
-  gone: boolean;
 };
 
 export type WorkingFile = {
@@ -184,16 +182,16 @@ function piecesOf(raw: unknown, passed: boolean): FilePiece[] {
     const passage = text(o.passage);
     if (!id || passage === null) return [];
     const label = text(o.label);
+    const holder = text(o.holder_name);
     return [
       {
         id,
-        to: label ? W.partWith(label, text(o.holder_name) ?? W.nobodyYet) : W.aPartGone,
+        // A part no longer hers: the passage goes as a whole file sorted to it
+        // does, to whom the database names, and once passed, who got it (#1368).
+        to: label ? W.partWith(label, holder ?? W.nobodyYet) : passed ? (holder ? W.partWent(holder) : W.aPartGone) : W.partGone(holder ?? W.theAdmin),
         passage,
         why: text(o.reason) ?? "",
         dropped: o.dropped === true,
-        // Before her files pass, a part no longer hers gets nothing; once they
-        // have, every passage listed went or was dropped.
-        gone: !label && !passed,
       },
     ];
   });

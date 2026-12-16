@@ -12,7 +12,7 @@ import { REMINDER_WORDS } from "@/lib/notices/reminder";
 import type { FamilyCarry } from "@/lib/documents/signing/family-items";
 import { FAMILY_SIGNING_SCREEN_WORDS } from "@/lib/documents/words";
 import { fetchNotice, fetchNoticePage, markNoticeDone, replyToNotice, type NoticePage } from "./parent-api";
-import type { Loaded } from "./parent-view";
+import { failedHeading, type Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 import { useParentLists } from "./ParentLists";
 import NoticeCarries, { asksOfFamily } from "./NoticeCarries";
@@ -78,7 +78,7 @@ export default function ParentNotice({ noticeId }: { noticeId: string }) {
       ) : !page.ok ? (
         <div className="mt-6 max-w-[720px]">
           <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
-            {PARENT_COPY.failed.heading}
+            {failedHeading(page)}
           </h1>
           {/* The endpoint's own words, unrewritten. */}
           <p className="mt-4 text-muted text-[18px] leading-[1.6]">{page.error}</p>
