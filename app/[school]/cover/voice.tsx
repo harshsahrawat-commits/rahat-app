@@ -11,10 +11,11 @@
  * called off, nor "Sent." beside an absence just taken back.
  */
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { FormMessage } from "../admin/ui/fields";
 import { useSetupAction } from "../admin/ui/useSetupAction";
+import { keepPlace } from "./keep-place";
 
 type Voice = {
   /** The latest turn: an action takes the next number as it starts, and again as it answers. */
@@ -23,6 +24,8 @@ type Voice = {
   /** Words for the line, from an action whose own place on the page is gone. */
   say: (turn: number, words: string) => void;
   said: string | null;
+  /** The line itself, which takes the keyboard when the button pressed has gone with its row (#861). */
+  line: RefObject<HTMLDivElement | null>;
 };
 
 const VoiceContext = createContext<Voice | null>(null);
@@ -32,6 +35,7 @@ export function CoverVoice({ children }: { children: ReactNode }) {
   const count = useRef(0);
   const [latest, setLatest] = useState(0);
   const [said, setSaid] = useState<{ turn: number; words: string } | null>(null);
+  const line = useRef<HTMLDivElement | null>(null);
   const voice: Voice = {
     latest,
     begin: () => {
@@ -42,6 +46,7 @@ export function CoverVoice({ children }: { children: ReactNode }) {
     // An answer that comes after a later one has spoken never talks over it.
     say: (turn, words) => setSaid((was) => (was && was.turn > turn ? was : { turn, words })),
     said: said && said.turn === latest ? said.words : null,
+    line,
   };
   return <VoiceContext.Provider value={voice}>{children}</VoiceContext.Provider>;
 }
@@ -55,13 +60,18 @@ export function CoverVoice({ children }: { children: ReactNode }) {
  * keeps it clear of the header and the bars fixed at the top of the page.
  */
 export function VoiceLine({ className }: { className: string }) {
-  const said = useContext(VoiceContext)?.said ?? null;
-  const line = useRef<HTMLDivElement>(null);
+  const voice = useContext(VoiceContext);
+  const said = voice?.said ?? null;
+  const line = useRef<HTMLDivElement | null>(null);
+  const setLine = (el: HTMLDivElement | null) => {
+    line.current = el;
+    if (voice) voice.line.current = el;
+  };
   useEffect(() => {
     if (said) line.current?.scrollIntoView?.({ block: "nearest" });
   }, [said]);
   return (
-    <div ref={line} className={said ? `${className} scroll-mt-28` : undefined}>
+    <div ref={setLine} tabIndex={-1} className={said ? `${className} scroll-mt-28 outline-none` : "outline-none"}>
       <FormMessage done={said} />
     </div>
   );
@@ -106,11 +116,14 @@ export function useCoverAction() {
       return result;
     };
     if (aloud && voice) {
+      // The button pressed goes with its row once this is done (#861).
+      const pressed = typeof document === "undefined" ? null : document.activeElement;
       action.run(answer, {
         onDone: (result) => {
           const words = typeof doneMessage === "function" ? doneMessage(result) : doneMessage;
           if (words) voice.say(answered, words);
           onDone?.(result);
+          keepPlace({ pressed, line: () => voice.line.current, active: () => document.activeElement, body: document.body, frame: (next) => requestAnimationFrame(next) });
         },
       });
       return;
