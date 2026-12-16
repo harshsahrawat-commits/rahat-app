@@ -374,6 +374,26 @@ export function buildTruncateStatement(tables) {
  */
 
 /**
+ * The TRUNCATE-level triggers on the tables the wipe empties. Only tables in
+ * `public` count: the wipe truncates nothing else, and pg_cron's own trigger
+ * on `cron.job` (on every Rahat database) would otherwise stop every wipe
+ * (#1449). tgtype bit 32 is TRUNCATE; internal (FK) triggers never are.
+ * @param {{ query: (sql: string) => Promise<{ rows: unknown[] }> }} db
+ * @returns {Promise<TruncateTrigger[]>}
+ */
+export async function readTruncateTriggers(db) {
+  const { rows } = await db.query(
+    `select tgrelid::regclass::text as "table", tgname as trigger
+       from pg_trigger
+      where not tgisinternal
+        and (tgtype & 32) <> 0
+        and tgrelid in (select oid from pg_class where relnamespace = 'public'::regnamespace)
+      order by 1, 2`,
+  );
+  return /** @type {TruncateTrigger[]} */ (rows);
+}
+
+/**
  * TRUNCATE fires statement-level TRUNCATE triggers, so one could undo the
  * "no triggers fire" reasoning. None exists today; if one ever does, stop and
  * read it before deciding.
