@@ -12,7 +12,8 @@ describe("the voice line that confirms an action whose card has gone", () => {
 
   // #861: the action whose row goes hands the keyboard to the line, which can take it.
   it("hands the keyboard to the line once the pressed button has gone", () => {
-    expect(source).toMatch(/keepPlace\(\{\s+pressed,\s+places: /);
+    expect(source).toMatch(/keepPlace\(\{\s+pressed,\s+line: \(\) => voice\.line\.current/);
+    expect(source).toMatch(/const pressed = was\?\.matches\(":focus-visible"\) \? was : null;/);
     expect(source).toMatch(/<div ref=\{setLine\} tabIndex=\{-1\}/);
   });
 });

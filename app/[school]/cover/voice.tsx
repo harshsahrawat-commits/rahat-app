@@ -105,7 +105,7 @@ export function useCoverAction() {
       doneMessage?: string | ((result: Extract<R, { ok: true }>) => string);
       onDone?: (result: Extract<R, { ok: true }>) => void;
       aloud?: boolean;
-      /** The button pressed goes once this is done: its place passes to the row's next button, or the voice's line (#861). */
+      /** The button pressed goes once this is done: the keyboard's place passes to the voice's line (#861). */
       keepPlace?: boolean;
     } = {},
   ) {
@@ -118,13 +118,9 @@ export function useCoverAction() {
       return result;
     };
     if (aloud && voice) {
-      const pressed = keep && typeof document !== "undefined" ? document.activeElement : null;
-      // Its neighbours, nearest first: the cells beside it, then the next and the earlier row, then the next and the earlier teacher's block.
-      const rows: Element[] = [];
-      for (let at = pressed?.parentElement ?? null, up = 0; at && up < 5; at = at.parentElement, up++) {
-        if (at.nextElementSibling) rows.push(at.nextElementSibling);
-        if (at.previousElementSibling) rows.push(at.previousElementSibling);
-      }
+      // Only a press from the keyboard: a mouse user has no place to lose (#861).
+      const was = keep && typeof document !== "undefined" ? document.activeElement : null;
+      const pressed = was?.matches(":focus-visible") ? was : null;
       action.run(answer, {
         onDone: (result) => {
           const words = typeof doneMessage === "function" ? doneMessage(result) : doneMessage;
@@ -132,7 +128,6 @@ export function useCoverAction() {
           onDone?.(result);
           keepPlace({
             pressed,
-            places: () => rows.map((r) => (r.isConnected ? r.querySelector<HTMLElement>("button:not([disabled]), a[href]") : null)),
             line: () => voice.line.current,
             active: () => document.activeElement,
             body: document.body,

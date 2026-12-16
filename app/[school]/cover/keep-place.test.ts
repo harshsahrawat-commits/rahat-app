@@ -21,68 +21,48 @@ function page(time = { ms: 0 }) {
 }
 
 describe("the keyboard's place after Call off, Cancel absence or I can come after all", () => {
-  it("moves to the next row's button once Mrs Sharma's Call off has gone with its row", () => {
+  it("moves to the voice's line once Mrs Sharma's Call off has gone with its row", () => {
     const p = page();
     const pressed = { isConnected: true };
-    keepPlace({ ...p.base, pressed, places: () => [null, p.button("row 9's Call off"), p.button("row 7's Call off")] });
+    keepPlace({ ...p.base, pressed });
     p.run(3);
     expect(p.state.focused).toEqual([]);
     pressed.isConnected = false;
     p.run();
-    expect(p.state.focused).toEqual(["row 9's Call off"]);
-  });
-
-  it("moves to the row before when the last row went, and to the voice's line when no row is left", () => {
-    const p = page();
-    keepPlace({ ...p.base, pressed: { isConnected: false }, places: () => [null, null, p.button("row 7's Call off")] });
-    p.run();
-    const q = page();
-    keepPlace({ ...q.base, pressed: { isConnected: false }, places: () => [null, null, null] });
-    q.run();
-    expect([...p.state.focused, ...q.state.focused]).toEqual(["row 7's Call off", "the voice's line"]);
+    expect(p.state.focused).toEqual(["the voice's line"]);
   });
 
   it("leaves the focus alone when she has already moved it somewhere else", () => {
     const p = page();
     p.state.active = { name: "the next row's Call off" };
-    keepPlace({ ...p.base, pressed: { isConnected: false }, places: () => [p.button("row 9's Call off")] });
+    keepPlace({ ...p.base, pressed: { isConnected: false } });
     p.run();
     expect(p.state.focused).toEqual([]);
   });
 
-  it("waits through a slow redraw of four seconds, whatever the screen's frame rate, and stops after thirty", () => {
+  it("does nothing for a press that did not come from the keyboard", () => {
+    const p = page();
+    keepPlace({ ...p.base, pressed: null });
+    p.run();
+    expect(p.state.frames).toHaveLength(0);
+    expect(p.state.focused).toEqual([]);
+  });
+
+  it("waits through a slow redraw of four seconds, whatever the screen's frame rate, stops after thirty, and moves the focus once", () => {
     const p = page();
     const pressed = { isConnected: true };
-    keepPlace({ ...p.base, pressed, places: () => [p.button("row 9's Call off")] });
+    keepPlace({ ...p.base, pressed });
     p.run(250); // four seconds at 16 ms a frame
     pressed.isConnected = false;
     p.run();
-    expect(p.state.focused).toEqual(["row 9's Call off"]);
+    p.state.active = p.base.body; // she clicks on empty page later: left alone
+    p.run();
+    expect(p.state.focused).toEqual(["the voice's line"]);
     const q = page();
-    keepPlace({ ...q.base, pressed: { isConnected: true }, places: () => [q.button("row 9's Call off")] });
+    keepPlace({ ...q.base, pressed: { isConnected: true } });
     q.run();
     expect(q.state.frames).toHaveLength(0);
     expect(q.state.focused).toEqual([]);
-  });
-
-  it("moves on again when the row it chose goes on the next redraw, as Cancel absence's own row does", () => {
-    const p = page();
-    const own = { isConnected: true };
-    keepPlace({ ...p.base, pressed: { isConnected: false }, places: () => [own.isConnected ? p.button("Cancel absence, Sunita's row") : null, p.button("Cancel absence, Tarun's row")] });
-    p.run(2);
-    own.isConnected = false;
-    p.state.active = p.base.body; // the row went, and the browser dropped the focus
-    p.run();
-    expect(p.state.focused).toEqual(["Cancel absence, Sunita's row", "Cancel absence, Tarun's row"]);
-  });
-
-  it("stops watching once the person moves the focus herself", () => {
-    const p = page();
-    keepPlace({ ...p.base, pressed: { isConnected: false }, places: () => [p.button("row 9's Call off")] });
-    p.run(2);
-    p.state.active = { name: "the side menu" };
-    p.run(2);
-    expect(p.state.frames).toHaveLength(0);
   });
 });
 
