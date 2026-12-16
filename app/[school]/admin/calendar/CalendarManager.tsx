@@ -443,7 +443,7 @@ function DaysPanel({ school, view, copy }: { school: string; view: CalendarView;
           </PrimaryButton>
         )}
       </div>
-      <p role="status" className="mt-2 text-[15px] leading-[1.5] text-text empty:hidden">
+      <p role="status" className={said ? "mt-2 text-[15px] leading-[1.5] text-text" : "sr-only"}>
         {said}
       </p>
       {tell ? (
