@@ -159,11 +159,10 @@ grant usage on schema public to anon, authenticated, service_role;
 -- execute "from public, anon" and forgets authenticated would pass every
 -- "a signed-in person can't run it" test here while any signed-in teacher or
 -- parent could run it on hosted (#1405). Tables get no such grant: hosted no
--- longer gives one, as auto_expose_new_tables = false says. service_role is
--- left out on purpose: it is the server's own key, which bypasses every
--- policy anyway, and several tests still say no one runs a helper that hosted
--- lets service_role run (#1416).
-alter default privileges in schema public grant execute on functions to anon, authenticated;
+-- longer gives one, as auto_expose_new_tables = false says. service_role, the
+-- server's own key, gets it too, as on hosted, so a revoke that forgets it
+-- fails here as well (#1416, migration 20261216190000).
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `;
 
 // ── Fixed identities (the JWT `sub` values RLS reads as auth.uid()) ───────────
