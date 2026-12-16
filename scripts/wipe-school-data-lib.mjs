@@ -485,6 +485,10 @@ export function verifyAfter(input) {
   const problems = [];
   for (const { table, rows } of input.tableCounts) {
     if (table === "vocab" || PRODUCT_TABLES.includes(table)) continue;
+    // The hourly clock (pg_cron calling /api/clock) logs each run in
+    // clock_runs, even in an empty database, so a run that started after the
+    // truncate leaves a row that is not school data (#1449).
+    if (table === "clock_runs") continue;
     if (rows !== 0) problems.push(`public.${table} still has ${rows} rows`);
   }
   if (input.vocabAfter.rows !== input.vocabBefore.rows) {
