@@ -58,6 +58,9 @@ import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { isLongLeave } from "../lib/leave/long-leave-plan";
 import { leaveTypeChoices } from "../lib/leave/view";
+import { refusalWords } from "../app/[school]/cover/refusals";
+import { coverCopy } from "../app/[school]/cover/copy";
+import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -31288,6 +31291,58 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const REPORT = "select report_absence($1, $2, $3::date, $4::date, $5::uuid[], $6, $7) as id";
     const report = async (staff: string, from: string, to: string, periods: string[] | null = null, reason: string | null = "unwell") =>
       one(await client.query<{ id: string }>(REPORT, [S1, staff, from, to, periods, reason, randomUUID()])).id;
+    /**
+     * On the owner connection inside inTx: a lesson of hers in a Section of the school, from `from` to `to`, so the
+     * admin, who arranges substitutions for every Section, may mark her absent then. Her own day ahead is leave (#1219).
+     */
+    const adminArranges = async (staff: string, group: string, from: string, to: string, existing: string | null = null) => {
+      const period =
+        existing ??
+        (await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 11', '17:00', '17:40') returning id",
+          [S1, s.sess1],
+        ));
+      await client.query(
+        `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+         values ($1, $2, $3, 1, $4, $5, $6::date, $7::date)`,
+        [S1, s.sess1, period, group, staff, from, to],
+      );
+    };
+
+    it("Mrs Sharma cannot report her own absence for tomorrow; she applies for leave, while the admin, who arranges her substitutions, may still mark her absent then (Harsh, 5 December 2026, audit F-179; #1219)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const tomorrow = addDays(today, 1);
+        await adminArranges(p.tpri, s.grpPriA, today, addDays(today, 14));
+        // "Can't come" sends her own day ahead as leave exactly when the school's kinds of leave offer one
+        // (ownAbsenceProblem() in app/actions/cover.ts, through leaveTypeChoices()); the database decides the same.
+        const offersLeave = async () =>
+          leaveTypeChoices(
+            (await client.query("select id, name, retired_at, paid, allowance from leave_types where school_id = $1", [S1])).rows,
+          ).length > 0;
+        expect(await offersLeave()).toBe(true);
+        // A school that keeps no leave on Rahat keeps her own day ahead an absence, as before.
+        await client.query("savepoint keeps_no_leave");
+        await client.query("delete from leave_types where school_id = $1", [S1]);
+        expect(await offersLeave()).toBe(false);
+        await as(TPRI);
+        expect(await hintFrom(REPORT, [S1, p.tpri, addDays(today, 5), addDays(today, 5), null, "unwell", randomUUID()])).toBe("no error");
+        await as(null);
+        await client.query("rollback to savepoint keeps_no_leave");
+        await as(TPRI);
+        // Her own day ahead, alone or running on from today, is leave: the Cover page says to apply on the Leave page.
+        for (const [from, to] of [[tomorrow, tomorrow], [addDays(today, 14), addDays(today, 14)]] as const) {
+          const hint = await hintFrom(REPORT, [S1, p.tpri, from, to, null, "unwell", randomUUID()]);
+          expect(hint, `${from} to ${to}`).toBe("absence_ahead_is_leave");
+          expect(refusalWords({ hint }, coverCopy(DEFAULT_TERMS).errors, "report")).toBe(coverCopy(DEFAULT_TERMS).errors.aheadIsLeave);
+        }
+        // Today is still hers to report, as an emergency.
+        expect(await hintFrom(REPORT, [S1, p.tpri, today, tomorrow, null, "unwell", randomUUID()])).toBe("no error");
+        await as(ADM);
+        expect(await hintFrom(REPORT, [S1, p.tpri, addDays(today, 3), addDays(today, 3), null, "unwell", randomUUID()])).toBe("no error");
+      });
+    });
 
     it("her own leave, her own absence and leave recorded for her may run to her last day and not past it, and the forms let her choose exactly those days (#1124)", async () => {
       await inTx(async (as) => {
@@ -31331,6 +31386,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
         // Her own day ahead is leave here (#1219), so the absence ahead is the one the admin, who arranges substitutions
         // for every Section, marks for her.
+        await as(null);
+        await adminArranges(p.tpri, s.grpPriA, d, after);
         await as(ADM);
         for (const [from, to] of [[d, after], [after, after]] as const) {
           expect(await hintFrom(REPORT, [S1, p.tpri, from, to, null, "training", randomUUID()]), `absence ${from} to ${to}`).toBe("absence_after_leaving");
@@ -31551,6 +31608,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await applyHint(p.tpri, p.medical, d2, addDays(d2, 1))).toBe("leave_overlap");
         // Her own day ahead is leave (#1219); the admin, who arranges substitutions for every Section, is refused the absence.
         expect(await hintFrom(REPORT, [S1, p.tpri, d, d, null, "unwell", randomUUID()])).toBe("absence_ahead_is_leave");
+        await as(null);
+        await adminArranges(p.tpri, s.grpPriA, d, d);
         await as(ADM);
         expect(await hintFrom(REPORT, [S1, p.tpri, d, d, null, "unwell", randomUUID()])).toBe("absence_already");
         await as(TPRI);
@@ -31937,6 +31996,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         // An absence for a later day, which only whoever arranges her substitutions marks (her own is leave, #1219),
         // is planned, not a sick day; training is no leave. The admin arranges substitutions for every Section.
+        await as(null);
+        // On a bell time this case already has, since its periods are what half a day counts.
+        await adminArranges(p.tsec, s.grpSec, addDays(d3, 1), addDays(d3, 1), pa);
         await as(ADM);
         await report(p.tsec, addDays(d3, 1), addDays(d3, 1));
         await as(TSEC);
@@ -32287,6 +32349,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TPRI);
         const training = await reportWords(p.tpri, today, today, "training", null);
         // Her own day ahead is leave (#1219): the one ahead is marked by the admin, who arranges substitutions for every Section.
+        await as(null);
+        await adminArranges(p.tpri, s.grpPriA, later, later);
         await as(ADM);
         const ahead = await reportWords(p.tpri, later, later, "unwell", "A fever since last night.");
         await as(null);
