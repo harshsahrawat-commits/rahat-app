@@ -31323,13 +31323,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).length > 0;
         expect(await offersLeave()).toBe(true);
         // A school that keeps no leave on Rahat keeps her own day ahead an absence, as before.
-        await client.query("savepoint keeps_no_leave");
-        await client.query("delete from leave_types where school_id = $1", [S1]);
-        expect(await offersLeave()).toBe(false);
-        await as(TPRI);
-        expect(await hintFrom(REPORT, [S1, p.tpri, addDays(today, 5), addDays(today, 5), null, "unwell", randomUUID()])).toBe("no error");
-        await as(null);
-        await client.query("rollback to savepoint keeps_no_leave");
+        // Every kind of leave it once offered retired counts as none offered, as the screen's list counts it.
+        for (const how of ["retired", "removed"] as const) {
+          await client.query("savepoint keeps_no_leave");
+          if (how === "retired") {
+            // Stood in for by hand, past the rule that every school keeps its Leave without pay.
+            await client.query("alter table leave_types drop constraint leave_types_without_pay_check");
+            await client.query("update leave_types set retired_at = now(), emergency_order = null where school_id = $1", [S1]);
+            expect((await client.query("select 1 from leave_types where school_id = $1", [S1])).rowCount, how).toBeGreaterThan(0);
+          } else {
+            await client.query("delete from leave_types where school_id = $1", [S1]);
+          }
+          expect(await offersLeave(), how).toBe(false);
+          await as(TPRI);
+          expect(await hintFrom(REPORT, [S1, p.tpri, addDays(today, 5), addDays(today, 5), null, "unwell", randomUUID()]), how).toBe("no error");
+          await as(null);
+          await client.query("rollback to savepoint keeps_no_leave");
+        }
         await as(TPRI);
         // Her own day ahead, alone or running on from today, is leave: the Cover page says to apply on the Leave page.
         for (const [from, to] of [[tomorrow, tomorrow], [addDays(today, 14), addDays(today, 14)]] as const) {
