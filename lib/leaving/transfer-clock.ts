@@ -9,7 +9,8 @@
  * failure before filing is logged and counted, and the next hour tries again
  * (an unprinted try stands for an hour, so two clocks never issue twice); the
  * showing, after filing, is tried three times at once, since a filed document
- * is no longer due.
+ * is no longer due, and a document filed but still not shown is shown again
+ * on a later hour without printing it again (transfer_issues_unshown(), #1160).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -21,6 +22,9 @@ import { coverPage, progressRecordPage, type CoverData, type ProgressData } from
 
 type Db = SupabaseClient<Database>;
 type Look = Awaited<ReturnType<typeof readDocumentLook>>;
+
+/** Filed but unshown documents one run shows again at most (#1160). */
+export const TRANSFER_UNSHOWN = 50;
 
 /** Documents one run issues at most; a backlog is caught up over several hours. */
 export const TRANSFER_PER_RUN = 10;
@@ -45,13 +49,14 @@ export type TransferDeps = {
 export type TransferClock = { issued: number; failed: number };
 
 export async function runTransferClock(db: Db, deps: TransferDeps): Promise<TransferClock> {
+  // First, what an earlier hour filed but never managed to show to the family (#1160).
+  let failed = await showUnshown(db);
   const due = await db.rpc("transfer_packages_due", { p_limit: TRANSFER_READ });
   if (due.error) {
     console.error("[clock] reading the transfer packages due failed:", due.error.code, due.error.message);
-    return { issued: 0, failed: 1 };
+    return { issued: 0, failed: failed + 1 };
   }
   let issued = 0;
-  let failed = 0;
   const looks = new Map<string, Look>();
   for (const d of batchOf(due.data ?? [], TRANSFER_PER_RUN)) {
     if (Date.now() > deps.stopBy) break;
@@ -64,6 +69,28 @@ export async function runTransferClock(db: Db, deps: TransferDeps): Promise<Tran
     }
   }
   return { issued, failed };
+}
+
+/**
+ * Shows the family each progress record or cover page an earlier hour filed
+ * but could not show, once each: the next hour tries again if this one fails.
+ * Answers how many failed.
+ */
+async function showUnshown(db: Db): Promise<number> {
+  const unshown = await db.rpc("transfer_issues_unshown", { p_limit: TRANSFER_UNSHOWN });
+  if (unshown.error) {
+    console.error("[clock] reading the transfer package documents not yet shown failed:", unshown.error.code, unshown.error.message);
+    return 1;
+  }
+  let failed = 0;
+  for (const u of unshown.data ?? []) {
+    const shown = await db.rpc("transfer_issue_shown", { p_issue: u.issue_id });
+    if (shown.error) {
+      console.error("[clock] showing a transfer package document again failed:", shown.error.code, shown.error.message);
+      failed++;
+    }
+  }
+  return failed;
 }
 
 /**

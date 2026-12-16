@@ -16111,6 +16111,12 @@ export type Database = {
           number: string
         }[]
       }
+      transfer_issues_unshown: {
+        Args: { p_limit: number }
+        Returns: {
+          issue_id: string
+        }[]
+      }
       // Kept by hand: admission_id is empty for a leaving only his family
       // has told (no admission ended yet).
       transfer_last_day: {

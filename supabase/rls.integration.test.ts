@@ -25949,6 +25949,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Aarav's progress record, filed but never shown because every try at the time failed, is listed for the clock and reaches his family once shown; then nothing is left to show (#1160)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          await asServer();
+          const r = one(
+            await client.query<{ id: string; number: string }>("select id, number from transfer_issue_start($1, $2, 'progress_record', $3)", [S1, s.stuPriA, sha(randomUUID())]),
+          );
+          // Numbered but not yet filed: nothing to show yet, and the clock prints it on its own.
+          const unshown = async () => (await client.query<{ issue_id: string }>("select issue_id from transfer_issues_unshown(50)")).rows.map((x) => x.issue_id);
+          expect(await unshown()).toEqual([]);
+          await client.query("select finish_issue($1, $2)", [r.id, await serverFile("issued")]);
+          expect(await unshown()).toEqual([r.id]);
+          await as(GPAR);
+          const familySees = async () =>
+            (await client.query<{ number: string }>("select number from parent_child_documents($1)", [s.stuPriA])).rows.some((d) => d.number === r.number);
+          expect(await familySees()).toBe(false);
+          // Only Rahat's server reads the list.
+          await as(OFF);
+          expect(await hintFrom("select * from transfer_issues_unshown(50)", [])).not.toBe("no error");
+          await asServer();
+          await client.query("select transfer_issue_shown($1)", [r.id]);
+          expect(await unshown()).toEqual([]);
+          await as(GPAR);
+          expect(await familySees()).toBe(true);
+        });
+      });
+
       it("his TC signed the day after his cover page was made brings a new cover page listing it, which replaces the first, and then nothing more is due", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -25964,6 +25993,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const second = await rahatIssues("transfer_cover");
           await client.query("reset role");
           expect(one(await client.query<{ r: string }>("select replaces_id as r from issued_documents where id = $1", [second.id])).r).toBe(first.id);
+          // Had the first cover never reached his family, the clock would not show it now: the second replaces it (#1160).
+          await client.query("savepoint first_unshown");
+          // Stood in for by hand, past the guard that freezes an issued document.
+          await client.query("set local session_replication_role = replica");
+          await client.query("update issued_documents set family_visible_from = null where id = $1", [first.id]);
+          await client.query("set local session_replication_role = origin");
+          await asServer();
+          expect((await client.query("select 1 from transfer_issues_unshown(50) where issue_id = $1", [first.id])).rowCount).toBe(0);
+          await client.query("reset role");
+          await client.query("rollback to savepoint first_unshown");
           await asServer();
           const listed = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d.documents.map((x) => x.number);
           expect(listed).toContain(tc.number);
