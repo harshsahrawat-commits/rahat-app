@@ -28,8 +28,8 @@ export const TELL_PARENT_MAX = 2000;
 export const TellParent = z.object({
   /** The telling Rahat recorded, which the writer's Send turns into a sent one. */
   telling: z.guid(),
-  /** The child the note is about, by name ("Aarav Mehta"). */
-  child: z.object({ id: z.guid(), name: z.string().trim().min(1).max(200) }),
+  /** The child the note is about, by name ("Aarav Mehta"), whole: the card carries students.full_name, which has no limit, so no cap here (#1413). */
+  child: z.object({ id: z.guid(), name: z.string().trim().min(1) }),
   /** The note as the writer wrote it, for colleagues. */
   note: z.string().trim().min(1).max(TELL_PARENT_MAX),
   /** What the family reads: the note's words until the writer edits them. */

@@ -40,7 +40,8 @@ export const ParentMessage = z
     /** "Hindi teacher of 4-A"; null when the address book gives none. */
     toLabel: z.string().trim().min(1).max(200).nullable(),
     /** The parent's own child it is about, which every parent's message names. */
-    child: z.object({ id: z.guid(), name: z.string().trim().min(1).max(200) }),
+    /** Named as the school recorded the child, which has no limit, so no cap (#1413). */
+    child: z.object({ id: z.guid(), name: z.string().trim().min(1) }),
     body: words,
   })
   .refine((m) => (m.toKind === "staff") === (m.toStaffId !== null), { message: "a member of staff is named by their staff id, and only they are" });
