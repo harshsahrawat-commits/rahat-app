@@ -19,6 +19,12 @@ import { PrimaryButton } from "../../ui/buttons";
 import { FormMessage, SelectField, WIDTH } from "../../ui/fields";
 import type { FilesReceiverView } from "./leaving-read";
 
+/** On a leaving admin's own page: whom another admin chose, else who chooses. */
+function ownLine(view: FilesReceiverView): string {
+  const chosen = view.earlier ?? view.colleagues.find((c) => c.id === view.chosenId);
+  return chosen ? w.filesOwnChosen(chosen.name) : w.filesOwn;
+}
+
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 
 export default function FilesReceiver({ school, staffId, view }: { school: string; staffId: string; view: FilesReceiverView }) {
@@ -52,7 +58,7 @@ export default function FilesReceiver({ school, staffId, view }: { school: strin
       {view.passed ? (
         <p className="mt-2 max-w-[60rem] text-[15px] text-text">{w.filesPassedTo(view.passed.name, view.passed.on)}</p>
       ) : view.own ? (
-        <p className="mt-2 max-w-[60rem] text-[15px] text-muted">{w.filesOwn}</p>
+        <p className="mt-2 max-w-[60rem] text-[15px] text-muted">{ownLine(view)}</p>
       ) : (
         <form noValidate onSubmit={(e) => void save(e)} className="mt-2 flex max-w-[60rem] flex-col gap-3">
           <p className="text-[15px] text-muted">{w.filesIntro}</p>
