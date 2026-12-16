@@ -10,7 +10,7 @@
  */
 
 import { groupIsMine } from "./holder";
-import type { Weekday } from "./week";
+import { dayBefore, type Weekday } from "./week";
 
 /** More rows than a school's week (sixty Sections of forty-eight periods is 2,880). */
 export const UPLOAD_MAX_ROWS = 3000;
@@ -114,10 +114,18 @@ export function asItStands(l: { teaching_group_id: string; period_id: string; we
   return `${l.teaching_group_id}|${l.period_id}|${l.weekday}|${l.staff_id}|${l.room_id ?? ""}`;
 }
 
-/** A long leave's plan, as leave_plan_changes holds it for a class (kind "group"): the colleague, the class, its days and the lessons the plan made. */
-export type LeavePlanRead = { staff_id: string; teaching_group_id: string | null; from_on: string; to_on: string; lesson_ids: readonly string[] };
+/**
+ * A long leave's plan, as leave_plan_changes holds it for a class (kind "group"): the colleague, the class, its days and
+ * the lessons the plan made. `ended_on`, when she came back early, is the first day the class was hers again.
+ */
+export type LeavePlanRead = { staff_id: string; teaching_group_id: string | null; from_on: string; to_on: string; ended_on?: string | null; lesson_ids: readonly string[] };
 /** A leaving teacher's notice plan for a class, as notice_plan_changes holds it. */
 export type NoticePlanRead = { leaver_id: string; staff_id: string; teaching_group_id: string | null; from_on: string; made_lessons: readonly string[]; whole_lessons: readonly string[] };
+
+/** A plan's last day: the day before she came back, when she came back early (#1363). */
+function planLastDay(c: LeavePlanRead): string {
+  return c.ended_on ? dayBefore(c.ended_on) : c.to_on;
+}
 
 /**
  * The session's lessons in force from the change day (`day`), each marked
@@ -152,7 +160,7 @@ export function markTemporary<L extends { id: string; staff_id: string; teaching
         (c.lesson_ids.includes(l.id) ||
           (c.teaching_group_id === l.teaching_group_id &&
             l.valid_from !== undefined && l.valid_from >= c.from_on &&
-            l.valid_to !== null && l.valid_to <= c.to_on &&
+            l.valid_to !== null && l.valid_to <= planLastDay(c) &&
             besideOne(l, c.lesson_ids))),
     );
   const handedFrom = (l: L) =>
