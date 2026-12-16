@@ -19,7 +19,14 @@ export class WipeRefusal extends Error {
 export const LOCAL_DB_PORT = 54322;
 export const LOCAL_API_PORT = 54321;
 export const DEFAULT_BATCH = 100;
-export const BUCKET = "documents";
+/**
+ * The Storage buckets a wipe empties: every bucket Rahat stores files in
+ * (#248). `documents` is made by supabase/storage/documents_bucket.sql, the
+ * other four by migrations. Board circulars are no school's data, but the
+ * truncate empties their rows, so their copies go too rather than stay
+ * without a row. The buckets themselves and their settings stay.
+ */
+export const BUCKETS = Object.freeze(["documents", "admission-documents", "school-guides", "workspace-files", "board-circulars"]);
 export const APPLY_FLAG = "--i-understand-this-deletes-everything";
 
 // The hosts a local Supabase stack answers on. Anything else is treated as
@@ -399,12 +406,33 @@ export function compareMigrations(before, after) {
 }
 
 /**
+ * The buckets found against the ones the wipe empties. A missing one is
+ * refused: every bucket comes with the schema, so its absence means the wrong
+ * project or a broken one. An unknown one is refused too: the check after the
+ * wipe would not look in it, so a school's files there would survive unseen.
+ * @param {string[]} found  bucket ids in the project
+ * @returns {void}
+ */
+export function checkBuckets(found) {
+  const missing = BUCKETS.filter((b) => !found.includes(b));
+  if (missing.length > 0) {
+    throw new WipeRefusal(`bucket ${missing.map((b) => `"${b}"`).join(", ")} does not exist; nothing is expected to be missing`);
+  }
+  const unknown = found.filter((b) => !BUCKETS.includes(b));
+  if (unknown.length > 0) {
+    throw new WipeRefusal(
+      `bucket ${unknown.map((b) => `"${b}"`).join(", ")} is not one the wipe knows; add it to BUCKETS in scripts/wipe-school-data-lib.mjs, or say why it stays, before wiping`,
+    );
+  }
+}
+
+/**
  * @typedef {object} VerifyInput
  * @property {Array<{ table: string, rows: number }>} tableCounts  every public table after the wipe
  * @property {{ rows: number, fingerprint: string }} vocabBefore  the global vocab rows before
  * @property {{ rows: number, fingerprint: string }} vocabAfter
  * @property {number} authUsers
- * @property {number} storageObjects
+ * @property {Record<string, number>} storageObjects  objects left in each bucket
  * @property {MigrationRow[]} migrationsBefore
  * @property {MigrationRow[]} migrationsAfter
  */
@@ -430,8 +458,8 @@ export function verifyAfter(input) {
     problems.push("vocab global rows have the same count but different contents");
   }
   if (input.authUsers !== 0) problems.push(`auth.users still has ${input.authUsers} users`);
-  if (input.storageObjects !== 0) {
-    problems.push(`bucket ${BUCKET} still holds ${input.storageObjects} objects`);
+  for (const [bucket, n] of Object.entries(input.storageObjects)) {
+    if (n !== 0) problems.push(`bucket ${bucket} still holds ${n} objects`);
   }
   const migrations = compareMigrations(input.migrationsBefore, input.migrationsAfter);
   if (!migrations.same) {
