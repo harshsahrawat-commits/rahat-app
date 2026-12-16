@@ -89,9 +89,9 @@ create or replace function public.rls_auto_enable() returns void language plpgsq
 grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 -- As hosted Supabase does: every new function in public is runnable by anyone
--- signed in or out until its migration revokes it (#1405; the same line, and
--- why service_role is left out, in supabase/rls.integration.test.ts).
-alter default privileges in schema public grant execute on functions to anon, authenticated;
+-- signed in or out, and by the server's key, until its migration revokes it
+-- (#1405, #1416; the same line in supabase/rls.integration.test.ts).
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 
 create schema if not exists storage;
 grant usage on schema storage to anon, authenticated, service_role;
