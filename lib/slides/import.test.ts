@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { ptmDeck } from "./fixtures";
@@ -358,5 +358,27 @@ describe("a PowerPoint file made into a Rahat presentation", () => {
     expect(deck.slides[4]!.boxes.find((b): b is TableBox => b.kind === "table")).toMatchObject({ cells: marks.cells, header: marks.header, x: marks.x, y: marks.y, w: marks.w, h: marks.h });
     // The attendance chart stays in the file until Rahat reads charts.
     expect(report.chartsLeftOut).toBe(1);
+  });
+
+  // #1348: a crafted file's links to the names every JavaScript object has ("__proto__", "constructor") find nothing, not the object's prototype.
+  it("imports a crafted file whose links point to __proto__ or constructor, leaving out what they name", () => {
+    const parts = unzipSync(
+      powerPoint([
+        { shapes: [sp({ ph: ph("title"), paragraphs: para("Kept slide") })], notes: "Real notes" },
+        { shapes: [sp({ ph: ph("title"), paragraphs: para("Second") })] },
+      ]),
+    );
+    const edit = (name: string, from: string, to: string) => {
+      const xml = strFromU8(parts[name]!);
+      if (!xml.includes(from)) throw new Error(`${name} has no ${from}`);
+      parts[name] = strToU8(xml.replace(from, to));
+    };
+    edit("ppt/_rels/presentation.xml.rels", 'Target="slides/slide2.xml"', 'Target="/__proto__"');
+    edit("ppt/slides/_rels/slide1.xml.rels", 'Target="../notesSlides/notesSlide1.xml"', 'Target="/__proto__"');
+    edit("ppt/slides/_rels/slide1.xml.rels", 'Target="../slideLayouts/slideLayout2.xml"', 'Target="/constructor"');
+    edit("ppt/slideLayouts/_rels/slideLayout1.xml.rels", 'Target="../slideMasters/slideMaster1.xml"', 'Target="/toString"');
+    const { deck } = imported(zipSync(parts));
+    expect(deck.slides.map(slideTitle)).toEqual(["Kept slide"]);
+    expect(deck.slides[0]!.notes).toBeUndefined();
   });
 });
