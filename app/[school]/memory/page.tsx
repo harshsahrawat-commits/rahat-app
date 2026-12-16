@@ -336,6 +336,7 @@ export default async function MyMemoryPage({
                     heading={item.heading}
                     readers={item.readers}
                     related={copy !== null && item.card !== "ways"}
+                    marksWrong={false}
                   />
                 ))}
               </ul>
@@ -393,7 +394,7 @@ function CardList({
       {list.length > 0 ? (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {list.slice(0, limit).map((item) => (
-            <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} related={related} />
+            <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} related={related} marksWrong={false} />
           ))}
         </ul>
       ) : onlyClosed ? (
@@ -415,7 +416,7 @@ function CardList({
           </summary>
           <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
             {closed.map((item) => (
-              <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} />
+              <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} marksWrong={false} />
             ))}
           </ul>
         </details>
