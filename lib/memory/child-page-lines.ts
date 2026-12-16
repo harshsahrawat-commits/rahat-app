@@ -18,6 +18,7 @@ import { dayWithWeekday } from "@/lib/school/dates";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { INFO_DAYS } from "@/lib/waiting/information";
 import { patternLine, type FoundPattern } from "./patterns";
+import { childAttendanceHref, isAttendanceLine } from "./child-attendance";
 
 type Db = SupabaseClient<Database>;
 
@@ -54,7 +55,7 @@ export type RahatLineView = { id: string; text: string; from: string };
 /** What the child's family was told about a pattern line: Rahat's own send or the Class teacher's, and whether it was marked "shouldn't have gone". */
 export type PatternTold = { tellingId: string; byRahat: boolean; sentByName: string | null; sectionLabel: string | null; sentAt: string; wrongAt: string | null };
 
-/** href: where the records behind it are, when they are on the child's page (the marks table). told: the family was told about it. */
+/** href: where the records behind it are: the marks table on the child's page, or the child's attendance page. told: the family was told about it. */
 export type PatternView = { id: string; text: string; proof: string; href?: string; told?: PatternTold };
 
 /** A line the family was told about whose pattern is no longer shown: the words they read, and who told them. */
@@ -107,6 +108,8 @@ export async function readChildPageLines(
   schoolId: string,
   studentId: string,
   first: string,
+  /** The school's address, for the link from an attendance line to the child's attendance page. */
+  slug: string,
   now: Date = new Date(),
 ): Promise<{ lines: RahatLineView[]; patterns: PatternView[]; told: ToldView[] }> {
   const [lines, patterns, tellings] = await Promise.all([
@@ -161,8 +164,10 @@ export async function readChildPageLines(
         const kind = p.kind as FoundPattern["kind"];
         const facts = (p.facts ?? {}) as Record<string, unknown>;
         const view: PatternView = { id: p.id, text: patternLine({ kind, facts }, first), proof: proofOf(kind, facts) };
-        // The marks behind a falling line are in the table below; the attendance register has no one-child view yet.
+        // The marks behind a falling line are in the table below; the days
+        // behind an attendance line are on the child's attendance page (Harsh, 16 December 2026).
         if (kind === "marks_falling") view.href = `#${CHILD_MARKS_ANCHOR}`;
+        else if (isAttendanceLine(kind)) view.href = childAttendanceHref(slug, studentId, p.id);
         const told = toldOf.get(p.id);
         if (told) view.told = told;
         return view;
