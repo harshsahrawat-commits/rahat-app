@@ -31,7 +31,7 @@ function refusal(error: DbError): string {
   if (error.hint === "admission_is_dated") return words.day;
   // A mark in one of the child's groups, a whole Section's or one they were ticked into, on a test held after that day (#981).
   if (error.hint === "membership_would_strand_marks") return words.marksAfter;
-  // A mark in a test with no date yet that only a membership the leaving removes explains: no later day helps (#1063).
+  // A mark in a test with no date yet that only a tick the leaving removes explains: no test was held after the day (#1063).
   if (error.hint === "membership_has_undated_marks") return words.marksUndated;
   // A last day before the place or the admission began (their date checks).
   if (error.code === "23514") return words.tooEarly;

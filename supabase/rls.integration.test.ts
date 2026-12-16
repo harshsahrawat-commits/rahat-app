@@ -22589,6 +22589,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
         });
       });
+
+      it("a leaving refused by an undated test in one group and a dated test in another names the dated test", async () => {
+        for (const undatedFirst of [true, false]) {
+          await inYear(async (as) => {
+            // The admin ticks Aarav into two clubs today: one has a mark of his in a quiz with no date, the other in a quiz held today.
+            const first = await club();
+            const second = await club();
+            const [undatedClub, datedClub] = undatedFirst ? [first, second] : [second, first];
+            await as(ADM);
+            for (const g of [first, second]) {
+              expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
+            }
+            await as(null);
+            await insMark(S1, await quizOn(undatedClub, null), s.stuPriB);
+            await insMark(S1, await quizOn(datedClub, TODAY), s.stuPriB);
+            await asPlacer(as);
+            // Whichever club Rahat looks at first, the dated quiz is the one named.
+            expect([undatedFirst, await hintFrom(LEAVE, [s.stuPriB])]).toEqual([undatedFirst, "membership_would_strand_marks"]);
+          });
+        }
+      });
     });
   });
 

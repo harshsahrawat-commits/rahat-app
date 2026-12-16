@@ -226,6 +226,6 @@
     "20261216100000_whole_number_settings_read_as_numbers.sql": "sha256:7174367029df6db44f1d480ce45ec7aed771a842a6bd60cd3f370862f2daa764",
     "20261216110000_own_absence_ahead_is_leave.sql": "sha256:ce644e4e94d9b90c90bfdad9d287166ae86202a39781360af07d882b0b6c9c1e",
     "20261216120000_transfer_documents_shown_on_a_later_hour.sql": "sha256:8b81029e1cbed2347e75cac00c7fcc584dfb87a1728def2c09042b11173e207c",
-    "20261216180000_undated_mark_refuses_leaving_in_its_own_words.sql": "sha256:dbb08465b794ad57329ea889ac04b6005bc749fb3794e0a431a58d284fd14815"
+    "20261216180000_undated_mark_refuses_leaving_in_its_own_words.sql": "sha256:75c9ada7a25f14aa52d64fcf71ab7f921c0f05ba1f1d6628e3b0e7bb92cdb78a"
   }
 }

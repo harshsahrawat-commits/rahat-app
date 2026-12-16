@@ -489,8 +489,8 @@ membership of the child's in that group explains it. Such a membership keeps
 the one-day end it had before, so the closing refuses nothing it allowed
 (migration `20261127120000`, #1021). The same test with no date decides a
 leaving recorded for a past day that removes a tick (#1007), and refuses it
-with words of its own, that the test needs its date or the mark taken away
-first (hint `membership_has_undated_marks`, migration `20261216180000`, #1063). A closing the
+with words of its own: a test with no date in a group the child joined
+after that day, so a later day or a corrected mark is the cure (hint `membership_has_undated_marks`, migration `20261216180000`, #1063). A closing the
 school loader writes while it loads a school's history (it sets
 `rahat.loading`, on a connection with no request from the app) also brings
 an end already past back to the closing day when it is later, and removes a

@@ -6,16 +6,18 @@
 -- tick is the only thing that explains the mark), but it gave the hint of a
 -- test held after the day, so the office read "The child has marks in a test
 -- held after that day. Choose a later day". No test was held after the day,
--- and no later day before today helps: the quiz needs its date, or the mark
--- has to be taken away.
+-- and dating the quiz does not help either (a test is dated only on a day the
+-- child was in the group). What helps is a last day on or after the day he
+-- was ticked in, or the teacher correcting the mark.
 --
 -- WHAT IT DOES. left_child_leaves_groups(), as 20261127120000 made it, now
 -- checks a membership that never held in two steps: a mark in a test held
 -- from its first day on refuses as before (membership_would_strand_marks);
 -- otherwise a mark in an undated test that only this membership explains
 -- refuses with a hint of its own, membership_has_undated_marks, which the
--- child's page puts in words of its own. Which leavings are refused is
--- unchanged. Ending a membership that held (subject_enrollments_guard())
+-- child's page puts in words of its own. The undated refusal waits until
+-- every membership has been looked at, so a dated test in any group is the
+-- one named. Which leavings are refused is unchanged. Ending a membership that held (subject_enrollments_guard())
 -- never counted an undated test, so it is untouched.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Same signature, same refusals; the one
@@ -30,6 +32,7 @@ returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_m record;
+  v_undated uuid;
 begin
   for v_m in
     select se.id, se.valid_from, se.teaching_group_id
@@ -49,7 +52,9 @@ begin
       -- from its first day on can only have come through it; one in a test
       -- not yet given its date only when the child has no other membership
       -- of the group, which is all Rahat asked before taking it (marks_guard()).
-      -- A dated test is named first: a later day is its cure.
+      -- A dated test is named first, in this group or any other: a later day
+      -- is its cure. So an undated one is only noted here, and refuses the
+      -- leaving after the loop, once no dated test has (#1063).
       if exists (
         select 1
           from public.marks mk
@@ -60,8 +65,6 @@ begin
         raise exception 'this child has marks in that group after that day (membership %)', v_m.id
           using errcode = 'check_violation', hint = 'membership_would_strand_marks';
       end if;
-      -- An undated test has its own words (#1063): no later day helps, so
-      -- the test is to be given its date or the mark taken away first.
       if exists (
         select 1
           from public.marks mk
@@ -73,8 +76,8 @@ begin
                   where o.student_id = p_student and o.teaching_group_id = v_m.teaching_group_id
                     and o.id <> v_m.id and o.status = 'active')
       ) then
-        raise exception 'this child has a mark in a test of that group with no date yet (membership %)', v_m.id
-          using errcode = 'check_violation', hint = 'membership_has_undated_marks';
+        v_undated := coalesce(v_undated, v_m.id);
+        continue;
       end if;
       delete from public.subject_enrollments where id = v_m.id;
     else
@@ -82,6 +85,10 @@ begin
       update public.subject_enrollments set valid_to = p_on where id = v_m.id;
     end if;
   end loop;
+  if v_undated is not null then
+    raise exception 'this child has a mark in a test of that group with no date yet (membership %)', v_undated
+      using errcode = 'check_violation', hint = 'membership_has_undated_marks';
+  end if;
 end;
 $$;
 revoke execute on function public.left_child_leaves_groups(uuid, uuid, date) from public, anon, authenticated, service_role;
