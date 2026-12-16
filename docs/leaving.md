@@ -156,8 +156,12 @@ The screens (L5's second pull request; the words and sums in
   school Aarav is leaving" with his last day, the reason and the new school
   if they know it (`app/parent/LeavingSection.tsx`,
   `/api/parent/children/[studentId]/leaving`), then the notice and "Take
-  back" until the office records the leaving. Parents cannot read the
-  school's settings, so their page names no number of days.
+  back" until the office records the leaving. Once the office has recorded
+  a last day, from their notice or straight from his page after a phone call,
+  the part says "The school has recorded Aarav's leaving. Last day: …" in
+  place of the form or the notice (`app/parent/leaving-view.ts`, from the
+  recorded last day `parent_children_display()` gives, #1131). Parents cannot
+  read the school's settings, so their page names no number of days.
 - **The office** (whoever records a child leaving by their own place, not the
   admin, as for admissions: #1025) has an item in Waiting for you for each
   family's open notice, from the day it can be recorded: the day it was told,
