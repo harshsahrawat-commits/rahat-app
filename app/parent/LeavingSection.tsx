@@ -6,7 +6,9 @@
  * and, if they like, the new school. Any day from today on is kept, however
  * far ahead: a notice is never turned away (the plan's reading 4). Once told,
  * the part shows the notice and "Take back" until the office records the
- * leaving; then it says the school has recorded it.
+ * leaving; then it says the school has recorded it. A leaving the office
+ * recorded with no notice from the family (after a phone call) shows the same
+ * way, in place of the form (leaving-view.ts, #1131).
  *
  * It loads on its own, as every section of the page does, and reads again
  * after a telling or a taking back. Each telling carries its own key, so a
@@ -23,10 +25,20 @@ import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { PARENT_COPY } from "./copy";
 import { fetchChildLeaving, takeBackLeaving, tellSchoolLeaving, type FamilyLeavingNotice } from "./parent-api";
 import type { Loaded } from "./parent-view";
+import { leavingShows } from "./leaving-view";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 
-export default function LeavingSection({ studentId, childName }: { studentId: string; childName: string }) {
+export default function LeavingSection({
+  studentId,
+  childName,
+  recordedLastDay,
+}: {
+  studentId: string;
+  childName: string;
+  /** The last day the office recorded for him (parent_children_display()), empty while none: then the part says so in place of the form (#1131). */
+  recordedLastDay: string | null;
+}) {
   const [result, setResult] = useState<Loaded<{ today: string; notices: FamilyLeavingNotice[] }> | null>(null);
   const read = useCallback(() => fetchChildLeaving(studentId), [studentId]);
   const reread = useCallback(() => {
@@ -56,7 +68,14 @@ export default function LeavingSection({ studentId, childName }: { studentId: st
       ) : !result.ok ? (
         <p className="mt-5 text-muted text-[18px] leading-[1.6]">{result.error}</p>
       ) : (
-        <LeavingPanel studentId={studentId} first={childName} today={result.value.today} notices={result.value.notices} onChanged={reread} />
+        <LeavingPanel
+          studentId={studentId}
+          first={childName}
+          today={result.value.today}
+          notices={result.value.notices}
+          recordedLastDay={recordedLastDay}
+          onChanged={reread}
+        />
       )}
     </section>
   );
@@ -67,21 +86,21 @@ function LeavingPanel({
   first,
   today,
   notices,
+  recordedLastDay,
   onChanged,
 }: {
   studentId: string;
   first: string;
   today: string;
   notices: FamilyLeavingNotice[];
+  recordedLastDay: string | null;
   onChanged: () => void;
 }) {
-  // The newest notice still standing: open, or recorded by the office.
-  const standing = notices.find((n) => n.takenBackAt === null) ?? null;
-  if (standing?.settledAt) {
-    const day = standing.settledLastDay ?? standing.lastDay;
-    return <p className={`mt-3 text-[18px] leading-[1.5] text-text ${PROSE}`}>{W.recorded(first, dayWithWeekday(day) ?? day)}</p>;
+  const shows = leavingShows(notices, recordedLastDay);
+  if (shows.kind === "recorded") {
+    return <p className={`mt-3 text-[18px] leading-[1.5] text-text ${PROSE}`}>{W.recorded(first, dayWithWeekday(shows.day) ?? shows.day)}</p>;
   }
-  if (standing) return <OpenNotice studentId={studentId} first={first} notice={standing} onChanged={onChanged} />;
+  if (shows.kind === "open") return <OpenNotice studentId={studentId} first={first} notice={shows.notice} onChanged={onChanged} />;
   return <TellForm studentId={studentId} first={first} today={today} onChanged={onChanged} />;
 }
 

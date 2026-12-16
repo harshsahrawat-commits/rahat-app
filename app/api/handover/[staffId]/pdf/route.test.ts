@@ -46,6 +46,7 @@ const page = (o: Partial<Record<string, unknown>> = {}) => ({
   parts: [part("Hindi, 6-A"), part("Hindi, 7-B")],
   files: [{ id: "f1", title: "6-A seating plan" }],
   filesWith: [],
+  filesPassing: false,
   ...o,
 });
 

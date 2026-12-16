@@ -200,7 +200,10 @@ export function staffCopy(t: Terms) {
       endsOn: "Ends on",
       endIt: "End it",
       ending: "Ending…",
-      endedOn: (day: string) => `Ended on ${day}.`,
+      /** Said after setting a last day: "Ends on" for today or a day still ahead (#400). */
+      endedOn: (day: string, ahead = false) => (ahead ? `Ends on ${day}.` : `Ended on ${day}.`),
+      /** An open row whose last day is set, today or ahead (#400). */
+      until: (from: string, to: string) => `from ${from} until ${to}`,
       endTeachingAria: (what: string) => `End teaching ${what}`,
       endResponsibilityAria: (what: string) => `End ${what}`,
       notFound: "That member of staff isn't on your school's staff.",

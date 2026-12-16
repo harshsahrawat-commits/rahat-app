@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchAttendanceRules, fetchChild } from "./parent-api";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
-import { leftSchool, type ChildRecord, type Loaded } from "./parent-view";
+import { failedHeading, leftSchool, type ChildRecord, type Loaded } from "./parent-view";
 import { useFamily } from "./FamilyGate";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -121,7 +121,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
         ) : !record.ok ? (
           <div className="max-w-[720px]">
             <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
-              {PARENT_COPY.failed.heading}
+              {failedHeading(record)}
             </h1>
             {/* The endpoint's own words, unrewritten. */}
             <p className="mt-4 text-muted text-[18px] leading-[1.6]">{record.error}</p>
@@ -177,7 +177,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />
-                {left ? null : <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} />}
+                {left ? null : <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} recordedLastDay={listRow?.lastDay ?? null} />}
               </div>
               <DetailsSection child={record.value} schoolName={listRow?.schoolName ?? null} />
             </div>

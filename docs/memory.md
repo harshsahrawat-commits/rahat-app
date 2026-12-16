@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-15 at ead662e
+verified: 2026-12-16 at cda131a
 ---
 # Memory: what Rahat remembers for each person
 
@@ -148,7 +148,9 @@ find. Each line is worded from its numbers and dates alone
 (`patternLine()`), never with a reason. A member of staff reads a pattern only when the table rules on
 `marks` and `attendance` hand them every row behind it; Not useful
 (`child_pattern_hides`) hides it for that person alone. Families read none of
-these tables.
+these tables. Each line names its proof and links to it: a falling-marks line to the
+child's Marks on the same page, an attendance line to the child's
+attendance page, where the days it counts are marked (section 8).
 
 **A pattern line reaches the family through Tell the parent** (migration
 `20261214070000_pattern_lines_reach_parents.sql`; the owner's answer (b), 14
@@ -562,10 +564,14 @@ sent in time order.
   medical room also reads Health (section 3); the family reads what was told to
   them (section 2, "A pattern line reaches the family"). User journey 16
   (`docs/user-journeys.md`) walks it as a teacher of another Class, as
-  Accounts and as the child's Class teacher. Still open: a falling-marks
-  line links down to the child's Marks, but an attendance line (a weekday,
-  a long absence, under the Class's rule) only names its days, because Rahat
-  has no page of one child's attendance yet. A member of staff's page is read by every employee of the school
+  Accounts and as the child's Class teacher. A falling-marks line links down
+  to the child's Marks, and an attendance line (a weekday, a long absence,
+  under the Class's rule) opens the child's attendance page,
+  `/[school]/students/[id]/attendance?line=` (Harsh, 16 December 2026): the
+  child's marked days of one school year, newest first, month by month, the
+  line's own days marked "Counted", read as the person so `attendance_read`
+  and `child_patterns_read` decide; the line itself only for whoever this
+  page shows "What the numbers show" to (`lib/memory/child-attendance.ts`). A member of staff's page is read by every employee of the school
   (Harsh, 14 December 2026, replacing audit F-089's "that person and the
   people above them"): Part A, her work in the school's records, and Part B,
   what Rahat has learned about how she works, side by side; never her pay, why

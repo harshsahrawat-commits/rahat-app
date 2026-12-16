@@ -225,6 +225,8 @@ describe("the pages Quick links can name", () => {
     // weeks from the line on its new holder's home page and from the leaver's page in School set-up (L16b). A
     // staff member's page (the memory page plan, P2) is reached from People in the side menu, My details and
     // School set-up; Quick links has no way yet to name the person a pinned one is about, so it is not pinned.
+    // One child's attendance is reached from an attendance line on that child's page and names the line (?line=),
+    // so, like the attendance letter, it is not pinned (Harsh, 16 December 2026).
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -244,6 +246,7 @@ describe("the pages Quick links can name", () => {
       "/salaries/[month]/[staffId]",
       "/signing/[signingId]",
       "/staff/[staffId]",
+      "/students/[studentId]/attendance",
       "/students/[studentId]/attendance-letter",
       "/workspace/[documentId]",
       "/your-time",

@@ -14,7 +14,7 @@ import { dayInIndia } from "@/lib/attendance-rules/section";
 import { todayInIndia } from "@/lib/attendance/register";
 import { LOOSE_ORDER, type LooseEnd } from "@/lib/leaving/day-after-card";
 import { filesPassed, partChoices, workingFiles, type WorkingFilesView } from "@/lib/leaving/working-files";
-import type { BackItem, StandItem } from "@/lib/school/leaving-stands";
+import { LEAVING_LIST_WORDS, type BackItem, type StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
 import { sectionLabel } from "@/lib/school/labels";
 import { readData } from "@/lib/supabase/read-guard";
@@ -247,21 +247,32 @@ export type FilesReceiverView = {
    * (leaver_files_receiver_on()), so the box keeps showing it.
    */
   earlier: { id: string; name: string } | null;
+  /**
+   * Set when the page is the signed-in admin's own: she is leaving herself,
+   * so she does not choose (choose_files_receiver() refuses her); another
+   * admin, whom the principal names, does (Harsh, 16 December 2026). The
+   * line says whom another admin chose, else who chooses.
+   */
+  ownLine: string | null;
 };
 
 export async function readFilesReceiver(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<FilesReceiverView> {
-  const [rows, offered, staff] = await Promise.all([
+  const [rows, offered, staff, me] = await Promise.all([
     readData(await supabase.from("leaver_files").select("chosen_id, passed_to, passed_at").eq("school_id", schoolId).eq("staff_id", staffId)) ?? [],
     // Exactly whom choose_files_receiver() accepts (files_receiver_choices(), L7b).
     readData(await supabase.rpc("files_receiver_choices", { p_school: schoolId, p_staff: staffId })) ?? [],
     readData(await supabase.from("staff").select("id, full_name, email, user_id").eq("school_id", schoolId)) ?? [],
+    supabase.auth.getUser(),
   ]);
   const row = rows[0] ?? null;
+  // The page is the signed-in admin's own when the leaver's account is hers.
+  const leaverUser = staff.find((x) => x.id === staffId)?.user_id ?? null;
+  const own = leaverUser !== null && leaverUser === (me.data.user?.id ?? null);
   const nameOf = (r: { full_name: string | null; email: string | null }) => r.full_name?.trim() || r.email || SOMEONE;
   const receiver = row?.passed_to ? staff.find((x) => x.user_id === row.passed_to) : undefined;
   const ids = new Set(offered);
   const chosen = row?.chosen_id && !ids.has(row.chosen_id) ? staff.find((x) => x.id === row.chosen_id) : undefined;
-  return {
+  const view = {
     chosenId: row?.chosen_id ?? null,
     passed: row?.passed_at ? { name: receiver ? nameOf(receiver) : SOMEONE, on: dayInIndia(row.passed_at) } : null,
     colleagues: staff
@@ -270,6 +281,13 @@ export async function readFilesReceiver(supabase: ServerSupabase, schoolId: stri
       .sort((a, b) => a.name.localeCompare(b.name)),
     earlier: chosen ? { id: chosen.id, name: nameOf(chosen) } : null,
   };
+  return { ...view, ownLine: own ? ownFilesLine(view) : null };
+}
+
+/** On a leaving admin's own page: whom another admin chose, else who chooses (Harsh, 16 December 2026). */
+export function ownFilesLine(view: Pick<FilesReceiverView, "chosenId" | "colleagues" | "earlier">): string {
+  const chosen = view.earlier ?? view.colleagues.find((c) => c.id === view.chosenId);
+  return chosen ? LEAVING_LIST_WORDS.filesOwnChosen(chosen.name) : LEAVING_LIST_WORDS.filesOwn;
 }
 
 /**
