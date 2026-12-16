@@ -425,6 +425,9 @@ export function coverCopy(t: Terms) {
       note: "What happened is at most 300 characters.",
       newDay: "The day has changed since this page opened. Check the form and press again.",
       aheadIsLeave: "A day ahead is leave. Apply for it on the Leave page.",
+      /** Her own absence today without one of the three reasons or without her words: cantCome.emergency's words (#914). */
+      emergencyReason: "Choose the reason for today.",
+      emergencyWords: "Write a line about what happened.",
       leaveNotYours: LEAVE_COPY.errors.notYoursEnd,
       leaveSickDay: LEAVE_COPY.errors.sickDay,
       leaveHasCover: LEAVE_COPY.errors.hasCover,

@@ -41,6 +41,7 @@ describe("the record of pattern lines put to families", () => {
       ["pattern_telling_not_yours", "not_yours"],
       ["pattern_telling_decided", "decided"],
       ["pattern_telling_out_of_reach", "out_of_reach"],
+      ["pattern_telling_not_marker", "not_marker"],
       ["pattern_telling_not_direct", "not_direct"],
       ["pattern_telling_fixed", "fixed"],
     ] as const) {
