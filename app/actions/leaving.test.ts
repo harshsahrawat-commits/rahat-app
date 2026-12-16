@@ -83,6 +83,7 @@ describe("recordLeaving", () => {
       [{ code: "23514", hint: "not_admitted" }, w.notAdmitted],
       [{ code: "23514", hint: "place_after_leaving" }, w.placeAfter],
       [{ code: "23514", hint: "membership_would_strand_marks" }, w.marksAfter],
+      [{ code: "23514", hint: "membership_has_undated_marks" }, w.marksUndated],
       [{ code: "23514", message: "violates check constraint enrollments_dates_check" }, w.tooEarly],
       [{ code: "42501" }, w.notAllowed],
       [{ code: "08006" }, w.tryAgain],

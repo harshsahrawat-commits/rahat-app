@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-14 at 714c241
+verified: 2026-12-16 at 082dbce
 ---
 
 # How Rahat understands a school
@@ -488,7 +488,9 @@ test held from its first day on, or on a test with no date when no other
 membership of the child's in that group explains it. Such a membership keeps
 the one-day end it had before, so the closing refuses nothing it allowed
 (migration `20261127120000`, #1021). The same test with no date decides a
-leaving recorded for a past day that removes a tick (#1007). A closing the
+leaving recorded for a past day that removes a tick (#1007), and refuses it
+with words of its own, that the test needs its date or the mark taken away
+first (hint `membership_has_undated_marks`, migration `20261216180000`, #1063). A closing the
 school loader writes while it loads a school's history (it sets
 `rahat.loading`, on a connection with no request from the app) also brings
 an end already past back to the closing day when it is later, and removes a

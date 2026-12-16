@@ -22275,7 +22275,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           await insMark(S1, undated, s.stuPriB);
           await asPlacer(as);
-          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
+          // No test was held after that day: the quiz has no date yet, so it has its own refusal (#1063).
+          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_has_undated_marks");
         });
       });
 
@@ -22569,6 +22570,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           await insMark(S1, await quizOn(g, null), s.stuPriB);
           await asPlacer(as);
+          // It says the test has no date, not that a test was held after the day (#1063).
+          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_has_undated_marks");
+        });
+      });
+
+      it("a leaving refused by a mark in a dated test and one in an undated test names the dated test", async () => {
+        await inYear(async (as) => {
+          // The admin ticks Aarav into the club today; he has a mark in a quiz held today and one in a quiz with no date.
+          const g = await club();
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
+          await as(null);
+          await insMark(S1, await quizOn(g, null), s.stuPriB);
+          await insMark(S1, await quizOn(g, TODAY), s.stuPriB);
+          await asPlacer(as);
+          // A later day is the cure for the dated one, so that refusal is the one said.
           expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
         });
       });
