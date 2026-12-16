@@ -17404,6 +17404,87 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // #1182: a parent with no counted link left at a school (he said no, or the
+    // office removed or moved his link) has the day that last link ended
+    // treated like a last day, so his diary there goes 97 days later; the
+    // coordinator's choice (a), 16 December 2026.
+    const familyDue = () =>
+      asClock(async () =>
+        (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_family_leavers_due()")).rows,
+      );
+    const endedOn = async (user: string) =>
+      (await client.query<{ d: string }>(
+        `select (${TODAY} - ended_on)::text as d from family_links_ended where school_id = $1 and user_id = $2`, [S1, user],
+      )).rows.map((r) => r.d);
+    const endedAgo = (user: string, days: number) =>
+      client.query(`update family_links_ended set ended_on = ${TODAY} - $3::integer where school_id = $1 and user_id = $2`, [S1, user, days]);
+
+    it("Aarav's father says no to his link: his diary at the school is kept on the 96th day after his no and goes on the 97th, as after a last day (#1182)", async () => {
+      await deniedFor(GPAR, "select * from family_links_ended");
+      await deniedFor(ADM, "select * from family_links_ended");
+      for (const [daysAgo, goes] of [[96, false], [97, true]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+          expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+          await as(null);
+          expect(await endedOn(GPAR)).toEqual(["0"]);
+          await endedAgo(GPAR, daysAgo);
+          expect(await familyDue(), `${daysAgo} days after his no`).toEqual(goes ? [{ school_id: S1, owner_user_id: GPAR, entries: 1 }] : []);
+        });
+      }
+    });
+
+    it("the office removes Aarav's link to his father, or takes his login off his parent record: his diary at the school goes 97 days later (#1182)", async () => {
+      for (const how of ["removed", "unlinked"] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+          if (how === "removed") {
+            await as(OFF);
+            expect((await client.query("delete from student_guardians where id = $1", [s.sgPriA])).rowCount).toBe(1);
+          } else {
+            await as(null);
+            await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+          }
+          await as(null);
+          expect(await endedOn(GPAR), how).toEqual(["0"]);
+          expect(await familyDue(), how).toEqual([]);
+          await endedAgo(GPAR, 97);
+          expect(await familyDue(), how).toEqual([{ school_id: S1, owner_user_id: GPAR, entries: 1 }]);
+        });
+      }
+    });
+
+    it("Diya's invited father who never said yes gets no last day when he says no or the office removes his link: the Rahat bar never opened for him (#1182)", async () => {
+      await inTx(async (as) => {
+        await as(GPAR3);
+        expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+        await as(OFF);
+        expect((await client.query("delete from student_guardians where id = $1", [s.sgSecPending])).rowCount).toBe(1);
+        await as(null);
+        expect(await endedOn(GPAR3)).toEqual([]);
+        expect(one(await client.query<{ d: string | null }>("select public.family_last_day($1, $2)::text as d", [S1, GPAR3])).d).toBeNull();
+      });
+    });
+
+    it("Aarav's father says no, then is linked again and says yes before his 97 days are up: his diary at the school stays (#1182)", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+        await client.query("select parent_deny_links($1)", [S1]);
+        await as(null);
+        await endedAgo(GPAR, 90);
+        await client.query(
+          "update student_guardians set denied_at = null, denied_by = null, confirmed_at = now(), confirmed_by = $1 where id = $2",
+          [GPAR, s.sgPriA],
+        );
+        expect(await endedOn(GPAR)).toEqual([]);
+        expect(await familyDue()).toEqual([]);
+        expect(await asClock(() => hintFrom("select memory_remove_family_leaver($1, $2)", [S1, GPAR]))).toBe("memory_not_due");
+      });
+    });
+
     it("clock_call is nobody's to call but the schedule's owner", async () => {
       const can = async (role: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.clock_call()', 'execute') as ok", [role])).ok;
