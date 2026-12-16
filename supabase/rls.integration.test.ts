@@ -26001,6 +26001,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("set local session_replication_role = origin");
           await asServer();
           expect((await client.query("select 1 from transfer_issues_unshown(50) where issue_id = $1", [first.id])).rowCount).toBe(0);
+          // Had the second cover's printing failed instead, the first would still be the one to show.
+          await client.query("reset role");
+          await client.query("set local session_replication_role = replica");
+          await client.query("update issued_documents set pdf_file_id = null, printed_at = null, family_visible_from = null where id = $1", [second.id]);
+          await client.query("set local session_replication_role = origin");
+          await asServer();
+          expect((await client.query("select 1 from transfer_issues_unshown(50) where issue_id = $1", [first.id])).rowCount).toBe(1);
           await client.query("reset role");
           await client.query("rollback to savepoint first_unshown");
           await asServer();

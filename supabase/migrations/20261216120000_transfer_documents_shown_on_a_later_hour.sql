@@ -17,8 +17,9 @@ language sql stable security definer set search_path = '' as $$
    where i.kind in ('progress_record', 'transfer_cover')
      and i.pdf_file_id is not null and i.family_visible_from is null
      and i.student_id is not null
-     -- A cover page a later one has replaced stays as it is.
-     and not exists (select 1 from public.issued_documents n where n.replaces_id = i.id)
+     -- A cover page a later printed one has replaced stays as it is; a later
+     -- try whose printing failed has not taken its place.
+     and not exists (select 1 from public.issued_documents n where n.replaces_id = i.id and n.pdf_file_id is not null)
      and exists (
        select 1 from public.student_admissions a
         where a.school_id = i.school_id and a.student_id = i.student_id
@@ -37,4 +38,4 @@ $$;
 revoke execute on function public.transfer_issues_unshown(integer) from public, anon, authenticated;
 grant execute on function public.transfer_issues_unshown(integer) to service_role;
 comment on function public.transfer_issues_unshown(integer) is
-  'For the hourly clock (#1160): a leaving child''s printed and filed progress record or transfer package cover page that his family has not been shown, for children left within 60 days and not back, and not replaced by a later cover page, oldest first, so the clock shows each again (transfer_issue_shown()) when every try at the time failed. Service role only.';
+  'For the hourly clock (#1160): a leaving child''s printed and filed progress record or transfer package cover page that his family has not been shown, for children left within 60 days and not back, and not replaced by a later printed cover page, oldest first, so the clock shows each again (transfer_issue_shown()) when every try at the time failed. Service role only.';
