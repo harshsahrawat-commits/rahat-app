@@ -174,6 +174,29 @@ describe("Rahat's lines on Aarav's memory page", () => {
     ]);
   });
 
+  it("Check 3 (Harsh, 16 December 2026): each attendance line opens Aarav's attendance with that line named, and the Maths line keeps opening his marks", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "child_note_lines.select": { data: [] },
+        "child_patterns.select": {
+          data: [
+            { id: "p1", kind: "marks_falling", facts: { subject: "Maths", scores: [52, 44, 38], max: 100, dates: ["2026-11-02", "2026-11-16", "2026-12-01"] }, found_on: "2026-12-14" },
+            { id: "p2", kind: "weekday_absence", facts: { weekday: 1, absent: 4, of: 6, dates: ["2026-11-09", "2026-12-14"] }, found_on: "2026-12-14" },
+            { id: "p3", kind: "long_absence", facts: { days: 6, from: "2026-12-02", to: "2026-12-09" }, found_on: "2026-12-14" },
+            { id: "p4", kind: "attendance_below_rule", facts: { rule_id: "r1", min_percent: 75, percent: 70.4, present: 57, marked: 81, until: "2027-01-01" }, found_on: "2026-12-14" },
+          ],
+        },
+      },
+    });
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", new Date(), "nextgen");
+    expect(shown.patterns.map((p) => p.href)).toEqual([
+      "#child-marks",
+      "/nextgen/students/aarav/attendance?line=p2",
+      "/nextgen/students/aarav/attendance?line=p3",
+      "/nextgen/students/aarav/attendance?line=p4",
+    ]);
+  });
+
   it("a failed read is an error, never an empty page", async () => {
     const supabase = createMockSupabase({ responses: { "child_note_lines.select": { error: { message: "denied", code: "42501" } }, "child_patterns.select": { data: [] } } });
     await expect(readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav")).rejects.toThrow();
