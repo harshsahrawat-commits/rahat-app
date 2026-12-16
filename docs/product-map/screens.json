@@ -9026,7 +9026,7 @@
     },
     {
      "label": "Close group, then Close it",
-     "does": "After asking, closes the group: its teachers' assignments end today and it moves under Earlier; nothing is deleted. A child's mark in a test of the group dated after today holds it open: 'A child has a mark in a test of this group dated after today, so the group can't close yet. Ask the teacher to correct the test's date or the mark first.'",
+     "does": "After asking, closes the group: its teachers' assignments end today, teachers and children due to join it later are taken off it, and it moves under Earlier with its records. A child's mark in a test of the group dated after today holds it open: 'A child has a mark in a test of this group dated after today, so the group can't close yet. Ask the teacher to correct the test's date or the mark first.'",
      "calls": "app/actions/setup-teaching.closeGroup",
      "at": "app/[school]/admin/teaching/GroupsManager.tsx:202"
     }
