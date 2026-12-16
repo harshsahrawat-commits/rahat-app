@@ -214,7 +214,7 @@ async function listsFor(
     // functions made for this check; the admin reads the tables, as before.
     allPages((from, to) =>
       mine === null
-        ? supabase.from("leave_plan_changes").select("staff_id, teaching_group_id, from_on, to_on, lesson_ids").eq("school_id", schoolId).eq("kind", "group").order("id").range(from, to)
+        ? supabase.from("leave_plan_changes").select("staff_id, teaching_group_id, from_on, to_on, ended_on, lesson_ids").eq("school_id", schoolId).eq("kind", "group").order("id").range(from, to)
         : supabase.rpc("timetable_leave_plans", { p_school: schoolId }).order("id").range(from, to),
     ),
     // The classes a leaving teacher's notice plan handed on, which stay while the file still names her for that box.

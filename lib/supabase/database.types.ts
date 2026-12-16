@@ -15966,6 +15966,7 @@ export type Database = {
       timetable_leave_plans: {
         Args: { p_school: string }
         Returns: {
+          ended_on: string | null
           from_on: string
           id: string
           lesson_ids: string[]
