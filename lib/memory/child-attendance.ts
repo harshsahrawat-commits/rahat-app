@@ -10,8 +10,11 @@
  * those attendance_read hands this reader (the child's Class teacher, the
  * staff whose ways in reach the Section, the admin; nobody else gets any),
  * and the line is there only while child_patterns_read shows it to them
- * (they read every mark behind it and have not hidden it). Nothing here
- * decides who may see what. A failed read throws (readData; #75).
+ * (they read every mark behind it and have not hidden it). The line itself
+ * is read only for those the child's page shows "What the numbers show" to
+ * (readsMemory: the details rule for the child, or the admin), so a teacher
+ * who reads the school's attendance but does not look after the child sees
+ * the days and never the line. A failed read throws (readData; #75).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -71,15 +74,18 @@ export async function readChildAttendance(
   studentId: string,
   first: string,
   patternId: string | null,
+  /** Whether the reader is shown the child's pattern lines on the child's page (the page's memoryShown). */
+  readsMemory: boolean,
 ): Promise<ChildAttendanceView> {
+  const asked = readsMemory ? patternId : null;
   const [pattern, marks] = await Promise.all([
-    patternId
+    asked
       ? supabase
           .from("child_patterns")
           .select("id, kind, facts, attendance_ids")
           .eq("school_id", schoolId)
           .eq("student_id", studentId)
-          .eq("id", patternId)
+          .eq("id", asked)
           .maybeSingle()
           .then(readData)
       : Promise.resolve(null),
@@ -122,7 +128,7 @@ export async function readChildAttendance(
   }
 
   return {
-    line: patternId
+    line: asked
       ? line
         ? { text: patternLine({ kind: line.kind as FoundPattern["kind"], facts: (line.facts ?? {}) as Record<string, unknown> }, first), shown: true }
         : { text: CHILD_ATTENDANCE_PAGE_COPY.lineGone, shown: false }

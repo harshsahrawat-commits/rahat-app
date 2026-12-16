@@ -13250,7 +13250,7 @@
    "shows": [
     "'\u2190 Aarav Sharma', opening the child's page",
     "The heading 'Aarav's attendance'",
-    "Opened from a line: 'Rahat's line', the line ('Absent on 4 of the last 6 Mondays', 'Absent for the last 5 school days, since 8 Dec' or 'Present on 70.4% of school days to 1 Jan; the Class's rule is 75%') and 'The days this line counts are marked Counted.'; when the line has ended or the person hid it: 'This line is no longer shown on the child's page, so no days are marked.'",
+    "Opened from a line, for whoever the child's page shows 'What the numbers show' to (the details rule for the child, or the admin): 'Rahat's line', the line ('Absent on 4 of the last 6 Mondays', 'Absent for the last 5 school days, since 8 Dec' or 'Present on 70.4% of school days to 1 Jan; the Class's rule is 75%') and 'The days this line counts are marked Counted.'; when the line has ended or the person hid it: 'This line is no longer shown on the child's page, so no days are marked.'",
     "'Every day marked in the attendance register this school year that you can see, newest first.', the totals ('Present: 41', 'Absent: 6', 'On approved leave: 2', only the kinds that happened), then a column per month ('December 2026') listing each marked day ('Monday, 14 December 2026', 'Absent'), the line's days highlighted with 'Counted'",
     "For someone the database hands none of the child's marks: 'No days of Aarav's attendance that you can see.'",
     "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -13280,7 +13280,7 @@
      "label": "\u2190 Aarav Sharma",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:52"
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:57"
     },
     {
      "label": "Rahat (wordmark)",
@@ -13334,7 +13334,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff of the school opens it, as the child's page; the database hands each only the child's marks they may read (attendance_read: the admin, staff whose ways in reach the child's Section, the attendance register's keepers and substitutes), so someone it gives none reads 'No days of Aarav's attendance that you can see.'",
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:39",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:42",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -13348,7 +13348,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school",
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:44",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:47",
      "text": "if (!student) notFound();"
     },
     {
@@ -13362,12 +13362,12 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:38",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:41",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "What shows is what the database hands the person: the child's Class teacher, staff whose ways in reach the child's Section and the admin see the days; anyone else sees that there are none they can see. The line and its Counted days show only while the line itself shows to the person on the child's page. The side menu still differs by person.",
-   "asBuilt": "The school comes from the address, the line from ?line=. lib/memory/child-attendance.ts reads attendance and child_patterns as the person, so attendance_read and child_patterns_read decide; it keeps the school year of the line's newest day (or of the newest mark) and the line's own days. A line of another kind (falling marks) names no days. View-only."
+   "differences": "What shows is what the database hands the person: the child's Class teacher, staff whose ways in reach the child's Section and the admin see the days; anyone else sees that there are none they can see. The line and its Counted days show only to whoever the child's page shows 'What the numbers show' to, and only while the line itself shows to them there; a teacher who reads the school's attendance but does not look after the child sees the days and no line. The side menu still differs by person.",
+   "asBuilt": "The school comes from the address, the line from ?line=. lib/memory/child-attendance.ts reads attendance and child_patterns as the person, so attendance_read and child_patterns_read decide; it keeps the school year of the line's newest day (or of the newest mark) and the line's own days. A line of another kind (falling marks) names no days. View-only. The line is not read at all for someone the details rule does not reach for the child, unless they are the admin (codesForChild), the same gate as the child's page."
   },
   {
    "route": "/[school]/students/[studentId]/attendance-letter",

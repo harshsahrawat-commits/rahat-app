@@ -39,7 +39,7 @@ describe("Aarav's attendance, opened from a line on his page", () => {
       responses: { "child_patterns.select": { data: MONDAYS_LINE }, "attendance.select": { data: [...MONDAYS].reverse() } },
     });
 
-    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays");
+    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays", true);
 
     expect(view.line).toEqual({ text: "Absent on 4 of the last 6 Mondays", shown: true });
     expect(view.months.map((m) => m.label)).toEqual(["December 2026", "November 2026"]);
@@ -53,7 +53,7 @@ describe("Aarav's attendance, opened from a line on his page", () => {
   it("Check 2: Tuesday 10 Nov, when Aarav was also absent, is listed but not marked as counted", async () => {
     const supabase = createMockSupabase({ responses: { "child_patterns.select": { data: MONDAYS_LINE }, "attendance.select": { data: MONDAYS } } });
 
-    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays");
+    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays", true);
 
     const tuesday = view.months.flatMap((m) => m.days).find((d) => d.day === "2026-11-10");
     expect(tuesday).toEqual({ day: "2026-11-10", words: "Tuesday, 10 November 2026", status: "Absent", absent: true, counted: false });
@@ -68,7 +68,7 @@ describe("Aarav's attendance, opened from a line on his page", () => {
       },
     });
 
-    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-long");
+    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-long", true);
 
     expect(view.line?.text).toBe("Absent for the last 5 school days, since 8 Dec");
     expect(counted(view)).toEqual(["2026-12-12", "2026-12-11", "2026-12-10", "2026-12-09", "2026-12-08"]);
@@ -84,7 +84,7 @@ describe("Aarav's attendance, opened from a line on his page", () => {
       },
     });
 
-    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-rule");
+    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-rule", true);
 
     expect(counted(view)).toEqual(["2026-12-14", "2026-12-07", "2026-11-30", "2026-11-23"]);
     expect(view.totals).toEqual([
@@ -96,7 +96,7 @@ describe("Aarav's attendance, opened from a line on his page", () => {
   it("Check 4: a member of staff the database hands none of Aarav's marks, Mr Rao who teaches Maths to 5-B only, sees no days and is told so", async () => {
     const supabase = createMockSupabase({ responses: { "child_patterns.select": { data: null }, "attendance.select": { data: [] } } });
 
-    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays");
+    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays", true);
 
     expect(view.months).toEqual([]);
     expect(view.empty).toBe(COPY.none("Aarav"));
@@ -105,7 +105,7 @@ describe("Aarav's attendance, opened from a line on his page", () => {
   it("Check 5: a line that has since ended or that Mrs Sharma hid still opens Aarav's days, says the line is no longer shown, and marks nothing", async () => {
     const supabase = createMockSupabase({ responses: { "child_patterns.select": { data: null }, "attendance.select": { data: MONDAYS } } });
 
-    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays");
+    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays", true);
 
     expect(view.line).toEqual({ text: COPY.lineGone, shown: false });
     expect(view.months.flatMap((m) => m.days)).toHaveLength(7);
@@ -117,10 +117,21 @@ describe("Aarav's attendance, opened from a line on his page", () => {
       responses: { "attendance.select": { data: [{ id: "old", day: "2026-03-20", status: "absent", session_id: "session-2025" }, ...MONDAYS] } },
     });
 
-    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", null);
+    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", null, true);
 
     expect(view.line).toBeNull();
     expect(view.months.flatMap((m) => m.days).map((d) => d.day)).not.toContain("2026-03-20");
+    expect(supabase.callsFor("child_patterns")).toEqual([]);
+  });
+
+  it("Sunita, who reads 3-A's attendance but does not look after Aarav, opening his attendance with the Mondays line in the address sees his days and never the line, as on his page", async () => {
+    const supabase = createMockSupabase({ responses: { "child_patterns.select": { data: MONDAYS_LINE }, "attendance.select": { data: MONDAYS } } });
+
+    const view = await readChildAttendance(supabase as never, SCHOOL, AARAV, "Aarav", "p-mondays", false);
+
+    expect(view.line).toBeNull();
+    expect(counted(view)).toEqual([]);
+    expect(view.months.flatMap((m) => m.days)).toHaveLength(7);
     expect(supabase.callsFor("child_patterns")).toEqual([]);
   });
 

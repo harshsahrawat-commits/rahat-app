@@ -570,7 +570,8 @@ sent in time order.
   `/[school]/students/[id]/attendance?line=` (Harsh, 16 December 2026): the
   child's marked days of one school year, newest first, month by month, the
   line's own days marked "Counted", read as the person so `attendance_read`
-  and `child_patterns_read` decide (`lib/memory/child-attendance.ts`). A member of staff's page is read by every employee of the school
+  and `child_patterns_read` decide; the line itself only for whoever this
+  page shows "What the numbers show" to (`lib/memory/child-attendance.ts`). A member of staff's page is read by every employee of the school
   (Harsh, 14 December 2026, replacing audit F-089's "that person and the
   people above them"): Part A, her work in the school's records, and Part B,
   what Rahat has learned about how she works, side by side; never her pay, why

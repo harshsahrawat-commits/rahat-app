@@ -88084,7 +88084,7 @@
      "kind": "link",
      "written": "/${school}/students/${studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:52",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:57",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -88536,22 +88536,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:38",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:41",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:40",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:43",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:44",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:47",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/attendance/page.tsx:39",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:42",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:52",
      "from": "screen"
     },
     {
