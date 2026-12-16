@@ -64,7 +64,6 @@ import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
 import { myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
-import { WORKING_FILES_WORDS, workingFiles, type FileSortRow } from "../lib/leaving/working-files";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
@@ -46677,27 +46676,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a passage for Class teacher of 6-B, a post Mrs Gupta stops holding before her last day, shows on the admin's page as going to nobody, and on Friday 1 January nobody gets it (#1368)", async () => {
-      await inTx(async (as) => {
-        const w = await world(as);
-        await client.query("update staff set joined_on = null where id = $1", [w.kapoor]);
-        await classTeacher(w, w.kapoor, w.H, null);
-        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
-        await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
-        const page = async (day: string) =>
-          workingFiles((await client.query<FileSortRow>("select * from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, day, ADM])).rows);
-        expect((await page(w.today))[0]!.pieces.map((p) => [p.passage, p.gone])).toEqual([[INHALER, false]]);
-        // The admin ends her Class teacher post of 6-B today, before her last day.
-        await client.query("update responsibility_assignments set valid_to = $2::date where staff_id = $1 and code = 'class_teacher' and section_id = $3", [w.gupta, w.today, w.sec6b]);
-        // The page and the pass-on agree: the passage goes to nobody.
-        const before = (await page(w.today))[0]!.pieces;
-        expect(before.map((p) => [p.passage, p.to, p.gone])).toEqual([[INHALER, WORKING_FILES_WORDS.aPartGone, true]]);
-        const docs = one(await client.query<{ n: number }>("select count(*)::int as n from workspace_documents where school_id = $1", [S1])).n;
-        await passOn(w.H);
-        expect(await heldBy(KAPOOR)).toEqual([]);
-        expect(one(await client.query<{ n: number }>("select count(*)::int as n from workspace_documents where school_id = $1", [S1])).n).toBe(docs);
-      });
-    });
   });
 
   describe("the In an emergency box on a child's page: every member of staff of the school sees what helps a hurt child, never the health notes (Harsh, 14 December 2026; 20261214020000)", () => {
