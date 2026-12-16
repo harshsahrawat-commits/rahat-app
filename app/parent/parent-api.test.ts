@@ -95,6 +95,13 @@ describe("every request", () => {
     });
   });
 
+  it("marks only a 404 as not the family's, never a failure or a refusal of another kind", async () => {
+    respond({ ok: false, error: "That child isn't on your list." }, 404);
+    expect(await fetchChild("c1")).toEqual({ ok: false, error: "That child isn't on your list.", notYours: true });
+    respond({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
+    expect(await fetchChild("c1")).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+  });
+
   it("stays calm when the network does not answer at all", async () => {
     globalThis.fetch = vi.fn(() => Promise.reject(new Error("offline"))) as never;
     expect(await fetchPending()).toEqual({ ok: false, error: UNREACHABLE });
@@ -198,6 +205,7 @@ describe("the parent's yes", () => {
     expect(await confirmChild("s1", "c1")).toEqual({
       ok: false,
       error: "That child isn't waiting for your confirmation.",
+      notYours: true, // the endpoint's 404, marked since #419
     });
   });
 });
@@ -282,9 +290,10 @@ describe("a notice the school sent the family", () => {
     expect(calls[1]!.url).toBe("/api/parent/notices/..%2Fchildren");
   });
 
-  it("hands back the endpoint's refusal unchanged", async () => {
+  // #419: the endpoint's 404 means the notice isn't the family's, so the page can say so instead of "Couldn't load".
+  it("hands back the endpoint's refusal unchanged, marked as not the family's", async () => {
     respond({ ok: false, error: "That notice wasn't sent to your family." }, 404);
-    expect(await fetchNotice("n1")).toEqual({ ok: false, error: "That notice wasn't sent to your family." });
+    expect(await fetchNotice("n1")).toEqual({ ok: false, error: "That notice wasn't sent to your family.", notYours: true });
   });
 
   it("posts the family's reply to the notice's own endpoint", async () => {

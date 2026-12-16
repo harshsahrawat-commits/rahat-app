@@ -56,6 +56,7 @@ async function request<T>(
   init: RequestInit = {},
 ): Promise<Loaded<T>> {
   let body: Envelope;
+  let status: number;
   try {
     const response = await fetch(path, {
       ...init,
@@ -65,6 +66,7 @@ async function request<T>(
       cache: "no-store",
       credentials: "same-origin",
     });
+    status = response.status;
     body = (await response.json()) as Envelope;
   } catch (e) {
     console.error(`[parent] ${path} failed:`, e);
@@ -72,10 +74,9 @@ async function request<T>(
   }
 
   if (body?.ok !== true) {
-    return {
-      ok: false,
-      error: typeof body?.error === "string" ? body.error : UNREACHABLE,
-    };
+    const error = typeof body?.error === "string" ? body.error : UNREACHABLE;
+    // The endpoints answer 404 only when the address isn't the family's; the page then says so, not "Couldn't load" (#419).
+    return status === 404 && error !== UNREACHABLE ? { ok: false, error, notYours: true } : { ok: false, error };
   }
 
   return { ok: true, value: pick(body) };
