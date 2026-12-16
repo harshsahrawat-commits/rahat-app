@@ -29,25 +29,99 @@ function unescapeXml(s: string): string {
   });
 }
 
+// The XML is scanned with indexOf, not with patterns such as /<p:sp\b[\s\S]*?<\/p:sp>/g:
+// a crafted file whose tags never close made each pattern rescan to the end of
+// the part from every opening tag, so a few MB held the server for minutes (#1347).
+// Here a missing ">" or closing tag ends the search at once.
+
+/** Whether a `<name` tag (not `<namePr`) starts exactly at `at`. */
+function opensAt(xml: string, name: string, at: number): boolean {
+  if (!xml.startsWith(`<${name}`, at)) return false;
+  const after = xml[at + name.length + 1];
+  return after === undefined || after === ">" || after === "/" || /\s/.test(after);
+}
+
+/** Where the next `<name` tag starts at or after `from`, or -1. */
+function nextOpen(xml: string, name: string, from: number): number {
+  const start = `<${name}`;
+  for (let at = xml.indexOf(start, from); at !== -1; at = xml.indexOf(start, at + start.length)) {
+    if (opensAt(xml, name, at)) return at;
+  }
+  return -1;
+}
+
+/** Each opening (or empty) `<name …>` tag, whole. */
+function openTags(xml: string, name: string): string[] {
+  const tags: string[] = [];
+  for (let at = nextOpen(xml, name, 0); at !== -1; ) {
+    const end = xml.indexOf(">", at);
+    if (end === -1) break;
+    tags.push(xml.slice(at, end + 1));
+    at = nextOpen(xml, name, end + 1);
+  }
+  return tags;
+}
+
+/** Each `<name …>…</name>` element, whole, up to its first closing tag; an empty `<name/>` is left out. */
+function elements(xml: string, name: string): string[] {
+  const close = `</${name}>`;
+  const found: string[] = [];
+  for (let at = nextOpen(xml, name, 0); at !== -1; ) {
+    const open = xml.indexOf(">", at);
+    if (open === -1) break;
+    if (xml[open - 1] === "/") {
+      at = nextOpen(xml, name, open + 1);
+      continue;
+    }
+    const end = xml.indexOf(close, open);
+    if (end === -1) break;
+    found.push(xml.slice(at, end + close.length));
+    at = nextOpen(xml, name, end + close.length);
+  }
+  return found;
+}
+
+/** The words of one paragraph's runs, a line break kept as a space. */
+function runWords(p: string): string {
+  let words = "";
+  for (let at = p.indexOf("<a:"); at !== -1; ) {
+    if (p.startsWith("<a:t>", at)) {
+      const end = p.indexOf("</a:t>", at + 5);
+      if (end === -1) break;
+      words += unescapeXml(p.slice(at + 5, end));
+      at = p.indexOf("<a:", end + 6);
+    } else if (opensAt(p, "a:br", at)) {
+      const end = p.indexOf(">", at);
+      if (end === -1) break;
+      if (p[end - 1] === "/") words += " ";
+      at = p.indexOf("<a:", end + 1);
+    } else {
+      at = p.indexOf("<a:", at + 3);
+    }
+  }
+  return words;
+}
+
 /** The words of each paragraph in a piece of slide XML, a line break kept as a space. */
 function paragraphs(xml: string): string[] {
   const lines: string[] = [];
-  for (const p of xml.matchAll(/<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g)) {
-    const words = [...p[1]!.matchAll(/<a:t>([\s\S]*?)<\/a:t>|<a:t\/>|<a:br\b[^>]*\/>/g)]
-      .map((m) => (m[0].startsWith("<a:br") ? " " : unescapeXml(m[1] ?? "")))
-      .join("")
-      .replace(/\s+/g, " ")
-      .trim();
+  for (const p of elements(xml, "a:p")) {
+    const words = runWords(p.slice(p.indexOf(">") + 1)).replace(/\s+/g, " ").trim();
     if (words) lines.push(words);
   }
   return lines;
 }
 
+/** Whether a shape is a placeholder of one of these types. */
+function placeholderIs(shape: string, types: RegExp): boolean {
+  return openTags(shape, "p:ph").some((tag) => types.test(tag));
+}
+
 /** The slide's title placeholder, if it has one: its words, and its XML. */
 function titleOf(xml: string): { title: string | null; shape: string } | null {
-  for (const sp of xml.matchAll(/<p:sp\b[\s\S]*?<\/p:sp>/g)) {
-    if (/<p:ph\b[^>]*type="(title|ctrTitle)"/.test(sp[0])) {
-      return { title: paragraphs(sp[0]).join(" ") || null, shape: sp[0] };
+  for (const sp of elements(xml, "p:sp")) {
+    if (placeholderIs(sp, /type="(title|ctrTitle)"/)) {
+      return { title: paragraphs(sp).join(" ") || null, shape: sp };
     }
   }
   return null;
@@ -62,14 +136,14 @@ function slideOrder(parts: Record<string, Uint8Array>): string[] {
   const rels = parts["ppt/_rels/presentation.xml.rels"];
   if (!presentation || !rels) return all;
   const targets = new Map<string, string>();
-  for (const r of strFromU8(rels).matchAll(/<Relationship\b[^>]*>/g)) {
-    const id = r[0].match(/\bId="([^"]+)"/)?.[1];
-    const target = r[0].match(/\bTarget="([^"]+)"/)?.[1];
+  for (const r of openTags(strFromU8(rels), "Relationship")) {
+    const id = r.match(/\bId="([^"]+)"/)?.[1];
+    const target = r.match(/\bTarget="([^"]+)"/)?.[1];
     if (id && target) targets.set(id, `ppt/${target.replace(/^\/?ppt\//, "").replace(/^\//, "")}`);
   }
-  const listed = [...strFromU8(presentation).matchAll(/<p:sldId\b[^>]*\br:id="([^"]+)"/g)]
-    .map((m) => targets.get(m[1]!))
-    .filter((n): n is string => !!n && n in parts);
+  const listed = openTags(strFromU8(presentation), "p:sldId")
+    .map((tag) => targets.get(tag.match(/\br:id="([^"]+)"/)?.[1] ?? ""))
+    .filter((n): n is string => !!n && Object.hasOwn(parts, n));
   return listed.length > 0 ? listed : all;
 }
 
@@ -107,14 +181,16 @@ function notesOf(parts: Record<string, Uint8Array>, slide: string): string[] {
   const own = (name: string) => (Object.hasOwn(parts, name) ? parts[name]! : null);
   const rels = own(slide.replace(/^ppt\/slides\//, "ppt/slides/_rels/") + ".rels");
   if (!rels) return [];
-  for (const r of strFromU8(rels).matchAll(/<Relationship\b[^>]*>/g)) {
-    if (!/\bType="[^"]*\/notesSlide"/.test(r[0])) continue;
-    const target = r[0].match(/\bTarget="([^"]+)"/)?.[1];
+  for (const r of openTags(strFromU8(rels), "Relationship")) {
+    if (!/\bType="[^"]*\/notesSlide"/.test(r)) continue;
+    const target = r.match(/\bTarget="([^"]+)"/)?.[1];
     if (!target) continue;
     const part = target.startsWith("/") ? target.slice(1) : `ppt/${target.replace(/^(\.\.\/)+/, "")}`;
     const notes = own(part);
     const xml = notes ? strFromU8(notes) : "";
-    return [...xml.matchAll(/<p:sp\b[\s\S]*?<\/p:sp>/g)].filter((sp) => /<p:ph\b[^>]*type="body"/.test(sp[0])).flatMap((sp) => paragraphs(sp[0]));
+    return elements(xml, "p:sp")
+      .filter((sp) => placeholderIs(sp, /type="body"/))
+      .flatMap((sp) => paragraphs(sp));
   }
   return [];
 }
