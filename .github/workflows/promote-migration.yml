@@ -4,18 +4,40 @@
 # 12 December 2026; CLAUDE.md, "Claude Code projects"; docs/operations.md,
 # "Promoting a migration").
 #
-# A thread starts it once the pull request's head commit has a clean review by
-# the reviewer thread and both required checks green, with the reverse tested:
+# It starts by itself (the owner, 16 December 2026), because a Claude thread's
+# own safety check will not start a production push without the owner's line
+# in that thread. GitHub starts it on the events that make a pull request
+# ready, and the first job, "Find a ready migration", hands a pull request to
+# the second only when it is ready (scripts/promote-migration-lib.mjs,
+# readyToStart):
+#   - the reviewer posts "Claude review of <commit>" (a comment from the
+#     owner's account on a pull request);
+#   - CI finishes green on a pull request's commit;
+#   - the repository turns public in the morning, and every 20 minutes, which
+#     catches a pull request made a draft, closed or marked ready (every open
+#     pull request is looked at, and the ready one whose migration comes first
+#     is started).
+# Ready means: open, into main, from this repository, not a draft, not behind
+# main, both required checks green and a clean review on its head commit, a
+# change under supabase/migrations/, no earlier try at that commit, and no
+# other open pull request whose migration was pushed and not merged, or comes
+# first by its timestamp (one migration in flight, in order). A pull
+# request that is not ready yet is left alone with nothing written on it. Most
+# runs of this workflow are therefore one short "nothing to promote" job, or
+# skipped outright (any other comment, a red or main-branch CI run).
+#
+# It can still be started by hand, for a dry run or a connection check, or to
+# try a commit again after a run that stopped:
 #
 #   gh api -X POST repos/<owner>/<repo>/actions/workflows/promote-migration.yml/dispatches \
 #     -f ref=main -f 'inputs[pr]=<number>' -f 'inputs[sha]=<full head commit>'
 #
-# Before it touches production the job checks all of that again itself
-# (scripts/promote-migration-lib.mjs, checkCandidate), then the dry run must
-# list exactly that one migration; it pushes, checks production is up to date
-# and answering, and writes the result on the pull request. The thread then
-# merges, locked to that commit. With dry_run on it stops after the dry run;
-# with dry_run on and no pull request it only checks the connection from main.
+# Before it touches production the second job checks all of it again itself
+# (checkCandidate), then the dry run must list exactly that one migration; it
+# pushes, checks production is up to date and answering, and writes the result
+# on the pull request. The thread then merges, locked to that commit. With
+# dry_run on it stops after the dry run; with dry_run on and no pull request it
+# only checks the connection from main.
 #
 # Why it is safe to keep the database password here:
 #   - The password is a secret of the GitHub environment "production-database",
@@ -31,18 +53,24 @@
 #     reaches the steps that run the CLI as PGPASSWORD, is never written to a
 #     file or put in an address, and GitHub hides it in the log, which is public
 #     while the repository is.
-#   - One promotion at a time (concurrency below). A newer request that
-#     arrives while one is waiting replaces the waiting one, which then never
-#     starts: start it again.
+#   - Nothing an event carries is run or put into a command: a comment's words
+#     and a run's details are read as data by scripts/promote-migration.mjs
+#     from GitHub's event file, and the review must come from the owner's
+#     account. Anyone can comment on a public pull request; such a comment
+#     starts nothing.
+#   - One promotion at a time (concurrency below, on the second job only).
+#     Runs that wait behind one queue in order (queue: max); none replaces
+#     another.
 #
 # The day real school data enters production, the owner's approval of one
-# exact commit returns (CLAUDE.md): a thread then starts this job only after
-# the owner's own line in its thread names the migration and the commit.
+# exact commit returns (CLAUDE.md): the issue_comment, workflow_run, public
+# and schedule triggers come out of this file, and a thread starts
+# the job by hand only after the owner's own line in its thread names the
+# migration and the commit.
 
 name: Promote migration
-# Names each run by its pull request, so the thread that started it can find
-# it in the list of runs and follow it to the end.
-run-name: "Promote migration: ${{ inputs.pr && format('pull request #{0} at {1}', inputs.pr, inputs.sha) || 'connection check from main' }}${{ inputs.dry_run && ', dry run only' || '' }}"
+# Names each run by what started it, so the thread can find its own run.
+run-name: "Promote migration: ${{ github.event_name == 'issue_comment' && format('review posted on pull request #{0}', github.event.issue.number) || github.event_name == 'workflow_run' && format('checks finished at {0}', github.event.workflow_run.head_sha) || github.event_name == 'public' && 'repository made public' || github.event_name == 'schedule' && 'regular look at open pull requests' || inputs.pr && format('pull request #{0} at {1}', inputs.pr, inputs.sha) || 'connection check from main' }}${{ inputs.dry_run && ', dry run only' || '' }}"
 
 on:
   workflow_dispatch:
@@ -60,19 +88,84 @@ on:
         required: false
         type: boolean
         default: false
+  # The reviewer's "Claude review of <commit>". Runs from main, never from the
+  # pull request.
+  issue_comment:
+    types: [created]
+  # CI (.github/workflows/ci.yml) finishing. Runs from main, never from the
+  # pull request.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  # The repository turning public, which the owner does each morning: a pull
+  # request that became ready overnight, while the job could not run.
+  public:
+  # A regular look at every open pull request, for what no event above
+  # announces: a pull request made a draft, closed, reopened or marked ready,
+  # which can let a waiting migration go ahead. (pull_request_target would
+  # announce those, but GitHub blocks it by default in public repositories
+  # since 2 December 2026.) A commit is tried by itself only once, so these
+  # runs write nothing on a pull request that already had its try.
+  schedule:
+    - cron: "7,27,47 * * * *"
 
 permissions: {}
 
-concurrency:
-  group: promote-migration
-  cancel-in-progress: false
-
 jobs:
+  find:
+    name: Find a ready migration
+    # Only the events that can make a pull request ready; every other comment
+    # and every CI run that failed or ran on main is skipped at once.
+    if: >-
+      github.ref == 'refs/heads/main' && github.event.repository.private == false && (
+        github.event_name == 'workflow_dispatch' || github.event_name == 'public' || github.event_name == 'schedule' ||
+        (github.event_name == 'issue_comment' && github.event.issue.pull_request && startsWith(github.event.comment.body, 'Claude review of ')) ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    outputs:
+      start: ${{ steps.find.outputs.start }}
+      pr: ${{ steps.find.outputs.pr }}
+      sha: ${{ steps.find.outputs.sha }}
+      dry_run: ${{ steps.find.outputs.dry_run }}
+    steps:
+      - name: Check out main's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: trusted
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      - name: Find the pull request to promote
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_PR: ${{ inputs.pr }}
+          INPUT_SHA: ${{ inputs.sha }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: node trusted/scripts/promote-migration.mjs find
+
   promote:
     name: Promote migration
-    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    needs: find
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false && needs.find.outputs.start == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # One promotion at a time; the rest wait their turn in order, and none is
+    # dropped (queue: max). A running one is never cancelled.
+    concurrency:
+      group: promote-migration
+      cancel-in-progress: false
+      queue: max
     # Not "production": GitHub environment names ignore case, and Vercel's
     # deployments already use "Production" for the live site.
     environment: production-database
@@ -107,20 +200,21 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          INPUT_PR: ${{ inputs.pr }}
-          INPUT_SHA: ${{ inputs.sha }}
-          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PR: ${{ needs.find.outputs.pr }}
+          INPUT_SHA: ${{ needs.find.outputs.sha }}
+          INPUT_DRY_RUN: ${{ needs.find.outputs.dry_run }}
         run: node trusted/scripts/promote-migration.mjs check
 
       - name: Check out the pull request's commit
         if: steps.check.outputs.migration != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha }}
+          ref: ${{ needs.find.outputs.sha }}
           path: candidate
           persist-credentials: false
 
       - name: Install the Supabase CLI
+        if: steps.check.outputs.skip != 'true'
         working-directory: ${{ runner.temp }}
         run: npm install --prefix "$RUNNER_TEMP/supabase-cli" --no-save --no-audit --no-fund "supabase@$SUPABASE_CLI_VERSION"
 
@@ -128,6 +222,7 @@ jobs:
       # outside both checkouts, with --workdir naming the supabase/ folder to
       # read, and print the CLI's JSON answer to a file the next command reads.
       - name: Dry run
+        if: steps.check.outputs.skip != 'true'
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           MIGRATION: ${{ steps.check.outputs.migration }}
@@ -151,17 +246,19 @@ jobs:
       # Step 2 of the runbook again, just before the push: the head, main and
       # the checks may have moved since the first check.
       - name: Check again just before the push
-        if: steps.check.outputs.migration != '' && !inputs.dry_run
+        id: again
+        if: steps.check.outputs.migration != '' && needs.find.outputs.dry_run != 'true'
         env:
+          CHECK_STAGE: again
           GH_TOKEN: ${{ github.token }}
-          INPUT_PR: ${{ inputs.pr }}
-          INPUT_SHA: ${{ inputs.sha }}
-          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PR: ${{ needs.find.outputs.pr }}
+          INPUT_SHA: ${{ needs.find.outputs.sha }}
+          INPUT_DRY_RUN: ${{ needs.find.outputs.dry_run }}
         run: node trusted/scripts/promote-migration.mjs check
 
       - name: Push the migration to production
         id: push
-        if: steps.check.outputs.migration != '' && !inputs.dry_run
+        if: steps.check.outputs.migration != '' && needs.find.outputs.dry_run != 'true'
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           MIGRATION: ${{ steps.check.outputs.migration }}
@@ -194,14 +291,15 @@ jobs:
           exit "$status"
 
       - name: Write the result on the pull request
-        if: always() && inputs.pr != ''
+        if: always() && needs.find.outputs.pr != '' && steps.check.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          INPUT_PR: ${{ inputs.pr }}
-          INPUT_SHA: ${{ inputs.sha }}
-          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PR: ${{ needs.find.outputs.pr }}
+          INPUT_SHA: ${{ needs.find.outputs.sha }}
+          INPUT_DRY_RUN: ${{ needs.find.outputs.dry_run }}
           JOB_STATUS: ${{ job.status }}
           PUSH_OUTCOME: ${{ steps.push.outcome }}
           AFTER_OUTCOME: ${{ steps.after.outcome }}
+          WAITED: ${{ steps.again.outputs.waited }}
           MIGRATION: ${{ steps.check.outputs.migration }}
         run: node trusted/scripts/promote-migration.mjs report
