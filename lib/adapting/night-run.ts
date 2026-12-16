@@ -356,6 +356,8 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
   // Nights an earlier call kept whose batch could not be sent go first, in a batch of their own: Anthropic may have
   // made their batch although the reply never came back, and startNights finds it only by its size (#1100).
   const unsent = already.data.filter((r) => r.state === "sent" && r.batch_id === null).map((r) => r.id);
+  // Tonight's batches Rahat holds, so a failed send never takes one of them for other nights.
+  const known = new Set(already.data.map((r) => r.batch_id).filter((id): id is string => id !== null));
   if (unsent.length > 0) {
     const kept = await db.from("case_night_runs").select("id, case_id, night, sent_at").in("id", unsent);
     if (kept.error) {
@@ -364,8 +366,8 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
     } else if (kept.data.length > 0) {
       const earlier = new Map(kept.data.map((r) => [r.case_id, { runId: r.id, night: r.night as unknown as NightCase }]));
       const since = kept.data.map((r) => r.sent_at).sort()[0]!;
-      const known = [...new Set(already.data.map((r) => r.batch_id).filter((id): id is string => id !== null))];
-      await sendBatch(db, earlier, out, { since, known });
+      const found = await sendBatch(db, earlier, out, { since, known: [...known] });
+      if (found !== null) known.add(found);
     }
   }
   const toSend = new Map<string, { runId: string; night: NightCase }>();
@@ -399,14 +401,17 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
     }
     toSend.set(c.case_id, { runId: kept.data.id, night });
   }
-  await sendBatch(db, toSend, out);
+  await sendBatch(db, toSend, out, { known: [...known] });
 }
 
-/** Sends kept nights as one batch and records the batch on each; what could not be sent goes again with the next call. */
-async function sendBatch(db: Admin, toSend: Map<string, { runId: string; night: NightCase }>, out: NightClockOutcome, sentBefore?: SentBefore): Promise<void> {
-  if (toSend.size === 0) return;
+/**
+ * Sends kept nights as one batch and records the batch on each; what could
+ * not be sent goes again with the next call. Returns the batch's id, or null.
+ */
+async function sendBatch(db: Admin, toSend: Map<string, { runId: string; night: NightCase }>, out: NightClockOutcome, sentBefore: SentBefore): Promise<string | null> {
+  if (toSend.size === 0) return null;
   const requests = [...toSend].map(([customId, { night }]) => ({ customId, night }));
-  const started = sentBefore === undefined ? await startNights(requests) : await startNights(requests, undefined, undefined, sentBefore);
+  const started = await startNights(requests, undefined, undefined, sentBefore);
   for (const s of started.skipped) {
     if (s.reason === "too_big") await fail(db, { id: toSend.get(s.customId)!.runId } as RunRow, "too_big", undefined, undefined, false, out);
   }
@@ -416,7 +421,7 @@ async function sendBatch(db: Admin, toSend: Map<string, { runId: string; night: 
       console.error(`[night-run] sending tonight's batch failed: ${started.reason}`);
       out.errors++;
     }
-    return;
+    return null;
   }
   const inBatch = await db
     .from("case_night_runs")
@@ -428,9 +433,10 @@ async function sendBatch(db: Admin, toSend: Map<string, { runId: string; night: 
   if (inBatch.error) {
     console.error("[night-run] recording tonight's batch failed:", inBatch.error.code, inBatch.error.message);
     out.errors++;
-    return;
+    return started.batchId;
   }
   out.sent += inBatch.data.length;
+  return started.batchId;
 }
 
 /** Reads every batch sent tonight; a batch that has ended has each of its nights saved, failed or marked to be asked again. */

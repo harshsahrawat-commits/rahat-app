@@ -351,7 +351,8 @@ describe("runNightClock: sending", () => {
     const out = await runNightClock(db, new Date(EVENING.getTime() + 15 * 60_000), FUTURE());
     expect(mockStart.mock.calls[0]).toEqual([[{ customId: CASE, night: { schoolName: "Greenfield" } }], undefined, undefined, { since: lost, known: [] }]);
     expect(mockStart.mock.calls[1]![0].map((r: { customId: string }) => r.customId)).toEqual([CASE2]);
-    expect(mockStart.mock.calls[1]).toHaveLength(1);
+    // The batch just found is known, so a failed send of the new night never takes it as its own.
+    expect(mockStart.mock.calls[1]!.slice(1)).toEqual([undefined, undefined, { known: ["msgbatch_made"] }]);
     expect(runs.map((r) => [r.case_id, r.batch_id])).toEqual([
       [CASE, "msgbatch_made"],
       [CASE2, "msgbatch_2"],

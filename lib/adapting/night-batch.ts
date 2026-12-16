@@ -36,10 +36,11 @@ export type StartResult =
   | { ok: false; reason: "no_key" | "nothing_to_send" | "failed"; skipped: { customId: string; reason: SkipReason }[] };
 
 /**
- * Nights sent before, whose reply never came back: the earliest moment they
- * could have gone, and tonight's batches Rahat already knows.
+ * What the clock knows: tonight's batches Rahat already holds, never taken
+ * for these nights; and, for nights an earlier call sent without a reply,
+ * the earliest moment they could have gone, to look from before sending.
  */
-export type SentBefore = { since: string; known: readonly string[] };
+export type SentBefore = { since?: string; known: readonly string[] };
 
 /** How far Anthropic's clock may run behind Rahat's when a batch's creation time is compared. */
 const CLOCK_SKEW_MS = 5 * 60_000;
@@ -91,7 +92,7 @@ export async function startNights(
   // No retries: a create whose reply was lost may already have made the batch, and a second would bill every
   // school's night twice. The clock sends again on its next turn, after looking for that batch (#1100).
   const client = new Anthropic({ maxRetries: 0 });
-  if (sentBefore !== undefined) {
+  if (sentBefore?.since !== undefined) {
     const made = await madeAlready(client, sentBefore.since, known, batch.length);
     if (made === undefined) return { ok: false, reason: "failed", skipped };
     if (made !== null) return { ok: true, batchId: made, sent, skipped, found: true };

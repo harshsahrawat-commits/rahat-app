@@ -105,6 +105,17 @@ describe("sending tonight's nights", () => {
     expect(await startNights([{ customId: "case-a", night: night() }])).toEqual({ ok: false, reason: "failed", skipped: [] });
   });
 
+  it("when sending fails, a batch Rahat already holds tonight is never taken for these nights, though it is the same size (#1100)", async () => {
+    batches.create.mockRejectedValue(new MockAPIError("Connection error."));
+    batches.list.mockResolvedValue({ data: [listed("msgbatch_tonight", new Date().toISOString(), 1)] });
+    expect(await startNights([{ customId: "case-a", night: night() }], undefined, undefined, { known: ["msgbatch_tonight"] })).toEqual({
+      ok: false,
+      reason: "failed",
+      skipped: [],
+    });
+    expect(batches.create).toHaveBeenCalledTimes(1);
+  });
+
   it("sending again nights an earlier call could not send, Rahat first keeps the batch Anthropic made of them, and sends nothing new (#1100)", async () => {
     batches.list.mockResolvedValue({
       data: [listed("msgbatch_tonight", "2026-11-25T15:40:00Z", 1), listed("msgbatch_made", "2026-11-25T15:31:00Z", 1)],
