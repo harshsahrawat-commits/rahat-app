@@ -22594,18 +22594,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const undatedFirst of [true, false]) {
           await inYear(async (as) => {
             // The admin ticks Aarav into two clubs today: one has a mark of his in a quiz with no date, the other in a quiz held today.
-            const first = await club();
-            const second = await club();
-            const [undatedClub, datedClub] = undatedFirst ? [first, second] : [second, first];
+            const clubs = [await club(), await club()];
             await as(ADM);
-            for (const g of [first, second]) {
+            for (const g of clubs) {
               expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
             }
             await as(null);
+            // Rahat looks at a child's ticks in the order of their ids, so the order is read, not assumed.
+            const inOrder = (
+              await client.query<{ g: string }>(
+                "select teaching_group_id as g from subject_enrollments where student_id = $1 and source = 'chosen' and teaching_group_id = any($2) order by id",
+                [s.stuPriB, clubs],
+              )
+            ).rows.map((r) => r.g);
+            expect(inOrder.length).toBe(2);
+            const [undatedClub, datedClub] = undatedFirst ? inOrder : [inOrder[1], inOrder[0]];
             await insMark(S1, await quizOn(undatedClub, null), s.stuPriB);
             await insMark(S1, await quizOn(datedClub, TODAY), s.stuPriB);
             await asPlacer(as);
-            // Whichever club Rahat looks at first, the dated quiz is the one named.
+            // Whether Rahat reaches the undated club first or second, the dated quiz is the one named.
             expect([undatedFirst, await hintFrom(LEAVE, [s.stuPriB])]).toEqual([undatedFirst, "membership_would_strand_marks"]);
           });
         }
