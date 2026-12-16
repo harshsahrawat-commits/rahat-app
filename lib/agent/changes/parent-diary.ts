@@ -27,7 +27,7 @@ export const ParentNote = z.object({
   /** A note, or something the parent prefers ("Call me after 5 pm"). */
   kind: z.enum(["note", "preference"]),
   /** The child it is about, one of the parent's own at this school; null for none. */
-  child: z.object({ id: z.guid(), name: z.string().trim().min(1).max(200) }).nullable(),
+  child: z.object({ id: z.guid(), name: z.string().trim().min(1) }).nullable(), // the name as recorded, which has no limit (#1413)
 });
 export type ParentNote = z.infer<typeof ParentNote>;
 

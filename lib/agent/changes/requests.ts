@@ -48,8 +48,8 @@ export const MessageDraft = z
     toStaffId: z.guid().nullable(),
     /** The department it goes to; absent on cards made before the bar wrote to one. */
     toDepartmentId: z.guid().nullish(),
-    /** Whom it reaches, as the address book names them: "Ritu Sharma", "The office", "Finance", "Aarav Test's parents". */
-    to: z.string().trim().min(1).max(200),
+    /** Whom it reaches, as the address book names them: "Ritu Sharma", "The office", "Finance", "Aarav Test's parents"; for a family that holds the child's recorded name, which has no limit, so no cap (#1413). */
+    to: z.string().trim().min(1),
     /** "Class teacher of 4-A"; null when the address book gives none, and for a department. */
     toLabel: z.string().trim().min(1).max(200).nullable(),
     kind: z.enum(REQUEST_KINDS),
@@ -57,7 +57,8 @@ export const MessageDraft = z
     body: words,
     /** The child it is about: needed to write to a family, and to a child's teachers by their role. */
     aboutStudentId: z.guid().nullable(),
-    aboutName: z.string().trim().min(1).max(200).nullable(),
+    /** The child's name as the school recorded it, which has no limit (#1413). */
+    aboutName: z.string().trim().min(1).nullable(),
     neededBy: z.iso.date().nullable(),
   })
   .refine((m) => (m.toKind === "staff") === (m.toStaffId !== null), { message: "a colleague is named by their staff id, and only a colleague" })
@@ -68,8 +69,8 @@ export type MessageDraft = z.infer<typeof MessageDraft>;
 
 export const ReplyDraft = z.object({
   requestId: z.guid(),
-  /** The other side of the conversation: "Ritu Sharma", "the office", "Pooja Mehta". */
-  to: z.string().trim().min(1).max(200),
+  /** The other side of the conversation: "Ritu Sharma", "the office", "Pooja Mehta", or a family named by its child's recorded name, which has no limit (#1413). */
+  to: z.string().trim().min(1),
   /** The conversation's title, for the card. */
   title: z.string().trim().min(1).max(REQUEST_LIMITS.title),
   body: words,
@@ -160,11 +161,14 @@ export const replyChange: ChangeSpec<ReplyDraft> = {
   },
 };
 
+/** At most 200 characters, as `rahat_cards.title` keeps them: a family's name can run longer (#1413). */
+const cardTitle = (title: string) => (title.length <= 200 ? title : `${title.slice(0, 199)}…`);
+
 /** A message card's title: "Send this to Ritu Sharma?". */
-export const messageTitle = (m: Pick<MessageDraft, "toKind" | "to">) => `Send this to ${toWords(m)}?`;
+export const messageTitle = (m: Pick<MessageDraft, "toKind" | "to">) => cardTitle(`Send this to ${toWords(m)}?`);
 
 /** A reply card's title: "Reply to Ritu Sharma". */
-export const replyTitle = (to: string) => `Reply to ${to}`;
+export const replyTitle = (to: string) => cardTitle(`Reply to ${to}`);
 
 /** At most 300 characters, as `rahat_steps.summary` keeps them, the title cut first. */
 function within(head: string, title: string, tail: string): string {
