@@ -29,7 +29,7 @@ describe("Rahat's lines on Aarav's memory page", () => {
       },
     });
 
-    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen");
 
     expect(shown.lines).toEqual([{ id: "l1", text: "Mother prefers calls after 6 pm.", from: "From Mr Rao's note of 14 Dec" }]);
     expect(shown.patterns).toEqual([{ id: "p1", text: "Maths fell in each of Aarav's last three tests: 52, 44, 38", proof: "Tests on 2 Nov, 16 Nov, 1 Dec", href: "#child-marks" }]);
@@ -54,7 +54,7 @@ describe("Rahat's lines on Aarav's memory page", () => {
         },
       },
     });
-    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", new Date("2026-12-15T06:00:00Z"));
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen", new Date("2026-12-15T06:00:00Z"));
     const [mondays, english] = shown.patterns;
     expect(mondays!.told).toEqual({ tellingId: "t1", byRahat: true, sentByName: null, sectionLabel: "3-A", sentAt: "2026-12-14T04:00:00Z", wrongAt: null });
     expect(patternToldLine(mondays!.told!)).toBe("Rahat told the family on Monday, 14 December 2026, for 3-A's school team.");
@@ -86,7 +86,7 @@ describe("Rahat's lines on Aarav's memory page", () => {
         },
       },
     });
-    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", new Date("2026-12-21T06:00:00Z"));
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen", new Date("2026-12-21T06:00:00Z"));
     expect(shown.patterns).toEqual([]);
     expect(shown.told).toEqual([
       {
@@ -108,7 +108,7 @@ describe("Rahat's lines on Aarav's memory page", () => {
     const supabase = createMockSupabase({
       responses: { "child_note_lines.select": { data: [] }, "child_patterns.select": { data: [] }, "pattern_tellings.select": { data: rows } },
     });
-    const staff = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", now);
+    const staff = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen", now);
     const family = toldItems(
       { id: AARAV, fullName: "Aarav Mehta" },
       rows.map((r) => ({ id: r.id, studentId: AARAV, about: "pattern" as const, words: r.words, fromRahat: true, sentByName: null, sectionLabel: r.section_label, sentAt: r.sent_at })),
@@ -134,8 +134,8 @@ describe("Rahat's lines on Aarav's memory page", () => {
         },
       },
     });
-    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
-    expect(shown.patterns).toEqual([{ id: "p2", text: "Absent on 4 of the last 6 Mondays", proof: "Mondays from 2 Nov to 7 Dec" }]);
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen");
+    expect(shown.patterns).toEqual([{ id: "p2", text: "Absent on 4 of the last 6 Mondays", proof: "Mondays from 2 Nov to 7 Dec", href: "/nextgen/students/aarav/attendance?line=p2" }]);
   });
 
   it("a long absence names the first and last school day behind it, in that order", async () => {
@@ -147,7 +147,7 @@ describe("Rahat's lines on Aarav's memory page", () => {
         },
       },
     });
-    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen");
     expect(shown.patterns).toHaveLength(1);
     expect(shown.patterns[0].proof).toBe("School days from 2 Dec to 9 Dec");
   });
@@ -168,15 +168,38 @@ describe("Rahat's lines on Aarav's memory page", () => {
         },
       },
     });
-    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav");
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen");
     expect(shown.patterns).toEqual([
-      { id: "p4", text: "Present on 70.4% of school days to 1 Jan; the Class's rule is 75%", proof: "81 school days marked to 1 Jan" },
+      { id: "p4", text: "Present on 70.4% of school days to 1 Jan; the Class's rule is 75%", proof: "81 school days marked to 1 Jan", href: "/nextgen/students/aarav/attendance?line=p4" },
+    ]);
+  });
+
+  it("Check 3 (Harsh, 16 December 2026): each attendance line opens Aarav's attendance with that line named, and the Maths line keeps opening his marks", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "child_note_lines.select": { data: [] },
+        "child_patterns.select": {
+          data: [
+            { id: "p1", kind: "marks_falling", facts: { subject: "Maths", scores: [52, 44, 38], max: 100, dates: ["2026-11-02", "2026-11-16", "2026-12-01"] }, found_on: "2026-12-14" },
+            { id: "p2", kind: "weekday_absence", facts: { weekday: 1, absent: 4, of: 6, dates: ["2026-11-09", "2026-12-14"] }, found_on: "2026-12-14" },
+            { id: "p3", kind: "long_absence", facts: { days: 6, from: "2026-12-02", to: "2026-12-09" }, found_on: "2026-12-14" },
+            { id: "p4", kind: "attendance_below_rule", facts: { rule_id: "r1", min_percent: 75, percent: 70.4, present: 57, marked: 81, until: "2027-01-01" }, found_on: "2026-12-14" },
+          ],
+        },
+      },
+    });
+    const shown = await readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen", new Date());
+    expect(shown.patterns.map((p) => p.href)).toEqual([
+      "#child-marks",
+      "/nextgen/students/aarav/attendance?line=p2",
+      "/nextgen/students/aarav/attendance?line=p3",
+      "/nextgen/students/aarav/attendance?line=p4",
     ]);
   });
 
   it("a failed read is an error, never an empty page", async () => {
     const supabase = createMockSupabase({ responses: { "child_note_lines.select": { error: { message: "denied", code: "42501" } }, "child_patterns.select": { data: [] } } });
-    await expect(readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav")).rejects.toThrow();
+    await expect(readChildPageLines(supabase as never, SCHOOL, AARAV, "Aarav", "nextgen")).rejects.toThrow();
   });
 
   it("buttons are one word or two: Wrong and Not useful", () => {

@@ -12934,7 +12934,7 @@
     "Asked once more in place, under the parent: an email field ('Sign-in email', with 'Rahat sends it a welcome email saying how to sign in. There is no link in it.') and what it will change, brothers and sisters included: 'The old address then no longer sees Anika or Aarav Test (4-A). The new one confirms Anika first.', 'Pooja Parent Test then no longer signs in for Anika.', 'The sign-in also covers Aarav Test (4-A), once Vikram confirms them.' or 'Pooja Parent Test then no longer signs in for Anika. Their name, phone and email stay on the record.'",
     "After saving: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.' or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', with 'Pooja Parent Test no longer signs in.' after a move, or 'Done. Pooja Parent Test no longer signs in to Rahat.'; refusals such as 'That email address doesn't look right.', 'That is already the email this parent signs in with.', 'That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.'",
     "'Health': Blood group, Conditions, Allergies and Notes, or 'Nothing recorded yet.', for those it reaches",
-    "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
+    "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks, an attendance line's days open the child's attendance page) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write a remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma \u00b7 About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
@@ -13064,6 +13064,13 @@
      "to": "/[school]/students/[studentId]",
      "when": "The same link, handed to each line by the part that lists them",
      "at": "components/memory/RahatLines.tsx:172"
+    },
+    {
+     "label": "Mondays from 9 Nov to 14 Dec",
+     "to": "/[school]/students/[studentId]/attendance",
+     "when": "Under a \"What the numbers show\" line about attendance (a weekday absence, a long absence, attendance under the Class's rule): the child's attendance page with that line's days marked",
+     "at": "components/memory/RahatLines.tsx:115",
+     "toNote": "/[school]/students/<the child's id>/attendance?line=<the line's id>"
     },
     {
      "label": "Take back",
@@ -13234,6 +13241,133 @@
    ],
    "differences": "Everyone on staff sees the name, admission number, Class and Section, and the 'In an emergency' box (Harsh, 14 December 2026). The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line and the 'In an emergency' box only. 'What colleagues know' and 'What the numbers show' follow the details rule like the notes, and a pattern line shows only to whoever reads every mark or attendance record behind it, so a teacher who reaches the page reads its attendance lines (every teacher reads every Section's attendance register) but a marks line only for a subject she teaches the child. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show family only to whoever may issue for the child (the principal and the admin).",
    "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
+  },
+  {
+   "route": "/[school]/students/[studentId]/attendance",
+   "name": "[child's first name]'s attendance (tab title: Attendance \u2014 Rahat)",
+   "area": "Staff",
+   "purpose": "One child's marked days of a school year, opened from an attendance line in 'What the numbers show' on the child's page (Harsh, 16 December 2026, answer (a): every line shows its proof). The days the line counts are marked 'Counted', so a teacher checks 'Absent on 4 of the last 6 Mondays' without opening the class attendance page one day at a time.",
+   "shows": [
+    "'\u2190 Aarav Sharma', opening the child's page",
+    "The heading 'Aarav's attendance'",
+    "Opened from a line, for whoever the child's page shows 'What the numbers show' to (the details rule for the child, or the admin): 'Rahat's line', the line ('Absent on 4 of the last 6 Mondays', 'Absent for the last 5 school days, since 8 Dec' or 'Present on 70.4% of school days to 1 Jan; the Class's rule is 75%') and 'The days this line counts are marked Counted.'; when the line has ended or the person hid it: 'This line is no longer shown on the child's page, so no days are marked.'",
+    "'Every day marked in the attendance register this school year that you can see, newest first.', the totals ('Present: 41', 'Absent: 6', 'On approved leave: 2', only the kinds that happened), then a column per month ('December 2026') listing each marked day ('Monday, 14 December 2026', 'Absent'), the line's days highlighted with 'Counted'",
+    "For someone the database hands none of the child's marks: 'No days of Aarav's attendance that you can see.'",
+    "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Sign out here",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:104"
+    },
+    {
+     "label": "Sign out elsewhere",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:115"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Aarav Sharma",
+     "to": "/[school]/students/[studentId]",
+     "when": null,
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:54"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Side menu",
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff of the school opens it, as the child's page; the database hands each only the child's marks they may read (attendance_read: the admin, staff whose ways in reach the child's Section, the attendance register's keepers and substitutes), so someone it gives none reads 'No days of Aarav's attendance that you can see.'",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:41",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "When the child in the address is not in the person's school",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:46",
+     "text": "if (!student) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "An address that is not a child's id at all: 'This page doesn't exist.' beside the side menu",
+     "at": "app/[school]/students/[studentId]/attendance/page.tsx:40",
+     "text": "if (!isUuid(studentId)) notFound();"
+    }
+   ],
+   "differences": "What shows is what the database hands the person: the child's Class teacher, staff whose ways in reach the child's Section and the admin see the days; anyone else sees that there are none they can see. The line and its Counted days show only to whoever the child's page shows 'What the numbers show' to, and only while the line itself shows to them there; a teacher who reads the school's attendance but does not look after the child sees the days and no line. The side menu still differs by person.",
+   "asBuilt": "The school comes from the address, the line from ?line=. lib/memory/child-attendance.ts reads attendance and child_patterns as the person, so attendance_read and child_patterns_read decide; it keeps the school year of the line's newest day (or of the newest mark) and the line's own days. A line of another kind (falling marks) names no days. View-only. The line is not read at all for someone the details rule does not reach for the child, unless they are the admin (codesForChild), the same gate as the child's page."
   },
   {
    "route": "/[school]/students/[studentId]/attendance-letter",
@@ -19076,7 +19210,7 @@
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
     "'Details': Date of birth, Father's name, Mother's name, Admission number, School, with 'Not recorded' where empty. Then 'Something wrong here? Your school can fix it \u2014 corrections from this screen come in a later update.'",
-    "If this child can't be loaded (not theirs, unknown, or an error): 'Couldn't load' with the server's words, for example 'That child isn't on your list.', and a 'Children' link",
+    "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
    ],
    "actions": [
@@ -19313,8 +19447,8 @@
       "parent"
      ],
      "result": "opens",
-     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Couldn't load' and 'That child isn't on your list.'",
-     "at": "app/parent/parent-view.ts:252",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Not on your list' and 'That child isn't on your list.'",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -19423,7 +19557,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the guide of each school where they have one.",
-     "at": "app/parent/parent-view.ts:252",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -19523,7 +19657,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only the notices that reached their own confirmed children.",
-     "at": "app/parent/parent-view.ts:252",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -19643,7 +19777,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own notes.",
-     "at": "app/parent/parent-view.ts:252",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -19744,7 +19878,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only what they themselves sent from the parent side.",
-     "at": "app/parent/parent-view.ts:252",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -19798,7 +19932,7 @@
     "A notice that needs the family, with a deadline: 'Press Done once you've done what it asks. It counts for your whole family.' and 'Done'; without one: 'Press I know once you've read it. It counts for your whole family.' and 'I know' ('Saving\u2026' while saving). Once a parent has pressed it, this one or the other: 'Done on 30 October 2026.' or 'Seen on 30 October 2026.' A notice for information has nothing to press",
     "A notice that asked the family for a reply has, under its text, 'Your reply': a box for up to 1,000 characters, 'It goes to Priya Principal Test. The first reply counts for your family. Replies close on 5 November 2026. 0 of 1,000 characters.', and 'Send reply' ('Sending\u2026'); empty, 'Write your reply first.'. Once a parent has sent it: 'Your family replied on 30 October 2026 at 9:10 am.' and the reply; after replies close with none, 'Replies closed on 5 November 2026.' It has no Done or I know",
     "A withdrawn notice: 'Withdrawn by Priya Principal Test on 30 October 2026. Its text is no longer shown.', without its text or anything to press",
-    "A notice that wasn't sent to one of their children, or an address that names none: 'Couldn't load' and 'That notice wasn't sent to your family.'",
+    "A notice that wasn't sent to one of their children, or an address that names none: 'Not on your list' and 'That notice wasn't sent to your family.'",
     "On a notice that asks the family for a file, a card for each child it reached, under the notice's words: 'Upload the file' ('Upload for Aarav Test' when it reached more than one child), 'The school asks for' and the school's words, 'A photo (JPEG or PNG) or a PDF, up to 10 MB. The school's staff who look after your child see it.' and 'Upload' ('Uploading\u2026'). Once uploaded: 'Uploaded on 13 November 2026.', 'Download file', 'The school sees the newest one you upload.' and 'Upload new'. In place of Done: 'This notice is done once the file is uploaded.' (or '\u2026once the form is signed and the file is uploaded.'). Refusals in words, such as 'That file is larger than 10 MB. Choose a smaller one, or take the photo again.'",
     "On a notice that carries a form each family signs, a card for each child it reached: 'Sign the form' ('Sign for Aarav Test' when it reached more than one child), the answer 'I give consent' or 'I do not give consent', the exact words agreed, 'Your name', and where the parent keeps a photo of their signature under My details, 'Place my photo of my handwritten signature' with 'From My details. The time is printed under it.' (ticked to begin with; on a two-signature form unticked, with 'From My details, and only on your own signature: the other parent's shows the name they type.'), then 'Email code', the code and 'Sign'"
    ],
@@ -19900,8 +20034,8 @@
       "parent"
      ],
      "result": "opens",
-     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Couldn't load' and 'That notice wasn't sent to your family.'",
-     "at": "app/parent/parent-view.ts:252",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Not on your list' and 'That notice wasn't sent to your family.'",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20013,7 +20147,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, with the family's conversations at every school of their children.",
-     "at": "app/parent/parent-view.ts:252",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20064,7 +20198,7 @@
     "On the school's question, while it is the family's turn: 'Answer with one tap', with 'Yes', 'No' and 'Thank you', and 'Reply', which opens 'Your reply' with 'The school sees it in their Messages.' and 'Send'. Once the school has answered the family's own question: 'Thanks & close', and 'Write again'. Otherwise the box itself",
     "Then 'I'll do it' (on something to do), 'Done', 'Decline' (on something to do, with 'Why not?': 'Can't do it today', 'Later this week' or 'Other', and 'Say why') and 'Take back' (on the family's own question). Done and Take back ask once ('Mark this done? The conversation closes, and nobody can write on it again.')",
     "Once closed: 'Ritu Sharma marked this done.', 'You took this back.', 'You told Ritu Sharma. Nothing more is needed.' (a reason for an absence), and 'Closed today at 4:10 pm.'",
-    "'Couldn't load' and 'That conversation isn't yours.' for a conversation that isn't the family's, or an address that names none",
+    "'Not on your list' and 'That conversation isn't yours.' for a conversation that isn't the family's, or an address that names none",
     "The parent side menu, with 'Messages' marked"
    ],
    "actions": [
@@ -20146,8 +20280,8 @@
       "parent"
      ],
      "result": "opens",
-     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a conversation that isn't their family's, or none, the page still opens but shows 'Couldn't load' and 'That conversation isn't yours.'",
-     "at": "app/parent/parent-view.ts:252",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a conversation that isn't their family's, or none, the page still opens but shows 'Not on your list' and 'That conversation isn't yours.'",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20261,7 +20395,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. Only the family's own children can be chosen, and only the people the child's address book offers (request_people()); sending checks both again.",
-     "at": "app/parent/parent-view.ts:252",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -22670,7 +22804,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the days of their children's Classes only.",
-     "at": "app/parent/parent-view.ts:252",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -23116,7 +23250,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own chats with Rahat.",
-     "at": "app/parent/parent-view.ts:252",
+     "at": "app/parent/parent-view.ts:263",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
