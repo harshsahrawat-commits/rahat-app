@@ -17502,6 +17502,64 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Aarav left on 16 November and the office removes his father's link, or takes his login off his parent record, on 16 December: his father's 97 days still count from 16 November (#1182)", async () => {
+      for (const how of ["removed", "unlinked"] as const) {
+        await inTx(async (as) => {
+          await as(OFF);
+          await client.query(`select withdraw_student($1, ${TODAY} - 30, 'Moving to Pune')`, [s.stuPriA]);
+          await as(null);
+          const lastDay = async () => one(await client.query<{ d: string | null }>(`select (${TODAY} - public.family_last_day($1, $2))::text as d`, [S1, GPAR])).d;
+          expect(await lastDay(), how).toBe("30");
+          if (how === "removed") {
+            await as(OFF);
+            expect((await client.query("delete from student_guardians where id = $1", [s.sgPriA])).rowCount).toBe(1);
+            await as(null);
+          } else {
+            await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+          }
+          expect(await endedOn(GPAR), how).toEqual(["30"]);
+          expect(await lastDay(), how).toBe("30");
+        });
+      }
+    });
+
+    it("Aarav's father says no, and 30 days later the office removes the link he said no to, or takes his login off his parent record: his 97 days still count from his no (#1182)", async () => {
+      for (const how of ["removed", "unlinked"] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select parent_deny_links($1)", [S1]);
+          await as(null);
+          await endedAgo(GPAR, 30);
+          if (how === "removed") {
+            await as(OFF);
+            expect((await client.query("delete from student_guardians where id = $1", [s.sgPriA])).rowCount).toBe(1);
+            await as(null);
+          } else {
+            await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+          }
+          expect(await endedOn(GPAR), how).toEqual(["30"]);
+        });
+      }
+    });
+
+    it("the functions behind a parent's ended links are nobody's to call (#1182)", async () => {
+      for (const fn of [
+        "family_counted_links(uuid,uuid)",
+        "family_links_ended_clear(uuid,uuid)",
+        "family_links_ended_stamp(uuid,uuid,date)",
+        "student_guardians_family_links_back()",
+        "student_guardians_family_links_ended()",
+        "guardians_family_links_ended()",
+        "guardians_family_links_back()",
+        "family_last_day(uuid,uuid)",
+      ]) {
+        for (const role of ["authenticated", "service_role", "anon"]) {
+          const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+          expect(ok, `${role} ${fn}`).toBe(false);
+        }
+      }
+    });
+
     it("clock_call is nobody's to call but the schedule's owner", async () => {
       const can = async (role: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.clock_call()', 'execute') as ok", [role])).ok;

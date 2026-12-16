@@ -28,10 +28,14 @@ comment on function public.family_last_day(uuid, uuid) is
 
 drop trigger guardians_family_links_back on public.guardians;
 drop trigger guardians_family_links_ended on public.guardians;
-drop trigger student_guardians_family_links_ended on public.student_guardians;
+drop trigger student_guardians_family_links_ended_on_delete on public.student_guardians;
+drop trigger student_guardians_family_links_ended_on_update on public.student_guardians;
+drop trigger student_guardians_family_links_back on public.student_guardians;
 drop function public.guardians_family_links_back();
 drop function public.guardians_family_links_ended();
 drop function public.student_guardians_family_links_ended();
-drop function public.family_links_ended_note(uuid, uuid, boolean);
+drop function public.student_guardians_family_links_back();
+drop function public.family_links_ended_stamp(uuid, uuid, date);
+drop function public.family_links_ended_clear(uuid, uuid);
 drop function public.family_counted_links(uuid, uuid);
 drop table public.family_links_ended;
