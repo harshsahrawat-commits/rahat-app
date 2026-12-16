@@ -332,10 +332,31 @@ describe("runNightClock: sending", () => {
     const night = runs[0]!.night;
     rpc.mockClear();
     const second = await runNightClock(db, new Date(EVENING.getTime() + 15 * 60_000), FUTURE());
-    expect(mockStart).toHaveBeenLastCalledWith([{ customId: CASE, night }]);
+    // Sent in a batch of its own, which first looks for the batch the lost reply may have made (#1100).
+    expect(mockStart).toHaveBeenLastCalledWith([{ customId: CASE, night }], undefined, undefined, { since: runs[0]!.sent_at, known: [] });
     expect(rpc.mock.calls.filter(([name]) => name === "case_night_read").map(([, a]) => a)).toEqual([{ p_case: CASE2 }]);
     expect(runs).toEqual([expect.objectContaining({ case_id: CASE, state: "sent", batch_id: "msgbatch_1" })]);
     expect(second).toMatchObject({ sent: 1, errors: 0 });
+  });
+
+  it("a night whose batch reply was lost goes first in a batch of its own, keeps the batch Anthropic already made, and a new night goes in the next batch (#1100)", async () => {
+    const lost = "2026-11-25T15:30:02.000Z";
+    const { db, runs } = fakeDb({
+      since2: null,
+      runs: [{ id: "r1", case_id: CASE, night_on: "2026-11-25", state: "sent", attempts: 0, batch_id: null, sent_at: lost, night: { schoolName: "Greenfield" } } as never],
+    });
+    mockStart
+      .mockResolvedValueOnce({ ok: true, batchId: "msgbatch_made", sent: [CASE], skipped: [], found: true })
+      .mockResolvedValueOnce({ ok: true, batchId: "msgbatch_2", sent: [CASE2], skipped: [] });
+    const out = await runNightClock(db, new Date(EVENING.getTime() + 15 * 60_000), FUTURE());
+    expect(mockStart.mock.calls[0]).toEqual([[{ customId: CASE, night: { schoolName: "Greenfield" } }], undefined, undefined, { since: lost, known: [] }]);
+    expect(mockStart.mock.calls[1]![0].map((r: { customId: string }) => r.customId)).toEqual([CASE2]);
+    expect(mockStart.mock.calls[1]).toHaveLength(1);
+    expect(runs.map((r) => [r.case_id, r.batch_id])).toEqual([
+      [CASE, "msgbatch_made"],
+      [CASE2, "msgbatch_2"],
+    ]);
+    expect(out).toMatchObject({ sent: 2, errors: 0 });
   });
 
   it("asks directly from 5 AM a night kept but never sent in a batch", async () => {

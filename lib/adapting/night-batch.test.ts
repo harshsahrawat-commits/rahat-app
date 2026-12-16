@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { batches, clients, MockAPIError } = vi.hoisted(() => {
   class MockAPIError extends Error {}
-  return { batches: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), results: vi.fn() }, clients: [] as unknown[], MockAPIError };
+  return { batches: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), results: vi.fn(), list: vi.fn() }, clients: [] as unknown[], MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
@@ -72,11 +72,60 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("sending tonight's nights", () => {
-  it("tonight's batch is never sent a second time by itself when the reply to sending it is lost, so every school's night is paid for once (#1100)", async () => {
+  /** A batch as Anthropic lists it: when it was made and how many requests it holds. */
+  const listed = (id: string, createdAt: string, requests: number) => ({
+    id,
+    created_at: createdAt,
+    request_counts: { processing: requests, succeeded: 0, errored: 0, canceled: 0, expired: 0 },
+  });
+
+  it("tonight's batch is never sent a second time by the client itself when the reply to sending it is lost (#1100)", async () => {
     batches.create.mockResolvedValue({ id: "msgbatch_1", processing_status: "in_progress" });
     await startNights([{ customId: "case-a", night: night() }]);
-    // A create whose reply was lost may already have made the batch; the clock sends again on its next turn instead.
+    // A create whose reply was lost may already have made the batch.
     expect(clients.at(-1)).toEqual({ maxRetries: 0 });
+    expect(batches.list).not.toHaveBeenCalled();
+  });
+
+  it("when the reply to sending is lost but Anthropic made the batch, Rahat keeps that batch and pays for the nights once (#1100)", async () => {
+    batches.create.mockRejectedValue(new MockAPIError("Connection error."));
+    batches.list.mockResolvedValue({ data: [listed("msgbatch_made", new Date().toISOString(), 2)] });
+    const result = await startNights([
+      { customId: "case-a", night: night() },
+      { customId: "case-b", night: night({ schoolName: "Hill View" }) },
+    ]);
+    expect(result).toEqual({ ok: true, batchId: "msgbatch_made", sent: ["case-a", "case-b"], skipped: [], found: true });
+    expect(batches.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("when sending fails and no batch of these nights was made, the nights are not sent, for the clock to send again", async () => {
+    batches.create.mockRejectedValue(new MockAPIError("Connection error."));
+    // Made too long ago, or of another size: not these nights.
+    batches.list.mockResolvedValue({ data: [listed("msgbatch_other", new Date().toISOString(), 5), listed("msgbatch_old", "2026-11-01T10:00:00Z", 1)] });
+    expect(await startNights([{ customId: "case-a", night: night() }])).toEqual({ ok: false, reason: "failed", skipped: [] });
+  });
+
+  it("sending again nights an earlier call could not send, Rahat first keeps the batch Anthropic made of them, and sends nothing new (#1100)", async () => {
+    batches.list.mockResolvedValue({
+      data: [listed("msgbatch_tonight", "2026-11-25T15:40:00Z", 1), listed("msgbatch_made", "2026-11-25T15:31:00Z", 1)],
+    });
+    const result = await startNights([{ customId: "case-a", night: night() }], undefined, undefined, {
+      since: "2026-11-25T15:30:02Z",
+      known: ["msgbatch_tonight"],
+    });
+    expect(result).toEqual({ ok: true, batchId: "msgbatch_made", sent: ["case-a"], skipped: [], found: true });
+    expect(batches.create).not.toHaveBeenCalled();
+  });
+
+  it("sending again nights an earlier call could not send, with no batch of them made, sends them; and sends nothing while it cannot look (#1100)", async () => {
+    batches.create.mockResolvedValue({ id: "msgbatch_2", processing_status: "in_progress" });
+    batches.list.mockResolvedValue({ data: [listed("msgbatch_before", "2026-11-25T14:00:00Z", 1)] });
+    const again = { since: "2026-11-25T15:30:02Z", known: [] };
+    expect(await startNights([{ customId: "case-a", night: night() }], undefined, undefined, again)).toMatchObject({ ok: true, batchId: "msgbatch_2" });
+    expect(batches.create).toHaveBeenCalledTimes(1);
+    batches.list.mockRejectedValue(new MockAPIError("Connection error."));
+    expect(await startNights([{ customId: "case-a", night: night() }], undefined, undefined, again)).toEqual({ ok: false, reason: "failed", skipped: [] });
+    expect(batches.create).toHaveBeenCalledTimes(1);
   });
 
   it("sends each night with something new as one request, under its own custom_id", async () => {

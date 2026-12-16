@@ -37,7 +37,7 @@
  */
 
 import { hasAnythingNew, type FindingRef, type NightCase, type NightFinding, type NightQuestion, type NightResult, type NightSource, type NightThought, type NightUsage, thinkNight } from "./night";
-import { collectNights, startNights } from "./night-batch";
+import { collectNights, startNights, type SentBefore } from "./night-batch";
 import { caseDocuments, onboardingCopy, relatedFor, syncCaseCopy } from "./case-copy";
 import type { MemoryCopy } from "@/lib/memory/copy.mjs";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -353,18 +353,22 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
     return;
   }
   const sentTonight = new Set(already.data.map((r) => r.case_id));
-  // Nights an earlier call kept whose batch could not be sent go in this one.
-  const toSend = new Map<string, { runId: string; night: NightCase }>();
+  // Nights an earlier call kept whose batch could not be sent go first, in a batch of their own: Anthropic may have
+  // made their batch although the reply never came back, and startNights finds it only by its size (#1100).
   const unsent = already.data.filter((r) => r.state === "sent" && r.batch_id === null).map((r) => r.id);
   if (unsent.length > 0) {
-    const kept = await db.from("case_night_runs").select("id, case_id, night").in("id", unsent);
+    const kept = await db.from("case_night_runs").select("id, case_id, night, sent_at").in("id", unsent);
     if (kept.error) {
       console.error("[night-run] reading the nights not yet sent failed:", kept.error.code, kept.error.message);
       out.errors++;
-    } else {
-      for (const r of kept.data) toSend.set(r.case_id, { runId: r.id, night: r.night as unknown as NightCase });
+    } else if (kept.data.length > 0) {
+      const earlier = new Map(kept.data.map((r) => [r.case_id, { runId: r.id, night: r.night as unknown as NightCase }]));
+      const since = kept.data.map((r) => r.sent_at).sort()[0]!;
+      const known = [...new Set(already.data.map((r) => r.batch_id).filter((id): id is string => id !== null))];
+      await sendBatch(db, earlier, out, { since, known });
     }
   }
+  const toSend = new Map<string, { runId: string; night: NightCase }>();
   for (const c of cases.data) {
     if (sentTonight.has(c.case_id)) continue;
     const read = await db.rpc("case_night_read", { p_case: c.case_id });
@@ -395,9 +399,14 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
     }
     toSend.set(c.case_id, { runId: kept.data.id, night });
   }
-  if (toSend.size === 0) return;
+  await sendBatch(db, toSend, out);
+}
 
-  const started = await startNights([...toSend].map(([customId, { night }]) => ({ customId, night })));
+/** Sends kept nights as one batch and records the batch on each; what could not be sent goes again with the next call. */
+async function sendBatch(db: Admin, toSend: Map<string, { runId: string; night: NightCase }>, out: NightClockOutcome, sentBefore?: SentBefore): Promise<void> {
+  if (toSend.size === 0) return;
+  const requests = [...toSend].map(([customId, { night }]) => ({ customId, night }));
+  const started = sentBefore === undefined ? await startNights(requests) : await startNights(requests, undefined, undefined, sentBefore);
   for (const s of started.skipped) {
     if (s.reason === "too_big") await fail(db, { id: toSend.get(s.customId)!.runId } as RunRow, "too_big", undefined, undefined, false, out);
   }
