@@ -22251,7 +22251,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a move to another Section leaves a ticked membership as it is", async () => {
+      it("a move to another Section the group also draws from leaves a ticked membership as it is", async () => {
         await inYear(async (as) => {
           const g = await club();
           const kept = await tickedInJune(g, s.stuPriA);
@@ -22261,6 +22261,86 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const now = one(await client.query<{ open: boolean }>("select valid_to is null as open from subject_enrollments where id = $1", [kept]));
           expect(now.open).toBe(true);
           expect(await reached(g)).toEqual([s.stuPriA]);
+        });
+      });
+
+      // #1001, the coordinator's choice (a), 16 December 2026, following the rule that a group's children come from
+      // its Sections: a move to a Section the group does not draw from takes the child out of it on the day of the move.
+      it("Aarav, ticked into a group drawn from 3-A only, leaves it the day he moves to 3-B, and the group no longer reaches his family", async () => {
+        await inYear(async (as) => {
+          const g = await club();
+          await client.query("delete from teaching_group_sections where teaching_group_id = $1 and section_id = $2", [g, s.secPriB]);
+          const ticked = await tickedInJune(g, s.stuPriA);
+          // A choice of another subject with no group, and a ticked place in a group drawn from both, stay as they are.
+          const both = await club();
+          const kept = await tickedInJune(both, s.stuPriA);
+          await asPlacer(as);
+          await client.query("select public.move_student($1, $2, '2026-07-01')", [s.enrPriA, s.secPriB]);
+          await as(null);
+          const end = one(await client.query<{ d: string | null }>("select valid_to::text as d from subject_enrollments where id = $1", [ticked])).d;
+          expect(end).toBe("2026-06-30");
+          expect(await reached(g)).toEqual([]);
+          expect(one(await client.query<{ open: boolean }>("select valid_to is null as open from subject_enrollments where id = $1", [kept])).open).toBe(true);
+          expect(await reached(both)).toEqual([s.stuPriA]);
+        });
+      });
+
+      it("a mark in that group on or after the day of the move keeps the ticked place, and the move goes ahead", async () => {
+        await inYear(async (as) => {
+          const g = await club();
+          await client.query("delete from teaching_group_sections where teaching_group_id = $1 and section_id = $2", [g, s.secPriB]);
+          const ticked = await tickedInJune(g, s.stuPriA);
+          const quiz = await insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+             values ($1, $2, 'Olympiad quiz', 100, '2026-07-02') returning id`,
+            [S1, g],
+          );
+          await insMark(S1, quiz, s.stuPriA);
+          await asPlacer(as);
+          await client.query("select public.move_student($1, $2, '2026-07-01')", [s.enrPriA, s.secPriB]);
+          await as(null);
+          expect(one(await client.query<{ open: boolean }>("select valid_to is null as open from subject_enrollments where id = $1", [ticked])).open).toBe(true);
+        });
+      });
+
+      // A ticked place that begins on the day of the move has not begun in the old Section, so it goes rather than end.
+      const tickedFromMove = (g: string) =>
+        insId(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+           values ($1, $2, $3, $4, $5, 'chosen', '2026-07-01') returning id`,
+          [S1, s.stuPriA, s.sess1, s.subjS1, g],
+        );
+
+      it("Aarav, ticked from the day of his move into a group drawn from 3-A only, loses that place and the group no longer reaches his family", async () => {
+        await inYear(async (as) => {
+          const g = await club();
+          await client.query("delete from teaching_group_sections where teaching_group_id = $1 and section_id = $2", [g, s.secPriB]);
+          const ticked = await tickedFromMove(g);
+          await asPlacer(as);
+          await client.query("select public.move_student($1, $2, '2026-07-01')", [s.enrPriA, s.secPriB]);
+          await as(null);
+          const left = await client.query("select 1 from subject_enrollments where id = $1", [ticked]);
+          expect(left.rowCount).toBe(0);
+          expect(await reached(g)).toEqual([]);
+        });
+      });
+
+      it("a mark in a test of that group with no date yet keeps a place ticked from the day of the move, and the move goes ahead", async () => {
+        await inYear(async (as) => {
+          const g = await club();
+          await client.query("delete from teaching_group_sections where teaching_group_id = $1 and section_id = $2", [g, s.secPriB]);
+          const ticked = await tickedFromMove(g);
+          const quiz = await insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks)
+             values ($1, $2, 'Olympiad quiz', 100) returning id`,
+            [S1, g],
+          );
+          await insMark(S1, quiz, s.stuPriA);
+          await asPlacer(as);
+          await client.query("select public.move_student($1, $2, '2026-07-01')", [s.enrPriA, s.secPriB]);
+          await as(null);
+          const kept = await client.query("select 1 from subject_enrollments where id = $1", [ticked]);
+          expect(kept.rowCount).toBe(1);
         });
       });
 
