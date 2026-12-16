@@ -59,6 +59,7 @@ import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form
 import { isLongLeave } from "../lib/leave/long-leave-plan";
 import { leaveTypeChoices } from "../lib/leave/view";
 import { refusalWords } from "../app/[school]/cover/refusals";
+import { ownAbsenceRefusal } from "../app/[school]/cover/own-absence";
 import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -31309,8 +31310,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const seen = async () =>
       (await client.query<{ id: string }>("select id from staff_leaves order by id")).rows.map((r) => r.id);
     const REPORT = "select report_absence($1, $2, $3::date, $4::date, $5::uuid[], $6, $7) as id";
-    const report = async (staff: string, from: string, to: string, periods: string[] | null = null, reason: string | null = "unwell") =>
-      one(await client.query<{ id: string }>(REPORT, [S1, staff, from, to, periods, reason, randomUUID()])).id;
+    /** An absence; `note` is her words, which her own absence today needs where the school offers leave (#914). */
+    const report = async (staff: string, from: string, to: string, periods: string[] | null = null, reason: string | null = "unwell", note: string | null = null) =>
+      one(
+        await client.query<{ id: string }>("select report_absence($1, $2, $3::date, $4::date, $5::uuid[], $6, $7, $8) as id", [
+          S1, staff, from, to, periods, reason, randomUUID(), note,
+        ]),
+      ).id;
     /**
      * On the owner connection inside inTx: a lesson of hers in a Section of the school, from `from` to `to`, so the
      * admin, who arranges substitutions for every Section, may mark her absent then. Her own day ahead is leave (#1219).
@@ -31367,10 +31373,74 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(hint, `${from} to ${to}`).toBe("absence_ahead_is_leave");
           expect(refusalWords({ hint }, coverCopy(DEFAULT_TERMS).errors, "report")).toBe(coverCopy(DEFAULT_TERMS).errors.aheadIsLeave);
         }
-        // Today is still hers to report, as an emergency.
-        expect(await hintFrom(REPORT, [S1, p.tpri, today, tomorrow, null, "unwell", randomUUID()])).toBe("no error");
+        // Today is still hers to report, as an emergency, with her words (#914).
+        expect(
+          await hintFrom("select report_absence($1, $2, $3::date, $4::date, $5::uuid[], $6, $7, $8) as id", [
+            S1, p.tpri, today, tomorrow, null, "unwell", randomUUID(), "Fever since the morning.",
+          ]),
+        ).toBe("no error");
         await as(ADM);
         expect(await hintFrom(REPORT, [S1, p.tpri, addDays(today, 3), addDays(today, 3), null, "unwell", randomUUID()])).toBe("no error");
+      });
+    });
+
+    it("Mrs Sharma's own absence for today needs Unwell, Family emergency or Other and a line of her own words, as \"Can't come\" asks, while the admin, who arranges her substitutions, may mark her absent today without either (#897, #914)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        await adminArranges(p.tpri, s.grpPriA, today, addDays(today, 14));
+        const REPORT_WORDS = "select report_absence($1, $2, $3::date, $4::date, $5::uuid[], $6, $7, $8) as id";
+        const E = coverCopy(DEFAULT_TERMS).errors;
+        const EMERGENCY = coverCopy(DEFAULT_TERMS).cantCome.emergency;
+        const offersLeave = async () =>
+          leaveTypeChoices(
+            (await client.query("select id, name, retired_at, paid, allowance from leave_types where school_id = $1", [S1])).rows,
+          ).length > 0;
+        /** Her own absence for today, sent as one press, and put back: the database's hint. */
+        const hers = async (reason: string | null, note: string | null, who = TPRI) => {
+          await client.query("savepoint own_today");
+          await as(who);
+          const hint = await hintFrom(REPORT_WORDS, [S1, p.tpri, today, today, null, reason, randomUUID(), note]);
+          await as(null);
+          await client.query("rollback to savepoint own_today");
+          return hint;
+        };
+        // What "Can't come" and the Rahat bar decide before they send it (ownAbsenceProblem() in app/actions/cover.ts,
+        // through ownAbsenceRefusal()), on the words as they trim them; the database decides the same.
+        const screen = (offered: boolean, reason: string | null, note: string | null) =>
+          ownAbsenceRefusal(today, today, offered, reason, note?.trim() || null);
+        expect(await offersLeave()).toBe(true);
+        const words = "Fever since the morning.";
+        const cases: [string | null, string | null, string][] = [
+          [null, words, "absence_emergency_reason"],
+          ["personal", words, "absence_emergency_reason"],
+          ["training", words, "absence_emergency_reason"],
+          ["school_duty", words, "absence_emergency_reason"],
+          ["unwell", null, "absence_emergency_words"],
+          ["family_emergency", "", "absence_emergency_words"],
+          ["other", "   ", "absence_emergency_words"],
+          ["unwell", words, "no error"],
+          ["family_emergency", words, "no error"],
+          ["other", words, "no error"],
+        ];
+        for (const [reason, note, expected] of cases) {
+          const hint = await hers(reason, note);
+          expect(hint, `${reason} with ${JSON.stringify(note)}`).toBe(expected);
+          const refused = screen(true, reason, note);
+          expect(refused === null ? "no error" : `absence_${refused}`, `the screen, ${reason} with ${JSON.stringify(note)}`).toBe(hint);
+        }
+        // The Cover page says what is missing in the words "Can't come" uses.
+        expect(refusalWords({ hint: "absence_emergency_reason" }, E, "report")).toBe(EMERGENCY.pickReason);
+        expect(refusalWords({ hint: "absence_emergency_words" }, E, "report")).toBe(EMERGENCY.writeWords);
+        // The admin, who arranges substitutions for every Section, marks her absent today and may leave both out.
+        for (const reason of [null, "training", "school_duty"]) {
+          expect(await hers(reason, null, ADM), `the admin, ${reason}`).toBe("no error");
+        }
+        // A school that keeps no leave on Rahat keeps her own absence today as it was: no reason and no words asked.
+        await client.query("delete from leave_types where school_id = $1", [S1]);
+        expect(await offersLeave()).toBe(false);
+        expect(await hers(null, null)).toBe("no error");
+        expect(screen(false, null, null)).toBe(null);
       });
     });
 
@@ -31974,7 +32044,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
 
         await as(TPRI);
-        const absence = await report(p.tpri, today, d3);
+        // Her own absence today carries her words (#914).
+        const absence = await report(p.tpri, today, d3, null, "unwell", "Fever since the morning.");
         await as(null);
         const made = async (absenceId: string) =>
           (
@@ -32028,17 +32099,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // is planned, not a sick day; training is no leave. The admin arranges substitutions for every Section.
         await as(null);
         // On a bell time this case already has, since its periods are what half a day counts.
-        await adminArranges(p.tsec, s.grpSec, addDays(d3, 1), addDays(d3, 1), pa);
+        // Her own absence today is an emergency (#914), so the admin, who arranges substitutions for every Section, marks
+        // her training today too.
+        await adminArranges(p.tsec, s.grpSec, today, addDays(d3, 1), pa);
         await as(ADM);
         await report(p.tsec, addDays(d3, 1), addDays(d3, 1));
-        await as(TSEC);
         await report(p.tsec, today, today, null, "training");
         await as(null);
         expect((await client.query("select 1 from staff_leaves where staff_id = $1", [p.tsec])).rowCount).toBe(0);
 
         // Some periods of today are half a day of Casual, when the school is open today.
         await as(OFF);
-        const some = await report(p.off, today, today, [pa]);
+        const some = await report(p.off, today, today, [pa], "unwell", "A migraine since the first bell.");
         await as(null);
         const todayOpen = (await openOnOrAfter(today)) === today;
         expect(await made(some)).toEqual(
@@ -32375,13 +32447,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await counts(absence)).every((t) => t === "without_pay")).toBe(true);
         expect(await casualTaken()).toBe(0);
 
-        // Training, and a day ahead, are not leave: nothing waits for a decision.
-        await as(TPRI);
-        const training = await reportWords(p.tpri, today, today, "training", null);
-        // Her own day ahead is leave (#1219): the one ahead is marked by the admin, who arranges substitutions for every Section.
+        // Training, and a day ahead, are not leave: nothing waits for a decision. Her own day ahead is leave (#1219) and
+        // her own absence today is an emergency (#914), so both are marked by the admin, who arranges substitutions for
+        // every Section.
         await as(null);
-        await adminArranges(p.tpri, s.grpPriA, later, later);
+        await adminArranges(p.tpri, s.grpPriA, today, later);
         await as(ADM);
+        const training = await reportWords(p.tpri, today, today, "training", null);
         const ahead = await reportWords(p.tpri, later, later, "unwell", "A fever since last night.");
         await as(null);
         expect((await client.query("select 1 from leave_emergencies where absence_id = any ($1::uuid[])", [[training, ahead]])).rowCount).toBe(0);
