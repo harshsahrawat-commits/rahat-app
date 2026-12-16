@@ -69,7 +69,9 @@ export async function startNights(
   }
   if (batch.length === 0) return { ok: false, reason: "nothing_to_send", skipped };
   try {
-    const client = new Anthropic({ maxRetries: 2 });
+    // No retries: a create whose reply was lost may already have made the batch, and a second would bill every
+    // school's night twice. The clock sends again on its next turn instead (#1100).
+    const client = new Anthropic({ maxRetries: 0 });
     const created = await client.messages.batches.create({ requests: batch });
     return { ok: true, batchId: created.id, sent: batch.map((r) => r.custom_id), skipped };
   } catch (e) {

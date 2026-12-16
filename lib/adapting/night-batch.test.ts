@@ -8,14 +8,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * as a direct call. Never an exception.
  */
 
-const { batches, MockAPIError } = vi.hoisted(() => {
+const { batches, clients, MockAPIError } = vi.hoisted(() => {
   class MockAPIError extends Error {}
-  return { batches: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), results: vi.fn() }, MockAPIError };
+  return { batches: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), results: vi.fn() }, clients: [] as unknown[], MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = MockAPIError;
     messages = { batches };
+    constructor(options: unknown) {
+      clients.push(options);
+    }
   }
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
@@ -69,6 +72,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("sending tonight's nights", () => {
+  it("tonight's batch is never sent a second time by itself when the reply to sending it is lost, so every school's night is paid for once (#1100)", async () => {
+    batches.create.mockResolvedValue({ id: "msgbatch_1", processing_status: "in_progress" });
+    await startNights([{ customId: "case-a", night: night() }]);
+    // A create whose reply was lost may already have made the batch; the clock sends again on its next turn instead.
+    expect(clients.at(-1)).toEqual({ maxRetries: 0 });
+  });
+
   it("sends each night with something new as one request, under its own custom_id", async () => {
     batches.create.mockResolvedValue({ id: "msgbatch_1", processing_status: "in_progress" });
     const result = await startNights([
