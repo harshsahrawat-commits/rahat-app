@@ -74309,7 +74309,7 @@
      "kind": "link",
      "written": "/${school}/report-cards",
      "pattern": "/*/report-cards",
-     "at": "app/[school]/page.tsx:637",
+     "at": "app/[school]/page.tsx:638",
      "from": "screen",
      "targets": [
       "/[school]/report-cards"
@@ -74319,7 +74319,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:649",
+     "at": "app/[school]/page.tsx:650",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -74329,7 +74329,7 @@
      "kind": "link",
      "written": "/${school}/classes/attendance-rules",
      "pattern": "/*/classes/attendance-rules",
-     "at": "app/[school]/page.tsx:768",
+     "at": "app/[school]/page.tsx:769",
      "from": "screen",
      "targets": [
       "/[school]/classes/attendance-rules"
@@ -74339,7 +74339,7 @@
      "kind": "link",
      "written": "/${school}/sections/${r.sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/page.tsx:800",
+     "at": "app/[school]/page.tsx:801",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -74349,7 +74349,7 @@
      "kind": "link",
      "written": "/${school}/circulars",
      "pattern": "/*/circulars",
-     "at": "app/[school]/page.tsx:847",
+     "at": "app/[school]/page.tsx:848",
      "from": "screen",
      "targets": [
       "/[school]/circulars"
@@ -74359,7 +74359,7 @@
      "kind": "link",
      "written": "/${school}/cover/month",
      "pattern": "/*/cover/month",
-     "at": "app/[school]/page.tsx:875",
+     "at": "app/[school]/page.tsx:876",
      "from": "screen",
      "targets": [
       "/[school]/cover/month"
@@ -74386,13 +74386,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:907",
+     "at": "app/[school]/page.tsx:908",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "l.href",
-     "at": "app/[school]/page.tsx:940",
+     "at": "app/[school]/page.tsx:941",
      "from": "screen"
     },
     {
