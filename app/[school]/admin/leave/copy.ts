@@ -167,6 +167,9 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
       kind: "Kind of leave",
       days: "Their days this year",
       daysHint: (n: number) => `Empty keeps the usual ${daysInWords(n)}.`,
+      /** A short leave year: the kind's days in proportion, as the database counts them, when the person has none of their own (#1357). */
+      daysHintShort: (n: number | null) =>
+        n === null ? "Empty keeps the usual days, in proportion to this short leave year." : `Empty keeps ${daysInWords(n)}, the usual days in proportion to this short leave year.`,
       before: "Taken before Rahat",
       left: (n: number) => (n < 0 ? `${daysInWords(-n)} beyond their days` : `${daysInWords(n)} left`),
       takenSince: (n: number) => `${daysInWords(n)} taken`,

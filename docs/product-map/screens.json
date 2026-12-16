@@ -10173,7 +10173,7 @@
      "label": "Save (one person's days)",
      "does": "Saves one person's own days of a kind for this leave year and the days they took before Rahat",
      "calls": "app/actions/setup-leave.setPersonLeaveDays",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:172"
+     "at": "app/[school]/admin/leave/PersonDays.tsx:179"
     }
    ],
    "leadsTo": [
@@ -10187,13 +10187,13 @@
      "label": "Go to Staff",
      "to": "/[school]/admin/staff",
      "when": "the school has nobody on its staff whose leave it keeps",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:65"
+     "at": "app/[school]/admin/leave/PersonDays.tsx:69"
     },
     {
      "label": "A name under 'With their own days this leave year'",
      "to": "/[school]/admin/leave",
      "when": "someone has their own days this leave year",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:117",
+     "at": "app/[school]/admin/leave/PersonDays.tsx:122",
      "toNote": "/[school]/admin/leave?person=<id>#leave-person"
     },
     {
