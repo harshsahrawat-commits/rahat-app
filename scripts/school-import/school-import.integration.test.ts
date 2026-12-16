@@ -734,6 +734,38 @@ dbDescribe("school:import", () => {
     expect(again.problems.map((p) => p.key)).toEqual(["sc-ch-01-san"]);
   });
 
+  it("names and leaves out a teacher whose teaching begins after its group closed, loads one who begins on the closing day, and still closes the group (#1065)", async () => {
+    const slug = "late-teacher-school";
+    const { dir, edit, add } = copyOfMini(slug);
+    edit("groups", (r) => (r.id === "g-s26-5-san" ? { ...r, closed_on: "2026-08-01" } : r));
+    add("teaching", [
+      { id: "t-s26-5-san-late", staff: "st-t2", group: "g-s26-5-san", from: "2026-08-15" },
+      // Beginning on the closing day itself is not after it: loaded, ending that day.
+      { id: "t-s26-5-san-closing-day", staff: "st-t1", group: "g-s26-5-san", from: "2026-08-01" },
+    ]);
+    const late = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]))).schoolId;
+    const report = await importPackage(db, dir, { upTo: UP_TO });
+    expect(report.problems).toEqual([{ kind: "teaching", key: "t-s26-5-san-late", problem: "it begins after its group closed on 2026-08-01" }]);
+    expect(
+      await value("select closed_on::text as v from public.teaching_groups where school_id = $1 and name = 'Sanskrit (5-A)'", [late]),
+    ).toBe("2026-08-01");
+    // The teacher who taught it and the one who began on its closing day are on record, both ended on the closing day.
+    expect(
+      (
+        await db.query(
+          `select ta.valid_from::text as f, ta.valid_to::text as t from public.teaching_assignments ta
+             join public.teaching_groups g on g.id = ta.teaching_group_id
+            where g.school_id = $1 and g.name = 'Sanskrit (5-A)'
+            order by ta.valid_from`,
+          [late],
+        )
+      ).rows,
+    ).toEqual([{ f: "2026-04-01", t: "2026-08-01" }, { f: "2026-08-01", t: "2026-08-01" }]);
+    // The second run names it again and loads nothing more.
+    const again = await importPackage(db, dir, { upTo: UP_TO });
+    expect(again.problems.map((p) => p.key)).toEqual(["t-s26-5-san-late"]);
+  });
+
   it("leaves a child admitted again since the leaving it loaded in the group they were ticked into (#981)", async () => {
     const slug = "back-school";
     const { dir } = copyOfMini(slug);

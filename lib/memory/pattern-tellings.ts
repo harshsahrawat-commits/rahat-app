@@ -39,6 +39,7 @@ export type PatternTellingRefusal =
   | "not_yours"
   | "decided"
   | "out_of_reach"
+  | "not_marker"
   | "not_direct"
   | "fixed"
   | "try_again";
@@ -57,6 +58,7 @@ const HINTS: Record<string, PatternTellingRefusal> = {
   pattern_telling_not_yours: "not_yours",
   pattern_telling_decided: "decided",
   pattern_telling_out_of_reach: "out_of_reach",
+  pattern_telling_not_marker: "not_marker",
   pattern_telling_not_direct: "not_direct",
   pattern_telling_fixed: "fixed",
 };
@@ -154,7 +156,7 @@ export async function sendPatternTelling(db: Db, tellingId: string, words: strin
   return { ok: true, value: null };
 }
 
-/** A member of staff who reads every record behind a line marks what Rahat sent on its own "shouldn't have gone". */
+/** The child's Class teacher or the admin, reading every record behind a line, marks what Rahat sent on its own "shouldn't have gone". */
 export async function markPatternTellingWrong(db: Db, tellingId: string): Promise<PatternTellingResult<null>> {
   const { error } = await db.rpc("pattern_telling_should_not_have_gone", { p_telling: tellingId });
   if (error) return refused(error, "pattern_telling_should_not_have_gone");

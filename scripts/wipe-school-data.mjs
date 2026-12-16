@@ -38,6 +38,7 @@ import {
   checkBuckets,
   checkConfirmation,
   checkNoTruncateTriggers,
+  readTruncateTriggers,
   checkTarget,
   compareMigrations,
   copyStandsForFile,
@@ -117,15 +118,6 @@ async function readVocabGlobal(db) {
 async function countAuthUsers(db) {
   const { rows } = await db.query("select count(*)::int as n from auth.users");
   return /** @type {number} */ (rows[0].n);
-}
-
-/** @param {import("pg").Client} db */
-async function readTruncateTriggers(db) {
-  // tgtype bit 32 is TRUNCATE. Internal (FK) triggers are never TRUNCATE ones.
-  const { rows } = await db.query(
-    "select tgrelid::regclass::text as \"table\", tgname as trigger from pg_trigger where not tgisinternal and (tgtype & 32) <> 0 order by 1, 2",
-  );
-  return /** @type {{ table: string, trigger: string }[]} */ (rows);
 }
 
 /** @param {import("pg").Client} db */

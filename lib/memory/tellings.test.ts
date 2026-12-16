@@ -62,6 +62,7 @@ describe("the record of who was told", () => {
     errors.mockRestore();
     expect(tellingRefusalFor({ code: "42501", message: "permission denied" }, "test")).toBe("not_yours");
     expect(tellingRefusalFor({ hint: "memory_out_of_reach" }, "test")).toBe("out_of_reach");
+    expect(tellingRefusalFor({ hint: "telling_not_marker" }, "test")).toBe("not_marker");
   });
 
   it("sends the writer's words and marks a direct send wrong, as the signed-in person", async () => {

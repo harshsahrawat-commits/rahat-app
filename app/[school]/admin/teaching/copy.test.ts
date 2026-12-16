@@ -104,9 +104,10 @@ describe("what the page pins", () => {
     expect(copy.whole.groupLabel("Mathematics", "8-B")).toBe("Mathematics for 8-B");
   });
 
-  it("says a closed group is kept, not deleted", () => {
-    expect(copy.groups.closeQuestion("Old batch")).toMatch(/Nothing is deleted/);
-    expect(copy.groups.closeQuestion("Old batch")).toMatch(/under Earlier/);
+  it("says a closed group is kept, not deleted, and that whoever was due to join it later is taken off it (#1065)", () => {
+    // Since #1064 and #1065 a closing takes off a child or teacher due to join after it, so "Nothing is deleted" was untrue.
+    expect(copy.groups.closeQuestion("Old batch")).toMatch(/kept under Earlier, with its records/);
+    expect(copy.groups.closeQuestion("Old batch")).toMatch(/due to join it later are taken off it/);
   });
 
   it("states the same limit the field enforces", () => {

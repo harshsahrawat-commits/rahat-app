@@ -507,14 +507,20 @@ async function loadShape(L) {
     },
   });
 
+  /** @type {Map<string, string>} group → the day it closed, as the package gives it */
+  const closesOn = new Map((L.records.groups ?? []).filter((g) => g.closed_on).map((g) => [g.id, g.closed_on]));
   await loadKind(L, "teaching", L.records.teaching ?? [], {
-    write: async (r) =>
-      one(
+    write: async (r) => {
+      // The group's closing would take it off again (#1065), so it is named and left out instead of loaded.
+      const closed = closesOn.get(r.group);
+      if (closed && r.from > closed) throw new LoadProblem(`it begins after its group closed on ${closed}`);
+      return one(
         L,
         `insert into public.teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to, note)
          values ($1, $2, $3, $4, $5, $6) returning id`,
         [S, L.need("staff", r.staff, "staff"), L.need("groups", r.group, "group"), r.from, r.to ?? null, r.note ?? null],
-      ),
+      );
+    },
   });
 }
 
@@ -786,7 +792,8 @@ async function loadChildren(L) {
   // By then the places and leavings above have written each child's end, some
   // after the closing day: written straight into the database, the closing
   // brings those back to its own day, and takes out a membership that began
-  // after it (teaching_groups_closed_ends_memberships(), 20261127120000, #1021).
+  // after it (teaching_groups_closed_ends_memberships(), 20261127120000, #1021),
+  // as it takes off a teacher who began after it (20261216160000, #1065).
   /** @type {Map<string, Array<[string, string]>>} group → the records that join it */
   const joining = new Map();
   const joins = (/** @type {string} */ group, /** @type {string} */ kind, /** @type {string} */ id) => {
@@ -794,7 +801,8 @@ async function loadChildren(L) {
     list.push([kind, id]);
     joining.set(group, list);
   };
-  for (const t of L.records.teaching ?? []) joins(t.group, "teaching", t.id);
+  // A teacher who begins after the group closed is left out too (loadShape), so the closing does not wait for them.
+  for (const t of L.records.teaching ?? []) if (!afterItsGroup(t)) joins(t.group, "teaching", t.id);
   for (const c of L.records.subject_choices ?? []) {
     // One that begins after its group closed is left out (writeChoice), so the closing does not wait for it.
     if (c.group && c.from <= U && !L.childWaits(c.child) && !afterItsGroup(c)) joins(c.group, "subject_choices", c.id);

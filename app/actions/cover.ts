@@ -22,12 +22,13 @@
  * sent with a reason from three and a line of her own words (report_absence()
  * keeps them for whoever approves her leave, migration 20261121090000), and a
  * day ahead is leave, applied for on the Leave page, never an absence (#909).
- * The database does not insist on the reason and the words yet, so the app
- * deployed before it keeps working; these actions do.
+ * These actions ask first, so the person reads the Cover page's own words;
+ * report_absence() insists on the same since 20261216150000 (#1219, #914).
  */
 
 import { revalidatePath } from "next/cache";
-import { coverCopy, ABSENCE_REASONS, isEmergencyReason, type AbsenceReason } from "@/app/[school]/cover/copy";
+import { coverCopy, ABSENCE_REASONS, type AbsenceReason } from "@/app/[school]/cover/copy";
+import { ownAbsenceRefusal } from "@/app/[school]/cover/own-absence";
 import { refusalWords } from "@/app/[school]/cover/refusals";
 import { readLeaveTypeChoices } from "@/app/[school]/leave/read";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -109,11 +110,17 @@ async function ownAbsenceProblem(actor: StaffActor, input: Omit<AbsenceInput, "s
     console.error("[cover] couldn't read the school's kinds of leave:", error);
     return E.tryAgain;
   }
-  if (!offered) return null;
-  if (input.startsOn > today) return E.aheadIsLeave;
-  if (!isEmergencyReason(input.reason)) return EMERGENCY.pickReason;
-  if (wordsOf(input) === null) return EMERGENCY.writeWords;
-  return null;
+  // The same rule report_absence() keeps (#1219, #914).
+  switch (ownAbsenceRefusal(today, input.startsOn, offered, input.reason, wordsOf(input))) {
+    case "ahead_is_leave":
+      return E.aheadIsLeave;
+    case "emergency_reason":
+      return EMERGENCY.pickReason;
+    case "emergency_words":
+      return EMERGENCY.writeWords;
+    case null:
+      return null;
+  }
 }
 
 /** report_absence(), under the person's own sign-in: the absence's id, or the refusal in words. */

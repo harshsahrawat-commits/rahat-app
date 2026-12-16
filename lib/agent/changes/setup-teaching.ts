@@ -168,7 +168,8 @@ export const GroupClose = z.object({
 });
 export type GroupClose = z.infer<typeof GroupClose>;
 
-export const CLOSE_LINE = "The group is kept under Earlier, and nothing is deleted.";
+/** A teacher or child due to join after today never joins it (#1064, #1065); the group and its records stay. */
+export const CLOSE_LINE = "Teachers and children due to join it later are taken off it. The group is kept under Earlier, with its records.";
 
 export const closeGroupChange: ChangeSpec<GroupClose> = {
   tool: CLOSE_GROUP_TOOL,
