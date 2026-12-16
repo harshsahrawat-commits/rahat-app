@@ -69,7 +69,7 @@ export function teachingCopy(t: Terms) {
       close: "Close group",
       closeAria: (name: string) => `Close the group ${name}`,
       closeQuestion: (name: string) =>
-        `Close ${name}? Its teachers' assignments end today, and the group is kept under Earlier. Nothing is deleted.`,
+        `Close ${name}? Its teachers' assignments end today, and teachers and children due to join it later are taken off it. The group is kept under Earlier, with its records.`,
       closeConfirm: "Close it",
       closing: "Closing…",
       closed: (name: string) => `Closed ${name}.`,

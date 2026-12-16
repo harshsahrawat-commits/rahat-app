@@ -5,7 +5,9 @@
  * 7; step 4b). The admin makes a teaching group of their own for a chosen
  * subject, a practical batch or extra lessons, adds a Section to it, closes
  * it, and assigns a teacher to any group, Rahat's whole-Section ones
- * included, with a date; an assignment ends with a date. Nothing is deleted.
+ * included, with a date; an assignment ends with a date. Nothing is deleted,
+ * except what a closing takes off because it was due to begin after it
+ * (teaching_groups_closed_ends_assignments(), #1065).
  *
  * Every action re-checks who is asking (gateAdmin) and writes through the
  * admin's own Supabase session, so row-level security and the migration's
