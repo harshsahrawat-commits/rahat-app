@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-13 at 46eed8dd
+verified: 2026-12-16 at 583456e0
 ---
 # The timetable and cover
 
@@ -256,7 +256,9 @@ or none. From that day:
   what the admin made of one since in Set-up's Timetable: a new room ends the
   lesson and begins another with a new id in the same class, period and
   weekday, inside the plan's days, which is told as `leave_plan_end()` tells
-  it; a one-time lesson keeps its mark when its room changes). It
+  it; the plan's days end the day before she came back, when she came back
+  early (`ended_on`, #1363), so a lesson the admin gave the colleague after
+  that is the week's own; a one-time lesson keeps its mark when its room changes). It
   is told by what recorded it, never guessed from its dates, so a lesson that
   merely has a last day, such as one cut short by a leave around it, is the
   week's own and is replaced like any other. A class a leaving teacher's
