@@ -333,6 +333,41 @@ export function waitsForAnother(candidate, others) {
   return reasons;
 }
 
+/** True when an event started the run, not a person or a thread by hand. */
+export function startedByItself(eventName) {
+  return eventName !== "workflow_dispatch";
+}
+
+/**
+ * The open pull requests that can hold a migration back: those into main
+ * from this repository, other than the one being promoted. A pull request
+ * from someone else's copy never counts, so a stranger cannot stop the queue
+ * by opening one with an early-named migration.
+ *
+ * @param {Array<{ number: number, draft?: boolean, base?: { ref?: string }, head?: { repo?: { full_name?: string } | null } }>} open
+ * @param {number} pr
+ * @param {string} fullName this repository, owner/name
+ * @returns {Array<{ number: number, draft: boolean }>}
+ */
+export function pullRequestsToWeigh(open, pr, fullName) {
+  return open
+    .filter((pull) => pull.number !== pr && pull.base?.ref === "main" && pull.head?.repo?.full_name === fullName)
+    .map((pull) => ({ number: pull.number, draft: pull.draft === true }));
+}
+
+/**
+ * What the push job does with a run after looking again: go on, do nothing
+ * and write nothing (skip), or, just before the push, stop and say it stood
+ * aside (stop). A run started by hand always goes on to the full checks.
+ *
+ * @param {{ byItself: boolean, again: boolean, waits: string[] }} state
+ * @returns {"go" | "skip" | "stop"}
+ */
+export function queueDecision({ byItself, again, waits }) {
+  if (!byItself || waits.length === 0) return "go";
+  return again ? "stop" : "skip";
+}
+
 /**
  * Why a run that an event started, and that waited in the queue, must not go
  * on now: the job already tried this commit, the pull request became a

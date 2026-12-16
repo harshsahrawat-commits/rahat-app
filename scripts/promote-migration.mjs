@@ -25,10 +25,13 @@ import {
   firstToPromote,
   parseInputs,
   pullRequestsFromRun,
+  pullRequestsToWeigh,
+  queueDecision,
   readCliResult,
   readyToStart,
   reportText,
   reviewFromComment,
+  startedByItself,
   waitsForAnother,
   waitsInQueue,
 } from "./promote-migration-lib.mjs";
@@ -87,19 +90,17 @@ async function facts(pr, sha, repo) {
 /** The other open pull requests into main from this repository, with their files and the job's comments. */
 async function otherOpenPullRequests(pr, repo) {
   const open = await getAll(`/repos/${REPOSITORY}/pulls?state=open&base=main`);
-  const others = open.filter((pull) => pull.number !== pr && pull.head?.repo?.full_name === repo.full_name);
   return Promise.all(
-    others.map(async (pull) => ({
+    pullRequestsToWeigh(open, pr, repo.full_name).map(async (pull) => ({
       pr: pull.number,
-      draft: pull.draft === true,
+      draft: pull.draft,
       files: await getAll(`/repos/${REPOSITORY}/pulls/${pull.number}/files`),
       comments: await getAll(`/repos/${REPOSITORY}/issues/${pull.number}/comments`),
     })),
   );
 }
 
-/** True when the run was started by an event, not by a person or a thread by hand. */
-const startedByItself = () => (process.env.GITHUB_EVENT_NAME ?? "") !== "workflow_dispatch";
+const byItself = startedByItself(process.env.GITHUB_EVENT_NAME ?? "");
 
 /**
  * Decides what the job works on. Started by hand, it takes the inputs as
@@ -108,7 +109,7 @@ const startedByItself = () => (process.env.GITHUB_EVENT_NAME ?? "") !== "workflo
  * ends quietly, writing nothing on any pull request.
  */
 async function find() {
-  if (!startedByItself()) {
+  if (!byItself) {
     setOutput("start", "true");
     setOutput("pr", (process.env.INPUT_PR ?? "").trim());
     setOutput("sha", (process.env.INPUT_SHA ?? "").trim());
@@ -134,7 +135,7 @@ async function find() {
       }
       candidates = prs.map((pr) => ({ pr, sha: run.sha }));
     }
-  } else if (name === "public" || name === "pull_request_target") {
+  } else if (name === "public" || name === "schedule") {
     const open = await getAll(`/repos/${REPOSITORY}/pulls?state=open&base=main`);
     candidates = open.map((pull) => ({ pr: pull.number, sha: pull.head.sha }));
   }
@@ -185,30 +186,31 @@ async function check() {
   // request's migration may have been pushed, or come first, in the meantime:
   // this one then does nothing now and writes nothing, so a later event (its
   // update with main after the other merges) starts it again.
-  if (startedByItself()) {
-    const again = process.env.CHECK_STAGE === "again";
-    const waits = waitsInQueue({
-      again,
-      pr: inputs.pr,
-      sha: inputs.sha,
-      pull: known.pull,
-      comments: known.comments,
-      files: known.files,
-      others: await otherOpenPullRequests(inputs.pr, repo),
-    });
-    // Just before the push it is too late to step aside quietly: stop, and
-    // the result on the pull request says it stood aside, which the next
-    // event does not count as a try.
-    if (waits.length > 0 && again) {
-      setOutput("waited", "true");
-      stop(waits);
-    }
-    if (waits.length > 0) {
-      console.log(`This run does nothing: ${waits.join(" ")}`);
-      setOutput("skip", "true");
-      setOutput("migration", "");
-      return;
-    }
+  const again = process.env.CHECK_STAGE === "again";
+  const waits = byItself
+    ? waitsInQueue({
+        again,
+        pr: inputs.pr,
+        sha: inputs.sha,
+        pull: known.pull,
+        comments: known.comments,
+        files: known.files,
+        others: await otherOpenPullRequests(inputs.pr, repo),
+      })
+    : [];
+  const decision = queueDecision({ byItself, again, waits });
+  // Just before the push it is too late to step aside quietly: stop, and
+  // the result on the pull request says it stood aside, which the next
+  // event does not count as a try.
+  if (decision === "stop") {
+    setOutput("waited", "true");
+    stop(waits);
+  }
+  if (decision === "skip") {
+    console.log(`This run does nothing: ${waits.join(" ")}`);
+    setOutput("skip", "true");
+    setOutput("migration", "");
+    return;
   }
   const result = checkCandidate(known);
   if (result.problems.length > 0) stop(result.problems);

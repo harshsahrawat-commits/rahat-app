@@ -23,10 +23,13 @@ import {
   parseInputs,
   pickMigration,
   pullRequestsFromRun,
+  pullRequestsToWeigh,
   pushStarted,
+  queueDecision,
   readyToStart,
   reportText,
   reviewFromComment,
+  startedByItself,
   waitsForAnother,
   waitsInQueue,
 } from "./promote-migration-lib.mjs";
@@ -359,15 +362,13 @@ describe("Check 8: only main can read the database password, and it never shows 
   // these database changes by sending the go command?"), so it also starts on
   // events that run from main; it still never starts from a pull request's
   // own run, which could read the password with the pull request's code.
-  it("starts by hand or on events that run from main, never from a pull request's own run", () => {
+  it("starts by hand, on a timer or on events that run from main, never from a pull request's own run", () => {
     const on = WORKFLOW.slice(WORKFLOW.indexOf("\non:"), WORKFLOW.indexOf("\npermissions:"));
     const events = [...on.matchAll(/\n {2}([a-z_]+):/g)].map((match) => match[1]);
-    expect(events).toEqual(["workflow_dispatch", "issue_comment", "workflow_run", "public", "pull_request_target"]);
-    expect(on).not.toMatch(/\n {2}pull_request:|push:|schedule/);
-    // pull_request_target runs main's copy of this file; neither job checks
-    // out the pull request's code to run it (the push job reads only its
-    // supabase/ folder, as before).
-    expect(WORKFLOW).not.toMatch(/github\.event\.pull_request\.head/);
+    expect(events).toEqual(["workflow_dispatch", "issue_comment", "workflow_run", "public", "schedule"]);
+    // pull_request_target is blocked by default in public repositories since
+    // 2 December 2026, and pull_request would run the pull request's own copy.
+    expect(on).not.toMatch(/\n\s+(pull_request|pull_request_target|push):/);
   });
 
   it("gives the password only to the steps that run the CLI, as PGPASSWORD", () => {
@@ -730,5 +731,56 @@ describe("Check 16: the starter reads events as data and can only hand a pull re
     const promote = WORKFLOW.slice(WORKFLOW.indexOf("\n  promote:\n"));
     expect(promote).toContain("node trusted/scripts/promote-migration.mjs check");
     expect(promote).toContain("INPUT_SHA: ${{ needs.find.outputs.sha }}");
+  });
+});
+
+describe("Check 17: the last look before the push really stops it", () => {
+  it("lets a run started by hand go on to the full checks whatever else is open", () => {
+    expect(startedByItself("workflow_dispatch")).toBe(false);
+    expect(queueDecision({ byItself: false, again: true, waits: ["Pull request #1446 became a draft; a draft is never promoted by itself."] })).toBe("go");
+  });
+
+  it("treats a review comment, a finished CI run, the morning switch and the timer as starting by itself", () => {
+    for (const event of ["issue_comment", "workflow_run", "public", "schedule"]) expect(startedByItself(event)).toBe(true);
+  });
+
+  it("does nothing, writing nothing, when the pull request became a draft while its run waited", () => {
+    expect(queueDecision({ byItself: true, again: false, waits: ["Pull request #1446 became a draft; a draft is never promoted by itself."] })).toBe("skip");
+  });
+
+  it("stops and says it stood aside when the pull request became a draft just before the push", () => {
+    expect(queueDecision({ byItself: true, again: true, waits: ["Pull request #1446 became a draft; a draft is never promoted by itself."] })).toBe("stop");
+  });
+
+  it("goes on when nothing holds it", () => {
+    expect(queueDecision({ byItself: true, again: true, waits: [] })).toBe("go");
+  });
+
+  it("never lets a stranger's pull request from another copy of the repository hold the queue", () => {
+    const open = [
+      { number: 1446, base: { ref: "main" }, head: { repo: { full_name: REPO } } },
+      { number: 1445, draft: true, base: { ref: "main" }, head: { repo: { full_name: REPO } } },
+      { number: 1500, base: { ref: "main" }, head: { repo: { full_name: "stranger/rahat-app" } } },
+      { number: 1501, base: { ref: "main" }, head: { repo: null } },
+      { number: 1502, base: { ref: "release" }, head: { repo: { full_name: REPO } } },
+    ];
+    expect(pullRequestsToWeigh(open, 1446, REPO)).toEqual([{ number: 1445, draft: true }]);
+  });
+
+  it("pushes only when the last check passed: the push step runs after it and has no always() or !cancelled()", () => {
+    const steps = WORKFLOW.split("\n      - name: ");
+    const names = steps.map((step) => step.split("\n")[0]);
+    expect(names.indexOf("Push the migration to production")).toBe(names.indexOf("Check again just before the push") + 1);
+    const push = steps[names.indexOf("Push the migration to production")];
+    expect(push).toContain("        if: steps.check.outputs.migration != '' && needs.find.outputs.dry_run != 'true'\n");
+    expect(push).not.toMatch(/always\(\)|cancelled\(\)|failure\(\)/);
+  });
+
+  it("decides in the job with the tested rules, not with code of its own", () => {
+    const script = readFileSync(path.join(__dirname, "promote-migration.mjs"), "utf8");
+    expect(script).toContain('const byItself = startedByItself(process.env.GITHUB_EVENT_NAME ?? "");');
+    expect(script).toContain("const decision = queueDecision({ byItself, again, waits });");
+    expect(script).toContain('if (decision === "stop") {\n    setOutput("waited", "true");\n    stop(waits);');
+    expect(script).toContain("pullRequestsToWeigh(open, pr, repo.full_name)");
   });
 });
