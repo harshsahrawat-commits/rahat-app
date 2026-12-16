@@ -147,6 +147,18 @@ $$;
 
 grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
+
+-- Hosted Supabase lets anon, authenticated and service_role run every new
+-- function in public (its default privileges; database linter 0029). Plain
+-- Postgres gives them nothing, so without this line a migration that revokes
+-- execute "from public, anon" and forgets authenticated would pass every
+-- "a signed-in person can't run it" test here while any signed-in teacher or
+-- parent could run it on hosted (#1405). Tables get no such grant: hosted no
+-- longer gives one, as auto_expose_new_tables = false says. service_role is
+-- left out on purpose: it is the server's own key, which bypasses every
+-- policy anyway, and several tests still say no one runs a helper that hosted
+-- lets service_role run (#1416).
+alter default privileges in schema public grant execute on functions to anon, authenticated;
 `;
 
 // ── Fixed identities (the JWT `sub` values RLS reads as auth.uid()) ───────────
