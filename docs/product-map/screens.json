@@ -1456,7 +1456,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:907"
+     "at": "app/[school]/page.tsx:908"
     },
     {
      "label": "Open the register",
@@ -1468,38 +1468,38 @@
      "label": "[A family's message to the office] (The office today)",
      "to": "/[school]/messages/[requestId]",
      "when": "Someone in the Office department, for each family's open message to the office, with who is handling it beside it",
-     "at": "app/[school]/page.tsx:940"
+     "at": "app/[school]/page.tsx:941"
     },
     {
      "label": "[and N more messages] (The office today)",
      "to": "/[school]/messages",
      "when": "Someone in the Office department, when more than eight families' open messages wait, as the box's last message line",
-     "at": "app/[school]/page.tsx:940"
+     "at": "app/[school]/page.tsx:941"
     },
     {
      "label": "[N applications to decide] (The office today)",
      "to": "/[school]/admissions",
      "when": "Someone in the Office department who admits children, while new applications wait",
-     "at": "app/[school]/page.tsx:940",
+     "at": "app/[school]/page.tsx:941",
      "toNote": "/[school]/admissions?status=submitted"
     },
     {
      "label": "[A child joins a Section on a day] (The office today)",
      "to": "/[school]/students/[studentId]",
      "when": "Someone in the Office department, for each child whose first day at the school is in the next seven days",
-     "at": "app/[school]/page.tsx:940"
+     "at": "app/[school]/page.tsx:941"
     },
     {
      "label": "Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:637"
+     "at": "app/[school]/page.tsx:638"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:649"
+     "at": "app/[school]/page.tsx:650"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1572,7 +1572,7 @@
      "label": "Ask admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:631",
+     "at": "app/[school]/page.tsx:632",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1627,25 +1627,25 @@
      "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Once a Section's register is late: the principal, as the database counts them, while she takes that register today, and the admin, who takes every one",
-     "at": "app/[school]/page.tsx:800"
+     "at": "app/[school]/page.tsx:801"
     },
     {
      "label": "By teacher (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them, or the admin",
-     "at": "app/[school]/page.tsx:875"
+     "at": "app/[school]/page.tsx:876"
     },
     {
      "label": "See list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:768"
+     "at": "app/[school]/page.tsx:769"
     },
     {
      "label": "All circulars (the 'CBSE circulars' tile)",
      "to": "/[school]/circulars",
      "when": "The principal or the admin at a CBSE school, holding 'Receive the board's circulars'",
-     "at": "app/[school]/page.tsx:847"
+     "at": "app/[school]/page.tsx:848"
     },
     {
      "label": "Enter marks (a test of hers held and not yet published, in Before your last day)",
@@ -1792,7 +1792,7 @@
      "label": "Done / Not done",
      "does": "Marks a promise done, or not done, in a card's whole list or the search results",
      "calls": "app/actions/memory.markCommitmentDone",
-     "at": "components/memory/NoteItem.tsx:163"
+     "at": "components/memory/NoteItem.tsx:166"
     },
     {
      "label": "Done (on a card in Promises)",
@@ -1810,19 +1810,19 @@
      "label": "Correct (then 'Save correction')",
      "does": "A new version of the note; the old wording stays, dated",
      "calls": "app/actions/memory.saveMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:168"
+     "at": "components/memory/NoteItem.tsx:171"
     },
     {
      "label": "No longer true / True again",
      "does": "Closes a note from today, or opens it again",
      "calls": "app/actions/memory.closeMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:173"
+     "at": "components/memory/NoteItem.tsx:176"
     },
     {
      "label": "Delete (then 'Delete forever')",
      "does": "Deletes one of the person's own notes for good, every version, in Rahat and in Supermemory",
      "calls": "app/actions/memory.forgetMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:186"
+     "at": "components/memory/NoteItem.tsx:189"
     },
     {
      "label": "Add (how you like to work)",
@@ -1848,13 +1848,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:344"
+     "at": "app/[school]/memory/page.tsx:345"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:406"
+     "at": "app/[school]/memory/page.tsx:407"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -10894,7 +10894,7 @@
      "label": "Check claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:630",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
      "toNote": "its session and Class"
     },
     {
@@ -12934,7 +12934,7 @@
     "Asked once more in place, under the parent: an email field ('Sign-in email', with 'Rahat sends it a welcome email saying how to sign in. There is no link in it.') and what it will change, brothers and sisters included: 'The old address then no longer sees Anika or Aarav Test (4-A). The new one confirms Anika first.', 'Pooja Parent Test then no longer signs in for Anika.', 'The sign-in also covers Aarav Test (4-A), once Vikram confirms them.' or 'Pooja Parent Test then no longer signs in for Anika. Their name, phone and email stay on the record.'",
     "After saving: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.' or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', with 'Pooja Parent Test no longer signs in.' after a move, or 'Done. Pooja Parent Test no longer signs in to Rahat.'; refusals such as 'That email address doesn't look right.', 'That is already the email this parent signs in with.', 'That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.'",
     "'Health': Blood group, Conditions, Allergies and Notes, or 'Nothing recorded yet.', for those it reaches",
-    "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks, an attendance line's days open the child's attendance page) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
+    "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks, an attendance line's days open the child's attendance page) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send, for the child's Class teacher and the admin alone, 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write a remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma \u00b7 About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
@@ -13031,19 +13031,19 @@
      "label": "Wrong (on a line in 'What colleagues know')",
      "does": "Hides Rahat's line for everyone who reads the child's page, keeping who marked it and when; the note itself stays",
      "calls": "app/actions/memory-page.markRahatLineWrong",
-     "at": "components/memory/RahatLines.tsx:157"
+     "at": "components/memory/RahatLines.tsx:160"
     },
     {
      "label": "Not useful (on a line in 'What the numbers show')",
      "does": "Hides the pattern line for the person who pressed it alone; others still read it",
      "calls": "app/actions/memory-page.hidePatternForMe",
-     "at": "components/memory/RahatLines.tsx:172"
+     "at": "components/memory/RahatLines.tsx:175"
     },
     {
      "label": "Shouldn't have gone, then Mark it (under a line Rahat told the family on its own)",
-     "does": "Asks first, then records that Rahat's direct send was wrong; from then on Rahat tells no family at the school on its own, for notes and pattern lines alike, and a teacher is asked first",
+     "does": "Only for the child's Class teacher and the admin (may_mark_telling_wrong(), Harsh, 16 December 2026). Asks first, then records that Rahat's direct send was wrong; from then on Rahat tells no family at the school on its own, for notes and pattern lines alike, and a teacher is asked first",
      "calls": "app/actions/memory-page.markPatternToldShouldNotHaveGone",
-     "at": "components/memory/RahatLines.tsx:58"
+     "at": "components/memory/RahatLines.tsx:61"
     }
    ],
    "leadsTo": [
@@ -13051,25 +13051,25 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:343"
+     "at": "app/[school]/students/[studentId]/page.tsx:344"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
      "to": "/[school]/students/[studentId]",
      "when": "Under a \"What the numbers show\" line about falling marks: down the same page to the child's Marks",
-     "at": "components/memory/RahatLines.tsx:115"
+     "at": "components/memory/RahatLines.tsx:118"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
      "to": "/[school]/students/[studentId]",
      "when": "The same link, handed to each line by the part that lists them",
-     "at": "components/memory/RahatLines.tsx:172"
+     "at": "components/memory/RahatLines.tsx:175"
     },
     {
      "label": "Mondays from 9 Nov to 14 Dec",
      "to": "/[school]/students/[studentId]/attendance",
      "when": "Under a \"What the numbers show\" line about attendance (a weekday absence, a long absence, attendance under the Class's rule): the child's attendance page with that line's days marked",
-     "at": "components/memory/RahatLines.tsx:115",
+     "at": "components/memory/RahatLines.tsx:118",
      "toNote": "/[school]/students/<the child's id>/attendance?line=<the line's id>"
     },
     {
@@ -13207,7 +13207,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:174",
+     "at": "app/[school]/students/[studentId]/page.tsx:175",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -13221,7 +13221,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:187",
+     "at": "app/[school]/students/[studentId]/page.tsx:188",
      "text": "if (!student) notFound();"
     },
     {
@@ -13235,7 +13235,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:173",
+     "at": "app/[school]/students/[studentId]/page.tsx:174",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],

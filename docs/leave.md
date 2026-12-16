@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days)
 kind: living
-verified: 2026-12-16 at 34bab4ce
+verified: 2026-12-16 at 6792f82
 ---
 # Staff leave
 
@@ -500,17 +500,18 @@ before it sends is refused):
   that comes back another way (a planned leave cancelled, coming back
   early, the admin raising her days) is not handed on yet (#937).
 
-The database does not insist on the reason and the words yet, so the app
-deployed before it keeps working. The screens and the actions do
-(`app/actions/cover.ts`): once the school offers a kind of leave, her own
-absence today needs Unwell or medical, Family emergency or Other emergency
-and her words, and her own day ahead is refused as an absence (it is leave,
-#909). Whoever marks a colleague absent today may pass on what they said.
-A later migration makes the database insist on the reason and words too
-(#914). Her own day ahead the database already refuses, since 20261216110000,
-while the school offers a kind of leave (`absence_ahead_is_leave`, #1219);
-whoever arranges her substitutions may still mark her absent up to 14 days
-ahead.
+Once the school offers a kind of leave, her own absence today needs Unwell
+or medical, Family emergency or Other emergency and her words, and her own
+day ahead is refused as an absence (it is leave, #909). The screens and the
+actions ask first (`app/actions/cover.ts`, through `ownAbsenceRefusal()` in
+`app/[school]/cover/own-absence.ts`), and the database insists on the same:
+`report_absence()` refuses her own day ahead since 20261216110000
+(`absence_ahead_is_leave`, #1219), and her own absence today without one of
+those three reasons or without her words since 20261216150000
+(`absence_emergency_reason`, `absence_emergency_words`, #914). Whoever marks
+a colleague absent today may pass on what they said, or nothing, and whoever
+arranges her substitutions may still mark her absent up to 14 days ahead. A
+school that offers no kind of leave keeps absences as they were.
 
 What the approver and she see of it (`app/[school]/leave/emergency-read.ts`,
 the follow-up of #919):

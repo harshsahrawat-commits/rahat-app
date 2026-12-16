@@ -97,6 +97,9 @@ describe("Shouldn't have gone on a pattern line Rahat told the family", () => {
     expect(await markPatternToldShouldNotHaveGone("sunrise", id(30))).toEqual({ ok: false, error: "You can't read this line any more." });
     setup({ "rpc.pattern_telling_should_not_have_gone": { error: { code: "23514", message: "x", hint: "pattern_telling_not_direct" } } });
     expect(await markPatternToldShouldNotHaveGone("sunrise", id(30))).toEqual({ ok: false, error: "Only what Rahat told a family on its own can be marked here." });
+    // Sunita, who teaches Hindi to 4-A and reads the line, is not Aarav's Class teacher (Harsh, 16 December 2026).
+    setup({ "rpc.pattern_telling_should_not_have_gone": { error: { code: "42501", message: "x", hint: "pattern_telling_not_marker" } } });
+    expect(await markPatternToldShouldNotHaveGone("sunrise", id(30))).toEqual({ ok: false, error: "Only the child's Class teacher or the admin can mark this." });
     // Like Wrong and Not useful beside it, an id that is not one is a line out of reach.
     expect(await markPatternToldShouldNotHaveGone("sunrise", "not-an-id")).toEqual({ ok: false, error: "You can't read this line any more." });
   });

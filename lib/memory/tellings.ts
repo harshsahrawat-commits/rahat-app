@@ -41,6 +41,7 @@ export type TellingRefusal =
   | "decided"
   | "note_gone"
   | "out_of_reach"
+  | "not_marker"
   | "not_direct"
   | "try_again";
 
@@ -59,6 +60,7 @@ const HINTS: Record<string, TellingRefusal> = {
   telling_decided: "decided",
   telling_note_gone: "note_gone",
   telling_out_of_reach: "out_of_reach",
+  telling_not_marker: "not_marker",
   telling_not_direct: "not_direct",
   // send_note_telling() checks the writer as note_for_record() does.
   memory_not_member: "out_of_reach",
@@ -133,7 +135,7 @@ export async function sendTelling(db: Db, tellingId: string, words: string): Pro
   return { ok: true, value: null };
 }
 
-/** A member of staff who may read the note, or the admin, marks what Rahat sent on its own as "shouldn't have gone". */
+/** The child's Class teacher or the admin marks what Rahat sent on its own as "shouldn't have gone". */
 export async function markTellingWrong(db: Db, tellingId: string): Promise<TellingResult<null>> {
   const { error } = await db.rpc("telling_should_not_have_gone", { p_telling: tellingId });
   if (error) return refused(error, "telling_should_not_have_gone");

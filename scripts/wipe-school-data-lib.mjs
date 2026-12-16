@@ -19,7 +19,14 @@ export class WipeRefusal extends Error {
 export const LOCAL_DB_PORT = 54322;
 export const LOCAL_API_PORT = 54321;
 export const DEFAULT_BATCH = 100;
-export const BUCKET = "documents";
+/**
+ * The Storage buckets a wipe empties: every bucket Rahat stores files in
+ * (#248). `documents` is made by supabase/storage/documents_bucket.sql, the
+ * other four by migrations. Board circulars are no school's data, but the
+ * truncate empties their rows, so their copies go too rather than stay
+ * without a row. The buckets themselves and their settings stay.
+ */
+export const BUCKETS = Object.freeze(["documents", "admission-documents", "school-guides", "workspace-files", "board-circulars"]);
 export const APPLY_FLAG = "--i-understand-this-deletes-everything";
 
 // The hosts a local Supabase stack answers on. Anything else is treated as
@@ -367,6 +374,26 @@ export function buildTruncateStatement(tables) {
  */
 
 /**
+ * The TRUNCATE-level triggers on the tables the wipe empties. Only tables in
+ * `public` count: the wipe truncates nothing else, and pg_cron's own trigger
+ * on `cron.job` (on every Rahat database) would otherwise stop every wipe
+ * (#1449). tgtype bit 32 is TRUNCATE; internal (FK) triggers never are.
+ * @param {{ query: (sql: string) => Promise<{ rows: unknown[] }> }} db
+ * @returns {Promise<TruncateTrigger[]>}
+ */
+export async function readTruncateTriggers(db) {
+  const { rows } = await db.query(
+    `select tgrelid::regclass::text as "table", tgname as trigger
+       from pg_trigger
+      where not tgisinternal
+        and (tgtype & 32) <> 0
+        and tgrelid in (select oid from pg_class where relnamespace = 'public'::regnamespace)
+      order by 1, 2`,
+  );
+  return /** @type {TruncateTrigger[]} */ (rows);
+}
+
+/**
  * TRUNCATE fires statement-level TRUNCATE triggers, so one could undo the
  * "no triggers fire" reasoning. None exists today; if one ever does, stop and
  * read it before deciding.
@@ -399,12 +426,50 @@ export function compareMigrations(before, after) {
 }
 
 /**
+ * Whether a downloaded copy can stand for the stored file, so the file may
+ * then be removed. An empty copy of a file that has bytes would be no copy at
+ * all, so an empty download passes only when the bucket's listing gave the
+ * file as 0 bytes (an upload link can be sent an empty body, #248) or it is
+ * the dashboard's zero-byte folder placeholder. A size the listing left out
+ * does not count as empty.
+ * @param {string} name  the object's path in its bucket
+ * @param {number} downloadedBytes
+ * @param {number | undefined} listedSize  the size the listing gave, if any
+ * @returns {boolean}
+ */
+export function copyStandsForFile(name, downloadedBytes, listedSize) {
+  if (downloadedBytes > 0) return true;
+  return listedSize === 0 || name.endsWith("/.emptyFolderPlaceholder");
+}
+
+/**
+ * The buckets found against the ones the wipe empties. A missing one is
+ * refused: every bucket comes with the schema, so its absence means the wrong
+ * project or a broken one. An unknown one is refused too: the check after the
+ * wipe would not look in it, so a school's files there would survive unseen.
+ * @param {string[]} found  bucket ids in the project
+ * @returns {void}
+ */
+export function checkBuckets(found) {
+  const missing = BUCKETS.filter((b) => !found.includes(b));
+  if (missing.length > 0) {
+    throw new WipeRefusal(`bucket ${missing.map((b) => `"${b}"`).join(", ")} does not exist; nothing is expected to be missing`);
+  }
+  const unknown = found.filter((b) => !BUCKETS.includes(b));
+  if (unknown.length > 0) {
+    throw new WipeRefusal(
+      `bucket ${unknown.map((b) => `"${b}"`).join(", ")} is not one the wipe knows; add it to BUCKETS in scripts/wipe-school-data-lib.mjs, or say why it stays, before wiping`,
+    );
+  }
+}
+
+/**
  * @typedef {object} VerifyInput
  * @property {Array<{ table: string, rows: number }>} tableCounts  every public table after the wipe
  * @property {{ rows: number, fingerprint: string }} vocabBefore  the global vocab rows before
  * @property {{ rows: number, fingerprint: string }} vocabAfter
  * @property {number} authUsers
- * @property {number} storageObjects
+ * @property {Record<string, number>} storageObjects  objects left in each bucket
  * @property {MigrationRow[]} migrationsBefore
  * @property {MigrationRow[]} migrationsAfter
  */
@@ -420,6 +485,10 @@ export function verifyAfter(input) {
   const problems = [];
   for (const { table, rows } of input.tableCounts) {
     if (table === "vocab" || PRODUCT_TABLES.includes(table)) continue;
+    // The hourly clock (pg_cron calling /api/clock) logs each run in
+    // clock_runs, even in an empty database, so a run that started after the
+    // truncate leaves a row that is not school data (#1449).
+    if (table === "clock_runs") continue;
     if (rows !== 0) problems.push(`public.${table} still has ${rows} rows`);
   }
   if (input.vocabAfter.rows !== input.vocabBefore.rows) {
@@ -430,8 +499,8 @@ export function verifyAfter(input) {
     problems.push("vocab global rows have the same count but different contents");
   }
   if (input.authUsers !== 0) problems.push(`auth.users still has ${input.authUsers} users`);
-  if (input.storageObjects !== 0) {
-    problems.push(`bucket ${BUCKET} still holds ${input.storageObjects} objects`);
+  for (const [bucket, n] of Object.entries(input.storageObjects)) {
+    if (n !== 0) problems.push(`bucket ${bucket} still holds ${n} objects`);
   }
   const migrations = compareMigrations(input.migrationsBefore, input.migrationsAfter);
   if (!migrations.same) {

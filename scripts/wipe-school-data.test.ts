@@ -4,15 +4,20 @@
 // flag pair, the download folder and the typed confirmation. The I/O lives in
 // scripts/wipe-school-data.mjs and is rehearsed on the local stack instead.
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   APPLY_FLAG,
+  BUCKETS,
   WipeRefusal,
   buildTruncateStatement,
+  checkBuckets,
   checkConfirmation,
   checkNoTruncateTriggers,
   checkTarget,
   compareMigrations,
+  copyStandsForFile,
   describeApiUrl,
   describeDatabaseUrl,
   expectedConfirmation,
@@ -293,7 +298,7 @@ describe("verifyAfter", () => {
     vocabBefore: { rows: 22, fingerprint: "abc" },
     vocabAfter: { rows: 22, fingerprint: "abc" },
     authUsers: 0,
-    storageObjects: 0,
+    storageObjects: { documents: 0, "admission-documents": 0 },
     migrationsBefore: [{ version: "1", name: "a" }],
     migrationsAfter: [{ version: "1", name: "a" }],
   };
@@ -306,13 +311,17 @@ describe("verifyAfter", () => {
     expect(verifyAfter({ ...clean, tableCounts: [...clean.tableCounts, { table: "rahat_modules", rows: 3 }] })).toEqual({ ok: true, problems: [] });
   });
 
+  it("does not count a run the hourly clock logged after the wipe emptied its log (#1449)", () => {
+    expect(verifyAfter({ ...clean, tableCounts: [...clean.tableCounts, { table: "clock_runs", rows: 1 }] })).toEqual({ ok: true, problems: [] });
+  });
+
   it("names every leftover", () => {
     const r = verifyAfter({
       ...clean,
       tableCounts: [{ table: "schools", rows: 1 }, { table: "vocab", rows: 21 }],
       vocabAfter: { rows: 21, fingerprint: "abc" },
       authUsers: 2,
-      storageObjects: 3,
+      storageObjects: { documents: 3, "admission-documents": 2 },
       migrationsAfter: [],
     });
     expect(r.ok).toBe(false);
@@ -321,6 +330,7 @@ describe("verifyAfter", () => {
       "vocab global rows changed: 22 before, 21 after",
       "auth.users still has 2 users",
       "bucket documents still holds 3 objects",
+      "bucket admission-documents still holds 2 objects",
       "schema_migrations changed: missing [1 a], added []",
     ]);
   });
@@ -328,5 +338,55 @@ describe("verifyAfter", () => {
   it("catches vocab rows that changed without changing count", () => {
     const r = verifyAfter({ ...clean, vocabAfter: { rows: 22, fingerprint: "xyz" } });
     expect(r.problems).toEqual(["vocab global rows have the same count but different contents"]);
+  });
+});
+
+describe("The wipe empties every Storage bucket Rahat stores files in (#248)", () => {
+  it("covers the documents, admission documents, school guides, workspace files and board circulars buckets", () => {
+    expect([...BUCKETS].sort()).toEqual(["admission-documents", "board-circulars", "documents", "school-guides", "workspace-files"]);
+  });
+
+  it("knows every bucket the schema creates, so a new bucket cannot be left out of the wipe", () => {
+    const files = [
+      ...readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).map((f) => join("supabase/migrations", f)),
+      "supabase/storage/documents_bucket.sql",
+    ];
+    const created = new Set<string>();
+    for (const f of files) {
+      for (const m of readFileSync(f, "utf8").matchAll(/insert into storage\.buckets\s*\([^)]*\)\s*values\s*\(\s*'([a-z0-9-]+)'/gi)) created.add(m[1]!);
+    }
+    expect([...created].sort()).toEqual([...BUCKETS].sort());
+  });
+
+  it("goes ahead when the project has exactly those buckets", () => {
+    expect(() => checkBuckets([...BUCKETS])).not.toThrow();
+  });
+
+  it("refuses a project missing one of them, naming it", () => {
+    expect(() => checkBuckets(BUCKETS.filter((b) => b !== "admission-documents"))).toThrow(/"admission-documents" does not exist/);
+  });
+
+  it("refuses a project with a bucket it does not know, so no school's files survive unseen", () => {
+    expect(() => checkBuckets([...BUCKETS, "report-cards"])).toThrow(WipeRefusal);
+    expect(() => checkBuckets([...BUCKETS, "report-cards"])).toThrow(/"report-cards" is not one the wipe knows/);
+  });
+});
+
+describe("The wipe removes a stored file only once it holds a real copy (#248)", () => {
+  it("accepts an empty copy of a file the bucket lists as 0 bytes", () => {
+    expect(copyStandsForFile("school-1/app-1/photo-1.jpg", 0, 0)).toBe(true);
+  });
+
+  it("refuses an empty copy of a file the bucket lists with bytes", () => {
+    expect(copyStandsForFile("school-1/app-1/photo-1.jpg", 0, 204800)).toBe(false);
+  });
+
+  it("refuses an empty copy when the listing gave no size", () => {
+    expect(copyStandsForFile("school-1/app-1/photo-1.jpg", 0, undefined)).toBe(false);
+  });
+
+  it("accepts the dashboard's empty folder placeholder and any copy with bytes", () => {
+    expect(copyStandsForFile("school-1/.emptyFolderPlaceholder", 0, undefined)).toBe(true);
+    expect(copyStandsForFile("school-1/app-1/photo-1.jpg", 204800, 204800)).toBe(true);
   });
 });

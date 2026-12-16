@@ -208,6 +208,9 @@ describe("what Rahat told a family", () => {
     expect(await markToldShouldNotHaveGone("sunrise", id(20))).toEqual({ ok: false, error: "Only what Rahat told a family on its own can be marked here." });
     setup({ "rpc.telling_should_not_have_gone": { error: { hint: "telling_out_of_reach" } } });
     expect(await markToldShouldNotHaveGone("sunrise", id(20))).toEqual({ ok: false, error: "You can't read this child's notes any more." });
+    // The counsellor reads the note but is not the child's Class teacher or the admin (Harsh, 16 December 2026).
+    setup({ "rpc.telling_should_not_have_gone": { error: { hint: "telling_not_marker" } } });
+    expect(await markToldShouldNotHaveGone("sunrise", id(20))).toEqual({ ok: false, error: "Only the child's Class teacher or the admin can mark this." });
     const supabase = setup();
     expect((await markToldShouldNotHaveGone("sunrise", "not-an-id")).ok).toBe(false);
     expect(supabase.calls).toHaveLength(0);
