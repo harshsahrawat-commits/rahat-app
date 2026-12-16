@@ -143,6 +143,7 @@ export default async function LeaveSetupPage({
         person={person}
         rows={rows}
         usual={usual}
+        short={year.short}
         yearStartsOn={year.startsOn}
         withOwn={withOwn}
       />
