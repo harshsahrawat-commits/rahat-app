@@ -284,3 +284,16 @@ describe("what the admin reads when giving a responsibility for some Classes, an
     expect(manager).toMatch(/person\.leftOn >= noticeRule\.today \? copy\.list\.lastDay : copy\.list\.left/);
   });
 });
+
+describe("Setting a last day on a person's page", () => {
+  const words = staffCopy(DEFAULT_TERMS).person;
+
+  it("says Ends on for a day still ahead and Ended on for one that has come", () => {
+    expect(words.endedOn("31 October 2026", true)).toBe("Ends on 31 October 2026.");
+    expect(words.endedOn("27 October 2026", false)).toBe("Ended on 27 October 2026.");
+  });
+
+  it("reads an open row with a last day as from one day until the other", () => {
+    expect(words.until("1 June 2026", "31 October 2026")).toBe("from 1 June 2026 until 31 October 2026");
+  });
+});
