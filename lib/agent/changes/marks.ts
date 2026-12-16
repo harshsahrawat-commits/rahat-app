@@ -42,7 +42,8 @@ export const SheetMarks = z
       .array(
         z.object({
           studentId: z.guid(),
-          name: z.string().trim().min(1).max(200),
+          // The child's name as the school recorded it, which has no limit (#1413).
+          name: z.string().trim().min(1),
           rollNo: z.string().max(40).nullable(),
           mark: Mark,
           /** The child's mark when Rahat proposed the card; null for none. */
