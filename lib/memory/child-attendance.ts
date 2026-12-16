@@ -12,7 +12,7 @@
  * and the line is there only while child_patterns_read shows it to them
  * (they read every mark behind it and have not hidden it). The line itself
  * is read only for those the child's page shows "What the numbers show" to
- * (readsMemory: the details rule for the child, or the admin), so a teacher
+ * (readsChildMemory: the details rule for the child, or the admin), so a teacher
  * who reads the school's attendance but does not look after the child sees
  * the days and never the line. A failed read throws (readData; #75).
  */
@@ -20,6 +20,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
+import { isAdminRole } from "@/lib/roles";
 import { ATTENDANCE_STATUSES, type AttendanceStatus } from "@/lib/attendance/register";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { CHILD_ATTENDANCE_COPY } from "@/lib/waiting/child-attendance";
@@ -68,16 +69,28 @@ const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric",
 /** A year of one child's days is far below the API's thousand rows. */
 const MOST_DAYS = 800;
 
+/**
+ * Whether the reader is shown the child's pattern lines on the child's page
+ * (that page's memoryShown): the admin, or whoever the details rule
+ * (pupils.details) reaches for this child (codes_for_child). A failed read
+ * throws.
+ */
+export async function readsChildMemory(supabase: Db, schoolId: string, studentId: string, role: string): Promise<boolean> {
+  if (isAdminRole(role)) return true;
+  const codes = readData(await supabase.rpc("codes_for_child", { s: schoolId, p_student: studentId })) ?? [];
+  return codes.includes("pupils.details");
+}
+
 export async function readChildAttendance(
   supabase: Db,
   schoolId: string,
   studentId: string,
   first: string,
   patternId: string | null,
-  /** Whether the reader is shown the child's pattern lines on the child's page (the page's memoryShown). */
-  readsMemory: boolean,
+  /** The reader's staff role (staff.role), for readsChildMemory. */
+  role: string,
 ): Promise<ChildAttendanceView> {
-  const asked = readsMemory ? patternId : null;
+  const asked = patternId && (await readsChildMemory(supabase, schoolId, studentId, role)) ? patternId : null;
   const [pattern, marks] = await Promise.all([
     asked
       ? supabase

@@ -108,9 +108,9 @@ export async function readChildPageLines(
   schoolId: string,
   studentId: string,
   first: string,
-  now: Date = new Date(),
   /** The school's address, for the link from an attendance line to the child's attendance page. */
-  slug?: string,
+  slug: string,
+  now: Date = new Date(),
 ): Promise<{ lines: RahatLineView[]; patterns: PatternView[]; told: ToldView[] }> {
   const [lines, patterns, tellings] = await Promise.all([
     supabase
@@ -167,7 +167,7 @@ export async function readChildPageLines(
         // The marks behind a falling line are in the table below; the days
         // behind an attendance line are on the child's attendance page (Harsh, 16 December 2026).
         if (kind === "marks_falling") view.href = `#${CHILD_MARKS_ANCHOR}`;
-        else if (slug && isAttendanceLine(kind)) view.href = childAttendanceHref(slug, studentId, p.id);
+        else if (isAttendanceLine(kind)) view.href = childAttendanceHref(slug, studentId, p.id);
         const told = toldOf.get(p.id);
         if (told) view.told = told;
         return view;

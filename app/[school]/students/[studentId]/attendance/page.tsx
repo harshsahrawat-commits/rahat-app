@@ -23,8 +23,7 @@ import { notFound } from "next/navigation";
 import { CHILD_ATTENDANCE_PAGE_COPY as COPY, readChildAttendance } from "@/lib/memory/child-attendance";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
-import { codesForChild, staffForPage } from "@/lib/school/staff-actor";
-import { isAdminRole } from "@/lib/roles";
+import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
 export const metadata: Metadata = { title: "Attendance" };
@@ -48,9 +47,7 @@ export default async function ChildAttendancePage({
   const name = student.full_name;
   const first = name.trim().split(/\s+/)[0] || name;
   const lineId = typeof asked === "string" && isUuid(asked) ? asked : null;
-  // The child's page shows pattern lines only to whoever the details rule reaches for the child, and the admin (memoryShown).
-  const readsMemory = isAdminRole(actor.role) || (await codesForChild(actor, studentId)).includes("pupils.details");
-  const view = await readChildAttendance(supabase, schoolId, studentId, first, lineId, readsMemory);
+  const view = await readChildAttendance(supabase, schoolId, studentId, first, lineId, actor.role);
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>

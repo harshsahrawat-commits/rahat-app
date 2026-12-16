@@ -420,7 +420,7 @@ export default async function StudentRecordPage({
         readToldAboutChild(supabase, schoolId, studentId),
         // Rahat's lines repeating notes, and pattern lines with proof: the
         // database hands this reader only those it may read (20261214030000).
-        readChildPageLines(supabase, schoolId, studentId, first, new Date(), school),
+        readChildPageLines(supabase, schoolId, studentId, first, school, new Date()),
       ])
     : [[], [], null, new Map(), { lines: [], patterns: [] }];
   const askedWords = asked ? (dayWithWeekday(asked) ?? asked) : "";
