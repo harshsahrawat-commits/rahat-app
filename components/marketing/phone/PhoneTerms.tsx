@@ -1,5 +1,6 @@
 // Terms in the phone design: plain sections divided by a line. The words are the laptop page's
 // (phone-words.test.ts), less its section on the drawings, which phones do not show (#369).
+import LinkArrow from "../LinkArrow";
 import Link from "next/link";
 import ButtonOutline from "../ButtonOutline";
 
@@ -18,7 +19,7 @@ export default function PhoneTerms() {
     <section className="phone-next" aria-labelledby="know-heading">
       <h2 id="know-heading">{"Get to know Rahat."}</h2>
       <p>{"Explore the planned capabilities for your school."}</p>
-      <Link className="phone-link" href="/meet-rahat">{"Meet Rahat "}<span aria-hidden="true">{"→"}</span></Link>
+      <Link className="phone-link" href="/meet-rahat">{"Meet Rahat "}<span aria-hidden="true"><LinkArrow /></span></Link>
       <button className="phone-cta" type="button" data-waitlist aria-haspopup="dialog"><ButtonOutline />{"Join Waitlist"}</button>
     </section>
   </main>;

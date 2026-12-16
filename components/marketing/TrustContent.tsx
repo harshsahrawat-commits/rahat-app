@@ -1,4 +1,5 @@
 // Approved public copy and artwork, rendered on the server for accessible first paint.
+import LinkArrow from "./LinkArrow";
 import Link from "next/link";
 import SceneDrawing, { PANORAMA_WIDTH } from "./SceneDrawing";
 
@@ -137,7 +138,8 @@ export default function TrustContent() {
               {"What information we collect and how it is used."}
             </p>
             <span aria-hidden="true">
-              {"Read →"}
+              {"Read "}
+              <LinkArrow />
             </span>
           </Link>
           <Link href="/terms">
@@ -148,7 +150,8 @@ export default function TrustContent() {
               {"What using the website and joining the waitlist means."}
             </p>
             <span aria-hidden="true">
-              {"Read →"}
+              {"Read "}
+              <LinkArrow />
             </span>
           </Link>
         </div>

@@ -1,5 +1,6 @@
 // Privacy in the phone design: plain sections divided by a line. The words are the laptop page's
 // (phone-words.test.ts).
+import LinkArrow from "../LinkArrow";
 import Link from "next/link";
 import ButtonOutline from "../ButtonOutline";
 
@@ -20,7 +21,7 @@ export default function PhonePrivacy() {
     <section className="phone-next" aria-labelledby="approach-heading">
       <h2 id="approach-heading">{"Understand the wider approach."}</h2>
       <p>{"How we approach school information."}</p>
-      <Link className="phone-link" href="/trust">{"Trust & data"}<span aria-hidden="true">{" →"}</span></Link>
+      <Link className="phone-link" href="/trust">{"Trust & data "}<span aria-hidden="true"><LinkArrow /></span></Link>
       <button className="phone-cta" type="button" data-waitlist aria-haspopup="dialog"><ButtonOutline />{"Join Waitlist"}</button>
     </section>
   </main>;

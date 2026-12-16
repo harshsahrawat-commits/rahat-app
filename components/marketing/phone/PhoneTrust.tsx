@@ -1,6 +1,7 @@
 // Trust & data in the phone design: the three commitments as cards, the services behind Rahat as a list of
 // links, the policies as cards. Join Waitlist is in the pinned header, as on every phone page (#344). The
 // words are the laptop page's (phone-words.test.ts).
+import LinkArrow from "../LinkArrow";
 import Link from "next/link";
 import Icon from "./Icon";
 
@@ -35,8 +36,8 @@ export default function PhoneTrust() {
       <h2 id="details-heading">{"Read the details."}</h2>
       <p className="phone-sub">{"Our current website and waitlist policies."}</p>
       <div className="phone-stack">
-        <Link className="phone-card" href="/privacy"><span className="phone-badge"><Icon name="file-text" /></span><h3>{"Privacy"}</h3><p>{"What information we collect and how it is used."}</p><span className="phone-more">{"Read →"}</span></Link>
-        <Link className="phone-card" href="/terms"><span className="phone-badge"><Icon name="file-text" /></span><h3>{"Terms"}</h3><p>{"What using the website and joining the waitlist means."}</p><span className="phone-more">{"Read →"}</span></Link>
+        <Link className="phone-card" href="/privacy"><span className="phone-badge"><Icon name="file-text" /></span><h3>{"Privacy"}</h3><p>{"What information we collect and how it is used."}</p><span className="phone-more">{"Read "}<LinkArrow /></span></Link>
+        <Link className="phone-card" href="/terms"><span className="phone-badge"><Icon name="file-text" /></span><h3>{"Terms"}</h3><p>{"What using the website and joining the waitlist means."}</p><span className="phone-more">{"Read "}<LinkArrow /></span></Link>
       </div>
     </section>
     <section className="phone-next" aria-labelledby="question-heading">

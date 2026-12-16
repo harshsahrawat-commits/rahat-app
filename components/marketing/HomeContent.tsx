@@ -1,4 +1,5 @@
 // Approved public copy and artwork, rendered on the server for accessible first paint.
+import LinkArrow from "./LinkArrow";
 import ButtonOutline from "./ButtonOutline";
 import StatisticsSource from "./StatisticsSource";
 import SceneDrawing, { FULL_WIDTH } from "./SceneDrawing";
@@ -145,7 +146,7 @@ export default function HomeContent() {
             <Link className="text-link" href="/meet-rahat">
               {"Meet Rahat "}
               <span className="arrow" aria-hidden="true">
-                {"→"}
+                <LinkArrow />
               </span>
             </Link>
           </div>

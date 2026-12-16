@@ -1,5 +1,6 @@
 // Why Rahat in the phone design: the headline, the numbers on cards with the side menu's icons (the owner's
 // option B), then Rahat's introduction. The words are the laptop page's (phone-words.test.ts).
+import LinkArrow from "../LinkArrow";
 import Link from "next/link";
 import ButtonOutline from "../ButtonOutline";
 import StatisticsSource from "../StatisticsSource";
@@ -26,7 +27,7 @@ export default function PhoneHome() {
         <h2 id="rahat-heading">{"Introducing "}<strong>{"Rahat"}</strong>{", "}<span>{"an AI-native operating system for your school to run on."}</span></h2>{/* brand-ai-allow: Founder-approved development positioning or no-training commitment. */}
         <p>{"Currently in development."}</p>
         <button className="phone-cta" type="button" data-waitlist aria-haspopup="dialog"><ButtonOutline />{"Join Waitlist"}</button>
-        <Link className="phone-link" href="/meet-rahat">{"Meet Rahat "}<span aria-hidden="true">{"→"}</span></Link>
+        <Link className="phone-link" href="/meet-rahat">{"Meet Rahat "}<span aria-hidden="true"><LinkArrow /></span></Link>
       </section>
     </main>
     <StatisticsSource />

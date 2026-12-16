@@ -1,5 +1,6 @@
 // Our Journey in the phone design: the four chapters, each with its icon, and the survey's three findings
 // as number cards. The words are the laptop page's (phone-words.test.ts).
+import LinkArrow from "../LinkArrow";
 import Link from "next/link";
 import ButtonOutline from "../ButtonOutline";
 import Icon from "./Icon";
@@ -50,7 +51,7 @@ export default function PhoneJourney() {
     <section className="phone-next" aria-labelledby="trust-heading">
       <h2 id="trust-heading">{"How we look after school information."}</h2>
       <p>{"Our commitments on school records."}</p>
-      <Link className="phone-link" href="/trust">{"Trust & data"}<span aria-hidden="true">{" →"}</span></Link>
+      <Link className="phone-link" href="/trust">{"Trust & data "}<span aria-hidden="true"><LinkArrow /></span></Link>
       <button className="phone-cta" type="button" data-waitlist aria-haspopup="dialog"><ButtonOutline />{"Join Waitlist"}</button>
     </section>
   </main>;

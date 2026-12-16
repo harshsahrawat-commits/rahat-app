@@ -1,4 +1,5 @@
 // Approved public copy and artwork, rendered on the server for accessible first paint.
+import LinkArrow from "./LinkArrow";
 import ButtonOutline from "./ButtonOutline";
 import Link from "next/link";
 
@@ -82,7 +83,7 @@ export default function TermsContent() {
           <Link className="text-link" href="/meet-rahat">
             {"Meet Rahat "}
             <span aria-hidden="true">
-              {"→"}
+              <LinkArrow />
             </span>
           </Link>
           <button className="action hand-outline" type="button" data-waitlist="" aria-haspopup="dialog">

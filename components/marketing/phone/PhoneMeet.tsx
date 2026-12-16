@@ -1,5 +1,6 @@
 // Meet Rahat in the phone design: the three planned outcomes as cards rather than tabs, so nothing waits
 // behind a tap, then the three principles. The words are the laptop page's (phone-words.test.ts).
+import LinkArrow from "../LinkArrow";
 import Link from "next/link";
 import ButtonOutline from "../ButtonOutline";
 import { outcomes } from "../outcomes";
@@ -39,7 +40,7 @@ export default function PhoneMeet() {
     <section className="phone-next" aria-labelledby="journey-heading">
       <h2 id="journey-heading">{"Why we’re building Rahat."}</h2>
       <p>{"A teacher’s evenings started this journey."}</p>
-      <Link className="phone-link" href="/our-journey">{"Read our journey "}<span aria-hidden="true">{"→"}</span></Link>
+      <Link className="phone-link" href="/our-journey">{"Read our journey "}<span aria-hidden="true"><LinkArrow /></span></Link>
       <button className="phone-cta" type="button" data-waitlist aria-haspopup="dialog"><ButtonOutline />{"Join Waitlist"}</button>
     </section>
   </main>;
