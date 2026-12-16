@@ -105,10 +105,12 @@ export function useCoverAction() {
       doneMessage?: string | ((result: Extract<R, { ok: true }>) => string);
       onDone?: (result: Extract<R, { ok: true }>) => void;
       aloud?: boolean;
+      /** The button pressed goes once this is done: its place passes to the row's next button, or the voice's line (#861). */
+      keepPlace?: boolean;
     } = {},
   ) {
     take();
-    const { doneMessage, onDone, aloud } = options;
+    const { doneMessage, onDone, aloud, keepPlace: keep } = options;
     let answered = 0;
     const answer = async () => {
       const result = await fn();
@@ -116,14 +118,27 @@ export function useCoverAction() {
       return result;
     };
     if (aloud && voice) {
-      // The button pressed goes with its row once this is done (#861).
-      const pressed = typeof document === "undefined" ? null : document.activeElement;
+      const pressed = keep && typeof document !== "undefined" ? document.activeElement : null;
+      // Its neighbours, nearest first: the cells beside it, then the next and the earlier row, then the next and the earlier teacher's block.
+      const rows: Element[] = [];
+      for (let at = pressed?.parentElement ?? null, up = 0; at && up < 5; at = at.parentElement, up++) {
+        if (at.nextElementSibling) rows.push(at.nextElementSibling);
+        if (at.previousElementSibling) rows.push(at.previousElementSibling);
+      }
       action.run(answer, {
         onDone: (result) => {
           const words = typeof doneMessage === "function" ? doneMessage(result) : doneMessage;
           if (words) voice.say(answered, words);
           onDone?.(result);
-          keepPlace({ pressed, line: () => voice.line.current, active: () => document.activeElement, body: document.body, frame: (next) => requestAnimationFrame(next) });
+          keepPlace({
+            pressed,
+            places: () => rows.map((r) => (r.isConnected ? r.querySelector<HTMLElement>("button:not([disabled]), a[href]") : null)),
+            line: () => voice.line.current,
+            active: () => document.activeElement,
+            body: document.body,
+            frame: (next) => requestAnimationFrame(next),
+            now: () => performance.now(),
+          });
         },
       });
       return;

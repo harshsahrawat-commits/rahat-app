@@ -397,14 +397,15 @@ function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: str
       <span className="text-[15px] text-text">{w.question(name)}</span>
       <SecondaryButton
         type="button"
-        autoFocus
         busy={action.pending}
-        onClick={() => action.run(() => cancelCover(slug, coverId), { doneMessage: w.done, onDone: () => setAsking(false), aloud: true })}
+        onClick={() => action.run(() => cancelCover(slug, coverId), { doneMessage: w.done, onDone: () => setAsking(false), aloud: true, keepPlace: true })}
       >
         {action.pending ? w.pending : w.confirm}
       </SecondaryButton>
       <TextButton
         type="button"
+        autoFocus
+        busy={action.pending}
         onClick={() => {
           setAsking(false);
           setCameBack(true);
@@ -460,14 +461,15 @@ function BackAfterAll({
       </span>
       <SecondaryButton
         type="button"
-        autoFocus
         busy={action.pending}
-        onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: w.done(name), onDone: () => setAsking(false), aloud: true })}
+        onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: w.done(name), onDone: () => setAsking(false), aloud: true, keepPlace: true })}
       >
         {action.pending ? w.pending : w.confirm}
       </SecondaryButton>
       <TextButton
         type="button"
+        autoFocus
+        busy={action.pending}
         onClick={() => {
           setAsking(false);
           setCameBack(true);
