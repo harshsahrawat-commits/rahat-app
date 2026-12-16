@@ -46650,6 +46650,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await attempt("select * from file_parts_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, ADM]))?.code).toBe("42501");
       });
     });
+
+    it("Mrs Gupta, leaving while she is also an admin, can't change or drop her own files and her card offers neither; the school's other admin still can (#1371)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        // Her kind of account becomes the admin's (a staff row's role follows its kind).
+        await client.query("update staff set kind_id = (select kind_id from staff where user_id = $2 and school_id = $3) where id = $1", [w.gupta, ADM, S1]);
+        expect(one(await client.query<{ role: string }>("select role from staff where id = $1", [w.gupta])).role).toBe("admin");
+        const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        await sort(w, sheets, `group:${w.g6a}`);
+        await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
+        const piece = await pieceOf(plan);
+        // She herself: refused, and nothing on her card to press.
+        expect(await hintFrom("select change_file_part_on($1, $2, $3::date, $4, 'group', $5)", [S1, GUPTA, w.today, sheets, w.g6c])).toBe("files_not_admin");
+        expect(await hintFrom("select change_file_part_on($1, $2, $3::date, $4, null, null)", [S1, GUPTA, w.today, sheets])).toBe("files_not_admin");
+        expect(await hintFrom("select drop_file_piece_on($1, $2, $3::date, $4, true)", [S1, GUPTA, w.today, piece])).toBe("files_not_admin");
+        const canChange = async (uid: string) =>
+          (await client.query<{ can_change: boolean }>("select can_change from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, uid])).rows.map((r) => r.can_change);
+        expect(await canChange(GUPTA)).toEqual([false, false]);
+        expect((await client.query("select 1 from file_parts_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, GUPTA])).rowCount).toBe(0);
+        // Signed in, through the screen's own functions.
+        await as(GUPTA);
+        expect(await hintFrom("select change_file_part($1, $2, 'group', $3)", [S1, sheets, w.g6c])).toBe("files_not_admin");
+        expect(await hintFrom("select drop_file_piece($1, $2)", [S1, piece])).toBe("files_not_admin");
+        expect((await client.query("select 1 from file_parts_for($1, $2)", [S1, w.gupta])).rowCount).toBe(0);
+        await as(null);
+        // Nothing she tried was kept: Rahat's sort stands, and the passage still goes.
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from leaver_file_sorts where document_id = $1 and by = 'admin'", [sheets])).n).toBe(0);
+        expect(one(await client.query<{ dropped: boolean }>("select dropped_at is not null as dropped from leaver_file_pieces where id = $1", [piece])).dropped).toBe(false);
+        // The school's other admin still corrects Rahat.
+        expect(await canChange(ADM)).toEqual([true, true]);
+        expect((await client.query("select 1 from file_parts_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, ADM])).rowCount).toBe(6);
+        await client.query("select change_file_part_on($1, $2, $3::date, $4, 'group', $5)", [S1, ADM, w.today, sheets, w.g6c]);
+        await client.query("select drop_file_piece_on($1, $2, $3::date, $4, true)", [S1, ADM, w.today, piece]);
+        expect(one(await client.query<{ label: string }>("select label from file_sort_on($1, $2, $3::date, $4) where document_id = $5", [S1, w.gupta, w.today, ADM, sheets])).label).toBe("Hindi, 6-C");
+      });
+    });
+
   });
 
   describe("the In an emergency box on a child's page: every member of staff of the school sees what helps a hurt child, never the health notes (Harsh, 14 December 2026; 20261214020000)", () => {
