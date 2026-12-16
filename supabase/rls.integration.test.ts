@@ -25978,6 +25978,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("the clock lists no unshown document of a child who came back, who left more than 60 days ago, from before his last day, or other than his progress record and cover page (#1160)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          const lastDay = await dayIs(-1);
+          await recordLeaving(as, lastDay);
+          // His TC, printed but not yet shown to his family: the office shows it when it chooses.
+          const tc = await certificate(as, "Transfer certificate");
+          await asServer();
+          const r = one(await client.query<{ id: string }>("select id from transfer_issue_start($1, $2, 'progress_record', $3)", [S1, s.stuPriA, sha(randomUUID())]));
+          await client.query("select finish_issue($1, $2)", [r.id, await serverFile("issued")]);
+          const unshown = async () => (await client.query<{ issue_id: string }>("select issue_id from transfer_issues_unshown(50)")).rows.map((x) => x.issue_id);
+          expect(await unshown()).toEqual([r.id]);
+          expect(await unshown()).not.toContain(tc.id);
+          await as(null);
+          const lvl = one(await client.query<{ class_level_id: string }>("select class_level_id from student_admissions where student_id = $1 and left_on is not null", [s.stuPriA])).class_level_id;
+          const cases: [string, string, unknown[]][] = [
+            ["came back", "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3::date + 1, $4)", [S1, s.stuPriA, lastDay, lvl]],
+            ["left more than 60 days ago", "update student_admissions set left_on = $3::date - 60 where school_id = $1 and student_id = $2 and left_on is not null", [S1, s.stuPriA, lastDay]],
+            ["from before his last day", "update issued_documents set issued_on = $3::date - 1 where school_id = $1 and student_id = $2 and kind = 'progress_record'", [S1, s.stuPriA, lastDay]],
+          ];
+          for (const [why, sql, args] of cases) {
+            await as(null);
+            await client.query("savepoint unshown_case");
+            // Past rows are frozen by triggers; the test moves them as a later day would find them.
+            await client.query("set local session_replication_role = replica");
+            await client.query(sql, args);
+            await client.query("set local session_replication_role = origin");
+            await asServer();
+            expect(await unshown(), why).toEqual([]);
+            await as(null);
+            await client.query("rollback to savepoint unshown_case");
+          }
+          await asServer();
+          expect(await unshown()).toEqual([r.id]);
+        });
+      });
+
       it("his TC signed the day after his cover page was made brings a new cover page listing it, which replaces the first, and then nothing more is due", async () => {
         await inTx(async (as) => {
           await as(null);
