@@ -63,6 +63,18 @@ export function roleInSchool(staff: { designation: string | null; kind: string |
 }
 
 /**
+ * Whether a group's own name already ends with exactly its Sections in
+ * brackets, as "Biology practical, batch 1 (11-A, 11-B)": then the card does
+ * not add them a second time (#483).
+ */
+function nameEndsWithSections(name: string, sections: readonly { label: string }[]): boolean {
+  const inside = /\(([^()]*)\)\s*$/.exec(name)?.[1];
+  if (inside === undefined) return false;
+  const named = inside.split(/\s*(?:,|\band\b)\s*/).filter(Boolean);
+  return named.length === sections.length && sections.every((x) => named.includes(x.label));
+}
+
+/**
  * The person's responsibilities today, in the order the owner wrote them:
  * their role in the school (roleInSchool), then Class teacher, then each
  * subject they teach with its Sections, then their other responsibilities in
@@ -91,7 +103,7 @@ export function responsibilityLines(
     if (!t.subject) continue;
     const first = t.sectionList[0]?.place ?? Number.MAX_SAFE_INTEGER;
     const places = t.groupName
-      ? [{ text: t.sectionList.length > 0 ? `${t.groupName} (${t.sections})` : t.groupName, place: first }]
+      ? [{ text: t.sectionList.length > 0 && !nameEndsWithSections(t.groupName, t.sectionList) ? `${t.groupName} (${t.sections})` : t.groupName, place: first }]
       : t.sectionList.map((x) => ({ text: x.label, place: x.place }));
     const list = bySubject.get(t.subject) ?? [];
     for (const p of places) if (!list.some((q) => q.text === p.text)) list.push(p);
