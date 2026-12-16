@@ -119,6 +119,21 @@ function resolvePart(from: string, target: string): string {
   return parts.join("/");
 }
 
+/**
+ * One of the file's own parts by name, or null. A crafted file can link to
+ * "/__proto__" or "/constructor", which plain `parts[name]` would find on the
+ * object's prototype (#1348).
+ */
+function partOf(parts: Record<string, Uint8Array>, name: string | null | undefined): Uint8Array | null {
+  return name && Object.hasOwn(parts, name) ? parts[name]! : null;
+}
+
+/** One of the file's own parts read as XML, or null when it is missing or unreadable. */
+function xmlOf(parts: Record<string, Uint8Array>, name: string | null | undefined): XmlElement | null {
+  const bytes = partOf(parts, name);
+  return bytes ? parseXml(strFromU8(bytes)) : null;
+}
+
 type Rel = { type: string; part: string | null };
 
 /** A part's relationships by id; a link to outside the file has no part. */
@@ -126,7 +141,7 @@ function relsOf(parts: Record<string, Uint8Array>, part: string): Map<string, Re
   const slash = part.lastIndexOf("/");
   const name = `${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`;
   const out = new Map<string, Rel>();
-  const xml = parts[name] ? parseXml(strFromU8(parts[name]!)) : null;
+  const xml = xmlOf(parts, name);
   for (const r of kids(xml, "Relationship")) {
     const id = r.attrs.Id;
     const target = r.attrs.Target;
@@ -146,7 +161,7 @@ function slideOrder(parts: Record<string, Uint8Array>, presentation: XmlElement)
   const rels = relsOf(parts, "ppt/presentation.xml");
   const listed = kids(kid(presentation, "p:sldIdLst"), "p:sldId")
     .map((s) => rels.get(s.attrs["r:id"] ?? "")?.part)
-    .filter((n): n is string => !!n && n in parts);
+    .filter((n): n is string => !!partOf(parts, n));
   if (listed.length > 0) return listed;
   return Object.keys(parts)
     .filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
@@ -518,7 +533,7 @@ function readItems(
         }
         const embed = kid(shape, "p:blipFill", "a:blip")?.attrs["r:embed"];
         const part = embed ? o.rels.get(embed)?.part : null;
-        if (!part || !PICTURE_PART.test(part) || !o.parts[part]) {
+        if (!part || !PICTURE_PART.test(part) || !partOf(o.parts, part)) {
           o.counts.picturesLeftOut += 1;
           continue;
         }
@@ -652,7 +667,7 @@ function buildBoxes(items: Item[], o: { first: boolean; layoutType: string | nul
 // ─── the whole file ────────────────────────────────────────────────────────
 
 function readNotes(parts: Record<string, Uint8Array>, part: string | null): string | null {
-  const xml = part && parts[part] ? parseXml(strFromU8(parts[part]!)) : null;
+  const xml = xmlOf(parts, part);
   const tree = kid(xml, "p:cSld", "p:spTree");
   for (const shape of descendants(tree, "p:sp")) {
     if (placeholderOf(shape)?.type !== "body") continue;
@@ -667,7 +682,7 @@ function readNotes(parts: Record<string, Uint8Array>, part: string | null): stri
 
 export function deckFromPowerPoint(file: Uint8Array, theme: Theme, newId: () => string = newSlideId): DeckImport {
   const parts = unzipWithinLimits(file, wantedPart);
-  const presentation = parts?.["ppt/presentation.xml"] ? parseXml(strFromU8(parts["ppt/presentation.xml"])) : null;
+  const presentation = parts ? xmlOf(parts, "ppt/presentation.xml") : null;
   if (!parts || !presentation) return { ok: false, problem: "unreadable" };
   const size = kid(presentation, "p:sldSz");
   const page = { cx: intAttr(size, "cx") ?? 12192000, cy: intAttr(size, "cy") ?? 6858000 };
@@ -684,11 +699,11 @@ export function deckFromPowerPoint(file: Uint8Array, theme: Theme, newId: () => 
     if (!part) return { type: null, spots: [], master: noMaster };
     const known = layouts.get(part);
     if (known) return known;
-    const xml = parts[part] ? parseXml(strFromU8(parts[part]!)) : null;
+    const xml = xmlOf(parts, part);
     const masterPart = relOfType(relsOf(parts, part), "/slideMaster");
     let master = masterPart ? masters.get(masterPart) : noMaster;
     if (masterPart && !master) {
-      const masterXml = parts[masterPart] ? parseXml(strFromU8(parts[masterPart]!)) : null;
+      const masterXml = xmlOf(parts, masterPart);
       master = { spots: spotsOf(masterXml), bodyStyle: kid(masterXml, "p:txStyles", "p:bodyStyle") };
       masters.set(masterPart, master);
     }
