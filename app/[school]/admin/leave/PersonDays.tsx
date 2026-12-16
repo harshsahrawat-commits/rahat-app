@@ -18,6 +18,7 @@ import { PrimaryButton } from "../ui/buttons";
 import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { leaveSetupCopy, type LeaveSetupCopy } from "./copy";
+import { daysHint } from "./days-hint";
 import type { PersonDays as PersonDaysRow, StaffChoice } from "./read";
 
 const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
@@ -29,6 +30,7 @@ export default function PersonDays({
   person,
   rows,
   usual,
+  short,
   yearStartsOn,
   withOwn,
 }: {
@@ -42,6 +44,8 @@ export default function PersonDays({
   rows: PersonDaysRow[];
   /** Each kind's usual days a year, by id. */
   usual: Record<string, number>;
+  /** A short leave year, whose days are the kind's in proportion. */
+  short: boolean;
   yearStartsOn: string;
   /** People with their own days this leave year. */
   withOwn: StaffChoice[];
@@ -100,6 +104,7 @@ export default function PersonDays({
                       person={person}
                       row={r}
                       usual={usual[r.typeId] ?? null}
+                      short={short}
                       yearStartsOn={yearStartsOn}
                     />
                   </li>
@@ -134,6 +139,7 @@ function DaysRow({
   person,
   row,
   usual,
+  short,
   yearStartsOn,
 }: {
   school: string;
@@ -141,6 +147,7 @@ function DaysRow({
   person: StaffChoice;
   row: PersonDaysRow;
   usual: number | null;
+  short: boolean;
   yearStartsOn: string;
 }) {
   const c = copy.person;
@@ -184,7 +191,7 @@ function DaysRow({
         <TextField
           id={`${idBase}-days`}
           label={c.days}
-          hint={usual === null ? undefined : c.daysHint(usual)}
+          hint={daysHint(c, row, usual, short)}
           inputMode="decimal"
           value={days}
           onChange={(e) => setDays(e.target.value)}
@@ -211,3 +218,4 @@ function DaysRow({
     </form>
   );
 }
+
