@@ -27,6 +27,8 @@ export const PARENT_COPY = {
 
   failed: {
     heading: "Couldn't load",
+    /** Over a page whose address isn't the family's, with the endpoint's own words beneath (#419). */
+    notYours: "Not on your list",
     retry: "Try again",
   },
 

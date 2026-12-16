@@ -18,7 +18,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
-import { HANDOVER_WORDS as W, handoverFilesLine, noteLine, stillWorking, writesNotes } from "@/lib/leaving/handover-package";
+import { HANDOVER_WORDS as W, dayAfterLastDay, handoverFilesLine, noteLine, stillWorking, writesNotes } from "@/lib/leaving/handover-package";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -51,7 +51,7 @@ export default async function HandoverPage({ params }: { params: Promise<{ schoo
   const admin = isAdminRole(actor.role);
   const intro = introOf(view, admin);
   const stillHere = stillWorking(view.leftOn, today);
-  const filesLine = handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith, stillHere });
+  const filesLine = handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith, stillHere, passing: view.filesPassing, dayAfter: dayAfterLastDay(view.leftOn, today) });
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
