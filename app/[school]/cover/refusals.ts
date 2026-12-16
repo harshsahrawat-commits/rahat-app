@@ -15,6 +15,10 @@
  * Same-day emergency leave (migration 20261121090000) gave report_absence()
  * the person's own words, at most 300 characters (absence_note).
  *
+ * Since 20261216110000 report_absence() refuses her own day ahead while the
+ * school offers a kind of leave (absence_ahead_is_leave, #1219): only a page
+ * opened before the school's first kind of leave still sends one.
+ *
  * Since 20261209120000 confirm_cover() refuses the principal while the
  * school's setting says never (cover_staff_principal, #1238): only a page
  * opened before the setting was switched off still offers her.
@@ -28,6 +32,7 @@ export const COVER_HINTS = [
   "absence_not_staff",
   "absence_not_yours",
   "absence_when",
+  "absence_ahead_is_leave",
   "absence_after_leaving",
   "absence_periods",
   "absence_reason",
@@ -95,6 +100,8 @@ export function refusalWords(error: DbError, E: CoverCopy["errors"], step: Cover
       return E.notYoursAbsence;
     case "absence_when":
       return step === "withdraw" ? E.absenceOver : E.when;
+    case "absence_ahead_is_leave":
+      return E.aheadIsLeave;
     case "absence_after_leaving":
       return E.afterLeaving;
     case "absence_periods":

@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-16 at 583456e0
+verified: 2026-12-16 at 34bab4ce
 ---
 # The timetable and cover
 
@@ -468,7 +468,9 @@ checking inside, and by the leave functions for an approved leave
   herself, or whoever arranges cover for her lessons on those days. Today up to
   14 days ahead. Her own day ahead is leave, not an absence (decided by Harsh
   on 5 Dec 2026, audit F-179): the screens and the Rahat bar send it as a
-  leave application, and the database does not refuse it yet (#1219). A
+  leave application, and since 20261216110000 the database refuses her own
+  absence starting after today too, while the school offers a kind of leave
+  (`absence_ahead_is_leave`, #1219). A
   second press with the same key returns the same absence,
   even when both arrive at once. Her own covers still to come in the absence
   are called off (see Cover).

@@ -529,6 +529,7 @@ export default async function ApplicationPage({
           canWrite={writesNotes}
           isAdmin={isAdminRole(actor.role)}
           today={today}
+          marksWrong={false}
         />
       </div>
     </section>

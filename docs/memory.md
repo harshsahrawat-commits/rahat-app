@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-16 at 1d0b556
+verified: 2026-12-16 at 6f85ed1
 ---
 # Memory: what Rahat remembers for each person
 
@@ -192,8 +192,9 @@ read with the notes they were told about (`readToldToFamily()`;
 `lib/waiting/told-items.ts`: "What the numbers show for Aarav Mehta, for
 3-A's school team", or "from" the Class teacher, with the words beneath). On
 the staff side, a pattern line the family was told about says who told them
-and when, and one Rahat sent on its own carries "Shouldn't have gone"
-(`components/memory/RahatLines.tsx`, `markPatternToldShouldNotHaveGone()` in
+and when, and one Rahat sent on its own carries "Shouldn't have gone" for
+the child's Class teacher and the admin alone (`may_mark_telling_wrong()`,
+Harsh, 16 December 2026; `components/memory/RahatLines.tsx`, `markPatternToldShouldNotHaveGone()` in
 `app/actions/memory-page.ts`). Once that line ends, or the reader hides it,
 what the family read stays under "Told the family" for the family's 30 days,
 so the mark stays in reach.
@@ -283,7 +284,7 @@ want of credit but cannot warn before it (#452).
   nightly pattern lines, each naming the records behind it, with Not useful
   (hidden for that person, `child_pattern_hides`); a line the family was
   told about says who told them, with "Shouldn't have gone" on Rahat's own
-  send, and "Told the family" keeps for 30 days what the family read once
+  send for the child's Class teacher and the admin, and "Told the family" keeps for 30 days what the family read once
   its line is gone. Each reader gets only the
   rows the database lets them read; a second press on a line already hidden
   counts as done (`app/actions/memory-page.ts`).
@@ -515,9 +516,11 @@ sent in time order.
   note once; a newer version's question replaces an older one's. The
   writer's card is a Rahat card with the tool `tell_parent`, linked to its
   telling as it is made; declining it drops the telling, and the writer's
-  Send goes through `send_note_telling()`. Any member of staff who may read
-  the note, or the admin, can mark a direct send "shouldn't have gone"
-  (`telling_should_not_have_gone()`, with a line in the ledger), and from
+  Send goes through `send_note_telling()`. Only the child's Class teacher
+  and the admin can mark a direct send "shouldn't have gone"
+  (`telling_should_not_have_gone()`, with a line in the ledger; who may is
+  `may_mark_telling_wrong()`, Harsh, 16 December 2026; other readers of the
+  note see no button), and from
   then on Rahat sends nothing directly at that school. Turning it back on is
   the owner's later call. Decided by Harsh on 5 December 2026 (audit F-044):
   the principal can also switch direct sending off for the whole school, and
@@ -550,7 +553,7 @@ sent in time order.
   Mehta's parents about your note", with the words beneath
   (`lib/waiting/rahat-told-item.ts`). On the child's page, a note the family
   was told about says who told them and when, and under one Rahat sent on
-  its own, anyone who reads the note finds "Shouldn't have gone"
+  its own, the child's Class teacher and the admin find "Shouldn't have gone"
   (`components/memory/NoteItem.tsx`, `markToldShouldNotHaveGone()`), which
   asks first and then stops Rahat telling any family at the school without
   the writer.

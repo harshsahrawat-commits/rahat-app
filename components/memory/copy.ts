@@ -74,6 +74,7 @@ export const NOTES_COPY = {
   wronging: "Marking…",
   wrongRefused: {
     out_of_reach: "You can't read this child's notes any more.",
+    not_marker: "Only the child's Class teacher or the admin can mark this.",
     not_direct: "Only what Rahat told a family on its own can be marked here.",
   },
   showClosed: (n: number) => `Outdated (${n})`,

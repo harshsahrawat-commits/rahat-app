@@ -126,6 +126,23 @@ describe("subjects", () => {
     ]);
   });
 
+  // #483: NextGen's groups were stored as "Mathematics practical, batch 1 (10-B)", and the card read "(10-B) (10-B)".
+  it("names a group's Sections once when the group's own name already ends with them", () => {
+    const work: StaffWork = {
+      teaching: [
+        teaching("Mathematics", [["10-B", 30]], { groupName: "Mathematics practical, batch 1 (10-B)" }),
+        teaching("Biology", [["11-A", 40], ["11-B", 41]], { groupName: "Biology practical, batch 1 (11-B, 11-A)" }),
+        teaching("Physics", [["11-A", 40], ["11-B", 41]], { groupName: "Physics practical (11-A)" }),
+      ],
+      duties: [],
+    };
+    expect(responsibilityLines(work, words, new Map(), TODAY).map((l) => l.where)).toEqual([
+      "Biology practical, batch 1 (11-B, 11-A)",
+      "Mathematics practical, batch 1 (10-B)",
+      "Physics practical (11-A) (11-A and 11-B)",
+    ]);
+  });
+
   it("gives each subject its own line, in alphabetical order", () => {
     const work: StaffWork = {
       teaching: [teaching("Science", [["6-A", 1]]), teaching("English", [["6-A", 1]])],

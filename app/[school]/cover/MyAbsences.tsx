@@ -81,7 +81,7 @@ function Away({ slug, words, when, absenceId }: { slug: string; words: ReturnTyp
           type="button"
           busy={action.pending}
           aria-label={words.cantCome.takeBackAria(when)}
-          onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: words.cantCome.takenBack, aloud: true })}
+          onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: words.cantCome.takenBack, aloud: true, keepPlace: true })}
         >
           {words.cantCome.takeBack}
         </SecondaryButton>

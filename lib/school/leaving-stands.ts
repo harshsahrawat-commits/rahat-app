@@ -267,6 +267,11 @@ export const LEAVING_LIST_WORDS = {
   notAdmin: "Only the school's admin chooses who receives a person's working files.",
   receiverNotColleague: "Working files pass to a colleague with no last day, who is not the admin.",
   filesPassed: "Their working files have passed already.",
+  /** On a leaving admin's own page: she does not choose for her own files (Harsh, 16 December 2026). */
+  filesOwn:
+    "You don't choose who receives your own working files: the next admin, whom the principal names, chooses once made admin. Until then they pass to the next Class teacher of your Section, else to another admin; with no other admin, they wait with you.",
+  /** On a leaving admin's own page, once another admin has chosen for her files. */
+  filesOwnChosen: (name: string) => `Another admin chose ${name} to receive your working files with no part.`,
   filesHeading: "Who receives their working files",
   filesIntro:
     "Rahat sends each of their working files with the part of their work it belongs to (Working files, below). The day after their last day, a file with no part, such as one Rahat is not sure of, passes to the colleague chosen here, else to the next Class teacher of their Section, else to the admin. Their diary and their chats with Rahat never pass.",

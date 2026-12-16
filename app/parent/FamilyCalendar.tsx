@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FamilyCalendar as Calendar } from "@/lib/calendar/parent";
-import { familyComingUp, familyMonths, saturdayLines, type FamilyDayView } from "./calendar-view";
+import { familyComingUp, familyMonths, weekLines, type FamilyDayView } from "./calendar-view";
 import { PARENT_COPY } from "./copy";
 import { fetchCalendar } from "./parent-api";
 import type { Loaded } from "./parent-view";
@@ -108,8 +108,7 @@ function Days({ calendar }: { calendar: Calendar }) {
       </div>
 
       <aside aria-label={copy.tabs.school} className="flex flex-col gap-3">
-        <p className="text-text text-[18px] leading-[1.5]">{copy.week}</p>
-        {saturdayLines(calendar).map((line) => (
+        {weekLines(calendar).map((line) => (
           <p key={line} className="text-text text-[18px] leading-[1.5]">
             {line}
           </p>

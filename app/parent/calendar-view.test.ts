@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FamilyCalendar } from "@/lib/calendar/parent";
-import { familyComingUp, familyMonths, saturdayLines } from "./calendar-view";
+import { familyComingUp, familyMonths, saturdayLines, weekLines } from "./calendar-view";
 
 const TODAY = "2026-10-29";
 const one: FamilyCalendar = {
@@ -60,6 +60,21 @@ describe("the parent's School calendar in words", () => {
       "Riya Sharma: no Saturdays",
       "Arjun Sharma: every Saturday",
       "Isha Sharma's school hasn't set up its calendar yet. Until it does, every day but Sunday is a school day.",
+    ]);
+  });
+});
+
+describe("The parent's School calendar side panel before and after the school starts its calendar", () => {
+  it("tells Aarav's parent only that his school hasn't set up its calendar, without a second week line", () => {
+    expect(weekLines({ ...one, children: [{ studentId: "aarav", fullName: "Aarav Test", saturdays: null }] })).toEqual([
+      "Aarav Test's school hasn't set up its calendar yet. Until it does, every day but Sunday is a school day.",
+    ]);
+  });
+
+  it("gives Riya's parent the school week and then her Saturdays once her school has started its calendar", () => {
+    expect(weekLines(one)).toEqual([
+      "Monday to Friday are school days, Sunday is not.",
+      "Saturdays: second and fourth Saturdays off.",
     ]);
   });
 });
