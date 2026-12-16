@@ -58,12 +58,15 @@ import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { isLongLeave } from "../lib/leave/long-leave-plan";
 import { leaveTypeChoices } from "../lib/leave/view";
+import { refusalWords } from "../app/[school]/cover/refusals";
+import { coverCopy } from "../app/[school]/cover/copy";
+import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
-import { myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
+import { filesStillPassing, handoverFilesLine, myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
 import { WORKING_FILES_WORDS, filesPassed, workingFiles, type FileSortRow } from "../lib/leaving/working-files";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
@@ -25969,6 +25972,73 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Aarav's progress record, filed but never shown because every try at the time failed, is listed for the clock and reaches his family once shown; then nothing is left to show (#1160)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          await asServer();
+          const r = one(
+            await client.query<{ id: string; number: string }>("select id, number from transfer_issue_start($1, $2, 'progress_record', $3)", [S1, s.stuPriA, sha(randomUUID())]),
+          );
+          // Numbered but not yet filed: nothing to show yet, and the clock prints it on its own.
+          const unshown = async () => (await client.query<{ issue_id: string }>("select issue_id from transfer_issues_unshown(50)")).rows.map((x) => x.issue_id);
+          expect(await unshown()).toEqual([]);
+          await client.query("select finish_issue($1, $2)", [r.id, await serverFile("issued")]);
+          expect(await unshown()).toEqual([r.id]);
+          await as(GPAR);
+          const familySees = async () =>
+            (await client.query<{ number: string }>("select number from parent_child_documents($1)", [s.stuPriA])).rows.some((d) => d.number === r.number);
+          expect(await familySees()).toBe(false);
+          // Only Rahat's server reads the list.
+          await as(OFF);
+          expect(await hintFrom("select * from transfer_issues_unshown(50)", [])).not.toBe("no error");
+          await asServer();
+          await client.query("select transfer_issue_shown($1)", [r.id]);
+          expect(await unshown()).toEqual([]);
+          await as(GPAR);
+          expect(await familySees()).toBe(true);
+        });
+      });
+
+      it("the clock lists no unshown document of a child who came back, who left more than 60 days ago, from before his last day, or other than his progress record and cover page (#1160)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          const lastDay = await dayIs(-1);
+          await recordLeaving(as, lastDay);
+          // His TC, printed but not yet shown to his family: the office shows it when it chooses.
+          const tc = await certificate(as, "Transfer certificate");
+          await asServer();
+          const r = one(await client.query<{ id: string }>("select id from transfer_issue_start($1, $2, 'progress_record', $3)", [S1, s.stuPriA, sha(randomUUID())]));
+          await client.query("select finish_issue($1, $2)", [r.id, await serverFile("issued")]);
+          const unshown = async () => (await client.query<{ issue_id: string }>("select issue_id from transfer_issues_unshown(50)")).rows.map((x) => x.issue_id);
+          expect(await unshown()).toEqual([r.id]);
+          expect(await unshown()).not.toContain(tc.id);
+          await as(null);
+          const lvl = one(await client.query<{ class_level_id: string }>("select class_level_id from student_admissions where student_id = $1 and left_on is not null", [s.stuPriA])).class_level_id;
+          const cases: [string, string, unknown[]][] = [
+            ["came back", "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3::date + 1, $4)", [S1, s.stuPriA, lastDay, lvl]],
+            ["left more than 60 days ago", "update student_admissions set left_on = $3::date - 60 where school_id = $1 and student_id = $2 and left_on is not null", [S1, s.stuPriA, lastDay]],
+            ["from before his last day", "update issued_documents set issued_on = $3::date - 1 where school_id = $1 and student_id = $2 and kind = 'progress_record'", [S1, s.stuPriA, lastDay]],
+          ];
+          for (const [why, sql, args] of cases) {
+            await as(null);
+            await client.query("savepoint unshown_case");
+            // Past rows are frozen by triggers; the test moves them as a later day would find them.
+            await client.query("set local session_replication_role = replica");
+            await client.query(sql, args);
+            await client.query("set local session_replication_role = origin");
+            await asServer();
+            expect(await unshown(), why).toEqual([]);
+            await as(null);
+            await client.query("rollback to savepoint unshown_case");
+          }
+          await asServer();
+          expect(await unshown()).toEqual([r.id]);
+        });
+      });
+
       it("his TC signed the day after his cover page was made brings a new cover page listing it, which replaces the first, and then nothing more is due", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -25984,6 +26054,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const second = await rahatIssues("transfer_cover");
           await client.query("reset role");
           expect(one(await client.query<{ r: string }>("select replaces_id as r from issued_documents where id = $1", [second.id])).r).toBe(first.id);
+          // Had the first cover never reached his family, the clock would not show it now: the second replaces it (#1160).
+          await client.query("savepoint first_unshown");
+          // Stood in for by hand, past the guard that freezes an issued document.
+          await client.query("set local session_replication_role = replica");
+          await client.query("update issued_documents set family_visible_from = null where id = $1", [first.id]);
+          await client.query("set local session_replication_role = origin");
+          await asServer();
+          expect((await client.query("select 1 from transfer_issues_unshown(50) where issue_id = $1", [first.id])).rowCount).toBe(0);
+          // Had the second cover's printing failed instead, the first would still be the one to show.
+          await client.query("reset role");
+          await client.query("set local session_replication_role = replica");
+          await client.query("update issued_documents set pdf_file_id = null, printed_at = null, family_visible_from = null where id = $1", [second.id]);
+          await client.query("set local session_replication_role = origin");
+          await asServer();
+          expect((await client.query("select 1 from transfer_issues_unshown(50) where issue_id = $1", [first.id])).rowCount).toBe(1);
+          await client.query("reset role");
+          await client.query("rollback to savepoint first_unshown");
           await asServer();
           const listed = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d.documents.map((x) => x.number);
           expect(listed).toContain(tc.number);
@@ -27579,6 +27666,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
     /** On the owner connection inside inTx: the people, bell times and week above. */
     async function week(): Promise<Week> {
+      // These cases are about absences, so the school keeps no leave on Rahat: there a teacher's own day ahead is
+      // still an absence she reports herself. At a school that offers a kind of leave it is leave (#1219).
+      await client.query("delete from leave_types where school_id = $1", [S1]);
       await addStaff(ARR, S1, "teacher", "arr");
       await addStaff(SUB, S1, "teacher", "sub");
       await addStaff(T3, S1, "teacher", "t3");
@@ -31305,6 +31395,68 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const REPORT = "select report_absence($1, $2, $3::date, $4::date, $5::uuid[], $6, $7) as id";
     const report = async (staff: string, from: string, to: string, periods: string[] | null = null, reason: string | null = "unwell") =>
       one(await client.query<{ id: string }>(REPORT, [S1, staff, from, to, periods, reason, randomUUID()])).id;
+    /**
+     * On the owner connection inside inTx: a lesson of hers in a Section of the school, from `from` to `to`, so the
+     * admin, who arranges substitutions for every Section, may mark her absent then. Her own day ahead is leave (#1219).
+     */
+    const adminArranges = async (staff: string, group: string, from: string, to: string, existing: string | null = null) => {
+      const period =
+        existing ??
+        (await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 11', '17:00', '17:40') returning id",
+          [S1, s.sess1],
+        ));
+      await client.query(
+        `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+         values ($1, $2, $3, 1, $4, $5, $6::date, $7::date)`,
+        [S1, s.sess1, period, group, staff, from, to],
+      );
+    };
+
+    it("Mrs Sharma cannot report her own absence for tomorrow; she applies for leave, while the admin, who arranges her substitutions, may still mark her absent then (Harsh, 5 December 2026, audit F-179; #1219)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const tomorrow = addDays(today, 1);
+        await adminArranges(p.tpri, s.grpPriA, today, addDays(today, 14));
+        // "Can't come" sends her own day ahead as leave exactly when the school's kinds of leave offer one
+        // (ownAbsenceProblem() in app/actions/cover.ts, through leaveTypeChoices()); the database decides the same.
+        const offersLeave = async () =>
+          leaveTypeChoices(
+            (await client.query("select id, name, retired_at, paid, allowance from leave_types where school_id = $1", [S1])).rows,
+          ).length > 0;
+        expect(await offersLeave()).toBe(true);
+        // A school that keeps no leave on Rahat keeps her own day ahead an absence, as before.
+        // Every kind of leave it once offered retired counts as none offered, as the screen's list counts it.
+        for (const how of ["retired", "removed"] as const) {
+          await client.query("savepoint keeps_no_leave");
+          if (how === "retired") {
+            // Stood in for by hand, past the rule that every school keeps its Leave without pay.
+            await client.query("alter table leave_types drop constraint leave_types_without_pay_check");
+            await client.query("update leave_types set retired_at = now(), emergency_order = null where school_id = $1", [S1]);
+            expect((await client.query("select 1 from leave_types where school_id = $1", [S1])).rowCount, how).toBeGreaterThan(0);
+          } else {
+            await client.query("delete from leave_types where school_id = $1", [S1]);
+          }
+          expect(await offersLeave(), how).toBe(false);
+          await as(TPRI);
+          expect(await hintFrom(REPORT, [S1, p.tpri, addDays(today, 5), addDays(today, 5), null, "unwell", randomUUID()]), how).toBe("no error");
+          await as(null);
+          await client.query("rollback to savepoint keeps_no_leave");
+        }
+        await as(TPRI);
+        // Her own day ahead, alone or running on from today, is leave: the Cover page says to apply on the Leave page.
+        for (const [from, to] of [[tomorrow, tomorrow], [addDays(today, 14), addDays(today, 14)]] as const) {
+          const hint = await hintFrom(REPORT, [S1, p.tpri, from, to, null, "unwell", randomUUID()]);
+          expect(hint, `${from} to ${to}`).toBe("absence_ahead_is_leave");
+          expect(refusalWords({ hint }, coverCopy(DEFAULT_TERMS).errors, "report")).toBe(coverCopy(DEFAULT_TERMS).errors.aheadIsLeave);
+        }
+        // Today is still hers to report, as an emergency.
+        expect(await hintFrom(REPORT, [S1, p.tpri, today, tomorrow, null, "unwell", randomUUID()])).toBe("no error");
+        await as(ADM);
+        expect(await hintFrom(REPORT, [S1, p.tpri, addDays(today, 3), addDays(today, 3), null, "unwell", randomUUID()])).toBe("no error");
+      });
+    });
 
     it("her own leave, her own absence and leave recorded for her may run to her last day and not past it, and the forms let her choose exactly those days (#1124)", async () => {
       await inTx(async (as) => {
@@ -31344,13 +31496,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await applyHint(p.tpri, p.casual, from, to), `leave ${from} to ${to}`).toBe("leave_after_leaving");
           expect(fits(applyForLeave, from, to), `Apply for leave ${from} to ${to}`).toBe(false);
           expect(fits(cantComeAsLeave, from, to), `I can't come today, as leave, ${from} to ${to}`).toBe(false);
-          expect(await hintFrom(REPORT, [S1, p.tpri, from, to, null, "training", randomUUID()]), `absence ${from} to ${to}`).toBe("absence_after_leaving");
           expect(fits(cantComeAsAbsence, from, to), `I can't come today, as an absence, ${from} to ${to}`).toBe(false);
+        }
+        // Her own day ahead is leave here (#1219), so the absence ahead is the one the admin, who arranges substitutions
+        // for every Section, marks for her.
+        await as(null);
+        await adminArranges(p.tpri, s.grpPriA, d, after);
+        await as(ADM);
+        for (const [from, to] of [[d, after], [after, after]] as const) {
+          expect(await hintFrom(REPORT, [S1, p.tpri, from, to, null, "training", randomUUID()]), `absence ${from} to ${to}`).toBe("absence_after_leaving");
         }
         // Her last day itself is taken, as an absence (put back, so the leave does not overlap it) and as leave.
         await client.query("savepoint last_day_absence");
         expect(await hintFrom(REPORT, [S1, p.tpri, d, d, null, "training", randomUUID()]), `absence ${d}`).toBe("no error");
         await client.query("rollback to savepoint last_day_absence");
+        await as(TPRI);
         expect(fits(cantComeAsAbsence, d, d)).toBe(true);
         expect(await applyHint(p.tpri, p.casual, d, d), `leave ${d}`).toBe("no error");
         expect(fits(applyForLeave, d, d)).toBe(true);
@@ -31560,7 +31720,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // She is away those days: another leave or an absence over them is refused.
         await as(TPRI);
         expect(await applyHint(p.tpri, p.medical, d2, addDays(d2, 1))).toBe("leave_overlap");
+        // Her own day ahead is leave (#1219); the admin, who arranges substitutions for every Section, is refused the absence.
+        expect(await hintFrom(REPORT, [S1, p.tpri, d, d, null, "unwell", randomUUID()])).toBe("absence_ahead_is_leave");
+        await as(null);
+        await adminArranges(p.tpri, s.grpPriA, d, d);
+        await as(ADM);
         expect(await hintFrom(REPORT, [S1, p.tpri, d, d, null, "unwell", randomUUID()])).toBe("absence_already");
+        await as(TPRI);
 
         // Taken back before anyone decides; declined with a reason she reads.
         const later = addDays(d, 7);
@@ -31942,9 +32108,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select * from leave_without_pay_days($1, $2::date)", [S1, d3]), uid).toBe("leave_not_yours");
         }
 
-        // An absence for a later day is planned, not a sick day; training is no leave.
-        await as(TSEC);
+        // An absence for a later day, which only whoever arranges her substitutions marks (her own is leave, #1219),
+        // is planned, not a sick day; training is no leave. The admin arranges substitutions for every Section.
+        await as(null);
+        // On a bell time this case already has, since its periods are what half a day counts.
+        await adminArranges(p.tsec, s.grpSec, addDays(d3, 1), addDays(d3, 1), pa);
+        await as(ADM);
         await report(p.tsec, addDays(d3, 1), addDays(d3, 1));
+        await as(TSEC);
         await report(p.tsec, today, today, null, "training");
         await as(null);
         expect((await client.query("select 1 from staff_leaves where staff_id = $1", [p.tsec])).rowCount).toBe(0);
@@ -32291,6 +32462,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Training, and a day ahead, are not leave: nothing waits for a decision.
         await as(TPRI);
         const training = await reportWords(p.tpri, today, today, "training", null);
+        // Her own day ahead is leave (#1219): the one ahead is marked by the admin, who arranges substitutions for every Section.
+        await as(null);
+        await adminArranges(p.tpri, s.grpPriA, later, later);
+        await as(ADM);
         const ahead = await reportWords(p.tpri, later, later, "unwell", "A fever since last night.");
         await as(null);
         expect((await client.query("select 1 from leave_emergencies where absence_id = any ($1::uuid[])", [[training, ahead]])).rowCount).toBe(0);
@@ -44127,6 +44302,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const hisPayslips = async () =>
       (await client.query<{ staff_id: string; net: string }>("select staff_id, net::text from payslips order by net")).rows;
 
+    it("the school's days after a last day saved as 10.0 still give Mr Khan ten days, and its staff notice period saved as 10.0 still counts ten days before his last day (#1358)", async () => {
+      await inTx(async (as) => {
+        const khan = await khanJoins(as);
+        await as(null);
+        await client.query(
+          `insert into school_settings (school_id, key, value) values ($1, 'leaver_access_days', '10.0'::jsonb), ($1, 'staff_notice_days', '10.0'::jsonb)
+           on conflict (school_id, key) do update set value = excluded.value`,
+          [S1],
+        );
+        await khanLeft(as, khan, 9);
+        const lastDay = await dayIs(-9);
+        await as(KHAN);
+        expect(await hisDays()).toEqual([{ school_id: S1, last_day: lastDay, until_on: await dayIs(1) }]);
+        await as(null);
+        await client.query("update staff set left_on_saved_on = null where id = $1", [khan]);
+        const began = one(
+          await client.query<{ d: string }>("select public.staff_notice_began($1, $2, $3::date, false)::text as d", [S1, khan, lastDay]),
+        ).d;
+        expect(began).toBe(await dayIs(-19));
+      });
+    });
+
     it("Rahat emails Mr Khan's later payslips and his relieving letter from exactly the day his days in Rahat are over, as the database counts them, with the default two days, none or five", async () => {
       await inTx(async (as) => {
         const khan = await khanJoins(as);
@@ -46543,6 +46740,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await ownerOf(sheets)).toBe(RAO);
         expect((await rowOn(w.H)).holder_id).toBe(w.rao);
         expect((await rowOn(w.H)).passed).toBe(true);
+      });
+    });
+
+    it("just after midnight on Friday 1 January, before Rahat's clock passes Mrs Gupta's files, her handover tells the admin they are still being passed on, not that none were passed; once passed, it says whom they are with (#1391)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
+        await sort(w, sheets, `group:${w.g6a}`);
+        const lineOn = async (day: string) => {
+          const rows = (await client.query<{ passed: boolean }>("select passed from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, day, ADM])).rows;
+          const passedTo = (await client.query<{ n: number }>("select count(*)::int as n from leaver_files where school_id = $1 and staff_id = $2 and passed_at is not null", [S1, w.gupta])).rows[0]!.n;
+          return handoverFilesLine({ admin: true, listed: 0, filesWith: passedTo > 0 ? [{ name: "Rohit Verma", count: 1 }] : [], stillHere: false, passing: filesStillPassing(rows) });
+        };
+        expect(await lineOn(w.H)).toBe("Working files are still being passed on. Look again soon.");
+        await passOn(w.H);
+        expect(await lineOn(w.H)).toBe("1 working file passed to Rohit Verma. Only they open them.");
       });
     });
 
