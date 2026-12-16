@@ -40,7 +40,7 @@ describe("fetchResults", () => {
 
   it("passes the endpoint's own refusal on, word for word", async () => {
     respond({ ok: false, error: "That child isn't on your list." }, 404);
-    expect(await fetchResults("x")).toEqual({ ok: false, error: "That child isn't on your list." });
+    expect(await fetchResults("x")).toEqual({ ok: false, error: "That child isn't on your list.", notYours: true }); // marked since #419
   });
 
   it("says Rahat couldn't be reached when nothing answers", async () => {

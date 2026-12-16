@@ -53,6 +53,10 @@ export const HANDOVER_WORDS = {
   aColleague: "a colleague",
   /** For a colleague: the files may have gone to someone else, whom only the admin and that person see. */
   noFilesYou: "No working files were passed to you.",
+  /** For the admin, after the last day and before Rahat's hourly clock has passed her files (file_sort_for() says none passed yet, #1391). */
+  filesPassing: "Working files are still being passed on. Look again soon.",
+  /** For a colleague with none on the day after her last day: the clock may not have reached her files yet (#1391). */
+  noFilesYetYou: "No working files have reached you yet.",
   part: {
     classTeacher: (section: string) => `Class teacher of ${section}`,
     head: (department: string) => `Head of ${department}`,
@@ -287,8 +291,39 @@ export function handoverFilesLine(o: {
   filesWith: readonly { name: string; count: number }[];
   /** She is still working (stillWorking()): her files pass on only after her last day (#1385). */
   stillHere: boolean;
+  /**
+   * For the admin: the database lists her files and none has passed yet
+   * (filesStillPassing() of file_sort_for()), as between midnight after her
+   * last day and Rahat's hourly clock reaching her (#1391).
+   */
+  passing?: boolean;
+  /** Today is the day after her last day (dayAfterLastDay()), when a colleague's files may still be on their way (#1391). */
+  dayAfter?: boolean;
 }): string | null {
   if (o.stillHere && o.listed === 0 && o.filesWith.length === 0) return W.filesLater;
-  if (o.admin) return o.filesWith.length > 0 ? W.filesAdmin(o.filesWith) : o.listed === 0 ? W.noFiles : null;
-  return o.listed === 0 ? W.noFilesYou : null;
+  if (o.admin) {
+    if (o.filesWith.length > 0) return W.filesAdmin(o.filesWith);
+    if (o.passing) return W.filesPassing;
+    return o.listed === 0 ? W.noFiles : null;
+  }
+  // A colleague cannot read whether her files have passed (file_sort_for() tells only the admin), so on the
+  // first day after her last day the line says only what is sure: none has reached them yet.
+  return o.listed === 0 ? (o.dayAfter ? W.noFilesYetYou : W.noFilesYou) : null;
+}
+
+/** Whether today is the day after her last day (both dates as YYYY-MM-DD in India, #1391). */
+export function dayAfterLastDay(leftOn: string | null, today: string): boolean {
+  if (!leftOn) return false;
+  const next = new Date(`${leftOn}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10) === today;
+}
+
+/**
+ * Whether her working files are still waiting to pass, from file_sort_for()'s
+ * rows: it lists her files with passed false until Rahat's clock has passed
+ * them, then each with passed true; no rows, nothing to pass (#1391).
+ */
+export function filesStillPassing(rows: readonly { passed: boolean }[]): boolean {
+  return rows.length > 0 && !rows.some((r) => r.passed);
 }

@@ -221,6 +221,10 @@
     "20261214070000_pattern_lines_reach_parents.sql": "sha256:c5865db5b53346e5b7fabc45e5317f6c2d013249f33876174ad8f0147f3c1b98",
     "20261216060000_leaver_files_not_sorted_by_herself.sql": "sha256:33173550943ed119e0dbe353aadf3962f8c843b7aa1f7896a569c2ed4b37abde",
     "20261216070000_timetable_upload_reads_an_ended_leave_plan.sql": "sha256:a770f4943c44ac5fd3a6d228356040e172e115a365be58fad72037759bd8871b",
-    "20261216080000_leaver_passage_follows_its_post.sql": "sha256:e3a07a4fc859508943d9e8628676b23966aa9ac62ebdc707635ae1d05c85fd9b"
+    "20261216080000_leaver_passage_follows_its_post.sql": "sha256:e3a07a4fc859508943d9e8628676b23966aa9ac62ebdc707635ae1d05c85fd9b",
+    "20261216090000_leaving_admin_does_not_choose_her_own_receiver.sql": "sha256:cffb69d8102c94f094fe7365b3100af5c77711cdcf2bcdd0320b25fe65125a48",
+    "20261216100000_whole_number_settings_read_as_numbers.sql": "sha256:7174367029df6db44f1d480ce45ec7aed771a842a6bd60cd3f370862f2daa764",
+    "20261216110000_own_absence_ahead_is_leave.sql": "sha256:ce644e4e94d9b90c90bfdad9d287166ae86202a39781360af07d882b0b6c9c1e",
+    "20261216120000_transfer_documents_shown_on_a_later_hour.sql": "sha256:8b81029e1cbed2347e75cac00c7fcc584dfb87a1728def2c09042b11173e207c"
   }
 }

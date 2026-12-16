@@ -29,8 +29,8 @@ import {
   saveCalendarDay,
   saveCalendarWeek,
 } from "@/app/actions/setup-calendar";
-import { asksToTell, tellSentence, type CalendarChange } from "@/lib/calendar/announce";
 import type { Saturdays } from "@/lib/calendar/days";
+import { cleanName } from "@/lib/school/validate";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
@@ -38,7 +38,7 @@ import { ChoiceGroup, FormMessage, SelectField } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { calendarCopy, type CalendarCopy } from "./copy";
 import { COMMON, DayForm, H2, H3, saturdayOptions, takesSomeOff } from "./DayForm";
-import { tellDay } from "./helpers";
+import { tellAfterChange } from "./helpers";
 import { PlannerReview, PlannerUpload, type ReadPlanner } from "./Planner";
 import { TellPanel, type TellOffer } from "./TellPanel";
 import type { CalendarView, DayView } from "./view";
@@ -410,22 +410,25 @@ function WeekForm({
 // ─── the days ────────────────────────────────────────────────────────────────
 
 /** Day fields as the form sends them, or a day as the page shows it. */
-type DayLike = Parameters<typeof tellDay>[0];
+type DayLike = Parameters<typeof tellAfterChange>[1];
 
 function DaysPanel({ school, view, copy }: { school: string; view: CalendarView; copy: CalendarCopy }) {
   const [adding, setAdding] = useState(false);
   const [tell, setTell] = useState<TellOffer | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const total = view.months.reduce((n, m) => n + m.days.length, 0);
 
-  /** After a change is saved: ask "Tell staff and families?" when it falls in the next seven days. */
+  /**
+   * After a change is saved: ask "Tell staff and families?" when it falls in
+   * the next seven days. A removal that asks nothing says "<name> removed."
+   * in the panel's status line instead, since the row itself is gone (#440).
+   */
   function changed(dayId: string | undefined, now: DayLike, before: DayLike | null, removed = false) {
-    const day = tellDay(now, view.classes);
-    const was = before ? tellDay(before, view.classes) : null;
-    if (!dayId || !day || (before && !was)) return;
-    const change: CalendarChange = removed ? { change: "removed", day } : was ? { change: "changed", day, before: was } : { change: "added", day };
-    if (asksToTell(change, view.today)) setTell({ dayId, what: tellSentence(change), who: day.classes });
+    const offer = tellAfterChange(dayId, now, before, removed, view.classes, view.today);
+    setSaid(removed && !offer ? copy.days.removed(cleanName(now.name)) : null);
+    if (offer) setTell(offer);
   }
 
   return (
@@ -440,6 +443,9 @@ function DaysPanel({ school, view, copy }: { school: string; view: CalendarView;
           </PrimaryButton>
         )}
       </div>
+      <p role="status" className={said ? "mt-2 text-[15px] leading-[1.5] text-text" : "sr-only"}>
+        {said}
+      </p>
       {tell ? (
         <TellPanel
           key={`${tell.dayId} ${tell.what}`}

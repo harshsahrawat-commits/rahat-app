@@ -271,6 +271,13 @@ export type Database = {
             referencedColumns: ["id", "scheme_id"]
           },
           {
+            foreignKeyName: "admission_application_claims_original_seen_by_fkey"
+            columns: ["original_seen_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "admission_application_claims_placed_fkey"
             columns: ["placed_option_id", "scheme_id"]
             isOneToOne: false
@@ -5017,7 +5024,29 @@ export type Database = {
           reason?: string
           school_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "entry_offer_ends_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "entry_offer_ends_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_offer_ends_list_id_school_id_fkey"
+            columns: ["list_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_lists"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
       }
       entry_scheme_classes: {
         Row: {
@@ -5856,7 +5885,22 @@ export type Database = {
           school_id?: string
           written_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "handover_notes_leaver_id_school_id_fkey"
+            columns: ["leaver_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "handover_notes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       identity_claims: {
         Row: {
@@ -5940,6 +5984,44 @@ export type Database = {
             columns: ["verified_by"]
             isOneToOne: false
             referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      import_records: {
+        Row: {
+          id: number
+          imported_at: string
+          kind: string
+          rahat_id: string
+          school_id: string
+          source: string
+          source_id: string
+        }
+        Insert: {
+          id?: never
+          imported_at?: string
+          kind: string
+          rahat_id: string
+          school_id: string
+          source: string
+          source_id: string
+        }
+        Update: {
+          id?: never
+          imported_at?: string
+          kind?: string
+          rahat_id?: string
+          school_id?: string
+          source?: string
+          source_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_records_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
         ]
@@ -6083,7 +6165,7 @@ export type Database = {
           {
             foreignKeyName: "issued_documents_replaces_id_fkey"
             columns: ["replaces_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "issued_documents"
             referencedColumns: ["id"]
           },
@@ -8059,7 +8141,7 @@ export type Database = {
           {
             foreignKeyName: "personal_memory_replaces_id_fkey"
             columns: ["replaces_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "personal_memory"
             referencedColumns: ["id"]
           },
@@ -9085,7 +9167,7 @@ export type Database = {
           {
             foreignKeyName: "record_notes_replaces_id_fkey"
             columns: ["replaces_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "record_notes"
             referencedColumns: ["id"]
           },
@@ -12312,7 +12394,29 @@ export type Database = {
           student_id?: string
           to_email?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "transfer_package_sends_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfer_package_sends_sent_by_staff_id_school_id_fkey"
+            columns: ["sent_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "transfer_package_sends_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
       }
       transfer_udise_releases: {
         Row: {
@@ -12339,7 +12443,36 @@ export type Database = {
           school_id?: string
           student_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "transfer_udise_releases_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "transfer_udise_releases_marked_by_staff_id_school_id_fkey"
+            columns: ["marked_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "transfer_udise_releases_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfer_udise_releases_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
       }
       verification_tasks: {
         Row: {
@@ -13133,6 +13266,7 @@ export type Database = {
         }[]
       }
       child_never_placed: { Args: { p_student: string }; Returns: boolean }
+      child_recorded_last_day: { Args: { s: string; stu: string }; Returns: string }
       child_signed_copies: {
         Args: { p_student: string }
         Returns: {
@@ -13150,6 +13284,7 @@ export type Database = {
           storage_path: string | null
         }[]
       }
+      child_still_at_school: { Args: { s: string; stu: string }; Returns: boolean }
       child_timeline: {
         Args: { p_student: string; s: string }
         Returns: {
@@ -13302,6 +13437,9 @@ export type Database = {
       }
       decide_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
       correct_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
+      family_last_day: { Args: { p_user: string; s: string }; Returns: string }
+      family_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
+      family_window_open: { Args: { s: string; stu: string }; Returns: boolean }
       leave_corrections_after_pay: {
         Args: { p_school: string; p_since: string }
         Returns: {
@@ -13345,6 +13483,7 @@ export type Database = {
           current: boolean
           department_id: string | null
           first_reply_at: string | null
+          handed_at: string | null
           id: string
           job_id: string | null
           kind: string
@@ -13405,10 +13544,13 @@ export type Database = {
           id: string
           is_template: boolean
           kind: string
+          layout_id: string | null
           locked_by: string | null
           locked_until: string | null
           owner_id: string
           school_id: string
+          staff_id: string | null
+          student_id: string | null
           title: string
           updated_at: string
           version_no: number
@@ -13421,6 +13563,7 @@ export type Database = {
         }
       }
       // Called only inside the documents functions (no grant to anyone).
+      documents_is_sheet_body: { Args: { p_body: Json }; Returns: boolean }
       // Called only inside the documents functions (no grant to anyone).
       documents_is_slides_body: { Args: { p_body: Json }; Returns: boolean }
       // Called only inside the documents functions (no grant to anyone).
@@ -13909,6 +14052,14 @@ export type Database = {
       }
       leave_make_absence: { Args: { p_by: string; p_leave: string }; Returns: string }
       leave_plan_end: { Args: { p_absence: string; p_back: string; p_by: string }; Returns: undefined }
+      leave_settle_sick_days: {
+        Args: { p_absence: string; p_from: string; p_to: string }
+        Returns: undefined
+      }
+      leave_sick_day_target: {
+        Args: { p_day: string; p_school: string; p_staff: string }
+        Returns: number
+      }
       leave_staff_classes: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
       leave_without_pay_days: {
         Args: { p_month: string; p_school: string }
@@ -13978,6 +14129,13 @@ export type Database = {
         Args: { p_school: string; p_today: string; p_user: string }
         Returns: boolean
       }
+      leaver_files_receiver: { Args: { p_school: string; p_staff: string }; Returns: string }
+      leaver_files_receiver_on:
+        | { Args: { p_on: string; p_school: string; p_staff: string }; Returns: string }
+        | {
+            Args: { p_left: string; p_on: string; p_school: string; p_staff: string }
+            Returns: string
+          }
       // Kept by hand as nullable: an upload has no body, a Rahat document no stored file.
       leaver_files_to_sort: {
         Args: { p_limit: number }
@@ -14037,6 +14195,7 @@ export type Database = {
           title: string | null
         }[]
       }
+      leaver_office_requests: { Args: Record<PropertyKey, never>; Returns: string[] }
       leaver_part_holders_on: {
         Args: { p_day: string; p_leaver: string; p_school: string }
         Returns: {
@@ -14203,6 +14362,17 @@ export type Database = {
           writer_name: string | null
         }[]
       }
+      memory_about_checks: {
+        Args: {
+          p_application: string
+          p_section: string
+          p_side: string
+          p_staff: string
+          p_student: string
+          s: string
+        }
+        Returns: undefined
+      }
       memory_copy_made: {
         Args: { p_document_id?: string; p_entry: string; p_memory_ids?: string[]; p_state: string }
         Returns: undefined
@@ -14210,6 +14380,42 @@ export type Database = {
       memory_copy_recorded: {
         Args: { p_document_id?: string; p_entry: string; p_state: string; p_table: string }
         Returns: boolean
+      }
+      memory_current_for_owner: {
+        Args: { p_entry: string }
+        Returns: {
+          about_on: string
+          application_id: string | null
+          body: string
+          chain_id: string
+          copy_at: string | null
+          copy_document_id: string | null
+          copy_memory_ids: string[]
+          copy_state: string
+          done_at: string | null
+          due_on: string | null
+          id: string
+          kind: string
+          noted_at: string
+          owner_user_id: string
+          replaced_at: string | null
+          replaces_id: string | null
+          request_key: string
+          school_id: string
+          section_id: string | null
+          side: string
+          source: string
+          source_place: string | null
+          staff_id: string | null
+          student_id: string | null
+          until_on: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "personal_memory"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       memory_done: { Args: { p_done: boolean; p_entry: string }; Returns: undefined }
       memory_family_leavers_due: {
@@ -14225,6 +14431,7 @@ export type Database = {
       memory_remove_family_leaver: { Args: { p_user: string; s: string }; Returns: number }
       memory_remove_leaver: { Args: { p_user: string; s: string }; Returns: number }
       memory_side_open: { Args: { p_side: string; s: string }; Returns: boolean }
+      memory_text_checks: { Args: { p_about_on: string; p_body: string }; Returns: undefined }
       memory_unsent_copies: {
         Args: { p_limit?: number }
         Returns: { entry: Json; rahat_table: string }[]
@@ -14467,6 +14674,7 @@ export type Database = {
       }
       // Called only inside the notices' functions (no grant to anyone).
       notice_leads_all_staff: { Args: { s: string }; Returns: boolean }
+      notice_next_holders: { Args: { p_notice: string; p_on: string }; Returns: string[] }
       // Called only inside the notices' functions (no grant to anyone). Kept
       // by hand: a row is a child's or a member of staff's, never both.
       notice_people: {
@@ -14476,6 +14684,10 @@ export type Database = {
           staff_id: string | null
           student_id: string | null
         }[]
+      }
+      notice_plan_change_moves: {
+        Args: { p_change: string; p_from: string; p_me: string }
+        Returns: boolean
       }
       notice_reach: {
         Args: { p_audience: string; p_school_id: string; p_targets: string[] }
@@ -14855,6 +15067,9 @@ export type Database = {
           uniform: string | null
         }[]
       }
+      pattern_telling_class_teacher: { Args: { p_student: string; s: string }; Returns: string }
+      pattern_telling_has_family: { Args: { p_student: string; s: string }; Returns: boolean }
+      pattern_telling_marks_shared: { Args: { p_marks: string[] }; Returns: boolean }
       pattern_telling_record: {
         Args: { p_pattern: string; p_send: boolean; p_title: string; p_words: string }
         Returns: {
@@ -15097,10 +15312,97 @@ export type Database = {
         Args: { p_application_id: string; p_kinds: string[] }
         Returns: number
       }
+      record_note_checks: {
+        Args: { p_application: string; p_student: string; s: string }
+        Returns: undefined
+      }
+      record_note_current_for_writer: {
+        Args: { p_note: string }
+        Returns: {
+          about_on: string
+          application_id: string | null
+          body: string
+          chain_id: string
+          copy_at: string | null
+          copy_document_id: string | null
+          copy_memory_ids: string[]
+          copy_state: string
+          id: string
+          noted_at: string
+          replaced_at: string | null
+          replaces_id: string | null
+          request_key: string
+          school_id: string
+          source: string
+          source_place: string | null
+          student_id: string | null
+          until_on: string | null
+          writer_name: string
+          writer_staff_id: string | null
+          writer_user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "record_notes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       // Kept by hand: p_sent_by may be empty, as sent_by_staff_id may.
       record_transfer_package_send: {
         Args: { p_issue_ids: string[]; p_school: string; p_sent_by: string | null; p_student: string; p_to_email: string }
         Returns: string
+      }
+      registers_open_on: {
+        Args: { p_clock: string; p_day: string }
+        Returns: {
+          day: string
+          section_id: string
+          why: string
+        }[]
+      }
+      remark_checks: {
+        Args: { p_body: string; p_student: string; p_subject: string; s: string }
+        Returns: undefined
+      }
+      remark_open_for_writer: {
+        Args: { p_remark: string }
+        Returns: {
+          body: string
+          changed_at: string | null
+          id: string
+          request_key: string
+          school_id: string
+          shared_at: string | null
+          shared_by: string | null
+          student_id: string
+          subject_id: string | null
+          writer_name: string
+          writer_staff_id: string | null
+          writer_user_id: string | null
+          written_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "remarks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      replace_timetable_add: {
+        Args: {
+          p_from: string
+          p_group: string
+          p_period: string
+          p_room: string
+          p_row: number
+          p_school: string
+          p_session: string
+          p_staff: string
+          p_to: string
+          p_weekday: number
+        }
+        Returns: undefined
       }
       schedule_entry_draws:
         | {
@@ -15765,6 +16067,11 @@ export type Database = {
           title: string
         }[]
       }
+      signing_place_holder: { Args: { p_signer: string }; Returns: string }
+      signing_place_next_holder: {
+        Args: { p_left: string; p_on: string; p_signer: string }
+        Returns: string
+      }
       // Rahat's server only (the service role).
       signing_printed: {
         Args: { p_boxes?: Json; p_file: string; p_signing: string }
@@ -15872,6 +16179,10 @@ export type Database = {
           until_on: string | null
           weekdays: number[]
         }[]
+      }
+      staff_notice_began: {
+        Args: { p_last: string; p_school: string; p_staff: string; p_typing: boolean }
+        Returns: string
       }
       staff_notices: {
         Args: { s: string }
@@ -16109,6 +16420,12 @@ export type Database = {
           id: string
           issued_on: string
           number: string
+        }[]
+      }
+      transfer_issues_unshown: {
+        Args: { p_limit: number }
+        Returns: {
+          issue_id: string
         }[]
       }
       // Kept by hand: admission_id is empty for a leaving only his family

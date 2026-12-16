@@ -97,7 +97,10 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     person.left_on ? readLeavingStands(supabase, found.id, staffId) : [],
     readOpenNotices(supabase, found.id, staffId),
     // Who receives their working files, once a last day is saved, for someone who signs in (L7a).
-    person.left_on && person.user_id ? readFilesReceiver(supabase, found.id, staffId) : null,
+    // An admin who is leaving does not choose for her own files: another admin does (Harsh, 16 December 2026).
+    person.left_on && person.user_id
+      ? readFilesReceiver(supabase, found.id, staffId)
+      : null,
     // Where Rahat sends each of their working files, with Change and Drop up to the end of their last day (F-068, L17c).
     person.left_on && person.user_id ? readWorkingFiles(supabase, found.id, staffId) : null,
     // "After Mrs Gupta leaves": Rahat's plan for their classes, once a last day is saved (L12).

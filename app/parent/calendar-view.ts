@@ -71,3 +71,14 @@ export function saturdayLines(cal: FamilyCalendar): string[] {
       : set.map((c) => `${c.fullName}: ${SATURDAYS_SHORT[c.saturdays!]}`);
   return [...lines, ...unset];
 }
+
+/**
+ * The side panel's lines: the school week, then the Saturdays. The week line
+ * stays only when a child's school has started its calendar; otherwise its
+ * "hasn't set up its calendar yet" line stands alone, as on the staff page,
+ * so a parent isn't told about the same week twice in two ways (#440).
+ */
+export function weekLines(cal: FamilyCalendar): string[] {
+  const anySet = cal.children.some((c) => c.saturdays !== null);
+  return [...(anySet ? [COPY.week] : []), ...saturdayLines(cal)];
+}
