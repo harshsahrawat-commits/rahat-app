@@ -411,7 +411,7 @@ export default async function StudentRecordPage({
   const memoryShown = writes || isAdmin;
   const first = student.full_name.trim().split(/\s+/)[0] || student.full_name;
   const asked = typeof query.asOf === "string" && dayWithWeekday(query.asOf) ? query.asOf : "";
-  const [noteRows, events, placeThen, told, rahatLines] = memoryShown
+  const [noteRows, events, placeThen, told, rahatLines, marksWrongAnswer] = memoryShown
     ? await Promise.all([
         aboutChild(supabase, schoolId, studentId),
         writes ? childTimeline(supabase, schoolId, studentId) : Promise.resolve([]),
@@ -421,8 +421,11 @@ export default async function StudentRecordPage({
         // Rahat's lines repeating notes, and pattern lines with proof: the
         // database hands this reader only those it may read (20261214030000).
         readChildPageLines(supabase, schoolId, studentId, first, school, new Date()),
+        // "Shouldn't have gone" under what Rahat told the family on its own: the child's Class
+        // teacher and the admin alone (Harsh, 16 December 2026), as the database decides it.
+        supabase.rpc("may_mark_telling_wrong", { p_school: schoolId, p_student: studentId }).then(readData),
       ])
-    : [[], [], null, new Map(), { lines: [], patterns: [] }];
+    : [[], [], null, new Map(), { lines: [], patterns: [] }, false];
   const askedWords = asked ? (dayWithWeekday(asked) ?? asked) : "";
   // "Write" for whoever the details rule reaches for the child,
   // as send_request() checks; the part shows when there is that or a
@@ -506,6 +509,7 @@ export default async function StudentRecordPage({
               isAdmin={isAdmin}
               today={today}
               told={told}
+              marksWrong={marksWrongAnswer === true}
             />
             {writes ? (
               <WhatChanged
@@ -520,7 +524,7 @@ export default async function StudentRecordPage({
 
         {memoryShown ? (
           <div className="mt-12">
-            <RahatLines slug={school} first={first} lines={rahatLines.lines} patterns={rahatLines.patterns} told={rahatLines.told} />
+            <RahatLines slug={school} first={first} lines={rahatLines.lines} patterns={rahatLines.patterns} told={rahatLines.told} marksWrong={marksWrongAnswer === true} />
           </div>
         ) : null}
 

@@ -89917,13 +89917,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/memory/RahatLines.tsx:115",
+     "at": "components/memory/RahatLines.tsx:117",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "p.href",
-     "at": "components/memory/RahatLines.tsx:172",
+     "at": "components/memory/RahatLines.tsx:174",
      "from": "screen"
     },
     {
@@ -90800,17 +90800,17 @@
     },
     {
      "action": "memory-page.hidePatternForMe",
-     "at": "components/memory/RahatLines.tsx:21",
+     "at": "components/memory/RahatLines.tsx:22",
      "from": "screen"
     },
     {
      "action": "memory-page.markPatternToldShouldNotHaveGone",
-     "at": "components/memory/RahatLines.tsx:21",
+     "at": "components/memory/RahatLines.tsx:22",
      "from": "screen"
     },
     {
      "action": "memory-page.markRahatLineWrong",
-     "at": "components/memory/RahatLines.tsx:21",
+     "at": "components/memory/RahatLines.tsx:22",
      "from": "screen"
     },
     {

@@ -26,6 +26,7 @@ const LINE_WORDS = {
 type Done = { ok: true } | { ok: false; error: string };
 
 const OUT_OF_REACH_LINE = "You can't read this line any more.";
+const NOT_MARKER = "Only the child's Class teacher or the admin can mark this.";
 
 async function signedIn(slug: string) {
   const result = await staffForAction(slug);
@@ -88,7 +89,8 @@ export async function hidePatternForMe(slug: string, patternId: string): Promise
 const NOT_DIRECT = "Only what Rahat told a family on its own can be marked here.";
 
 /**
- * "Shouldn't have gone": a member of staff who reads a pattern line marks
+ * "Shouldn't have gone": the child's Class teacher or the admin, reading a
+ * pattern line (Harsh, 16 December 2026; migration 20261216090000), marks
  * what Rahat told the family on its own as something that should not have
  * gone. The family keeps what they read; from then on Rahat tells no family
  * at this school on its own, notes included (a note goes to its writer, a
@@ -102,7 +104,11 @@ export async function markPatternToldShouldNotHaveGone(slug: string, tellingId: 
   const result = await markPatternTellingWrong(g.actor.supabase, tellingId);
   if (!result.ok) {
     const r = result.refusal;
-    return { ok: false, error: r === "out_of_reach" || r === "not_yours" ? OUT_OF_REACH_LINE : r === "not_direct" ? NOT_DIRECT : MEMORY_WORDS.refusals.try_again };
+    return {
+      ok: false,
+      error:
+        r === "out_of_reach" || r === "not_yours" ? OUT_OF_REACH_LINE : r === "not_marker" ? NOT_MARKER : r === "not_direct" ? NOT_DIRECT : MEMORY_WORDS.refusals.try_again,
+    };
   }
   revalidatePath("/[school]", "layout");
   return { ok: true };

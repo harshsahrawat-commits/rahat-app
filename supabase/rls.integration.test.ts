@@ -24140,7 +24140,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a direct send marked wrong stops Rahat's direct sending at that school, once, with a line in the ledger", async () => {
+    it("a direct send marked wrong by the child's Class teacher stops Rahat's direct sending at that school, once, with a line in the ledger; the counsellor and the principal, who read the note, cannot mark it", async () => {
       await inTx(async (as) => {
         const sent = await record(await noteBy(as), "direct", { send: true });
         const byWriter = await record(await noteBy(as), "writer");
@@ -24151,14 +24151,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect(await hintFrom(MARK, [sent.id]), uid).toBe("telling_out_of_reach");
         }
+        // Only the child's Class teacher and the admin mark it (Harsh, 16 December 2026, 20261216090000):
+        // the counsellor and the principal read the note and are refused in words.
+        await as(null);
+        await makeClassTeacher(TPRI, s.secPriA);
+        for (const uid of [CNS, P1]) {
+          await as(uid);
+          expect(await hintFrom(MARK, [sent.id]), uid).toBe("telling_not_marker");
+        }
         await as(TPRI);
         expect(await hintFrom(MARK, [byWriter.id])).toBe("telling_not_direct");
-        await as(CNS);
         expect(await hintFrom(MARK, [sent.id])).toBe("no error");
         await as(ADM);
         expect(await hintFrom(MARK, [sent.id])).toBe("no error");
         await as(null);
-        expect((await telling(sent.id)).wrong_by).toBe(CNS);
+        expect((await telling(sent.id)).wrong_by).toBe(TPRI);
         expect(
           (await client.query("select 1 from events where action = 'note_telling.wrong' and entity_id = $1 and payload ->> 'telling_id' = $2", [s.stuPriA, sent.id])).rowCount,
         ).toBe(1);
@@ -48155,7 +48162,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("A direct line marked 'Shouldn't have gone' by a member of staff who reads it stops Rahat telling families directly at that school, notes included, with a line in the ledger", async () => {
+    it("A direct line marked 'Shouldn't have gone' by Aarav's Class teacher stops Rahat telling families directly at that school, notes included, with a line in the ledger", async () => {
       await inTx(async (as) => {
         await makeClassTeacher(TPRI, s.secPriA);
         await share();
@@ -48187,6 +48194,49 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const note = one(await client.query<{ id: string }>("select note_for_record($1, gen_random_uuid(), 'Sits in the front row from Monday.', null, $2) as id", [S1, s.stuPriA])).id;
         await as(null);
         expect(one(await client.query<{ state: string }>("select telling_state as state from tell_parent_record($1, 'direct', 'jev', null, 'Front row.', true)", [note])).state).toBe("offered");
+      });
+    });
+
+    it("Only Aarav's Class teacher and the admin may mark a direct line 'Shouldn't have gone': a teacher of another Class, the principal, the counsellor and the office read it and are refused, and the button's own question answers the same (Harsh, 16 December 2026; 20261216090000)", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
+        const sent = await record(mondays.key, MONDAYS);
+        const MAY = "select may_mark_telling_wrong($1, $2) as yes";
+        for (const uid of [TSEC, P1, CNS, OFF]) {
+          await as(uid);
+          // They read the line and what the family was told.
+          expect((await client.query("select id from pattern_tellings where id = $1", [sent.id])).rowCount, uid).toBe(1);
+          expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes, uid).toBe(false);
+          expect(await hintFrom(MARK, [sent.id]), uid).toBe("pattern_telling_not_marker");
+          expect((await client.query("update pattern_tellings set wrong_at = now() where id = $1", [sent.id])).rowCount, uid).toBe(0);
+        }
+        await as(null);
+        expect(one(await client.query<{ wrong_at: string | null }>("select wrong_at from pattern_tellings where id = $1", [sent.id])).wrong_at).toBeNull();
+        for (const uid of [TPRI, ADM]) {
+          await as(uid);
+          expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes, uid).toBe(true);
+        }
+        // Another school's admin is not this school's.
+        await as(P2);
+        expect(one(await client.query<{ yes: boolean }>(MAY, [S1, s.stuPriA])).yes).toBe(false);
+        await as(TPRI);
+        expect(await hintFrom(MARK, [sent.id])).toBe("no error");
+        await as(null);
+        expect((await telling(sent.id)).wrong_by).toBe(TPRI);
+      });
+    });
+
+    it("A Class teacher's mark ends with her time as Class teacher: once 3-A has another, she reads the line and may no longer mark it", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await recordPatterns([{ ...mondays, att: [s.attPriA] }]);
+        const sent = await record(mondays.key, MONDAYS);
+        await makeClassTeacher(TSEC, s.secPriA);
+        await as(TPRI);
+        expect(await hintFrom(MARK, [sent.id])).toBe("pattern_telling_not_marker");
+        await as(TSEC);
+        expect(await hintFrom(MARK, [sent.id])).toBe("no error");
       });
     });
 
@@ -48286,7 +48336,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("service_role", fn), fn).toBe(true);
         for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
-      for (const fn of ["send_pattern_telling(uuid,text)", "pattern_telling_should_not_have_gone(uuid)", "patterns_told_to_my_family(uuid)"]) {
+      for (const fn of ["send_pattern_telling(uuid,text)", "pattern_telling_should_not_have_gone(uuid)", "patterns_told_to_my_family(uuid)", "may_mark_telling_wrong(uuid,uuid)"]) {
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }
