@@ -7,7 +7,7 @@
  * (helpers.test.ts).
  */
 
-import type { TellDay } from "@/lib/calendar/announce";
+import { asksToTell, tellSentence, type CalendarChange, type TellDay } from "@/lib/calendar/announce";
 import { isDayKind } from "@/lib/calendar/days";
 import { cleanName } from "@/lib/school/validate";
 
@@ -73,4 +73,27 @@ export function tellDay(
     endsOn: day.endsOn,
     classes: day.wholeSchool ? null : listInWords(classRuns(new Set(day.classLevelIds), classes)) || null,
   };
+}
+
+type DayFields = Parameters<typeof tellDay>[0];
+
+/**
+ * After a day is added, changed or removed: what "Tell staff and families?"
+ * offers when the change falls in the next seven days, or null when it asks
+ * nothing. A removal that asks nothing gets the page's own "<name> removed."
+ * line instead (#440).
+ */
+export function tellAfterChange(
+  dayId: string | undefined,
+  now: DayFields,
+  before: DayFields | null,
+  removed: boolean,
+  classes: readonly ClassInOrder[],
+  today: string,
+): { dayId: string; what: string; who: string | null } | null {
+  const day = tellDay(now, classes);
+  const was = before ? tellDay(before, classes) : null;
+  if (!dayId || !day || (before && !was)) return null;
+  const change: CalendarChange = removed ? { change: "removed", day } : was ? { change: "changed", day, before: was } : { change: "added", day };
+  return asksToTell(change, today) ? { dayId, what: tellSentence(change), who: day.classes } : null;
 }

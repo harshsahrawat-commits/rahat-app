@@ -558,6 +558,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                   </div>
                 </details>
               ) : null}
+              {/* Above the absences, so the keyboard handed to it after "Cancel absence" reaches those left with the next Tab (#861). */}
+              {myAbsences ? <VoiceLine className="mt-3" /> : null}
               {myAbsences && myAbsences.absences.length > 0 ? (
                 <MyAbsences
                   slug={school}
@@ -567,7 +569,6 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                   periodNames={Object.fromEntries(myAbsences.periods.map((p) => [p.id, p.name]))}
                 />
               ) : null}
-              {myAbsences ? <VoiceLine className="mt-3" /> : null}
             </CoverVoice>
           </section>
 

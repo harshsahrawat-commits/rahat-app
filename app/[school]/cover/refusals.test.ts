@@ -9,12 +9,14 @@ import { COVER_HINTS, LEAVE_END_HINTS, RECHECK_HINTS, coverRefusal, recheckRefus
 // The absence and cover functions' hints (migration 20261115060000;
 // report_absence() again in 20261121090000, which gave it the person's own
 // words; confirm_cover() again in 20261209120000, which refuses the
-// principal while the school says never), each put into words: a new hint
+// principal while the school says never; report_absence() again in
+// 20261216110000, which refuses her own day ahead), each put into words: a new hint
 // there is added here, or a refusal would read "try again".
 const MIGRATION = [
   "20261115060000_timetable_and_cover.sql",
   "20261121090000_emergency_leave.sql",
   "20261209120000_the_principal_substitutes_only_when_the_school_allows.sql",
+  "20261216110000_own_absence_ahead_is_leave.sql",
 ]
   .map((file) => readFileSync(path.join(__dirname, "../../../supabase/migrations", file), "utf8"))
   .join("\n");
@@ -81,6 +83,7 @@ describe("cover refusals", () => {
   it("says an absence is over when taking it back finds it ended, and the dates are wrong when reporting it", () => {
     expect(refusalWords({ hint: "absence_when" }, E, "withdraw")).toBe(E.absenceOver);
     expect(refusalWords({ hint: "absence_when" }, E, "report")).toBe(E.when);
+    expect(refusalWords({ hint: "absence_ahead_is_leave" }, E, "report")).toBe(E.aheadIsLeave);
   });
 
   it("tells whoever confirms that a chosen period ended to reload, and whoever calls one off only that it is over", () => {

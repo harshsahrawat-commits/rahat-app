@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { LEAVING_LIST_WORDS } from "@/lib/school/leaving-stands";
 import { readFilesReceiver, readLeavingStands, readStillPointing } from "./leaving-read";
 
 /**
@@ -17,9 +18,10 @@ const STAFF = [
   { id: "iyer", full_name: "Anita Iyer", email: null, user_id: "u-iyer" },
 ];
 
-const read = (chosen: string | null) =>
+const read = (chosen: string | null, signedIn: string | null = "u-iyer", leaver = "sharma") =>
   readFilesReceiver(
     createMockSupabase({
+      user: signedIn ? { id: signedIn } : undefined,
       responses: {
         "leaver_files.select": { data: chosen ? [{ chosen_id: chosen, passed_to: null, passed_at: null }] : [], error: null },
         "rpc.files_receiver_choices": { data: ["iyer"], error: null },
@@ -27,7 +29,7 @@ const read = (chosen: string | null) =>
       },
     }) as never,
     SCHOOL,
-    "sharma",
+    leaver,
   );
 
 describe("who receives a leaver's working files, on her page", () => {
@@ -41,6 +43,23 @@ describe("who receives a leaver's working files, on her page", () => {
   it("has no earlier choice when the colleague chosen is still on offer, or nobody was chosen", async () => {
     expect((await read("iyer")).earlier).toBeNull();
     expect((await read(null)).earlier).toBeNull();
+  });
+  it("on Mrs Sharma's own page, now that she is a leaving admin, says Mr Joshi (the school's other admin) chose Mrs Iyer, rather than offering her the box (Harsh, 16 December 2026)", async () => {
+    const view = await read("iyer", "u-sharma");
+    expect(view.ownLine).toBe(LEAVING_LIST_WORDS.filesOwnChosen("Anita Iyer"));
+  });
+
+  it("on her own page, says the colleague another admin chose before he was given a last day of his own", async () => {
+    expect((await read("rao", "u-sharma")).ownLine).toBe(LEAVING_LIST_WORDS.filesOwnChosen("Vikram Rao"));
+  });
+
+  it("on her own page with nobody chosen yet, says the next admin, whom the principal names, chooses", async () => {
+    expect((await read(null, "u-sharma")).ownLine).toBe(LEAVING_LIST_WORDS.filesOwn);
+  });
+
+  it("on another admin's view of Mrs Sharma's page, offers the box and no own-page line", async () => {
+    expect((await read(null, "u-iyer")).ownLine).toBeNull();
+    expect((await read(null, null)).ownLine).toBeNull();
   });
 });
 

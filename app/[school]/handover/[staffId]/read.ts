@@ -13,7 +13,7 @@
 import { describeGroups, type MarkGroup } from "@/app/[school]/marks/read";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { HoldItem } from "@/lib/leaving/handover-contents";
-import { HANDOVER_WORDS as W, filesWith, handoverFilesLine, handoverLines, noteLine, stillWorking, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
+import { HANDOVER_WORDS as W, dayAfterLastDay, filesStillPassing, filesWith, handoverFilesLine, handoverLines, noteLine, stillWorking, myOpenedParts, packageParts, staffName, type PackageRow, type PartKind, type PartNames, type PartView } from "@/lib/leaving/handover-package";
 import type { PrintedHandover } from "@/lib/leaving/handover-print";
 import { isAdminRole } from "@/lib/roles";
 import { dayWithWeekday } from "@/lib/school/dates";
@@ -34,6 +34,12 @@ export type HandoverPage = {
    * many: the admin sees the counts and who has them, never the files' names.
    */
   filesWith: { name: string; count: number }[];
+  /**
+   * For the admin after her last day: her files are listed by the database
+   * and none has passed yet, so Rahat's hourly clock has still to reach them
+   * (file_sort_for(), #1391). False for everyone else.
+   */
+  filesPassing: boolean;
 };
 
 export async function readHandover(actor: StaffActor, slug: string, leaverId: string): Promise<HandoverPage | null> {
@@ -60,6 +66,12 @@ export async function readHandover(actor: StaffActor, slug: string, leaverId: st
   const holders = [...new Set(passed.flatMap((f) => (f.passed_to && f.passed_to !== actor.userId ? [f.passed_to] : [])))];
   const holderRows =
     holders.length > 0 ? (readData(await supabase.from("staff").select("user_id, full_name, email").eq("school_id", schoolId).in("user_id", holders)) ?? []) : [];
+  // Whether her files are still waiting for Rahat's clock is the database's answer, which only the admin may read (#1391).
+  const isLeaver = leaver.id === actor.staffId;
+  const filesPassing =
+    isAdminRole(actor.role) && !isLeaver && leaver.left_on !== null && !stillWorking(leaver.left_on, todayInIndia())
+      ? filesStillPassing(readData(await supabase.rpc("file_sort_for", { p_school: schoolId, p_leaver: leaverId })) ?? [])
+      : false;
   const holderNames = new Map(
     holderRows.flatMap((r) => {
       const name = staffName(r);
@@ -70,10 +82,11 @@ export async function readHandover(actor: StaffActor, slug: string, leaverId: st
   return {
     leaverName: leaver.full_name?.trim() || leaver.email || "",
     leftOn: leaver.left_on,
-    isLeaver: leaver.id === actor.staffId,
+    isLeaver,
     parts: await withContents(actor, slug, packageParts(rows, names), groups, leaver.id),
     files: docs.map((d) => ({ id: d.id, title: d.title })).sort((a, b) => a.title.localeCompare(b.title, "en")),
     filesWith: filesWith(passed, actor.userId, holderNames),
+    filesPassing,
   };
 }
 
@@ -183,7 +196,7 @@ export function printedFrom(view: HandoverPage, admin: boolean, school: string, 
     parts: view.parts.map((p) => ({ title: p.title, takers: p.takers, note: noteLine(p.note, stillHere), contents: p.contents })),
     files: view.isLeaver ? null : view.files.map((f) => f.title),
     // The same line the page shows under "Working files" (handoverFilesLine(), F-068).
-    filesLine: view.isLeaver ? null : handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith, stillHere }),
+    filesLine: view.isLeaver ? null : handoverFilesLine({ admin, listed: view.files.length, filesWith: view.filesWith, stillHere, passing: view.filesPassing, dayAfter: dayAfterLastDay(view.leftOn, today) }),
     madeOn: dayWithWeekday(today) ?? today,
   };
 }

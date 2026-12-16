@@ -152,4 +152,9 @@ describe("choosing who receives a leaver's working files", () => {
     admin({ "rpc.choose_files_receiver": { data: null, error: { hint: "files_passed" } } });
     expect(await chooseFilesReceiver("sunrise", { staffId: SHARMA, receiverId: null })).toEqual({ ok: false, error: w.filesPassed });
   });
+
+  it("tells a leaving admin that another admin chooses who receives her own files, not that she isn't the admin", async () => {
+    admin({ "rpc.choose_files_receiver": { data: null, error: { code: "42501", hint: "files_own" } } });
+    expect(await chooseFilesReceiver("sunrise", { staffId: SHARMA, receiverId: RAO })).toEqual({ ok: false, error: w.filesOwn });
+  });
 });
