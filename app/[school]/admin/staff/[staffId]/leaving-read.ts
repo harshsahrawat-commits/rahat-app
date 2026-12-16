@@ -247,9 +247,15 @@ export type FilesReceiverView = {
    * (leaver_files_receiver_on()), so the box keeps showing it.
    */
   earlier: { id: string; name: string } | null;
+  /**
+   * The page is the signed-in admin's own: she is leaving herself, so she
+   * does not choose (choose_files_receiver() refuses her); another admin,
+   * whom the principal names, does (Harsh, 16 December 2026).
+   */
+  own: boolean;
 };
 
-export async function readFilesReceiver(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<FilesReceiverView> {
+export async function readFilesReceiver(supabase: ServerSupabase, schoolId: string, staffId: string, own = false): Promise<FilesReceiverView> {
   const [rows, offered, staff] = await Promise.all([
     readData(await supabase.from("leaver_files").select("chosen_id, passed_to, passed_at").eq("school_id", schoolId).eq("staff_id", staffId)) ?? [],
     // Exactly whom choose_files_receiver() accepts (files_receiver_choices(), L7b).
@@ -269,6 +275,7 @@ export async function readFilesReceiver(supabase: ServerSupabase, schoolId: stri
       .map((x) => ({ id: x.id, name: nameOf(x) }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     earlier: chosen ? { id: chosen.id, name: nameOf(chosen) } : null,
+    own,
   };
 }
 

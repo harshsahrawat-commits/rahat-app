@@ -8,7 +8,7 @@
  * teacher post to while still holding it, else whoever holds that post on the
  * day, however it was given (in Roles too, #1153), else the admin, as the
  * hourly clock decides (leaver_files_receiver()). Shown once a last day is saved; once the files
- * have passed it says to whom.
+ * have passed it says to whom. On an admin's own page it only says another admin chooses.
  */
 
 import { useRouter } from "next/navigation";
@@ -51,6 +51,8 @@ export default function FilesReceiver({ school, staffId, view }: { school: strin
       </h2>
       {view.passed ? (
         <p className="mt-2 max-w-[60rem] text-[15px] text-text">{w.filesPassedTo(view.passed.name, view.passed.on)}</p>
+      ) : view.own ? (
+        <p className="mt-2 max-w-[60rem] text-[15px] text-muted">{w.filesOwn}</p>
       ) : (
         <form noValidate onSubmit={(e) => void save(e)} className="mt-2 flex max-w-[60rem] flex-col gap-3">
           <p className="text-[15px] text-muted">{w.filesIntro}</p>

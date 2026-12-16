@@ -25765,6 +25765,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mrs Iyer, an admin with a last day of her own, can't choose who receives her own files, nor clear it; the school's other admin can (Harsh, 16 December 2026)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 0);
+          const IYER = "00000000-7171-7171-7171-000000000009"; // Mrs Iyer, a second admin, who is leaving
+          await addStaff(IYER, S1, "admin", "iyer");
+          const iyer = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [IYER, S1])).id;
+          await client.query(`update staff set left_on = ${TODAYD} + 5 where id = $1`, [iyer]);
+          await as(IYER);
+          expect(await hintFrom("select choose_files_receiver($1, $2, $3)", [S1, iyer, w.rao])).toBe("files_own");
+          expect(await hintFrom("select choose_files_receiver($1, $2, null)", [S1, iyer])).toBe("files_own");
+          // She still chooses for Mrs Sharma, as any admin does.
+          await client.query("select choose_files_receiver($1, $2, $3)", [S1, w.sharma, w.rao]);
+          await as(ADM);
+          await client.query("select choose_files_receiver($1, $2, $3)", [S1, iyer, w.rao]);
+          await as(null);
+          expect(one(await client.query<{ chosen_id: string }>("select chosen_id from leaver_files where staff_id = $1", [iyer])).chosen_id).toBe(w.rao);
+        });
+      });
+
       it("moving her last day later gives her back the files still with Mr Rao, and Mr Rao keeps the share he had before", async () => {
         await inTx(async (as) => {
           const w = await setUp(as, 1);
