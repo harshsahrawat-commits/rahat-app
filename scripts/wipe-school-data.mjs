@@ -2,10 +2,12 @@
 // scripts/wipe-school-data.mjs
 //
 // Wipes the test-era data from one Supabase project (issue #8): every stored
-// file in the `documents` bucket (downloaded first), every row in every
-// `public` table except the global vocab and the product's own tables (the
-// library of modules), and every sign-in account. The schema, the migration
-// history, the bucket and its policies stay.
+// file in each of Rahat's Storage buckets (BUCKETS: documents, admission
+// documents, school guides, workspace files and board circulars, #248),
+// downloaded first, every row in every `public` table except the global vocab
+// and the product's own tables (the library of modules), and every sign-in
+// account. The schema, the migration history, the buckets and their policies
+// stay.
 //
 //   npm run wipe:test-data -- --local --report
 //   npm run wipe:test-data -- --project-ref <ref> --report
@@ -29,14 +31,16 @@ import pg from "pg";
 import { createClient } from "@supabase/supabase-js";
 import {
   APPLY_FLAG,
-  BUCKET,
+  BUCKETS,
   PRODUCT_TABLES,
   WipeRefusal,
   buildTruncateStatement,
+  checkBuckets,
   checkConfirmation,
   checkNoTruncateTriggers,
   checkTarget,
   compareMigrations,
+  copyStandsForFile,
   describeApiUrl,
   describeDatabaseUrl,
   expectedConfirmation,
@@ -142,30 +146,35 @@ async function readForeignReferencesIntoPublic(db) {
 
 // ── storage ──────────────────────────────────────────────────────────────────
 
+/** Each object's size as the listing gave it, by "bucket/name", so a download can be checked against it. */
+const listedSize = new Map();
+
 /**
- * Every object name in the bucket, walking folders because the Storage API
+ * Every object name in a bucket, walking folders because the Storage API
  * lists one level at a time.
  * @param {import("@supabase/supabase-js").SupabaseClient} supabase
+ * @param {string} bucket
  * @param {string} prefix
  * @returns {Promise<string[]>}
  */
-async function listAllObjects(supabase, prefix = "") {
+async function listAllObjects(supabase, bucket, prefix = "") {
   /** @type {string[]} */
   const names = [];
   const limit = 1000;
   for (let offset = 0; ; offset += limit) {
-    const { data, error } = await supabase.storage.from(BUCKET).list(prefix, {
+    const { data, error } = await supabase.storage.from(bucket).list(prefix, {
       limit,
       offset,
       sortBy: { column: "name", order: "asc" },
     });
-    if (error) throw new Error(`storage list "${prefix}" failed: ${error.message}`);
+    if (error) throw new Error(`storage list "${bucket}/${prefix}" failed: ${error.message}`);
     for (const entry of data) {
       const full = prefix ? `${prefix}/${entry.name}` : entry.name;
       // A folder is an entry with no object id; files carry one.
       if (entry.id === null || entry.id === undefined) {
-        names.push(...(await listAllObjects(supabase, full)));
+        names.push(...(await listAllObjects(supabase, bucket, full)));
       } else {
+        listedSize.set(`${bucket}/${full}`, entry.metadata?.size);
         names.push(full);
       }
     }
@@ -174,31 +183,46 @@ async function listAllObjects(supabase, prefix = "") {
   return names;
 }
 
-/** @param {import("@supabase/supabase-js").SupabaseClient} supabase */
-async function bucketExists(supabase) {
-  const { data, error } = await supabase.storage.getBucket(BUCKET);
-  if (error) {
-    if (/not found/i.test(error.message)) return false;
-    throw new Error(`storage getBucket failed: ${error.message}`);
-  }
-  return Boolean(data);
+/**
+ * Every bucket in the project, by id.
+ * @param {import("@supabase/supabase-js").SupabaseClient} supabase
+ * @returns {Promise<string[]>}
+ */
+async function listBuckets(supabase) {
+  const { data, error } = await supabase.storage.listBuckets();
+  if (error) throw new Error(`storage listBuckets failed: ${error.message}`);
+  return data.map((b) => b.id).sort();
+}
+
+/**
+ * The objects in each bucket the wipe empties that exists here.
+ * @param {import("@supabase/supabase-js").SupabaseClient} supabase
+ * @param {string[]} buckets  bucket ids in the project
+ * @returns {Promise<Record<string, string[]>>}
+ */
+async function listBucketObjects(supabase, buckets) {
+  /** @type {Record<string, string[]>} */
+  const objects = {};
+  for (const b of BUCKETS) if (buckets.includes(b)) objects[b] = await listAllObjects(supabase, b);
+  return objects;
 }
 
 /**
  * @param {import("@supabase/supabase-js").SupabaseClient} supabase
+ * @param {string} bucket
  * @param {string[]} names
- * @param {string} dir
+ * @param {string} dir  the bucket's own folder inside the keep folder
  */
-async function downloadAll(supabase, names, dir) {
+async function downloadAll(supabase, bucket, names, dir) {
   let bytes = 0;
   for (const name of names) {
-    const { data, error } = await supabase.storage.from(BUCKET).download(name);
-    if (error || !data) throw new Error(`download of "${name}" failed: ${error?.message ?? "no data"}`);
+    const { data, error } = await supabase.storage.from(bucket).download(name);
+    if (error || !data) throw new Error(`download of "${bucket}/${name}" failed: ${error?.message ?? "no data"}`);
     const buf = Buffer.from(await data.arrayBuffer());
-    // The dashboard's "create folder" leaves a zero-byte placeholder; every
-    // real upload has bytes, and an empty copy would be no copy at all.
-    if (buf.length === 0 && !name.endsWith("/.emptyFolderPlaceholder")) {
-      throw new Error(`download of "${name}" returned 0 bytes; stopping before removal`);
+    // An empty copy of a file that has bytes would be no copy at all
+    // (copyStandsForFile, tested in wipe-school-data.test.ts).
+    if (!copyStandsForFile(name, buf.length, listedSize.get(`${bucket}/${name}`))) {
+      throw new Error(`download of "${bucket}/${name}" returned 0 bytes; stopping before removal`);
     }
     const dest = join(dir, name);
     mkdirSync(dirname(dest), { recursive: true });
@@ -210,15 +234,16 @@ async function downloadAll(supabase, names, dir) {
 
 /**
  * @param {import("@supabase/supabase-js").SupabaseClient} supabase
+ * @param {string} bucket
  * @param {string[]} names
  * @param {number} batch
  */
-async function removeAll(supabase, names, batch) {
+async function removeAll(supabase, bucket, names, batch) {
   let removed = 0;
   for (let i = 0; i < names.length; i += batch) {
     const slice = names.slice(i, i + batch);
-    const { data, error } = await supabase.storage.from(BUCKET).remove(slice);
-    if (error) throw new Error(`storage remove failed at ${i}: ${error.message}`);
+    const { data, error } = await supabase.storage.from(bucket).remove(slice);
+    if (error) throw new Error(`storage remove in "${bucket}" failed at ${i}: ${error.message}`);
     removed += data?.length ?? 0;
     line("  removed so far", removed);
   }
@@ -251,9 +276,9 @@ async function collectReport(db, supabase) {
   const counts = await countTables(db, tables.map((t) => t.name));
   const vocab = await readVocabGlobal(db);
   const authUsers = await countAuthUsers(db);
-  const hasBucket = await bucketExists(supabase);
-  const objects = hasBucket ? await listAllObjects(supabase) : [];
-  return { identity, migrations, tables, counts, vocab, authUsers, hasBucket, objects };
+  const buckets = await listBuckets(supabase);
+  const objects = await listBucketObjects(supabase, buckets);
+  return { identity, migrations, tables, counts, vocab, authUsers, buckets, objects };
 }
 
 /**
@@ -279,10 +304,12 @@ function printReport(report, target) {
   line("vocab global rows (kept)", `${report.vocab.rows}  md5 ${report.vocab.fingerprint}`);
   heading("Auth");
   line("auth.users", report.authUsers);
-  heading(`Storage bucket "${BUCKET}"`);
+  heading("Storage buckets");
   line("SUPABASE_URL", describeApiUrl(target.supabaseUrl));
-  line("bucket exists", report.hasBucket ? "yes" : "no");
-  line("objects", report.objects.length);
+  for (const b of BUCKETS) {
+    line(`  ${b}`, report.buckets.includes(b) ? `${report.objects[b].length} objects` : "MISSING");
+  }
+  for (const b of report.buckets.filter((x) => !BUCKETS.includes(x))) line(`  ${b}`, "not one the wipe knows");
 }
 
 /** @returns {Promise<string | null>} the first line typed on stdin */
@@ -346,9 +373,7 @@ async function main() {
           .join(", ")}`,
       );
     }
-    if (!before.hasBucket) {
-      throw new WipeRefusal(`bucket "${BUCKET}" does not exist; nothing is expected to be missing`);
-    }
+    checkBuckets(before.buckets);
     const tableNames = before.tables.map((t) => t.name);
     if (!tableNames.includes("vocab")) {
       throw new WipeRefusal("public.vocab is missing, so the global vocab rows cannot be kept");
@@ -358,14 +383,15 @@ async function main() {
     mkdirSync(keepDir, { recursive: true });
 
     heading("Plan");
-    console.log(`1. Download ${before.objects.length} objects from bucket "${BUCKET}" to ${keepDir}, then remove them in batches of ${flags.batch}.`);
+    console.log(`1. For each bucket, download its objects to ${keepDir}/<bucket>, then remove them in batches of ${flags.batch}:`);
+    for (const b of BUCKETS) console.log(`     ${b}: ${before.objects[b].length} objects`);
     console.log("2. In one transaction (lock_timeout 30s): keep the global vocab rows aside, then");
     console.log(`   ${truncateSql}`);
     console.log("   and put the global vocab rows back. Tables, in that order:");
     for (const t of [...wipedTables(tableNames)].sort()) console.log(`     public.${t}`);
     console.log(`   Left as they are, the product's own: ${PRODUCT_TABLES.map((t) => `public.${t}`).join(", ")}.`);
     console.log(`3. Delete ${before.authUsers} users through the Auth admin API.`);
-    console.log("4. Verify read-only: every table 0 rows except vocab and the product's own, auth.users 0, bucket empty, migrations unchanged.");
+    console.log("4. Verify read-only: every table 0 rows except vocab and the product's own, auth.users 0, every bucket empty, migrations unchanged.");
 
     const expected = expectedConfirmation(target);
     console.log(`\nType exactly  ${expected}  and press Enter to continue, anything else to stop.`);
@@ -374,16 +400,23 @@ async function main() {
 
     // ── 1. storage ──────────────────────────────────────────────────────────
     heading("1. Storage");
-    const names = await listAllObjects(supabase);
-    line("objects listed", names.length);
-    const bytes = await downloadAll(supabase, names, keepDir);
-    line("downloaded", `${names.length} files, ${bytes} bytes, to ${keepDir}`);
-    const removed = await removeAll(supabase, names, flags.batch);
-    line("removed", removed);
-    const leftover = await listAllObjects(supabase);
-    line("objects left", leftover.length);
-    if (leftover.length > 0) {
-      throw new Error(`${leftover.length} objects remain in the bucket after removal; stopping before the database step`);
+    // Every bucket is copied before any is emptied, so a failed download
+    // stops the run with nothing removed anywhere.
+    /** @type {Record<string, string[]>} */
+    const names = {};
+    for (const b of BUCKETS) {
+      names[b] = await listAllObjects(supabase, b);
+      const bytes = await downloadAll(supabase, b, names[b], join(keepDir, b));
+      line(`${b}: downloaded`, `${names[b].length} files, ${bytes} bytes, to ${join(keepDir, b)}`);
+    }
+    for (const b of BUCKETS) {
+      const removed = await removeAll(supabase, b, names[b], flags.batch);
+      line(`${b}: removed`, removed);
+      const leftover = await listAllObjects(supabase, b);
+      line(`${b}: objects left`, leftover.length);
+      if (leftover.length > 0) {
+        throw new Error(`${leftover.length} objects remain in bucket "${b}" after removal; stopping before the database step`);
+      }
     }
 
     // ── 2. database, one transaction ────────────────────────────────────────
@@ -426,7 +459,7 @@ async function main() {
     line("vocab global rows", `${after.vocab.rows}  md5 ${after.vocab.fingerprint}`);
     line("auth.users", after.authUsers);
     line("auth admin API users", (await listAllUsers(supabase)).length);
-    line("bucket objects", after.objects.length);
+    for (const b of BUCKETS) line(`${b} objects`, after.objects[b]?.length ?? "MISSING");
     const migrations = compareMigrations(before.migrations, after.migrations);
     line("migrations", `${after.migrations.length} versions, ${migrations.same ? "unchanged" : "CHANGED"}`);
     const result = verifyAfter({
@@ -434,7 +467,7 @@ async function main() {
       vocabBefore: before.vocab,
       vocabAfter: after.vocab,
       authUsers: after.authUsers + (await listAllUsers(supabase)).length,
-      storageObjects: after.objects.length,
+      storageObjects: Object.fromEntries(BUCKETS.map((b) => [b, after.objects[b]?.length ?? 0])),
       migrationsBefore: before.migrations,
       migrationsAfter: after.migrations,
     });
