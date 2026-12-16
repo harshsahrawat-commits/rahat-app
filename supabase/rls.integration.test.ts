@@ -22489,7 +22489,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           await insMark(S1, undated, s.stuPriB);
           await asPlacer(as);
-          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
+          // No test was held after that day: the quiz has no date yet, so it has its own refusal (#1063).
+          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_has_undated_marks");
         });
       });
 
@@ -22783,8 +22784,52 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           await insMark(S1, await quizOn(g, null), s.stuPriB);
           await asPlacer(as);
+          // It says the test has no date, not that a test was held after the day (#1063).
+          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_has_undated_marks");
+        });
+      });
+
+      it("a leaving refused by a mark in a dated test and one in an undated test names the dated test", async () => {
+        await inYear(async (as) => {
+          // The admin ticks Aarav into the club today; he has a mark in a quiz held today and one in a quiz with no date.
+          const g = await club();
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
+          await as(null);
+          await insMark(S1, await quizOn(g, null), s.stuPriB);
+          await insMark(S1, await quizOn(g, TODAY), s.stuPriB);
+          await asPlacer(as);
+          // A later day is the cure for the dated one, so that refusal is the one said.
           expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
         });
+      });
+
+      it("a leaving refused by an undated test in one group and a dated test in another names the dated test", async () => {
+        for (const undatedFirst of [true, false]) {
+          await inYear(async (as) => {
+            // The admin ticks Aarav into two clubs today: one has a mark of his in a quiz with no date, the other in a quiz held today.
+            const clubs = [await club(), await club()];
+            await as(ADM);
+            for (const g of clubs) {
+              expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
+            }
+            await as(null);
+            // Rahat looks at a child's ticks in the order of their ids, so the order is read, not assumed.
+            const inOrder = (
+              await client.query<{ g: string }>(
+                "select teaching_group_id as g from subject_enrollments where student_id = $1 and source = 'chosen' and teaching_group_id = any($2) order by id",
+                [s.stuPriB, clubs],
+              )
+            ).rows.map((r) => r.g);
+            expect(inOrder.length).toBe(2);
+            const [undatedClub, datedClub] = undatedFirst ? inOrder : [inOrder[1], inOrder[0]];
+            await insMark(S1, await quizOn(undatedClub, null), s.stuPriB);
+            await insMark(S1, await quizOn(datedClub, TODAY), s.stuPriB);
+            await asPlacer(as);
+            // Whether Rahat reaches the undated club first or second, the dated quiz is the one named.
+            expect([undatedFirst, await hintFrom(LEAVE, [s.stuPriB])]).toEqual([undatedFirst, "membership_would_strand_marks"]);
+          });
+        }
       });
     });
   });
