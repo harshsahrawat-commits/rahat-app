@@ -10,13 +10,15 @@ import { COVER_HINTS, LEAVE_END_HINTS, RECHECK_HINTS, coverRefusal, recheckRefus
 // report_absence() again in 20261121090000, which gave it the person's own
 // words; confirm_cover() again in 20261209120000, which refuses the
 // principal while the school says never; report_absence() again in
-// 20261216110000, which refuses her own day ahead), each put into words: a new hint
+// 20261216110000, which refuses her own day ahead; and in 20261216150000,
+// which insists on her reason and words today), each put into words: a new hint
 // there is added here, or a refusal would read "try again".
 const MIGRATION = [
   "20261115060000_timetable_and_cover.sql",
   "20261121090000_emergency_leave.sql",
   "20261209120000_the_principal_substitutes_only_when_the_school_allows.sql",
   "20261216110000_own_absence_ahead_is_leave.sql",
+  "20261216150000_own_absence_today_needs_reason_and_words.sql",
 ]
   .map((file) => readFileSync(path.join(__dirname, "../../../supabase/migrations", file), "utf8"))
   .join("\n");
@@ -84,6 +86,12 @@ describe("cover refusals", () => {
     expect(refusalWords({ hint: "absence_when" }, E, "withdraw")).toBe(E.absenceOver);
     expect(refusalWords({ hint: "absence_when" }, E, "report")).toBe(E.when);
     expect(refusalWords({ hint: "absence_ahead_is_leave" }, E, "report")).toBe(E.aheadIsLeave);
+  });
+
+  it("asks for her reason and her words today in the Can't come form's own words when the database refuses them (#914)", () => {
+    const EMERGENCY = coverCopy(DEFAULT_TERMS).cantCome.emergency;
+    expect(refusalWords({ hint: "absence_emergency_reason" }, E, "report")).toBe(EMERGENCY.pickReason);
+    expect(refusalWords({ hint: "absence_emergency_words" }, E, "report")).toBe(EMERGENCY.writeWords);
   });
 
   it("tells whoever confirms that a chosen period ended to reload, and whoever calls one off only that it is over", () => {
