@@ -4,7 +4,8 @@
 
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { readSlides } from "./slides";
+import { testLimit } from "@/lib/test-time";
+import { readSlides, readSlideWords } from "./slides";
 
 const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
 
@@ -58,4 +59,28 @@ describe("readSlides", () => {
     expect(readSlides(new TextEncoder().encode("slides"))).toEqual({ ok: false, problem: "unreadable" });
     expect(readSlides(zipSync({ "word/document.xml": strToU8("<w:document/>") }))).toEqual({ ok: false, problem: "unreadable" });
   });
+
+  // #1347: a crafted file whose tags never close must not hold the server.
+  // Before the fix, 40,000 unclosed "<Relationship " took about 10 seconds.
+  it("reads a crafted file whose tags never close in well under a second", () => {
+    const relsUnclosed = `<Relationships xmlns="x">${"<Relationship ".repeat(40_000)}`;
+    const slideUnclosed = slide(shape("title", para("Real title")), `${"<p:sp>".repeat(20_000)}${"<a:p ".repeat(20_000)}`);
+    const notesUnclosed = `<p:notes ${NS}><p:sp><p:nvSpPr><p:nvPr><p:ph type="body"/></p:nvPr></p:nvSpPr>${"<a:p><a:t>".repeat(20_000)}${"<p:ph ".repeat(20_000)}</p:sp></p:notes>`;
+    const file = zipSync({
+      "ppt/presentation.xml": strToU8(`<p:presentation ${NS}><p:sldIdLst>${"<p:sldId ".repeat(20_000)}</p:sldIdLst></p:presentation>`),
+      "ppt/_rels/presentation.xml.rels": strToU8(relsUnclosed),
+      "ppt/slides/slide1.xml": strToU8(slideUnclosed),
+      "ppt/slides/_rels/slide1.xml.rels": strToU8(
+        `<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide1.xml"/>${"<Relationship ".repeat(20_000)}`,
+      ),
+      "ppt/notesSlides/notesSlide1.xml": strToU8(notesUnclosed),
+    });
+    const started = Date.now();
+    const read = readSlides(file);
+    const words = readSlideWords(file);
+    expect(Date.now() - started).toBeLessThan(testLimit(1_000));
+    if (!read.ok) throw new Error(read.problem);
+    expect(read.slides[0]!.title).toBe("Real title");
+    expect(words![0]!.title).toBe("Real title");
+  }, testLimit(60_000));
 });
