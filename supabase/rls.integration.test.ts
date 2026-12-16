@@ -17456,6 +17456,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
+    it("the office takes Aarav's father's login off his parent record in January and gives it back days later; when he says no in June, his 97 days count from June, not January (#1182)", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+        await as(null);
+        await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+        await endedAgo(GPAR, 160);
+        await client.query("update guardians set user_id = $1 where id = $2", [GPAR, s.gdnS1]);
+        expect(await endedOn(GPAR)).toEqual([]);
+        await as(GPAR);
+        await client.query("select parent_deny_links($1)", [S1]);
+        await as(null);
+        expect(await endedOn(GPAR)).toEqual(["0"]);
+        expect(await familyDue()).toEqual([]);
+      });
+    });
+
     it("Diya's invited father who never said yes gets no last day when he says no or the office removes his link: the Rahat bar never opened for him (#1182)", async () => {
       await inTx(async (as) => {
         await as(GPAR3);

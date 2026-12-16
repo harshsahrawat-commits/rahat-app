@@ -19,8 +19,9 @@
 -- last counted link there ended. Triggers fill it when a link is denied,
 -- removed or moved to another login, or when a parent record is given to
 -- another login or removed, and clear it when the person has a counted link
--- again. family_last_day() answers that day when the person has no counted
--- link at the school; every caller (family_leaver_due(), the upkeep's
+-- again, a parent record given back to their login included.
+-- family_last_day() answers that day when the person has no counted link at
+-- the school; every caller (family_leaver_due(), the upkeep's
 -- cancelling of waiting cards and tasks) follows it. Nobody reads the table
 -- but these functions.
 
@@ -51,8 +52,7 @@ comment on function public.family_counted_links(uuid, uuid) is
   'How many links a person said yes to and did not later deny at a school: the links family_last_day() counts (#1182).';
 
 -- After a person's links at a school change: a counted link clears their
--- ended day; losing the last one stamps today (India), unless a day is already
--- stamped.
+-- ended day; losing the last one stamps today (India), over any older day.
 create function public.family_links_ended_note(s uuid, p_user uuid, p_had boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -64,7 +64,7 @@ begin
   elsif p_had then
     insert into public.family_links_ended (school_id, user_id, ended_on)
     values (s, p_user, (now() at time zone 'Asia/Kolkata')::date)
-    on conflict (school_id, user_id) do nothing;
+    on conflict (school_id, user_id) do update set ended_on = excluded.ended_on;
   end if;
 end;
 $$;
@@ -121,7 +121,7 @@ begin
      ) then
     insert into public.family_links_ended (school_id, user_id, ended_on)
     values (old.school_id, old.user_id, (now() at time zone 'Asia/Kolkata')::date)
-    on conflict (school_id, user_id) do nothing;
+    on conflict (school_id, user_id) do update set ended_on = excluded.ended_on;
   end if;
   if tg_op = 'DELETE' then
     return old;
@@ -133,6 +133,21 @@ revoke execute on function public.guardians_family_links_ended() from public, an
 create trigger guardians_family_links_ended
   before update of user_id or delete on public.guardians
   for each row execute function public.guardians_family_links_ended();
+
+-- A parent record given back to a login whose links still carry its yes: the
+-- login has counted links again, so its ended day is cleared.
+create function public.guardians_family_links_back() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.family_links_ended_note(new.school_id, new.user_id, false);
+  return null;
+end;
+$$;
+revoke execute on function public.guardians_family_links_back() from public, anon, authenticated, service_role;
+create trigger guardians_family_links_back
+  after update of user_id on public.guardians
+  for each row when (new.user_id is distinct from old.user_id)
+  execute function public.guardians_family_links_back();
 
 -- The newest recorded last day among a person's counted children at a school,
 -- while every one has one; with no counted child left, the day their last

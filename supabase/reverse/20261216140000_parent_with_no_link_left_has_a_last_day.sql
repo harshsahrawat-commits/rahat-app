@@ -26,8 +26,10 @@ revoke execute on function public.family_last_day(uuid, uuid) from public, anon,
 comment on function public.family_last_day(uuid, uuid) is
   'The newest recorded last day (child_recorded_last_day) among a person''s confirmed children at a school, while every one of them has one; empty otherwise. The leaving plan, L10a.';
 
+drop trigger guardians_family_links_back on public.guardians;
 drop trigger guardians_family_links_ended on public.guardians;
 drop trigger student_guardians_family_links_ended on public.student_guardians;
+drop function public.guardians_family_links_back();
 drop function public.guardians_family_links_ended();
 drop function public.student_guardians_family_links_ended();
 drop function public.family_links_ended_note(uuid, uuid, boolean);
