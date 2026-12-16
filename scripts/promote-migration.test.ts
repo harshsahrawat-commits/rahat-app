@@ -1,7 +1,8 @@
 // Proves every check the "Promote migration" job makes before it touches
 // production (.github/workflows/promote-migration.yml), without GitHub or a
 // database: the ten checks of the plan the owner approved on 12 December 2026,
-// each named by its sentence. The pure checks are in
+// and checks 11 to 16 for the job starting by itself (the owner, 16 December
+// 2026), each named by its sentence. The pure checks are in
 // scripts/promote-migration-lib.mjs; the job's own safety settings are read
 // from the workflow file itself.
 
@@ -10,15 +11,23 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ACTIONS_APP_ID,
+  ACTIONS_BOT,
+  alreadyTried,
   checkCandidate,
   checkDryRun,
   checkPushed,
   checkRequiredChecks,
   checkUpToDate,
   findCleanReview,
+  firstToPromote,
   parseInputs,
   pickMigration,
+  pullRequestsFromRun,
+  pushStarted,
+  readyToStart,
   reportText,
+  reviewFromComment,
+  waitsForAnother,
 } from "./promote-migration-lib.mjs";
 
 const OWNER = "harshsahrawat-commits";
@@ -329,9 +338,12 @@ describe("Check 7: the job refuses to run while the repository is private", () =
     expect(checkCandidate(pr).problems).toContain("The repository is private; the job runs only while it is public.");
   });
 
-  it("skips the whole job unless it runs from main on a public repository", () => {
-    expect(WORKFLOW).toMatch(
-      /\n {4}if: github\.ref == 'refs\/heads\/main' && github\.event\.repository\.private == false\n/,
+  it("skips both jobs unless they run from main on a public repository", () => {
+    const find = WORKFLOW.slice(WORKFLOW.indexOf("\n  find:\n"), WORKFLOW.indexOf("\n  promote:\n"));
+    const promote = WORKFLOW.slice(WORKFLOW.indexOf("\n  promote:\n"));
+    expect(find).toMatch(/\n {6}github\.ref == 'refs\/heads\/main' && github\.event\.repository\.private == false && \(\n/);
+    expect(promote).toMatch(
+      /\n {4}if: github\.ref == 'refs\/heads\/main' && github\.event\.repository\.private == false && needs\.find\.outputs\.start == 'true'\n/,
     );
   });
 });
@@ -341,10 +353,16 @@ describe("Check 8: only main can read the database password, and it never shows 
     expect(WORKFLOW).toMatch(/\n {4}environment: production-database\n/);
   });
 
-  it("starts only by hand, never from a pull request", () => {
+  // Until 16 December 2026 the job started only by hand. The owner then asked
+  // that pushes never wait on him ("Why are you still requiring me to push
+  // these database changes by sending the go command?"), so it also starts on
+  // events that run from main; it still never starts from a pull request's
+  // own run, which could read the password with the pull request's code.
+  it("starts by hand or on events that run from main, never from a pull request's own run", () => {
     const on = WORKFLOW.slice(WORKFLOW.indexOf("\non:"), WORKFLOW.indexOf("\npermissions:"));
-    expect(on).toContain("workflow_dispatch:");
-    expect(on).not.toMatch(/pull_request|push:|issue_comment|workflow_run|schedule/);
+    const events = [...on.matchAll(/\n {2}([a-z_]+):/g)].map((match) => match[1]);
+    expect(events).toEqual(["workflow_dispatch", "issue_comment", "workflow_run", "public"]);
+    expect(on).not.toMatch(/pull_request|push:|schedule/);
   });
 
   it("gives the password only to the steps that run the CLI, as PGPASSWORD", () => {
@@ -381,8 +399,10 @@ describe("Check 8: only main can read the database password, and it never shows 
 });
 
 describe("Check 9: two pushes never run at the same time", () => {
-  it("queues every run in one group and never cancels a running one", () => {
-    expect(WORKFLOW).toMatch(/\nconcurrency:\n {2}group: promote-migration\n {2}cancel-in-progress: false\n/);
+  it("queues every push in one group, never cancels a running one and never drops a waiting one", () => {
+    const promote = WORKFLOW.slice(WORKFLOW.indexOf("\n  promote:\n"));
+    expect(promote).toMatch(/\n {4}concurrency:\n {6}group: promote-migration\n {6}cancel-in-progress: false\n {6}queue: max\n/);
+    expect(WORKFLOW).not.toMatch(/\nconcurrency:/);
   });
 });
 
@@ -422,8 +442,10 @@ describe("Check 10: after the push the job confirms production and writes the re
     expect(WORKFLOW).toContain('"https://app.userahat.com/api/health?after-push=$GITHUB_RUN_ID"');
   });
 
-  it("names each run by its pull request, so the thread can follow its own run", () => {
-    expect(WORKFLOW).toMatch(/\nrun-name: "Promote migration: \$\{\{ inputs\.pr && format\('pull request #\{0\} at \{1\}'/);
+  it("names each run by what started it, so the thread can follow its own run", () => {
+    const name = WORKFLOW.slice(WORKFLOW.indexOf("\nrun-name: "), WORKFLOW.indexOf("\non:"));
+    expect(name).toContain("format('review posted on pull request #{0}', github.event.issue.number)");
+    expect(name).toContain("inputs.pr && format('pull request #{0} at {1}', inputs.pr, inputs.sha)");
   });
 
   const run = { migration: MIGRATION, sha: HEAD, runUrl: "https://github.com/x/actions/runs/1" };
@@ -456,5 +478,210 @@ describe("Check 10: after the push the job confirms production and writes the re
     expect(reportText({ ...run, jobStatus: "success", pushOutcome: "skipped", dryRun: true })).toContain(
       "Nothing was pushed.",
     );
+  });
+});
+
+/** The job's own result comment on the pull request, as GitHub Actions writes it. */
+const result = (text: string) => ({ body: text, user: { login: ACTIONS_BOT, type: "Bot" } });
+
+/** C-1's pull request as the starter sees it, with the draft flag GitHub sends. */
+function readyToStartFacts() {
+  const pr = readyPullRequest();
+  return { ...pr, pull: { ...pr.pull, draft: false } };
+}
+
+function reviewEvent(body: string, login = OWNER, type = "User", onPullRequest = true) {
+  return {
+    action: "created",
+    issue: { number: 1339, ...(onPullRequest ? { pull_request: { url: "https://api.github.com/x" } } : {}) },
+    comment: { body, user: { login, type } },
+  };
+}
+
+describe("Check 11: the reviewer's clean review starts the push with nothing from Harsh or a Claude", () => {
+  it("hands C-1's pull request to the job when the reviewer thread posts a clean review of its head after both checks went green", () => {
+    expect(reviewFromComment(reviewEvent(cleanByReviewer(HEAD).body), OWNER)).toEqual({ pr: 1339, sha: HEAD });
+    expect(readyToStart(readyToStartFacts())).toEqual({ ready: true, reasons: [] });
+  });
+
+  it("ignores a look-alike review comment from anyone else's account", () => {
+    expect(reviewFromComment(reviewEvent(cleanByReviewer(HEAD).body, "someone-else"), OWNER)).toBeNull();
+    expect(reviewFromComment(reviewEvent(cleanByReviewer(HEAD).body, OWNER, "Bot"), OWNER)).toBeNull();
+  });
+
+  it("ignores a comment that is not a review, or one on an issue rather than a pull request", () => {
+    expect(reviewFromComment(reviewEvent("Looks good to me"), OWNER)).toBeNull();
+    expect(reviewFromComment(reviewEvent(`Claude review of ${HEAD.slice(0, 7)}`), OWNER)).toBeNull();
+    expect(reviewFromComment(reviewEvent(cleanByReviewer(HEAD).body, OWNER, "User", false), OWNER)).toBeNull();
+  });
+
+  it("starts nothing when the review that was posted has findings", () => {
+    const facts = readyToStartFacts();
+    facts.comments = [review(HEAD, "By the reviewer thread.", ["1. **A finding.**"])];
+    expect(readyToStart(facts).ready).toBe(false);
+  });
+});
+
+describe("Check 12: when the review comes first, CI finishing green starts the push", () => {
+  const run = (overrides: object = {}) => ({
+    workflow_run: {
+      event: "pull_request",
+      conclusion: "success",
+      head_sha: HEAD,
+      pull_requests: [{ number: 1339, base: { ref: "main" } }],
+      ...overrides,
+    },
+  });
+
+  it("names C-1's pull request and commit when its CI run finishes green", () => {
+    expect(pullRequestsFromRun(run())).toEqual({ sha: HEAD, prs: [1339] });
+  });
+
+  it("leaves the pull request to be looked up when GitHub sends no list", () => {
+    expect(pullRequestsFromRun(run({ pull_requests: [] }))).toEqual({ sha: HEAD, prs: [] });
+  });
+
+  it("starts nothing when CI failed, or ran on main rather than a pull request", () => {
+    expect(pullRequestsFromRun(run({ conclusion: "failure" }))).toBeNull();
+    expect(pullRequestsFromRun(run({ event: "push" }))).toBeNull();
+  });
+
+  it("waits, writing nothing, while a required check is still running when the review arrives", () => {
+    const facts = readyToStartFacts();
+    facts.checkRuns = facts.checkRuns.map((run) => (run.name === "RLS integration" ? { ...run, status: "in_progress" } : run));
+    expect(readyToStart(facts)).toEqual({ ready: false, reasons: ["RLS integration is still running on this commit."] });
+  });
+});
+
+describe("Check 13: a pull request that is not ready starts nothing", () => {
+  it("leaves a pull request with no migration alone", () => {
+    const facts = readyToStartFacts();
+    facts.files = [{ filename: "app/[school]/substitution/page.tsx", status: "modified" }];
+    expect(readyToStart(facts)).toEqual({ ready: false, reasons: ["It changes no migration."] });
+  });
+
+  it("never starts a draft, so a thread can hold one back", () => {
+    const facts = readyToStartFacts();
+    facts.pull.draft = true;
+    expect(readyToStart(facts).reasons).toEqual(["It is a draft; a draft is never promoted by itself."]);
+  });
+
+  it("waits while the pull request is behind main or its head moved past the reviewed commit", () => {
+    const behind = readyToStartFacts();
+    behind.compare = { behind_by: 2 };
+    expect(readyToStart(behind).ready).toBe(false);
+    const moved = readyToStartFacts();
+    moved.pull.head.sha = OLDER;
+    expect(readyToStart(moved).ready).toBe(false);
+  });
+
+  it("hands over a ready pull request whose migration has no reverse, so the job stops on it loudly instead of waiting in silence", () => {
+    const facts = readyToStartFacts();
+    facts.files = facts.files.filter((file) => !file.filename.startsWith("supabase/reverse/"));
+    expect(readyToStart(facts)).toEqual({ ready: true, reasons: [] });
+    expect(checkCandidate(facts).problems).toEqual([`The pull request has no reverse for ${MIGRATION} (supabase/reverse/${MIGRATION}).`]);
+  });
+});
+
+describe("Check 14: the same commit is never pushed twice when two events arrive", () => {
+  it("does not start again once C-1's migration went live from that commit", () => {
+    const facts = readyToStartFacts();
+    facts.comments.push(result(reportText({ jobStatus: "success", pushOutcome: "success", afterOutcome: "success", dryRun: false, migration: MIGRATION, sha: HEAD, runUrl: "u" })));
+    expect(alreadyTried(facts.comments, HEAD)).toBe(true);
+    expect(readyToStart(facts).ready).toBe(false);
+  });
+
+  it("does not try again by itself after a run at that commit stopped before touching production", () => {
+    const stopped = reportText({ jobStatus: "failure", pushOutcome: "skipped", dryRun: false, migration: "", sha: HEAD, runUrl: "u" });
+    expect(stopped).toContain(HEAD);
+    expect(alreadyTried([result(stopped)], HEAD)).toBe(true);
+  });
+
+  it("still starts after a dry run by hand, or a try at an older commit", () => {
+    const dry = reportText({ jobStatus: "success", pushOutcome: "skipped", dryRun: true, migration: MIGRATION, sha: HEAD, runUrl: "u" });
+    const older = reportText({ jobStatus: "failure", pushOutcome: "skipped", dryRun: false, migration: "", sha: OLDER, runUrl: "u" });
+    expect(alreadyTried([result(dry), result(older)], HEAD)).toBe(false);
+  });
+
+  it("does not count a look-alike result written by a person", () => {
+    const live = reportText({ jobStatus: "success", pushOutcome: "success", afterOutcome: "success", dryRun: false, migration: MIGRATION, sha: HEAD, runUrl: "u" });
+    expect(alreadyTried([{ body: live, user: { login: "someone-else" } }], HEAD)).toBe(false);
+  });
+});
+
+describe("Check 15: migrations go one at a time, the earlier timestamp first, and none is dropped", () => {
+  const mine = { pr: 1446, files: [{ filename: "supabase/migrations/20261216160000_closing_a_group.sql", status: "added" }] };
+  const earlierPr = (overrides: object = {}) => ({
+    pr: 1445,
+    draft: false,
+    files: [{ filename: "supabase/migrations/20261216150000_own_absence_today.sql", status: "added" }],
+    comments: [] as Array<{ body: string; user: { login: string; type: string } }>,
+    ...overrides,
+  });
+  const live = (sha: string) =>
+    result(reportText({ jobStatus: "success", pushOutcome: "success", afterOutcome: "success", dryRun: false, migration: MIGRATION, sha, runUrl: "u" }));
+
+  it("holds #1446 while #1445, whose migration comes first, is still open", () => {
+    expect(waitsForAnother(mine, [earlierPr()])).toEqual([
+      "Pull request #1445 adds 20261216150000_own_absence_today.sql, which comes first; merge it, or make it a draft to let this one go ahead.",
+    ]);
+  });
+
+  it("lets #1446 go once the earlier pull request is set aside as a draft", () => {
+    expect(waitsForAnother(mine, [earlierPr({ draft: true })])).toEqual([]);
+  });
+
+  it("does not hold the earlier migration back for a later one", () => {
+    const later = { pr: 1446, draft: false, files: mine.files, comments: [] };
+    expect(waitsForAnother({ pr: 1445, files: earlierPr().files }, [later])).toEqual([]);
+  });
+
+  it("holds every other migration while one was pushed and its pull request has not merged", () => {
+    const pushed = { pr: 1447, draft: false, files: [{ filename: "supabase/migrations/20261216170000_udise.sql", status: "added" }], comments: [live(OLDER)] };
+    expect(waitsForAnother(mine, [pushed])).toEqual([
+      "Pull request #1447's migration was pushed and it has not merged yet; one migration at a time.",
+    ]);
+  });
+
+  it("counts a failed push as started, but not a stop before production or a dry run", () => {
+    const failed = reportText({ jobStatus: "failure", pushOutcome: "failure", dryRun: false, migration: MIGRATION, sha: HEAD, runUrl: "u" });
+    const stopped = reportText({ jobStatus: "failure", pushOutcome: "skipped", dryRun: false, migration: "", sha: HEAD, runUrl: "u" });
+    const dry = reportText({ jobStatus: "success", pushOutcome: "skipped", dryRun: true, migration: MIGRATION, sha: HEAD, runUrl: "u" });
+    expect(pushStarted([result(failed)])).toBe(true);
+    expect(pushStarted([result(stopped), result(dry)])).toBe(false);
+    expect(pushStarted([{ body: failed, user: { login: OWNER } }])).toBe(false);
+  });
+
+  it("stops rather than steps aside when another migration overtakes it just before the push", () => {
+    const again = WORKFLOW.slice(WORKFLOW.indexOf("- name: Check again just before the push"), WORKFLOW.indexOf("- name: Push the migration to production"));
+    expect(again).toContain("CHECK_STAGE: again");
+  });
+
+  it("starts the pull request whose migration has the earlier timestamp", () => {
+    const later = { pr: 1446, sha: OLDER, files: [{ filename: "supabase/migrations/20261216160000_b.sql", status: "added" }] };
+    const earlier = { pr: 1447, sha: HEAD, files: [{ filename: "supabase/migrations/20261216150000_a.sql", status: "added" }] };
+    expect(firstToPromote([later, earlier])).toEqual({ pr: 1447, sha: HEAD });
+    expect(firstToPromote([])).toBeNull();
+  });
+});
+
+describe("Check 16: the starter reads events as data and can only hand a pull request over, never push", () => {
+  const find = WORKFLOW.slice(WORKFLOW.indexOf("\n  find:\n"), WORKFLOW.indexOf("\n  promote:\n"));
+
+  it("gives the starter no password, no environment and no right to write", () => {
+    expect(find).not.toContain("secrets.");
+    expect(find).not.toContain("environment:");
+    expect(find).not.toMatch(/: write/);
+  });
+
+  it("never puts a comment's words or a run's details into a command", () => {
+    expect(WORKFLOW).not.toMatch(/run:[^\n]*\$\{\{\s*github\.event/);
+    expect(WORKFLOW).not.toMatch(/\n {10}[A-Z_]+: \$\{\{ github\.event\.(comment|issue|workflow_run)/);
+  });
+
+  it("runs every check of the push job again on what the starter hands over", () => {
+    const promote = WORKFLOW.slice(WORKFLOW.indexOf("\n  promote:\n"));
+    expect(promote).toContain("node trusted/scripts/promote-migration.mjs check");
+    expect(promote).toContain("INPUT_SHA: ${{ needs.find.outputs.sha }}");
   });
 });

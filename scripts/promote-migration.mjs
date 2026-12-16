@@ -8,6 +8,7 @@
 // in scripts/promote-migration.test.ts. The job runs this file from main,
 // never from the pull request it promotes.
 //
+//   node scripts/promote-migration.mjs find
 //   node scripts/promote-migration.mjs check
 //   node scripts/promote-migration.mjs connection <cli answer file>
 //   node scripts/promote-migration.mjs dry-run <cli answer file> <migration>
@@ -17,13 +18,19 @@
 
 import { appendFileSync, readFileSync } from "node:fs";
 import {
+  alreadyTried,
   checkCandidate,
   checkDryRun,
   checkPushed,
   checkUpToDate,
+  firstToPromote,
   parseInputs,
+  pullRequestsFromRun,
   readCliResult,
+  readyToStart,
   reportText,
+  reviewFromComment,
+  waitsForAnother,
 } from "./promote-migration-lib.mjs";
 
 const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
@@ -65,6 +72,98 @@ function setOutput(name, value) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
 
+/** GitHub's answers about one pull request at one commit, as checkCandidate reads them. */
+async function facts(pr, sha, repo) {
+  const [pull, compare, checkRuns, comments, files] = await Promise.all([
+    get(`/repos/${REPOSITORY}/pulls/${pr}`),
+    get(`/repos/${REPOSITORY}/compare/main...${sha}`),
+    getAll(`/repos/${REPOSITORY}/commits/${sha}/check-runs`, (page) => page.check_runs),
+    getAll(`/repos/${REPOSITORY}/issues/${pr}/comments`),
+    getAll(`/repos/${REPOSITORY}/pulls/${pr}/files`),
+  ]);
+  return { sha, owner: OWNER, repo, pull, compare, checkRuns, comments, files };
+}
+
+/** The other open pull requests into main from this repository, with their files and the job's comments. */
+async function otherOpenPullRequests(pr, repo) {
+  const open = await getAll(`/repos/${REPOSITORY}/pulls?state=open&base=main`);
+  const others = open.filter((pull) => pull.number !== pr && pull.head?.repo?.full_name === repo.full_name);
+  return Promise.all(
+    others.map(async (pull) => ({
+      pr: pull.number,
+      draft: pull.draft === true,
+      files: await getAll(`/repos/${REPOSITORY}/pulls/${pull.number}/files`),
+      comments: await getAll(`/repos/${REPOSITORY}/issues/${pull.number}/comments`),
+    })),
+  );
+}
+
+/** True when the run was started by an event, not by a person or a thread by hand. */
+const startedByItself = () => (process.env.GITHUB_EVENT_NAME ?? "") !== "workflow_dispatch";
+
+/**
+ * Decides what the job works on. Started by hand, it takes the inputs as
+ * given (the check that follows refuses bad ones). Started by an event, it
+ * names a pull request only when one is ready (readyToStart), and otherwise
+ * ends quietly, writing nothing on any pull request.
+ */
+async function find() {
+  if (!startedByItself()) {
+    setOutput("start", "true");
+    setOutput("pr", (process.env.INPUT_PR ?? "").trim());
+    setOutput("sha", (process.env.INPUT_SHA ?? "").trim());
+    setOutput("dry_run", process.env.INPUT_DRY_RUN === "true" ? "true" : "false");
+    return;
+  }
+  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
+  const name = process.env.GITHUB_EVENT_NAME;
+  /** @type {Array<{ pr: number, sha: string }>} */
+  let candidates = [];
+  if (name === "issue_comment") {
+    const named = reviewFromComment(event, OWNER);
+    if (named) candidates = [named];
+  } else if (name === "workflow_run") {
+    const run = pullRequestsFromRun(event);
+    if (run) {
+      let prs = run.prs;
+      if (prs.length === 0) {
+        const pulls = await get(`/repos/${REPOSITORY}/commits/${run.sha}/pulls`);
+        prs = pulls
+          .filter((pull) => pull.state === "open" && pull.base?.ref === "main" && pull.head?.sha === run.sha)
+          .map((pull) => pull.number);
+      }
+      candidates = prs.map((pr) => ({ pr, sha: run.sha }));
+    }
+  } else if (name === "public") {
+    const open = await getAll(`/repos/${REPOSITORY}/pulls?state=open&base=main`);
+    candidates = open.map((pull) => ({ pr: pull.number, sha: pull.head.sha }));
+  }
+
+  const repo = await get(`/repos/${REPOSITORY}`);
+  const ready = [];
+  for (const candidate of candidates) {
+    const known = await facts(candidate.pr, candidate.sha, repo);
+    const verdict = readyToStart(known);
+    if (verdict.ready) {
+      verdict.reasons = waitsForAnother({ pr: candidate.pr, files: known.files }, await otherOpenPullRequests(candidate.pr, repo));
+      verdict.ready = verdict.reasons.length === 0;
+    }
+    if (verdict.ready) ready.push({ ...candidate, files: known.files });
+    else console.log(`Not starting for pull request #${candidate.pr} at ${candidate.sha}: ${verdict.reasons.join(" ")}`);
+  }
+  const chosen = firstToPromote(ready);
+  if (!chosen) {
+    console.log("No pull request is ready to promote; nothing starts.");
+    setOutput("start", "false");
+    return;
+  }
+  console.log(`Pull request #${chosen.pr} at ${chosen.sha} is ready: the job starts and checks it all again.`);
+  setOutput("start", "true");
+  setOutput("pr", String(chosen.pr));
+  setOutput("sha", chosen.sha);
+  setOutput("dry_run", "false");
+}
+
 async function check() {
   const inputs = parseInputs({
     pr: process.env.INPUT_PR,
@@ -79,14 +178,28 @@ async function check() {
     setOutput("migration", "");
     return;
   }
-  const [pull, compare, checkRuns, comments, files] = await Promise.all([
-    get(`/repos/${REPOSITORY}/pulls/${inputs.pr}`),
-    get(`/repos/${REPOSITORY}/compare/main...${inputs.sha}`),
-    getAll(`/repos/${REPOSITORY}/commits/${inputs.sha}/check-runs`, (page) => page.check_runs),
-    getAll(`/repos/${REPOSITORY}/issues/${inputs.pr}/comments`),
-    getAll(`/repos/${REPOSITORY}/pulls/${inputs.pr}/files`),
-  ]);
-  const result = checkCandidate({ sha: inputs.sha, owner: OWNER, repo, pull, compare, checkRuns, comments, files });
+  const known = await facts(inputs.pr, inputs.sha, repo);
+  // Runs started by events wait in a queue, and the world can change while
+  // they wait. Two events can hand over the same commit (the review and CI
+  // finishing together): the second must not try again. And another pull
+  // request's migration may have been pushed, or come first, in the meantime:
+  // this one then does nothing now and writes nothing, so a later event (its
+  // update with main after the other merges) starts it again.
+  if (startedByItself()) {
+    const waits = alreadyTried(known.comments, inputs.sha)
+      ? [`The job already ran for pull request #${inputs.pr} at ${inputs.sha}.`]
+      : waitsForAnother({ pr: inputs.pr, files: known.files }, await otherOpenPullRequests(inputs.pr, repo));
+    // Just before the push it is too late to step aside quietly: stop, and
+    // the result on the pull request says production was not touched.
+    if (waits.length > 0 && process.env.CHECK_STAGE === "again") stop(waits);
+    if (waits.length > 0) {
+      console.log(`This run does nothing: ${waits.join(" ")}`);
+      setOutput("skip", "true");
+      setOutput("migration", "");
+      return;
+    }
+  }
+  const result = checkCandidate(known);
   if (result.problems.length > 0) stop(result.problems);
   console.log(`Pull request #${inputs.pr} at ${inputs.sha} may be promoted: it adds ${result.migration}.`);
   setOutput("migration", result.migration);
@@ -134,7 +247,8 @@ async function report() {
 const [command, ...args] = process.argv.slice(2);
 const read = (file) => readFileSync(file, "utf8");
 try {
-  if (command === "check") await check();
+  if (command === "find") await find();
+  else if (command === "check") await check();
   else if (command === "connection") connection(args[0]);
   else if (command === "dry-run") {
     verdict(checkDryRun(read(args[0]), args[1]), `The dry run lists exactly ${args[1]}.`);
