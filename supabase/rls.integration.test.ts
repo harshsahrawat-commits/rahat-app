@@ -22536,6 +22536,30 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await reached(g)).toEqual([]);
         });
       });
+
+      it("once 2026-27 ended yesterday and 2027-28 is the school's year today, Aarav's old Olympiad group reaches nobody", async () => {
+        await inTx(async () => {
+          const g = await club();
+          await client.query(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+             values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01')`,
+            [S1, s.stuPriA, s.sess1, s.subjS1, g],
+          );
+          await yearEndsIn(-1);
+          // The next year starts today and is the school's current year, as on the morning after a year ends.
+          await client.query("set local session_replication_role = replica");
+          const next = one(
+            await client.query<{ id: string }>(
+              `insert into academic_sessions (school_id, name, starts_on, ends_on)
+               values ($1, 'Next year', ${TODAY}, ${TODAY} + 300) returning id`,
+              [S1],
+            ),
+          ).id;
+          await client.query("update schools set current_session_id = $1 where id = $2", [next, S1]);
+          await client.query("set local session_replication_role = origin");
+          expect(await reached(g)).toEqual([]);
+        });
+      });
     });
 
     // #1006, the older half of the closing case above: a whole Section's own subject group. School 1's 3-B English
