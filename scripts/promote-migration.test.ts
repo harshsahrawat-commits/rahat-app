@@ -28,6 +28,7 @@ import {
   reportText,
   reviewFromComment,
   waitsForAnother,
+  waitsInQueue,
 } from "./promote-migration-lib.mjs";
 
 const OWNER = "harshsahrawat-commits";
@@ -361,8 +362,12 @@ describe("Check 8: only main can read the database password, and it never shows 
   it("starts by hand or on events that run from main, never from a pull request's own run", () => {
     const on = WORKFLOW.slice(WORKFLOW.indexOf("\non:"), WORKFLOW.indexOf("\npermissions:"));
     const events = [...on.matchAll(/\n {2}([a-z_]+):/g)].map((match) => match[1]);
-    expect(events).toEqual(["workflow_dispatch", "issue_comment", "workflow_run", "public"]);
-    expect(on).not.toMatch(/pull_request|push:|schedule/);
+    expect(events).toEqual(["workflow_dispatch", "issue_comment", "workflow_run", "public", "pull_request_target"]);
+    expect(on).not.toMatch(/\n {2}pull_request:|push:|schedule/);
+    // pull_request_target runs main's copy of this file; neither job checks
+    // out the pull request's code to run it (the push job reads only its
+    // supabase/ folder, as before).
+    expect(WORKFLOW).not.toMatch(/github\.event\.pull_request\.head/);
   });
 
   it("gives the password only to the steps that run the CLI, as PGPASSWORD", () => {
@@ -603,6 +608,14 @@ describe("Check 14: the same commit is never pushed twice when two events arrive
     expect(alreadyTried([result(dry), result(older)], HEAD)).toBe(false);
   });
 
+  it("still starts after a dry run by hand that stopped, or a run that stood aside for another migration", () => {
+    const dryStopped = reportText({ jobStatus: "failure", pushOutcome: "skipped", dryRun: true, migration: MIGRATION, sha: HEAD, runUrl: "u" });
+    const stoodAside = reportText({ jobStatus: "failure", pushOutcome: "skipped", dryRun: false, waited: true, migration: MIGRATION, sha: HEAD, runUrl: "u" });
+    expect(dryStopped).toContain("Nothing was pushed");
+    expect(stoodAside).toContain("stood aside before touching production");
+    expect(alreadyTried([result(dryStopped), result(stoodAside)], HEAD)).toBe(false);
+  });
+
   it("does not count a look-alike result written by a person", () => {
     const live = reportText({ jobStatus: "success", pushOutcome: "success", afterOutcome: "success", dryRun: false, migration: MIGRATION, sha: HEAD, runUrl: "u" });
     expect(alreadyTried([{ body: live, user: { login: "someone-else" } }], HEAD)).toBe(false);
@@ -652,9 +665,43 @@ describe("Check 15: migrations go one at a time, the earlier timestamp first, an
     expect(pushStarted([{ body: failed, user: { login: OWNER } }])).toBe(false);
   });
 
+  const queued = (overrides: object = {}) => ({
+    again: false,
+    pr: 1446,
+    sha: HEAD,
+    pull: { draft: false },
+    comments: [] as Array<{ body: string; user: { login: string; type: string } }>,
+    files: mine.files,
+    others: [] as ReturnType<typeof earlierPr>[],
+    ...overrides,
+  });
+
+  it("lets a queued run go on when nothing changed while it waited", () => {
+    expect(waitsInQueue(queued())).toEqual([]);
+  });
+
+  it("does nothing when a thread made the pull request a draft while its run waited in the queue", () => {
+    expect(waitsInQueue(queued({ pull: { draft: true } }))).toEqual([
+      "Pull request #1446 became a draft; a draft is never promoted by itself.",
+    ]);
+    expect(waitsInQueue(queued({ again: true, pull: { draft: true } }))).not.toEqual([]);
+  });
+
+  it("does nothing when another event already ran the job for that commit, but never counts its own run just before the push", () => {
+    const done = [live(HEAD)];
+    expect(waitsInQueue(queued({ comments: done }))).toEqual([`The job already ran for pull request #1446 at ${HEAD}.`]);
+    expect(waitsInQueue(queued({ again: true, comments: [] }))).toEqual([]);
+  });
+
+  it("does nothing when an earlier migration's pull request is still open", () => {
+    expect(waitsInQueue(queued({ others: [earlierPr()] }))).not.toEqual([]);
+  });
+
   it("stops rather than steps aside when another migration overtakes it just before the push", () => {
     const again = WORKFLOW.slice(WORKFLOW.indexOf("- name: Check again just before the push"), WORKFLOW.indexOf("- name: Push the migration to production"));
     expect(again).toContain("CHECK_STAGE: again");
+    expect(again).toContain("id: again");
+    expect(WORKFLOW).toContain("WAITED: ${{ steps.again.outputs.waited }}");
   });
 
   it("starts the pull request whose migration has the earlier timestamp", () => {

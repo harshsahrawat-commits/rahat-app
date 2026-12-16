@@ -13,11 +13,14 @@
 #   - the reviewer posts "Claude review of <commit>" (a comment from the
 #     owner's account on a pull request);
 #   - CI finishes green on a pull request's commit;
-#   - the repository turns public in the morning (every open pull request is
-#     looked at, and the one whose migration comes first is started).
+#   - the repository turns public in the morning, or a pull request into main
+#     is made a draft or closed (every open pull request is looked at, and the
+#     ready one whose migration comes first is started).
 # Ready means: open, into main, from this repository, not a draft, not behind
 # main, both required checks green and a clean review on its head commit, a
-# change under supabase/migrations/, and no earlier try at that commit. A pull
+# change under supabase/migrations/, no earlier try at that commit, and no
+# other open pull request whose migration was pushed and not merged, or comes
+# first by its timestamp (one migration in flight, in order). A pull
 # request that is not ready yet is left alone with nothing written on it. Most
 # runs of this workflow are therefore one short "nothing to promote" job, or
 # skipped outright (any other comment, a red or main-branch CI run).
@@ -59,13 +62,14 @@
 #     another.
 #
 # The day real school data enters production, the owner's approval of one
-# exact commit returns (CLAUDE.md): the issue_comment, workflow_run and public
-# triggers come out of this file, and a thread starts the job by hand only
-# after the owner's own line in its thread names the migration and the commit.
+# exact commit returns (CLAUDE.md): the issue_comment, workflow_run, public
+# and pull_request_target triggers come out of this file, and a thread starts
+# the job by hand only after the owner's own line in its thread names the
+# migration and the commit.
 
 name: Promote migration
 # Names each run by what started it, so the thread can find its own run.
-run-name: "Promote migration: ${{ github.event_name == 'issue_comment' && format('review posted on pull request #{0}', github.event.issue.number) || github.event_name == 'workflow_run' && format('checks finished at {0}', github.event.workflow_run.head_sha) || github.event_name == 'public' && 'repository made public' || inputs.pr && format('pull request #{0} at {1}', inputs.pr, inputs.sha) || 'connection check from main' }}${{ inputs.dry_run && ', dry run only' || '' }}"
+run-name: "Promote migration: ${{ github.event_name == 'issue_comment' && format('review posted on pull request #{0}', github.event.issue.number) || github.event_name == 'workflow_run' && format('checks finished at {0}', github.event.workflow_run.head_sha) || github.event_name == 'public' && 'repository made public' || github.event_name == 'pull_request_target' && format('pull request #{0} made a draft or closed', github.event.pull_request.number) || inputs.pr && format('pull request #{0} at {1}', inputs.pr, inputs.sha) || 'connection check from main' }}${{ inputs.dry_run && ', dry run only' || '' }}"
 
 on:
   workflow_dispatch:
@@ -95,6 +99,13 @@ on:
   # The repository turning public, which the owner does each morning: a pull
   # request that became ready overnight, while the job could not run.
   public:
+  # A pull request into main made a draft or closed, which can let a later
+  # migration that waited behind it go ahead. pull_request_target runs this
+  # file as main holds it, never the pull request's copy, and the job never
+  # checks out or runs the pull request's code.
+  pull_request_target:
+    types: [converted_to_draft, closed]
+    branches: [main]
 
 permissions: {}
 
@@ -105,7 +116,7 @@ jobs:
     # and every CI run that failed or ran on main is skipped at once.
     if: >-
       github.ref == 'refs/heads/main' && github.event.repository.private == false && (
-        github.event_name == 'workflow_dispatch' || github.event_name == 'public' ||
+        github.event_name == 'workflow_dispatch' || github.event_name == 'public' || github.event_name == 'pull_request_target' ||
         (github.event_name == 'issue_comment' && github.event.issue.pull_request && startsWith(github.event.comment.body, 'Claude review of ')) ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success')
       )
@@ -233,6 +244,7 @@ jobs:
       # Step 2 of the runbook again, just before the push: the head, main and
       # the checks may have moved since the first check.
       - name: Check again just before the push
+        id: again
         if: steps.check.outputs.migration != '' && needs.find.outputs.dry_run != 'true'
         env:
           CHECK_STAGE: again
@@ -286,5 +298,6 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           PUSH_OUTCOME: ${{ steps.push.outcome }}
           AFTER_OUTCOME: ${{ steps.after.outcome }}
+          WAITED: ${{ steps.again.outputs.waited }}
           MIGRATION: ${{ steps.check.outputs.migration }}
         run: node trusted/scripts/promote-migration.mjs report

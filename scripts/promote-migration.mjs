@@ -18,7 +18,6 @@
 
 import { appendFileSync, readFileSync } from "node:fs";
 import {
-  alreadyTried,
   checkCandidate,
   checkDryRun,
   checkPushed,
@@ -31,6 +30,7 @@ import {
   reportText,
   reviewFromComment,
   waitsForAnother,
+  waitsInQueue,
 } from "./promote-migration-lib.mjs";
 
 const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
@@ -134,7 +134,7 @@ async function find() {
       }
       candidates = prs.map((pr) => ({ pr, sha: run.sha }));
     }
-  } else if (name === "public") {
+  } else if (name === "public" || name === "pull_request_target") {
     const open = await getAll(`/repos/${REPOSITORY}/pulls?state=open&base=main`);
     candidates = open.map((pull) => ({ pr: pull.number, sha: pull.head.sha }));
   }
@@ -186,12 +186,23 @@ async function check() {
   // this one then does nothing now and writes nothing, so a later event (its
   // update with main after the other merges) starts it again.
   if (startedByItself()) {
-    const waits = alreadyTried(known.comments, inputs.sha)
-      ? [`The job already ran for pull request #${inputs.pr} at ${inputs.sha}.`]
-      : waitsForAnother({ pr: inputs.pr, files: known.files }, await otherOpenPullRequests(inputs.pr, repo));
+    const again = process.env.CHECK_STAGE === "again";
+    const waits = waitsInQueue({
+      again,
+      pr: inputs.pr,
+      sha: inputs.sha,
+      pull: known.pull,
+      comments: known.comments,
+      files: known.files,
+      others: await otherOpenPullRequests(inputs.pr, repo),
+    });
     // Just before the push it is too late to step aside quietly: stop, and
-    // the result on the pull request says production was not touched.
-    if (waits.length > 0 && process.env.CHECK_STAGE === "again") stop(waits);
+    // the result on the pull request says it stood aside, which the next
+    // event does not count as a try.
+    if (waits.length > 0 && again) {
+      setOutput("waited", "true");
+      stop(waits);
+    }
     if (waits.length > 0) {
       console.log(`This run does nothing: ${waits.join(" ")}`);
       setOutput("skip", "true");
@@ -226,6 +237,7 @@ async function report() {
     pushOutcome: process.env.PUSH_OUTCOME ?? "",
     afterOutcome: process.env.AFTER_OUTCOME ?? "",
     dryRun: process.env.INPUT_DRY_RUN === "true",
+    waited: process.env.WAITED === "true",
     migration: process.env.MIGRATION ?? "",
     sha: process.env.INPUT_SHA ?? "",
     runUrl: `${process.env.GITHUB_SERVER_URL}/${REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,

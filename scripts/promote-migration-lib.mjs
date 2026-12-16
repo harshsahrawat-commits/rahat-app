@@ -252,7 +252,8 @@ export function pullRequestsFromRun(event) {
 
 /**
  * True when the job has already tried this commit: it wrote a result on the
- * pull request naming it, other than a dry run's. The job starts by itself
+ * pull request naming it, other than a dry run's (passed or stopped) or a
+ * run that stood aside for another migration. The job starts by itself
  * once for each head commit; a new commit gets a new try, and a thread or the
  * owner can always start it by hand.
  *
@@ -267,6 +268,7 @@ export function alreadyTried(comments, sha) {
       comment.user?.login === ACTIONS_BOT &&
       body.startsWith("Promote migration") &&
       !body.startsWith("Promote migration, dry run only") &&
+      !body.startsWith("Promote migration stood aside") &&
       body.includes(sha)
     );
   });
@@ -284,8 +286,8 @@ function addedMigrations(files) {
 
 /**
  * True when the job's comments say a push started on this pull request: its
- * migration went live, or the push failed part way. A result that stopped
- * before touching production, or a dry run's, does not count.
+ * migration went live, or the push failed part way. A result that stopped or
+ * stood aside before touching production, or a dry run's, does not count.
  *
  * @param {Array<{ body?: string | null, user?: { login?: string } | null }>} comments
  * @returns {boolean}
@@ -295,9 +297,7 @@ export function pushStarted(comments) {
     const body = comment.body ?? "";
     return (
       comment.user?.login === ACTIONS_BOT &&
-      body.startsWith("Promote migration") &&
-      !body.startsWith("Promote migration, dry run only") &&
-      !body.startsWith("Promote migration stopped before touching production")
+      ["Promote migration: `", "Promote migration pushed", "Promote migration failed during"].some((start) => body.startsWith(start))
     );
   });
 }
@@ -331,6 +331,26 @@ export function waitsForAnother(candidate, others) {
     }
   }
   return reasons;
+}
+
+/**
+ * Why a run that an event started, and that waited in the queue, must not go
+ * on now: the job already tried this commit, the pull request became a
+ * draft, or another migration was pushed or comes first. The check just
+ * before the push (again) skips the first reason, since this run's own result
+ * is not written yet.
+ *
+ * @param {{ again: boolean, pr: number, sha: string, pull: { draft?: boolean }, comments: Parameters<typeof alreadyTried>[0], files: Array<{ filename: string, status: string }>, others: Parameters<typeof waitsForAnother>[1] }} queued
+ * @returns {string[]}
+ */
+export function waitsInQueue(queued) {
+  if (!queued.again && alreadyTried(queued.comments, queued.sha)) {
+    return [`The job already ran for pull request #${queued.pr} at ${queued.sha}.`];
+  }
+  return [
+    ...(queued.pull.draft ? [`Pull request #${queued.pr} became a draft; a draft is never promoted by itself.`] : []),
+    ...waitsForAnother({ pr: queued.pr, files: queued.files }, queued.others),
+  ];
 }
 
 /**
@@ -461,16 +481,22 @@ export function checkUpToDate(text) {
  * The comment the job writes on the pull request when it ends, so the thread
  * and the owner read the result where the change lives.
  *
- * @param {{ jobStatus: string, pushOutcome: string, afterOutcome?: string, dryRun: boolean, migration: string, sha: string, runUrl: string }} run
+ * @param {{ jobStatus: string, pushOutcome: string, afterOutcome?: string, dryRun: boolean, waited?: boolean, migration: string, sha: string, runUrl: string }} run
  *   jobStatus is GitHub's job.status; pushOutcome and afterOutcome are the
  *   outcomes of the push step and of the check after it ("success",
  *   "failure", "cancelled" or "skipped", or "" when it never started).
  * @returns {string}
  */
-export function reportText({ jobStatus, pushOutcome, afterOutcome = "", dryRun, migration, sha, runUrl }) {
+export function reportText({ jobStatus, pushOutcome, afterOutcome = "", dryRun, waited = false, migration, sha, runUrl }) {
   const pushStarted = pushOutcome === "success" || pushOutcome === "failure" || pushOutcome === "cancelled";
   if (jobStatus === "success" && dryRun) {
     return `Promote migration, dry run only: production would receive exactly \`${migration}\` from ${sha}. Nothing was pushed.\n\nRun: ${runUrl}`;
+  }
+  if (dryRun) {
+    return `Promote migration, dry run only, stopped at ${sha}. Nothing was pushed; the reasons are in the run.\n\nRun: ${runUrl}`;
+  }
+  if (waited && !pushStarted) {
+    return `Promote migration stood aside before touching production, at ${sha}: another pull request's migration goes first, or this one became a draft. It starts again by itself on the next event.\n\nRun: ${runUrl}`;
   }
   if (jobStatus === "success" && pushOutcome === "success") {
     return `Promote migration: \`${migration}\` is live in production from ${sha}. A second dry run found production up to date, and app.userahat.com/api/health answered 200.\n\nRun: ${runUrl}`;
