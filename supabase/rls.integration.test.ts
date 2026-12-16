@@ -63,7 +63,8 @@ import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
-import { myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
+import { filesStillPassing, handoverFilesLine, myOpenedParts, writesNotes, type PartKind } from "../lib/leaving/handover-package";
+import { WORKING_FILES_WORDS, filesPassed, workingFiles, type FileSortRow } from "../lib/leaving/working-files";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
@@ -25765,6 +25766,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mrs Iyer, an admin with a last day of her own, can't choose who receives her own files, nor clear it; the school's other admin can (Harsh, 16 December 2026)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 0);
+          const IYER = "00000000-7171-7171-7171-000000000009"; // Mrs Iyer, a second admin, who is leaving
+          await addStaff(IYER, S1, "admin", "iyer");
+          const iyer = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [IYER, S1])).id;
+          await client.query(`update staff set left_on = ${TODAYD} + 5 where id = $1`, [iyer]);
+          await as(IYER);
+          expect(await hintFrom("select choose_files_receiver($1, $2, $3)", [S1, iyer, w.rao])).toBe("files_own");
+          expect(await hintFrom("select choose_files_receiver($1, $2, null)", [S1, iyer])).toBe("files_own");
+          // She still chooses for Mrs Sharma, as any admin does.
+          await client.query("select choose_files_receiver($1, $2, $3)", [S1, w.sharma, w.rao]);
+          await as(ADM);
+          await client.query("select choose_files_receiver($1, $2, $3)", [S1, iyer, w.rao]);
+          await as(null);
+          expect(one(await client.query<{ chosen_id: string }>("select chosen_id from leaver_files where staff_id = $1", [iyer])).chosen_id).toBe(w.rao);
+        });
+      });
+
       it("moving her last day later gives her back the files still with Mr Rao, and Mr Rao keeps the share he had before", async () => {
         await inTx(async (as) => {
           const w = await setUp(as, 1);
@@ -46548,6 +46568,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("just after midnight on Friday 1 January, before Rahat's clock passes Mrs Gupta's files, her handover tells the admin they are still being passed on, not that none were passed; once passed, it says whom they are with (#1391)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const sheets = await doc("6-A Hindi worksheets, Term 2", "Worksheet 1.");
+        await sort(w, sheets, `group:${w.g6a}`);
+        const lineOn = async (day: string) => {
+          const rows = (await client.query<{ passed: boolean }>("select passed from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, day, ADM])).rows;
+          const passedTo = (await client.query<{ n: number }>("select count(*)::int as n from leaver_files where school_id = $1 and staff_id = $2 and passed_at is not null", [S1, w.gupta])).rows[0]!.n;
+          return handoverFilesLine({ admin: true, listed: 0, filesWith: passedTo > 0 ? [{ name: "Rohit Verma", count: 1 }] : [], stillHere: false, passing: filesStillPassing(rows) });
+        };
+        expect(await lineOn(w.H)).toBe("Working files are still being passed on. Look again soon.");
+        await passOn(w.H);
+        expect(await lineOn(w.H)).toBe("1 working file passed to Rohit Verma. Only they open them.");
+      });
+    });
+
     it("on Mrs Gupta's last day itself, Thursday 31 December, Rahat still lists and keeps a sort, and the admin still sees Change and Drop and can move a file to Hindi 6-A and drop the inhaler passage; on Friday 1 January the file goes to Mr Verma and Ms Kapoor receives nothing", async () => {
       await inTx(async (as) => {
         const w = await world(as);
@@ -46852,6 +46888,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select change_file_part_on($1, $2, $3::date, $4, 'group', $5)", [S1, ADM, w.today, sheets, w.g6c]);
         await client.query("select drop_file_piece_on($1, $2, $3::date, $4, true)", [S1, ADM, w.today, piece]);
         expect(one(await client.query<{ label: string }>("select label from file_sort_on($1, $2, $3::date, $4) where document_id = $5", [S1, w.gupta, w.today, ADM, sheets])).label).toBe("Hindi, 6-C");
+      });
+    });
+
+    it("a passage for Class teacher of 6-B, a post Mrs Gupta stops holding before her last day, goes where her 6-B PTM notes sorted to that post go, as the admin's page said, on Friday 1 January (#1368)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await client.query("update staff set joined_on = null where id = $1", [w.kapoor]);
+        await classTeacher(w, w.kapoor, w.H, null);
+        const ptm = await doc("6-B PTM notes", "Speak to Aarav's mother about his Hindi handwriting.");
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        await sort(w, ptm, `class_teacher:${w.sec6b}`);
+        await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
+        // The admin ends her Class teacher post of 6-B today, before her last day.
+        await client.query("update responsibility_assignments set valid_to = $2::date where staff_id = $1 and code = 'class_teacher' and section_id = $3", [w.gupta, w.today, w.sec6b]);
+        // The page names the same person for the passage as for the whole file sorted to that post.
+        const page = workingFiles((await client.query<FileSortRow>("select * from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, ADM])).rows);
+        const ptmRow = page.find((f) => f.title === "6-B PTM notes")!;
+        const receiver = one(await client.query<{ holder_name: string }>("select holder_name from file_sort_on($1, $2, $3::date, $4) where document_id = $5", [S1, w.gupta, w.today, ADM, ptm])).holder_name;
+        expect(ptmRow.where).toBe(`Rahat: ${WORKING_FILES_WORDS.partGone(receiver)}`);
+        expect(page.find((f) => f.title === "Hindi plan, 6-B")!.pieces.map((p) => [p.passage, p.to])).toEqual([[INHALER, WORKING_FILES_WORDS.partGone(receiver)]]);
+        // On Friday 1 January the passage reaches whoever received the PTM notes.
+        await passOn(w.H);
+        const to = await ownerOf(ptm);
+        expect(to).not.toBe(GUPTA);
+        const excerpt = (await heldBy(to)).filter((d) => d.title === "From Mrs Gupta's 'Hindi plan, 6-B'" || d.words.includes("inhaler"));
+        expect(excerpt.map((d) => d.words)).toEqual([INHALER]);
+        expect(one(await client.query<{ excerpt: boolean }>("select excerpt_id is not null as excerpt from leaver_file_pieces where id = $1", [await pieceOf(plan)])).excerpt).toBe(true);
+        // Once her files have passed, the admin's page says who got the passage.
+        const rows = (await client.query<FileSortRow>("select * from file_sort_on($1, $2, $3::date, $4)", [S1, w.gupta, w.today, ADM])).rows;
+        const after = workingFiles(rows, { passed: filesPassed(rows) });
+        expect(after.find((f) => f.title === "Hindi plan, 6-B")!.pieces.map((p) => p.to)).toEqual([WORKING_FILES_WORDS.partWent(receiver)]);
       });
     });
 
