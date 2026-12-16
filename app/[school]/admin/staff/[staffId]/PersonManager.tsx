@@ -36,6 +36,7 @@ import type { DutyOption } from "../options";
 import { staffCopy, type StaffCopy } from "../copy";
 import type { RolesContext } from "../roles-read";
 import { StaffRow, type DesignationOption, type KindOption, type NoticeRule, type StaffView } from "../StaffManager";
+import { stillHolds } from "../holds";
 import type { DutyItem, TeachingItem } from "../work-read";
 import FilesReceiver from "./FilesReceiver";
 import type { FilesReceiverView } from "./leaving-read";
@@ -48,9 +49,18 @@ export type AbilityView = { id: string; what: string; given: boolean; where: str
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const SECTION = "min-w-0 border-t border-border pt-8";
 
-/** Open today or later: not yet ended. */
-const isOpen = (item: { to: string | null }) => item.to === null || item.to >= todayInIndia();
+/** Still held today: its last day not yet past and, for teaching, its group not closed (#400). */
+const isOpen = (item: { to: string | null; closedOn?: string | null }) => stillHolds(item);
 const day = (iso: string) => dayInWords(iso) ?? iso;
+/** "from 1 June 2026", or "from 1 June 2026 until 31 October 2026" once a last day is set (#400). */
+const since = (words: StaffCopy["person"], item: { from: string; to: string | null }) =>
+  item.to === null ? words.from(day(item.from)) : words.until(day(item.from), day(item.to));
+/**
+ * "Ends on …" for a last day today or still ahead, "Ended on …" for one past,
+ * as the Staff page's Class teachers say it (#400). A row with a later last day
+ * keeps its "Ends on", so the admin can still end it early (#647).
+ */
+const saidEnded = (words: StaffCopy["person"], on: string) => words.endedOn(day(on), on >= todayInIndia());
 
 export default function PersonManager({
   school,
@@ -188,7 +198,7 @@ function TeachingPart({
           {open.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
               <p className="text-[15px] text-text">
-                {what(t)} <span className="text-muted">· {words.from(day(t.from))}</span>
+                {what(t)} <span className="text-muted">· {since(words, t)}</span>
               </p>
               <EndOnForm
                 label={words.endsOn}
@@ -199,13 +209,16 @@ function TeachingPart({
                 cancelLabel={ADMIN_COPY.common.cancel}
                 min={t.from}
                 onEnd={(on) => endAssignment(school, t.id, on)}
-                onDone={(on) => onSaid(words.endedOn(day(on)))}
+                onDone={(on) => onSaid(saidEnded(words, on))}
               />
             </li>
           ))}
         </ul>
       )}
-      <Earlier copy={copy} items={earlier.map((t) => ({ id: t.id, text: what(t), from: t.from, to: t.to }))} />
+      <Earlier
+        copy={copy}
+        items={earlier.map((t) => ({ id: t.id, text: what(t), from: t.from, to: t.closedOn && (t.to === null || t.closedOn < t.to) ? t.closedOn : t.to }))}
+      />
       {roles.session === null ? (
         <p className="mt-4 text-[15px] text-muted">{copy.add.noSession}</p>
       ) : (
@@ -389,7 +402,7 @@ function ClassTeacherPart({
           {open.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
               <p className="text-[15px] text-text">
-                {copy.add.classTeacherOf(d.where ?? "")} <span className="text-muted">· {words.from(day(d.from))}</span>
+                {copy.add.classTeacherOf(d.where ?? "")} <span className="text-muted">· {since(words, d)}</span>
               </p>
               <EndOnForm
                 label={words.endsOn}
@@ -400,7 +413,7 @@ function ClassTeacherPart({
                 cancelLabel={ADMIN_COPY.common.cancel}
                 min={d.from}
                 onEnd={(on) => endResponsibility(school, d.id, on)}
-                onDone={(on) => onSaid(words.endedOn(day(on)))}
+                onDone={(on) => onSaid(saidEnded(words, on))}
               />
             </li>
           ))}
@@ -516,7 +529,7 @@ function DutiesPart({
           {open.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
               <p className="text-[15px] text-text">
-                {text(d)} <span className="text-muted">· {words.from(day(d.from))}</span>
+                {text(d)} <span className="text-muted">· {since(words, d)}</span>
               </p>
               <EndOnForm
                 label={words.endsOn}
@@ -527,7 +540,7 @@ function DutiesPart({
                 cancelLabel={ADMIN_COPY.common.cancel}
                 min={d.from}
                 onEnd={(on) => endResponsibility(school, d.id, on)}
-                onDone={(on) => onSaid(words.endedOn(day(on)))}
+                onDone={(on) => onSaid(saidEnded(words, on))}
               />
             </li>
           ))}
@@ -685,7 +698,7 @@ function AbilitiesPart({
           {current.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
               <p className="text-[15px] text-text">
-                {line(a)} <span className="text-muted">· {copy.person.from(day(a.from))}</span>
+                {line(a)} <span className="text-muted">· {since(copy.person, a)}</span>
               </p>
               <EndOnForm
                 label={copy.person.endsOn}
@@ -696,7 +709,7 @@ function AbilitiesPart({
                 cancelLabel={ADMIN_COPY.common.cancel}
                 min={a.from}
                 onEnd={(on) => endAbility(school, a.id, on)}
-                onDone={(on) => onSaid(copy.person.endedOn(day(on)))}
+                onDone={(on) => onSaid(saidEnded(copy.person, on))}
               />
             </li>
           ))}

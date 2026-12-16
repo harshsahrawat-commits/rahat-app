@@ -15126,7 +15126,7 @@
      "kind": "push",
      "written": "/${school}/admin/staff/people",
      "pattern": "/*/admin/staff/people",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:115",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:125",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/people"
