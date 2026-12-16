@@ -64,7 +64,9 @@ describe("readSlides", () => {
   // Before the fix, 40,000 unclosed "<Relationship " took about 10 seconds.
   it("reads a crafted file whose tags never close in well under a second", () => {
     const relsUnclosed = `<Relationships xmlns="x">${"<Relationship ".repeat(40_000)}`;
-    const slideUnclosed = slide(shape("title", para("Real title")), `${"<p:sp>".repeat(20_000)}${"<a:p ".repeat(20_000)}`);
+    // A closed paragraph full of tags that are neither words nor line breaks, then tags that never close.
+    const crowded = `<a:p><a:r>${"<a:x/>".repeat(40_000)}<a:t>Crowded</a:t></a:r></a:p>`;
+    const slideUnclosed = slide(shape("title", para("Real title")), shape(null, crowded), `${"<p:sp>".repeat(20_000)}${"<a:p ".repeat(20_000)}`);
     const notesUnclosed = `<p:notes ${NS}><p:sp><p:nvSpPr><p:nvPr><p:ph type="body"/></p:nvPr></p:nvSpPr>${"<a:p><a:t>".repeat(20_000)}${"<p:ph ".repeat(20_000)}</p:sp></p:notes>`;
     const file = zipSync({
       "ppt/presentation.xml": strToU8(`<p:presentation ${NS}><p:sldIdLst>${"<p:sldId ".repeat(20_000)}</p:sldIdLst></p:presentation>`),
@@ -80,7 +82,7 @@ describe("readSlides", () => {
     const words = readSlideWords(file);
     expect(Date.now() - started).toBeLessThan(testLimit(1_000));
     if (!read.ok) throw new Error(read.problem);
-    expect(read.slides[0]!.title).toBe("Real title");
+    expect(read.slides[0]).toEqual({ number: 1, title: "Real title", lines: ["Crowded"] });
     expect(words![0]!.title).toBe("Real title");
   }, testLimit(60_000));
 });

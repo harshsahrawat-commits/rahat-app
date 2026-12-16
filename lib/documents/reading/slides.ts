@@ -34,12 +34,18 @@ function unescapeXml(s: string): string {
 // the part from every opening tag, so a few MB held the server for minutes (#1347).
 // Here a missing ">" or closing tag ends the search at once.
 
-/** Where the next `<name` tag starts at or after `from` (not `<namePr`), or -1. */
+/** Whether a `<name` tag (not `<namePr`) starts exactly at `at`. */
+function opensAt(xml: string, name: string, at: number): boolean {
+  if (!xml.startsWith(`<${name}`, at)) return false;
+  const after = xml[at + name.length + 1];
+  return after === undefined || after === ">" || after === "/" || /\s/.test(after);
+}
+
+/** Where the next `<name` tag starts at or after `from`, or -1. */
 function nextOpen(xml: string, name: string, from: number): number {
   const start = `<${name}`;
   for (let at = xml.indexOf(start, from); at !== -1; at = xml.indexOf(start, at + start.length)) {
-    const after = xml[at + start.length];
-    if (after === undefined || after === ">" || after === "/" || /\s/.test(after)) return at;
+    if (opensAt(xml, name, at)) return at;
   }
   return -1;
 }
@@ -84,7 +90,7 @@ function runWords(p: string): string {
       if (end === -1) break;
       words += unescapeXml(p.slice(at + 5, end));
       at = p.indexOf("<a:", end + 6);
-    } else if (nextOpen(p, "a:br", at) === at) {
+    } else if (opensAt(p, "a:br", at)) {
       const end = p.indexOf(">", at);
       if (end === -1) break;
       if (p[end - 1] === "/") words += " ";
