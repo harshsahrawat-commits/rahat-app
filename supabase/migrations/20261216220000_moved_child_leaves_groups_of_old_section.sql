@@ -86,7 +86,8 @@ comment on function public.move_group_name_key(text, text) is
 -- matching group's, or the subject kept as a choice not yet in a group.
 create or replace function public.move_follows_into_new_section(
   p_school uuid, p_student uuid, p_session uuid, p_subject uuid, p_group uuid,
-  p_old_section uuid, p_new_section uuid, p_from date, p_to date, p_place uuid)
+  p_old_section uuid, p_new_section uuid, p_from date, p_to date, p_place uuid,
+  p_pass text default null)
 returns void
 language plpgsql
 security definer
@@ -119,6 +120,14 @@ begin
      and not exists (select 1 from public.teaching_group_sections gs where gs.teaching_group_id = c.id and gs.section_id = p_old_section)
      and v_key is not null and v_key <> ''
      and public.move_group_name_key(c.name, cl.short_name || coalesce(sec.name, '')) = v_key;
+
+  -- A move follows its places in two passes, each a call: 'group' those with
+  -- a matching group, then 'choice' the rest, so a choice is only ever kept
+  -- for days no new group place covers (a choice not yet in a group stands
+  -- alone, and would shut out the group place after it). Null does both.
+  if (p_pass = 'group' and v_n <> 1) or (p_pass = 'choice' and v_n = 1) then
+    return;
+  end if;
 
   begin
     -- With one matching group, her places in it already follow the old one;
@@ -169,8 +178,8 @@ begin
   end;
 end;
 $$;
-revoke execute on function public.move_follows_into_new_section(uuid, uuid, uuid, uuid, uuid, uuid, uuid, date, date, uuid) from public, anon, authenticated, service_role;
-comment on function public.move_follows_into_new_section(uuid, uuid, uuid, uuid, uuid, uuid, uuid, date, date, uuid) is
+revoke execute on function public.move_follows_into_new_section(uuid, uuid, uuid, uuid, uuid, uuid, uuid, date, date, uuid, text) from public, anon, authenticated, service_role;
+comment on function public.move_follows_into_new_section(uuid, uuid, uuid, uuid, uuid, uuid, uuid, date, date, uuid, text) is
   'For a group place a Section move ended: from the move''s day, the place in the new Section''s matching group (an open custom group of the subject drawn from the new Section and not the old, named as the old once each Section''s label is taken out, when exactly one exists), else the subject as a choice not yet in a group; in either case only for the days nothing else of hers already covers (#1001, Harsh 18 December 2026). Called by the move triggers only.';
 
 create or replace function public.enrollments_move_leaves_other_groups()
@@ -263,15 +272,17 @@ begin
   -- group, or the subject kept as a choice. Read after all the ends, what
   -- already covers a day does not depend on the order the places were ended
   -- in; the longest first, so one place covers what a shorter one would.
+  -- Places with a matching group in the new Section go first, then the rest.
   for v_f in
     select (x->>'id')::uuid as id, (x->>'subject')::uuid as subject_id, (x->>'grp')::uuid as grp,
-           (x->>'from')::date as valid_from, (x->>'to')::date as valid_to
+           (x->>'from')::date as valid_from, (x->>'to')::date as valid_to, p.pass
       from jsonb_array_elements(v_ended) x
-     order by coalesce((x->>'to')::date, 'infinity'::date) desc, (x->>'from')::date, x->>'id'
+     cross join (values (1, 'group'), (2, 'choice')) as p(n, pass)
+     order by p.n, coalesce((x->>'to')::date, 'infinity'::date) desc, (x->>'from')::date, x->>'id'
   loop
     perform public.move_follows_into_new_section(
       new.school_id, new.student_id, new.session_id, v_f.subject_id, v_f.grp,
-      v_old.section_id, new.section_id, v_f.valid_from, v_f.valid_to, v_f.id);
+      v_old.section_id, new.section_id, v_f.valid_from, v_f.valid_to, v_f.id, v_f.pass);
   end loop;
   return null;
 end;

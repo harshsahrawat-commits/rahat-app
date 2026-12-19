@@ -22926,6 +22926,97 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(kept.rows).toEqual([{ from: 3, to: 9 }]);
           });
         });
+        const loose = async (subject: string) =>
+          (
+            await client.query<{ from: number; to: number | null }>(
+              `select valid_from - ${TODAY} as from, valid_to - ${TODAY} as to from subject_enrollments
+                where student_id = $1 and subject_id = $2 and teaching_group_id is null order by valid_from`,
+              [s.stuPriA, subject],
+            )
+          ).rows;
+        const daysIn = async (g: string) =>
+          (
+            await client.query<{ from: number; to: number | null }>(
+              `select valid_from - ${TODAY} as from, valid_to - ${TODAY} as to from subject_enrollments
+                where teaching_group_id = $1 and student_id = $2 order by valid_from`,
+              [g, s.stuPriA],
+            )
+          ).rows;
+
+        for (const clubFirst of [true, false]) {
+          it(`in 3-A's Sanskrit (3-B has a Sanskrit) and in Sanskrit Club (3-B has none), both open, her move three days ahead puts her in 3-B's Sanskrit from the move and keeps no choice beside it (${clubFirst ? "the Club place handled first" : "the Sanskrit place handled first"})`, async () => {
+            await inYear(async (as) => {
+              const sanskrit = await sanskritSubject();
+              const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+              const club = await groupOf("Sanskrit Club", sanskrit, [s.secPriA]);
+              const sB = await groupOf("Sanskrit", sanskrit, [s.secPriB]);
+              const [first, second] = ["00000000-0000-4000-8000-000000001021", "00000000-0000-4000-8000-000000001022"];
+              for (const [id, g] of [[clubFirst ? first : second, club], [clubFirst ? second : first, sA]] as const) {
+                await client.query(
+                  `insert into subject_enrollments (id, school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+                   values ($1, $2, $3, $4, $5, $6, 'chosen', '2026-06-01')`,
+                  [id, S1, s.stuPriA, s.sess1, sanskrit, g],
+                );
+              }
+              await asPlacer(as);
+              await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+              await as(null);
+              expect(await daysIn(sB)).toEqual([{ from: 3, to: null }]);
+              expect(await loose(sanskrit)).toEqual([]);
+            });
+          });
+        }
+
+        it("in 3-A's Sanskrit, closing 30 days ahead (3-B has a Sanskrit), and in Sanskrit Club, open (3-B has none), her move three days ahead puts her in 3-B's Sanskrit to day 30, and her Sanskrit is kept as a choice from day 31", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+            const club = await groupOf("Sanskrit Club", sanskrit, [s.secPriA]);
+            const sB = await groupOf("Sanskrit", sanskrit, [s.secPriB]);
+            await ticked(sA, sanskrit);
+            await ticked(club, sanskrit);
+            await client.query(`update teaching_groups set closed_on = ${TODAY} + 30 where id = $1`, [sA]);
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await daysIn(sB)).toEqual([{ from: 3, to: 30 }]);
+            expect(await loose(sanskrit)).toEqual([{ from: 31, to: null }]);
+          });
+        });
+
+        it("alone in Maths Olympiad 3-A, which closes 30 days ahead, with Maths Olympiad 3-B open: her move three days ahead puts her in 3-B's Olympiad from the move to day 30", async () => {
+          await inYear(async (as) => {
+            const [a, b] = [await labelOf(s.secPriA), await labelOf(s.secPriB)];
+            const olyA = await groupOf(`Maths Olympiad ${a}`, s.subjS1, [s.secPriA]);
+            const olyB = await groupOf(`Maths Olympiad ${b}`, s.subjS1, [s.secPriB]);
+            await ticked(olyA, s.subjS1);
+            await client.query(`update teaching_groups set closed_on = ${TODAY} + 30 where id = $1`, [olyA]);
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await daysIn(olyB)).toEqual([{ from: 3, to: 30 }]);
+          });
+        });
+
+        it("her 3-A Sanskrit has no match in 3-B, and her Sanskrit for 3-A and 3-B together runs from day 10 to the year's second-last day: her Sanskrit is kept as a choice to day 9 and again on the year's last day", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+            const both = await groupOf("Sanskrit Olympiad", sanskrit, [s.secPriA, s.secPriB]);
+            await ticked(sA, sanskrit);
+            await client.query(
+              `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from, valid_to)
+               select $1, $2, $3, $4, $5, 'chosen', ${TODAY} + 10, ses.ends_on - 1 from academic_sessions ses where ses.id = $3`,
+              [S1, s.stuPriA, s.sess1, sanskrit, both],
+            );
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(null);
+            const last = one(await client.query<{ d: number }>(`select ends_on - ${TODAY} as d from academic_sessions where id = $1`, [s.sess1])).d;
+            // The last day's choice has no end of its own: like any open record, it runs to the year's end.
+            expect(await loose(sanskrit)).toEqual([{ from: 3, to: 9 }, { from: last, to: null }]);
+          });
+        });
       });
 
       // A leaving recorded ahead: the child is at the school, in their Section and their groups, for twenty days more.
