@@ -13682,6 +13682,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await reach("sections_in_scope", "marks.enter")).toEqual([]);
     }, testLimit(20000));
 
+    // The screens ask for the Sections in reach as one list (#989): a set of rows stops at the API's 1,000 rows,
+    // and a school keeping many years passes that. The list is the same Sections, for each person and code.
+    it("the Sections in reach come as one list, the same Sections as sections_in_scope, for the admin, a teacher and an in-charge (#989)", async () => {
+      const asRows = async (uid: string, code: string) =>
+        (await asUser(uid, (c) => c.query<{ id: string }>("select id from public.sections_in_scope($1) as id", [code]))).rows.map((r) => r.id).sort();
+      const asList = async (uid: string, code: string) =>
+        one(await asUser(uid, (c) => c.query<{ ids: string[] }>("select public.sections_in_scope_list($1) as ids", [code]))).ids.slice().sort();
+      for (const uid of [ADM, TPRI, P1, OFF, P2]) {
+        for (const code of ["attendance.see", "attendance.mark", "reports.issue", "marks.enter"]) {
+          expect(await asList(uid, code), `${uid} ${code}`).toEqual(await asRows(uid, code));
+        }
+      }
+      expect((await asList(ADM, "attendance.see")).length).toBeGreaterThan(0);
+      const can = async (role: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'sections_in_scope_list(text)', 'execute') as ok", [role])).ok;
+      expect(await can("authenticated")).toBe(true);
+      expect(await can("anon")).toBe(false);
+    }, testLimit(20000));
+
     it("the admin takes any Section's register under its rules, and keeps no group's tests or marks (#1051; audit F-028, F-073)", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -49175,6 +49194,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "published_tests_i_see_whole()",
         "schools_i_admin()",
         "sections_in_scope(text)",
+        "sections_in_scope_list(text)",
         "children_in_scope(text)",
         "has_ability(uuid,text)",
         "my_codes(uuid)",

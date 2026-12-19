@@ -53,8 +53,8 @@ export async function registersRead(actor: RulesReader): Promise<"all" | Readonl
   const { supabase, schoolId } = actor;
   const [admin, sees, marks, keeps] = await Promise.all([
     isAdminRole(actor.role) ? Promise.resolve(true) : supabase.rpc("schools_i_admin").then((r) => (readData(r) ?? []).includes(schoolId)),
-    supabase.rpc("sections_in_scope", { p_code: "attendance.see" }),
-    supabase.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+    supabase.rpc("sections_in_scope_list", { p_code: "attendance.see" }),
+    supabase.rpc("sections_in_scope_list", { p_code: "attendance.mark" }),
     isAdminRole(actor.role) ? null : supabase.rpc("registers_i_keep"),
   ]);
   if (admin) return "all";

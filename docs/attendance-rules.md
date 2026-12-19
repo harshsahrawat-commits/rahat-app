@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules(), parent_child_tests() or child_attendance_rules_to_check(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-12-14 at 3f9f6f3
+verified: 2026-12-16 at 225833a
 ---
 # Attendance rules for each Class
 
@@ -388,7 +388,8 @@ download. The Board's own form comes later, as its own small flow.
   (`readSectionRules()`), the school's answer the principal's
   (`readSchoolRules()`), both under the person's own sign-in, so the bar says
   what Your Class and Classes › Attendance rules say. Only the Sections whose
-  register the person reads are answered (`sections_in_scope()`, the admin
+  register the person reads are answered (`sections_in_scope_list()`, one
+  list that is never cut at the API's 1,000 rows, #989; the admin
   every one); another is said to be one they don't read, never shown empty,
   and in the school's answer a Class none of whose Sections they read is said
   to be one, apart from a Class with no Section this school year. The

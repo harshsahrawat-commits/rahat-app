@@ -495,7 +495,7 @@ describe("whose registers the bar counts the rules in", () => {
   it("counts a Class teacher's own Section although her kind of account holds neither attendance tick, as the register itself does (audit F-046)", async () => {
     const db = createMockSupabase({
       responses: {
-        "rpc.sections_in_scope": { data: [] },
+        "rpc.sections_in_scope_list": { data: [] },
         "rpc.registers_i_keep": { data: ["s3a"] },
         "rpc.schools_i_admin": { data: [] },
       },
@@ -503,5 +503,19 @@ describe("whose registers the bar counts the rules in", () => {
     const ctx = { ...context(), db } as unknown as StaffToolContext;
     const reach = await REAL_RULE_READS.access(ctx);
     expect(reach === "all" ? [] : [...reach]).toEqual(["s3a"]);
+  });
+
+  it("counts the Sections each attendance tick reaches, read as one list (#989): Mrs Rao sees 3-A and marks 3-B", async () => {
+    const byTick: Record<string, string[]> = { "attendance.see": ["s3a"], "attendance.mark": ["s3b"] };
+    const db = createMockSupabase({
+      responses: {
+        "rpc.sections_in_scope_list": (calls) => ({ data: byTick[(calls[0].args[0] as { p_code: string }).p_code] ?? [] }),
+        "rpc.registers_i_keep": { data: [] },
+        "rpc.schools_i_admin": { data: [] },
+      },
+    });
+    const ctx = { ...context(), db } as unknown as StaffToolContext;
+    const reach = await REAL_RULE_READS.access(ctx);
+    expect(reach === "all" ? [] : [...reach].sort()).toEqual(["s3a", "s3b"]);
   });
 });

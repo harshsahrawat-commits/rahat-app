@@ -57,7 +57,7 @@ describe("readIssuerSections", () => {
       { id: S4B, label: "4-B" },
       { id: S10A, label: "10-A" },
     ]);
-    expect(supabase.callsFor("rpc.sections_in_scope")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.sections_in_scope_list")).toHaveLength(0);
     expect(supabase.callsFor("sections").some((c) => c.method === "eq" && c.args[0] === "session_id" && c.args[1] === SESSION)).toBe(true);
   });
 
@@ -65,10 +65,10 @@ describe("readIssuerSections", () => {
     const { actor: a, supabase } = actor("principal", ["reports.issue"], {
       "schools.select": { data: { current_session_id: SESSION } },
       "sections.select": sections,
-      "rpc.sections_in_scope": { data: [S4B, S10A] },
+      "rpc.sections_in_scope_list": { data: [S4B, S10A] },
     });
     expect((await readIssuerSections(a)).map((s) => s.id)).toEqual([S4B, S10A]);
-    expect(supabase.callsFor("rpc.sections_in_scope")[0]!.args[0]).toEqual({ p_code: "reports.issue" });
+    expect(supabase.callsFor("rpc.sections_in_scope_list")[0]!.args[0]).toEqual({ p_code: "reports.issue" });
   });
 
   it("has nothing without a current session, and throws when a read fails", async () => {
