@@ -82,6 +82,11 @@ export type WaitingItem = {
   startsBefore?: number;
   /** The day it enters the bell, when its list counted the window in school days (inSchoolDays). */
   startsOn?: string;
+  /**
+   * A request sent to this member of staff, or one of a department's they are handling: what passes to a colleague
+   * after their last day, as staff_leaving_stands() counts 'request' and 'handling' (#988 item 1). Unset otherwise.
+   */
+  passesOn?: boolean;
   /** Where it is done. */
   href: string;
   /** The button's words: "Take attendance". */

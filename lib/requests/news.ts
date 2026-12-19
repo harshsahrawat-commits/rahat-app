@@ -115,8 +115,11 @@ function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitin
   const department = r.recipient?.kind === "office" ? "the office" : (r.recipient?.name ?? "the office");
   const detail = shared ? words.forDepartment(department, claimedBy !== null) : null;
   // "You said you'd do it" only to whoever said it: on a department's item, the one handling it (#948).
+  // Sent to them, or a department's they are handling: it passes to a colleague after their last day (#988 item 1).
+  // A department's that nobody is handling waits for all its people, so their leaving changes nothing about it.
+  const passesOn = opts.staffId !== null && (!shared || claimedBy === opts.staffId);
   if (r.kind === "task" && r.recipient?.accepted && (!shared || claimedBy === opts.staffId)) {
-    return { ...base, what: words.saidYouWould(r.title), detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: words.open };
+    return { ...base, what: words.saidYouWould(r.title), detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: words.open, passesOn };
   }
   // A department's message the head or the admin handed to this person waits for them until they write on it, even
   // when the department had the last word, so a hand-over reaches their Waiting for you and bell. The database keeps
@@ -126,8 +129,8 @@ function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitin
   if (r.lastMessageSide !== "asker" && handedAt === null) return null;
   const what = r.kind === "task" ? words.askedToDo(r.askerName, r.title) : words.asked(r.askerName, r.title);
   const action = r.kind === "task" || r.lastMessageSide !== "asker" ? words.open : words.reply;
-  if (handedAt !== null) return { ...base, what, detail, dueOn: dueOf(r), arrivedOn: istDayOf(handedAt), arrived: "Handed to you", action };
-  return { ...base, what, detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action };
+  if (handedAt !== null) return { ...base, what, detail, dueOn: dueOf(r), arrivedOn: istDayOf(handedAt), arrived: "Handed to you", action, passesOn };
+  return { ...base, what, detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action, passesOn };
 }
 
 function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem[] {

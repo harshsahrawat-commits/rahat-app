@@ -405,6 +405,29 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               ) : beforeLastDay.none ? (
                 <p className="mt-3 text-[18px] leading-[1.55] text-text">{beforeLastDay.none}</p>
               ) : null}
+              {beforeLastDay.settleLine ? (
+                // While her last day is more than a week away: what colleagues would take on after she goes, which
+                // she can still settle herself (#988 item 1; Harsh, 18 December 2026).
+                <div className="mt-8">
+                  <p className="text-[18px] font-medium leading-[1.55] text-text">{beforeLastDay.settleLine}</p>
+                  <ul className="mt-4 divide-y divide-border rounded-md border border-border bg-surface">
+                    {beforeLastDay.settle.map((line) => (
+                      <li key={line.key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+                        <div className="min-w-0">
+                          <p className="text-[18px] font-medium leading-[1.4] text-text">{line.what}</p>
+                          {line.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{line.detail}</p> : null}
+                        </div>
+                        <Link
+                          href={line.href}
+                          className="inline-flex min-h-[44px] items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                        >
+                          {line.action}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               {beforeLastDay.notes.length > 0 ? (
                 <div className="mt-8">
                   <h3 className="font-heading font-semibold text-text text-[22px]">{HANDOVER_WORDS.before.heading}</h3>
