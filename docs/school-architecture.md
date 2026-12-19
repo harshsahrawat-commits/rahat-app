@@ -468,16 +468,20 @@ This holds for an extra group (Maths Olympiad) and for an optional subject
 removed when it began on or after that day
 (`enrollments_move_leaves_other_groups()`, migration `20261216220000`). From
 the move's day the child is placed in the new Section's matching group: an
-open group the admin made, of the same subject, drawn from the new Section and
-not the old, whose name is the old group's once each Section's label is taken
-out ("Maths Olympiad 9-A" and "Maths Olympiad 9-B", or "Sanskrit" twice), when
-exactly one such group exists (`move_follows_into_new_section()`). Rahat never
+open group the admin made (no closing day recorded), of the same subject,
+drawn from the new Section and not the old, whose name is the old group's once
+each Section's label is taken off its start or end ("Maths Olympiad 9-A" and
+"Maths Olympiad 9-B", or "Sanskrit" twice; `move_group_name_key()`), when
+exactly one such group exists (`move_follows_into_new_section()`), from the
+move's day or from the day the old place began, whichever is later. Rahat never
 guesses among several, or takes a group of another name (Remedial Maths); with
 no match, a subject the child recorded only through that group stays recorded
 as a choice not yet in a group, so the office can give it one. A tick into a
 group of the old Section made after a move recorded for a later day ends the
 day before the move and is followed the same way
-(`subject_enrollments_move_ahead_ends()`). A mark in the group from the move's
+(`subject_enrollments_move_ahead_ends()`). Until a move recorded ahead takes
+effect, the new group's "Choose children" list cannot show the child, so a
+save of it leaves their place still to come alone (`set_group_children()`). A mark in the group from the move's
 day on keeps the place, and nothing follows it, so a mark never refuses a
 move.
 

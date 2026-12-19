@@ -22523,6 +22523,94 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await days(sB)).toEqual([[3, null]]);
           });
         });
+
+        it("matches a group's name with the Section's label taken off its end only: Physics I-C and Physics I-D match, the IC inside Physics stays", async () => {
+          const key = async (name: string, label: string) =>
+            one(await client.query<{ k: string | null }>("select public.move_group_name_key($1, $2) as k", [name, label])).k;
+          expect(await key("Physics I-C", "IC")).toBe("physics");
+          expect(await key("Physics I-D", "ID")).toBe("physics");
+          expect(await key("Maths Olympiad (9A)", "9A")).toBe("mathsolympiad");
+          expect(await key("Sanskrit", "9B")).toBe("sanskrit");
+        });
+
+        it("ticked into 3-A's Olympiad today, after a move to 3-B dated 1 July is recorded, she is in 3-B's Olympiad from today, not from 1 July", async () => {
+          await inYear(async (as) => {
+            const olyA = await groupOf("Maths Olympiad", s.subjS1, [s.secPriA]);
+            const olyB = await groupOf("Maths Olympiad", s.subjS1, [s.secPriB]);
+            await as(ADM);
+            expect(one(await client.query<{ r: { added: number } }>(SET, [olyA, [s.stuPriA]])).r).toMatchObject({ added: 1 });
+            await asPlacer(as);
+            await client.query(MOVE, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await placesIn(olyA)).toEqual([]);
+            const from = await client.query<{ today: boolean }>(
+              `select valid_from = ${TODAY} as today from subject_enrollments where teaching_group_id = $1 and student_id = $2`,
+              [olyB, s.stuPriA],
+            );
+            expect(from.rows).toEqual([{ today: true }]);
+          });
+        });
+
+        it("3-B's Maths Olympiad has closed: she leaves 3-A's and is not put in the closed one", async () => {
+          await inYear(async (as) => {
+            const olyA = await groupOf("Maths Olympiad", s.subjS1, [s.secPriA]);
+            const olyB = await groupOf("Maths Olympiad", s.subjS1, [s.secPriB]);
+            await client.query(`update teaching_groups set closed_on = ${TODAY} + 30 where id = $1`, [olyB]);
+            await ticked(olyA, s.subjS1);
+            await asPlacer(as);
+            await client.query(MOVE, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await placesIn(olyA)).toEqual([["2026-06-01", "2026-06-30"]]);
+            expect(await placesIn(olyB)).toEqual([]);
+          });
+        });
+
+        it("with her move three days ahead, her waiting Sanskrit choice given 3-A's group ends the day before, and with no 3-B Sanskrit group her choice stays recorded from the move", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+            const choice = await insId(
+              `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, valid_from)
+               values ($1, $2, $3, $4, 'chosen', '2026-06-01') returning id`,
+              [S1, s.stuPriA, s.sess1, sanskrit],
+            );
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(ADM);
+            expect(one(await client.query<{ r: { added: number } }>(SET, [sA, [s.stuPriA]])).r).toMatchObject({ added: 1 });
+            await as(null);
+            const rows = (
+              await client.query<{ id: string; g: string | null; from: number; to: number | null }>(
+                `select id, teaching_group_id as g, valid_from - ${TODAY} as from, valid_to - ${TODAY} as to
+                   from subject_enrollments where student_id = $1 and subject_id = $2 order by valid_from`,
+                [s.stuPriA, sanskrit],
+              )
+            ).rows;
+            expect(rows.map((r) => [r.id === choice, r.g, r.to])).toEqual([
+              [true, sA, 2],
+              [false, null, null],
+            ]);
+            expect(rows[1]!.from).toBe(3);
+          });
+        });
+
+        it("with her move three days ahead, the admin saving 3-B's Olympiad list with Kabir before then keeps her place from the move's day", async () => {
+          await inYear(async (as) => {
+            const olyA = await groupOf("Maths Olympiad", s.subjS1, [s.secPriA]);
+            const olyB = await groupOf("Maths Olympiad", s.subjS1, [s.secPriB]);
+            await ticked(olyA, s.subjS1);
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(ADM);
+            expect(one(await client.query<{ r: { added: number; ended: number } }>(SET, [olyB, [s.stuPriB]])).r).toMatchObject({ added: 1, ended: 0 });
+            await as(null);
+            const mine = await client.query<{ from: number }>(
+              `select valid_from - ${TODAY} as from from subject_enrollments where teaching_group_id = $1 and student_id = $2`,
+              [olyB, s.stuPriA],
+            );
+            expect(mine.rows).toEqual([{ from: 3 }]);
+          });
+        });
       });
 
       // A leaving recorded ahead: the child is at the school, in their Section and their groups, for twenty days more.

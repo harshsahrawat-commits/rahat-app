@@ -22,9 +22,11 @@
 -- is removed when it began on or after the move's day, so it never held.
 -- That holds for an extra group (the Maths Olympiad beside Class 9's Maths)
 -- and for an optional subject (Meera's Sanskrit) alike. From the move's day
--- the child is placed in the new Section's matching group: an open group the
--- admin made, of the same subject, drawn from the new Section and not the
--- old, whose name is the old group's once each Section's label is taken out
+-- (or from the day the old place began, if later) the child is placed in the
+-- new Section's matching group: an open group the admin made (no closing
+-- day recorded), of the same subject, drawn from the new Section and not the
+-- old, whose name is the old group's once each Section's label is taken off
+-- its start or end
 -- ("Maths Olympiad 9-A" and "Maths Olympiad 9-B", or "Sanskrit" and
 -- "Sanskrit"), when exactly one such group exists. With none, or more than
 -- one, Rahat does not guess: a group of another name (Remedial Maths) is
@@ -34,6 +36,9 @@
 -- A tick made after a move is recorded for a later day, while the child is
 -- still in the old Section, ends the day before the move and is followed by
 -- the matching group in the same way (subject_enrollments_move_ahead_ends()).
+-- Until a move recorded ahead takes effect, a save of the new group's
+-- "Choose children" list, which cannot show the child yet, leaves their place
+-- still to come alone (set_group_children(), at the end of this file).
 -- A place with a mark in that group on a test held on or after the move's
 -- day is left as it is and is followed by nothing, so a mark never refuses a
 -- move; the admin can then take the child out by hand. A group that draws
@@ -56,11 +61,31 @@
 
 set lock_timeout = '10s';
 
+-- A group's name with a Section's label taken off its start or end, letters
+-- and digits only: "Maths Olympiad 9-A" and "Maths Olympiad (9A)" both give
+-- "mathsolympiad" for 9-A. Only a whole label at either end goes, so the
+-- letters of "IC" inside "Physics" stay.
+create or replace function public.move_group_name_key(p_name text, p_label text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select regexp_replace(
+           lower(regexp_replace(coalesce(p_name, ''), '[^[:alnum:]]', '', 'g')),
+           '^' || l || '|' || l || '$', '', 'g')
+    from (select lower(regexp_replace(coalesce(p_label, ''), '[^[:alnum:]]', '', 'g')) as l) x
+   where x.l <> ''
+$$;
+revoke execute on function public.move_group_name_key(text, text) from public, anon, authenticated, service_role;
+comment on function public.move_group_name_key(text, text) is
+  'A group''s name with a Section''s label taken off its start or end, letters and digits only, for matching a moved child''s group in the new Section (#1001). Null for an empty label. Used by move_follows_into_new_section() only.';
+
 -- The new Section's place that follows a group place a move ended: the
 -- matching group's, or the subject kept as a choice not yet in a group.
 create or replace function public.move_follows_into_new_section(
   p_school uuid, p_student uuid, p_session uuid, p_subject uuid, p_group uuid,
-  p_old_section uuid, p_new_section uuid, p_from date, p_to date)
+  p_old_section uuid, p_new_section uuid, p_from date, p_to date, p_place uuid)
 returns void
 language plpgsql
 security definer
@@ -72,8 +97,7 @@ declare
   v_n integer;
 begin
   -- A group's name with its Section's label taken out, letters and digits only.
-  select replace(lower(regexp_replace(coalesce(g.name, ''), '[^[:alnum:]]', '', 'g')),
-                 lower(regexp_replace(cl.short_name || coalesce(sec.name, ''), '[^[:alnum:]]', '', 'g')), '')
+  select public.move_group_name_key(g.name, cl.short_name || coalesce(sec.name, ''))
     into v_key
     from public.teaching_groups g, public.sections sec
     join public.class_levels cl on cl.id = sec.class_level_id
@@ -85,12 +109,11 @@ begin
     join public.class_levels cl on cl.id = sec.class_level_id
    where c.school_id = p_school and c.session_id = p_session and c.subject_id = p_subject
      and c.kind = 'custom' and c.id <> p_group
-     and (c.closed_on is null or c.closed_on >= p_from)
+     and c.closed_on is null
      and exists (select 1 from public.teaching_group_sections gs where gs.teaching_group_id = c.id and gs.section_id = p_new_section)
      and not exists (select 1 from public.teaching_group_sections gs where gs.teaching_group_id = c.id and gs.section_id = p_old_section)
      and v_key is not null and v_key <> ''
-     and replace(lower(regexp_replace(c.name, '[^[:alnum:]]', '', 'g')),
-                 lower(regexp_replace(cl.short_name || coalesce(sec.name, ''), '[^[:alnum:]]', '', 'g')), '') = v_key;
+     and public.move_group_name_key(c.name, cl.short_name || coalesce(sec.name, '')) = v_key;
 
   begin
     if v_n = 1 then
@@ -106,7 +129,7 @@ begin
     elsif not exists (
       select 1 from public.subject_enrollments o
        where o.student_id = p_student and o.school_id = p_school and o.session_id = p_session
-         and o.subject_id = p_subject and o.teaching_group_id is distinct from p_group
+         and o.subject_id = p_subject and o.id <> p_place
          and (o.valid_to is null or o.valid_to >= p_from)
     ) then
       insert into public.subject_enrollments
@@ -120,8 +143,8 @@ begin
   end;
 end;
 $$;
-revoke execute on function public.move_follows_into_new_section(uuid, uuid, uuid, uuid, uuid, uuid, uuid, date, date) from public, anon, authenticated, service_role;
-comment on function public.move_follows_into_new_section(uuid, uuid, uuid, uuid, uuid, uuid, uuid, date, date) is
+revoke execute on function public.move_follows_into_new_section(uuid, uuid, uuid, uuid, uuid, uuid, uuid, date, date, uuid) from public, anon, authenticated, service_role;
+comment on function public.move_follows_into_new_section(uuid, uuid, uuid, uuid, uuid, uuid, uuid, date, date, uuid) is
   'For a group place a Section move ended: from the move''s day, the place in the new Section''s matching group (an open custom group of the subject drawn from the new Section and not the old, named as the old once each Section''s label is taken out, when exactly one exists), else, when nothing else records the subject, the subject as a choice not yet in a group (#1001, Harsh 18 December 2026). Called by the move triggers only.';
 
 create or replace function public.enrollments_move_leaves_other_groups()
@@ -201,9 +224,10 @@ begin
       continue;
     end;
     -- From the move's day, the new Section's matching group, or the subject kept as a choice.
+    -- Not before the old place began: a tick dated after the move's day is followed from its own day.
     perform public.move_follows_into_new_section(
       new.school_id, new.student_id, new.session_id, v_m.subject_id, v_m.teaching_group_id,
-      v_old.section_id, new.section_id, new.valid_from, v_m.valid_to);
+      v_old.section_id, new.section_id, greatest(v_m.valid_from, new.valid_from), v_m.valid_to, v_m.id);
   end loop;
   return null;
 end;
@@ -221,8 +245,10 @@ create trigger enrollments_move_leaves_other_groups
 -- drawn from it, and the trigger above has already run. The new place ends
 -- the day before the move, and is followed by the new Section's matching
 -- group from the move's day, as one made before the move was recorded would.
--- Named after subject_enrollments_leaver_ends(), so it runs after it and
--- keeps the earlier of the two ends.
+-- It runs after the place is written, so the place is ended before anything
+-- follows it, and a choice given its group here is not counted as another
+-- record of its subject. A leaving recorded ahead
+-- (subject_enrollments_leaver_ends()) may already have ended it sooner.
 create or replace function public.subject_enrollments_move_ahead_ends()
 returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -234,7 +260,7 @@ begin
      or new.source <> 'chosen' or new.status <> 'active'
      or new.teaching_group_id is null
      or (tg_op = 'UPDATE' and old.teaching_group_id is not null) then
-    return new;
+    return null;
   end if;
   -- The child's place on the new place's first day, ending ahead as a move.
   select e.section_id, e.valid_to into v_old
@@ -244,7 +270,7 @@ begin
    order by e.valid_from desc
    limit 1;
   if not found then
-    return new;
+    return null;
   end if;
   select e.section_id, e.valid_from into v_next
     from public.enrollments e
@@ -253,7 +279,7 @@ begin
    order by e.valid_from
    limit 1;
   if not found then
-    return new;
+    return null;
   end if;
   if not exists (
        select 1 from public.teaching_group_sections gs
@@ -261,17 +287,17 @@ begin
      or exists (
        select 1 from public.teaching_group_sections gs
         where gs.teaching_group_id = new.teaching_group_id and gs.section_id = v_next.section_id) then
-    return new;
+    return null;
   end if;
   -- Only when the place would still be open on the move's day.
   if new.valid_to is not null and new.valid_to < v_next.valid_from then
-    return new;
+    return null;
   end if;
+  update public.subject_enrollments set valid_to = v_old.valid_to where id = new.id;
   perform public.move_follows_into_new_section(
     new.school_id, new.student_id, new.session_id, new.subject_id, new.teaching_group_id,
-    v_old.section_id, v_next.section_id, v_next.valid_from, new.valid_to);
-  new.valid_to := v_old.valid_to;
-  return new;
+    v_old.section_id, v_next.section_id, v_next.valid_from, new.valid_to, new.id);
+  return null;
 end;
 $$;
 revoke execute on function public.subject_enrollments_move_ahead_ends() from public, anon, authenticated, service_role;
@@ -279,5 +305,184 @@ comment on function public.subject_enrollments_move_ahead_ends() is
   'A tick into a group drawn from a child''s old Section, made while their move to a Section it does not draw from is recorded for a later day, ends the day before the move and is followed by the new Section''s matching group (#1001). Trigger only.';
 
 create trigger subject_enrollments_move_ahead_ends
-  before insert or update of teaching_group_id on public.subject_enrollments
+  after insert or update of teaching_group_id on public.subject_enrollments
   for each row execute function public.subject_enrollments_move_ahead_ends();
+
+-- A moved child's place in the new Section's group, from a move's day still
+-- to come: until that day the child is placed in the old Section, so the
+-- group's "Choose children" list cannot show or tick them, and a save of it
+-- before then would remove the place without a word. The save now leaves such
+-- a place alone; everything else it does is as before (20261109120000).
+create or replace function public.set_group_children(p_group_id uuid, p_children uuid[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_group record;
+  v_ses record;
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_from date;
+  v_children uuid[];
+  v_child uuid;
+  v_row record;
+  v_choice record;
+  v_added integer := 0;
+  v_ended integer := 0;
+begin
+  select g.id, g.school_id, g.session_id, g.subject_id, g.kind, g.closed_on into v_group
+  from public.teaching_groups g
+  where g.id = p_group_id
+  for update;
+  if not found then
+    raise exception 'that teaching group is not there'
+      using errcode = 'no_data_found', hint = 'group_moves';
+  end if;
+  if v_group.school_id not in (select public.schools_i_admin()) then
+    raise exception 'only the school''s admin chooses a group''s children'
+      using errcode = '42501', hint = 'not_admin';
+  end if;
+  if v_group.kind <> 'custom' then
+    raise exception 'a group for a subject taught to the whole Section takes every child of its Section'
+      using errcode = 'check_violation', hint = 'group_fills_itself';
+  end if;
+  if v_group.closed_on is not null then
+    raise exception 'that teaching group has closed'
+      using errcode = 'check_violation', hint = 'group_closed';
+  end if;
+  select s.starts_on, s.ends_on into v_ses
+  from public.academic_sessions s
+  where s.id = v_group.session_id and s.school_id = v_group.school_id;
+  if v_today > v_ses.ends_on then
+    raise exception 'that group''s session is over'
+      using errcode = 'check_violation', hint = 'group_session_over';
+  end if;
+  v_from := greatest(v_today, v_ses.starts_on);
+
+  select coalesce(array_agg(distinct c), '{}') into v_children
+  from unnest(coalesce(p_children, '{}')) c
+  where c is not null;
+  if cardinality(v_children) > 1000 then
+    raise exception 'a group takes at most 1,000 children at a time'
+      using errcode = 'check_violation', hint = 'group_children_too_many';
+  end if;
+
+  -- Every child ticked is placed on that day in one of the group's Sections,
+  -- and is still on the school's roll.
+  if exists (
+    select 1 from unnest(v_children) c(id)
+    where not exists (
+      select 1
+      from public.enrollments e
+      join public.teaching_group_sections gs on gs.section_id = e.section_id and gs.teaching_group_id = v_group.id
+      join public.students stu on stu.id = e.student_id and stu.school_id = e.school_id and stu.archived_at is null
+      where e.student_id = c.id and e.school_id = v_group.school_id and e.session_id = v_group.session_id
+        and v_from between e.valid_from and coalesce(e.valid_to, v_from)
+    )
+  ) then
+    raise exception 'a child ticked is not placed in one of that group''s Sections'
+      using errcode = 'check_violation', hint = 'group_child_not_placed';
+  end if;
+
+  -- A child excused from the subject joins none of its groups.
+  if exists (
+    select 1 from public.subject_enrollments o
+    where o.student_id = any(v_children) and o.school_id = v_group.school_id
+      and o.session_id = v_group.session_id and o.subject_id = v_group.subject_id
+      and o.status = 'exempt' and (o.valid_to is null or o.valid_to >= v_from)
+  ) then
+    raise exception 'a child ticked is excused from that subject'
+      using errcode = 'check_violation', hint = 'group_child_exempt';
+  end if;
+
+  -- Those no longer ticked leave: from yesterday, or never, when they had not begun.
+  for v_row in
+    select se.id, se.student_id, se.valid_from
+    from public.subject_enrollments se
+    where se.teaching_group_id = v_group.id and se.school_id = v_group.school_id
+      and se.status = 'active' and (se.valid_to is null or se.valid_to >= v_from)
+      and not (se.student_id = any(v_children))
+      -- A place still to come of a child not placed today in one of the
+      -- group's Sections, as a move recorded ahead gives one from the move's
+      -- day (#1001): the list cannot tick them yet, so it leaves the place alone.
+      and not (
+        se.valid_from > v_from
+        and not exists (
+          select 1
+          from public.enrollments e
+          join public.teaching_group_sections gs on gs.section_id = e.section_id and gs.teaching_group_id = v_group.id
+          where e.student_id = se.student_id and e.school_id = v_group.school_id
+            and v_from between e.valid_from and coalesce(e.valid_to, v_from)
+        )
+      )
+    for update
+  loop
+    if exists (
+      select 1
+      from public.marks mk
+      join public.assessments a on a.id = mk.assessment_id
+      where mk.student_id = v_row.student_id and a.teaching_group_id = v_group.id
+        and a.conducted_on >= greatest(v_from, v_row.valid_from)
+    ) then
+      raise exception 'a child unticked has a mark in that group from that day on'
+        using errcode = 'check_violation', hint = 'group_child_has_marks';
+    end if;
+    if v_row.valid_from >= v_from then
+      delete from public.subject_enrollments where id = v_row.id;
+    else
+      update public.subject_enrollments set valid_to = v_from - 1 where id = v_row.id;
+    end if;
+    v_ended := v_ended + 1;
+  end loop;
+
+  -- Those newly ticked join from that day.
+  foreach v_child in array v_children loop
+    continue when exists (
+      select 1 from public.subject_enrollments se
+      where se.student_id = v_child and se.teaching_group_id = v_group.id
+        and se.status = 'active' and (se.valid_to is null or se.valid_to >= v_from)
+    );
+    -- A choice of the subject recorded before the group existed is given this
+    -- group, when the child was already in one of its Sections the day the
+    -- choice began; otherwise the choice gives way to a membership from that
+    -- day, so a group is never held from a day its Sections did not have them.
+    select o.id, o.valid_from into v_choice
+    from public.subject_enrollments o
+    where o.student_id = v_child and o.school_id = v_group.school_id
+      and o.session_id = v_group.session_id and o.subject_id = v_group.subject_id
+      and o.teaching_group_id is null and o.status = 'active' and o.valid_to is null
+    limit 1
+    for update;
+    if v_choice.id is not null and exists (
+      select 1
+      from public.enrollments e
+      join public.teaching_group_sections gs on gs.section_id = e.section_id and gs.teaching_group_id = v_group.id
+      where e.student_id = v_child and e.school_id = v_group.school_id
+        and v_choice.valid_from between e.valid_from and coalesce(e.valid_to, v_choice.valid_from)
+    ) then
+      update public.subject_enrollments set teaching_group_id = v_group.id where id = v_choice.id;
+    else
+      if v_choice.id is not null then
+        if v_choice.valid_from >= v_from then
+          delete from public.subject_enrollments where id = v_choice.id;
+        else
+          update public.subject_enrollments set valid_to = v_from - 1 where id = v_choice.id;
+        end if;
+      end if;
+      insert into public.subject_enrollments
+        (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from)
+      values
+        (v_group.school_id, v_child, v_group.session_id, v_group.subject_id, v_group.id, 'chosen', 'active', v_from);
+    end if;
+    v_added := v_added + 1;
+  end loop;
+
+  return jsonb_build_object('added', v_added, 'ended', v_ended, 'from', v_from);
+end;
+$$;
+
+revoke execute on function public.set_group_children(uuid, uuid[]) from public, anon;
+grant execute on function public.set_group_children(uuid, uuid[]) to authenticated;
+comment on function public.set_group_children(uuid, uuid[]) is
+  'The admin''s ticked children of a teaching group they made (an Olympiad batch, a remedial class): those newly ticked join from today, those unticked leave from yesterday, the rest stay as they are, and a place still to come of a child it cannot list yet (moved in ahead) is left alone (the My calendar plan, pull request 7; #1001).';
