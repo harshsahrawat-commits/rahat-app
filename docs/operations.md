@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-16 at 1ffc529
+verified: 2026-12-19 at 7dc6b8e
 ---
 
 # Operations
@@ -478,7 +478,9 @@ The local seed has one team member, `team@rahat.test`, with Dev School's case fi
 
 ## Deployments
 
-The Vercel project `rahat` is connected to this repository. A pull request branch builds a Preview, except a branch starting `claude/`, which `vercel.json` (`git.deploymentEnabled`, `"claude/**": false`) keeps from deploying at all, because Claude's pull requests run about 60 to 80 pushes a day and used up the free plan's daily deploy limit; the build is still proved by the `Quality gates` check, and a branch with another name (the owner's own, Dependabot's) still gets a Preview; a merge to `main` builds Production, which serves `userahat.com` and `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
+The Vercel project `rahat` is connected to this repository. Only `main` deploys: `vercel.json` (`git.deploymentEnabled`, `"**": false` beside `"main": true`) keeps every other branch from building a deployment, whatever its name (Claude's `claude/…`, the owner's `fix/…`, Dependabot's, the shared rules robot's), because Vercel keeps each deployment's packaged server code until its retention runs out and counts it against the free plan's 10 GB of Function Storage, which ran out on 19 December 2026 with most of what Vercel kept being Previews. A Preview could only prove that a branch builds, and the `Quality gates` check proves that too (`vercel-config.test.ts` pins the setting). A merge to `main` builds Production, which serves `userahat.com` and `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
+
+**If Vercel says Function Storage is full.** Check the team's Usage page (Deployment Storage, then Functions Storage, by project) and the project's Deployment Retention Policy (Settings, Build and Deployment) before anything else. Vercel adds each day's stored amount across the billing month, so deleting deployments slows the total's growth and never lowers it until the billing period starts again. A free team over 10 GB has its unprotected deployments deleted at once and can be blocked from deploying until space is freed (Vercel's "Deployment Storage" page, read 19 December 2026). Retention always spares a free team's last 3 deployments, last 3 ready Production ones, anything with a Production alias, and the newest Preview of each branch with an open pull request. The free plan is for non-commercial use, so Pro is needed before the first school anyway.
 
 Every environment variable is scoped to Production only. Preview and Development hold none:
 
@@ -491,7 +493,7 @@ Every environment variable is scoped to Production only. Preview and Development
 | `SIGN_IN_OPEN`, only from launch day ("Launching soon and the team's sign-in") | Config |
 | `GOOGLE_DOCAI_*` (seven) | Secret |
 
-So a Preview shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up, which say "Launching soon." there, and the team's sign-in page; `isPublicPath` in `lib/supabase/middleware.ts`; a school's admission form under `/apply` opens too, and says it isn't available), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`CLAUDE.md`, "Tests and checks").
+So a Preview, which now exists only when someone starts one by hand, shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up, which say "Launching soon." there, and the team's sign-in page; `isPublicPath` in `lib/supabase/middleware.ts`; a school's admission form under `/apply` opens too, and says it isn't available), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`CLAUDE.md`, "Tests and checks").
 
 Having no values on a Preview is deliberate: until 20 September 2026 one set of values served both environments, so every Preview, including those built from Dependabot branches, held the secret key, which bypasses RLS. Never add a production value to Preview. Previews that work need a second Supabase project holding made-up data, with its own values scoped to Preview.
 
