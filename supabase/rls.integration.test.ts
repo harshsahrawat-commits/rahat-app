@@ -22868,10 +22868,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   [sB, s.stuPriA],
                 )
               ).rows;
-              // Every day from the move on, with no gap and no end.
-              expect(inB[0]!.from).toBe(3);
-              for (let i = 1; i < inB.length; i++) expect(inB[i]!.from).toBe(inB[i - 1]!.to! + 1);
-              expect(inB[inB.length - 1]!.to).toBeNull();
+              // One place, from the move with no end, whichever place was handled first.
+              expect(inB).toEqual([{ from: 3, to: null }]);
             });
           });
         }
@@ -22901,13 +22899,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   [s.stuPriA, sanskrit],
                 )
               ).rows;
-              // Every day from the move on is recorded, with no gap and no end.
-              expect(kept[0]!.from).toBe(3);
-              for (let i = 1; i < kept.length; i++) expect(kept[i]!.from).toBe(kept[i - 1]!.to! + 1);
-              expect(kept[kept.length - 1]!.to).toBeNull();
+              // One choice, from the move with no end, whichever place was handled first.
+              expect(kept).toEqual([{ from: 3, to: null }]);
             });
           });
         }
+        it("her 3-A Sanskrit has no match in 3-B, and her Sanskrit for 3-A and 3-B together runs from day 10 to the year's last day: with her move three days ahead, her Sanskrit is kept as a choice from the move to day 9", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+            const both = await groupOf("Sanskrit Olympiad", sanskrit, [s.secPriA, s.secPriB]);
+            await ticked(sA, sanskrit);
+            await client.query(
+              `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from, valid_to)
+               select $1, $2, $3, $4, $5, 'chosen', ${TODAY} + 10, ses.ends_on from academic_sessions ses where ses.id = $3`,
+              [S1, s.stuPriA, s.sess1, sanskrit, both],
+            );
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(null);
+            const kept = await client.query<{ from: number; to: number | null }>(
+              `select valid_from - ${TODAY} as from, valid_to - ${TODAY} as to from subject_enrollments
+                where student_id = $1 and subject_id = $2 and teaching_group_id is null`,
+              [s.stuPriA, sanskrit],
+            );
+            expect(kept.rows).toEqual([{ from: 3, to: 9 }]);
+          });
+        });
       });
 
       // A leaving recorded ahead: the child is at the school, in their Section and their groups, for twenty days more.

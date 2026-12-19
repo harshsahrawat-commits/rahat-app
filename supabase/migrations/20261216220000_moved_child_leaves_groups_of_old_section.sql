@@ -97,6 +97,7 @@ declare
   v_to uuid;
   v_n integer;
   v_day date;
+  v_ends date;
   v_cover date;
   v_next date;
 begin
@@ -128,9 +129,11 @@ begin
     if v_n <> 1 then
       v_to := null;
     end if;
+    select ses.ends_on into v_ends from public.academic_sessions ses where ses.id = p_session;
     v_day := p_from;
     loop
-      exit when v_day is null or (p_to is not null and v_day > p_to);
+      -- Not past the year's last day, where no record can be.
+      exit when v_day is null or (p_to is not null and v_day > p_to) or v_day > v_ends;
       select max(coalesce(o.valid_to, 'infinity'::date)) into v_cover
         from public.subject_enrollments o
        where o.student_id = p_student and o.valid_from <= v_day
@@ -179,6 +182,8 @@ as $$
 declare
   v_old record;
   v_m record;
+  v_ended jsonb := '[]'::jsonb;
+  v_f record;
 begin
   if nullif(current_setting('request.jwt.claims', true), '') is null
      and current_setting('rahat.loading', true) = 'on' then
@@ -248,11 +253,25 @@ begin
       -- move, and followed by nothing.
       continue;
     end;
-    -- From the move's day, the new Section's matching group, or the subject kept as a choice.
-    -- Not before the old place began: a tick dated after the move's day is followed from its own day.
+    v_ended := v_ended || jsonb_build_object(
+      'id', v_m.id, 'subject', v_m.subject_id, 'grp', v_m.teaching_group_id,
+      'from', greatest(v_m.valid_from, new.valid_from), 'to', v_m.valid_to);
+  end loop;
+  -- Then, once every place the move ends has ended, what follows each: from
+  -- the move's day (not before the old place began, so a tick dated after
+  -- the move's day is followed from its own day), the new Section's matching
+  -- group, or the subject kept as a choice. Read after all the ends, what
+  -- already covers a day does not depend on the order the places were ended
+  -- in; the longest first, so one place covers what a shorter one would.
+  for v_f in
+    select (x->>'id')::uuid as id, (x->>'subject')::uuid as subject_id, (x->>'grp')::uuid as grp,
+           (x->>'from')::date as valid_from, (x->>'to')::date as valid_to
+      from jsonb_array_elements(v_ended) x
+     order by coalesce((x->>'to')::date, 'infinity'::date) desc, (x->>'from')::date, x->>'id'
+  loop
     perform public.move_follows_into_new_section(
-      new.school_id, new.student_id, new.session_id, v_m.subject_id, v_m.teaching_group_id,
-      v_old.section_id, new.section_id, greatest(v_m.valid_from, new.valid_from), v_m.valid_to, v_m.id);
+      new.school_id, new.student_id, new.session_id, v_f.subject_id, v_f.grp,
+      v_old.section_id, new.section_id, v_f.valid_from, v_f.valid_to, v_f.id);
   end loop;
   return null;
 end;
