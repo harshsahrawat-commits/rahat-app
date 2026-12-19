@@ -20,7 +20,7 @@
  *
  * While her last day is more than a week away, a short reminder follows the
  * lines: what waits on her today that colleagues would take on after she goes
- * (leave to decide, a request or late work that reached her), which she can
+ * (leave to decide, a request sent to her or a department's she is handling), which she can
  * still settle herself (#988 item 1; Harsh, 18 December 2026: "if a leaver
  * has a far-off last day and he or she still has some things to take care
  * of, Rahat should remind them", short, simple and direct). Nearer the day
@@ -112,10 +112,12 @@ export type BeforeView = {
 const OWN_WORK: readonly RegExp[] = [/^marks:[^:]+$/, /^signing:[^:]+:sign$/];
 
 /**
- * What waits on her today that colleagues take on after she goes, which she may settle first: leave she decides,
- * and a request (or late work) that reached her, not one of her own whose answer came back ("Sent").
+ * What waits on her today that colleagues take on after she goes, which she may settle first, as the admin's list
+ * counts it (staff_leaving_stands()'s 'leave', 'request' and 'handling'): leave she decides, and a request sent to
+ * her or a department's she is handling (passesOn). Not one of her own whose answer came back, a department's that
+ * nobody is handling, or late work that reached her only as the person above.
  */
-const SETTLE: readonly RegExp[] = [/^leave:[^:]+$/, /^request:[^:]+$/, /^late:[^:]+$/];
+const settles = (i: WaitingItem) => /^leave:[^:]+$/.test(i.key) || (/^request:[^:]+$/.test(i.key) && i.passesOn === true);
 
 /** Whether the section shows: from the day her last day is saved, up to and including that day. */
 export function showsBeforeLastDay(leftOn: string | null, today: string): leftOn is string {
@@ -184,7 +186,7 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
   const notes = [...(input.notes ?? [])];
   const settle = farLastDay(leftOn, today)
     ? input.waiting
-        .filter((i) => SETTLE.some((p) => p.test(i.key)) && i.arrived !== "Sent")
+        .filter(settles)
         .map((i) => ({ key: i.key, what: i.what, detail: i.detail, href: i.href, action: i.action }))
     : [];
   return {

@@ -190,25 +190,31 @@ describe("Mrs Gupta's home page shows 'Before your last day' once her last day i
   // #988 item 1 (Harsh, 18 December 2026): "if a leaver has a far-off last day and he or she still has some things
   // to take care of, Rahat should remind them", in short, simple, direct words.
   describe("reminds her to settle what waits on her now while her last day is far off (#988 item 1)", () => {
-    const request = (key: string, what: string, arrived: WaitingItem["arrived"]): WaitingItem => ({ ...item(key, what), arrived });
+    const request = (key: string, what: string, passesOn?: boolean): WaitingItem => ({ ...item(key, what), arrived: "Asked", ...(passesOn === undefined ? {} : { passesOn }) });
     const waiting = [
       ...WAITING,
-      request("request:r1", "Mr Kapoor asked: Lab keys for Friday", "Asked"),
-      request("request:r2", "The office replied: Bus pass for Riya", "Sent"),
+      request("request:r1", "Mr Kapoor asked: Lab keys for Friday", true),
+      // One of her own, whose answer came back.
+      { ...item("request:r2", "The office replied: Bus pass for Riya"), arrived: "Sent" as const },
+      // A Finance message nobody is handling yet: it waits for every member of Finance.
+      request("request:r4", "A family asked Finance: Fee receipt", false),
+      // One Finance member Mrs Gupta is handling.
+      request("request:r5", "A family asked Finance: Refund for the trip", true),
+      // Late work that reached her only as the person above.
       item("late:r3", "Late: Exam duty list"),
       item("request:r1:moved:2026-12-12", "Your request moved to Mrs Rao"),
     ];
 
-    it("on Monday 14 December, 17 days before her last day of Thursday 31 December, reminds her of Mr Verma's leave to decide, Mr Kapoor's request and the late exam duty list", () => {
+    it("on Monday 14 December, 17 days before her last day of Thursday 31 December, reminds her of Mr Verma's leave to decide, Mr Kapoor's request and the Finance refund she is handling", () => {
       const view = beforeLastDay({ ...INPUT, waiting })!;
       expect(view.settleLine).toBe("Your last day is coming. Please settle these before you leave.");
-      expect(view.settle.map((l) => l.key)).toEqual(["leave:l1", "request:r1", "late:r3"]);
+      expect(view.settle.map((l) => l.key)).toEqual(["leave:l1", "request:r1", "request:r5"]);
       expect(view.settle[0]).toEqual({ key: "leave:l1", what: "Mr Verma's leave to decide", detail: null, href: "/ngps/leave:l1", action: "Open" });
     });
 
-    it("leaves out a request of her own whose answer came back, and keeps the reminder out of the lines only she can finish", () => {
+    it("leaves out a request of her own whose answer came back, a Finance message nobody is handling, and late work that reached her as the person above, and keeps the reminder out of the lines only she can finish", () => {
       const view = beforeLastDay({ ...INPUT, waiting })!;
-      expect(view.settle.some((l) => l.key === "request:r2")).toBe(false);
+      expect(view.settle.some((l) => ["request:r2", "request:r4", "late:r3"].includes(l.key))).toBe(false);
       expect(view.lines.some((l) => l.key.startsWith("leave:") || l.key.startsWith("request:") || l.key.startsWith("late:"))).toBe(false);
     });
 
