@@ -96,6 +96,9 @@ declare
   v_key text;
   v_to uuid;
   v_n integer;
+  v_day date;
+  v_cover date;
+  v_next date;
 begin
   -- A group's name with its Section's label taken out, letters and digits only.
   select public.move_group_name_key(g.name, cl.short_name || coalesce(sec.name, ''))
@@ -118,18 +121,31 @@ begin
 
   begin
     if v_n = 1 then
-      if not exists (
-        select 1 from public.subject_enrollments o
+      -- Her places in that group over those days already follow it; only the
+      -- days none of them covers get a place of their own, so a place that
+      -- ends sooner (a group closing ahead) does not cut her off after it.
+      v_day := p_from;
+      loop
+        exit when v_day is null or (p_to is not null and v_day > p_to);
+        select max(coalesce(o.valid_to, 'infinity'::date)) into v_cover
+          from public.subject_enrollments o
          where o.student_id = p_student and o.teaching_group_id = v_to and o.status = 'active'
-           and o.valid_from <= coalesce(p_to, 'infinity'::date)
-           and (o.valid_to is null or o.valid_to >= p_from)
-      ) then
-        -- Any place of hers in that group over those days, whatever its first
-        -- day, already follows: a second open place there would be refused.
+           and o.valid_from <= v_day and (o.valid_to is null or o.valid_to >= v_day);
+        if v_cover is not null then
+          exit when v_cover = 'infinity'::date;
+          v_day := v_cover + 1;
+          continue;
+        end if;
+        select min(o.valid_from) into v_next
+          from public.subject_enrollments o
+         where o.student_id = p_student and o.teaching_group_id = v_to and o.status = 'active'
+           and o.valid_from > v_day and (p_to is null or o.valid_from <= p_to);
         insert into public.subject_enrollments
           (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from, valid_to)
-        values (p_school, p_student, p_session, p_subject, v_to, 'chosen', 'active', p_from, p_to);
-      end if;
+        values (p_school, p_student, p_session, p_subject, v_to, 'chosen', 'active', v_day,
+                case when v_next is null then p_to else v_next - 1 end);
+        v_day := v_next;
+      end loop;
     elsif not exists (
       select 1 from public.subject_enrollments o
        where o.student_id = p_student and o.school_id = p_school and o.session_id = p_session

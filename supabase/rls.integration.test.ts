@@ -22840,6 +22840,42 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(inB.rows).toEqual([{ from: 3, to: null }]);
           });
         });
+        for (const closingFirst of [true, false]) {
+          it(`in Sanskrit and in Sanskrit 3-A since June, with Sanskrit 3-A closing 30 days ahead and her move to 3-B three days ahead, she is in 3-B's Sanskrit from the move with no end (${closingFirst ? "the closing place handled first" : "the open place handled first"})`, async () => {
+            await inYear(async (as) => {
+              const sanskrit = await sanskritSubject();
+              const [a] = [await labelOf(s.secPriA)];
+              const open = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+              const closing = await groupOf(`Sanskrit ${a}`, sanskrit, [s.secPriA]);
+              const sB = await groupOf("Sanskrit", sanskrit, [s.secPriB]);
+              // The move's loop takes places of the same first day in id order: fix the ids to try both orders.
+              const [first, second] = ["00000000-0000-4000-8000-000000001001", "00000000-0000-4000-8000-000000001002"];
+              for (const [id, g] of [[closingFirst ? first : second, closing], [closingFirst ? second : first, open]] as const) {
+                await client.query(
+                  `insert into subject_enrollments (id, school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+                   values ($1, $2, $3, $4, $5, $6, 'chosen', '2026-06-01')`,
+                  [id, S1, s.stuPriA, s.sess1, sanskrit, g],
+                );
+              }
+              await client.query(`update teaching_groups set closed_on = ${TODAY} + 30 where id = $1`, [closing]);
+              await asPlacer(as);
+              await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+              await as(null);
+              const inB = (
+                await client.query<{ from: number; to: number | null }>(
+                  `select valid_from - ${TODAY} as from, valid_to - ${TODAY} as to from subject_enrollments
+                    where teaching_group_id = $1 and student_id = $2 order by valid_from`,
+                  [sB, s.stuPriA],
+                )
+              ).rows;
+              // Every day from the move on, with no gap and no end.
+              expect(inB[0]!.from).toBe(3);
+              for (let i = 1; i < inB.length; i++) expect(inB[i]!.from).toBe(inB[i - 1]!.to! + 1);
+              expect(inB[inB.length - 1]!.to).toBeNull();
+            });
+          });
+        }
+
       });
 
       // A leaving recorded ahead: the child is at the school, in their Section and their groups, for twenty days more.
