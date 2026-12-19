@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-16 at 225833a
+verified: 2026-12-19 at 7def536
 ---
 
 # How Rahat understands a school
@@ -457,7 +457,33 @@ reaching the family from the next day, and the admin can save the group's list
 without first unticking the child. A mark in the group on a test held after
 that day refuses the leaving, as it does for a whole Section's subject, and
 the form says so. A move to another Section leaves a ticked membership as it
-is: the child is still at the school.
+is when the group draws from the new Section too: the child is still at the
+school, and a group taught across both Sections keeps them. When it does not,
+the child leaves the group on the day of the move and joins the new Section's
+matching group, since a group's children come from its Sections (#1001;
+Harsh, 18 December 2026: "it basically leaves all the additional groups that
+it was a part of in 9A and becomes a part of all the relevant groups in 9B").
+This holds for an extra group (Maths Olympiad) and for an optional subject
+(Sanskrit) alike: the ticked or chosen place ends the day before, or is
+removed when it began on or after that day
+(`enrollments_move_leaves_other_groups()`, migration `20261216220000`). From
+the move's day the child is placed in the new Section's matching group: an
+open group the admin made (no closing day recorded), of the same subject,
+drawn from the new Section and not the old, whose name is the old group's once
+each Section's label is taken off its start or end ("Maths Olympiad 9-A" and
+"Maths Olympiad 9-B", or "Sanskrit" twice; `move_group_name_key()`), when
+exactly one such group exists (`move_follows_into_new_section()`), from the
+move's day or from the day the old place began, whichever is later. Rahat never
+guesses among several, or takes a group of another name (Remedial Maths); with
+no match, a subject the child recorded only through that group stays recorded
+as a choice not yet in a group, so the office can give it one. A tick into a
+group of the old Section made after a move recorded for a later day ends the
+day before the move and is followed the same way
+(`subject_enrollments_move_ahead_ends()`). Until a move recorded ahead takes
+effect, the new group's "Choose children" list cannot show the child, so a
+save of it leaves their place still to come alone (`set_group_children()`). A mark in the group from the move's
+day on keeps the place, and nothing follows it, so a mark never refuses a
+move.
 
 A ticked membership has no end day of its own: it runs to the last day of its
 year. Whom a group's notices and meetings reach counts such a membership only

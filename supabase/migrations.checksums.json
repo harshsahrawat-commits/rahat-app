@@ -234,6 +234,7 @@
     "20261216180000_undated_mark_refuses_leaving_in_its_own_words.sql": "sha256:75c9ada7a25f14aa52d64fcf71ab7f921c0f05ba1f1d6628e3b0e7bb92cdb78a",
     "20261216190000_server_key_runs_no_signed_in_or_trigger_helpers.sql": "sha256:7e2feb5a621788d181a55de302aafe6613942330d7ca3fbe651bfa92a9811d37",
     "20261216200000_last_years_group_reaches_nobody.sql": "sha256:632b8d37ce3e9747cab1be0bcc70d727cf0ceccef15d16c0defaad4afd88236b",
-    "20261216210000_sections_in_scope_as_one_list.sql": "sha256:daf30b36f8c5555782cc0a5db127e9be2d17a292f4a7904e167421d2c2b0b61a"
+    "20261216210000_sections_in_scope_as_one_list.sql": "sha256:daf30b36f8c5555782cc0a5db127e9be2d17a292f4a7904e167421d2c2b0b61a",
+    "20261216220000_moved_child_leaves_groups_of_old_section.sql": "sha256:ee3fce843ba30cf038932da4402a280fb3db296d0aac8dac9e74788a2c2b74af"
   }
 }
