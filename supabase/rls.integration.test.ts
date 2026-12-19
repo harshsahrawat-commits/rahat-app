@@ -22283,8 +22283,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      // #1001, the coordinator's choice (a), 16 December 2026, following the rule that a group's children come from
-      // its Sections: a move to a Section the group does not draw from takes the child out of it on the day of the move.
+      // #1001 (Harsh, 18 December 2026): a move to a Section the group does not draw from takes the child out of it on
+      // the day of the move, and into the new Section's matching group; a group taught across both keeps them.
       it("Aarav, ticked into a group drawn from 3-A only, leaves it the day he moves to 3-B, and the group no longer reaches his family", async () => {
         await inYear(async (as) => {
           const g = await club();
@@ -22360,6 +22360,168 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           const kept = await client.query("select 1 from subject_enrollments where id = $1", [ticked]);
           expect(kept.rowCount).toBe(1);
+        });
+      });
+
+      // #1001, Harsh's checks of 18 December 2026: "it basically leaves all the additional groups that it was a part
+      // of in 9A and becomes a part of all the relevant groups in 9B", and a group taught across both keeps her.
+      describe("Meera moves from 3-A to 3-B on 1 July (#1001, Harsh 18 December 2026)", () => {
+        /** Inside inTx, on the owner connection: a group the admin made, drawn from the Sections given. */
+        const groupOf = async (name: string, subject: string, sections: string[]) => {
+          const g = await insId(
+            `insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', $4) returning id`,
+            [S1, s.sess1, subject, name],
+          );
+          for (const sec of sections) {
+            await client.query(
+              "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+              [S1, g, s.sess1, sec],
+            );
+          }
+          return g;
+        };
+        const labelOf = async (sec: string) =>
+          one(
+            await client.query<{ l: string }>(
+              "select cl.short_name || '-' || sec.name as l from sections sec join class_levels cl on cl.id = sec.class_level_id where sec.id = $1",
+              [sec],
+            ),
+          ).l;
+        const ticked = (g: string, subject: string) =>
+          insId(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+             values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01') returning id`,
+            [S1, s.stuPriA, s.sess1, subject, g],
+          );
+        const MOVE = "select public.move_student($1, $2, '2026-07-01')";
+        /** Inside inTx: Meera's places in a group, first and last day. */
+        const placesIn = async (g: string) =>
+          (
+            await client.query<{ from: string; to: string | null }>(
+              "select valid_from::text as from, valid_to::text as to from subject_enrollments where teaching_group_id = $1 and student_id = $2 order by valid_from",
+              [g, s.stuPriA],
+            )
+          ).rows.map((r) => [r.from, r.to]);
+        const sanskritSubject = () => insId("insert into subjects (school_id, name) values ($1, 'Sanskrit (move)') returning id", [S1]);
+
+        it("she leaves 3-A's Maths Olympiad group the day before and is in 3-B's Maths Olympiad group from 1 July, which then reaches her family", async () => {
+          await inYear(async (as) => {
+            const [a, b] = [await labelOf(s.secPriA), await labelOf(s.secPriB)];
+            const olyA = await groupOf(`Maths Olympiad ${a}`, s.subjS1, [s.secPriA]);
+            const olyB = await groupOf(`Maths Olympiad ${b}`, s.subjS1, [s.secPriB]);
+            await ticked(olyA, s.subjS1);
+            await asPlacer(as);
+            await client.query(MOVE, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await placesIn(olyA)).toEqual([["2026-06-01", "2026-06-30"]]);
+            expect(await placesIn(olyB)).toEqual([["2026-07-01", null]]);
+            expect(await reached(olyB)).toEqual([s.stuPriA]);
+            expect(await reached(olyA)).toEqual([]);
+          });
+        });
+
+        it("her optional Sanskrit, taught to 3-A and 3-B as separate groups both named Sanskrit, moves to 3-B's Sanskrit group", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+            const sB = await groupOf("Sanskrit", sanskrit, [s.secPriB]);
+            await ticked(sA, sanskrit);
+            await asPlacer(as);
+            await client.query(MOVE, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await placesIn(sA)).toEqual([["2026-06-01", "2026-06-30"]]);
+            expect(await placesIn(sB)).toEqual([["2026-07-01", null]]);
+          });
+        });
+
+        it("a Maths Olympiad group for 3-A and 3-B together, or a Sanskrit class taught to both, keeps her, and she is put in no other group", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const oly = await groupOf("Maths Olympiad", s.subjS1, [s.secPriA, s.secPriB]);
+            const shared = await groupOf("Sanskrit", sanskrit, [s.secPriA, s.secPriB]);
+            const onlyB = await groupOf("Sanskrit", sanskrit, [s.secPriB]);
+            await ticked(oly, s.subjS1);
+            await ticked(shared, sanskrit);
+            await asPlacer(as);
+            await client.query(MOVE, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await placesIn(oly)).toEqual([["2026-06-01", null]]);
+            expect(await placesIn(shared)).toEqual([["2026-06-01", null]]);
+            expect(await placesIn(onlyB)).toEqual([]);
+          });
+        });
+
+        it("with no Sanskrit group for 3-B she leaves 3-A's, and her choice of Sanskrit stays recorded from 1 July, waiting for a group", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+            await ticked(sA, sanskrit);
+            await asPlacer(as);
+            await client.query(MOVE, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await placesIn(sA)).toEqual([["2026-06-01", "2026-06-30"]]);
+            const choice = await client.query<{ from: string; to: string | null; g: string | null }>(
+              "select valid_from::text as from, valid_to::text as to, teaching_group_id as g from subject_enrollments where student_id = $1 and subject_id = $2 and teaching_group_id is null",
+              [s.stuPriA, sanskrit],
+            );
+            expect(choice.rows).toEqual([{ from: "2026-07-01", to: null, g: null }]);
+          });
+        });
+
+        it("3-B's only English group the admin made is Remedial English: she leaves 3-A's English Olympiad and is not put in Remedial English", async () => {
+          await inYear(async (as) => {
+            const olyA = await groupOf("English Olympiad", s.subjS1, [s.secPriA]);
+            const remedial = await groupOf("Remedial English", s.subjS1, [s.secPriB]);
+            await ticked(olyA, s.subjS1);
+            await asPlacer(as);
+            await client.query(MOVE, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await placesIn(olyA)).toEqual([["2026-06-01", "2026-06-30"]]);
+            expect(await placesIn(remedial)).toEqual([]);
+            // English stays recorded through 3-B's own English group, so no choice without a group is added.
+            const loose = await client.query("select 1 from subject_enrollments where student_id = $1 and subject_id = $2 and teaching_group_id is null", [s.stuPriA, s.subjS1]);
+            expect(loose.rowCount).toBe(0);
+          });
+        });
+
+        it("a mark in 3-A's Olympiad on a test of 2 July keeps her place there, and she is not put in 3-B's as well", async () => {
+          await inYear(async (as) => {
+            const olyA = await groupOf("Maths Olympiad", s.subjS1, [s.secPriA]);
+            const olyB = await groupOf("Maths Olympiad", s.subjS1, [s.secPriB]);
+            await ticked(olyA, s.subjS1);
+            const quiz = await insId(
+              `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Olympiad quiz', 100, '2026-07-02') returning id`,
+              [S1, olyA],
+            );
+            await insMark(S1, quiz, s.stuPriA);
+            await asPlacer(as);
+            await client.query(MOVE, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await placesIn(olyA)).toEqual([["2026-06-01", null]]);
+            expect(await placesIn(olyB)).toEqual([]);
+          });
+        });
+
+        it("ticked into 3-A's Sanskrit after her move three days ahead was recorded, she is in it until the day before and in 3-B's Sanskrit from the move", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+            const sB = await groupOf("Sanskrit", sanskrit, [s.secPriB]);
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(ADM);
+            expect(one(await client.query<{ r: { added: number } }>(SET, [sA, [s.stuPriA]])).r).toMatchObject({ added: 1 });
+            await as(null);
+            const days = async (g: string) =>
+              (
+                await client.query<{ from: number; to: number | null }>(
+                  `select valid_from - ${TODAY} as from, valid_to - ${TODAY} as to from subject_enrollments where teaching_group_id = $1 and student_id = $2`,
+                  [g, s.stuPriA],
+                )
+              ).rows.map((r) => [r.from, r.to]);
+            expect(await days(sA)).toEqual([[0, 2]]);
+            expect(await days(sB)).toEqual([[3, null]]);
+          });
         });
       });
 
