@@ -609,7 +609,7 @@ describe("the bar and a register someone covers today (#735)", () => {
   it("asks the database for today's covers and keeps today's alone", async () => {
     const db = createMockSupabase({
       responses: {
-        "rpc.sections_in_scope": (calls) => ({ data: (calls[0]!.args[0] as { p_code: string }).p_code === "attendance.see" ? [SEC_4B.id] : [] }),
+        "rpc.sections_in_scope_list": (calls) => ({ data: (calls[0]!.args[0] as { p_code: string }).p_code === "attendance.see" ? [SEC_4B.id] : [] }),
         "rpc.schools_i_admin": { data: [] },
         "rpc.registers_i_cover": {
           data: [
@@ -628,7 +628,7 @@ describe("the bar and a register someone covers today (#735)", () => {
   it("takes the registers the database says the person keeps, not every Section the attendance tick reaches (audit F-046)", async () => {
     const db = createMockSupabase({
       responses: {
-        "rpc.sections_in_scope": (calls) => ({ data: (calls[0]!.args[0] as { p_code: string }).p_code === "attendance.mark" ? [SEC_4A.id, SEC_4B.id] : [] }),
+        "rpc.sections_in_scope_list": (calls) => ({ data: (calls[0]!.args[0] as { p_code: string }).p_code === "attendance.mark" ? [SEC_4A.id, SEC_4B.id] : [] }),
         "rpc.registers_i_keep": { data: [SEC_4A.id] },
         "rpc.schools_i_admin": { data: [] },
         "rpc.registers_i_cover": { data: [] },

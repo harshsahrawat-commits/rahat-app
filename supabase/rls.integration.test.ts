@@ -13682,6 +13682,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await reach("sections_in_scope", "marks.enter")).toEqual([]);
     }, testLimit(20000));
 
+    // The screens ask for the Sections in reach as one list (#989): a set of rows stops at the API's 1,000 rows,
+    // and a school keeping many years passes that. The list is the same Sections, for each person and code.
+    it("the Sections in reach come as one list, the same Sections as sections_in_scope, for the admin, a teacher and an in-charge (#989)", async () => {
+      const asRows = async (uid: string, code: string) =>
+        (await asUser(uid, (c) => c.query<{ id: string }>("select id from public.sections_in_scope($1) as id", [code]))).rows.map((r) => r.id).sort();
+      const asList = async (uid: string, code: string) =>
+        one(await asUser(uid, (c) => c.query<{ ids: string[] }>("select public.sections_in_scope_list($1) as ids", [code]))).ids.slice().sort();
+      for (const uid of [ADM, TPRI, P1, OFF, P2]) {
+        for (const code of ["attendance.see", "attendance.mark", "reports.issue", "marks.enter"]) {
+          expect(await asList(uid, code), `${uid} ${code}`).toEqual(await asRows(uid, code));
+        }
+      }
+      expect((await asList(ADM, "attendance.see")).length).toBeGreaterThan(0);
+      const can = async (role: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'sections_in_scope_list(text)', 'execute') as ok", [role])).ok;
+      expect(await can("authenticated")).toBe(true);
+      expect(await can("anon")).toBe(false);
+    }, testLimit(20000));
+
     it("the admin takes any Section's register under its rules, and keeps no group's tests or marks (#1051; audit F-028, F-073)", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -22505,6 +22524,60 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).ok;
           expect(can, role).toBe(false);
         }
+      });
+    });
+
+    // A ticked place has no end day of its own: it runs to its year's last day. A group of a year that is over
+    // still reached the family, because whom a group reaches was read from the places open today whatever their
+    // year (#991). Now a place with no end day counts only up to its year's last day.
+    describe("a group of a school year that is over reaches nobody (#991)", () => {
+      const reached = async (g: string) =>
+        (await client.query<{ id: string }>("select audience_children($1, 'group', array[$2]::uuid[]) as id", [S1, g])).rows.map((r) => r.id);
+      /** Inside inTx, on the owner connection: 2026-27 ends `days` from today. Triggers are off for this write
+       * only (the year's own guards would refuse a year ending before its terms), and the case rolls it back. */
+      const yearEndsIn = async (days: number) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query(`update academic_sessions set ends_on = ${TODAY} + $2::int where id = $1`, [s.sess1, days]);
+        await client.query("set local session_replication_role = origin");
+      };
+
+      it("Aarav, ticked into 2026-27's Olympiad group with no end day, is reached on its last day and by nothing once it is over", async () => {
+        await inTx(async () => {
+          const g = await club();
+          await client.query(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+             values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01')`,
+            [S1, s.stuPriA, s.sess1, s.subjS1, g],
+          );
+          await yearEndsIn(0);
+          expect(await reached(g)).toEqual([s.stuPriA]);
+          await yearEndsIn(-1);
+          expect(await reached(g)).toEqual([]);
+        });
+      });
+
+      it("once 2026-27 ended yesterday and 2027-28 is the school's year today, Aarav's old Olympiad group reaches nobody", async () => {
+        await inTx(async () => {
+          const g = await club();
+          await client.query(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+             values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01')`,
+            [S1, s.stuPriA, s.sess1, s.subjS1, g],
+          );
+          await yearEndsIn(-1);
+          // The next year starts today and is the school's current year, as on the morning after a year ends.
+          await client.query("set local session_replication_role = replica");
+          const next = one(
+            await client.query<{ id: string }>(
+              `insert into academic_sessions (school_id, name, starts_on, ends_on)
+               values ($1, 'Next year', ${TODAY}, ${TODAY} + 300) returning id`,
+              [S1],
+            ),
+          ).id;
+          await client.query("update schools set current_session_id = $1 where id = $2", [next, S1]);
+          await client.query("set local session_replication_role = origin");
+          expect(await reached(g)).toEqual([]);
+        });
       });
     });
 
@@ -49041,6 +49114,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "published_tests_i_see_whole()",
         "schools_i_admin()",
         "sections_in_scope(text)",
+        "sections_in_scope_list(text)",
         "children_in_scope(text)",
         "has_ability(uuid,text)",
         "my_codes(uuid)",

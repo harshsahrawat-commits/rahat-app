@@ -39,7 +39,7 @@ export async function readIssuerSections(actor: StaffActor): Promise<IssuerSecti
       .select("id, name, class_levels(name, short_name, sort_order)")
       .eq("school_id", actor.schoolId)
       .eq("session_id", school.current_session_id),
-    isAdminRole(actor.role) ? Promise.resolve(null) : db.rpc("sections_in_scope", { p_code: "reports.issue" }),
+    isAdminRole(actor.role) ? Promise.resolve(null) : db.rpc("sections_in_scope_list", { p_code: "reports.issue" }),
   ]);
   const inReach = reach === null ? null : new Set((readData(reach) ?? []) as string[]);
   return (readData(rows) ?? [])
