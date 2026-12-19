@@ -57,9 +57,20 @@ describe("waiting, by whose turn it is", () => {
         arrivedOn: "2026-11-08",
         arrived: "Asked",
         action: "Reply",
+        // Sent to her, so it passes to a colleague after her last day (#988 item 1).
+        passesOn: true,
       },
     ]);
     expect(waiting(request({ lastMessageSide: "recipient" }))).toEqual([]);
+  });
+
+  it("marks what passes to a colleague after a leaver's last day (#988 item 1): a request sent to Ritu Sharma, or a Finance one she handles, but not a Finance one nobody handles, nor her own whose answer came back", () => {
+    expect(waiting(request())[0]?.passesOn).toBe(true);
+    const finance = request({ recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance" } });
+    const inFinance = { ...opts, departments: new Set(["dept-finance"]) };
+    expect(waiting(finance, inFinance)[0]?.passesOn).toBe(false);
+    expect(waiting({ ...finance, recipient: { ...finance.recipient!, claimedBy: ME } }, inFinance)[0]?.passesOn).toBe(true);
+    expect(waiting(request({ side: "asker", lastMessageSide: "recipient" }))[0]?.passesOn).toBeUndefined();
   });
 
   it("waits for the asker once the recipient has replied, and not before", () => {

@@ -1157,7 +1157,7 @@
      "label": "Another Section",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:437"
+     "at": "app/[school]/page.tsx:460"
     },
     {
      "label": "Class (Choose a class)",
@@ -1275,14 +1275,14 @@
      "label": "Change date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:481",
+     "at": "app/[school]/page.tsx:504",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:472",
+     "at": "app/[school]/page.tsx:495",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1456,7 +1456,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:908"
+     "at": "app/[school]/page.tsx:931"
     },
     {
      "label": "Open the register",
@@ -1468,38 +1468,38 @@
      "label": "[A family's message to the office] (The office today)",
      "to": "/[school]/messages/[requestId]",
      "when": "Someone in the Office department, for each family's open message to the office, with who is handling it beside it",
-     "at": "app/[school]/page.tsx:941"
+     "at": "app/[school]/page.tsx:964"
     },
     {
      "label": "[and N more messages] (The office today)",
      "to": "/[school]/messages",
      "when": "Someone in the Office department, when more than eight families' open messages wait, as the box's last message line",
-     "at": "app/[school]/page.tsx:941"
+     "at": "app/[school]/page.tsx:964"
     },
     {
      "label": "[N applications to decide] (The office today)",
      "to": "/[school]/admissions",
      "when": "Someone in the Office department who admits children, while new applications wait",
-     "at": "app/[school]/page.tsx:941",
+     "at": "app/[school]/page.tsx:964",
      "toNote": "/[school]/admissions?status=submitted"
     },
     {
      "label": "[A child joins a Section on a day] (The office today)",
      "to": "/[school]/students/[studentId]",
      "when": "Someone in the Office department, for each child whose first day at the school is in the next seven days",
-     "at": "app/[school]/page.tsx:941"
+     "at": "app/[school]/page.tsx:964"
     },
     {
      "label": "Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:638"
+     "at": "app/[school]/page.tsx:661"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:650"
+     "at": "app/[school]/page.tsx:673"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1572,7 +1572,7 @@
      "label": "Ask admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:632",
+     "at": "app/[school]/page.tsx:655",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1585,7 +1585,7 @@
      "label": "Arrange substitutions (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:525"
+     "at": "app/[school]/page.tsx:548"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1627,25 +1627,25 @@
      "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Once a Section's register is late: the principal, as the database counts them, while she takes that register today, and the admin, who takes every one",
-     "at": "app/[school]/page.tsx:801"
+     "at": "app/[school]/page.tsx:824"
     },
     {
      "label": "By teacher (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them, or the admin",
-     "at": "app/[school]/page.tsx:876"
+     "at": "app/[school]/page.tsx:899"
     },
     {
      "label": "See list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:769"
+     "at": "app/[school]/page.tsx:792"
     },
     {
      "label": "All circulars (the 'CBSE circulars' tile)",
      "to": "/[school]/circulars",
      "when": "The principal or the admin at a CBSE school, holding 'Receive the board's circulars'",
-     "at": "app/[school]/page.tsx:848"
+     "at": "app/[school]/page.tsx:871"
     },
     {
      "label": "Enter marks (a test of hers held and not yet published, in Before your last day)",
@@ -1678,6 +1678,24 @@
      "at": "app/[school]/page.tsx:397"
     },
     {
+     "label": "Leave to decide (one she can settle before she leaves)",
+     "to": "/[school]/leave",
+     "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
+     "at": "app/[school]/page.tsx:421"
+    },
+    {
+     "label": "A request that reached her (one she can settle before she leaves)",
+     "to": "/[school]/messages/[requestId]",
+     "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
+     "at": "app/[school]/page.tsx:421"
+    },
+    {
+     "label": "Ask (late work that reached her, one she can settle before she leaves)",
+     "to": "/[school]/messages/new",
+     "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
+     "at": "app/[school]/page.tsx:421"
+    },
+    {
      "label": "Their page (the admin's day-after card in Waiting for you)",
      "to": "/[school]/admin/staff/[staffId]",
      "when": "The admin, from the day after a member of staff's last day while anything still points at them",
@@ -1695,7 +1713,7 @@
      "label": "Open (Handed over to you)",
      "to": "/[school]/handover/[staffId]",
      "when": "Someone who took a part of a leaver's work, for their first 14 days with it",
-     "at": "app/[school]/page.tsx:452"
+     "at": "app/[school]/page.tsx:475"
     }
    ],
    "access": [

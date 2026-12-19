@@ -126,7 +126,7 @@ export default function PersonManager({
           onSaid={setAnnounce}
         />
       </section>
-      {person.leftOn ? <LeavingStands name={person.name} leftOn={person.leftOn} items={stands} /> : null}
+      {person.leftOn ? <LeavingStands name={person.name} leftOn={person.leftOn} today={todayInIndia()} items={stands} /> : null}
       {person.leftOn && files ? <FilesReceiver school={school} staffId={person.id} view={files} /> : null}
       {person.leftOn && workingFiles ? (
         <WorkingFiles

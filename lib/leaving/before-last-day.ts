@@ -18,6 +18,14 @@
  * part of her work (the staff handover package, L16b, plan check 1;
  * noteBoxes() in lib/leaving/handover-package.ts).
  *
+ * While her last day is more than a week away, a short reminder follows the
+ * lines: what waits on her today that colleagues would take on after she goes
+ * (leave to decide, a request sent to her or a department's she is handling), which she can
+ * still settle herself (#988 item 1; Harsh, 18 December 2026: "if a leaver
+ * has a far-off last day and he or she still has some things to take care
+ * of, Rahat should remind them", short, simple and direct). Nearer the day
+ * these stay in "Waiting for you" only, as before.
+ *
  * Most lines are her own "Waiting for you" items, picked by kind, so the two
  * lists never disagree; the remarks and the notices are read for it
  * (app/[school]/before-last-day-read.ts).
@@ -27,6 +35,7 @@
 
 import type { CalendarDay } from "@/lib/calendar/days";
 import { dayWithWeekday } from "@/lib/school/dates";
+import { farLastDay } from "@/lib/school/leaving-stands";
 import type { WaitingItem } from "@/lib/waiting/items";
 import type { NoteBox } from "@/lib/leaving/handover-package";
 
@@ -34,6 +43,7 @@ export const BEFORE_WORDS = {
   heading: "Before your last day",
   intro: (day: string) => `Your last day is ${day}. These are the things only you can finish before then; the rest passes to colleagues or the admin after your last day.`,
   none: "Nothing only you can finish is waiting. Thank you.",
+  settle: "Your last day is coming. Please settle these before you leave.",
   remarks: (group: string) => `Write your remarks for ${group}`,
   yourClass: (section: string) => `${section}, your Class`,
   remarksDetail: (without: number, children: number, ptm: string) =>
@@ -86,10 +96,28 @@ export type BeforeInput = {
 
 export type BeforeLine = { key: string; what: string; detail: string | null; href: string; action: string };
 
-export type BeforeView = { heading: string; intro: string; lines: BeforeLine[]; none: string | null; notes: NoteBox[] };
+export type BeforeView = {
+  heading: string;
+  intro: string;
+  lines: BeforeLine[];
+  none: string | null;
+  notes: NoteBox[];
+  /** The reminder above `settle`, or null when there is nothing to settle or the last day is a week away or nearer. */
+  settleLine: string | null;
+  /** What waits on her today that she can settle before she goes (#988 item 1). */
+  settle: BeforeLine[];
+};
 
 /** Her own work from "Waiting for you", in the order the section lists it. */
 const OWN_WORK: readonly RegExp[] = [/^marks:[^:]+$/, /^signing:[^:]+:sign$/];
+
+/**
+ * What waits on her today that colleagues take on after she goes, which she may settle first, as the admin's list
+ * counts it (staff_leaving_stands()'s 'leave', 'request' and 'handling'): leave she decides, and a request sent to
+ * her or a department's she is handling (passesOn). Not one of her own whose answer came back, a department's that
+ * nobody is handling, or late work that reached her only as the person above.
+ */
+const settles = (i: WaitingItem) => /^leave:[^:]+$/.test(i.key) || (/^request:[^:]+$/.test(i.key) && i.passesOn === true);
 
 /** Whether the section shows: from the day her last day is saved, up to and including that day. */
 export function showsBeforeLastDay(leftOn: string | null, today: string): leftOn is string {
@@ -156,12 +184,19 @@ export function beforeLastDay(input: BeforeInput): BeforeView | null {
   const [marks, signing] = OWN_WORK.map(own);
   const lines = [...marks!, ...remarks, ...signing!, ...notices];
   const notes = [...(input.notes ?? [])];
+  const settle = farLastDay(leftOn, today)
+    ? input.waiting
+        .filter(settles)
+        .map((i) => ({ key: i.key, what: i.what, detail: i.detail, href: i.href, action: i.action }))
+    : [];
   return {
     heading: W.heading,
     intro: W.intro(dayWithWeekday(leftOn) ?? leftOn),
     lines,
     // "Nothing ... is waiting" only when the section holds nothing at all: the note boxes are work only she can do.
-    none: lines.length === 0 && notes.length === 0 ? W.none : null,
+    none: lines.length === 0 && notes.length === 0 && settle.length === 0 ? W.none : null,
     notes,
+    settleLine: settle.length > 0 ? W.settle : null,
+    settle,
   };
 }
