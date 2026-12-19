@@ -35,7 +35,8 @@
 -- so the office still sees Meera takes Sanskrit and can give her a group.
 -- A tick made after a move is recorded for a later day, while the child is
 -- still in the old Section, ends the day before the move and is followed by
--- the matching group in the same way (subject_enrollments_move_ahead_ends()).
+-- the matching group in the same way (subject_enrollments_move_ahead_ends()),
+-- at the first move from today on to a Section the group does not draw from.
 -- Until a move recorded ahead takes effect, a save of the new group's
 -- "Choose children" list, which cannot show the child yet, leaves their place
 -- still to come alone (set_group_children(), at the end of this file).
@@ -120,8 +121,11 @@ begin
       if not exists (
         select 1 from public.subject_enrollments o
          where o.student_id = p_student and o.teaching_group_id = v_to and o.status = 'active'
-           and o.valid_from <= p_from and (o.valid_to is null or o.valid_to >= p_from)
+           and o.valid_from <= coalesce(p_to, 'infinity'::date)
+           and (o.valid_to is null or o.valid_to >= p_from)
       ) then
+        -- Any place of hers in that group over those days, whatever its first
+        -- day, already follows: a second open place there would be refused.
         insert into public.subject_enrollments
           (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from, valid_to)
         values (p_school, p_student, p_session, p_subject, v_to, 'chosen', 'active', p_from, p_to);
@@ -136,9 +140,10 @@ begin
         (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from, valid_to)
       values (p_school, p_student, p_session, p_subject, null, 'chosen', 'active', p_from, p_to);
     end if;
-  exception when check_violation then
+  exception when check_violation or unique_violation then
     -- One the membership rules will not give (the group closed, the child
-    -- excused, the year over): left out rather than refuse the move.
+    -- excused, the year over, a place there already open): left out rather
+    -- than refuse the move.
     null;
   end;
 end;
@@ -194,7 +199,9 @@ begin
           where mk.student_id = se.student_id and a.teaching_group_id = se.teaching_group_id
             and a.conducted_on >= new.valid_from
        )
-     order by se.id
+     -- Earliest first, so a later place of the same group finds the one an
+     -- earlier place was followed by.
+     order by se.valid_from, se.id
      for update
   loop
     begin
@@ -253,8 +260,14 @@ create or replace function public.subject_enrollments_move_ahead_ends()
 returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_old record;
-  v_next record;
+  v_on date;
+  v_sec uuid;
+  v_end date;
+  v_status text;
+  v_next_sec uuid;
+  v_next_from date;
+  v_next_end date;
+  v_next_status text;
 begin
   if (select auth.uid()) is null
      or new.source <> 'chosen' or new.status <> 'active'
@@ -262,41 +275,50 @@ begin
      or (tg_op = 'UPDATE' and old.teaching_group_id is not null) then
     return null;
   end if;
-  -- The child's place on the new place's first day, ending ahead as a move.
-  select e.section_id, e.valid_to into v_old
+  -- The child's place today, or on the new place's first day when that is
+  -- later: a choice given its group keeps its own first day, which can lie in
+  -- an earlier Section.
+  v_on := greatest(new.valid_from, (now() at time zone 'Asia/Kolkata')::date);
+  select e.section_id, e.valid_to, e.status::text into v_sec, v_end, v_status
     from public.enrollments e
    where e.student_id = new.student_id and e.school_id = new.school_id and e.session_id = new.session_id
-     and e.status = 'section_changed' and e.valid_from <= new.valid_from and e.valid_to >= new.valid_from
+     and e.valid_from <= v_on and (e.valid_to is null or e.valid_to >= v_on)
    order by e.valid_from desc
    limit 1;
-  if not found then
-    return null;
-  end if;
-  select e.section_id, e.valid_from into v_next
-    from public.enrollments e
-   where e.student_id = new.student_id and e.school_id = new.school_id and e.session_id = new.session_id
-     and e.valid_from = v_old.valid_to + 1 and e.section_id <> v_old.section_id
-   order by e.valid_from
-   limit 1;
-  if not found then
-    return null;
-  end if;
-  if not exists (
-       select 1 from public.teaching_group_sections gs
-        where gs.teaching_group_id = new.teaching_group_id and gs.section_id = v_old.section_id)
-     or exists (
-       select 1 from public.teaching_group_sections gs
-        where gs.teaching_group_id = new.teaching_group_id and gs.section_id = v_next.section_id) then
-    return null;
-  end if;
+  -- Each later move in turn, until one goes to a Section the group does not draw from.
+  loop
+    if v_sec is null or v_status is distinct from 'section_changed'
+       or not exists (
+         select 1 from public.teaching_group_sections gs
+          where gs.teaching_group_id = new.teaching_group_id and gs.section_id = v_sec) then
+      return null;
+    end if;
+    v_next_sec := null;
+    select e.section_id, e.valid_from, e.valid_to, e.status::text
+      into v_next_sec, v_next_from, v_next_end, v_next_status
+      from public.enrollments e
+     where e.student_id = new.student_id and e.school_id = new.school_id and e.session_id = new.session_id
+       and e.valid_from = v_end + 1 and e.section_id <> v_sec
+     order by e.valid_from
+     limit 1;
+    if v_next_sec is null then
+      return null;
+    end if;
+    exit when not exists (
+      select 1 from public.teaching_group_sections gs
+       where gs.teaching_group_id = new.teaching_group_id and gs.section_id = v_next_sec);
+    v_sec := v_next_sec;
+    v_end := v_next_end;
+    v_status := v_next_status;
+  end loop;
   -- Only when the place would still be open on the move's day.
-  if new.valid_to is not null and new.valid_to < v_next.valid_from then
+  if new.valid_to is not null and new.valid_to < v_next_from then
     return null;
   end if;
-  update public.subject_enrollments set valid_to = v_old.valid_to where id = new.id;
+  update public.subject_enrollments set valid_to = v_end where id = new.id;
   perform public.move_follows_into_new_section(
     new.school_id, new.student_id, new.session_id, new.subject_id, new.teaching_group_id,
-    v_old.section_id, v_next.section_id, v_next.valid_from, new.valid_to, new.id);
+    v_sec, v_next_sec, v_next_from, new.valid_to, new.id);
   return null;
 end;
 $$;
