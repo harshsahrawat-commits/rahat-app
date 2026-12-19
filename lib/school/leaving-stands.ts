@@ -55,14 +55,21 @@ const WAITING_NOW: readonly StandItem["kind"][] = ["leave", "request", "handling
 const WAITING_NOW_DAYS = 7;
 
 /**
+ * Whether a last day is more than a week after `today`: then what waits on the person now is set apart on the
+ * admin's list, and the person's own home page reminds them to settle it (#988 item 1; lib/leaving/before-last-day.ts).
+ */
+export function farLastDay(leftOn: string, today: string): boolean {
+  return (Date.parse(`${leftOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000 > WAITING_NOW_DAYS;
+}
+
+/**
  * The list in STAND_ORDER, split in two when the last day is more than a week after `today` (#988 item 1,
  * the coordinator's choice (a), 16 December 2026): what waits on the person now goes under its own line,
  * as they may settle it before they leave. With a nearer last day everything stays in one list.
  */
 export function splitStands(items: readonly StandItem[], leftOn: string, today: string): { after: StandItem[]; now: StandItem[] } {
   const sorted = [...items].sort((a, b) => STAND_ORDER.indexOf(a.kind) - STAND_ORDER.indexOf(b.kind));
-  const far = (Date.parse(`${leftOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000 > WAITING_NOW_DAYS;
-  if (!far) return { after: sorted, now: [] };
+  if (!farLastDay(leftOn, today)) return { after: sorted, now: [] };
   return {
     after: sorted.filter((i) => !WAITING_NOW.includes(i.kind)),
     now: sorted.filter((i) => WAITING_NOW.includes(i.kind)),

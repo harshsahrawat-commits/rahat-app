@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-12-16 at 225833a2
+verified: 2026-12-19 at dcd0dcd
 ---
 
 # The re-check
@@ -403,7 +403,11 @@ most of it will be settled long before the day. The list before Save does the
 same for the day being typed ("Waiting on them now: …"). With a nearer last
 day, everything stays in one list. This was the coordinator's choice (a), on
 16 December 2026, for #988 item 1 (`splitStands()` in
-`lib/school/leaving-stands.ts`).
+`lib/school/leaving-stands.ts`). Harsh added on 18 December 2026 that Rahat
+should remind the leaver too: while the day is more than a week away, their
+own "Before your last day" ends with "Your last day is coming. Please settle
+these before you leave." over the same kinds of items from their "Waiting for
+you" (docs/leaving.md, "Before your last day").
 
 Nothing is called off, moved or sent because of the list: each thing already
 moves on by its own rule, and the list says where it goes and who takes it.
