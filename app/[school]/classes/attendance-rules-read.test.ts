@@ -91,7 +91,7 @@ describe("registersRead", () => {
       user: { id: "u" },
       responses: {
         "rpc.schools_i_admin": { data: [] },
-        "rpc.sections_in_scope": { data: ["s1a"] },
+        "rpc.sections_in_scope_list": { data: ["s1a"] },
       },
     });
     const actor = { supabase, schoolId: "sch", role: "principal" } as never;
@@ -100,7 +100,7 @@ describe("registersRead", () => {
 
     expect(reads).not.toBe("all");
     expect(reads === "all" ? [] : [...reads]).toEqual(["s1a"]);
-    expect(supabase.callsFor("rpc.sections_in_scope").map((c) => c.args)).toEqual([[{ p_code: "attendance.see" }], [{ p_code: "attendance.mark" }]]);
+    expect(supabase.callsFor("rpc.sections_in_scope_list").map((c) => c.args)).toEqual([[{ p_code: "attendance.see" }], [{ p_code: "attendance.mark" }]]);
   });
 
   it("gives a Class teacher her own Section's register although her kind of account holds neither attendance tick (audit F-046)", async () => {
@@ -108,7 +108,7 @@ describe("registersRead", () => {
       user: { id: "u" },
       responses: {
         "rpc.schools_i_admin": { data: [] },
-        "rpc.sections_in_scope": { data: [] },
+        "rpc.sections_in_scope_list": { data: [] },
         "rpc.registers_i_keep": { data: ["s3a"] },
       },
     });
@@ -134,7 +134,7 @@ describe("todaysRegistersRead", () => {
       user: { id: "u" },
       responses: {
         "rpc.schools_i_admin": { data: [] },
-        "rpc.sections_in_scope": { data: ["s1a"] },
+        "rpc.sections_in_scope_list": { data: ["s1a"] },
         "rpc.registers_i_cover": { data: [{ section_id: "s8b", day: "2026-11-27" }, { section_id: "s9c", day: "2026-11-26" }] },
       },
     });
@@ -161,7 +161,7 @@ describe("readShortageList", () => {
         "rpc.schools_i_admin.select": { data: [] },
         "rpc.schools_i_principal.select": { data: [] },
         "rpc.schools_i_read_child_leaves.select": { data: [] },
-        "rpc.sections_in_scope.select": { data: ["s10a"] },
+        "rpc.sections_in_scope_list.select": { data: ["s10a"] },
         "responsibility_assignments.select": (chain: CallRecord[]) =>
           chain.some((c) => c.method === "eq" && c.args[0] === "code" && c.args[1] === "in_charge") ? { data: [{ class_level_ids: ["cl-9", "cl-10"] }] } : { data: [] },
         // Aarav left the in-charge's Classes after the rule's day; Diya is still in 10-A, with no leave or warning.
