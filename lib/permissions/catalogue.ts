@@ -86,7 +86,7 @@ export const PERMISSIONS = [
   // The medical room's tick: Rahat's own Medical kind, and a place in Medical
   // (schools_i_record_health(), migration 20261221200000). Given to anyone
   // else, it lets them see health and record none.
-  { code: "health.manage", sentence: "See and record children's health information, in the medical room.", byReach: true },
+  { code: "health.manage", sentence: "See children's health information; records it only in Medical.", byReach: true },
   // A teacher's word about a child for the family, written before the
   // parent-teacher meeting and kept as it was once the Class teacher shares it
   // there (docs/school-architecture.md, "Remarks are permanent once shared";

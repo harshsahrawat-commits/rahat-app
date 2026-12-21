@@ -4,10 +4,10 @@
 -- 20261030130000 for codes_for_child() and codes_for_section()) left them,
 -- the Principal, Teacher and Counsellor kinds back on "health.manage", and
 -- student_health_read as 20261003180000 wrote it. Every "health.see" ability
--- is removed first, since the database no longer knows the code: one given
--- to someone stops reading health (give them "health.manage" again on the
--- Staff page), and the twins the migration made of a taken-away
--- "health.manage" go, leaving the original row, which again does their work.
+-- becomes the "health.manage" one it stands for (given or taken away, for
+-- the same reach and dates), unless that row is already there, as the
+-- migration's twins of a taken-away "health.manage" are; then the
+-- "health.see" rows go, since the database no longer knows the code.
 -- A school's own kind holding "health.see" goes back to "health.manage".
 
 set lock_timeout = '10s';
@@ -22,7 +22,30 @@ create policy student_health_read on public.student_health
   );
 
 -- ─── abilities and kinds ─────────────────────────────────────────────────────
+-- Each "health.see" row turns back into the "health.manage" row it stands
+-- for, unless that row is already there (the migration's twins of a
+-- taken-away "health.manage"), so a teacher the admin stopped from seeing a
+-- Section's health stays stopped, and one given it beyond their kind keeps
+-- reading. The guard stamps the recorder from the signed-in admin, and a
+-- migration has none; the rows keep the original's recorder.
+alter table public.staff_abilities disable trigger staff_abilities_guard;
+insert into public.staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id,
+                                    valid_from, valid_to, note, created_by, created_at, updated_at)
+select a.school_id, a.staff_id, 'health.manage', a.given, a.scope, a.class_level_ids, a.section_id,
+       a.valid_from, a.valid_to, a.note, a.created_by, a.created_at, a.updated_at
+  from public.staff_abilities a
+ where a.code = 'health.see'
+   and not exists (
+     select 1 from public.staff_abilities m
+      where m.code = 'health.manage'
+        and m.school_id = a.school_id and m.staff_id = a.staff_id and m.given = a.given
+        and m.scope = a.scope
+        and m.class_level_ids is not distinct from a.class_level_ids
+        and m.section_id is not distinct from a.section_id
+        and m.valid_from = a.valid_from
+        and m.valid_to is not distinct from a.valid_to);
 delete from public.staff_abilities where code = 'health.see';
+alter table public.staff_abilities enable trigger staff_abilities_guard;
 update public.staff_kinds
    set codes = case when 'health.manage' = any(codes)
                     then array_remove(codes, 'health.see')

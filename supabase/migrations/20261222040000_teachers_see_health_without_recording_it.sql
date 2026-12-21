@@ -57,7 +57,8 @@
 --
 -- Its reverse, supabase/reverse/20261222040000_teachers_see_health_without_recording_it.sql,
 -- puts back the functions and the policy as 20261221230000 and 20261221200000
--- left them, swaps the kinds back, and removes every "health.see" ability.
+-- left them, swaps the kinds back, and turns every "health.see" ability back
+-- into the "health.manage" one it stands for.
 
 set lock_timeout = '10s';
 
@@ -215,8 +216,13 @@ update public.staff_kinds
    and not ('health.see' = any(codes));
 
 -- ─── §4 what the admin took away stays taken away ────────────────────────────
-insert into public.staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id, valid_from, valid_to, note)
-select a.school_id, a.staff_id, 'health.see', false, a.scope, a.class_level_ids, a.section_id, a.valid_from, a.valid_to, a.note
+-- The guard stamps the recorder from the signed-in admin, and a migration
+-- has none; the twins keep the original's recorder.
+alter table public.staff_abilities disable trigger staff_abilities_guard;
+insert into public.staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id,
+                                    valid_from, valid_to, note, created_by, created_at, updated_at)
+select a.school_id, a.staff_id, 'health.see', false, a.scope, a.class_level_ids, a.section_id,
+       a.valid_from, a.valid_to, a.note, a.created_by, a.created_at, a.updated_at
 from public.staff_abilities a
 join public.staff st on st.id = a.staff_id and st.school_id = a.school_id
 join public.staff_kinds k on k.id = st.kind_id and k.school_id = st.school_id
@@ -224,6 +230,7 @@ where a.code = 'health.manage' and not a.given
   and k.built_in_key in ('principal', 'teacher', 'counselor')
   and not k.no_sign_in
   and (a.valid_to is null or a.valid_to >= (now() at time zone 'Asia/Kolkata')::date);
+alter table public.staff_abilities enable trigger staff_abilities_guard;
 
 -- ─── §5 who reads a child's health ───────────────────────────────────────────
 drop policy student_health_read on public.student_health;
