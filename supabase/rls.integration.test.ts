@@ -42767,13 +42767,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const theirs = await on(S2, "bus_tracking");
           await client.query("analyze school_modules");
           const seen = async () => (await client.query<{ id: string }>("select id from school_modules order by switched_on_at, id")).rows.map((r) => r.id);
+          // The library also holds the fees module, which its migration adds (20261221200000; Harsh, 21 December 2026).
           const library = async () => (await client.query<{ key: string }>("select key from rahat_modules order by key")).rows.map((r) => r.key);
 
           // Every member of staff reads the school's own switches, and only those.
           for (const uid of [ADM, P1, TPRI, TSEC, OFF, CNS]) {
             await as(uid);
             expect(await seen(), uid).toEqual([ours]);
-            expect(await library(), uid).toEqual(["bus_tracking", "period_attendance"]);
+            expect(await library(), uid).toEqual(["bus_tracking", "fees", "period_attendance"]);
           }
           await as(P2);
           expect(await seen()).toEqual([theirs]);
@@ -42783,7 +42784,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           for (const uid of [PAR, GPAR, GPAR2, TEAM]) {
             await as(uid);
             expect(await seen(), uid).toEqual([]);
-            expect(await library(), uid).toEqual(["bus_tracking", "period_attendance"]);
+            expect(await library(), uid).toEqual(["bus_tracking", "fees", "period_attendance"]);
           }
           await client.query("reset role");
           await client.query("set local role anon");
@@ -45344,7 +45345,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(pieces.find((p) => p.id === teacher)).toMatchObject({ school_id: S1, side: "staff", writer_name: "tpri" });
         expect((f.schools as Array<{ id: string; name: string }>).map((sc) => sc.id).sort()).toEqual([S1, S2].sort());
         expect(f.open_groups).toEqual([]);
-        expect(f.modules).toEqual([{ key: "period_attendance", name: "Attendance by period", what: "Attendance taken in each lesson." }]);
+        // The fees module is in the library from its migration on (20261221200000; Harsh, 21 December 2026).
+        expect(f.modules).toEqual([
+          { key: "fees", name: "Fees", what: "The school's fee plan by head, what each child owes month by month, payments with receipts, and paying the school directly by UPI or bank transfer." },
+          { key: "period_attendance", name: "Attendance by period", what: "Attendance taken in each lesson." },
+        ]);
 
         // One review in flight at a time, and one a day.
         const review = await keep(await today(), [teacher, parent, other]);
