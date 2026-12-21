@@ -240,6 +240,9 @@
     "20261221120000_last_day_removes_what_begins_after_it.sql": "sha256:78da74db648149629146f158e6b2e1d2920d5723d786ecd8375318658c7a17ab",
     "20261221140000_last_years_teacher_takes_on_nothing.sql": "sha256:ea4f75c8bc51119be396958488f2c6cd835bbb959d697c4713f5bce43737d246",
     "20261221160000_holidays_inside_a_leave.sql": "sha256:55e2775f29ba5debb385b6921b4628173b688a3eafcf87131141d223209a6c09",
+    "20261221200000_only_the_family_and_medical_room_change_a_childs_details.sql": "sha256:9dc669ec3ab01b808d719f91b3bcf8eb392d05732de688f5e4c6b4907c673ec9",
+    "20261221220000_record_nothing_of_parents_visits.sql": "sha256:7c47910d47b4a6d1f2a37d5e43c2820a629f6062536b2e840e25115755c22072",
+    "20261221230000_issue_tick_for_each_document_kind.sql": "sha256:70f10163816f2164f650103abb30a978f5b7ca749397bc5b0d9f8b16035ce0a9",
     "20261221233000_only_the_rahat_team_signs_in_with_a_password.sql": "sha256:29eb9f2393deb8233f7d42b5bebda8f1c9a5f420ca090fe8e69fda10c674b09f"
   }
 }

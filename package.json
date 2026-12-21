@@ -38,6 +38,7 @@
     "team:add": "node scripts/team/team-member.mjs add",
     "team:end": "node scripts/team/team-member.mjs end",
     "team:password": "node scripts/team/team-member.mjs password",
+    "nextgen:day": "node scripts/nextgen/day.mjs",
     "nextgen:stack": "node scripts/nextgen/stack.mjs",
     "habits:demo": "SKIP_HABITS_DEMO=0 vitest run lib/habits/demo-month.live.test.ts",
     "race": "SKIP_RACE=0 vitest run lib/agent/race.live.test.ts",

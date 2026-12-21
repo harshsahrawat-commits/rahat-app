@@ -109,7 +109,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     expect(all.kinds.map((k) => k.name)).toEqual(["Admin", "Teacher", "Office", "Support, no access", "Bus conductor"]);
     expect(all.kinds[0]).toMatchObject({ fixed: expect.stringContaining("cannot be changed") });
     expect(all.kinds[1]).toMatchObject({ people: 2, rahats: "One of Rahat's defaults", reach: expect.stringContaining("in their care") });
-    expect(all.kinds[2]).toMatchObject({ people: 1, rahats: "One of Rahat's defaults, changed from Rahat's ticks", canDo: expect.arrayContaining(["See and record children's health information"]) });
+    expect(all.kinds[2]).toMatchObject({ people: 1, rahats: "One of Rahat's defaults, changed from Rahat's ticks", canDo: expect.arrayContaining(["See children's health information; the medical room also records it"]) });
     expect(all.kinds[3]).toMatchObject({ noSignIn: expect.any(String) });
     expect(all.kinds[4]).toMatchObject({ retired: expect.any(String), schoolsOwn: true });
     expect(all.catalogue).toHaveLength(KIND_CODES.length);
@@ -198,7 +198,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
       tool: "end_ability",
       title: "End an ability of Sunita Teacher Test",
       cannotUndo: true,
-      proposal: { abilityId: uid(51), what: "Given: see and record children's health information, across the school", from: "2026-04-01", on: "2026-11-30" },
+      proposal: { abilityId: uid(51), what: "Given: see children's health information; the medical room also records it, across the school", from: "2026-04-01", on: "2026-11-30" },
     });
     expect((await run(asAdmin(), "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "remarks.write" })).output).toMatchObject({ notProposed: expect.stringContaining("no ability to") });
     expect((await run(asAdmin(), "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "health.manage", on: "2026-03-01" })).output).toMatchObject({ notProposed: expect.stringContaining("can't be before") });

@@ -15,7 +15,7 @@ import { useState } from "react";
 import WaitingCard from "@/components/app/WaitingCard";
 import InformationCard from "@/components/app/InformationCard";
 import QuietLine from "@/components/app/QuietLine";
-import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
+import { INFO_COPY } from "@/lib/waiting/information";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { isAbout, type Whose } from "@/lib/parent/waiting";
 import { PARENT_COPY } from "./copy";
@@ -83,7 +83,7 @@ export default function FamilyLists({ studentId }: { studentId?: string }) {
               <InformationCard
                 key={`${item.schoolId}:${item.key}`}
                 item={item}
-                isNew={isNewTo(item, lists.value.newSince[item.schoolId] ?? null)}
+                showDay
                 clear={<ListClearButton item={item} words={INFO_COPY.clear} look="quiet" />}
                 below={item.absence ? <AbsenceAnswer item={item} compact /> : undefined}
               />

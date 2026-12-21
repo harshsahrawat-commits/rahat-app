@@ -36,6 +36,8 @@ const db = (responses: MockResponses) =>
     responses: {
       "staff.select": { data: [{ user_id: ANITA, full_name: "Anita Rao", email: "anita@x.test" }] },
       "rpc.documents_may_issue": { data: true },
+      "rpc.documents_kinds_i_issue": { data: ["certificate", "letter", "circular", "form", "other"] },
+      "rpc.documents_may_issue_kind": { data: true },
       "rpc.child_signed_copies": { data: [] },
       ...responses,
     },
@@ -55,6 +57,7 @@ describe("readChildDocuments", () => {
     });
     const out = await readChildDocuments(supabase as never, where);
     expect(out.mayIssue).toBe(true);
+    expect(out.kinds).toEqual(["report_card", "certificate", "letter", "circular", "form", "other"]);
     expect(out.documents.map((d) => d.number)).toEqual(["DPS/CT/2026-27/0003", "DPS/CT/2026-27/0001", "DPS/LT/2026-27/0002"]);
     expect(out.documents[0]).toEqual({
       id: id(103),
@@ -76,9 +79,15 @@ describe("readChildDocuments", () => {
   });
 
   it("says nothing issued, and whether the reader may issue, when there is none", async () => {
-    expect(await readChildDocuments(db({ "issued_documents.select": { data: [] }, "rpc.documents_may_issue": { data: false } }) as never, where)).toEqual({
+    expect(
+      await readChildDocuments(
+        db({ "issued_documents.select": { data: [] }, "rpc.documents_may_issue": { data: false }, "rpc.documents_kinds_i_issue": { data: [] }, "rpc.documents_may_issue_kind": { data: false } }) as never,
+        where,
+      ),
+    ).toEqual({
       documents: [],
       mayIssue: false,
+      kinds: [],
       signed: [],
       family: [],
     });

@@ -301,8 +301,13 @@ dbDescribe("school:import", () => {
       class_subjects: [11, 0, 0, 0],
       staff: [6, 0, 0, 0],
       responsibilities: [6, 0, 0, 0],
+      // Arjun joins the Library on 1 November.
+      department_members: [3, 0, 1, 0],
       groups: [11, 0, 0, 0],
       teaching: [11, 0, 0, 0],
+      periods: [2, 0, 0, 0],
+      rooms: [2, 0, 0, 0],
+      lessons: [3, 0, 0, 0],
       children: [21, 0, 0, 0],
       places: [31, 0, 0, 0],
       subject_choices: [13, 0, 0, 0],
@@ -319,6 +324,12 @@ dbDescribe("school:import", () => {
       releases: [4, 0, 0, 0],
       remarks: [2, 0, 1, 0],
       notices: [3, 0, 1, 0],
+      // Ravi's leave of 10 November, applied for on the 9th, and its
+      // substitution wait.
+      staff_leaves: [1, 0, 1, 0],
+      substitutions: [2, 0, 1, 0],
+      // October's pay, recorded on 1 November, waits.
+      payslips: [2, 0, 1, 0],
     });
     // The Hindi test of 28 October is held, two marks are in and it is not
     // published: the teacher's work waiting, as at a real school.
@@ -436,19 +447,142 @@ dbDescribe("school:import", () => {
     }
     expect(counts(report).children).toEqual([0, 21, 0, 0]);
     expect(counts(report).attendance).toEqual([0, 286, 10, 0]);
+    // Sunita heads Sports until 31 January, after the loading day, so she
+    // heads it now with no end yet, as a place that ends later loads as current.
+    expect(
+      await value(
+        `select m.valid_to is null and m.head_to is null and m.is_head as v from public.department_members m
+           join public.departments d on d.id = m.department_id where m.school_id = $1 and d.built_in_key = 'sports'`,
+        [school],
+      ),
+    ).toBe(true);
   });
 
   it("loads what was waiting when the loading day moves on", async () => {
     const report = await importPackage(db, MINI, { upTo: "2027-03-31" });
     expect(report.problems).toEqual([]);
     const c = counts(report);
-    expect([c.attendance, c.tests, c.marks, c.releases, c.remarks, c.notices]).toEqual([
+    expect([c.attendance, c.tests, c.marks, c.releases, c.remarks, c.notices, c.staff_leaves, c.substitutions, c.department_members, c.payslips]).toEqual([
       [10, 286, 0, 0],
       [1, 4, 0, 0],
       [9, 32, 0, 0],
       [1, 4, 0, 0],
       [1, 2, 0, 0],
       [1, 3, 0, 0],
+      [1, 1, 0, 0],
+      [1, 2, 0, 0],
+      [1, 3, 0, 0],
+      [1, 2, 0, 0],
+    ]);
+  });
+
+  it("puts people in their departments and pays each month as Accounts' sheet records it", async () => {
+    // Kiran, the admissions clerk who also keeps the salaries, in the Exam cell and
+    // Sunita heading Sports from April to January, Arjun in the Library from
+    // 1 November; each department is switched on once someone is in it, and
+    // Sports, empty once the loading day passed Sunita's last day there, is
+    // switched off with its work going to the Office, as an admin must switch
+    // it off before its last member goes. Medical, which nobody is in, stays off.
+    // Kiran is in the Office too, once: the package names her place there,
+    // which Rahat may already have given its clerk by itself.
+    expect(
+      await value(
+        `select count(*)::int as v from public.department_members m join public.departments d on d.id = m.department_id
+          where m.school_id = $1 and d.built_in_key = 'office' and m.staff_id = (select id from public.staff where school_id = $1 and full_name = 'Kiran Das Mini')`,
+        [school],
+      ),
+    ).toBe(1);
+    const members = await db.query(
+      `select d.built_in_key as dept, st.full_name as who, m.valid_from::text as f, m.valid_to::text as t, m.is_head as head,
+              m.head_to::text as head_to, d.is_on as dept_on, w.built_in_key as work_to
+         from public.department_members m
+         join public.departments d on d.id = m.department_id
+         left join public.departments w on w.id = d.work_goes_to
+         join public.staff st on st.id = m.staff_id
+        where m.school_id = $1 and d.built_in_key <> 'office' order by m.valid_from, d.built_in_key`,
+      [school],
+    );
+    expect(members.rows).toEqual([
+      { dept: "exam_cell", who: "Kiran Das Mini", f: "2026-04-01", t: null, head: false, head_to: null, dept_on: true, work_to: null },
+      { dept: "sports", who: "Sunita Rao Mini", f: "2026-04-01", t: "2027-01-31", head: true, head_to: "2027-01-31", dept_on: false, work_to: "office" },
+      { dept: "library", who: "Arjun Mehta Mini", f: "2026-11-01", t: null, head: false, head_to: null, dept_on: true, work_to: null },
+    ]);
+    expect(await value("select is_on as v from public.departments where school_id = $1 and built_in_key = 'medical'", [school])).toBe(false);
+    // One save a month, by Kiran, each payslip the first version, paid on
+    // the 1st and adding up; Bhola's June pay before he left on 30 June.
+    const pay = await db.query(
+      `select p.month::text as month, st.full_name as who, p.version, p.paid_on::text as paid, p.net::float as net, p.adds_up,
+              b.source, b.file_name as file, b.saved, r.full_name as by
+         from public.payslips p
+         join public.pay_batches b on b.id = p.batch_id
+         join public.staff st on st.id = p.staff_id
+         join public.staff r on r.id = b.recorded_by
+        where p.school_id = $1 order by p.month`,
+      [school],
+    );
+    expect(pay.rows).toEqual([
+      { month: "2026-06-01", who: "Bhola Ram Mini", version: 1, paid: "2026-07-01", net: 6160, adds_up: true, source: "sheet", file: "Salaries June 2026.xlsx", saved: 1, by: "Kiran Das Mini" },
+      { month: "2026-09-01", who: "Kiran Das Mini", version: 1, paid: "2026-10-01", net: 14560, adds_up: true, source: "sheet", file: "Salaries September 2026.xlsx", saved: 1, by: "Kiran Das Mini" },
+      { month: "2026-10-01", who: "Kiran Das Mini", version: 1, paid: "2026-11-01", net: 14560, adds_up: true, source: "sheet", file: "Salaries October 2026.xlsx", saved: 1, by: "Kiran Das Mini" },
+    ]);
+  });
+
+  it("loads the week, the leave and its substitutions as the screens write them", async () => {
+    // Ravi's Monday: English in 5-A, Period 1 at 8:00, in Room 5.
+    const week = await db.query(
+      `select l.weekday, tp.name as period, tp.starts_at::text as starts, r.name as room, sj.name as subject,
+              l.valid_from::text as f, l.valid_to::text as t
+         from public.lessons l
+         join public.staff st on st.id = l.staff_id
+         join public.timetable_periods tp on tp.id = l.period_id
+         join public.rooms r on r.id = l.room_id
+         join public.teaching_groups g on g.id = l.teaching_group_id
+         join public.subjects sj on sj.id = g.subject_id
+        where l.school_id = $1 and st.full_name = 'Ravi Iyer Mini'
+        order by l.weekday`,
+      [school],
+    );
+    expect(week.rows).toEqual([
+      { weekday: 1, period: "Period 1", starts: "08:00:00", room: "Room 5", subject: "English", f: "2026-04-01", t: "2027-03-31" },
+      { weekday: 2, period: "Period 2", starts: "08:40:00", room: "Room 5", subject: "Mathematics", f: "2026-04-01", t: "2027-03-31" },
+    ]);
+    // His casual leave of 12 and 13 October, approved by the Principal, and
+    // his earned-leave day of 10 November, approved by the admin (earned leave
+    // is not in Rahat's starting list, so the load adds it as the admin
+    // would, a kind of the school's own); each made the
+    // absence that puts his lessons up for substitution.
+    const leave = await db.query(
+      `select coalesce(lt.built_in_key, lt.name || (case when lt.paid then ', paid, ' || lt.days || ' a ' || lt.allowance else '' end)) as type, l.starts_on::text as f, l.ends_on::text as t, l.state, l.source, d.role as decider,
+              a.source as absence, a.starts_on::text as af, a.ends_on::text as at, a.staff_id = l.staff_id as his
+         from public.staff_leaves l
+         join public.leave_types lt on lt.id = l.leave_type_id
+         join public.staff d on d.id = l.decided_by
+         join public.staff_absences a on a.id = l.absence_id
+        where l.school_id = $1 order by l.starts_on`,
+      [school],
+    );
+    expect(leave.rows).toEqual([
+      { type: "casual", f: "2026-10-12", t: "2026-10-13", state: "approved", source: "applied", decider: "principal", absence: "leave", af: "2026-10-12", at: "2026-10-13", his: true },
+      { type: "Earned leave, paid, 30.0 a year", f: "2026-11-10", t: "2026-11-10", state: "approved", source: "applied", decider: "admin", absence: "leave", af: "2026-11-10", at: "2026-11-10", his: true },
+    ]);
+    // Each substitution names its lesson, its day, the substitute and the
+    // Principal who confirmed it, and covers the absence his leave made.
+    const subs = await db.query(
+      `select s.on_date::text as day, tp.name as period, sub.full_name as substitute, c.full_name as confirmed_by,
+              s.kind, s.cancelled_at is null as live, s.absence_id = l.absence_id as for_leave
+         from public.substitutions s
+         join public.lessons le on le.id = s.lesson_id
+         join public.timetable_periods tp on tp.id = le.period_id
+         join public.staff sub on sub.id = s.staff_id
+         join public.staff c on c.id = s.confirmed_by
+         join public.staff_leaves l on l.absence_id = s.absence_id
+        where s.school_id = $1 order by s.on_date`,
+      [school],
+    );
+    expect(subs.rows).toEqual([
+      { day: "2026-10-12", period: "Period 1", substitute: "Arjun Mehta Mini", confirmed_by: "Meena Kapoor Mini", kind: "substitute", live: true, for_leave: true },
+      { day: "2026-10-13", period: "Period 2", substitute: "Sunita Rao Mini", confirmed_by: "Meena Kapoor Mini", kind: "substitute", live: true, for_leave: true },
+      { day: "2026-11-10", period: "Period 2", substitute: "Arjun Mehta Mini", confirmed_by: "Meena Kapoor Mini", kind: "substitute", live: true, for_leave: true },
     ]);
   });
 
@@ -531,6 +665,155 @@ dbDescribe("school:import", () => {
       [1, 3, 0, 0],
     ]);
     expect((await english()).rows).toEqual([{ published: true, marks: 10 }]);
+  });
+
+  it("names and leaves out a lesson that puts a teacher in two classes at once, and loads the rest", async () => {
+    const { dir, add } = copyOfMini("clash-school");
+    // Ravi already teaches English in 5-A in Monday's Period 1.
+    add("lessons", [
+      { id: "les-4a-mat-mon-1", session: "s26", period: "per-26-1", weekday: 1, group: "g-s26-4a-mat", staff: "st-t1", from: "2026-04-01", to: "2027-03-31" },
+    ]);
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@clash-school.test"]));
+    const report = await importPackage(db, dir, { upTo: UP_TO });
+    expect(report.problems).toEqual([
+      { kind: "lessons", key: "les-4a-mat-mon-1", problem: expect.stringMatching(/already teaches or covers another class then/) },
+    ]);
+    expect(counts(report).lessons).toEqual([3, 0, 0, 1]);
+    expect(counts(report).substitutions).toEqual([2, 0, 1, 0]);
+  });
+
+  it("leaves a department the admin switched off, even when a later member joins it, and a salary sheet Accounts saved in Rahat as they were", async () => {
+    const { dir, add } = copyOfMini("own-choices-school");
+    // Arjun joins the Exam cell on 15 January, after the admin has switched it off.
+    add("department_members", [{ id: "dm-t3-exams", department: "exam_cell", staff: "st-t3", from: "2027-01-15" }]);
+    // Kiran's November pay has paise in it: HRA of 1,250.57 rupees.
+    add("payslips", [
+      {
+        id: "pay-off-2026-11", staff: "st-off", month: "2026-11-01",
+        lines: [{ label: "Basic", amount: 12000, side: "earning" }, { label: "HRA", amount: 1250.57, side: "earning" }],
+        net: 13250.57, paid_on: "2026-12-01", recorded_by: "st-off", recorded_at: "2026-12-01T11:00:00+05:30",
+      },
+    ]);
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@own-choices-school.test"]));
+    expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
+    const own = await value("select id as v from public.schools where slug = 'own-choices-school'");
+    const office = await value("select id as v from public.departments where school_id = $1 and built_in_key = 'office'", [own]);
+    // The admin switches the Exam cell off and sends its work to the Office, and
+    // Kiran uploads a November sheet of her own in Rahat.
+    await db.query("update public.departments set is_on = false, work_goes_to = $2 where school_id = $1 and built_in_key = 'exam_cell'", [own, office]);
+    const kiran = await value("select id as v from public.staff where school_id = $1 and full_name = 'Kiran Das Mini'", [own]);
+    const hers = await value(
+      `insert into public.pay_batches (school_id, month, source, file_name, file_sha256, layout, recorded_by, saved, unchanged)
+       values ($1, '2026-11-01', 'sheet', 'Salaries November 2026.xlsx', repeat('a', 64), '{}'::jsonb, $2, 3, 2) returning id as v`,
+      [own, kiran],
+    );
+    const report = await importPackage(db, dir, { upTo: "2027-03-31" });
+    expect(report.problems).toEqual([]);
+    expect(counts(report).department_members).toEqual([2, 3, 0, 0]);
+    expect(
+      (await db.query("select is_on, work_goes_to = $2 as to_office from public.departments where school_id = $1 and built_in_key = 'exam_cell'", [own, office])).rows,
+    ).toEqual([{ is_on: false, to_office: true }]);
+    expect((await db.query("select saved, unchanged from public.pay_batches where id = $1", [hers])).rows).toEqual([{ saved: 3, unchanged: 2 }]);
+    expect(
+      (
+        await db.query(
+          `select p.batch_id = $2 as in_hers, b.saved, p.lines -> 1 ->> 'amount' as hra, p.adds_up
+             from public.payslips p join public.pay_batches b on b.id = p.batch_id
+            where p.school_id = $1 and p.month = '2026-11-01'`,
+          [own, hers],
+        )
+      ).rows,
+    ).toEqual([{ in_hers: false, saved: 1, hra: "1250.57", adds_up: true }]);
+  });
+
+  it("leaves out leave on days already on leave, a substitution that could not happen, and a leaver's later department and pay, and keeps leave approved after the loading day waiting", async () => {
+    const { dir, add, edit } = copyOfMini("odd-leave-school");
+    add("staff_leaves", [
+      // Ravi is already on casual leave on 12 and 13 October.
+      { id: "lv-t1-again", staff: "st-t1", type: "medical", starts_on: "2026-10-13", ends_on: "2026-10-14", applied_at: "2026-10-10T15:00:00+05:30", decided_by: "st-pri", decided_at: "2026-10-10T16:00:00+05:30" },
+      // Sunita applies on 29 October; the Principal approves on 1 November, after the loading day.
+      { id: "lv-t2-late", staff: "st-t2", type: "casual", starts_on: "2026-11-02", ends_on: "2026-11-02", applied_at: "2026-10-29T15:00:00+05:30", decided_by: "st-pri", decided_at: "2026-11-01T09:00:00+05:30" },
+    ]);
+    add("substitutions", [
+      // Ravi's Monday English lesson is not taught on Tuesday 13 October.
+      { id: "sub-wrong-day", lesson: "les-5a-eng-mon-1", on_date: "2026-10-13", leave: "lv-t1-oct", staff: "st-t3", confirmed_by: "st-pri", confirmed_at: "2026-10-13T07:20:00+05:30" },
+      // Sunita teaches 4-A in Monday's Period 1, so she cannot take 5-A then.
+      { id: "sub-busy", lesson: "les-5a-eng-mon-1", on_date: "2026-10-12", leave: "lv-t1-oct", staff: "st-t2", confirmed_by: "st-pri", confirmed_at: "2026-10-12T07:10:00+05:30" },
+      // Bhola left the school on 30 June.
+      { id: "sub-left", lesson: "les-5a-eng-mon-1", on_date: "2026-10-12", leave: "lv-t1-oct", staff: "st-gar", confirmed_by: "st-pri", confirmed_at: "2026-10-12T07:15:00+05:30" },
+    ]);
+    // 5-A's Mathematics group closes on 13 October, so its Tuesday lesson is not taught that day.
+    edit("groups", (r) => (r.id === "g-s26-5a-mat" ? { ...r, closed_on: "2026-10-13" } : r));
+    // Bhola left on 30 June: he joins no department and draws no pay after it.
+    add("department_members", [{ id: "dm-gar-sports", department: "sports", staff: "st-gar", from: "2026-07-01" }]);
+    add("payslips", [
+      { id: "pay-gar-2026-07", staff: "st-gar", month: "2026-07-01", lines: [{ label: "Basic", amount: 7000, side: "earning" }], net: 7000, paid_on: "2026-08-01", recorded_by: "st-off", recorded_at: "2026-08-01T11:00:00+05:30" },
+      // Kiran's September pay a second time.
+      { id: "pay-off-2026-09-again", staff: "st-off", month: "2026-09-01", lines: [{ label: "Basic", amount: 12000, side: "earning" }], net: 12000, paid_on: "2026-10-01", recorded_by: "st-off", recorded_at: "2026-10-01T11:00:00+05:30" },
+    ]);
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@odd-leave-school.test"]));
+    const report = await importPackage(db, dir, { upTo: UP_TO });
+    expect(report.problems).toEqual([
+      { kind: "department_members", key: "dm-gar-sports", problem: expect.stringMatching(/last day at the school is before the membership begins/) },
+      { kind: "staff_leaves", key: "lv-t1-again", problem: "they already have leave on some of those days" },
+      { kind: "substitutions", key: "sub-oct-13", problem: "the lesson is not taught that day" },
+      { kind: "substitutions", key: "sub-wrong-day", problem: "the lesson is not taught that day" },
+      { kind: "substitutions", key: "sub-busy", problem: "the substitute teaches or substitutes in another class then" },
+      { kind: "substitutions", key: "sub-left", problem: "the substitute has left the school by then" },
+      { kind: "payslips", key: "pay-gar-2026-07", problem: "they are not on the staff that month" },
+      { kind: "payslips", key: "pay-off-2026-09-again", problem: "they already have a payslip for that month" },
+    ]);
+    expect(counts(report).staff_leaves).toEqual([1, 0, 2, 1]);
+    expect(counts(report).substitutions).toEqual([1, 0, 1, 4]);
+    expect(counts(report).department_members).toEqual([3, 0, 1, 1]);
+    expect(counts(report).payslips).toEqual([2, 0, 1, 2]);
+  });
+
+  it("calls off a substitution its substitute can no longer take once her own leave is approved on a later loading day", async () => {
+    const { dir, edit, add } = copyOfMini("away-school");
+    // Ravi's earned day of 10 November is approved on 5 November, and Arjun
+    // is booked to take his Tuesday Mathematics on 6 November.
+    edit("staff_leaves", (r) =>
+      r.id === "lv-t1-nov" ? { ...r, applied_at: "2026-11-05T15:00:00+05:30", decided_at: "2026-11-05T15:30:00+05:30" } : r,
+    );
+    edit("substitutions", (r) => (r.id === "sub-nov-10" ? { ...r, confirmed_at: "2026-11-06T10:00:00+05:30" } : r));
+    // On 9 November Arjun's own leave for 10 November is approved.
+    add("staff_leaves", [
+      { id: "lv-t3-nov", staff: "st-t3", type: "casual", starts_on: "2026-11-10", ends_on: "2026-11-10", applied_at: "2026-11-09T14:00:00+05:30", decided_by: "st-pri", decided_at: "2026-11-09T16:00:00+05:30" },
+    ]);
+    const away = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@away-school.test"]))).schoolId;
+    const nov10 = () =>
+      db.query(
+        `select s.cancelled_why as why, c.role as by, s.cancelled_at = '2026-11-09T16:00:00+05:30'::timestamptz as at_approval
+           from public.substitutions s left join public.staff c on c.id = s.cancelled_by
+          where s.school_id = $1 and s.on_date = '2026-11-10'`,
+        [away],
+      );
+    expect((await importPackage(db, dir, { upTo: "2026-11-06" })).problems).toEqual([]);
+    expect((await nov10()).rows).toEqual([{ why: null, by: null, at_approval: null }]);
+    expect((await importPackage(db, dir, { upTo: "2026-11-30" })).problems).toEqual([]);
+    expect((await nov10()).rows).toEqual([{ why: "substitute_away", by: "principal", at_approval: true }]);
+  });
+
+  it("calls off the same substitution when everything loads in one go", async () => {
+    const { dir, edit, add } = copyOfMini("away-once-school");
+    edit("staff_leaves", (r) =>
+      r.id === "lv-t1-nov" ? { ...r, applied_at: "2026-11-05T15:00:00+05:30", decided_at: "2026-11-05T15:30:00+05:30" } : r,
+    );
+    edit("substitutions", (r) => (r.id === "sub-nov-10" ? { ...r, confirmed_at: "2026-11-06T10:00:00+05:30" } : r));
+    add("staff_leaves", [
+      { id: "lv-t3-nov", staff: "st-t3", type: "casual", starts_on: "2026-11-10", ends_on: "2026-11-10", applied_at: "2026-11-09T14:00:00+05:30", decided_by: "st-pri", decided_at: "2026-11-09T16:00:00+05:30" },
+    ]);
+    const once = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@away-once-school.test"]))).schoolId;
+    const report = await importPackage(db, dir, { upTo: "2026-11-30" });
+    expect(report.problems).toEqual([]);
+    const nov10 = await db.query(
+      `select s.cancelled_why as why, c.role as by, s.cancelled_at = '2026-11-09T16:00:00+05:30'::timestamptz as at_approval
+         from public.substitutions s left join public.staff c on c.id = s.cancelled_by
+        where s.school_id = $1 and s.on_date = '2026-11-10'`,
+      [once],
+    );
+    expect(nov10.rows).toEqual([{ why: "substitute_away", by: "principal", at_approval: true }]);
   });
 
   it("keeps the order of days across loading days: the current session, exemptions before their place ends, a mark with its test's publishing", async () => {
