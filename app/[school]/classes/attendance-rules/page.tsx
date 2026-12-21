@@ -78,6 +78,7 @@ export default async function AttendanceRulesPage({ params }: { params: Promise<
           {W.none}{" "}
           {isAdminRole(actor.role) ? (
             <>
+              {W.noneAdminBefore}{" "}
               <Link href={`/${school}/admin/attendance`} className="text-primary underline-offset-4 hover:underline">
                 {W.noneAdmin}
               </Link>

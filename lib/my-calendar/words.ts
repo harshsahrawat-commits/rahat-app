@@ -90,12 +90,12 @@ export const MY_CALENDAR_WORDS = {
     seeReminders: "See reminders",
     promise: "A promise in your diary, with this date. Press Done once you have kept it.",
     task: (every: string) => `A task Rahat runs for you: ${every.charAt(0).toLowerCase()}${every.slice(1)}.`,
-    seeTasks: "See your scheduled tasks",
+    seeTasks: "Scheduled tasks",
     deadline: "A deadline of yours.",
     urgent: "Urgent",
     school: "On the School calendar.",
     marksDue: (day: string) => `Marks due by ${day}.`,
-    seeSchool: "Open the School calendar",
+    seeSchool: "School calendar",
     leave: "You're on leave this day. Its kind and dates are on your Leave page.",
     seeLeave: "Open Leave",
     /** A lesson's card: one of the person's own, or one they cover. */
@@ -201,7 +201,7 @@ export const FAMILY_CALENDAR_WORDS = {
   card: {
     deadline: "A notice from the school that still needs you, due this day.",
     school: "On the School calendar.",
-    seeSchool: "Open the School calendar",
+    seeSchool: "School calendar",
     /** A meeting or class's card. */
     meeting: {
       invited: (names: string) => `${names} ${names.includes(" and ") ? "are" : "is"} invited.`,
