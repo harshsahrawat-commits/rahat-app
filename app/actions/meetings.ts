@@ -10,7 +10,7 @@
  * over or cancelled changes. The checks here come first so a refusal
  * arrives in words beside its field.
  *
- * "I can't come" for one day, or taking it back, is answer_meeting() for a
+ * "Can't come" for one day, or taking it back, is answer_meeting() for a
  * member of staff the meeting invites (pull request 5); the organiser sees
  * it on their card and in For your information.
  *
@@ -150,7 +150,7 @@ export async function cancelMeeting(slug: string, meetingId: string, on: string 
   return { ok: true };
 }
 
-/** "I can't come" to one day of a meeting that invites the person, or taking it back (cantCome false). */
+/** "Can't come" to one day of a meeting that invites the person, or taking it back (cantCome false). */
 export async function answerMeeting(slug: string, meetingId: string, on: string, cantCome: boolean): Promise<CancelResult> {
   const failed = MY_CALENDAR_WORDS.card.meeting.answerFailed;
   if (!isUuid(meetingId) || !isValidISODate(on) || typeof cantCome !== "boolean") return { ok: false, error: failed };

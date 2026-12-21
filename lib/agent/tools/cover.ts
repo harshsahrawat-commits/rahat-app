@@ -8,7 +8,7 @@
  * (readSectionDay()). Absences are not read, so it never says who is away
  * or why: a lesson with no cover is the timetable's.
  *
- * "I can't come" (`report_absence`): a teacher tells Rahat they can't come
+ * "Can't come" (`report_absence`): a teacher tells Rahat they can't come
  * tomorrow, or for Period 3 today, and Rahat proposes the absence their home
  * page's "Can't come" sends (lib/agent/changes/cover.ts). Nothing is
  * sent until they press Approve.
@@ -30,7 +30,7 @@
  * (lib/agent/changes/arrange-cover.ts); a period nobody is free for stays
  * for the Cover page. Changing or calling off a cover stays on the page.
  *
- * "I can't come" is only for the person asking. Someone who teaches a lesson
+ * "Can't come" is only for the person asking. Someone who teaches a lesson
  * this session may say a day, several days or some periods of today, as
  * their home page's form does. At a school that keeps leave, someone who
  * teaches nothing may send today's emergency, for the whole day only, as the

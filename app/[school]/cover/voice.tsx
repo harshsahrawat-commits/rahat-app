@@ -5,7 +5,7 @@
  * show, as on School set-up's timetable lists (#847). An action whose row,
  * card or list item goes once it is done (Call off, Cancel absence) says
  * its words on the voice's line, which stays on the
- * page; an action whose form stays (Confirm, Mark absent, "I can't come
+ * page; an action whose form stays (Confirm, Mark absent, "Can't come
  * today") says them beside its button. Either way a new action clears what
  * an earlier one said, so "1 cover confirmed." never sits beside a cover just
  * called off, nor "Sent." beside an absence just taken back.

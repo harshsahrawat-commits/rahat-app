@@ -4,7 +4,7 @@
  * and still to come with Take back, Cancel and "Back today". For whoever
  * approves leave, "To decide" comes first, with Approve and Decline, then
  * the approved leave of the people they approve, to cancel or end early, and
- * "Record leave for someone" for a person who told them instead. The
+ * "Record leave" for a person who told them instead. The
  * admin's account takes no leave of its own, so the admin sees only what
  * waits for them and the way to School set-up › Leave.
  *

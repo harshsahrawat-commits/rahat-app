@@ -26,8 +26,8 @@ export const LEAVE_COPY = {
   apply: {
     heading: "Apply for leave",
     hint: "It goes to whoever approves your leave, and you'll see their answer here and in For your information.",
-    type: "Kind of leave",
-    chooseType: "Choose a kind of leave",
+    type: "Leave kind",
+    chooseType: "Choose kind",
     from: "From",
     to: "To",
     toHint: "The last day you'll be away.",
@@ -61,7 +61,7 @@ export const LEAVE_COPY = {
   },
 
   record: {
-    heading: "Record leave for someone",
+    heading: "Record leave",
     hint: "For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.",
     person: "Who",
     choosePerson: "Choose a person",

@@ -2,7 +2,7 @@
 
 /**
  * Applying for leave on the Leave page (docs/leave.md, "The Leave page"),
- * and "Record leave for someone" for whoever approves leave: a kind of
+ * and "Record leave" for whoever approves leave: a kind of
  * leave, the first and last days, half of one day if she likes, and a short
  * note her approvers read. One form for both, as the absence form is
  * (../cover/AbsenceForm.tsx).
@@ -16,7 +16,7 @@
  * Leave is applied for beforehand (the owner, 20 November 2026), so her own
  * form opens on tomorrow, or on her last day when that is today (#1124). Today is an emergency (docs/leave.md, "Same-day
  * emergency leave"): chosen here, the form asks a reason from three and a
- * line of her words instead of a kind of leave, and sends it as "I can't come
+ * line of her words instead of a kind of leave, and sends it as "Can't come
  * today" does (reportMyAbsence(), report_absence()), so she is away at once
  * and cover starts. Today is worked out again when she presses (#909), by
  * the server's clock from the moment the page was drawn, so a device set to

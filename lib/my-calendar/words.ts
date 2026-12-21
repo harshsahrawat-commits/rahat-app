@@ -135,7 +135,7 @@ export const MY_CALENDAR_WORDS = {
       keep: "Keep it",
       cancelling: "Cancelling…",
       failed: "Couldn't cancel it just now. Try again.",
-      /** "I can't come" for someone invited (pull request 5), and the organiser's view of the answers. */
+      /** "Can't come" for someone invited (pull request 5), and the organiser's view of the answers. */
       cantCome: "Can't come",
       canCome: "Can come",
       saidCant: (organiser: string) => `You said you can't come this day. ${organiser} can see it.`,

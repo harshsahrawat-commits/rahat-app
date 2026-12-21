@@ -49,7 +49,7 @@ export function absenceFormDays(today: string, leftOn: string | null, keepsLeave
 }
 
 /**
- * Apply for leave (her own) and Record leave for someone (`recording`).
+ * Apply for leave (her own) and Record leave (`recording`).
  * Her own leave is applied for beforehand, so her form opens on tomorrow;
  * on her last day it opens on that day, the only one still hers, which the
  * form sends as an emergency absence (report_absence(), a month at most).

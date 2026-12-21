@@ -11,10 +11,10 @@
  *   - the whole of it cancelled;
  *   - one day of it cancelled.
  * The person's own meetings make one kind, for the organiser alone: who
- * said "I can't come" to a day still ahead ("Aarav Sharma can't come to
+ * said "Can't come" to a day still ahead ("Aarav Sharma can't come to
  * Olympiad Maths class on Saturday, 14 November 2026"), one item a day,
  * new again when someone else answers (the plan's question 4, answer (a):
- * "I can't come" tells the organiser; pull request 5). Each item
+ * "Can't come" tells the organiser; pull request 5). Each item
  * stays 30 days from when it happened, or until cleared, and opens My
  * calendar on the meeting's day. A meeting already over when the news came
  * makes none. The parent's side (pull request 4) says the same of a child

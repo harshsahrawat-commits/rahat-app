@@ -47,11 +47,11 @@ export type MeetingSeries = {
   cancelledAt: string | null;
   /** The days the organiser cancelled one by one. */
   daysOff: { on: string; at: string }[];
-  /** The days the person said "I can't come". */
+  /** The days the person said "Can't come". */
   myCantCome: string[];
   /** For their own: whom they invited, in the words they saw. */
   invited: { audience: string; targets: string[]; label: string }[] | null;
-  /** For their own: each "I can't come", by day: a child's name for a family's, a colleague's own name; empty for anyone else's. */
+  /** For their own: each "Can't come", by day: a child's name for a family's, a colleague's own name; empty for anyone else's. */
   cantCome: { on: string; name: string; family: boolean; at: string }[];
 };
 

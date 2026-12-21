@@ -14,13 +14,8 @@
       "Attendance this term",
       "Set one in School set-up"
     ],
-    "app/[school]/cover/month/page.tsx": [
-      "← Back to your home"
-    ],
     "app/[school]/leave/ApplyForm.tsx": [
-      "Choose a kind of leave",
       "Choose a person",
-      "Kind of leave",
       "Note for whoever approves it (optional)"
     ],
     "app/[school]/leave/EmergencyToDecide.tsx": [
@@ -31,7 +26,6 @@
     ],
     "app/[school]/leave/page.tsx": [
       "Open School set-up › Leave",
-      "Record leave for someone",
       "See the plan"
     ],
     "app/[school]/leave/plan/ApplyPlan.tsx": [

@@ -1,5 +1,5 @@
 /**
- * The server's half of "I can't come" from the Rahat bar (./cover.ts holds
+ * The server's half of "Can't come" from the Rahat bar (./cover.ts holds
  * the card's pure half): sending exactly the absence on the card, and Undo.
  *
  * It sends through the home page's own action, reportMyAbsence() in
