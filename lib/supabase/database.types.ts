@@ -13785,16 +13785,24 @@ export type Database = {
       documents_is_sheet_body: { Args: { p_body: Json }; Returns: boolean }
       // Called only inside the documents functions (no grant to anyone).
       documents_is_slides_body: { Args: { p_body: Json }; Returns: boolean }
+      documents_issue_code: { Args: { p_about_staff: boolean; p_kind: string }; Returns: string }
       // Called only inside the documents functions (no grant to anyone).
       documents_keep_deck_pictures: {
         Args: { p_body: Json; p_document: string; p_school_id: string }
         Returns: undefined
       }
       documents_kind_code: { Args: { p_kind: string }; Returns: string }
+      // p_student kept by hand as nullable: empty asks about a school-wide document.
+      documents_kinds_i_issue: { Args: { p_student: string | null; s: string }; Returns: string[] }
       // Called only inside the documents functions (no grant to anyone).
       documents_layout_body_ok: { Args: { p_body: Json; p_unplaced: Json }; Returns: boolean }
       // p_student kept by hand as nullable: empty asks about a school-wide document.
       documents_may_issue: { Args: { p_student: string | null; s: string }; Returns: boolean }
+      // p_student kept by hand as nullable: empty asks about a school-wide document or a member of staff.
+      documents_may_issue_kind: {
+        Args: { p_about_staff: boolean; p_kind: string; p_student: string | null; s: string }
+        Returns: boolean
+      }
       documents_pass_on_leavers_on: { Args: { p_limit: number; p_today: string }; Returns: number }
       // Rahat's server only (the service role).
       documents_purge_deleted: { Args: { p_limit?: number }; Returns: number }
