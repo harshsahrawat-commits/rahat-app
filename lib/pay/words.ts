@@ -8,7 +8,7 @@ export const PAY_WORDS = {
   /** The page's heading. */
   title: "My pay",
   intro: "Your salary month by month, as your school's accounts office records it on Rahat. Only you and whoever looks after salaries at your school see it.",
-  back: "Back to your home",
+  back: "Back home",
   empty: "Nothing here yet. When your school's accounts office records a month's salary on Rahat, it appears here.",
   /** "Paid on 1 November 2026", or this. */
   notPaid: "Not paid yet",
@@ -19,7 +19,7 @@ export const PAY_WORDS = {
   fromMyDetails: {
     heading: "Your pay",
     hint: "Your salary month by month, as your school's accounts office records it on Rahat, with each month's payslip to download.",
-    open: "See my pay",
+    open: "My pay",
   },
 
   // The payslip page.

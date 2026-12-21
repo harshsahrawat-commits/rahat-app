@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-13 at 46eed8dd
+verified: 2026-12-21 at 463894e
 ---
 # Salaries
 
@@ -158,7 +158,7 @@ put into words: `pay_not_yours`, `pay_not_staff`, `pay_key`, `pay_key_taken`,
 
 Every member of staff has **My pay** (`app/[school]/pay/page.tsx`), from
 its row at the foot of the side menu, above My details (a wallet), and from
-"See my pay" on My details. It shows a card for each
+"My pay" on My details. It shows a card for each
 month the accounts office recorded, newest first, with "Paid on 1 November 2026" or
 "Not paid yet", the net pay when the record has one, "Does not add up" in
 red where the database found the lines, the totals and the net disagree

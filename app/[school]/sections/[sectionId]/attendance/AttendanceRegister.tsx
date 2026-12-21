@@ -247,7 +247,7 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
               before Rahat recorded who marked) names nobody; it is not
               "nobody has marked". */}
           {markers.length > 0 ? (
-            <p className="mt-1 text-muted text-[15px]">{COPY.takenBy(namesList(markers))}</p>
+            <p className="mt-1 text-muted text-[15px]">{counts.notMarked > 0 ? COPY.markedSoFarBy(namesList(markers)) : COPY.takenBy(namesList(markers))}</p>
           ) : counts.notMarked === counts.total ? (
             <p className="mt-1 text-muted text-[15px]">{COPY.notTakenYet}</p>
           ) : null}
