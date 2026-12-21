@@ -179,6 +179,18 @@ describe("GET /api/team/readings/[proposalId]", () => {
     expect(mockAdmin).not.toHaveBeenCalled();
   });
 
+  it("gives the records to a Rahat team member who typed the code in and calls with their sign-in token, not a cookie (#1003)", async () => {
+    const userId = `u-${Math.random()}`;
+    const supabase = signedIn({ proposals: [reading({ kind: "staff_list", body: STAFF })] }, { userId });
+    // A client made for a token holds no stored sign-in: its claims are read from the token it was given.
+    supabase.auth.getClaims = vi.fn(async (jwt?: string) => (jwt === "the-token" ? { data: { claims: { aal: "aal2" } }, error: null } : { data: null, error: null })) as never;
+    mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "bearer", token: "the-token" });
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/zip");
+    expect(supabase.auth.getClaims).toHaveBeenCalledWith("the-token");
+  });
+
   it("answers an address that names no reading or no case the same way, reading nothing", async () => {
     const supabase = signedIn();
     for (const [proposal, query] of [

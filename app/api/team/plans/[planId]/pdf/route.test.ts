@@ -94,6 +94,17 @@ describe("GET /api/team/plans/[planId]/pdf", () => {
     expect(mockPrintPdf).not.toHaveBeenCalled();
   });
 
+  it("prints for a Rahat team member who typed the code in and calls with their sign-in token, not a cookie (#1003)", async () => {
+    const { supabase, userId } = signedIn();
+    // A client made for a token holds no stored sign-in: its claims are read from the token it was given.
+    supabase.auth.getClaims = vi.fn(async (jwt?: string) => (jwt === "the-token" ? { data: { claims: { aal: "aal2" } }, error: null } : { data: null, error: null })) as never;
+    mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "bearer", token: "the-token" });
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/pdf");
+    expect(supabase.auth.getClaims).toHaveBeenCalledWith("the-token");
+  });
+
   it("asks a signed-out person to sign in, and tells anyone not on the team the page doesn't exist", async () => {
     mockResolveApiSession.mockResolvedValue(null);
     const out = await get();
