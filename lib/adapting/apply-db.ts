@@ -212,9 +212,11 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
         );
         if (standing.rows.length > 0) continue;
         // Who the line is for comes with it: everyone, one kind of staff account, or a responsibility's holders (audit F-045).
+        // added_at is the clock, not the transaction's one moment, so each line is later than the one before and
+        // School rules shows a heading's lines in the plan's order (lib/rulebook/read.ts sorts by added_at).
         const row = (
           await db.query(
-            "insert into public.school_rulebook (school_id, place, words, for_kind, for_code) values ($1, $2, $3, $4, $5) returning to_jsonb(school_rulebook.*) as row",
+            "insert into public.school_rulebook (school_id, place, words, for_kind, for_code, added_at) values ($1, $2, $3, $4, $5, clock_timestamp()) returning to_jsonb(school_rulebook.*) as row",
             [schoolId, line.place, line.words, line.forKind, line.forCode],
           )
         ).rows[0]!.row as Record<string, unknown>;
