@@ -3038,7 +3038,7 @@
      "label": "Back to this page after every save, with 'Saved.' or the refusal",
      "to": "/[school]/fees/children/[studentId]",
      "when": "after a save",
-     "at": "app/actions/fees-child.ts:54"
+     "at": "app/actions/fees-child.ts:55"
     }
    ],
    "access": [
