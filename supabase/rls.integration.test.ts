@@ -35655,6 +35655,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("with the holidays inside a leave counted, Mrs Sharma (teacher; Class teacher of 3-A) on Casual leave from Friday 11 to Wednesday 16 December who comes back early on Monday 14 is charged 1 day, not the weekend before she came back", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const year = await yearOf(await todayIs());
+        await as(ADM);
+        expect(await setHolidays(true)).toBe(year.s);
+        await as(null);
+        const fri = await longWeekend(year.s, addDays(year.e, -6));
+        const mon = addDays(fri, 3);
+        const wed = addDays(fri, 5);
+        const leave = await approvedLeave(p.tpri, p.casual, fri, wed, p.vp);
+        // Back on the Monday, as leave_back_today() and change_leave_last_day() record it: her leave now ends on the
+        // Sunday, so its Saturday and Sunday are no longer inside it.
+        await client.query("update staff_leaves set back_on = $2, ended_at = now(), ended_by = $3 where id = $1", [leave, mon, p.tpri]);
+        expect(await countedOf(leave, fri, wed)).toBe(1);
+        await as(TPRI);
+        expect((await takenOf(p.tpri, fri)).find((r) => r.key === "casual")?.taken).toBe(1);
+      });
+    });
+
     it("with the holidays inside a leave counted, the Staff page still counts Mrs Sharma's (teacher; Class teacher of 3-A) Friday-to-Monday leave as the 2 days the school was open, as its line says, though her Leave page counts 4", async () => {
       await inTx(async (as) => {
         const year = await yearOf(await todayIs());
