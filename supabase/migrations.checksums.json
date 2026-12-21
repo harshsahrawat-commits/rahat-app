@@ -245,6 +245,7 @@
     "20261221230000_issue_tick_for_each_document_kind.sql": "sha256:70f10163816f2164f650103abb30a978f5b7ca749397bc5b0d9f8b16035ce0a9",
     "20261221233000_only_the_rahat_team_signs_in_with_a_password.sql": "sha256:29eb9f2393deb8233f7d42b5bebda8f1c9a5f420ca090fe8e69fda10c674b09f",
     "20261221235000_school_rules_in_the_menu.sql": "sha256:ecfbddbfee3690bc76c87566a98542387a0c35ea34d5c091c8940c2f28b22633",
+    "20261222010000_fee_plan_and_what_each_child_owes.sql": "sha256:1d4040171cd3d70ed64acc778530fb8ab187e7d40f6a56cad8e9b5cf4bff59ef",
     "20261222060000_salary_questions_reach_only_who_sees_payslips.sql": "sha256:089cdaba1d29399835f518fc86d33bc45573b88ecb80ebb160388230ec22df98"
   }
 }
