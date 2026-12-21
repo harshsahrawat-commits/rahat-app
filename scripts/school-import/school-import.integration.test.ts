@@ -615,6 +615,57 @@ dbDescribe("school:import", () => {
     expect(counts(report).substitutions).toEqual([2, 0, 1, 0]);
   });
 
+  it("leaves out leave on days already on leave and a substitution that could not happen, and keeps leave approved after the loading day waiting", async () => {
+    const { dir, add } = copyOfMini("odd-leave-school");
+    add("staff_leaves", [
+      // Ravi is already on casual leave on 12 and 13 October.
+      { id: "lv-t1-again", staff: "st-t1", type: "medical", starts_on: "2026-10-13", ends_on: "2026-10-14", applied_at: "2026-10-10T15:00:00+05:30", decided_by: "st-pri", decided_at: "2026-10-10T16:00:00+05:30" },
+      // Sunita applies on 29 October; the Principal approves on 1 November, after the loading day.
+      { id: "lv-t2-late", staff: "st-t2", type: "casual", starts_on: "2026-11-02", ends_on: "2026-11-02", applied_at: "2026-10-29T15:00:00+05:30", decided_by: "st-pri", decided_at: "2026-11-01T09:00:00+05:30" },
+    ]);
+    add("substitutions", [
+      // Ravi's Monday English lesson is not taught on Tuesday 13 October.
+      { id: "sub-wrong-day", lesson: "les-5a-eng-mon-1", on_date: "2026-10-13", leave: "lv-t1-oct", staff: "st-t3", confirmed_by: "st-pri", confirmed_at: "2026-10-13T07:20:00+05:30" },
+      // Sunita teaches 4-A in Monday's Period 1, so she cannot take 5-A then.
+      { id: "sub-busy", lesson: "les-5a-eng-mon-1", on_date: "2026-10-12", leave: "lv-t1-oct", staff: "st-t2", confirmed_by: "st-pri", confirmed_at: "2026-10-12T07:10:00+05:30" },
+    ]);
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@odd-leave-school.test"]));
+    const report = await importPackage(db, dir, { upTo: UP_TO });
+    expect(report.problems).toEqual([
+      { kind: "staff_leaves", key: "lv-t1-again", problem: "they already have leave on some of those days" },
+      { kind: "substitutions", key: "sub-wrong-day", problem: "the lesson is not taught that day" },
+      { kind: "substitutions", key: "sub-busy", problem: "the substitute teaches or substitutes in another class then" },
+    ]);
+    expect(counts(report).staff_leaves).toEqual([1, 0, 2, 1]);
+    expect(counts(report).substitutions).toEqual([2, 0, 1, 2]);
+  });
+
+  it("calls off a substitution its substitute can no longer take once her own leave is approved on a later loading day", async () => {
+    const { dir, edit, add } = copyOfMini("away-school");
+    // Ravi's earned day of 10 November is approved on 5 November, and Arjun
+    // is booked to take his Tuesday Mathematics on 6 November.
+    edit("staff_leaves", (r) =>
+      r.id === "lv-t1-nov" ? { ...r, applied_at: "2026-11-05T15:00:00+05:30", decided_at: "2026-11-05T15:30:00+05:30" } : r,
+    );
+    edit("substitutions", (r) => (r.id === "sub-nov-10" ? { ...r, confirmed_at: "2026-11-06T10:00:00+05:30" } : r));
+    // On 9 November Arjun's own leave for 10 November is approved.
+    add("staff_leaves", [
+      { id: "lv-t3-nov", staff: "st-t3", type: "casual", starts_on: "2026-11-10", ends_on: "2026-11-10", applied_at: "2026-11-09T14:00:00+05:30", decided_by: "st-pri", decided_at: "2026-11-09T16:00:00+05:30" },
+    ]);
+    const away = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@away-school.test"]))).schoolId;
+    const nov10 = () =>
+      db.query(
+        `select s.cancelled_why as why, c.role as by, s.cancelled_at = '2026-11-09T16:00:00+05:30'::timestamptz as at_approval
+           from public.substitutions s left join public.staff c on c.id = s.cancelled_by
+          where s.school_id = $1 and s.on_date = '2026-11-10'`,
+        [away],
+      );
+    expect((await importPackage(db, dir, { upTo: "2026-11-06" })).problems).toEqual([]);
+    expect((await nov10()).rows).toEqual([{ why: null, by: null, at_approval: null }]);
+    expect((await importPackage(db, dir, { upTo: "2026-11-30" })).problems).toEqual([]);
+    expect((await nov10()).rows).toEqual([{ why: "substitute_away", by: "principal", at_approval: true }]);
+  });
+
   it("keeps the order of days across loading days: the current session, exemptions before their place ends, a mark with its test's publishing", async () => {
     const { dir, edit, add } = copyOfMini("later-school");
     // The package names no current session: the loading day's is current.

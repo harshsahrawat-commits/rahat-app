@@ -270,7 +270,10 @@ Approved staff leave: `id`, `staff` (ref), `type` (one of Rahat's own kinds of l
 `applied_at`, `decided_at`, and who approved it: `decided_by` (staff ref) or `decided_by_admin: true`
 (the account `school:create` made). It is written as the approver's tap writes it: the leave, then
 the absence it makes, so its lessons come up for substitution. A leave applied for after the
-loading day waits. Rahat's starting list has no earned leave, so a package that uses `earned`
+loading day waits, and so does one approved after it. A leave on days the person already has leave
+or is marked away is left out, as approving refuses it, and the substitutions the person was to
+take on those days from the moment of approval on are called off, as approving does. Rahat's
+starting list has no earned leave, so a package that uses `earned`
 gets it as the admin would add it in School set-up: a kind of the school's own, "Earned leave",
 paid, 30 school days a year.
 
@@ -279,7 +282,9 @@ paid, 30 school days a year.
 A lesson taught by a colleague while its teacher was on leave: `id`, `lesson` (ref), `on_date`,
 `leave` (the `staff_leaves` ref it was arranged for), `staff` (the substitute), `confirmed_by`
 (the Substitution in Charge who confirmed it), `confirmed_at`. One a period. A substitution
-confirmed after the loading day waits.
+confirmed after the loading day waits. One the Substitution page would refuse is left out and
+named: the lesson is not taught that day, its teacher is not away then on that leave, or the
+substitute is the teacher away, is away too, or teaches or substitutes in another class then.
 
 ## The tools
 
