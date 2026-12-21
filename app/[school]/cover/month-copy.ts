@@ -23,7 +23,7 @@ export const COVER_MONTH_WORDS = {
     failed: "Couldn't count this month's substitutions just now. Reload the page to try again.",
   },
   page: {
-    back: "Back to your home",
+    back: "Back home",
     title: (month: string) => `Substitutions in ${month}`,
     intro:
       "How many periods each teacher substituted for an absent colleague, as confirmed on the Substitution page. A substitution on a day the school closed after it was confirmed is not counted. Rahat only counts substitutions: any pay for them is settled outside Rahat.",

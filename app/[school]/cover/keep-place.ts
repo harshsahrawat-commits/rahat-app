@@ -1,5 +1,5 @@
 // Where the keyboard goes when the button just pressed leaves the page (#861).
-// Call off, Cancel absence and "I can come after all" remove their own button,
+// Call off and Cancel absence remove their own button,
 // and often their row, once done, and the browser then dropped the focus to the
 // top of the page, so a keyboard user had to tab through the whole page again.
 // Once the pressed button is gone, and only if nothing else took the focus, it

@@ -20,7 +20,7 @@ function page(time = { ms: 0 }) {
   return { state, button, run, base };
 }
 
-describe("the keyboard's place after Call off, Cancel absence or I can come after all", () => {
+describe("the keyboard's place after Call off or Cancel absence", () => {
   it("moves to the voice's line once Mrs Sharma's Call off has gone with its row", () => {
     const p = page();
     const pressed = { isConnected: true };

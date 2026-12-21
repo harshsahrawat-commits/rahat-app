@@ -212,11 +212,11 @@ export type CalendarEntry =
       closedWhy: string | null;
       /** Whom it invites, in the organiser's words; only for their own. */
       invited: string[];
-      /** For their own: who said "I can't come" to this day, a child's name for a family's. */
+      /** For their own: who said "Can't come" to this day, a child's name for a family's. */
       cantCome: string[];
-      /** Someone invited said "I can't come" to this day. */
+      /** Someone invited said "Can't come" to this day. */
       iCantCome: boolean;
-      /** Someone invited may still say "I can't come", or take it back: the day is on and not over. */
+      /** Someone invited may still say "Can't come", or take it back: the day is on and not over. */
       canAnswer: boolean;
       /** The organiser may still cancel this day, or change or cancel the whole of it. */
       canCancelDay: boolean;
