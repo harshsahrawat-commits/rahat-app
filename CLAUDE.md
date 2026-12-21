@@ -5,7 +5,7 @@
 
 The two lines above load the owner's rules for every project and the review standard for every repository, copies that the owner's rules robot keeps current from the master repository `claude-working-rules`. This file adds what is particular to Rahat; where it is stricter than the shared rules, it wins.
 
-Setup, local sign-in and the checks are in `README.md`; the runbooks (production reads and promotion, database types, deployments, backups and recovery, wiping test data, the documents bucket) in `docs/operations.md`; environment variables in `.env.example`. Read the relevant section when a task needs it.
+Setup, local sign-in and the checks are in `README.md`; the runbooks (production reads and promotion, database types, deployments, backups and recovery, wiping test data, the documents bucket) in `docs/operations.md`; environment variables in `.env.example`. Read the relevant section when a task needs it. Where the build stands and what a school needs first is in `docs/hand-over.md`.
 
 Read `docs/school-architecture.md` before changing how Rahat models a school (academic sessions, Classes, Sections, teaching groups, Class teachers and the admin), and `docs/rahat-product-architecture.md` (one product for many schools, and which layer holds each kind of school difference) before adding anything that varies by school.
 
