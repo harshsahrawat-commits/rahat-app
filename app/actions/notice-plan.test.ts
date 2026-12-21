@@ -4,7 +4,7 @@ import type { NoticePlan } from "@/lib/leaving/notice-plan";
 import { NOTICE_PLAN_WORDS as W } from "@/lib/leaving/notice-plan-refusals";
 
 /**
- * "Hand these over" on the admin's page of a leaving teacher, as a server
+ * "Hand over" on the admin's page of a leaving teacher, as a server
  * action with Supabase, "who is asking" and the plan's read mocked: only the
  * admin, the plan made again and compared with what the admin saw, a swap
  * sent only when the admin approved it, and the database's refusals in

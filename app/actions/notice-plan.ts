@@ -70,7 +70,7 @@ function wellFormed(input: ApplyNoticePlanInput | undefined): input is ApplyNoti
   );
 }
 
-/** "Hand these over" on the admin's page of a leaving teacher. */
+/** "Hand over" on the admin's page of a leaving teacher. */
 export async function applyNoticePlan(slug: string, input: ApplyNoticePlanInput): Promise<ApplyNoticePlanResult> {
   if (!wellFormed(input)) return { ok: false, error: W.changed };
   if (input.items.groups.length + input.items.posts.length === 0) return { ok: false, error: W.nothing };
