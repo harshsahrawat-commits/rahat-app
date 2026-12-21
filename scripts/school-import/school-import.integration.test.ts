@@ -480,10 +480,12 @@ dbDescribe("school:import", () => {
       { weekday: 2, period: "Period 2", starts: "08:40:00", room: "Room 5", subject: "Mathematics", f: "2026-04-01", t: "2027-03-31" },
     ]);
     // His casual leave of 12 and 13 October, approved by the Principal, and
-    // his medical day of 10 November, approved by the admin; each made the
+    // his earned-leave day of 10 November, approved by the admin (earned leave
+    // is not in Rahat's starting list, so the load adds it as the admin
+    // would, a kind of the school's own); each made the
     // absence that puts his lessons up for substitution.
     const leave = await db.query(
-      `select lt.built_in_key as type, l.starts_on::text as f, l.ends_on::text as t, l.state, l.source, d.role as decider,
+      `select coalesce(lt.built_in_key, lt.name || (case when lt.paid then ', paid, ' || lt.days || ' a ' || lt.allowance else '' end)) as type, l.starts_on::text as f, l.ends_on::text as t, l.state, l.source, d.role as decider,
               a.source as absence, a.starts_on::text as af, a.ends_on::text as at, a.staff_id = l.staff_id as his
          from public.staff_leaves l
          join public.leave_types lt on lt.id = l.leave_type_id
@@ -494,7 +496,7 @@ dbDescribe("school:import", () => {
     );
     expect(leave.rows).toEqual([
       { type: "casual", f: "2026-10-12", t: "2026-10-13", state: "approved", source: "applied", decider: "principal", absence: "leave", af: "2026-10-12", at: "2026-10-13", his: true },
-      { type: "medical", f: "2026-11-10", t: "2026-11-10", state: "approved", source: "applied", decider: "admin", absence: "leave", af: "2026-11-10", at: "2026-11-10", his: true },
+      { type: "Earned leave, paid, 30.0 a year", f: "2026-11-10", t: "2026-11-10", state: "approved", source: "applied", decider: "admin", absence: "leave", af: "2026-11-10", at: "2026-11-10", his: true },
     ]);
     // Each substitution names its lesson, its day, the substitute and the
     // Principal who confirmed it, and covers the absence his leave made.

@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-16 at beda93a
+verified: 2026-12-21 at 65f7378
 ---
 
 # The school import format
@@ -270,7 +270,9 @@ Approved staff leave: `id`, `staff` (ref), `type` (one of Rahat's own kinds of l
 `applied_at`, `decided_at`, and who approved it: `decided_by` (staff ref) or `decided_by_admin: true`
 (the account `school:create` made). It is written as the approver's tap writes it: the leave, then
 the absence it makes, so its lessons come up for substitution. A leave applied for after the
-loading day waits.
+loading day waits. Rahat's starting list has no earned leave, so a package that uses `earned`
+gets it as the admin would add it in School set-up: a kind of the school's own, "Earned leave",
+paid, 30 school days a year.
 
 ### substitutions
 

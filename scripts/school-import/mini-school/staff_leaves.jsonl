@@ -1,2 +1,2 @@
 {"id":"lv-t1-oct","staff":"st-t1","type":"casual","starts_on":"2026-10-12","ends_on":"2026-10-13","applied_at":"2026-10-09T15:00:00+05:30","decided_by":"st-pri","decided_at":"2026-10-09T16:00:00+05:30"}
-{"id":"lv-t1-nov","staff":"st-t1","type":"medical","starts_on":"2026-11-10","ends_on":"2026-11-10","applied_at":"2026-11-09T15:00:00+05:30","decided_by_admin":true,"decided_at":"2026-11-09T15:30:00+05:30"}
+{"id":"lv-t1-nov","staff":"st-t1","type":"earned","starts_on":"2026-11-10","ends_on":"2026-11-10","applied_at":"2026-11-09T15:00:00+05:30","decided_by_admin":true,"decided_at":"2026-11-09T15:30:00+05:30"}

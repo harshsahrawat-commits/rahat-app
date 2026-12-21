@@ -1413,6 +1413,26 @@ async function loadLeave(L) {
       (t) => [t.built_in_key, t.id],
     ),
   );
+  // Rahat's starting list has no earned leave (seed_default_leave_types), so a
+  // package that uses it gets it as the admin would add it in School set-up:
+  // a kind of the school's own, "Earned leave", paid, 30 school days a year
+  // (a Delhi school's usual), found by that name on a later loading day.
+  if ((L.records.staff_leaves ?? []).some((r) => r.type === "earned") && !types.has("earned")) {
+    const own = await L.db.query(
+      "select id from public.leave_types where school_id = $1 and built_in_key is null and lower(name) = 'earned leave' and retired_at is null",
+      [S],
+    );
+    const earned =
+      own.rows[0] ??
+      (
+        await L.db.query(
+          `insert into public.leave_types (school_id, name, paid, allowance, days, counts, sort_order)
+           values ($1, 'Earned leave', true, 'year', 30, 'school_days', 25) returning id`,
+          [S],
+        )
+      ).rows[0];
+    types.set("earned", earned.id);
+  }
   const admin = (await L.db.query("select id from public.staff where school_id = $1 and role = 'admin' order by created_at limit 1", [S]))
     .rows[0]?.id;
   await loadKind(L, "staff_leaves", L.records.staff_leaves ?? [], {
