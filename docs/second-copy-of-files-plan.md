@@ -34,7 +34,7 @@ Ten schools of 20 GB is about US$3.50 a month. The listing runs hourly, which is
 ## What the owner must choose
 
 1. **The company that holds the copy.** Recommended: Cloudflare R2 (above). The other two good choices are Backblaze B2 (about US$0.006 per GB-month, free reads up to three times the stored amount) and a second Amazon bucket in Mumbai (about US$0.025 per GB-month, in India). Only one choice changes anything Rahat does for a school: whether the copy is in India. Cloudflare R2 has no Indian region (only an Asia-Pacific hint, best effort), so keeping the copy in India means the Mumbai Amazon bucket.
-2. **How long a copied file is locked.** Proposed 60 days; longer is safer against a leak and costs more only when files are erased on purpose.
+2. **How long a copied file is locked.** Proposed 60 days; longer is safer against a leak, costs nothing extra, and only delays removing erased files by hand.
 3. **Do files Rahat erased on purpose stay in the copy?** Recommended: yes, they stay. The copy exists to be safe, an erased upload is one nothing refers to any more, and a bucket expiry rule would work by age and also delete copies of files still in use. The other way is a later step that removes the copy of a file whose entry says it was erased, once the lock lapses; that makes Rahat able to delete in the copy, so it is not built unless asked.
 4. **Who opens the account and makes the keys.** Opening an account and creating keys are things only the owner can do. The exact steps will be sent in one copy-pasteable message after the company is chosen.
 
