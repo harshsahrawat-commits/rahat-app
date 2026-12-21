@@ -18025,8 +18025,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const saved = randomUUID(); // Mrs Rao's planner of 10 Dec, two pages: she saves its days
         const later = randomUUID(); // read today, its days not saved yet
         const old = randomUUID(); // arrived 40 days ago, its days never saved
-        const aged = randomUUID(); // arrived 31 days ago, its days never saved: just past the 30 days
-        const young = randomUUID(); // arrived 29 days ago, its days never saved: just inside the 30 days
+        const aged = randomUUID(); // arrived 30 days 12 hours ago, its days never saved: just past the 30 days
+        const young = randomUUID(); // arrived 29 days 12 hours ago, its days never saved: just inside the 30 days
         await as(null);
         await put(`${folder}${saved}-1.pdf`, "application/pdf", 90000);
         await put(`${folder}${saved}-2.png`, "image/png", 3000);
@@ -18042,15 +18042,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The guard keeps a page's arrival fixed: the test steps round it to make one 40 days old.
         await client.query("alter table calendar_files disable trigger calendar_files_guard");
         await client.query("update calendar_files set uploaded_at = now() - interval '40 days' where file_id = $1", [old]);
-        await client.query("update calendar_files set uploaded_at = now() - interval '31 days' where file_id = $1", [aged]);
-        await client.query("update calendar_files set uploaded_at = now() - interval '29 days' where file_id = $1", [young]);
+        await client.query("update calendar_files set uploaded_at = now() - interval '30 days 12 hours' where file_id = $1", [aged]);
+        await client.query("update calendar_files set uploaded_at = now() - interval '29 days 12 hours' where file_id = $1", [young]);
         await client.query("alter table calendar_files enable trigger calendar_files_guard");
         const page = async (file: string, n = 1) =>
           (await rowOf<{ id: string }>("select id from calendar_files where file_id = $1 and n = $2", [file, n])).id;
         const CLAIM = "select page_id, storage_path from calendar_claim_read_planners()";
         const claim = async () =>
           (await client.query<{ storage_path: string }>(CLAIM)).rows.map((r) => r.storage_path).sort();
-        // Only the planner whose days were saved and those more than 30 days old (31 and 40, not 29);
+        // Only the planner whose days were saved and those more than 30 days old (30 and a half, 40, not 29 and a half);
         // asked again before their bytes are confirmed gone, the same pages.
         const due = [`${folder}${saved}-1.pdf`, `${folder}${saved}-2.png`, `${folder}${old}-1.jpg`, `${folder}${aged}-1.pdf`].sort();
         expect(await claim()).toEqual(due);
@@ -18139,7 +18139,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const folder = `${S1}/calendars/${s.sess1}/`;
         const put = (name: string, bucket = "school-guides", daysAgo = 0) =>
           client.query(
-            "insert into storage.objects (bucket_id, name, metadata, created_at) values ($1, $2, $3, now() - make_interval(days => $4))",
+            "insert into storage.objects (bucket_id, name, metadata, created_at) values ($1, $2, $3, now() - $4::numeric * interval '1 day')",
             [bucket, name, JSON.stringify({ mimetype: "application/pdf", size: 5000 }), daysAgo],
           );
         const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()];
@@ -18187,13 +18187,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const [sql, params] of refused) expect((await attempt(sql, [...params]))?.hint, sql).toBe("calendar_row_fixed");
         // Pages in the session's folder that were never recorded: an upload that stopped before
         // Rahat read it (40 days ago), one still arriving (today), and the recorded pages.
-        // Only the 40- and 31-day-old ones are listed: never one recorded, one under 30 days old (29 or today), the welcome
+        // Only the 40- and 30.5-day-old ones are listed: never one recorded, one under 30 days old (29.5 or today), the welcome
         // guide's files, or another bucket's.
         const stray = `${folder}${randomUUID()}-1.pdf`;
         await put(stray, "school-guides", 40);
-        const justPast = `${folder}${randomUUID()}-1.pdf`; // 31 days: listed too
-        await put(justPast, "school-guides", 31);
-        await put(`${folder}${randomUUID()}-3.pdf`, "school-guides", 29); // 29 days: not yet
+        const justPast = `${folder}${randomUUID()}-1.pdf`; // 30 and a half days: listed too
+        await put(justPast, "school-guides", 30.5);
+        await put(`${folder}${randomUUID()}-3.pdf`, "school-guides", 29.5); // 29 and a half days: not yet
         await put(`${folder}${randomUUID()}-2.png`);
         await put(`${S1}/guide/book-list.pdf`, "school-guides", 40);
         await put(`${S1}/calendars/notes.pdf`, "workspace-files", 40);
