@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runMemoryClock } from "@/lib/memory/clock";
+import { runCreditWatch } from "@/lib/memory/credit-watch";
 import { memoryCopy } from "@/lib/memory/operations";
 import { runHabitsClock } from "@/lib/habits/clock";
 import { runPatternsClock } from "@/lib/memory/patterns-clock";
@@ -34,6 +35,10 @@ vi.mock("@/lib/memory/operations", () => ({ memoryCopy: vi.fn(() => null) }));
 vi.mock("@/lib/memory/clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/memory/clock")>();
   return { ...actual, runMemoryClock: vi.fn() };
+});
+vi.mock("@/lib/memory/credit-watch", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/memory/credit-watch")>();
+  return { ...actual, runCreditWatch: vi.fn() };
 });
 vi.mock("@/lib/habits/clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/habits/clock")>();
@@ -162,6 +167,8 @@ const FILE_SORT = { listFailed: false, sorted: 2, notSure: 1, failed: 0, callsFa
 const NO_FILES = { ...FILE_SORT, sorted: 0, notSure: 0 };
 const TRANSFER = { issued: 2, failed: 0 };
 
+const CREDIT_IDLE = { checked: false, balance: null, unreadable: null, dayUnread: false, emailed: [], emailFailed: false };
+
 const FEEDBACK = { did: "nothing" as const, reason: null, pieces: 0, groups: 0, errors: 0 };
 
 /** Wire clock_runs: insert().select().single() and update().eq(). */
@@ -188,6 +195,7 @@ function call(authorization?: string) {
 beforeEach(() => {
   vi.mocked(createAdminClient).mockReset();
   vi.mocked(runMemoryClock).mockReset().mockResolvedValue({ ...COUNTS });
+  vi.mocked(runCreditWatch).mockReset().mockResolvedValue({ ...CREDIT_IDLE });
   vi.mocked(runHabitsClock).mockReset().mockResolvedValue({ ...HABITS });
   vi.mocked(runPatternsClock).mockReset().mockResolvedValue({ ...PATTERNS });
   vi.mocked(runPatternTellingsClock).mockReset().mockResolvedValue({ ...TELLINGS });
@@ -245,7 +253,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -256,7 +264,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -268,6 +276,43 @@ describe("POST /api/clock", () => {
     expect(vi.mocked(runHabitsClock).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(runDocumentsClock).mock.invocationCallOrder[0],
     );
+  });
+
+  it("warns about Supermemory's credit right after memory's work, with the refusals memory counted, and counts the warning only in an hour it did something", async () => {
+    vi.mocked(runMemoryClock).mockResolvedValue({ ...COUNTS, outOfCredit: 2 });
+    wireRuns();
+    let res = await call(`Bearer ${SECRET}`);
+    expect((await res.json()).outcome).toBe("partial");
+    const deps = vi.mocked(runCreditWatch).mock.calls[0]![1];
+    expect(deps.outOfCredit).toBe(2);
+    expect(vi.mocked(runMemoryClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runCreditWatch).mock.invocationCallOrder[0]);
+    expect(vi.mocked(runCreditWatch).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runHabitsClock).mock.invocationCallOrder[0]);
+
+    // An idle hour leaves the warning out of the run's word; a balance that could not be read makes the run partial.
+    vi.mocked(runMemoryClock).mockResolvedValue({ ...COUNTS });
+    vi.mocked(runCreditWatch).mockResolvedValue({ ...CREDIT_IDLE, checked: true, unreadable: "403" });
+    wireRuns();
+    res = await call(`Bearer ${SECRET}`);
+    expect((await res.json()).outcome).toBe("partial");
+    vi.mocked(runCreditWatch).mockResolvedValue({ ...CREDIT_IDLE, checked: true, balance: 400 });
+    wireRuns();
+    res = await call(`Bearer ${SECRET}`);
+    expect((await res.json()).outcome).toBe("ok");
+  });
+
+  it("saves what the credit warning emailed into the run's record before the later parts run, so a run that dies later does not email it again next hour", async () => {
+    const emailed = { ...CREDIT_IDLE, emailed: ["ran_out" as const] };
+    vi.mocked(runCreditWatch).mockResolvedValue(emailed);
+    const runs = wireRuns();
+    await call(`Bearer ${SECRET}`);
+    expect(runs.update).toHaveBeenNthCalledWith(1, { summary: { credit: emailed } });
+    expect(runs.update.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runHabitsClock).mock.invocationCallOrder[0]);
+
+    // An idle hour adds no early write.
+    vi.mocked(runCreditWatch).mockResolvedValue({ ...CREDIT_IDLE });
+    const idle = wireRuns();
+    await call(`Bearer ${SECRET}`);
+    expect(idle.update).toHaveBeenCalledTimes(1);
   });
 
   it("calls a run partial when memory's part was partial, or failed while habits' did its work", async () => {

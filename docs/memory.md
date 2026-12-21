@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-16 at 6f85ed1
+verified: 2026-12-21 at c05f76b
 ---
 # Memory: what Rahat remembers for each person
 
@@ -247,8 +247,10 @@ space. A family's parent-side diary and space go seven days after the 90 days
 that follow their last child's last day at the school, or the day their last
 counted link there ended (`family_leaver_due()`, migrations `20261202210000`
 and `20261216140000`; `docs/leaving.md`, "What a family keeps").
-Supermemory reports no credit balance, so the clock notices a refusal for
-want of credit but cannot warn before it (#452).
+The same run warns the Rahat team by email before Supermemory's credit runs
+out: once a day it reads the balance, and it emails on the day of a refusal
+for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,
+"Rahat's clock").
 
 ## 3. The screens
 
@@ -475,8 +477,6 @@ sent in time order.
   section 15). So the first check on app.userahat.com comes once the first
   school is loaded: a note that names a day becomes a promise, and a search
   finds a note by meaning (#490).
-- **The credit warning**: Supermemory reports no balance, so the clock cannot
-  warn before the credits run out (#452).
 - **The clock's heartbeat for the admin**: `clock_last_run()` is there for the
   admin's set-up page, which is still to build.
 - **Rahat choosing who should know about a note, and telling the parent** (the
