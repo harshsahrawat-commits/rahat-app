@@ -30,8 +30,8 @@ export class PackageRefusal extends Error {
 //
 // A field's spec is a short string: its shape, then `?` if it may be left out
 // or null. Shapes: id, text, date, moment, time (07:45), bool, int, number, `ref:<kind>`,
-// `refs:<kind>` (a list of refs, possibly empty), `enum:a|b|c`, and `terms`
-// (the list of a session's terms).
+// `refs:<kind>` (a list of refs, possibly empty), `enum:a|b|c`, `terms`
+// (the list of a session's terms) and `lines` (a payslip's lines).
 
 /** @typedef {Record<string, string>} FieldSpecs */
 
@@ -44,6 +44,7 @@ export const KINDS = /** @type {const} */ ([
   "class_subjects",
   "staff",
   "responsibilities",
+  "department_members",
   "groups",
   "teaching",
   "periods",
@@ -64,6 +65,7 @@ export const KINDS = /** @type {const} */ ([
   "notices",
   "staff_leaves",
   "substitutions",
+  "payslips",
 ]);
 
 /** The kinds a package must hold. */
@@ -96,6 +98,9 @@ export const SATURDAYS = ["all", "none", "second_fourth_off", "first_third_off"]
 export const DAY_KINDS = ["closed", "open", "exam", "ptm", "event"];
 export const NOTICE_AUDIENCES = ["school", "classes", "section", "child", "staff"];
 /** Rahat's own kinds of leave, every school's from its start (docs/leave.md). */
+/** Rahat's own work departments (migration 20261120220000), by their key. */
+export const DEPARTMENTS = ["finance", "hr", "office", "medical", "sports", "exam_cell", "transport", "library", "it"];
+
 export const LEAVE_TYPES = ["casual", "medical", "earned", "maternity", "paternity", "duty", "without_pay"];
 
 /** @type {Record<string, FieldSpecs>} */
@@ -293,6 +298,26 @@ export const FIELDS = {
     confirmed_by: "ref:staff",
     confirmed_at: "moment",
   },
+  department_members: {
+    id: "id",
+    department: `enum:${DEPARTMENTS.join("|")}`,
+    staff: "ref:staff",
+    from: "date",
+    to: "date?",
+    head: "bool?",
+  },
+  payslips: {
+    id: "id",
+    staff: "ref:staff",
+    month: "date",
+    lines: "lines",
+    gross: "number?",
+    deductions: "number?",
+    net: "number",
+    paid_on: "date?",
+    recorded_by: "ref:staff",
+    recorded_at: "moment",
+  },
 };
 
 // ── shapes ───────────────────────────────────────────────────────────────────
@@ -390,6 +415,27 @@ function checkValue(field, value, spec) {
         : [`${field} must be a list of records`];
     case "terms":
       return checkTerms(field, value);
+    case "lines":
+      return Array.isArray(value) &&
+        value.length >= 1 &&
+        value.length <= 40 &&
+        value.every(
+          (l) =>
+            l &&
+            typeof l === "object" &&
+            Object.keys(l).length === 3 &&
+            typeof l.label === "string" &&
+            l.label === l.label.trim() &&
+            l.label.length >= 1 &&
+            l.label.length <= 60 &&
+            typeof l.amount === "number" &&
+            l.amount >= 0 &&
+            l.amount < 10000000 &&
+            Math.abs(Math.round(l.amount * 100) - l.amount * 100) < 1e-6 &&
+            (l.side === "earning" || l.side === "deduction"),
+        )
+        ? []
+        : [`${field} must be 1 to 40 lines, each a label, an amount in rupees and a side (earning or deduction)`];
     default:
       return [`${field} has an unknown spec ${spec}`];
   }
@@ -483,6 +529,12 @@ function checkRules(kind, r) {
       order(r.starts_on, r.ends_on, "ends_on is before starts_on");
       if (!!r.decided_by === !!r.decided_by_admin) p.push("give either decided_by or decided_by_admin");
       if (r.applied_at && r.decided_at && r.decided_at < r.applied_at) p.push("decided_at is before applied_at");
+      break;
+    case "department_members":
+      order(r.from, r.to, "to is before from");
+      break;
+    case "payslips":
+      if (r.month && !r.month.endsWith("-01")) p.push("month must be its first day, like 2026-07-01");
       break;
     case "children":
       order(r.admitted_on, r.left_on, "left_on is before admitted_on");

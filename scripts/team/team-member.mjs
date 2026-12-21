@@ -18,7 +18,8 @@
 //
 // A PASSWORD (the owner, 24 November 2026): team:password gives one only to a
 // team account and refuses any other, so it never gives a teacher or a parent
-// one (Supabase itself still lets a signed-in person set their own: #1022). It asks for the password twice in the Terminal without
+// one (Supabase itself still lets a signed-in person set their own, but
+// check_sign_in() refuses a sign-in with it to anyone not on the team: #1022). It asks for the password twice in the Terminal without
 // showing it, never takes it on the command line (where the shell would keep
 // it), and stores only Supabase Auth's bcrypt hash of it. team:end takes the
 // password away with the place on the team. It is also the only way back in
