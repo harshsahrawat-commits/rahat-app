@@ -14351,13 +14351,123 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             // The page finds its own record as the endpoint does: by the sign-in, at the child's school.
             const me = (await client.query<{ id: string }>("select id from guardians where user_id = $1 and school_id = $2", [uid, S1])).rows[0]?.id ?? null;
             const parents = (await client.query<{ guardian_id: string; holds_sign_in: boolean }>("select guardian_id, holds_sign_in from child_family_contacts($1)", [s.stuPriA])).rows;
-            expect(parents.map((p) => p.guardian_id).sort(), uid).toEqual([mother, s.gdnS1, s.gdnS1b, second].sort());
+            expect(parents.map((p) => p.guardian_id).sort(), uid).toEqual([mother, s.gdnS1, second].sort());
+            // The mistaken link is not listed to the family (#1498 review: a link its sign-in never confirmed shows the family nothing), and naming it is refused.
+            expect((await attempt("select family_change_detail($1, 'parent_blood_group', 'O+', $2, $2)", [s.stuPriA, s.gdnS1b]))?.code, uid).toBe("22023");
             for (const parent of parents) {
               const offered = speaksFor({ id: parent.guardian_id, holdsSignIn: parent.holds_sign_in }, me);
               const named = (await attempt("select family_change_detail($1, 'parent_blood_group', 'O+', $2, $2)", [s.stuPriA, parent.guardian_id])) === null;
               expect(named, `${uid} on ${parent.guardian_id}`).toBe(offered);
             }
           }
+        });
+      });
+
+      it("Mr Verma, a parent at the school with a sign-in of his own whom the office linked to Kabir by mistake, shows Kabir's family none of his details, his address is never Kabir's, and his own changes stay off Kabir's list; the office still sees the link to put it right", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          // gdnS1b, with GPAR2's sign-in, is Mr Verma; his link to Kabir is the office's mistake, never confirmed.
+          await client.query(
+            "update guardians set full_name = 'Mr Verma', phone = '9700000000', email = 'verma@example.test', pan = 'ABCDE1234F', blood_group = 'O+', address = 'Stranger home', address_set_at = now() + interval '1 day' where id = $1",
+            [s.gdnS1b],
+          );
+          await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'father')", [S1, s.stuPriA, s.gdnS1b]);
+          // His own child, whom he has confirmed.
+          await client.query(
+            "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'father', now(), $4)",
+            [S1, s.stuSec, s.gdnS1b, GPAR2],
+          );
+          await as(GPAR);
+          await change(s.stuPriA, "address", "Our home", mother);
+          const ids = async () => (await client.query<{ guardian_id: string }>("select guardian_id from child_family_contacts($1)", [s.stuPriA])).rows.map((r) => r.guardian_id);
+          expect(await ids()).not.toContain(s.gdnS1b);
+          expect((await rowOf<{ address: string }>("select address from child_record($1)", [s.stuPriA])).address).toBe("Our home");
+          // Mr Verma changes his own address from his own child's page: it lands on his child's list, never on Kabir's.
+          await as(GPAR2);
+          await change(s.stuSec, "address", "Verma new home", s.gdnS1b);
+          await as(ADM);
+          expect((await rowOf<{ address: string }>("select address from child_record($1)", [s.stuPriA])).address).toBe("Our home");
+          expect((await linesOf(s.stuPriA)).map((l) => [l.field, l.new_value])).toEqual([["address", "Our home"]]);
+          expect((await linesOf(s.stuSec)).map((l) => [l.field, l.new_value])).toEqual([["address", "Verma new home"]]);
+          // The office and the admin still see the mistaken link, to take it away.
+          for (const uid of [OFF, ADM]) {
+            await as(uid);
+            expect(await ids(), uid).toContain(s.gdnS1b);
+          }
+        });
+      });
+
+      it("When the office moves the family's sign-in from the father's record to Sunita's, Kabir's address stays; a new one shows once she changes it, and one taken away shows none, never an older one", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await as(GPAR);
+          await change(s.stuPriA, "address", "14 Civil Lines", mother);
+          // The office moves the sign-in, as letGo() in lib/admissions/parent-sign-in.ts does, and Sunita confirms Kabir.
+          await as(null);
+          await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+          await client.query("update guardians set user_id = $1 where id = $2", [GPAR, mother]);
+          await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $1 where guardian_id = $2", [GPAR, mother]);
+          await as(ADM);
+          expect((await rowOf<{ address: string }>("select address from child_record($1)", [s.stuPriA])).address).toBe("14 Civil Lines");
+          await as(GPAR);
+          await change(s.stuPriA, "address", "22 Park Street", mother);
+          expect((await rowOf<{ address: string }>("select address from child_record($1)", [s.stuPriA])).address).toBe("22 Park Street");
+          expect((await linesOf(s.stuPriA)).map((l) => [l.old_value, l.new_value])[0]).toEqual(["14 Civil Lines", "22 Park Street"]);
+          await change(s.stuPriA, "address", null, mother);
+          expect((await rowOf<{ address: string | null }>("select address from child_record($1)", [s.stuPriA])).address).toBeNull();
+          expect((await linesOf(s.stuPriA)).map((l) => [l.old_value, l.new_value])[0]).toEqual(["22 Park Street", null]);
+        });
+      });
+
+      it("Mrs Sharma (teacher; Class teacher of 3-A), who reads Kabir's family but not his personal details, sees neither the family's address on his record nor its lines in his changes, nor any parent's address, PAN or blood group from the table", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await as(GPAR);
+          await change(s.stuPriA, "address", "14 Civil Lines", mother);
+          await change(s.stuPriA, "parent_pan", "ABCDE1234F", s.gdnS1, s.gdnS1);
+          await as(null);
+          await client.query(
+            "insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.details', false, 'school', '2026-04-01')",
+            [S1, TPRI],
+          );
+          await as(TPRI);
+          expect(await rowOf<{ sees_details: boolean; address: string | null; sees_family: boolean }>("select sees_details, address, sees_family from child_record($1)", [s.stuPriA])).toEqual({
+            sees_details: false,
+            address: null,
+            sees_family: true,
+          });
+          expect((await linesOf(s.stuPriA)).map((l) => l.field)).toEqual(["parent_pan"]);
+          for (const column of ["address", "address_set_at", "pan", "blood_group"]) {
+            expect((await attempt(`select ${column} from guardians where id = $1`, [s.gdnS1]))?.code, column).toBe("42501");
+          }
+          // The parents' names and phones stay hers to read, as before.
+          expect((await client.query("select full_name, phone from guardians where id = $1", [s.gdnS1])).rowCount).toBe(1);
+          // The office reads the address with his personal details.
+          await as(OFF);
+          expect((await rowOf<{ address: string }>("select address from child_record($1)", [s.stuPriA])).address).toBe("14 Civil Lines");
+        });
+      });
+
+      it("Once the admin archives Kabir's record, his family changes none of his details", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+          await as(GPAR);
+          expect((await attempt("select family_change_detail($1, 'full_name', 'Kabir Mehta Sharma', $2, null)", [s.stuPriA, mother]))?.code).toBe("42501");
+          expect((await attempt("select family_set_emergency_contact($1, 1, 'Ramesh Mehta', 'uncle', '9811111111', $2)", [s.stuPriA, mother]))?.code).toBe("42501");
+        });
+      });
+
+      it("Sunita types Kabir's date of birth as tomorrow by mistake and is refused; today is taken", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          const { tomorrow, today } = await rowOf<{ tomorrow: string; today: string }>(
+            "select ((now() at time zone 'Asia/Kolkata')::date + 1)::text as tomorrow, (now() at time zone 'Asia/Kolkata')::date::text as today",
+          );
+          await as(GPAR);
+          expect((await attempt("select family_change_detail($1, 'date_of_birth', $2, $3, null)", [s.stuPriA, tomorrow, mother]))?.hint).toBe("date_of_birth");
+          expect(await attempt("select family_change_detail($1, 'date_of_birth', $2, $3, null)", [s.stuPriA, today, mother])).toBeNull();
+          expect((await rowOf<{ d: string }>("select date_of_birth::text as d from child_record($1)", [s.stuPriA])).d).toBe(today);
         });
       });
 
