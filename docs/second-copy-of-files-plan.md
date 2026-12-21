@@ -14,10 +14,10 @@ Supabase backs up the database every day, but not the files in Storage: a restor
 ## The design
 
 - **Where the copy lives:** one private bucket at a second company, in a different account from Supabase. Recommended: Cloudflare R2, which is cheap and charges nothing to read files back out. Rahat already uses Cloudflare (Turnstile).
-- **What copies it:** a new step of Rahat's hourly clock (`docs/operations.md`, "Rahat's clock"), so there is no new server and no new schedule. Each run lists each bucket in Supabase and in the copy, and copies up to a fixed number of files that the copy lacks, newest first. A file's path in the copy is `<bucket>/<same path>`. Rahat never changes a file after it is stored, so a name that is already in the copy is already right. The clock's row in `clock_runs` records counts only: files copied, files still waiting, failures. No file names, no school names.
+- **What copies it:** a new step of Rahat's hourly clock (`docs/operations.md`, "Rahat's clock"), so there is no new server and no new schedule. Each run lists each bucket in Supabase and in the copy, and copies up to 40 files that the copy lacks, newest first. A file's path in the copy is `<bucket>/<same path>`. Rahat never changes a file after it is stored, so a name that is already in the copy is already right. The clock's row in `clock_runs` records counts only: files copied, files still waiting, failures. No file names, no school names.
 - **Nothing to store in the database:** the two listings are compared each run, so this needs no migration and no database slot.
 - **Hard to delete:** R2 has no key that writes but cannot delete, so the protection is the bucket's lock rule: every object is kept for a retention period (proposed: 60 days, the owner's choice) in which nobody, a leaked key included, can delete or overwrite it. After that period a leaked key could remove older files, so the keys sit only in Vercel's Production settings, next to the others (`.env.example` names them; nothing is printed or logged), and Rahat's code only ever lists, reads and writes new names. Supabase's own S3 keys are made for the clock only.
-- **A file removed on purpose** (the 30-day erase of an unused working upload, `docs/operations.md`, "The workspace files bucket" and "Rahat's clock") stays in the copy until its retention ends, so an erased upload remains there for up to 60 days more; the copy step must not fail when bytes have gone from Supabase. Wiping test data (`scripts/wipe-school-data.mjs`) is told to leave the copy alone, and its own runbook gains one line saying so.
+- **A file removed on purpose** (the 30-day erase of an unused working upload, `docs/operations.md`, "The workspace files bucket" and "Rahat's clock") stays in the copy until its retention ends, so an erased upload remains there for up to 60 days more; the copy step must not fail when bytes have gone from Supabase. Wiping test data (`scripts/wipe-school-data.mjs`) works on the Supabase project only and never touches the copy; its runbook gets one line saying so.
 - **Proof it works:** the clock's row in `clock_runs` records how many files wait for the copy, and a run fails loudly when the copy is more than one day behind. `/api/health` stays as it is: it is public and answers only which half failed. A restore drill copies one file back from the second copy and opens it, then is written into "Backups and recovery".
 
 ## Cost
@@ -39,7 +39,7 @@ Ten schools of 20 GB is about US$3.50 a month. The listing runs hourly, which is
 
 ## Build order
 
-1. **Pull request 1:** the copy library and clock step, tests written first from the checks below, and the `.env.example` names. Off until the keys are set, like the memory lines step.
+1. **Pull request 1:** the copy library and clock step, tests written first from the checks below, and the `.env.example` names. Off until the keys are set, like the memory lines step. Built with signing on Node's own crypto, so no new dependency.
 2. **Pull request 2:** the "more than a day behind" failure and the waiting count in the clock's row, the wipe's refusal to touch the copy, and the runbook ("Backups and recovery", "Rahat's clock").
 3. **After the keys are set:** the restore drill on the local stack with a stand-in copy, then on hosted when the first school is set up (the owner's go, as for any production setting).
 
