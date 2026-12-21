@@ -16,6 +16,7 @@
  * Plain links (#252).
  */
 
+import { childPageFrom } from "@/lib/school/child-back";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -152,7 +153,7 @@ function RuleCard({ school, rule, today }: { school: string; rule: RuleAcrossCla
                       <li key={c.studentId} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
                         <div className="min-w-0 flex-1">
                           <p className="text-[17px] text-text">
-                            <Link href={`/${school}/students/${c.studentId}`} className="font-medium hover:underline underline-offset-4 decoration-muted">
+                            <Link href={childPageFrom(school, c.studentId, `/${school}/classes/attendance-rules`, W.heading)} className="font-medium hover:underline underline-offset-4 decoration-muted">
                               {c.name}
                             </Link>{" "}
                             <span className={c.standing.band === "below" ? "text-error" : "text-primary-hover"}>{RULES.band[c.standing.band]}</span>

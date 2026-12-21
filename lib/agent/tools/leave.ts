@@ -190,7 +190,7 @@ const no = (notProposed: string, line: string, more: Record<string, unknown> = {
 
 const NO_LEAVE_ADMIN = "The admin's account takes no leave of its own.";
 
-type ApplyInput = { kind: string | null; from: string; to: string | null; half: "first" | "second" | null; note: string | null };
+type ApplyInput = { kind: string | null; from: string; to: string | null; half: "first" | "second" | null; note: string | null; training?: boolean | null };
 
 export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_LEAVE_TOOL_READS): AnyRahatTool[] {
   const leaveLink: PageLink = { href: `/${ctx.slug}/leave`, title: `Open ${LEAVE_COPY.title}` };
@@ -261,13 +261,14 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
   const applyForLeave: RahatTool<ApplyInput> = {
     name: APPLY_LEAVE_TOOL,
     does: "draft",
-    description: `Applies for leave for THIS PERSON, as Apply on their Leave page does: a kind of leave the school offers, from tomorrow up to a year ahead, whole days or the first or second half of one day, with a note for whoever approves it only if they gave one. Use it when they ask for leave, and for a later day they can't come ("I can't come tomorrow", "I'll be away from Monday to Wednesday"): a later day away is leave, while today is an emergency, told with its reason through "I can't come" (report_absence). Training or school duty on a later day is Duty leave when the school offers it. It proposes a card naming the kind, the days, how many days it counts and what they would have left; nothing is sent until they press Approve, and then it goes to whoever approves their leave (the principal's own, when nobody approves it, is approved at once). Never for a colleague: whoever approves a colleague's leave records it on the Leave page.`,
+    description: `Applies for leave for THIS PERSON, as Apply on their Leave page does: a kind of leave the school offers, from tomorrow up to a year ahead, whole days or the first or second half of one day, with a note for whoever approves it only if they gave one. Use it when they ask for leave, and for a later day they can't come ("I can't come tomorrow", "I'll be away from Monday to Wednesday"): a later day away is leave, while today is an emergency, told with its reason through "I can't come" (report_absence). Training the school sends them to is Duty leave when the school offers it; a training or workshop they chose themselves is their own paid leave, so pass training true with a kind that uses their paid days, and whoever approves their leave then decides whether it is paid or unpaid. It proposes a card naming the kind, the days, how many days it counts and what they would have left; nothing is sent until they press Approve, and then it goes to whoever approves their leave (the principal's own, when nobody approves it, is approved at once). Never for a colleague: whoever approves a colleague's leave records it on the Leave page.`,
     input: z.object({
       kind: z.string().trim().min(1).max(80).nullable().describe('The kind of leave as they named it ("casual", "Medical leave"); null when they named none'),
       from: z.iso.date().describe("The first day of leave, YYYY-MM-DD"),
       to: z.iso.date().nullable().describe("The last day of leave, YYYY-MM-DD; null when it is one day"),
       half: z.enum(["first", "second"]).nullable().describe("Only for half of one day: the first or the second half; null for whole days"),
       note: z.string().trim().min(1).max(FIELD_LIMITS.leaveNote).nullable().describe("A note for whoever approves it, in their words, only if they gave a reason or a note; null otherwise"),
+      training: z.boolean().nullable().optional().describe("True only for a training or workshop they chose themselves (not one the school sends them to); null or false otherwise"),
     }),
     async run(input) {
       if (ctx.who.admin) return no(NO_LEAVE_ADMIN, "The admin takes no leave");
@@ -293,10 +294,25 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
       if (kinds.length === 0) {
         return no('The school offers no kind of leave on Rahat yet, so there is no leave to apply for. A teacher who can\'t come tells the school with "I can\'t come" (report_absence), up to 14 days ahead.', "No kinds of leave");
       }
-      const kind = input.kind === null ? (kinds.length === 1 ? kinds[0] : null) : kindNamed(kinds, input.kind);
+      const training = input.training === true;
+      if (training && me.principal) {
+        // The principal's own leave is approved as she applies when nobody approves it, and a training needs an approver to decide paid or unpaid.
+        return no("A training they chose themselves needs someone to approve their leave and decide whether it is paid, which may not be so for the principal. Tell them to apply on their Leave page, with Training ticked.", "Use the Leave page");
+      }
+      const offered = training ? kinds.filter((k) => k.paidDays) : kinds;
+      if (training && offered.length === 0) {
+        return no("No kind of leave here uses paid days, which a training they chose themselves needs. Tell them to apply on their Leave page or ask whoever runs the school's leave.", "No kind fits");
+      }
+      const kind = input.kind === null ? (offered.length === 1 ? offered[0] : null) : kindNamed(kinds, input.kind);
       if (!kind) {
         return no(input.kind === null ? "Which kind of leave? Ask them which of these they mean." : `No kind of leave called "${input.kind}" here. Ask them which of these they mean.`, "Which kind?", {
-          kinds: kinds.map((k) => k.name),
+          kinds: offered.map((k) => k.name),
+        });
+      }
+
+      if (training && !kind.paidDays) {
+        return no("A training they chose themselves is applied for with a kind of leave that uses their paid days. Ask them which of these they mean.", "Which kind?", {
+          kinds: offered.map((k) => k.name),
         });
       }
 
@@ -332,6 +348,7 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
         counts: countsInWords(days, kind.counts),
         balance: balance ? balanceLine(kind.name, balance, days) : null,
         ...(me.principal ? { principal: true } : {}),
+        ...(training ? { training: true } : {}),
       });
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {
