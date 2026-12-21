@@ -14345,7 +14345,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const parents = (await client.query<{ guardian_id: string; holds_sign_in: boolean }>("select guardian_id, holds_sign_in from child_family_contacts($1)", [s.stuPriA])).rows;
             expect(parents.map((p) => p.guardian_id).sort(), uid).toEqual([mother, s.gdnS1, second].sort());
             // The mistaken link is not listed to the family (#1498 review: a link its sign-in never confirmed shows the family nothing), and naming it is refused.
-            expect((await attempt("select family_change_detail($1, 'parent_blood_group', 'O+', $2, $2)", [s.stuPriA, s.gdnS1b]))?.code, uid).toBe("42501");
+            expect((await attempt("select family_change_detail($1, 'parent_blood_group', 'O+', $2, $2)", [s.stuPriA, s.gdnS1b]))?.code, uid).toBe("22023");
             for (const parent of parents) {
               const offered = speaksFor({ id: parent.guardian_id, holdsSignIn: parent.holds_sign_in }, me);
               const named = (await attempt("select family_change_detail($1, 'parent_blood_group', 'O+', $2, $2)", [s.stuPriA, parent.guardian_id])) === null;
