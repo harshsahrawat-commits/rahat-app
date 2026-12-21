@@ -1493,39 +1493,70 @@ async function loadLeave(L) {
       const absence = L.need("absences", r.leave, "leave");
       const staff = L.need("staff", r.staff, "staff");
       // confirm_cover()'s refusals, which the database's table does not hold.
+      // Whether the substitute was away, or busy with another substitution,
+      // is asked as it stood when the substitution was confirmed: leave
+      // approved later calls it off below, as approving does.
+      const left = (L.records.staff ?? []).find((p) => p.id === r.staff)?.left_on ?? null;
       const why = (
         await L.db.query(
           `select case
              when not (l.weekday = extract(isodow from $2::date) and $2::date >= l.valid_from
-                       and (l.valid_to is null or $2::date <= l.valid_to))
+                       and (l.valid_to is null or $2::date <= l.valid_to)
+                       and (g.closed_on is null or $2::date < g.closed_on))
                then 'the lesson is not taught that day'
              when not (a.staff_id = l.staff_id and $2::date between a.starts_on and a.ends_on)
                then 'the lesson''s teacher is not away then on that leave'
              when $3 = l.staff_id then 'the substitute is the teacher who is away'
+             when sub.role = 'admin' then 'the admin does not substitute'
+             when coalesce(sub.left_on, $6::date) < $2::date then 'the substitute has left the school by then'
              when exists (select 1 from public.staff_absences x where x.staff_id = $3 and x.withdrawn_at is null
+                            and x.created_at <= $5::timestamptz
                             and $2::date between x.starts_on and x.ends_on
                             and (x.period_ids is null or l.period_id = any (x.period_ids)))
                then 'the substitute is away then'
-             when exists (select 1 from public.lessons o where o.staff_id = $3 and o.period_id = l.period_id
-                            and o.weekday = l.weekday and $2::date >= o.valid_from
-                            and (o.valid_to is null or $2::date <= o.valid_to))
+             when exists (select 1 from public.lessons o join public.teaching_groups og on og.id = o.teaching_group_id
+                           where o.staff_id = $3 and o.period_id = l.period_id
+                             and o.weekday = l.weekday and $2::date >= o.valid_from
+                             and (o.valid_to is null or $2::date <= o.valid_to)
+                             and (og.closed_on is null or $2::date < og.closed_on))
                or exists (select 1 from public.substitutions o join public.lessons ol on ol.id = o.lesson_id
-                           where o.staff_id = $3 and o.on_date = $2::date and o.cancelled_at is null
-                             and ol.period_id = l.period_id)
+                           where o.staff_id = $3 and o.on_date = $2::date and ol.period_id = l.period_id
+                             and (o.cancelled_at is null or o.cancelled_at > $5::timestamptz))
                then 'the substitute teaches or substitutes in another class then'
            end as why
-             from public.lessons l, public.staff_absences a
-            where l.id = $1 and a.id = $4`,
-          [lesson, r.on_date, staff, absence],
+             from public.lessons l
+             join public.teaching_groups g on g.id = l.teaching_group_id
+             join public.staff_absences a on a.id = $4
+             join public.staff sub on sub.id = $3
+            where l.id = $1`,
+          [lesson, r.on_date, staff, absence, r.confirmed_at, left],
         )
       ).rows[0]?.why;
       if (why) throw new LoadProblem(why);
-      return one(
+      const made = await one(
         L,
         `insert into public.substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by, confirmed_at)
          values ($1, $2, $3, $4, 'substitute', $5, $6, $7) returning id`,
         [S, lesson, r.on_date, absence, staff, L.need("staff", r.confirmed_by, "confirmed_by"), r.confirmed_at],
       );
+      // The substitute's own leave, approved after this was confirmed and
+      // before the lesson began, calls it off as approving it did
+      // (leave_make_absence(), the same as for leave loaded on a later day).
+      await L.db.query(
+        `update public.substitutions s
+            set cancelled_at = x.created_at, cancelled_by = x.reported_by, cancelled_why = 'substitute_away'
+           from public.staff_absences x, public.lessons l, public.timetable_periods tp
+          where s.id = $1 and l.id = s.lesson_id and tp.id = l.period_id
+            and x.id = (select x2.id from public.staff_absences x2
+                         where x2.staff_id = s.staff_id and x2.withdrawn_at is null and x2.source = 'leave'
+                           and x2.created_at > s.confirmed_at
+                           and s.on_date between x2.starts_on and x2.ends_on
+                           and (x2.period_ids is null or l.period_id = any (x2.period_ids))
+                         order by x2.created_at limit 1)
+            and s.on_date + tp.starts_at > (x.created_at at time zone 'Asia/Kolkata')`,
+        [made.id],
+      );
+      return made;
     },
   });
 }

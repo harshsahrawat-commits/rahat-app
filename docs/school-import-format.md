@@ -283,8 +283,11 @@ A lesson taught by a colleague while its teacher was on leave: `id`, `lesson` (r
 `leave` (the `staff_leaves` ref it was arranged for), `staff` (the substitute), `confirmed_by`
 (the Substitution in Charge who confirmed it), `confirmed_at`. One a period. A substitution
 confirmed after the loading day waits. One the Substitution page would refuse is left out and
-named: the lesson is not taught that day, its teacher is not away then on that leave, or the
-substitute is the teacher away, is away too, or teaches or substitutes in another class then.
+named: the lesson is not taught that day (its group closed included), its teacher is not away then
+on that leave, or the substitute is the teacher away, the admin, has left the school by then, was
+away then, or teaches or substitutes in another class then, each as it stood when the substitution
+was confirmed. A substitute's own leave approved after that, before the lesson began, calls it off,
+whether the two load on the same loading day or on different ones, as approving does.
 
 ## The tools
 
