@@ -22,7 +22,7 @@
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. The deployed parent endpoint calls
 -- note_visit() for each school and reads the answer as null (everything
 -- "New"); that still works, it just records nothing. Staff paths unchanged.
--- The reverse is supabase/reverse/20261221160000_...; it cannot bring back
+-- The reverse is supabase/reverse/20261221220000_...; it cannot bring back
 -- the visit times deleted in §1, which is the point.
 
 set lock_timeout = '10s';

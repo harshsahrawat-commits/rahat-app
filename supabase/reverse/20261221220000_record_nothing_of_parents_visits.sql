@@ -1,4 +1,4 @@
--- Reverse of 20261221160000_record_nothing_of_parents_visits.sql: puts back
+-- Reverse of 20261221220000_record_nothing_of_parents_visits.sql: puts back
 -- person_state's three policies and note_visit() as 20261027120000 made them,
 -- so a parent's visit is recorded again from now on. The visit times the
 -- migration deleted are not brought back.

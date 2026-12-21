@@ -59,7 +59,7 @@ day, and their rows go on the seventh day (the build plan, decision 8).
 Parents are outside habits (decision 13): nothing on the parent side adapts or
 is recorded: Rahat keeps no "last looked" mark for a parent, so a parent's items
 carry no "New" tag and show the day each arrived (Harsh, 5 Dec 2026, audit
-F-076; built 21 Dec 2026, migration `20261221160000`).
+F-076; built 21 Dec 2026, migration `20261221220000`).
 
 ### What never changes
 

@@ -14417,7 +14417,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
     it("the migration's clearing of parents' visit times keeps every member of staff's row, a school's own kind included, and removes a parent's", async () => {
       // The delete in §1 of the migration, run as it stands.
-      const sql = readFileSync("supabase/migrations/20261221160000_record_nothing_of_parents_visits.sql", "utf8");
+      const sql = readFileSync("supabase/migrations/20261221220000_record_nothing_of_parents_visits.sql", "utf8");
       const clearing = /-- §1[^\n]*\n(?:--[^\n]*\n)*(delete from public\.person_state[\s\S]*?\);)/.exec(sql)?.[1];
       expect(clearing).toBeTruthy();
       await inTx(async (as) => {
