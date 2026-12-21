@@ -60,7 +60,7 @@
  * Everyone else who may edit it has Send to be issued instead (part b): the
  * same panel, with a note, sends it to the principal and the admin. While it
  * waits it stays exactly as sent (the owner's answer of 3 November 2026):
- * nobody edits it, and the page says who sent it and when, with Take it back
+ * nobody edits it, and the page says who sent it and when, with Take back
  * for the sender and the owner, after which editing starts again. Whoever
  * may issue it sees the sender's note, Issue, and Send back with a note of
  * their own, which the page then shows until the document is sent again.

@@ -723,7 +723,7 @@ pinning it by hand is still allowed):
   now and the last day to decide, and two buttons: Paid leave (one press)
   and Unpaid leave (asked once more with "Make unpaid", since only the admin
   can correct it afterwards). Then,
-  folded, **Record leave for someone**, for a person
+  folded, **Someone else**, for a person
   whose leave they approve who told them instead: approved at once, from a
   month back to a year ahead. Someone whose last day at the school is before
   the first day is not offered, and the last day stops at theirs

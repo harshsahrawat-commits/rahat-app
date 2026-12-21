@@ -2141,15 +2141,15 @@
    "route": "/[school]/leave",
    "name": "Leave",
    "area": "Staff",
-   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'Back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose substitutions the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
+   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'Back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Someone else' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose substitutions the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
    "shows": [
     "The heading 'Leave' and 'Your days left, applying for leave, and your leave this year.'",
     "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov \u00b7 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.' An application whose days have all passed carries Decline only, with 'Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.'",
     "Under it, while any is running or still to come, 'Approved leave': 'Leave you approve that is running or still to come. End one here when someone tells you their plans changed.', then a row for each, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov \u00b7 On leave now' or '\u00b7 Still to come', and Cancel leave before it begins or 'Back today' while it runs. A sick day is not listed: it ends on the person's home page",
-    "Under it, folded, 'Record leave for someone': 'For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.', with Who and the same fields as Apply",
+    "Under it, folded, 'Someone else': 'For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.', with Who and the same fields as Apply",
     "For whoever approves the leave of someone away longer than two weeks, or arranges substitutions for their classes once it is approved, 'Plans for long leave': 'For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.', then a card for each, the soonest first: 'Asha Sharma', '1 December 2026 to 31 March 2027', 'Waiting for your decision' for an application, and 'See the plan'",
     "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
-    "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Kind of leave, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
+    "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Leave kind, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
     "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave \u00b7 Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
     "An emergency's leave still running: 'An absence at short notice ends when you press Cancel absence on your home page.'",
     "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Open School set-up \u203a Leave'"
@@ -2157,7 +2157,7 @@
    "actions": [
     {
      "label": "Apply / Record leave",
-     "does": "Applies for the person's own leave (approved at once when nobody approves theirs), or, under 'Record leave for someone', records approved leave for someone whose leave they approve; a second press saves nothing new. The database checks again whose leave the person approves, the dates, and that no day is already leave",
+     "does": "Applies for the person's own leave (approved at once when nobody approves theirs), or, under 'Someone else', records approved leave for someone whose leave they approve; a second press saves nothing new. The database checks again whose leave the person approves, the dates, and that no day is already leave",
      "calls": "app/actions/leave.applyLeave",
      "at": "app/[school]/leave/ApplyForm.tsx:283"
     },
@@ -2270,7 +2270,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "Everyone sees their own leave; 'To decide', 'Record leave for someone' and 'Plans for long leave' depend on whose leave the person approves today and whose substitution they arrange, not on their kind of account. The admin takes no leave.",
+   "differences": "Everyone sees their own leave; 'To decide', 'Someone else' and 'Plans for long leave' depend on whose leave the person approves today and whose substitution they arrange, not on their kind of account. The admin takes no leave.",
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack every school has the six kinds of leave from the start, and nobody has applied until someone does."
   },
   {
@@ -2562,7 +2562,7 @@
    "area": "Staff",
    "purpose": "How many substitutions each teacher took in a month, for the principal and the admin (docs/timetable.md, 'Substitutions this month'; the owner's decision 8a of 15 November 2026: Rahat counts substitutions per teacher each month for the principal, and pay stays outside Rahat). A count per teacher, never the substitutions one by one. From 'By teacher' on the home page's 'Substitutions this month' tile.",
    "shows": [
-    "'\u2190 Back to your home', the heading 'Substitutions in November 2026' and 'How many periods each teacher substituted for an absent colleague, as confirmed on the Substitution page. A substitution on a day the school closed after it was confirmed is not counted. Rahat only counts substitutions: any pay for them is settled outside Rahat.'",
+    "'\u2190 Back home', the heading 'Substitutions in November 2026' and 'How many periods each teacher substituted for an absent colleague, as confirmed on the Substitution page. A substitution on a day the school closed after it was confirmed is not counted. Rahat only counts substitutions: any pay for them is settled outside Rahat.'",
     "Other months: '\u2190 October 2026', and 'December 2026 \u2192' while substitution can already be arranged for a day in it (up to 14 days ahead)",
     "'14 substitutions by 6 teachers.', with '3 of them are still to come.' while some are on a day after today; then a table of each teacher with a substitution that month, the most first, then by name: Teacher, Substitutions, 'Taught the lesson' (substitute), 'Sat with the class' (supervision), and 'Still to come' while some are. Someone whose name could not be read: 'A former member of staff'",
     "Under the table, 'Everyone else on the staff has no substitutions in November 2026 so far.' (for a past month, 'Everyone else on the staff had no substitutions in October 2026.')",
@@ -2571,7 +2571,7 @@
    "actions": [],
    "leadsTo": [
     {
-     "label": "\u2190 Back to your home",
+     "label": "\u2190 Back home",
      "to": "/[school]",
      "when": null,
      "at": "app/[school]/cover/month/page.tsx:80"

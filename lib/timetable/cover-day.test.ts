@@ -402,8 +402,8 @@ describe("Mark a teacher absent offers a teacher only up to her last day", () =>
   });
 });
 
-describe("Record leave for someone offers only people still at school on the first day", () => {
-  it("Record leave for someone offers a person read without a last day, and leaves out one whose last day is before the first day", () => {
+describe("Someone else offers only people still at school on the first day", () => {
+  it("Someone else offers a person read without a last day, and leaves out one whose last day is before the first day", () => {
     const people = [{ id: "verma", name: "Mr Verma" }, { id: "gupta", name: "Mrs Gupta", leftOn: "2026-12-02" }];
     expect(offeredFrom(people, "2026-12-03").map((p) => p.name)).toEqual(["Mr Verma"]);
     expect(offeredFrom(people, "2026-12-02").map((p) => p.name)).toEqual(["Mr Verma", "Mrs Gupta"]);
