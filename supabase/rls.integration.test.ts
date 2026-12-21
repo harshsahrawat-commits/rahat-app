@@ -50993,6 +50993,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   describe("Fees: the school's own fee plan, what each child owes, and who sees it (the owner, 30 November, 2 and 21 December 2026; 20261222010000)", () => {
     const FEEACC = "00000000-fee0-fee0-fee0-000000000001"; // Accounts kind, school 1
     const SESSION_OF = "select current_session_id as id from schools where id = $1";
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
 
     /** On the owner connection: the fees module switched on for a school. */
     const feesOn = (school = S1) =>
@@ -51162,6 +51163,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("check 4: Mrs Iyer (teacher; Class teacher of III-A) still sees Kabir's fees on her own last day", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await onAccounts();
+        await makeClassTeacher(TPRI, s.secPriA);
+        await as(FEEACC);
+        await typePlan("larger");
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} where school_id = $1 and user_id = $2`, [S1, TPRI]);
+        await as(TPRI);
+        expect((await linesOf(s.stuPriA)).filter((l) => l.month === "2026-12-01").map((l) => l.due)).toEqual(["5000.00"]);
+      });
+    });
+
     it("check 10: a school without the fees module shows fees to nobody, Accounts and the admin included", async () => {
       await inTx(async (as) => {
         await onAccounts();
@@ -51181,6 +51196,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
         await as(FEEACC);
         expect((await client.query("select * from schools_i_keep_fees()")).rows).toEqual([]);
+      });
+    });
+
+    it("check 10: a plan typed while fees were on is read by nobody once the school switches fees off, the principal included", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await onAccounts();
+        await as(FEEACC);
+        await typePlan("larger");
+        await as(P1);
+        expect((await client.query("select id from fee_heads")).rowCount).toBe(2);
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        for (const uid of [P1, FEEACC, ADM]) {
+          await as(uid);
+          for (const table of ["fee_plans", "fee_heads", "fee_rates", "fee_concessions", "fee_concession_heads"]) {
+            expect((await client.query(`select 1 from ${table}`)).rowCount, `${uid} ${table}`).toBe(0);
+          }
+          expect((await attempt("select * from fee_school_months($1, $2)", [S1, session1]))?.hint, uid).toBe("fees_not_yours");
+        }
       });
     });
 
@@ -51212,6 +51247,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("insert into fee_child_concessions (school_id, student_id, concession_id, from_month) values ($1, $2, $3, '2026-10-01')", [S1, s.stuPriA, p.sibling])).toBe("no error");
         expect(await hintFrom("delete from fee_heads where id = $1", [p.transport])).toBe("no error");
         expect((await attempt("insert into fee_plans (school_id, session_id, concessions_combine) values ($1, (select current_session_id from schools where id = $1), 'either')", [S1]))?.code).toBe("23514");
+        // Next session's plan: its Tuition is never reduced by this plan's Sibling concession.
+        await as(null);
+        const next = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2030-31', '2030-04-01', '2031-03-31') returning id", [S1]);
+        await as(FEEACC);
+        const nextPlan = await insId("insert into fee_plans (school_id, session_id, concessions_combine) values ($1, $2, 'add') returning id", [S1, next]);
+        const nextTuition = await insId(
+          "insert into fee_heads (school_id, plan_id, name, charged_by, months, due_day) values ($1, $2, 'Tuition', 'class', '{4}', 10) returning id",
+          [S1, nextPlan],
+        );
+        expect(await hintFrom("insert into fee_concession_heads (concession_id, head_id, school_id) values ($1, $2, $3)", [p.sibling, nextTuition, S1])).toBe("fees_concession_plan");
         // "Keep fees" is given for the whole school only.
         await as(null);
         expect((await attempt(
@@ -51221,6 +51266,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ))?.constraint).toBe("staff_abilities_fees_whole_school");
         // Nor held by a kind that reaches only its own children: every teacher would see every child's fees.
         expect((await attempt("update staff_kinds set codes = codes || array['fees.manage'] where school_id = $1 and built_in_key = 'teacher'", [S1]))?.constraint).toBe("staff_kinds_fees_whole_school");
+      });
+    });
+
+    it("a child on a bus band is charged the amount for their own Class, and the band never loses that amount while the child is on it", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await onAccounts();
+        await as(FEEACC);
+        const p = await typePlan("larger");
+        const decTransport = async (student: string) =>
+          (await linesOf(student)).find((l) => l.month === "2026-12-01" && l.head === "Transport")?.due;
+        // Kabir (Class III) on Band 2, typed at ₹2,000 for every Class.
+        await client.query("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-04-01')", [S1, s.stuPriA, p.transport]);
+        // Moving Band 2's only amount to Class VII would leave Kabir charged nothing.
+        expect(await hintFrom("update fee_rates set class_level_id = $2 where head_id = $1 and choice = 'Band 2'", [p.transport, s.lvl7])).toBe("fees_choice_in_use");
+        // With ₹2,600 for Class VII too, removing the every-Class amount still leaves Kabir with none.
+        await client.query("insert into fee_rates (school_id, head_id, class_level_id, choice, amount) values ($1, $2, $3, 'Band 2', 2600)", [S1, p.transport, s.lvl7]);
+        expect(await hintFrom("delete from fee_rates where head_id = $1 and choice = 'Band 2' and class_level_id is null", [p.transport])).toBe("fees_choice_in_use");
+        expect(await decTransport(s.stuPriA)).toBe("2000.00");
+        // An amount for Class III wins over the one for every Class: Kabir owes ₹1,800.
+        await client.query("insert into fee_rates (school_id, head_id, class_level_id, choice, amount) values ($1, $2, $3, 'Band 2', 1800)", [S1, p.transport, s.lvl3]);
+        expect(await decTransport(s.stuPriA)).toBe("1800.00");
+        // Now the every-Class amount may go: Kabir keeps his Class III amount.
+        expect(await hintFrom("delete from fee_rates where head_id = $1 and choice = 'Band 2' and class_level_id is null", [p.transport])).toBe("no error");
+        expect(await decTransport(s.stuPriA)).toBe("1800.00");
+        // Band 3 is typed for Class VII alone: Ishaan (Class III) cannot be placed on it.
+        await client.query("insert into fee_rates (school_id, head_id, class_level_id, choice, amount) values ($1, $2, $3, 'Band 3', 3000)", [S1, p.transport, s.lvl7]);
+        expect(await hintFrom("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 3', '2026-04-01')", [S1, s.stuPriB, p.transport])).toBe("fees_choice_unknown");
+        expect(await decTransport(s.stuPriB)).toBeUndefined();
       });
     });
 
@@ -51258,7 +51332,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }
-      for (const fn of ["public.fee_months_of(uuid, uuid, uuid)", "public.fee_rates_guard()", "public.fee_child_choices_guard()"]) {
+      for (const fn of ["public.fee_months_of(uuid, uuid, uuid)", "public.fee_rates_guard()", "public.fee_child_choices_guard()", "public.fee_choice_priced(uuid, text, uuid, date, date)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });

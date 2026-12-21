@@ -28,6 +28,7 @@ drop table public.fee_plans;
 drop function public.fee_child_choices_guard();
 drop function public.fee_child_concessions_guard();
 drop function public.fee_rates_choice_in_use();
+drop function public.fee_choice_priced(uuid, text, uuid, date, date);
 drop function public.fee_heads_guard();
 drop function public.fee_rates_guard();
 drop function public.fee_concession_heads_guard();

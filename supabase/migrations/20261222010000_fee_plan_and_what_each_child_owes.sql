@@ -303,32 +303,56 @@ revoke execute on function public.fee_rates_guard() from public, anon, authentic
 create trigger fee_rates_guard before insert or update on public.fee_rates
   for each row execute function public.fee_rates_guard();
 
--- A choice children are on keeps its name and an amount: renaming or
--- removing "Band 2" while Kabir is on it would stop charging him without a
--- word. Removing the whole head takes the children's choices with it.
+-- Whether a choice has an amount for every Class a child holds while on it:
+-- one for every Class, or one for the Class of the place held in the plan's
+-- session in those months (the Class fee_months_of() charges by). A helper
+-- for the two guards below; callable by no one else.
+create or replace function public.fee_choice_priced(p_head uuid, p_choice text, p_student uuid, p_from date, p_to date)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not exists (
+    select 1
+      from public.fee_heads h
+      join public.fee_plans p on p.id = h.plan_id and p.school_id = h.school_id
+      join public.enrollments e
+        on e.school_id = h.school_id and e.student_id = p_student and e.session_id = p.session_id
+       and e.status <> 'entered_in_error'
+       and e.valid_from <= coalesce((p_to + interval '1 month' - interval '1 day')::date, 'infinity'::date)
+       and (e.valid_to is null or e.valid_to >= p_from)
+      join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
+     where h.id = p_head
+       and not exists (
+         select 1 from public.fee_rates r
+          where r.head_id = h.id and lower(r.choice) = lower(p_choice)
+            and (r.class_level_id is null or r.class_level_id = sec.class_level_id)
+       )
+  );
+$$;
+revoke execute on function public.fee_choice_priced(uuid, text, uuid, date, date) from public, anon, authenticated, service_role;
+
+-- A choice children are on keeps an amount for each of their Classes:
+-- renaming "Band 2", removing its amount for every Class or moving it to
+-- Class VII while Kabir (Class III) is on it would stop charging him without
+-- a word. Checked after the change, so the amounts left are the ones that
+-- count. Removing the whole head takes the children's choices with it.
 create or replace function public.fee_rates_choice_in_use() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   if old.choice is not null
-     and (tg_op = 'DELETE' or lower(new.choice) is distinct from lower(old.choice)
-          or new.head_id is distinct from old.head_id)
      and exists (select 1 from public.fee_heads h where h.id = old.head_id)
      and exists (
        select 1 from public.fee_child_choices c
         where c.head_id = old.head_id and lower(c.choice) = lower(old.choice)
-     )
-     and not exists (
-       select 1 from public.fee_rates r
-        where r.head_id = old.head_id and lower(r.choice) = lower(old.choice) and r.id <> old.id
+          and not public.fee_choice_priced(c.head_id, c.choice, c.student_id, c.from_month, c.to_month)
      ) then
     raise exception 'children are on this choice: move them first'
       using errcode = 'check_violation', hint = 'fees_choice_in_use';
   end if;
-  return case when tg_op = 'DELETE' then old else new end;
+  return null;
 end;
 $$;
 revoke execute on function public.fee_rates_choice_in_use() from public, anon, authenticated, service_role;
-create trigger fee_rates_choice_in_use before update or delete on public.fee_rates
+create trigger fee_rates_choice_in_use after update or delete on public.fee_rates
   for each row execute function public.fee_rates_choice_in_use();
 
 -- A head keeps how it is charged once it has amounts.
@@ -404,17 +428,19 @@ comment on table public.fee_child_concessions is
   'A concession given to a child from the first of a month until the month to_month (or open).';
 
 -- A choice names one of the head's own choices, on a head charged by
--- choice, and a child holds at most one choice of a head in any month.
+-- choice, with an amount for the child's Class (Band 3 typed for Class VII
+-- alone is no choice for Ishaan in Class III), and a child holds at most one
+-- choice of a head in any month.
 create or replace function public.fee_child_choices_guard() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (
     select 1 from public.fee_heads h
       join public.fee_rates r on r.head_id = h.id and r.school_id = h.school_id
      where h.id = new.head_id and h.school_id = new.school_id and h.charged_by = 'choice'
        and lower(r.choice) = lower(new.choice)
-  ) then
-    raise exception 'a child is placed only on a choice the head has'
+  ) or not public.fee_choice_priced(new.head_id, new.choice, new.student_id, new.from_month, new.to_month) then
+    raise exception 'a child is placed only on a choice the head has, with an amount for the child''s Class'
       using errcode = 'check_violation', hint = 'fees_choice_unknown';
   end if;
   if exists (
