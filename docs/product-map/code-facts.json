@@ -91864,27 +91864,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:177",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:179",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:191",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
      "at": "app/[school]/students/[studentId]/page.tsx:178",
      "from": "screen"
     },
     {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:180",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:192",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/students/[studentId]/page.tsx:179",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:193",
+     "at": "app/[school]/students/[studentId]/page.tsx:194",
      "from": "screen"
     },
     {

@@ -5,6 +5,8 @@
  * taking it away. Kept apart from the component so a test can read them.
  */
 
+import { changeLabel, updatedBy, valueShown } from "@/lib/parent/details";
+
 const RELATIONS: Record<string, string> = { father: "Father", mother: "Mother", guardian: "Guardian" };
 
 /** A relation as the record holds it, in words: Father, Mother, Guardian, or the guardian's own word. */
@@ -177,6 +179,9 @@ export type EmergencyCard = {
   contact_name: string | null;
   contact_relation: string | null;
   contact_phone: string | null;
+  /** His regular medicines and the family's two emergency contacts besides the parents (20261222110000). */
+  medicines?: string | null;
+  emergency_contacts?: unknown;
 };
 
 export const EMERGENCY_COPY = {
@@ -186,18 +191,41 @@ export const EMERGENCY_COPY = {
   conditions: "Conditions",
   allergies: "Allergies",
   contact: "Main contact",
+  medicines: "Medicines",
+  alsoCall: "Emergency contacts",
 };
 
-/** The box's rows: "Meera Mehta (Mother), 9800000001" for the contact; an empty field stays empty, shown as a dash. */
+/** "Ravi Mehta (Uncle), 9811111111": one person to call, as the box names them. */
+function callLine(name: string, relation: string | null, phone: string | null): string {
+  return `${name.trim()} (${relationWord(relation)})${phone ? `, ${phone}` : ""}`;
+}
+
+/** The family's emergency contacts from the card's list, in their order; anything malformed is left out. */
+function emergencyContacts(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((e) => {
+    const c = e as { full_name?: unknown; relation?: unknown; phone?: unknown };
+    if (typeof c?.full_name !== "string" || c.full_name.trim() === "") return [];
+    return [callLine(c.full_name, typeof c.relation === "string" ? c.relation : null, typeof c.phone === "string" ? c.phone : null)];
+  });
+}
+
+/**
+ * The box's rows: "Meera Mehta (Mother), 9800000001" for the contact; an
+ * empty field stays empty, shown as a dash. Medicines and the family's own
+ * emergency contacts (one per line) follow, as the family keeps them
+ * (the families-own-details plan, reading 7; audit F-025).
+ */
 export function emergencyRows(card: EmergencyCard): { label: string; value: string | null }[] {
-  const contact = card.contact_name
-    ? `${card.contact_name.trim()} (${relationWord(card.contact_relation)})${card.contact_phone ? `, ${card.contact_phone}` : ""}`
-    : null;
+  const contact = card.contact_name ? callLine(card.contact_name, card.contact_relation, card.contact_phone) : null;
+  const others = emergencyContacts(card.emergency_contacts);
   return [
     { label: EMERGENCY_COPY.bloodGroup, value: card.blood_group },
     { label: EMERGENCY_COPY.conditions, value: card.conditions },
     { label: EMERGENCY_COPY.allergies, value: card.allergies },
     { label: EMERGENCY_COPY.contact, value: contact },
+    { label: EMERGENCY_COPY.medicines, value: card.medicines ?? null },
+    { label: EMERGENCY_COPY.alsoCall, value: others.length > 0 ? others.join("\n") : null },
   ];
 }
 
@@ -237,3 +265,50 @@ export const HEALTH_COPY = {
     signIn: "Sign in again.",
   },
 } as const;
+
+/**
+ * The words of the family's details on a child's page, for the staff the
+ * access rule reaches (the families-own-details plan, P2b): what the family
+ * keeps and changes from their own page, read here and never changed here
+ * (audit F-001 c; docs/school-architecture.md, "A child's personal details
+ * are the family's").
+ */
+export const FAMILY_DETAILS_COPY = {
+  personal: "Personal details",
+  dateOfBirth: "Date of birth",
+  aadhaar: "Aadhaar",
+  address: "Address",
+  pan: (pan: string) => `PAN ${pan}`,
+  bloodGroup: (group: string) => `Blood group ${group}`,
+  changes: "Changes by the family",
+  changesHint: "The family keeps these details and changes them from their own page. Newest first.",
+  noChanges: "The family hasn't changed anything yet.",
+  was: "Was: ",
+  removed: "Removed",
+};
+
+/** One line of "Changes by the family". */
+export type FamilyChangeLine = { id: string; what: string; was: string | null; by: string };
+
+/**
+ * The family's changes, newest first, in the same words as the family's own
+ * page ("Allergies: Peanuts and dust", "Was: Peanuts", "Updated by Sunita
+ * Mehta (mother), 3 January"). Each row comes from child_detail_changes(),
+ * which already leaves out what the person may not read.
+ */
+export function familyChangeLines(
+  rows: readonly { id: string; field: string; guardian_id: string | null; position: number | null; old_value: string | null; new_value: string | null; changed_by_name: string; changed_by_relation: string | null; changed_at: string }[],
+  parents: readonly { guardian_id: string; full_name: string }[],
+  today: string,
+): FamilyChangeLine[] {
+  const named = parents.map((p) => ({ id: p.guardian_id, name: p.full_name, relation: null, phone: null, pan: null, bloodGroup: null, speaksFor: false }));
+  return rows.map((r) => {
+    const change = { field: r.field, parentId: r.guardian_id, position: r.position };
+    return {
+      id: r.id,
+      what: `${changeLabel(change, named)}: ${r.new_value ? valueShown(r.field, r.new_value) : FAMILY_DETAILS_COPY.removed}`,
+      was: r.old_value ? `${FAMILY_DETAILS_COPY.was}${valueShown(r.field, r.old_value)}` : null,
+      by: updatedBy({ byName: r.changed_by_name, byRelation: r.changed_by_relation, at: r.changed_at }, today),
+    };
+  });
+}
