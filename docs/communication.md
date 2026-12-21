@@ -899,8 +899,12 @@ note on the never list (a counsellor's note, home or family, a concern still
 being looked into, health beyond what the school will do, another child).
 Rahat reads the note with the writer's own sign-in and only narrows the people
 who may already read it. One direct send marked "Shouldn't have gone", by
-anyone on the staff who may read the note or by the admin, stops Rahat telling
-any family at that school without the writer.
+the child's Class teacher or the admin (Harsh, 16 December 2026), stops Rahat
+telling any family at that school without the writer. The principal, or the
+admin, can also switch it off for the whole school, and back on, from the
+"Rahat to families" tile on Home (audit F-044, Harsh's answer (a) of 5
+December 2026; migration `20261222080000`); while it is off, every note waits
+for its writer's tap.
 
 It was built in four pull requests (section 9) and is described as built in
 [memory](memory.md), section 8, beside the notes it reads: the seven yes-or-no

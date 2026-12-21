@@ -524,8 +524,20 @@ sent in time order.
   then on Rahat sends nothing directly at that school. Turning it back on is
   the owner's later call. Decided by Harsh on 5 December 2026 (audit F-044):
   the principal can also switch direct sending off for the whole school, and
-  from then on every note waits for its writer's tap. Not built yet: that
-  switch. What reached a family stays theirs, even if the
+  from then on every note waits for its writer's tap. That switch is built
+  (migration `20261222080000`, `lib/memory/direct-sending.ts`): the
+  "Rahat to families" tile under "Your school at a glance" on the
+  principal's Home and the admin's says On or Off, who pressed it last and
+  when, and offers Turn off or Turn on, each asking first
+  (`app/[school]/DirectSendingSwitch.tsx`). Only the principal (the
+  Principal kind, not an in-charge of only some Classes) and the admin may
+  press it (`switch_direct_sending()`, with a line in the ledger); each
+  press is kept (`direct_sending_switches`), and while it is off
+  `tell_parent_direct_open()` is false, so notes go to their writers and
+  attendance lines to the Class teacher's card. A "Shouldn't have gone"
+  stop keeps it closed whatever the switch says, and Turn on is refused
+  then: the tile says when the mark stopped it and offers no button. What
+  reached a family stays theirs, even if the
   note is removed. **The writer's card and what the parent sees** are built
   too, switched off until the bank picks who judges. Once a note on a child is
   saved and seen, Rahat reads it with the writer's own sign-in, judges it and

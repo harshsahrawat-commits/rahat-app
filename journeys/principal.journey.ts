@@ -1,6 +1,8 @@
-// User journeys the principal starts (docs/user-journeys.md, journey 9): a
-// document the school issues can be checked by anyone who holds the paper,
-// on the public "Check a school document" page. What each expects comes from
+// User journeys the principal starts (docs/user-journeys.md, journeys 9, 10
+// and 17): a document the school issues can be checked by anyone who holds the
+// paper, on the public "Check a school document" page; a term's report cards
+// reach the family; and the principal's switch stops Rahat telling families
+// anything on its own. What each expects comes from
 // decisions already recorded (docs/documents.md, "The check page"), never from
 // what the code happens to do.
 import { createRequire } from "node:module";
@@ -165,5 +167,47 @@ test("10. A term's report cards reach the family: Tarun sends 4-A's cards, Priya
   await step("Finish: Pooja finds Aarav's report card under Documents on his page", async () => {
     await pooja.goto("/parent");
     await expect(documents.getByText(`${number} · Issued`, { exact: false })).toBeVisible();
+  });
+});
+
+/** The "Rahat to families" tile under "Your school at a glance" on a principal's or admin's Home (app/[school]/page.tsx, lib/memory/direct-sending.ts). */
+function rahatToFamilies(page: Page) {
+  return page.getByRole("region", { name: "Your school at a glance" }).getByRole("listitem").filter({ hasText: "Rahat to families" });
+}
+
+// The principal can switch direct sending off for the school, and from then on
+// every note waits for its writer's tap (audit F-044, Harsh's answer (a) of
+// 5 December 2026); it works both ways, and the admin, who can do anything in
+// the school, has it too (21 December 2026). The journey turns it back on at
+// the end, so the journeys after it find Rahat telling families as before.
+test("17. Rahat stops telling families on its own: Priya turns Rahat to families off on her Home, and Anita sees it off and turns it back on", async ({ cast }) => {
+  walks("/[school]");
+
+  const priya = await cast.as("priya");
+  await step("Step 1: Priya's Home shows Rahat to families On under Your school at a glance", async () => {
+    await priya.goto(SCHOOL);
+    const tile = rahatToFamilies(priya);
+    await expect(tile.getByText("On", { exact: true })).toBeVisible();
+    await expect(tile.getByText("Rahat tells families plain steps and attendance facts without asking a teacher.")).toBeVisible();
+  });
+
+  await step("Step 2: Priya turns it off, is asked first, and the tile says Off since today, by her", async () => {
+    const tile = rahatToFamilies(priya);
+    await tile.getByRole("button", { name: "Turn off Rahat's messages to families" }).click();
+    await tile.getByRole("button", { name: "Turn off", exact: true }).click();
+    await expect(tile.getByText("Off", { exact: true })).toBeVisible();
+    await expect(tile.getByText("Every note waits for its writer, and every attendance line for the Class teacher.")).toBeVisible();
+    await expect(tile.getByText(/^Off since .+, by Priya Principal Test\.$/)).toBeVisible();
+  });
+
+  const anita = await cast.as("anita");
+  await step("Finish: Anita sees it Off on her Home, turns it back on, and the tile says On again, by her", async () => {
+    await anita.goto(SCHOOL);
+    const tile = rahatToFamilies(anita);
+    await expect(tile.getByText("Off", { exact: true })).toBeVisible();
+    await tile.getByRole("button", { name: "Turn Rahat's messages to families back on" }).click();
+    await tile.getByRole("button", { name: "Turn on", exact: true }).click();
+    await expect(tile.getByText("On", { exact: true })).toBeVisible();
+    await expect(tile.getByText(/^On again since .+, by Anita Admin Test\.$/)).toBeVisible();
   });
 });
