@@ -40,7 +40,11 @@ export const FEE_PLAN_WORDS = {
   dueOn: (day: number) => `Due on day ${day}`,
   addHead: "Add head",
   remove: "Remove",
-  removeHint: "Removes the head, its amounts and every child's choice of it.",
+  // A head or a concession goes with every child's choice or concession of
+  // it, for good, so its button says so (CLAUDE.md, buttons and labels).
+  deleteForever: "Delete forever",
+  removeHint: "Deletes the head, its amounts and every child's choice of it.",
+  removeConcessionHint: "Deletes the concession and takes it off every child given it.",
 
   // Amounts.
   amountsTitle: "Amounts a month",

@@ -60770,7 +60770,7 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:87",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:89",
      "from": "screen",
      "targets": [
       "/[school]/fees"
@@ -61254,22 +61254,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:70",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:71",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:72",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:74",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:75",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:76",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:77",
      "from": "screen"
     },
     {
@@ -61561,22 +61561,22 @@
    "actions": [
     {
      "action": "fees-child.addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:8",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:9",
      "from": "screen"
     },
     {
      "action": "fees-child.addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:8",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:9",
      "from": "screen"
     },
     {
      "action": "fees-child.removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:8",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:9",
      "from": "screen"
     },
     {
      "action": "fees-child.removeChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:8",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:9",
      "from": "screen"
     },
     {

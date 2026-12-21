@@ -152,12 +152,12 @@ function Heads({ school, plan, classes }: { school: string; plan: FeePlan; class
           <li key={head.id} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h3 className="text-[22px] font-semibold text-text">{head.name}</h3>
-              <form action={removeFeeHead.bind(null, school)}>
+              <form action={removeFeeHead.bind(null, school)} className="flex flex-col items-end">
                 <input type="hidden" name="head" value={head.id} />
                 <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error" aria-describedby={`remove-${head.id}`}>
-                  {words.remove}
+                  {words.deleteForever}
                 </button>
-                <span id={`remove-${head.id}`} className="sr-only">
+                <span id={`remove-${head.id}`} className="block max-w-[28ch] text-right text-[13px] text-muted">
                   {words.removeHint}
                 </span>
               </form>
@@ -319,11 +319,14 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
                     {heads.length ? words.percentOff(String(c.percent), heads.join(", ")) : words.reducesNothing}
                   </span>
                 </span>
-                <form action={removeFeeConcession.bind(null, school)}>
+                <form action={removeFeeConcession.bind(null, school)} className="flex flex-col items-end">
                   <input type="hidden" name="concession" value={c.id} />
-                  <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error">
-                    {words.remove}
+                  <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error" aria-describedby={`remove-concession-${c.id}`}>
+                    {words.deleteForever}
                   </button>
+                  <span id={`remove-concession-${c.id}`} className="block max-w-[28ch] text-right text-[13px] text-muted">
+                    {words.removeConcessionHint}
+                  </span>
                 </form>
               </li>
             );

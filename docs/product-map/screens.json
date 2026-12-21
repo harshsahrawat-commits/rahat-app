@@ -3012,19 +3012,19 @@
      "label": "Add (a choice)",
      "does": "Puts the child on a choice of a head from a month, until a month or open",
      "calls": "addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:135"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:137"
     },
     {
      "label": "Add (a concession)",
      "does": "Gives the child a concession from a month, until a month or open",
      "calls": "addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:188"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:190"
     },
     {
      "label": "Remove",
      "does": "Takes a choice or a concession away",
      "calls": "removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:120"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:122"
     }
    ],
    "leadsTo": [
@@ -3032,7 +3032,7 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:87"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:89"
     },
     {
      "label": "Back to this page after every save, with 'Saved.' or the refusal",
@@ -3058,7 +3058,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:71",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:72",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3071,7 +3071,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:72",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3131,7 +3131,7 @@
      "label": "Add concession",
      "does": "Adds a concession with the heads it reduces",
      "calls": "addFeeConcession",
-     "at": "app/[school]/fees/plan/page.tsx:334"
+     "at": "app/[school]/fees/plan/page.tsx:337"
     }
    ],
    "leadsTo": [
