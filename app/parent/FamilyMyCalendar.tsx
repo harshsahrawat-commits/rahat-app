@@ -16,7 +16,7 @@ import type { Loaded } from "./parent-view";
  * 2026). One week or month for the whole family, with each child's school
  * days, the notices with a deadline still waiting for them, and the meetings
  * and classes a member of staff invited a child to, each naming the child,
- * with Join and "Can't come" in its card (./FamilyEntryButton.tsx).
+ * with Join and "I can't come" in its card (./FamilyEntryButton.tsx).
  * Everything arrives through GET /api/parent/my-calendar, like every other
  * parent page; the grid is the staff calendar's own
  * (components/app/CalendarGrid.tsx), so a day looks the same on both sides.

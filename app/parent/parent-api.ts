@@ -228,7 +228,7 @@ export function fetchMyCalendar(view: string, on: string): Promise<Loaded<Family
   }));
 }
 
-/** "Can't come" for one child on one day of a meeting or class, or taking it back. */
+/** "I can't come" for one child on one day of a meeting or class, or taking it back. */
 export function answerMeeting(meetingId: string, studentId: string, on: string, cantCome: boolean): Promise<Loaded<null>> {
   return request(`/api/parent/meetings/${encodeURIComponent(meetingId)}/answer`, () => null, post({ studentId, on, cantCome }));
 }

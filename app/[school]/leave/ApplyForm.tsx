@@ -2,7 +2,7 @@
 
 /**
  * Applying for leave on the Leave page (docs/leave.md, "The Leave page"),
- * and "Record leave" for whoever approves leave: a kind of
+ * and "Someone else" for whoever approves leave: a kind of
  * leave, the first and last days, half of one day if she likes, and a short
  * note her approvers read. One form for both, as the absence form is
  * (../cover/AbsenceForm.tsx).

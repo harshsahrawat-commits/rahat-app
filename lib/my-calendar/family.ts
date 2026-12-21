@@ -8,7 +8,7 @@
  *     (parent_notices(), lib/notices/parent-items.ts), on their day;
  *   - the meetings and classes a member of staff invited a child to
  *     (parent_meetings(), migration 20261107150000), at their times, with
- *     Join and one "Can't come" for each child invited.
+ *     Join and one "I can't come" for each child invited.
  * A day is shaded only when the school is closed for every child who has a
  * place that day. In a family of more than one child every item names whose
  * it is, and a day several children share is one item ("For Aarav Sharma and
@@ -112,7 +112,7 @@ export type FamilyEntry =
       closedWhy: string | null;
       /** Each child of the family it invites, and whether the family said they can't come this day. */
       children: { studentId: string; name: string; cantCome: boolean }[];
-      /** "Can't come" can still be pressed, or taken back: the day is on and not over. */
+      /** "I can't come" can still be pressed, or taken back: the day is on and not over. */
       canAnswer: boolean;
     });
 

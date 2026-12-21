@@ -159,7 +159,7 @@ export async function reportAbsence(slug: string, input: AbsenceInput): Promise<
 }
 
 /**
- * "Can't come" for the person asking, and only them: the Rahat bar's card
+ * "I can't come" for the person asking, and only them: the Rahat bar's card
  * (lib/agent/changes/cover-run.ts). Who is away is the signed-in person's own
  * staff row, never an id the card carries.
  */

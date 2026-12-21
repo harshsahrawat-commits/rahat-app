@@ -9,7 +9,7 @@
  * the family can do there:
  *   - a meeting or class: how often, the room, who set it up, its note, a
  *     closed day's reason, Join with the service's name, and one
- *     "Can't come" for each child it invites (or "Can come" once
+ *     "I can't come" for each child it invites (or "can come after all" once
  *     said), through POST /api/parent/meetings/[meetingId]/answer;
  *   - a notice's deadline: its own button, to the notice;
  *   - a school day: its dates, and the School calendar tab.
@@ -39,7 +39,7 @@ function tone(e: FamilyEntry): string {
 
 const struck = (e: FamilyEntry) => (e.kind === "meeting" && e.cancelled ? "line-through" : "");
 
-/** "Can't come" for one child, or taking it back. */
+/** "I can't come" for one child, or taking it back. */
 function Answer({ entry, child, onChanged }: { entry: Extract<FamilyEntry, { kind: "meeting" }>; child: { studentId: string; name: string; cantCome: boolean }; onChanged: () => void }) {
   const M = F.card.meeting;
   const [busy, setBusy] = useState(false);

@@ -61,7 +61,7 @@ export const LEAVE_COPY = {
   },
 
   record: {
-    heading: "Record leave",
+    heading: "Someone else",
     hint: "For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.",
     person: "Who",
     choosePerson: "Choose a person",

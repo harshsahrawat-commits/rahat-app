@@ -21,7 +21,7 @@ const REFUSED: Record<string, string> = {
 };
 
 /**
- * POST /api/parent/meetings/[meetingId]/answer — "Can't come" for one child
+ * POST /api/parent/meetings/[meetingId]/answer — "I can't come" for one child
  * on one day of a meeting or class, or taking it back (the owner's answer 4
  * of 7 November 2026: nobody has to answer; one button tells the organiser).
  * Body: { studentId, on: "YYYY-MM-DD", cantCome: boolean }.

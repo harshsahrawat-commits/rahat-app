@@ -2,7 +2,7 @@
  * "Apply for leave" from the Rahat bar (docs/leave.md, "From the Rahat bar";
  * the owner's leave decisions of 17 November 2026): a member of staff asks
  * Rahat for leave on some days, and Rahat proposes the application the Leave
- * page's Apply sends. A later day in "Can't come" is leave too, as on the
+ * page's Apply sends. A later day in "I can't come" is leave too, as on the
  * home page, so Rahat proposes this card for it (../tools/cover.ts).
  *
  * The card names the kind of leave, the days, how many days it counts, what

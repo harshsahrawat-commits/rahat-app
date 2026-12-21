@@ -1,7 +1,7 @@
 /**
  * The days the staff forms let a person choose: "Can't come" on the
  * home page and "Mark a teacher absent" on the Substitution page
- * (app/[school]/cover/AbsenceForm.tsx), and Apply for leave and Record leave
+ * (app/[school]/cover/AbsenceForm.tsx), and Apply for leave and Someone else
  * for someone on the Leave page (app/[school]/leave/ApplyForm.tsx).
  *
  * The forms read their limits from here, and the tenant-isolation suite
@@ -49,7 +49,7 @@ export function absenceFormDays(today: string, leftOn: string | null, keepsLeave
 }
 
 /**
- * Apply for leave (her own) and Record leave (`recording`).
+ * Apply for leave (her own) and Someone else (`recording`).
  * Her own leave is applied for beforehand, so her form opens on tomorrow;
  * on her last day it opens on that day, the only one still hers, which the
  * form sends as an emergency absence (report_absence(), a month at most).

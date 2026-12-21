@@ -21,7 +21,7 @@
  * skill's in ./skills-run.ts, a scheduled task's in ./scheduled-run.ts, a
  * reminder's in ./reminders-run.ts, a meeting's in ./meetings-run.ts, a
  * document Rahat makes or changes in ./documents-run.ts, a message or a
- * reply in ./requests-run.ts, "Can't come" in ./cover-run.ts, and
+ * reply in ./requests-run.ts, "I can't come" in ./cover-run.ts, and
  * "Arrange cover" in ./arrange-cover-run.ts.
  */
 
