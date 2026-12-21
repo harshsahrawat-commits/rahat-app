@@ -61,7 +61,7 @@ export const NOTICE_VIEW_WORDS = {
   rest: "Give remaining",
   restHint: "When a new teacher joins, give everything nobody has taken yet in one go.",
   restWho: "New teacher",
-  restChoose: "Choose a person",
+  restChoose: "Choose person",
   restNobody: "Nobody on the staff can take it yet. Add the new teacher on the Staff page first.",
   restTooLate: (name: string) => `${name} joins after this session's timetable ends, so nothing would be left to give by then.`,
   restAsk: (name: string, classes: number, posts: number, day: string) =>

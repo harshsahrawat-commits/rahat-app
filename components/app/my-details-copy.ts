@@ -8,7 +8,7 @@
 export const MY_DETAILS_COPY = {
   title: "My details",
   intro: "Your name, phone and sign-in email.",
-  back: "Back to your home",
+  back: "Back home",
   you: {
     heading: "You",
     name: "Your name",

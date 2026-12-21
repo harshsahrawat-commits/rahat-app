@@ -53,7 +53,7 @@ export const MARKS_COPY = {
     namePlaceholder: "Unit Test 1",
     outOf: "Out of",
     heldOn: "Held on",
-    dueBy: "Marks due by",
+    dueBy: "Marks due",
     dueByHint: "The date your principal gave. If none was given, the date set for the exam week the test is in; otherwise a week after the test, or the next school day if that is a holiday.",
     term: "Term",
     noTerm: "No term",
