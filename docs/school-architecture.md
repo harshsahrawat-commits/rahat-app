@@ -1738,10 +1738,17 @@ The owner's decisions:
   `family_set_emergency_contact()`, naming which parent is making the change,
   and only while the child is at the school. Each change keeps the old value,
   the new one, who and when, read through `child_detail_changes()` by
-  whoever reads that detail (audit F-010). Not built yet: the family's page
-  to make these changes (parents confirm their child once, on the identity
-  card, and see the details read only), confirming again each session, and
-  the office's screen for the APAAR ID and PEN after admission.
+  whoever reads that detail (audit F-010). On the family's page each of
+  these has "Change" under Details on the child's page
+  (`app/parent/DetailsSection.tsx`, through
+  `/api/parent/children/[studentId]/details`): the first change of a visit
+  asks "Who is this?", naming only the parents the sign-in may speak for (a
+  parent with no sign-in of their own, or the one signed in), and Changes
+  lists every change as "Updated by Sunita Mehta (mother), 3 January"; a
+  parent who signs in separately changes their own details from their own
+  sign-in. The admission number and the school are the school's and have no
+  "Change". Not built yet: confirming again each session, and the office's
+  screen for the APAAR ID and PEN after admission.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),

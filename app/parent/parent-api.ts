@@ -8,6 +8,7 @@ import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
 import type { ChildLeave } from "@/lib/children-leave/leave";
+import type { ChildDetails } from "@/lib/parent/details";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
 import type { ChildAttendance } from "./attendance-view";
@@ -536,6 +537,39 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
     };
   } catch (e) {
     console.error(`[parent] ${what} failed:`, e);
+    return { ok: false, error: UNREACHABLE, field: null };
+  }
+}
+
+/** The details the family holds the pen on for one child, with every change saved (lib/parent/details.ts). */
+export function fetchChildDetails(studentId: string): Promise<Loaded<{ today: string; details: ChildDetails }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, (b) => ({
+    today: String(b.today ?? ""),
+    details: b.details as ChildDetails,
+  }));
+}
+
+/** One change to a child's details: one of the child's or a parent's, or an emergency contact. */
+export type DetailChangeAsked =
+  | { kind: "detail"; field: string; value: string | null; who: string; parent?: string }
+  | { kind: "emergency"; position: 1 | 2; name: string; relation: string | null; phone: string | null; who: string };
+
+/** What a change answers: saved, or refused in words naming the detail it is about. */
+export type DetailSaved = { ok: true } | { ok: false; error: string; field: string | null };
+
+/**
+ * Saves one change to a child's details. It applies at once (audit F-004).
+ * A refusal names the detail it is about, which the shared `request()` drops,
+ * so this one reads the answer itself, as a leave's telling does.
+ */
+export async function changeChildDetail(studentId: string, change: DetailChangeAsked): Promise<DetailSaved> {
+  try {
+    const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/details`, { ...post(change), cache: "no-store", credentials: "same-origin" });
+    const answer = (await response.json()) as Envelope;
+    if (answer?.ok === true) return { ok: true };
+    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+  } catch (e) {
+    console.error("[parent] changing a child's details failed:", e);
     return { ok: false, error: UNREACHABLE, field: null };
   }
 }

@@ -1,6 +1,7 @@
 // User journeys between a teacher and families (docs/user-journeys.md,
-// journeys 5 and 6): a notice that reaches only the families it is for, and
-// a parent's message with the teacher's reply. What each expects comes from
+// journeys 5, 6 and 17): a notice that reaches only the families it is for,
+// a parent's message with the teacher's reply, and a family keeping a
+// child's details right. What each expects comes from
 // decisions already recorded, never from what the code happens to do.
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, step, test, walks } from "./kit";
 
@@ -80,5 +81,37 @@ test("6. A parent's message and the teacher's reply: Pooja asks Tarun for anothe
     await sunita.goto(`${SCHOOL}/messages`);
     await expect(sunita.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible();
     await expect(sunita.getByRole("main").getByText(question)).toHaveCount(0);
+  });
+});
+
+test("17. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, and the page shows who changed them", async ({ cast }) => {
+  walks("/parent", "/parent/children/[studentId]");
+  const address = "14 Civil Lines, Jaipur 302006";
+
+  // Pooja (parent; mother of Aarav in 4-A) holds the family's only sign-in, so the page has no "Who is this?" to ask.
+  // A change applies when she saves it, nobody approves it, and the record keeps who made it (audit F-004, F-007, F-008, F-010).
+  const pooja = await cast.as("pooja");
+  const details = pooja.getByRole("region", { name: "Details" });
+  await step("Step 1: Pooja changes the family's address under Details on Aarav's page", async () => {
+    await pooja.goto("/parent");
+    await details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" }).click();
+    await details.getByRole("textbox", { name: "Address" }).fill(address);
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByRole("group", { name: "Address" }).getByText(address)).toBeVisible();
+  });
+
+  await step("Step 2: she adds Aarav's Aadhaar, which she left blank at admission", async () => {
+    await details.getByRole("group", { name: "Aadhaar" }).getByRole("button", { name: "Change" }).click();
+    await details.getByRole("textbox", { name: "Aadhaar" }).fill("2345 6789 0123");
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByRole("group", { name: "Aadhaar" }).getByText("2345 6789 0123")).toBeVisible();
+  });
+
+  await step("Finish: Changes shows both, each updated by Pooja, and the admission number, which the school keeps, has no Change", async () => {
+    const changes = details.getByRole("list", { name: "Changes" });
+    await expect(changes.getByRole("listitem").filter({ hasText: `Address: ${address}` }).getByText(/^Updated by Pooja Parent Test \(mother\), \d{1,2} [A-Z][a-z]+( \d{4})?$/)).toBeVisible();
+    await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" })).toBeVisible();
+    await expect(details.getByRole("group", { name: "Admission number" }).getByText("DEV-001")).toBeVisible();
+    await expect(details.getByRole("group", { name: "Admission number" }).getByRole("button")).toHaveCount(0);
   });
 });
