@@ -1321,16 +1321,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     expect(ids).toContain(s.stuPriB);
   });
 
-  it("only whoever admits children (the office, and the admin since #1025) corrects a child's record; a teacher and the principal do not (#64)", async () => {
+  it("only whoever admits children (the office, and the admin since #1025) corrects the school's part of a child's record; a teacher and the principal do not (#64; audit F-001)", async () => {
     for (const uid of [OFF, ADM]) {
       for (const child of [s.stuPriB, s.stuSec]) {
-        const ok = await asUser(uid, (c) => c.query("update students set full_name = 'edited' where id = $1", [child]));
+        const ok = await inTx(async (as) => {
+          await as(uid);
+          return client.query("update students set admission_no = 'edited' where id = $1", [child]);
+        });
         expect(ok.rowCount, uid).toBe(1);
       }
     }
     for (const uid of [TPRI, P1, CNS]) {
       const blocked = await asUser(uid, (c) =>
-        c.query("update students set full_name = 'edited' where id = $1", [s.stuPriB]),
+        c.query("update students set admission_no = 'edited' where id = $1", [s.stuPriB]),
       );
       expect(blocked.rowCount, uid).toBe(0);
     }
@@ -1398,15 +1401,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     ).rejects.toThrow(/row-level security/i);
   });
 
-  it("a counselor can insert into student_health", async () => {
-    const res = await asUser(CNS, (c) =>
-      c.query(
-        `insert into student_health (school_id, student_id, blood_group)
-         values ($1, $2, 'B+')`,
-        [S1, s.stuPriB],
+  it("a counsellor reads a child's health and cannot record it (audit F-003, 5 December 2026)", async () => {
+    // Harsh, 5 December 2026 (audit F-003): only the family and the medical room record a child's health.
+    await expect(
+      asUser(CNS, (c) =>
+        c.query(
+          `insert into student_health (school_id, student_id, blood_group)
+           values ($1, $2, 'B+')`,
+          [S1, s.stuPriB],
+        ),
       ),
-    );
-    expect(res.rowCount).toBe(1);
+    ).rejects.toThrow(/row-level security/i);
   });
 
   // ── Parent: deny-by-default (own-children reads land in parent program
@@ -1608,16 +1613,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await visibleIds(ADM, "students")).not.toContain(s.stuS2);
     });
 
-    it("reads and records every child's health information (the owner, 3 October and 21 November 2026; #1051)", async () => {
+    it("reads every child's health information and records none (audit F-003, 5 December 2026, in place of #1051)", async () => {
       expect(await visibleIds(ADM, "student_health")).toContain(s.shPriA);
-      const ins = await asUser(ADM, (c) =>
-        c.query("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'O+')", [S1, s.stuSec]),
+      // Harsh, 5 December 2026 (audit F-003): the admin sees a child's health; only the family and the medical room record it.
+      await refused(
+        ADM,
+        "insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'O+')",
+        [S1, s.stuSec],
+        /row-level security/i,
       );
-      expect(ins.rowCount).toBe(1);
       const upd = await asUser(ADM, (c) =>
         c.query("update student_health set notes = 'changed' where id = $1", [s.shPriA]),
       );
-      expect(upd.rowCount).toBe(1);
+      expect(upd.rowCount).toBe(0);
       // Never another school's child.
       await refused(
         ADM,
@@ -3183,7 +3191,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await visibleIds(CUST, "marks")).toEqual([]);
       expect(await visibleIds(CUST, "attendance")).toEqual([]);
       expect(await visibleIds(CUST, "student_health")).toEqual([]);
-      const upd = await asUser(CUST, (c) => c.query("update students set full_name = 'X' where id = $1", [s.stuPriA]));
+      const upd = await asUser(CUST, (c) => c.query("update students set admission_no = 'X' where id = $1", [s.stuPriA]));
       expect(upd.rowCount).toBe(0);
       await refusedWith(
         CUST,
@@ -4403,7 +4411,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     ).rejects.toThrow(/row-level security/i);
     // …and the update matches no row through USING.
     const upd = await asUser(TPRI, (c) =>
-      c.query("update guardians set phone = '9111111111' where id = $1", [s.gdnS1]),
+      c.query("update guardians set email = 'smuggled@example.com' where id = $1", [s.gdnS1]),
     );
     expect(upd.rowCount).toBe(0);
   });
@@ -4423,9 +4431,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         c.query(`insert into guardians (school_id, full_name) values ($1, 'New Parent')`, [S1]),
       );
       expect(ins.rowCount, uid).toBe(1);
-      const upd = await asUser(uid, (c) =>
-        c.query("update guardians set phone = '9222222222' where id = $1", [s.gdnS1]),
-      );
+      // A parent's phone is the family's to change (audit F-001); the sign-in email stays the office's (audit F-011).
+      const upd = await inTx(async (as) => {
+        await as(uid);
+        return client.query("update guardians set email = 'office-set@example.com' where id = $1", [s.gdnS1]);
+      });
       expect(upd.rowCount, uid).toBe(1);
     }
     for (const uid of [P1, CNS, TPRI] as const) {
@@ -4434,7 +4444,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         uid,
       ).rejects.toThrow(/row-level security/i);
       const none = await asUser(uid, (c) =>
-        c.query("update guardians set phone = '9222222222' where id = $1", [s.gdnS1]),
+        c.query("update guardians set email = 'smuggled@example.com' where id = $1", [s.gdnS1]),
       );
       expect(none.rowCount, uid).toBe(0);
     }
@@ -4605,7 +4615,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       // students: cannot rewrite their own child's register entry…
       const stuUpd = await asUser(GPAR, (c) =>
-        c.query("update students set full_name = 'Rewritten' where id = $1", [s.stuPriA]),
+        c.query("update students set admission_no = 'Rewritten' where id = $1", [s.stuPriA]),
       );
       expect(stuUpd.rowCount).toBe(0);
       // …nor delete it: since step 5a nobody signed in holds a delete grant
@@ -4625,7 +4635,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       // guardians: not even their OWN row — a parent reads it, never edits it.
       const gdnUpd = await asUser(GPAR, (c) =>
-        c.query("update guardians set phone = '9000000000' where id = $1", [s.gdnS1]),
+        c.query("update guardians set email = 'parent-set@example.com' where id = $1", [s.gdnS1]),
       );
       expect(gdnUpd.rowCount).toBe(0);
       await expect(
@@ -4657,8 +4667,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ).rejects.toThrow(
         /row-level security|only staff who admit children may link a child to a guardian carrying a login/i,
       );
+      // A column still granted (the family's answer), so this asks the table's
+      // rules, not the column grant of 20261221200000: the parent's row is
+      // not his to write this way.
       const sgUpd = await asUser(GPAR, (c) =>
-        c.query("update student_guardians set relation = 'guardian' where id = $1", [s.sgPriA]),
+        c.query("update student_guardians set confirmed_by = null where id = $1", [s.sgPriA]),
       );
       expect(sgUpd.rowCount).toBe(0);
       const sgDel = await asUser(GPAR, (c) =>
@@ -5568,7 +5581,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // one being edited.
         const upd = await asUser(OFF, (c) =>
           c.query(
-            `update guardians set phone = '9333333333', full_name = 'Edited Parent'
+            `update guardians set email = 'edited-parent@example.com'
               where id = $1`,
             [s.gdnS1],
           ),
@@ -5583,12 +5596,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await givesAdmit(CNS);
           await as(CNS);
           const edited = await client.query(
-            `update guardians set phone = '9333333333', full_name = 'Edited Parent' where id = $1`,
+            `update guardians set email = 'edited-parent@example.com' where id = $1`,
             [s.gdnS1],
           );
           expect(edited.rowCount).toBe(1);
           const noop = await client.query(
-            `update guardians set phone = '9444444444', user_id = user_id where id = $1`,
+            `update guardians set email = 'edited-again@example.com', user_id = user_id where id = $1`,
             [s.gdnS1],
           );
           expect(noop.rowCount).toBe(1);
@@ -5792,18 +5805,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rejects.toThrow(/row-level security/i);
         });
 
-        // And editing an existing link is untouched too — including a link that
-        // points at a guardian who DOES hold a login. Correcting the relation on
-        // sgPriB changes nobody's access: the gate is about which child a login
-        // reaches, never about the row's other columns.
-        const relabelled = await asUser(OFF, (c) =>
-          c.query(
-            `update student_guardians set relation = 'guardian', is_primary_contact = true
-              where id = $1`,
-            [s.sgPriB],
+        // Editing an existing link's relation or main contact is now refused
+        // to the office: who a child's parents are and who his main contact
+        // is are the family's to change (audit F-025 and F-001 c, 5 and 2
+        // December 2026; 20261221200000), so the office cannot quietly make
+        // someone else Aarav's main contact. Adding a link (above) stays.
+        await expect(
+          asUser(OFF, (c) =>
+            c.query(
+              `update student_guardians set relation = 'guardian', is_primary_contact = true
+                where id = $1`,
+              [s.sgPriB],
+            ),
           ),
-        );
-        expect(relabelled.rowCount).toBe(1);
+        ).rejects.toThrow(/permission denied for table student_guardians/i);
       });
 
       it("whoever admits children can do both, a counsellor given it included (#239); the principal without it cannot (#64)", async () => {
@@ -5868,7 +5883,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("repointing a link onto, or off, a login-carrying guardian needs 'admit children' (#239)", async () => {
+      it("repointing a link onto, or off, a login-carrying guardian needs 'admit children' (#239), and no signed-in member of staff repoints one (audit F-025)", async () => {
         // An UPDATE reaches both transitions an INSERT does: repointing a link
         // onto a guardian who signs in hands that account a child; repointing
         // one off takes a child away from an account that had it.
@@ -5893,7 +5908,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         } finally {
           await client.query("rollback");
         }
-        // With it, a counsellor may do both.
+        // With it, a counsellor is still refused the repoint when signed in:
+        // which parent a link names is the family's to change (audit F-025
+        // and F-001 c; 20261221200000), so no member of staff, the admin
+        // included, swaps Aarav's father for a record the family never
+        // entered. The trigger still lets her through on a path that skips
+        // the column grant (a function acting on her behalf).
         await seededAs(
           CNS,
           async () => {
@@ -5901,6 +5921,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             return { linkId: await noLoginLinkOf(), otherGuardian: await noLoginGuardian() };
           },
           async ({ linkId, otherGuardian }) => {
+            expect((await attempt("update student_guardians set guardian_id = $1 where id = $2", [s.gdnS1, linkId]))?.message)
+              .toMatch(/permission denied for table student_guardians/i);
+            await client.query("reset role");
             const onto = await client.query("update student_guardians set guardian_id = $1 where id = $2", [s.gdnS1, linkId]);
             expect(onto.rowCount).toBe(1);
             const off = await client.query("update student_guardians set guardian_id = $1 where id = $2", [otherGuardian, s.sgPriA]);
@@ -6369,18 +6392,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("an ordinary link edit is untouched — the gate did not narrow roster work", async () => {
+      it("the office clears a family's answer on a link, and never changes its relation or main contact (audit F-025)", async () => {
         // The additive test every gate in this family carries: the office
-        // correcting the relation on a link still works, confirmation columns
-        // unnamed and unchanged.
-        const relabelled = await asUser(OFF, (c) =>
-          c.query(
-            `update student_guardians set relation = 'guardian', is_primary_contact = true
-              where id = $1`,
-            [s.sgSecPending],
-          ),
+        // still clears a pending link's answer, as the parent sign-in screen
+        // does (lib/admissions/parent-sign-in.ts). The relation and the main
+        // contact are the family's to change (audit F-025 and F-001 c;
+        // 20261221200000), so the office is refused them.
+        const cleared = await asUser(OFF, (c) =>
+          c.query(`update student_guardians set denied_at = null, denied_by = null where id = $1`, [s.sgSecPending]),
         );
-        expect(relabelled.rowCount).toBe(1);
+        expect(cleared.rowCount).toBe(1);
+        await expect(
+          asUser(OFF, (c) =>
+            c.query(
+              `update student_guardians set relation = 'guardian', is_primary_contact = true
+                where id = $1`,
+              [s.sgSecPending],
+            ),
+          ),
+        ).rejects.toThrow(/permission denied for table student_guardians/i);
+        // The main contact alone, so neither column's refusal hides the other's.
+        await expect(
+          asUser(OFF, (c) =>
+            c.query(`update student_guardians set is_primary_contact = true where id = $1`, [s.sgSecPending]),
+          ),
+        ).rejects.toThrow(/permission denied for table student_guardians/i);
       });
 
       // ── denying ─────────────────────────────────────────────────────────────
@@ -7213,7 +7249,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(err?.hint, table).toBeUndefined();
         }
         const updates: Array<[string, string]> = [
-          ["students", "update students set full_name = full_name where id = $1"],
+          ["students", "update students set admission_no = admission_no where id = $1"],
           ["student_admissions", "update student_admissions set class_level_id = class_level_id where id = $1"],
           ["enrollments", "update enrollments set roll_no = '9' where id = $1"],
           ["subject_enrollments", "update subject_enrollments set updated_at = now() where id = $1"],
@@ -7602,20 +7638,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     // ── history (#98) ──────────────────────────────────────────────────────────
-    it("correcting a child's details keeps the old values in the ledger (#98)", async () => {
+    it("correcting a child's record keeps the old values in the ledger (#98)", async () => {
       await inTx(async (as) => {
+        const before = (await rowOf<{ admission_no: string | null }>("select admission_no from students where id = $1", [s.stuPriA])).admission_no;
         await asPlacer(as);
-        await client.query("update students set full_name = 'Pri A Corrected' where id = $1", [s.stuPriA]);
+        // The office corrects the school's part of the record; his name is the family's (audit F-001, F-025).
+        await client.query("update students set admission_no = 'PRI-A-CORRECTED' where id = $1", [s.stuPriA]);
         // Writing the same values again is not history.
-        await client.query("update students set full_name = full_name where id = $1", [s.stuPriA]);
+        await client.query("update students set admission_no = admission_no where id = $1", [s.stuPriA]);
         await as(null);
-        const events = await client.query<{ actor_id: string | null; payload: { full_name: string } }>(
+        const events = await client.query<{ actor_id: string | null; payload: { full_name: string; admission_no: string | null } }>(
           `select actor_id, payload from events
             where entity_type = 'student' and entity_id = $1 and action = 'student.superseded'`,
           [s.stuPriA],
         );
         expect(events.rows).toHaveLength(1);
         expect(events.rows[0]!.payload.full_name).toBe("Pri A");
+        expect(events.rows[0]!.payload.admission_no).toBe(before);
         expect(events.rows[0]!.actor_id).toBe(await staffIdOf(OFF));
       });
     });
@@ -7810,8 +7849,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               [S1, s.secSec],
             )
           ).r;
-          // A child's details: the row rule reaches every child of the admin's school for "admit children".
-          const corrected = await client.query("update students set full_name = 'Admin Corrected' where id = $1", [r.student_id]);
+          // The school's part of a child's record: the row rule reaches every child of the admin's school for "admit children".
+          // His name is the family's to change (audit F-001, F-025), so the admin corrects the admission number.
+          const corrected = await client.query("update students set admission_no = 'ADM-1-CORRECTED' where id = $1", [r.student_id]);
           expect(corrected.rowCount).toBe(1);
           await client.query("select public.withdraw_student($1, '2026-06-30', 'Moved to Pune')", [r.student_id]);
           await as(null);
@@ -7821,7 +7861,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(
             await rowOf("select valid_to::text, status from enrollments where id = $1", [r.enrollment_id]),
           ).toEqual({ valid_to: "2026-06-30", status: "withdrawn" });
-          expect(await rowOf("select full_name from students where id = $1", [r.student_id])).toEqual({ full_name: "Admin Corrected" });
+          expect(await rowOf("select full_name, admission_no from students where id = $1", [r.student_id])).toEqual({
+            full_name: "Admin Added",
+            admission_no: "ADM-1-CORRECTED",
+          });
           const adm = await staffIdOf(ADM);
           const events = await client.query<{ action: string; actor_id: string }>(
             "select action, actor_id from events where entity_id = $1 and action in ('student.admitted', 'student.withdrawn') order by action",
@@ -11837,7 +11880,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Attendance is not private since step 5b: every teacher reads it.
         expect(await visibleIds(TEND, "attendance")).toEqual(expect.arrayContaining([s.attPriA, s.attSec]));
         expect(await visibleIds(TEND, "attendance")).not.toContain(s.attS2);
-        const upd = await asUser(TEND, (c) => c.query("update students set full_name = 'X' where id = $1", [s.stuPriA]));
+        const upd = await asUser(TEND, (c) => c.query("update students set admission_no = 'X' where id = $1", [s.stuPriA]));
         expect(upd.rowCount).toBe(0);
         const teaches = one(await asUser(TEND, (c) => c.query<{ t: boolean }>("select teaches_group($1) as t", [s.grpPriA])));
         expect(teaches.t).toBe(false);
@@ -11927,7 +11970,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // TPRI still reads the 3-A mark, and changes no child record.
           await as(TPRI);
           expect(await idsNow("marks")).toContain(s.mrkPriA);
-          expect((await client.query("update students set full_name = 'X' where id = $1", [s.stuPriA])).rowCount).toBe(0);
+          expect((await client.query("update students set admission_no = 'X' where id = $1", [s.stuPriA])).rowCount).toBe(0);
         });
       });
     });
@@ -13986,15 +14029,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(exm).not.toContain(s.mrkPubS2);
     });
 
-    it("health: the child's teacher, the principal, counsellor and nurse see and record it; the admin sees it; the office and the accountant do not; nobody deletes it", async () => {
+    it("health: the child's teacher, the principal, counsellor and the admin see it and only the nurse records it (audit F-003, 5 December 2026); the office and the accountant do not see it; nobody deletes it", async () => {
       for (const uid of [TPRI, P1, CNS, MED]) {
         await inTx(async (as) => {
           await as(uid);
           expect(await idsNow("student_health"), uid).toContain(s.shPriA);
           const upd = await client.query("update student_health set notes = 'checked' where id = $1", [s.shPriA]);
-          expect(upd.rowCount, uid).toBe(1);
+          // Harsh, 5 December 2026 (audit F-003): only the family and the medical room record a child's health.
+          expect(upd.rowCount, uid).toBe(uid === MED ? 1 : 0);
         });
       }
+      for (const uid of [TPRI, P1, CNS, ADM]) {
+        await expect(
+          asUser(uid, (c) =>
+            c.query("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'A+')", [S1, s.stuPriB]),
+          ),
+          uid,
+        ).rejects.toThrow(/row-level security/i);
+      }
+      const nurseAdds = await inTx(async (as) => {
+        await as(MED);
+        return client.query("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'A+')", [S1, s.stuPriB]);
+      });
+      expect(nurseAdds.rowCount).toBe(1);
       for (const uid of [TSEC, OFF, ACC, EXM]) {
         expect(await visibleIds(uid, "student_health"), uid).toEqual([]);
       }
@@ -14005,6 +14062,58 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           uid,
         ).rejects.toThrow(/permission denied for table student_health/i);
       }
+    });
+
+    it("the office and the admin cannot change a child's name, date of birth or parents' names, and keep his admission number (audit F-001, F-025)", async () => {
+      // Harsh, 2 and 5 December 2026 (audit F-001 c, F-025): only the family changes these; the database refuses the office and the admin.
+      for (const uid of [OFF, ADM]) {
+        for (const column of ["full_name", "father_name", "mother_name"]) {
+          await expect(
+            asUser(uid, (c) => c.query(`update students set ${column} = 'Changed' where id = $1`, [s.stuPriA])),
+            `${uid} ${column}`,
+          ).rejects.toThrow(/permission denied for table students/i);
+        }
+        await expect(
+          asUser(uid, (c) => c.query("update students set date_of_birth = '2018-01-01' where id = $1", [s.stuPriA])),
+          uid,
+        ).rejects.toThrow(/permission denied for table students/i);
+        await inTx(async (as) => {
+          await as(uid);
+          const kept = await client.query("update students set admission_no = 'A-2026-0099' where id = $1", [s.stuPriA]);
+          expect(kept.rowCount, uid).toBe(1);
+        });
+      }
+    });
+
+    it("the office and the admin cannot change a parent's name or phone, and still link the family's sign-in email (audit F-001, F-011)", async () => {
+      // Harsh, 2 December 2026 (audit F-001 c): only the family changes these; the sign-in email stays with the office (audit F-011 b).
+      for (const uid of [OFF, ADM]) {
+        for (const column of ["full_name", "phone"]) {
+          await expect(
+            asUser(uid, (c) => c.query(`update guardians set ${column} = '9999999999' where id = $1`, [s.gdnS1])),
+            `${uid} ${column}`,
+          ).rejects.toThrow(/permission denied for table guardians/i);
+        }
+        await inTx(async (as) => {
+          await as(uid);
+          const kept = await client.query("update guardians set email = 'family@example.com' where id = $1", [s.gdnS1]);
+          expect(kept.rowCount, uid).toBe(1);
+        });
+      }
+    });
+
+    it("a nurse whose health access the admin took away records no child's health (audit F-003)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'health.manage', false, 'school', '2026-04-01')`,
+          [S1, MED],
+        );
+        await as(MED);
+        const upd = await client.query("update student_health set notes = 'checked' where id = $1", [s.shPriA]);
+        expect(upd.rowCount).toBe(0);
+      });
     });
 
     it("attendance: the admin takes any Section's; a teacher and the principal take only the registers their ways in open (audit F-046, F-261); the office and counsellor see it and take none; the nurse and accountant see none", async () => {
@@ -36793,6 +36902,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(ACCD);
         expect(await codes()).toContain("pay.manage");
         expect(await pays()).toEqual([S1]);
+      });
+    });
+
+    it("the admin placed in Medical still records no child's health (audit F-003, 5 December 2026)", async () => {
+      await inTx(async (as) => {
+        const med = await dept("medical");
+        await as(null);
+        await putIn(med, ADM);
+        await switchOn(med);
+        await as(ADM);
+        expect(await visibleIdsIn("student_health")).toContain(s.shPriA);
+        expect((await client.query("update student_health set notes = 'changed' where id = $1", [s.shPriA])).rowCount).toBe(0);
+        expect(await attempt("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'O+')", [S1, s.stuSec])).toMatchObject({
+          message: expect.stringMatching(/row-level security/i),
+        });
       });
     });
 

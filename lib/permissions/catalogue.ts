@@ -78,7 +78,10 @@ export const PERMISSIONS = [
   { code: "attendance.see", sentence: "See any {Section}'s attendance." },
   { code: "marks.enter", sentence: "Add tests and enter marks for the groups they teach, and publish them.", byReach: true },
   { code: "marks.see_published", sentence: "See marks once the teacher has published them.", byReach: true },
-  { code: "health.manage", sentence: "See and record children's health information.", byReach: true },
+  // Recording it is the medical room's alone: Rahat's own Medical kind, or a
+  // place in Medical (audit F-003, 5 December 2026; schools_i_record_health(),
+  // migration 20261221200000). Given to anyone else, it lets them see it.
+  { code: "health.manage", sentence: "See children's health information; the medical room also records it.", byReach: true },
   // A teacher's word about a child for the family, written before the
   // parent-teacher meeting and kept as it was once the Class teacher shares it
   // there (docs/school-architecture.md, "Remarks are permanent once shared";
