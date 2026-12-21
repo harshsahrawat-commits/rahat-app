@@ -48,7 +48,10 @@ included. A clerk who joins the staff before the admin adds her reads none
 of them. Decided by Harsh on 5 December 2026 (audit F-167, pick (c)), built
 by `20261222050000_nobody_joins_the_office_by_themselves.sql`, which took
 away the rule of 21 November 2026 (#929) that put whoever admits children in
-the Office by themselves. Those already in it stay.
+the Office by themselves. Those already in it stay. So an admin hands the
+Office over by hand: while the first admin is its only member, her last day
+is refused (`department_would_be_empty`, below) until she or another admin
+puts someone else in it, a second admin included.
 
 Remove on the Departments page deletes the row, and the database writes the
 removal's `department.member_removed` line in the events ledger itself, in

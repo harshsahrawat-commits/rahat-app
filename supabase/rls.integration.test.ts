@@ -35647,7 +35647,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     };
 
     it("every school starts with Rahat's nine, all off but the Office once it has an admin, who is in it; nobody else joins the Office by themselves (audit F-167, 20261222050000)", async () => {
-      await inTx(async () => {
+      await inTx(async (as) => {
         // The two schools made before any staff existed: the list is there for both.
         for (const sch of [S1, S2]) {
           const rows = (await client.query<{ built_in_key: string }>("select built_in_key from departments where school_id = $1 order by sort_order", [sch])).rows;
@@ -35693,9 +35693,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update staff set kind_id = (select id from staff_kinds where school_id = $2 and built_in_key = 'admin') where id = $1", [acc, S3]);
         expect(one(await client.query<{ role: string }>("select role from staff where id = $1", [acc])).role).toBe("admin");
         expect(await membersOf(office)).toEqual([adm]);
+        // So the first admin hands the Office over by hand: while she is its only member, her last day is refused,
+        // though two other admins stay, because the Office would have nobody from the day after.
+        const leaves = `update staff set left_on = ${TODAY} + 5 where id = $1`;
+        await as(A1);
+        expect(await refusal(leaves, [adm])).toEqual({ hint: "department_would_be_empty", department: "Office", from: await day(6) });
+        await as(null);
         // The admin adds the clerk and the second admin, and they are in it.
         await client.query("insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3), ($1, $2, $4)", [S3, office, clk, adm2]);
         expect(await membersOf(office)).toEqual([adm, clk, adm2].sort());
+        // With them in it, the same last day goes through, and the Office stays on.
+        await as(A1);
+        await client.query(leaves, [adm]);
+        await as(null);
+        expect(await isOn(office)).toBe(true);
         // The first admin's row written again adds nobody and nobody twice.
         await client.query("update staff set full_name = 'Renamed' where id = $1", [adm]);
         expect(await membersOf(office)).toEqual([adm, clk, adm2].sort());
