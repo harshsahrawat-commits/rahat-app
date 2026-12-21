@@ -42,6 +42,7 @@ import {
   MessagesSquare,
   NotebookPen,
   School,
+  ScrollText,
   Settings,
   UserRoundCheck,
   Users,
@@ -205,6 +206,10 @@ export default function SideMenu({
           {/* Everyone's: her days left, Apply and her own leave, and for whoever approves leave, what waits for their decision (docs/leave.md; the owner, 17 November 2026). */}
           <li>
             <MenuLink href={`/${school}/leave`} icon={Luggage} move="roll" label={MENU_COPY.leave} current={place === "leave"} />
+          </li>
+          {/* Everyone's: the rules the school's heads agreed, the ones for each person; the admin reads and corrects them all (audit F-045; Harsh's answer a, 8 December 2026). */}
+          <li>
+            <MenuLink href={`/${school}/rules`} icon={ScrollText} move="unroll" label={MENU_COPY.rules} current={place === "rules"} />
           </li>
           {runsAdmissions ? (
             <li>
