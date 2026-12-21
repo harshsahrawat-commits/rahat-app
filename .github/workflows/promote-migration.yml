@@ -18,7 +18,7 @@
 #     pull request is looked at, and the ready one whose migration comes first
 #     is started).
 # Ready means: open, into main, from this repository, not a draft, not behind
-# main, both required checks green and a clean review on its head commit, a
+# main, all three required checks green and a clean review on its head commit, a
 # change under supabase/migrations/, no earlier try at that commit, and no
 # other open pull request whose migration was pushed and not merged, or comes
 # first by its timestamp (one migration in flight, in order). A pull
@@ -92,10 +92,11 @@ on:
   # pull request.
   issue_comment:
     types: [created]
-  # CI (.github/workflows/ci.yml) finishing. Runs from main, never from the
-  # pull request.
+  # CI (.github/workflows/ci.yml) or User journeys (.github/workflows/
+  # journeys.yml) finishing: the journeys usually finish last, and all three
+  # checks must be green. Runs from main, never from the pull request.
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, User journeys]
     types: [completed]
   # The repository turning public, which the owner does each morning: a pull
   # request that became ready overnight, while the job could not run.
