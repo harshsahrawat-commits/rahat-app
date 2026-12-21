@@ -101,7 +101,7 @@ describe("in Waiting for you", () => {
         arrived: "Sent",
         urgent: false,
         href: "/parent/notices/n1",
-        action: "Read the notice",
+        action: "Read notice",
         studentId: ARJUN,
         studentIds: [ARJUN, RIYA],
         schoolId: SCHOOL,

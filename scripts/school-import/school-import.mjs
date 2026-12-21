@@ -524,6 +524,50 @@ async function loadShape(L) {
   });
 }
 
+// ── the timetable ────────────────────────────────────────────────────────────
+
+/**
+ * The bell, the rooms and each Section's week, as School set-up's timetable
+ * writes them (docs/timetable.md). The week is part of the school's shape,
+ * known ahead like its groups, so it loads in full: a lesson runs from its
+ * first day to its last whatever the loading day. lessons_guard() keeps every
+ * rule of the grid: no teacher, room or whole Section in two places at once.
+ * @param {Load} L
+ */
+async function loadTimetable(L) {
+  const S = L.schoolId;
+  await loadKind(L, "periods", L.records.periods ?? [], {
+    write: async (r) =>
+      one(
+        L,
+        "insert into public.timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
+        [S, L.need("sessions", r.session, "session"), r.name, r.starts_at, r.ends_at],
+      ),
+  });
+  await loadKind(L, "rooms", L.records.rooms ?? [], {
+    write: async (r) => one(L, "insert into public.rooms (school_id, name) values ($1, $2) returning id", [S, r.name]),
+  });
+  await loadKind(L, "lessons", L.records.lessons ?? [], {
+    write: async (r) =>
+      one(
+        L,
+        `insert into public.lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+        [
+          S,
+          L.need("sessions", r.session, "session"),
+          L.need("periods", r.period, "period"),
+          r.weekday,
+          L.need("groups", r.group, "group"),
+          L.need("staff", r.staff, "staff"),
+          r.room ? L.need("rooms", r.room, "room") : null,
+          r.from,
+          r.to ?? null,
+        ],
+      ),
+  });
+}
+
 // ── the children and their families ─────────────────────────────────────────
 
 /** @param {Load} L */
@@ -1350,6 +1394,173 @@ async function loadWords(L) {
  * @param {{ upTo: string }} options
  * @returns {Promise<Report>}
  */
+// ── staff leave and substitutions ────────────────────────────────────────────
+
+/**
+ * Approved staff leave and the substitutions arranged for it, as the leave
+ * page and the Substitution page write them (docs/leave.md, docs/timetable.md).
+ * A leave is approved as decide_leave() approves it: the leave, then the
+ * absence it makes, so its lessons come up for substitution. A leave applied
+ * for after the loading day waits, and so does a substitution confirmed after
+ * it, so each later loading day brings that day's leave and substitutions.
+ * @param {Load} L
+ */
+async function loadLeave(L) {
+  const S = L.schoolId;
+  if (!("staff_leaves" in L.files) && !("substitutions" in L.files)) return;
+  const types = new Map(
+    (await L.db.query("select built_in_key, id from public.leave_types where school_id = $1 and built_in_key is not null", [S])).rows.map(
+      (t) => [t.built_in_key, t.id],
+    ),
+  );
+  // Rahat's starting list has no earned leave (seed_default_leave_types), so a
+  // package that uses it gets it as the admin would add it in School set-up:
+  // a kind of the school's own, "Earned leave", paid, 30 school days a year
+  // (a Delhi school's usual), found by that name on a later loading day.
+  if ((L.records.staff_leaves ?? []).some((r) => r.type === "earned") && !types.has("earned")) {
+    const own = await L.db.query(
+      "select id from public.leave_types where school_id = $1 and built_in_key is null and lower(name) = 'earned leave' and retired_at is null",
+      [S],
+    );
+    const earned =
+      own.rows[0] ??
+      (
+        await L.db.query(
+          `insert into public.leave_types (school_id, name, paid, allowance, days, counts, sort_order)
+           values ($1, 'Earned leave', true, 'year', 30, 'school_days', 25) returning id`,
+          [S],
+        )
+      ).rows[0];
+    types.set("earned", earned.id);
+  }
+  const admin = (await L.db.query("select id from public.staff where school_id = $1 and role = 'admin' order by created_at limit 1", [S]))
+    .rows[0]?.id;
+  await loadKind(L, "staff_leaves", L.records.staff_leaves ?? [], {
+    // It loads approved, so it waits until it was approved, not only applied for.
+    waits: (r) => L.after(r.applied_at) || L.after(r.decided_at),
+    write: async (r) => {
+      const type = types.get(r.type);
+      if (!type) throw new LoadProblem(`the school has no ${r.type} leave`);
+      const decider = r.decided_by_admin ? admin : L.need("staff", r.decided_by, "decided_by");
+      if (!decider) throw new LoadProblem("the school has no admin to approve it");
+      const staff = L.need("staff", r.staff, "staff");
+      // decide_leave()'s refusals: another leave or an absence on those days.
+      const clash = await L.db.query(
+        `select exists (select 1 from public.staff_leaves where staff_id = $1 and state in ('applied', 'approved')
+                          and starts_on <= $3 and ends_on >= $2) as leave,
+                exists (select 1 from public.staff_absences where staff_id = $1 and withdrawn_at is null
+                          and starts_on <= $3 and ends_on >= $2) as away`,
+        [staff, r.starts_on, r.ends_on],
+      );
+      if (clash.rows[0].leave) throw new LoadProblem("they already have leave on some of those days");
+      if (clash.rows[0].away) throw new LoadProblem("they are already marked away on some of those days");
+      const leave = await one(
+        L,
+        `insert into public.staff_leaves
+           (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, applied_at,
+            decided_by, decided_at, request_key)
+         values ($1, $2, $3, $4, $5, 'applied', 'approved', $2, $6, $7, $8, gen_random_uuid())
+         returning id, request_key`,
+        [S, staff, type, r.starts_on, r.ends_on, r.applied_at, decider, r.decided_at],
+      );
+      // The absence it makes (leave_make_absence()), dated when it was approved.
+      const absence = await one(
+        L,
+        `insert into public.staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key, created_at)
+         values ($1, $2, $3, $4, 'leave', $5, $6, $7) returning id`,
+        [S, staff, r.starts_on, r.ends_on, decider, leave.request_key, r.decided_at],
+      );
+      // As leave_make_absence() does, the substitutions she was to take on
+      // those days, from the moment of approval on, are called off.
+      await L.db.query(
+        `update public.substitutions s
+            set cancelled_at = $5, cancelled_by = $4, cancelled_why = 'substitute_away'
+           from public.lessons l
+           join public.timetable_periods tp on tp.id = l.period_id
+          where l.id = s.lesson_id and s.school_id = $1 and s.staff_id = $2 and s.cancelled_at is null
+            and s.on_date between $3::date and $6::date
+            and s.on_date + tp.starts_at > ($5::timestamptz at time zone 'Asia/Kolkata')`,
+        [S, staff, r.starts_on, decider, r.decided_at, r.ends_on],
+      );
+      await L.db.query("update public.staff_leaves set absence_id = $2 where id = $1", [leave.id, absence.id]);
+      return { id: leave.id, also: [["absences", r.id, absence.id]] };
+    },
+  });
+  await loadKind(L, "substitutions", L.records.substitutions ?? [], {
+    waits: (r) => L.after(r.confirmed_at),
+    write: async (r) => {
+      const lesson = L.need("lessons", r.lesson, "lesson");
+      const absence = L.need("absences", r.leave, "leave");
+      const staff = L.need("staff", r.staff, "staff");
+      // confirm_cover()'s refusals, which the database's table does not hold.
+      // Whether the substitute was away, or busy with another substitution,
+      // is asked as it stood when the substitution was confirmed: leave
+      // approved later calls it off below, as approving does.
+      const left = (L.records.staff ?? []).find((p) => p.id === r.staff)?.left_on ?? null;
+      const why = (
+        await L.db.query(
+          `select case
+             when not (l.weekday = extract(isodow from $2::date) and $2::date >= l.valid_from
+                       and (l.valid_to is null or $2::date <= l.valid_to)
+                       and (g.closed_on is null or $2::date < g.closed_on))
+               then 'the lesson is not taught that day'
+             when not (a.staff_id = l.staff_id and $2::date between a.starts_on and a.ends_on)
+               then 'the lesson''s teacher is not away then on that leave'
+             when $3 = l.staff_id then 'the substitute is the teacher who is away'
+             when sub.role = 'admin' then 'the admin does not substitute'
+             when coalesce(sub.left_on, $6::date) < $2::date then 'the substitute has left the school by then'
+             when exists (select 1 from public.staff_absences x where x.staff_id = $3 and x.withdrawn_at is null
+                            and x.created_at <= $5::timestamptz
+                            and $2::date between x.starts_on and x.ends_on
+                            and (x.period_ids is null or l.period_id = any (x.period_ids)))
+               then 'the substitute is away then'
+             when exists (select 1 from public.lessons o join public.teaching_groups og on og.id = o.teaching_group_id
+                           where o.staff_id = $3 and o.period_id = l.period_id
+                             and o.weekday = l.weekday and $2::date >= o.valid_from
+                             and (o.valid_to is null or $2::date <= o.valid_to)
+                             and (og.closed_on is null or $2::date < og.closed_on))
+               or exists (select 1 from public.substitutions o join public.lessons ol on ol.id = o.lesson_id
+                           where o.staff_id = $3 and o.on_date = $2::date and ol.period_id = l.period_id
+                             and (o.cancelled_at is null or o.cancelled_at > $5::timestamptz))
+               then 'the substitute teaches or substitutes in another class then'
+           end as why
+             from public.lessons l
+             join public.teaching_groups g on g.id = l.teaching_group_id
+             join public.staff_absences a on a.id = $4
+             join public.staff sub on sub.id = $3
+            where l.id = $1`,
+          [lesson, r.on_date, staff, absence, r.confirmed_at, left],
+        )
+      ).rows[0]?.why;
+      if (why) throw new LoadProblem(why);
+      const made = await one(
+        L,
+        `insert into public.substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by, confirmed_at)
+         values ($1, $2, $3, $4, 'substitute', $5, $6, $7) returning id`,
+        [S, lesson, r.on_date, absence, staff, L.need("staff", r.confirmed_by, "confirmed_by"), r.confirmed_at],
+      );
+      // The substitute's own leave, approved after this was confirmed and
+      // before the lesson began, calls it off as approving it did
+      // (leave_make_absence(), the same as for leave loaded on a later day).
+      await L.db.query(
+        `update public.substitutions s
+            set cancelled_at = x.created_at, cancelled_by = x.reported_by, cancelled_why = 'substitute_away'
+           from public.staff_absences x, public.lessons l, public.timetable_periods tp
+          where s.id = $1 and l.id = s.lesson_id and tp.id = l.period_id
+            and x.id = (select x2.id from public.staff_absences x2
+                         where x2.staff_id = s.staff_id and x2.withdrawn_at is null and x2.source = 'leave'
+                           and x2.created_at > s.confirmed_at
+                           and s.on_date between x2.starts_on and x2.ends_on
+                           and (x2.period_ids is null or l.period_id = any (x2.period_ids))
+                         order by x2.created_at limit 1)
+            and s.on_date + tp.starts_at > (x.created_at at time zone 'Asia/Kolkata')`,
+        [made.id],
+      );
+      return made;
+    },
+  });
+}
+
 export async function importPackage(db, dir, { upTo }) {
   const { manifest, problems, more, records } = await checkPackage(dir);
   if (problems.length > 0) {
@@ -1378,11 +1589,13 @@ export async function importPackage(db, dir, { upTo }) {
   await db.query("select set_config('rahat.loading', 'on', false)");
   try {
     await loadShape(L);
+    await loadTimetable(L);
     await loadChildren(L);
     await loadCalendar(L);
     await loadAttendance(L);
     await loadTests(L);
     await loadWords(L);
+    await loadLeave(L);
   } finally {
     await db.query("select set_config('rahat.loading', '', false)").catch(() => {});
   }

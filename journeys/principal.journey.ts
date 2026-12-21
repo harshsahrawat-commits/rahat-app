@@ -124,7 +124,7 @@ test("10. A term's report cards reach the family: Tarun sends 4-A's cards, Priya
     await tarun.goto(`${SCHOOL}/your-class/report-cards`);
     await expect(tarun.getByRole("heading", { level: 1, name: "Report cards for 4-A" })).toBeVisible();
     await tarun.getByRole("button", { name: /^Send \d+ cards? to the principal$/ }).click();
-    await tarun.getByRole("button", { name: "Yes, send them" }).click();
+    await tarun.getByRole("button", { name: "Yes, send", exact: true }).click();
     await expect(tarun.getByText(/^Sent \d+ cards? to the principal\.$/)).toBeVisible();
   });
 

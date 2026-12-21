@@ -134,7 +134,7 @@ const LEARNED = { staff: 0, found: 0, failed: 0, calls: 1, callsFailed: 0, behin
 
 /** Rahat's lines while switched off: nothing read. */
 // The second copy of uploaded files, off while its keys are not set (checklist #135).
-const FILE_COPY_OFF = { skipped: true, copied: 0, waiting: 0, vanished: 0, failed: 0, listFailed: false };
+const FILE_COPY_OFF = { skipped: true, copied: 0, waiting: 0, overdue: 0, vanished: 0, failed: 0, listFailed: false };
 const NOTE_LINES_OFF = { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0, listFailed: false, usd: 0 };
 
 const DOCUMENTS = { purged: 2, erased: 5, waiting: 0, calls: 4, callsFailed: 0 };
