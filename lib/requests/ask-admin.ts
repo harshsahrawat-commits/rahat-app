@@ -32,6 +32,7 @@ export const ASK_ADMIN_WORDS = {
     heading: "Making the change",
     lead: "If this is about who holds what, change it in School set-up:",
     staff: "Staff",
+    // button-words-allow: a name Harsh gave, kept whole
     teaching: "Who teaches what",
     bar: "Or tell Rahat in the bar what to change; it shows you the change as a card to approve before anything is saved.",
   },
