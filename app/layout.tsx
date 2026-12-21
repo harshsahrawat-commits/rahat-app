@@ -99,6 +99,7 @@ export default function RootLayout({
             database. */}
       </head>
       <body>
+        {/* button-words-allow: the usual name of the keyboard skip link, and it needs three words to be clear */}
         <a href="#main" className="skip-link">
           Skip to content
         </a>

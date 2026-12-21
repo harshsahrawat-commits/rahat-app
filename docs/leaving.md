@@ -501,6 +501,8 @@ whose access has closed.
 | events | actor_id | staff | kept | The ledger is append-only: every line keeps who acted. |  |
 | events | entity_id | several | kept | The ledger is append-only: a line about Aarav or Mrs Sharma keeps naming them. |  |
 | family_links_ended | user_id | account | kept | The day a parent's last counted link at a school ended (he said no, or the office removed his link or took his login off his parent record), counted as his last day there (never later than his children's own last day) so his diary and Rahat records go 97 days later (`family_last_day()`, 20261216140000, #1182); cleared when he is linked again and says yes. | 20261216140000 |
+| fee_child_choices | student_id | child | kept | His bus band and other fee choices are kept; he owes nothing after the month of his last day (`fee_months_of()`, 20261222010000). | `docs/fees.md` |
+| fee_child_concessions | student_id | child | kept | His concessions are kept; he owes nothing after the month of his last day. | `docs/fees.md` |
 | feedback_group_pieces | placed_by | account | kept | The Rahat team member who placed a piece of feedback in a group by hand, kept as a record; the Rahat team is not part of any school's staff, so a school's last day never reaches it. |  |
 | feedback_groups | answered_by | account | kept | The Rahat team member who answered a group in the fortnightly review, kept as a record; the Rahat team is not part of any school's staff, so a school's last day never reaches it. |  |
 | feedback_to_rahat | guardian_id | family | kept | A parent's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |

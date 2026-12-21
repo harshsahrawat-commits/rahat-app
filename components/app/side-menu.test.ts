@@ -266,6 +266,14 @@ describe("what the staff menu holds", () => {
     expect(menu.indexOf("/workspace`")).toBeLessThan(menu.indexOf("/admissions`"));
   });
 
+  it("gives everyone School rules, after Leave and before Admissions (audit F-045; Harsh's answer a, 8 December 2026)", () => {
+    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/rules`\} icon=\{ScrollText\}/);
+    expect(menu.indexOf("/rules`")).toBeGreaterThan(menu.indexOf("/leave`"));
+    expect(menu.indexOf("/rules`")).toBeLessThan(menu.indexOf("/admissions`"));
+    expect(MENU_COPY.rules).toBe("School rules");
+    expect(currentPlace("/dev-school/rules", "dev-school")).toBe("rules");
+  });
+
   it("offers the parent side to someone who is both, and never to the admin", () => {
     expect(menu).toMatch(/\{isParent && !isAdmin \? \(\s*<li>\s*<MenuLink href="\/parent"/);
   });
