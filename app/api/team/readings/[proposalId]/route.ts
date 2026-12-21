@@ -58,7 +58,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ proposal
   let proposal: StaffListProposal | StudentListProposal;
   let pages: { storage_path: string; content_type: string; sha256: string }[];
   try {
-    const onTeam = await onTeamWithCode(session.supabase);
+    const onTeam = await onTeamWithCode(session.supabase, session.token);
     if (onTeam.error) throw onTeam.error;
     if (onTeam.data !== true) return problem(CASE_COPY.refusals.notFound, 404);
     const [proposals, sources, files] = await Promise.all([

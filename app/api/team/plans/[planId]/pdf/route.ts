@@ -49,7 +49,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ planId: 
   let html: string;
   let title: string;
   try {
-    const onTeam = await onTeamWithCode(session.supabase);
+    const onTeam = await onTeamWithCode(session.supabase, session.token);
     if (onTeam.error) throw onTeam.error;
     if (onTeam.data !== true) return problem(CASE_COPY.refusals.notFound, 404);
     const plans = await caseRows(session.supabase, "case_plans", caseId.toLowerCase());

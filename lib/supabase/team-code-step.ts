@@ -11,16 +11,18 @@ import type { Database } from "./database.types";
 
 /** The part of a Supabase client this needs: its checked claims. */
 type ClaimsReader = {
-  auth: { getClaims: () => Promise<{ data: { claims: { aal?: unknown } } | null; error: unknown }> };
+  auth: { getClaims: (jwt?: string) => Promise<{ data: { claims: { aal?: unknown } } | null; error: unknown }> };
 };
 
 /**
  * True once the authenticator app's code was typed. Read through getClaims(),
  * which checks the sign-in token's signature, so a cookie edited by hand never
  * passes. False when nobody is signed in or the claims cannot be checked.
+ * `token` is a caller's bearer token (lib/supabase/api-session.ts): a client
+ * made for one holds no stored sign-in, so its claims are read from it.
  */
-export async function teamCodeTyped(supabase: ClaimsReader): Promise<boolean> {
-  const { data, error } = await supabase.auth.getClaims();
+export async function teamCodeTyped(supabase: ClaimsReader, token?: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.getClaims(token);
   if (error || !data) return false;
   return data.claims.aal === "aal2";
 }
@@ -33,9 +35,10 @@ export async function teamCodeTyped(supabase: ClaimsReader): Promise<boolean> {
  */
 export async function onTeamWithCode(
   supabase: SupabaseClient<Database>,
+  token?: string,
 ): Promise<{ data: boolean | null; error: PostgrestError | null }> {
   const onTeam = await supabase.rpc("is_rahat_team");
   if (onTeam.error) return { data: null, error: onTeam.error };
   if (onTeam.data !== true) return { data: false, error: null };
-  return { data: await teamCodeTyped(supabase), error: null };
+  return { data: await teamCodeTyped(supabase, token), error: null };
 }
