@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-21 at 4ab54e9
+verified: 2026-12-21 at 778fb6a
 ---
 # Departments
 
@@ -37,46 +37,28 @@ All nine start switched off, except the Office.
 
 The Office is switched on from the school's first admin and is never switched
 off (hint `office_stays_on`). While it is still off, the Office takes in every
-admin and whoever admits children that day (`pupils.admit` on their kind or
-given to them, and not taken away from them for the whole school), and
-switches itself on. Once it is on,
-only the person who has just become an admin joins it
+admin and switches itself on, so the first admin is its first member
 (`office_takes_its_people(school, person)`, called by the triggers on
-`staff`), so a clerk the admin took out of the Office is not put back the next
-time someone becomes an admin. A person becomes an admin when their kind of
-account changes, so the trigger watches the row, not the `role` column.
+`staff`). Once it is on, nobody joins it by themselves: not a clerk, not
+someone whose kind or own abilities come to admit children, and not a later
+admin, who reads every department's messages anyway. The admin adds each
+person on the Departments page, as Mrs Rao (admin) adds Mrs Gupta (office
+clerk), and from that day she reads the office's messages, families'
+included. A clerk who joins the staff before the admin adds her reads none
+of them. Decided by Harsh on 5 December 2026 (audit F-167, pick (c)), built
+by `20261222050000_nobody_joins_the_office_by_themselves.sql`, which took
+away the rule of 21 November 2026 (#929) that put whoever admits children in
+the Office by themselves. Those already in it stay.
 
-Once the Office is on, someone added to the staff on a kind that admits
-children, or whose kind changes to one, joins it from that day, with no
-last day on the place, as a place the admin adds by default; like anyone,
-they count in it only from their joining day to their last day, so the place
-follows those days when the admin corrects them
-(`office_takes_new_clerks(school, person)`, called by the
-`staff_clerk_joins_office` triggers; the owner, 21 November 2026, #929), so a
-clerk added after the admin reads the office's messages at once. The kind is
-what counts: `pupils.admit` among its codes, and not taken away from them for
-the whole school today; an ability the admin gives one person moves nobody,
-an admin keeps the rule above, and someone who has left does not join. The
-admin may take them out, and someone taken out stays out whatever happens
-to their kind later: anyone who has ever had a place in the Office is not
-added again, and nor is someone whose place was removed before it began.
-Remove on the Departments page deletes the row, so the rule reads the
-removal's `department.member_removed` line in the events ledger, and the
-database writes that line itself in the same transaction, with who removed
-it (`department_member_removed_line()`), rather than the page writing it
+Remove on the Departments page deletes the row, and the database writes the
+removal's `department.member_removed` line in the events ledger itself, in
+the same transaction, with who removed it
+(`department_member_removed_line()`), rather than the page writing it
 afterwards on a best-effort basis. Only the database writes that kind of
 line: any member of staff may add other lines to the ledger, but one of
 this kind written through the API is refused
-(`department_member_removed_line_guard`), so nobody can write one to keep a
-colleague out. A place that goes with its school, its department or its
-person leaves no line. The migration that brought this in
-(20261122040000) also put in the Office everyone already on such a kind who
-had never had a place in it.
-
-Decided by Harsh on 5 Dec 2026 (audit F-167): nobody joins the Office by
-themselves; the admin adds each clerk by hand. Not built yet: whoever admits
-children still joins it by themselves, when it switches on and when they join
-the staff later (#929), as described above.
+(`department_member_removed_line_guard`). A place that goes with its school,
+its department or its person leaves no line.
 
 "The office" as a shared inbox is this department since D3: whoever is in
 it today and on Rahat reads the office's requests, and the admin
@@ -881,9 +863,10 @@ below, and each is built as it reads.
 - The admin, and nobody else, sets up departments, in School set-up and
   through the Rahat bar by card. A head runs the department's inbox but does
   not add or remove members.
-- A new school starts with the Office switched on, holding its admin and
-  whoever admits children, and the other eight ready to switch on as the admin
-  names their first member. Onboarding ([capability 6](adapting-plan.md)) asks
+- A new school starts with the Office switched on, holding its admin, and
+  the other eight ready to switch on as the admin names their first member.
+  The admin adds each clerk to the Office (audit F-167, 5 December 2026,
+  in place of the reading that put whoever admits children in it). Onboarding ([capability 6](adapting-plan.md)) asks
   the school who is in each.
 - Named jobs the admin adds in the school's own words are labels a colleague
   can see ("Ms Kapoor: Fee receipts"). Only the named jobs Rahat ships change
