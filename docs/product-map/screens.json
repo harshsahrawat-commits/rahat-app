@@ -2274,6 +2274,91 @@
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack every school has the six kinds of leave from the start, and nobody has applied until someone does."
   },
   {
+   "route": "/[school]/rules",
+   "name": "School rules",
+   "area": "Staff",
+   "purpose": "The rules the school's heads agreed in the week-two plan (docs/adapting-plan.md, 'The school's rulebook'; audit F-045, the owner's answer a of 8 December 2026), under the plan's own headings, with 'How this school does things' last. Each member of staff reads the lines for them; the admin reads every line, the ones taken out too, says who each is for, and corrects or takes one out. Nobody adds a line here: the lines come from the plan.",
+   "shows": [
+    "The heading 'School rules' and 'The rules your school's heads agreed when your school started on Rahat, the ones that apply to you.' (for the admin: 'Every rule your school's heads agreed when your school started on Rahat. Each member of staff reads the ones for them; you read them all, the ones taken out too, and only you can correct one.')",
+    "A section for each heading of the plan that has a line, such as 'Staff leave', each line as written; with none, 'Your school has no rules written down in Rahat yet. The Rahat team writes them with your school's heads when the school starts on Rahat.'",
+    "For the admin, under each line: 'As agreed: ...' when it was corrected since the heads agreed it, For (Everyone, a kind of account or a responsibility), 'Taken out on 9 December 2026. Only you see it.' for a line taken out, and Correct and Take out or Put back"
+   ],
+   "actions": [
+    {
+     "label": "Correct / Save",
+     "does": "The admin corrects a line's words (1 to 2,000 characters); the database stamps who changed it and keeps the words the heads agreed",
+     "calls": "app/actions/rulebook.correctRule",
+     "at": "app/[school]/rules/AdminRule.tsx:49"
+    },
+    {
+     "label": "For",
+     "does": "The admin says who the line is for: everyone, a kind of account or a responsibility the school uses",
+     "calls": "app/actions/rulebook.setRuleFor",
+     "at": "app/[school]/rules/AdminRule.tsx:74"
+    },
+    {
+     "label": "Take out / Put back",
+     "does": "The admin takes a line out of everyone's list, or puts it back; nothing is deleted",
+     "calls": "app/actions/rulebook.takeOutRule",
+     "at": "app/[school]/rules/AdminRule.tsx:88"
+    }
+   ],
+   "leadsTo": [],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "The lines for them, as the database reads them through their own sign-in (school_rulebook_read, rulebook_line_is_mine()): a line for everyone, for their kind of account or for a responsibility they hold, never one taken out.",
+     "at": "app/[school]/rules/page.tsx:30",
+     "text": "const [rows, who] = await Promise.all([readRulebookRows(actor.supabase, actor.schoolId), admin ? readWhoFor(actor.supabase, actor.schoolId) : null]);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "Every line, the ones taken out too, with who each is for and Correct, For and Take out.",
+     "at": "app/[school]/rules/page.tsx:29",
+     "text": "const admin = isAdminRole(actor.role);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "Each member of staff reads only the lines for them; the admin reads and corrects all of them.",
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. The seed school has no rulebook lines; they arrive when a school's week-two plan is applied."
+  },
+  {
    "route": "/[school]/leave/plan",
    "name": "Plan for a long leave",
    "area": "Staff",
