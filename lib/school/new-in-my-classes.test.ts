@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NEW_FOR_DAYS, arrivalOf, isNew, newPlaces, newSince } from "./new-in-my-classes";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { NEW_FOR_DAYS, arrivalOf, groupsTaughtOn, isNew, newPlaces, newSince, readMyClasses } from "./new-in-my-classes";
 
 /**
  * The children new to a person's classes (docs/admissions.md, step 12): the rules that decide
@@ -113,5 +114,35 @@ describe("who is new to the class", () => {
   it("counts a child who came back to the school, with a new admission, as joined again", () => {
     const fresh = newPlaces([place("meera", "adm-meera-2", "sec-4a", "2026-10-01")], [held("adm-meera-2", "sec-4a", "2026-10-01")], MINE, TODAY);
     expect(fresh).toHaveLength(1);
+  });
+});
+
+describe("the groups a teacher's briefing, new-note alerts and substitution page treat as hers (#1462)", () => {
+  // Mrs Rao (teacher) taught 2026-27's Maths Olympiad group with no end day, and teaches 2027-28's Class 8 Maths
+  // group. 2026-27 ends on 31 March 2027.
+  const read = () =>
+    readMyClasses(
+      createMockSupabase({
+        responses: {
+          "responsibility_assignments.select": { data: [] },
+          "teaching_assignments.select": {
+            data: [
+              { teaching_group_id: "olympiad-2026-27", teaching_groups: { academic_sessions: { ends_on: "2027-03-31" } } },
+              { teaching_group_id: "maths-8-2027-28", teaching_groups: { academic_sessions: { ends_on: "2028-03-31" } } },
+            ],
+          },
+        },
+      }) as never,
+      { schoolId: "school-1", staffId: "rao", today: "2027-04-05" },
+    );
+
+  it("leaves out last year's Olympiad group on 5 April 2027, once its year is over", async () => {
+    expect((await read()).groups).toEqual(["maths-8-2027-28"]);
+  });
+
+  it("keeps the Olympiad group on 31 March 2027, its year's last day, and drops it on 1 April", () => {
+    const rows = [{ teaching_group_id: "olympiad-2026-27", teaching_groups: { academic_sessions: { ends_on: "2027-03-31" } } }];
+    expect(groupsTaughtOn(rows, "2027-03-31")).toEqual(["olympiad-2026-27"]);
+    expect(groupsTaughtOn(rows, "2027-04-01")).toEqual([]);
   });
 });

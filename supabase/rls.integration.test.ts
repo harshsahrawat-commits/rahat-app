@@ -54,6 +54,7 @@ import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitu
 import { todayInIndia } from "../lib/attendance/register";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
+import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { isLongLeave } from "../lib/leave/long-leave-plan";
@@ -23637,6 +23638,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Over, and the admin has not yet switched the school to its next year.
           await yearEndsIn(-1);
           expect(await inEnglish()).toBe(false);
+        });
+      });
+
+      it("a teacher's own classes on her home page, briefing and substitution page hold the Olympiad group exactly as long as the database says she teaches it", async () => {
+        await inTx(async (as) => {
+          const g = await olympiad();
+          const tsec = await staffOf(TSEC);
+          /** As the 7-A English teacher: what readMyClasses() reads (her assignments held today, each with its group's
+           * year's last day) put through groupsTaughtOn(), and what groups_i_teach() answers. */
+          const both = async () => {
+            const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+            await as(TSEC);
+            const rows = (
+              await client.query<TaughtRow>(
+                `select ta.teaching_group_id,
+                        case when tg.id is null then null
+                             else json_build_object('academic_sessions',
+                                    case when ses.id is null then null else json_build_object('ends_on', ses.ends_on::text) end) end
+                          as teaching_groups
+                   from teaching_assignments ta
+                   left join teaching_groups tg on tg.id = ta.teaching_group_id
+                   left join academic_sessions ses on ses.id = tg.session_id
+                  where ta.school_id = $1 and ta.staff_id = $2 and ta.valid_from <= $3::date
+                    and (ta.valid_to is null or ta.valid_to >= $3::date)`,
+                [S1, tsec, today],
+              )
+            ).rows;
+            const db = (await client.query<{ id: string }>("select groups_i_teach() as id")).rows.map((r) => r.id);
+            await as(null);
+            return { screen: groupsTaughtOn(rows, today).sort(), db: db.sort(), olympiad: groupsTaughtOn(rows, today).includes(g) };
+          };
+          await yearEndsIn(0);
+          const lastDay = await both();
+          expect(lastDay.screen).toEqual(lastDay.db);
+          expect(lastDay.olympiad).toBe(true);
+          await yearEndsIn(-1);
+          const over = await both();
+          expect(over.screen).toEqual(over.db);
+          expect(over.olympiad).toBe(false);
         });
       });
 
