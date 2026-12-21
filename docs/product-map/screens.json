@@ -454,16 +454,16 @@
     {
      "label": "Open record (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
-     "when": "On the home page, someone with a child new to their classes",
+     "when": "On the home page, someone with a child new to their classes, or someone told of a family's change to a child's details: his Class teacher and the medical room for his health, the office for his name or date of birth (family_changes_to_tell_me())",
      "at": "components/app/InformationCard.tsx:88",
-     "toNote": "each item leads where there is more to see: today, a new child's record"
+     "toNote": "each item leads where there is more to see: today, a new child's record, or the record of a child whose family changed a detail"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
-     "when": "Every page of the staff side, someone with a child new to their classes",
+     "when": "Every page of the staff side, someone with a child new to their classes, or someone told of a family's change to a child's details: his Class teacher and the medical room for his health, the office for his name or date of birth (family_changes_to_tell_me())",
      "at": "components/app/InformationCard.tsx:118",
-     "toNote": "each item leads where there is more to see: today, a new child's record"
+     "toNote": "each item leads where there is more to see: today, a new child's record, or the record of a child whose family changed a detail"
     },
     {
      "label": "Read note (the card's button, on the home page only)",
@@ -19312,7 +19312,7 @@
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
-    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
+    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Your child's teachers and the school's medical room see these, and the medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
    ],
@@ -19408,26 +19408,26 @@
      "at": "components/app/SignOutButton.tsx:115"
     },
     {
-     "label": "Change (a detail under Details)",
-     "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day; a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
+     "label": "Change (a detail under Details, or a health fact under Health)",
+     "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day (a health fact the medical room changed shows 'Updated by Ms Joseph (medical room), 3 December'); a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:337"
+     "at": "app/parent/DetailsSection.tsx:377"
     },
     {
      "label": "Add, Change or Remove (an emergency contact)",
      "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'Remove Ramesh Mehta?' with Save and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:590"
+     "at": "app/parent/DetailsSection.tsx:633"
     },
     {
      "label": "Switch",
      "does": "Forgets which parent this visit speaks as, so the next change asks 'Who is this?' again",
-     "at": "app/parent/DetailsSection.tsx:231"
+     "at": "app/parent/DetailsSection.tsx:262"
     },
     {
      "label": "Show all",
      "does": "Shows every change, not only the newest five",
-     "at": "app/parent/DetailsSection.tsx:293"
+     "at": "app/parent/DetailsSection.tsx:333"
     }
    ],
    "leadsTo": [

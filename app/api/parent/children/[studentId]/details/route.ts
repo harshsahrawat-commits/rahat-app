@@ -1,5 +1,5 @@
 import { todayInIndia } from "@/lib/attendance/register";
-import { DETAIL_REFUSALS, isChildField, isDetailHint, isParentField, toChildDetails } from "@/lib/parent/details";
+import { DETAIL_REFUSALS, isChildField, isDetailHint, isHealthField, isParentField, toChildDetails } from "@/lib/parent/details";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isId } from "@/lib/requests/compose";
 import { parentJson as json, readBody } from "@/lib/requests/family";
@@ -15,8 +15,8 @@ const changes = createRateLimiter({ windowMs: 60_000, max: 20 });
 const NOT_YOURS = "That child isn't on your list.";
 const FAILED = "Couldn't load right now. Try again in a moment.";
 const NOT_NOW = "These details can't be changed any more.";
-/** Longer than any detail the database keeps (an address is at most 300 letters), so a giant body is refused before it travels. */
-const LONGEST = 400;
+/** Longer than any detail the database keeps (a health fact is at most 500 letters), so a giant body is refused before it travels. */
+const LONGEST = 600;
 
 type Params = { params: Promise<{ studentId: string }> };
 
@@ -25,8 +25,10 @@ type Params = { params: Promise<{ studentId: string }> };
  * holds the pen on for one of their children (lib/parent/details.ts): the
  * child's name, date of birth, parents' names, Aadhaar and the family's
  * address (child_record()), each parent's name, phone, PAN and blood group
- * (child_family_contacts()), the emergency contacts, and every change saved,
- * newest first (child_detail_changes()). Answers `{ ok, today, details }`.
+ * (child_family_contacts()), the emergency contacts, the child's standing
+ * health facts (family_child_health(); never the school's dated notes), and
+ * every change saved, newest first (child_detail_changes()). Answers
+ * `{ ok, today, details }`.
  *
  * Only for the caller's OWN child: the id must be one
  * `parent_children_display()` names, as the child's own endpoint checks,
@@ -43,15 +45,16 @@ export async function GET(req: Request, { params }: Params) {
   const { studentId } = await params;
   if (!isId(studentId)) return json({ ok: false, error: NOT_YOURS }, 404);
 
-  const [own, child, record, contacts, emergency, history] = await Promise.all([
+  const [own, child, record, contacts, emergency, history, health] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase.from("students").select("id, full_name").eq("id", studentId).is("archived_at", null).maybeSingle(),
     session.supabase.rpc("child_record", { p_student: studentId }),
     session.supabase.rpc("child_family_contacts", { p_student: studentId }),
     session.supabase.from("student_emergency_contacts").select("position, full_name, relation, phone").eq("student_id", studentId).order("position"),
     session.supabase.rpc("child_detail_changes", { p_student: studentId }),
+    session.supabase.rpc("family_child_health", { p_student: studentId }),
   ]);
-  const error = own.error ?? child.error ?? record.error ?? contacts.error ?? emergency.error ?? history.error;
+  const error = own.error ?? child.error ?? record.error ?? contacts.error ?? emergency.error ?? history.error ?? health.error;
   if (error) return failedRead(session.user.id, error);
   const mine = (own.data ?? []).find((row) => row.student_id === studentId);
   if (!child.data || !mine) return json({ ok: false, error: NOT_YOURS }, 404);
@@ -64,7 +67,7 @@ export async function GET(req: Request, { params }: Params) {
   return json({
     ok: true,
     today: todayInIndia(),
-    details: toChildDetails(child.data.full_name, record.data?.[0] ?? null, contacts.data ?? [], emergency.data ?? [], history.data ?? [], me.data?.id ?? null),
+    details: toChildDetails(child.data.full_name, record.data?.[0] ?? null, contacts.data ?? [], emergency.data ?? [], history.data ?? [], me.data?.id ?? null, health.data?.[0] ?? null),
   });
 }
 
@@ -82,9 +85,13 @@ export async function GET(req: Request, { params }: Params) {
  *   `{ kind: "emergency", position, name, relation, phone, who }` — emergency
  *   contact 1 or 2; a blank name takes it away.
  *
+ *   `{ kind: "health", field, value, who }` — the child's blood_group,
+ *   conditions, allergies or medicines (family_change_health(),
+ *   20261222130000); a blank value takes it away.
+ *
  * `who` is the parent making the change, from the page's "Who is this?". The
  * database checks everything (family_change_detail(),
- * family_set_emergency_contact()): that the child is the caller's and still
+ * family_set_emergency_contact(), family_change_health()): that the child is the caller's and still
  * at the school, that `who` and `parent` may be named from this sign-in, and
  * every value. Its refusals come back in words, with the detail they concern.
  */
@@ -114,6 +121,11 @@ export async function POST(req: Request, { params }: Params) {
     } else {
       return refused("field");
     }
+  } else if (body.kind === "health") {
+    if (!isHealthField(body.field)) return refused("field");
+    const value = text(body.value);
+    if (value === false) return refused(body.field);
+    call = session.supabase.rpc("family_change_health", { p_student: studentId, p_field: body.field, p_value: value, p_who: body.who });
   } else if (body.kind === "emergency") {
     if (body.position !== 1 && body.position !== 2) return refused("position");
     const name = text(body.name);

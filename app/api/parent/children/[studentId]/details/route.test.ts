@@ -9,10 +9,11 @@ import { GET, POST } from "./route";
 /**
  * The family's page reading and changing a child's details (the
  * families-own-details plan, P2), with the session and the database mocked:
- * what the page is sent, what family_change_detail() and
- * family_set_emergency_contact() are asked, and their refusals in words. Who
+ * what the page is sent, what family_change_detail(),
+ * family_set_emergency_contact() and family_change_health() are asked, and
+ * their refusals in words. Who
  * may change what, and every value's rule, is proven in the tenant-isolation
- * suite (20261222110000).
+ * suite (20261222110000, 20261222130000).
  */
 
 const SCHOOL = "00000000-0000-4000-8000-000000000001";
@@ -58,6 +59,8 @@ const responses = (over: MockResponses = {}): MockResponses => ({
   "guardians.select": { data: { id: RAJESH } },
   "rpc.family_change_detail": { data: null },
   "rpc.family_set_emergency_contact": { data: null },
+  "rpc.family_child_health": { data: [{ blood_group: "B+", conditions: "Asthma", allergies: null, medicines: "Salbutamol inhaler when wheezy" }] },
+  "rpc.family_change_health": { data: null },
   ...over,
 });
 
@@ -107,7 +110,10 @@ describe("GET /api/parent/children/[studentId]/details", () => {
         { position: 1, name: "Ramesh Mehta", relation: "uncle", phone: "9811111111" },
         { position: 2, name: "Meena Shah", relation: "aunt", phone: "9822222222" },
       ],
+      // His standing health facts (family_child_health()); the school's dated notes are never asked for.
+      health: { blood_group: "B+", conditions: "Asthma", allergies: null, medicines: "Salbutamol inhaler when wheezy" },
     });
+    expect(supabase.callsFor("student_health_notes")).toEqual([]);
     expect(body.details.changes.map((c: { field: string; oldValue: string | null; byName: string }) => [c.field, c.oldValue, c.byName])).toEqual([
       ["address", null, "Sunita Mehta"],
       ["date_of_birth", "2018-03-12", "Sunita Mehta"],
@@ -179,6 +185,23 @@ describe("POST /api/parent/children/[studentId]/details", () => {
     ]);
   });
 
+  it("Aarav's mother records his asthma and takes an allergy away: each is saved in her name (audit F-002 b)", async () => {
+    const { supabase } = signedIn();
+    await POST(post({ kind: "health", field: "conditions", value: "Asthma", who: SUNITA }), at());
+    await POST(post({ kind: "health", field: "allergies", value: null, who: SUNITA }), at());
+    expect(supabase.callsFor("rpc.family_change_health").map((c) => c.args[0])).toEqual([
+      { p_student: KABIR, p_field: "conditions", p_value: "Asthma", p_who: SUNITA },
+      { p_student: KABIR, p_field: "allergies", p_value: null, p_who: SUNITA },
+    ]);
+  });
+
+  it("puts a refused blood group into words", async () => {
+    signedIn({ "rpc.family_change_health": { error: { code: "22023", message: "a blood group is one of A+, A-, B+, B-, AB+, AB-, O+ or O-", hint: "blood_group" } } });
+    const res = await POST(post({ kind: "health", field: "blood_group", value: "C+", who: SUNITA }), at());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, error: "Pick a blood group from the list.", field: "blood_group" });
+  });
+
   it("sets and takes away an emergency contact", async () => {
     const { supabase } = signedIn();
     await POST(post({ kind: "emergency", position: 2, name: "Meena Shah", relation: "aunt", phone: "9822222222", who: SUNITA }), at());
@@ -196,7 +219,11 @@ describe("POST /api/parent/children/[studentId]/details", () => {
       [{ kind: "detail", field: "admission_no", value: "DEV-9", who: SUNITA }, "field"],
       [{ kind: "detail", field: "parent_phone", value: "9811111111", who: SUNITA }, "guardian"],
       [{ kind: "emergency", position: 3, name: "Third", relation: "aunt", phone: "9833333333", who: SUNITA }, "position"],
-      [{ kind: "detail", field: "address", value: "x".repeat(401), who: SUNITA }, "address"],
+      // Longer than any detail the database keeps (a health fact is at most 500 letters, 20261222130000).
+      [{ kind: "detail", field: "address", value: "x".repeat(601), who: SUNITA }, "address"],
+      [{ kind: "health", field: "allergies", value: "x".repeat(601), who: SUNITA }, "allergies"],
+      // The medical room's own notes are not the family's to write.
+      [{ kind: "health", field: "notes", value: "Anything", who: SUNITA }, "field"],
       [{ kind: "nothing", who: SUNITA }, "field"],
     ];
     for (const [body, field] of cases) {
@@ -206,6 +233,7 @@ describe("POST /api/parent/children/[studentId]/details", () => {
     }
     expect(supabase.callsFor("rpc.family_change_detail")).toEqual([]);
     expect(supabase.callsFor("rpc.family_set_emergency_contact")).toEqual([]);
+    expect(supabase.callsFor("rpc.family_change_health")).toEqual([]);
   });
 
   it("puts the database's refusal into words and names the detail", async () => {

@@ -547,10 +547,11 @@ export function fetchChildDetails(studentId: string): Promise<Loaded<{ today: st
   }));
 }
 
-/** One change to a child's details: one of the child's or a parent's, or an emergency contact. */
+/** One change to a child's details: one of the child's or a parent's, an emergency contact, or a standing health fact. */
 export type DetailChangeAsked =
   | { kind: "detail"; field: string; value: string | null; who: string; parent?: string }
-  | { kind: "emergency"; position: 1 | 2; name: string; relation: string | null; phone: string | null; who: string };
+  | { kind: "emergency"; position: 1 | 2; name: string; relation: string | null; phone: string | null; who: string }
+  | { kind: "health"; field: string; value: string | null; who: string };
 
 /** What a change answers: saved, or refused in words naming the detail it is about. */
 export type DetailSaved = { ok: true } | { ok: false; error: string; field: string | null };

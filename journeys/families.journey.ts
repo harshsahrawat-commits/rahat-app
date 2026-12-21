@@ -1,7 +1,7 @@
 // User journeys between a teacher and families (docs/user-journeys.md,
-// journeys 5, 6 and 17): a notice that reaches only the families it is for,
+// journeys 5, 6, 17 and 18): a notice that reaches only the families it is for,
 // a parent's message with the teacher's reply, and a family keeping a
-// child's details right. What each expects comes from
+// child's details and health right. What each expects comes from
 // decisions already recorded, never from what the code happens to do.
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, step, test, walks } from "./kit";
 
@@ -113,5 +113,35 @@ test("17. A family keeps a child's details right: Pooja adds the family's addres
     await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" })).toBeVisible();
     await expect(details.getByRole("group", { name: "Admission number" }).getByText("DEV-001")).toBeVisible();
     await expect(details.getByRole("group", { name: "Admission number" }).getByRole("button")).toHaveCount(0);
+  });
+});
+
+test("18. A family keeps a child's health right: Pooja adds dust to Aarav's allergies, and Tarun, his Class teacher, reads it under For your information", async ({ cast }) => {
+  walks("/parent", "/parent/children/[studentId]", "/[school]");
+  const allergies = "Peanuts and dust";
+
+  // Pooja (parent; mother of Aarav in 4-A) keeps his standing health facts, with the medical room (audit F-002 b, F-003).
+  const pooja = await cast.as("pooja");
+  const details = pooja.getByRole("region", { name: "Details" });
+  await step("Step 1: Pooja changes Aarav's allergies under Health on his page", async () => {
+    await pooja.goto("/parent");
+    await details.getByRole("group", { name: "Allergies" }).getByRole("button", { name: "Change" }).click();
+    await details.getByRole("textbox", { name: "Allergies" }).fill(allergies);
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByRole("group", { name: "Allergies" }).getByText(allergies)).toBeVisible();
+    await expect(details.getByRole("list", { name: "Changes" }).getByRole("listitem").filter({ hasText: `Allergies: ${allergies}` })).toBeVisible();
+  });
+
+  // Harsh, 21 December 2026 (Q1 a): a health change puts a line in For your information for the child's Class teacher
+  // and the medical room. Tarun (teacher; Class teacher of 4-A) reads it on his home page.
+  const tarun = await cast.as("tarun");
+  await step("Finish: Tarun's For your information says Pooja changed Aarav's allergies, with the new allergies and his class", async () => {
+    await tarun.goto(SCHOOL);
+    const line = tarun
+      .getByRole("region", { name: "For your information" })
+      .getByRole("listitem")
+      .filter({ hasText: `${PEOPLE.pooja.name} (mother) changed` })
+      .filter({ hasText: "allergies" });
+    await expect(line.getByText(`Now: ${allergies} · Your class`)).toBeVisible();
   });
 });

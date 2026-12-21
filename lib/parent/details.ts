@@ -9,8 +9,9 @@
  * F-008, F-010): a change applies when it is saved, nobody approves it, and
  * the page keeps the old value, who changed it and when. The database decides
  * every rule (family_change_detail() and family_set_emergency_contact(),
- * migration 20261222110000); this file only shapes what it answers and puts
- * its refusals into words.
+ * migration 20261222110000; family_change_health(), 20261222130000, for the
+ * child's standing health facts, which the medical room keeps too); this file
+ * only shapes what it answers and puts its refusals into words.
  *
  * Built field by field from the functions' rows, so a function that grows a
  * column never widens what a family is sent.
@@ -23,6 +24,7 @@ type Fns = Database["public"]["Functions"];
 type RecordRow = Fns["child_record"]["Returns"][number];
 type ContactRow = Fns["child_family_contacts"]["Returns"][number];
 type ChangeRow = Fns["child_detail_changes"]["Returns"][number];
+type HealthRow = Fns["family_child_health"]["Returns"][number];
 type EmergencyRow = Pick<Database["public"]["Tables"]["student_emergency_contacts"]["Row"], "position" | "full_name" | "relation" | "phone">;
 
 /** The child's own details the family changes. */
@@ -30,12 +32,20 @@ export const CHILD_FIELDS = ["full_name", "date_of_birth", "father_name", "mothe
 /** A parent's details the family changes, each naming the parent. */
 export const PARENT_FIELDS = ["parent_name", "parent_phone", "parent_pan", "parent_blood_group"] as const;
 
+/** The child's standing health facts, which the family and the medical room keep (audit F-002 b, F-003). */
+export const HEALTH_FIELDS = ["blood_group", "conditions", "allergies", "medicines"] as const;
+
 export type ChildField = (typeof CHILD_FIELDS)[number];
+export type HealthField = (typeof HEALTH_FIELDS)[number];
 export type ParentField = (typeof PARENT_FIELDS)[number];
 export type DetailField = ChildField | ParentField;
 
 export function isChildField(value: unknown): value is ChildField {
   return typeof value === "string" && (CHILD_FIELDS as readonly string[]).includes(value);
+}
+
+export function isHealthField(value: unknown): value is HealthField {
+  return typeof value === "string" && (HEALTH_FIELDS as readonly string[]).includes(value);
 }
 
 export function isParentField(value: unknown): value is ParentField {
@@ -91,6 +101,8 @@ export type ChildDetails = {
   address: string | null;
   parents: FamilyParent[];
   emergencyContacts: EmergencyContact[];
+  /** His standing health facts; the school's dated notes are never on the family's page. */
+  health: Record<HealthField, string | null>;
   changes: DetailChange[];
 };
 
@@ -111,6 +123,7 @@ export function toChildDetails(
   emergency: readonly EmergencyRow[],
   changes: readonly ChangeRow[],
   myGuardianId: string | null,
+  health: HealthRow | null = null,
 ): ChildDetails {
   return {
     fullName,
@@ -132,6 +145,12 @@ export function toChildDetails(
       .filter((e) => e.position === 1 || e.position === 2)
       .sort((a, b) => a.position - b.position)
       .map((e) => ({ position: e.position as 1 | 2, name: e.full_name, relation: e.relation, phone: e.phone })),
+    health: {
+      blood_group: health?.blood_group ?? null,
+      conditions: health?.conditions ?? null,
+      allergies: health?.allergies ?? null,
+      medicines: health?.medicines ?? null,
+    },
     changes: changes.map((c) => ({
       id: c.id,
       field: c.field,
@@ -156,6 +175,13 @@ export const FIELD_LABELS: Record<ChildField, string> = {
   mother_name: "Mother's name",
   aadhaar: "Aadhaar",
   address: "Address",
+};
+
+export const HEALTH_LABELS: Record<HealthField, string> = {
+  blood_group: "Blood group",
+  conditions: "Conditions",
+  allergies: "Allergies",
+  medicines: "Medicines",
 };
 
 export const PARENT_FIELD_LABELS: Record<ParentField, string> = {
@@ -198,6 +224,7 @@ export function valueShown(field: string, value: string): string {
  */
 export function changeLabel(change: Pick<DetailChange, "field" | "parentId" | "position">, parents: readonly FamilyParent[]): string {
   if (isChildField(change.field)) return FIELD_LABELS[change.field];
+  if (isHealthField(change.field)) return HEALTH_LABELS[change.field];
   if (change.field === "emergency_contact") return `Emergency contact ${change.position ?? ""}`.trim();
   if (isParentField(change.field)) {
     const parent = parents.find((p) => p.id === change.parentId);
@@ -237,6 +264,10 @@ export const DETAIL_REFUSALS: Record<string, string> = {
   parent_phone: "Write a 10-digit mobile number.",
   parent_pan: "A PAN is five letters, four digits and a letter, like ABCDE1234F.",
   parent_blood_group: "Pick a blood group from the list.",
+  blood_group: "Pick a blood group from the list.",
+  conditions: "Write at most 500 letters.",
+  allergies: "Write at most 500 letters.",
+  medicines: "Write at most 500 letters.",
   emergency_name: "A name is at most 80 letters.",
   emergency_relation: "Say who they are to the child, up to 40 letters.",
   emergency_phone: "Write a 10-digit mobile number.",

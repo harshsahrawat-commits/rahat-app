@@ -97,6 +97,8 @@ export const PARENT_COPY = {
     addressHint: "The family's address: the same on all your children's pages.",
     parents: "Parents",
     ownSignIn: "Changes their own details from their own sign-in.",
+    health: "Health",
+    healthHint: "Your child's teachers and the school's medical room see these, and the medical room may update them too.",
     emergency: "Emergency contacts",
     emergencyHint: "Up to two people other than the parents the school can call.",
     emergencyName: "Name",
