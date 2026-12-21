@@ -22,7 +22,7 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 
 Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
 
-### Must-have (37)
+### Must-have (36)
 
 | Area | Item | Needs first | Simulation | Videos |
 |---|---|---|---|---|
@@ -41,7 +41,6 @@ Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a rea
 | Privacy | Salary questions reach only Finance with payslip access |  |  |  |
 | Privacy | Admin adds each Office clerk; nobody joins alone |  |  |  |
 | Privacy | Each school picks who issues each kind of document |  |  |  |
-| Rahat itself | Rahat judges which notes reach parents (switched on) |  | yes | yes |
 | Rahat itself | Warning before Supermemory credits run out |  |  |  |
 | First school | Stronger Rahat team sign-in (#1003, #1022) |  |  |  |
 | First school | Second copy of uploaded files |  |  |  |

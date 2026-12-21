@@ -918,7 +918,8 @@ rounds, Sonnet 5.5 at low effort placed 59 of 60 notes right each time and JEV
 53 to 55, and neither sent a note directly that it shouldn't have or offered a
 never note, so both passed the owner's gate. Who judges and whether Rahat
 sends directly are two settings of the server (`TELL_PARENT_CHECKER`,
-`TELL_PARENT_DIRECT`, in `.env.example`); unset, no note is read.
+`TELL_PARENT_DIRECT`, in `.env.example`); unset, no note is read. Production
+has had both since 11 November 2026: `sonnet-low`, the bank's pick, and `on`.
 
 ## 5. How requests are checked
 

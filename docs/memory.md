@@ -539,7 +539,10 @@ sent in time order.
   then: the tile says when the mark stopped it and offers no button. What
   reached a family stays theirs, even if the
   note is removed. **The writer's card and what the parent sees** are built
-  too, switched off until the bank picks who judges. Once a note on a child is
+  too, and switched on in production since 11 November 2026, when Harsh set
+  `TELL_PARENT_CHECKER` to `sonnet-low`, the bank's pick (Sonnet 5.5 at low
+  effort placed 59 of 60 notes right in each of three rounds), and
+  `TELL_PARENT_DIRECT` to `on` in Vercel. Once a note on a child is
   saved and seen, Rahat reads it with the writer's own sign-in, judges it and
   records the judgement (`lib/memory/tell-parent-flow.ts`, called from
   `saveNoteOnRecord()`); a correction is judged again as a new version, and
@@ -555,7 +558,7 @@ sent in time order.
   they clear it (`lib/waiting/told-items.ts`). Who judges is
   `TELL_PARENT_CHECKER` (`jev` or `sonnet-low`); unset, or without that
   contestant's key, no note is read. **The direct send** is built too, and
-  off until the bank passes its gate: only while `TELL_PARENT_DIRECT` is `on`
+  on since the bank passed its gate: only while `TELL_PARENT_DIRECT` is `on`
   does Rahat ask the record to send a note it judged a plain step the school
   is taking, and the record sends it only while the school's direct sending
   is open; otherwise the writer gets the card like any other. The family
