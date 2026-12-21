@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-21 at 463894e
+verified: 2026-12-21 at d221f3f
 ---
 # Salaries
 
@@ -344,15 +344,23 @@ shows that before anything is sent:
   ([departments](departments.md), "Salary questions go to Finance"). A place in
   Finance whose salaries the admin unticked, or took away on the Staff page,
   does not count, so the question always reaches someone who can see
-  payslips. It is sent to the department with Rahat's named job "payslips"
-  (`send_request()`'s `p_to_job`), so whoever holds Finance's Payslips job
-  has it already when exactly one holder is at work that day and can see
-  payslips, and otherwise it waits for everyone in Finance. Inside Finance,
-  someone who leaves or is away past its day hands it back to the others
+  payslips. It is always sent to the department with Rahat's named job
+  "payslips" (`send_request()`'s `p_to_job`), which makes it a salary
+  question: only those in Finance who look after salaries today, and the
+  admin, read and handle it, and a member whose payslip view was taken off
+  never sees it (audit F-129, migration `20261222060000`). Whoever holds
+  Finance's Payslips job has it already when exactly one holder who can see
+  payslips is at work that day, and otherwise it waits for everyone in
+  Finance who can. Inside Finance, someone who leaves, is away past its day
+  or stops looking after salaries hands it back to the others
   (`requests_upkeep()`), so a salary question no longer moves to the
   admissions office when the one person it went to leaves (#860). If the
   admin switches Finance off while one is open, it still moves to the
-  department that takes Finance's work (#971).
+  department that takes Finance's work (#971), where again only those who
+  look after salaries, and the admin, read it. Once nobody where it waits
+  besides the asker looks after salaries, the clock moves it to the one
+  person Rahat names for pay, as below (else the admin), with Rahat's line
+  (`salary_question_contact()`).
 - **Otherwise**, while Finance is off or has nobody besides the person who
   can see payslips, it goes to one person, as before. That is only a guard: the owner wants no school to
   go live with nobody to handle finance, so onboarding makes sure Finance is

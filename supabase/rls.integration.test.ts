@@ -37647,15 +37647,197 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, aruPlace, payslips]);
         await as(TCH);
         expect((await recipientOf((await sendTo(w.finance, { job: "payslips" })).request_id)).claimed_by).toBeNull();
-        // Finance off, its work going to HR: HR has no Payslips, so everyone in HR sees it.
+        // Finance off, its work going to HR. A salary question reaches only those who can see payslips (audit F-129,
+        // 20261222060000), and nobody in HR can: it is refused, and the page names the one person Rahat gives for pay.
         await as(null);
         await add(w.hr, w.clk);
         await client.query("update departments set is_on = true where id = $1", [w.hr]);
         await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.hr]);
         await as(TCH);
+        expect(await sendToHint(w.finance, { job: "payslips" })).toBe("request_nobody");
+        // The clerk given "Look after salaries" on the Staff page: HR has no Payslips, so it waits for everyone there who can.
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S4, w.clk],
+        );
+        await as(TCH);
         expect(await recipientOf((await sendTo(w.finance, { job: "payslips" })).request_id)).toMatchObject({
           kind: "department", name: "HR", label: null, department_id: w.hr, claimed_by: null,
         });
+      });
+    });
+
+    it("a salary question reaches only the Finance members who can see payslips, and the admin: Ms Kapoor reads, opens and is handed it; Mr Arun, whose payslip view is taken off, never sees it (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // Mr Arun is in Finance with his payslip view taken off: his place no longer carries "Look after salaries".
+        const aruPlace = await add(w.finance, w.aru);
+        await client.query("update department_members set carries_access = false where id = $1", [aruPlace]);
+        const reads = async (request: string) =>
+          one(
+            await client.query<{ r: boolean; m: boolean }>(
+              "select exists (select 1 from requests where id = $1) as r, exists (select 1 from request_messages where request_id = $1) as m",
+              [request],
+            ),
+          );
+        // Mrs Sharma (the teacher) asks Finance about her November salary, for its Payslips job: a salary question.
+        await as(TCH);
+        const pay = (await sendTo(w.finance, { job: "payslips", kind: "question" })).request_id;
+        const plain = (await sendTo(w.finance, { kind: "question" })).request_id;
+        await as(null);
+        expect((await client.query("select id, about_pay from requests where id in ($1, $2) order by about_pay", [plain, pay])).rows).toEqual([
+          { id: plain, about_pay: false },
+          { id: pay, about_pay: true },
+        ]);
+        // Ms Kapoor, the admin and Mrs Sharma read it and its messages; Mr Arun does not, nor the clerk outside Finance.
+        for (const uid of [KAP, A1, TCH]) {
+          await as(uid);
+          expect(await reads(pay), uid).toEqual({ r: true, m: true });
+        }
+        for (const uid of [ARU, CLK]) {
+          await as(uid);
+          expect(await reads(pay), uid).toEqual({ r: false, m: false });
+        }
+        // An ordinary question to Finance still reaches everyone in it, Mr Arun included.
+        await as(ARU);
+        expect(await reads(plain)).toEqual({ r: true, m: true });
+        // Nor can he open it, answer it or be handed it.
+        expect(await hintFrom(CLAIM, [pay])).toBe("request_not_yours");
+        expect(await hintFrom("select reply_to_request($1, gen_random_uuid(), 'Checking with the bank.', null, false)", [pay])).toBe("request_not_yours");
+        const HAND = "select hand_request($1, $2)";
+        const handTo = async (request: string) =>
+          (await client.query<{ id: string }>("select request_hand_to_today($1) as id", [request])).rows.map((r) => r.id).sort();
+        // "Hand to" offers the admin exactly whom hand_request() takes: Ms Kapoor, never Mr Arun; on the ordinary question, both.
+        await as(A1);
+        expect(await handTo(pay)).toEqual([w.kap]);
+        expect(await handTo(plain)).toEqual([w.aru, w.kap].sort());
+        for (const who of [w.aru, w.kap]) expect((await hintFrom(HAND, [pay, who])) === "no error", who).toBe(who === w.kap);
+        expect((await recipientOf(pay)).claimed_by).toBe(w.kap);
+        // Nobody but the department's head or the admin is offered anyone to hand it to.
+        for (const uid of [KAP, ARU, TCH]) {
+          await as(uid);
+          expect(await handTo(pay), uid).toEqual([]);
+        }
+        // His place ticked again, he reads it; salaries taken away on the Staff page win over the tick.
+        await as(null);
+        await client.query("update department_members set carries_access = true where id = $1", [aruPlace]);
+        await as(ARU);
+        expect(await reads(pay)).toEqual({ r: true, m: true });
+        await as(null);
+        const takeAway = (staff: string) =>
+          client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', false, 'school', ${TODAY})`,
+            [S4, staff],
+          );
+        await takeAway(w.aru);
+        await as(ARU);
+        expect(await reads(pay)).toEqual({ r: false, m: false });
+        // Ms Kapoor's taken away too while she handles it: the clock gives it back, and she no longer reads it.
+        await as(null);
+        await takeAway(w.kap);
+        await upkeep();
+        expect((await recipientOf(pay)).claimed_by).toBeNull();
+        expect(
+          one(await client.query("select payload ->> 'reason' as reason from events where entity_id = $1 and action = 'request.released'", [pay])),
+        ).toEqual({ reason: "no_pay_view" });
+        // Nobody else in Finance can see payslips, nor anyone on the Staff page: rather than wait unseen in Finance, it
+        // goes to the admin, who reads every salary question, as a question to one person, with Rahat's line.
+        expect(await recipientOf(pay)).toMatchObject({ kind: "staff", via: "person", name: "d3adm", department_id: null, claimed_by: null });
+        expect(one(await client.query("select staff_id from request_recipients where request_id = $1 and current", [pay]))).toEqual({ staff_id: w.adm });
+        expect((await client.query("select body from request_messages where request_id = $1 and line = 'moved'", [pay])).rows).toEqual([
+          { body: "Rahat moved this to d3adm." },
+        ]);
+        expect(
+          one(await client.query("select payload from events where entity_id = $1 and action = 'request.moved'", [pay])),
+        ).toEqual({ payload: { reason: "no_pay_view", to: "staff" } });
+        await as(A1);
+        expect(await reads(pay)).toEqual({ r: true, m: true });
+        await as(KAP);
+        expect(await reads(pay)).toEqual({ r: false, m: false });
+        // Nobody in Finance can see payslips now: a salary question is refused there, so the page names the one
+        // person Rahat gives for pay instead, as before; an ordinary question still goes.
+        await as(TCH);
+        expect(await sendToHint(w.finance, { job: "payslips" })).toBe("request_nobody");
+        expect(await sendToHint(w.finance)).toBe("no error");
+      });
+    });
+
+    it("Payslips first only for a holder who can see payslips: Mr Arun, holding it with his payslip view taken off, is passed over, and as head cannot hand it (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const aruPlace = await add(w.finance, w.aru);
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, aruPlace, payslips]);
+        await client.query("update department_members set carries_access = false where id = $1", [aruPlace]);
+        // He alone holds Payslips: it is nobody's yet, waiting for Ms Kapoor, who can see payslips.
+        await as(TCH);
+        expect((await recipientOf((await sendTo(w.finance, { job: "payslips" })).request_id)).claimed_by).toBeNull();
+        // Ms Kapoor holds it too: she is the one holder who can, so it is already with her.
+        await as(null);
+        const kapPlace = await insId("select id from department_members where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, kapPlace, payslips]);
+        await as(TCH);
+        const asked = (await sendTo(w.finance, { job: "payslips" })).request_id;
+        expect((await recipientOf(asked)).claimed_by).toBe(w.kap);
+        // Ms Kapoor asking about her own salary: nobody else in Finance can see payslips, so it is refused.
+        await as(KAP);
+        expect(await sendToHint(w.finance, { job: "payslips" })).toBe("request_nobody");
+        // Made Finance's head, Mr Arun still cannot hand or let go a salary question: to him it is not Finance's.
+        await as(null);
+        await client.query("update department_members set is_head = true, head_from = valid_from where id = $1", [aruPlace]);
+        await as(ARU);
+        expect(await hintFrom("select hand_request($1, $2)", [asked, w.kap])).toBe("request_not_department");
+        expect(await hintFrom("select release_request($1)", [asked])).toBe("request_not_department");
+      });
+    });
+
+    it("a salary question left where nobody can see payslips goes to the person Rahat names for pay: Finance switched off with its work going to HR, Mrs Sharma's question moves on to Mr Arun, who looks after salaries, with Rahat's line each time (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // HR is on with only the clerk, who cannot see payslips; Mr Arun, in no department, is given "Look after salaries" on the Staff page.
+        await add(w.hr, w.clk);
+        await client.query("update departments set is_on = true where id = $1", [w.hr]);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S4, w.aru],
+        );
+        // Mrs Sharma (the teacher) asks Finance about her salary, and asks it something ordinary too.
+        await as(TCH);
+        const pay = (await sendTo(w.finance, { job: "payslips", kind: "question" })).request_id;
+        const plain = (await sendTo(w.finance, { kind: "question" })).request_id;
+        // The admin switches Finance off, its work going to HR.
+        await as(null);
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.hr]);
+        await upkeep();
+        // The ordinary question waits in HR for the clerk, as before.
+        expect(await recipientOf(plain)).toMatchObject({ kind: "department", name: "HR", department_id: w.hr });
+        // The salary question does not wait there, where nobody can read it: it goes on to the one person Rahat names
+        // for Mrs Sharma's pay (pay_contact(), the name her own page gives), Mr Arun.
+        await as(TCH);
+        const named = one(
+          await client.query<{ staff_id: string }>(`select staff_id from pay_contact($1, date_trunc('month', ${TODAY})::date)`, [S4]),
+        ).staff_id;
+        expect(named).toBe(w.aru);
+        await as(null);
+        expect(await recipientOf(pay)).toMatchObject({ kind: "staff", via: "person", name: "d3aru", department_id: null });
+        expect(one(await client.query("select staff_id from request_recipients where request_id = $1 and current", [pay]))).toEqual({ staff_id: named });
+        expect((await client.query("select body from request_messages where request_id = $1 and line = 'moved' order by sent_at", [pay])).rows.map((r) => r.body)).toEqual([
+          "Rahat moved this to HR.",
+          "Rahat moved this to d3aru.",
+        ]);
+        expect(
+          (await client.query("select payload ->> 'reason' as reason from events where entity_id = $1 and action = 'request.moved' order by id", [pay])).rows,
+        ).toEqual([{ reason: "department_off" }, { reason: "no_pay_view" }]);
+        // Mr Arun reads it; the clerk in HR never does.
+        await as(ARU);
+        expect(await seenIds()).toContain(pay);
+        await as(CLK);
+        expect(await seenIds()).not.toContain(pay);
+        // The next run leaves it with him.
+        await as(null);
+        await upkeep();
+        expect(one(await client.query("select count(*)::int as n from request_recipients where request_id = $1", [pay]))).toEqual({ n: 3 });
       });
     });
 
@@ -39861,12 +40043,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
     type Sent = { request_id: string };
     /** As whoever is signed in: something to do for a person or a department, needed by tomorrow. */
-    const ask = async (o: { toStaff?: string; toDepartment?: string; section?: string | null; kind?: string }) =>
+    const ask = async (o: { toStaff?: string; toDepartment?: string; section?: string | null; kind?: string; job?: string }) =>
       one(
         await client.query<Sent>(
           `select * from send_request($1, gen_random_uuid(), 'staff', $2, $3, $4, 'October payslip question', 'My payslip has not come.',
-                                      null, $5, null, ${TODAY} + 1, null, false, $6, null)`,
-          [S5, o.toDepartment ? "department" : "staff", o.toStaff ?? null, o.kind ?? "task", o.section ?? null, o.toDepartment ?? null],
+                                      null, $5, null, ${TODAY} + 1, null, false, $6, $7)`,
+          [S5, o.toDepartment ? "department" : "staff", o.toStaff ?? null, o.kind ?? "task", o.section ?? null, o.toDepartment ?? null, o.job ?? null],
         ),
       ).request_id;
     /** On the owner connection: the request's needed-by day moved back so that today is `late` school days after it. */
@@ -40037,6 +40219,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await upkeep();
         expect((await steps(second)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.ad, reached_as: "admin", school_days_late: 2 }]);
         expect((await lateFor(as, AD)).map((r) => [r.request_id, r.reached_as, r.opens])).toEqual([[second, "admin", true]]);
+      });
+    });
+
+    it("a late salary question is listed only to those who may open it: Mr Arun, whose payslip view is taken off, is not reminded, and the principal is not shown it (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update department_members set carries_access = false where department_id = $1 and staff_id = $2", [w.finance, w.ar]);
+        await as(SH);
+        const request = await ask({ toDepartment: w.finance, job: "payslips" });
+        await as(null);
+        // 1 school day late: Mrs Iyer, who can see payslips, is reminded; Mr Arun, in Finance too, is not.
+        await lateBy(request, 1);
+        await upkeep();
+        expect(await lateFor(as, HD)).toEqual([
+          { request_id: request, reached_as: "holder", holder_name: null, department_name: "Finance", school_days_late: 1, opens: true },
+        ]);
+        expect(await lateFor(as, AR)).toEqual([]);
+        // 3: it climbs to the principal, who cannot see payslips, so it is not listed to him or the vice principal.
+        await lateBy(request, 2);
+        await upkeep();
+        await lateBy(request, 3);
+        await upkeep();
+        expect((await steps(request)).map((r) => r.reached_as)).toContain("principal");
+        for (const uid of [PR, VP, AR]) expect(await lateFor(as, uid), uid).toEqual([]);
+        expect((await lateFor(as, HD)).map((r) => r.request_id)).toContain(request);
       });
     });
 
@@ -51429,6 +51636,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A freed paid day goes to a later emergency (20261121210000).
         "leave_give_freed_sick_days(uuid,uuid,date,uuid)",
         "leave_plan_end(uuid,date,uuid)",
+        // Who reads a salary question, asked only inside the request functions (20261222060000, audit F-129).
+        "reads_salary_questions_today(uuid,uuid)",
+        "salary_question_contact(uuid,uuid)",
         // Departments (20261120220000): the never-empty rules, the starting list and the Office's people.
         "department_first_empty_day(uuid)",
         "department_must_stay_staffed(uuid)",
