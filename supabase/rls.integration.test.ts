@@ -50674,6 +50674,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(transport.find((l) => l.month === "2026-09-01")?.due).toBe("1500.00");
         expect(transport.find((l) => l.month === "2026-10-01")?.due).toBe("2000.00");
         expect(await hintFrom("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-04-15')", [S1, s.stuPriB, p.transport])).toBe("no hint");
+        // A choice children are on keeps its name and its amount; the whole head may go.
+        expect(await hintFrom("update fee_rates set choice = 'Band B' where head_id = $1 and choice = 'Band 2'", [p.transport])).toBe("fees_choice_in_use");
+        expect(await hintFrom("delete from fee_rates where head_id = $1 and choice = 'Band 2'", [p.transport])).toBe("fees_choice_in_use");
+        expect(await hintFrom("update fee_rates set amount = 2100 where head_id = $1 and choice = 'Band 2'", [p.transport])).toBe("no error");
+        // A concession is held once in a month: twice would count it twice where concessions add up.
+        await client.query("insert into fee_child_concessions (school_id, student_id, concession_id, from_month) values ($1, $2, $3, '2026-04-01')", [S1, s.stuPriA, p.staffChild]);
+        expect(await hintFrom("insert into fee_child_concessions (school_id, student_id, concession_id, from_month) values ($1, $2, $3, '2026-10-01')", [S1, s.stuPriA, p.staffChild])).toBe("fees_months");
+        expect(await hintFrom("insert into fee_child_concessions (school_id, student_id, concession_id, from_month) values ($1, $2, $3, '2026-10-01')", [S1, s.stuPriA, p.sibling])).toBe("no error");
+        expect(await hintFrom("delete from fee_heads where id = $1", [p.transport])).toBe("no error");
         expect((await attempt("insert into fee_plans (school_id, session_id, concessions_combine) values ($1, (select current_session_id from schools where id = $1), 'either')", [S1]))?.code).toBe("23514");
         // "Keep fees" is given for the whole school only.
         await as(null);
@@ -50682,6 +50691,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
            values ($1, (select id from staff where user_id = $2 and school_id = $1), 'fees.manage', true, 'section', $3, '2026-04-01')`,
           [S1, TPRI, s.secPriA],
         ))?.constraint).toBe("staff_abilities_fees_whole_school");
+        // Nor held by a kind that reaches only its own children: every teacher would see every child's fees.
+        expect((await attempt("update staff_kinds set codes = codes || array['fees.manage'] where school_id = $1 and built_in_key = 'teacher'", [S1]))?.constraint).toBe("staff_kinds_fees_whole_school");
       });
     });
 
@@ -50700,6 +50711,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await client.query("select 1 from fee_child_concessions")).rowCount).toBe(0);
         expect((await client.query("select 1 from fee_concession_heads")).rowCount).toBe(0);
         expect((await client.query("delete from fee_plans where id = $1", [p.plan])).rowCount).toBe(0);
+        // Whether a school uses Rahat's fees is its own people's to know.
+        for (const uid of [P2]) {
+          await as(uid);
+          expect(one(await client.query<{ on: boolean }>("select fees_on($1) as on", [S1])).on, uid).toBe(false);
+        }
+        for (const uid of [GPAR, TPRI]) {
+          await as(uid);
+          expect(one(await client.query<{ on: boolean }>("select fees_on($1) as on", [S1])).on, uid).toBe(true);
+        }
       });
     });
 

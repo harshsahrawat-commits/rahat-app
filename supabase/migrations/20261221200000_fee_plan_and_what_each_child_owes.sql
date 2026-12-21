@@ -42,14 +42,16 @@
 -- all while the module is off.
 --
 -- HINTS raised here, put into words by the screens: fees_not_yours,
--- fees_plan_session, fees_head_kind, fees_rate_kind, fees_choice_unknown,
+-- fees_head_kind, fees_rate_kind, fees_choice_unknown, fees_choice_in_use,
 -- fees_concession_plan, fees_months.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. New tables and functions that app
 -- never reads; one row in rahat_modules, which that app never reads; one new
 -- check on staff_abilities that can refuse no existing row, because nothing
 -- offered fees.manage to be given (its catalogue entry says "Not in Rahat
--- yet"). Nothing existing changes.
+-- yet"); one new check on staff_kinds that refuses "Keep fees" on a kind
+-- reaching only its own children, which no kind holds (production holds no
+-- school). Nothing existing changes.
 --
 -- REVERSE: supabase/reverse/20261221200000_fee_plan_and_what_each_child_owes.sql.
 
@@ -62,12 +64,20 @@ insert into public.rahat_modules (key, name, what_it_does) values (
   'The school''s fee plan by head, what each child owes month by month, payments with receipts, and paying the school directly by UPI or bank transfer.'
 );
 
--- Whether the fees module is switched on for a school today.
+-- Whether the fees module is switched on for a school today. It answers
+-- only the school's own staff and families, as school_modules does; to
+-- anyone else every school's fees are off.
 create or replace function public.fees_on(s uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.school_modules m
      where m.school_id = s and m.module_key = 'fees' and m.switched_off_at is null
+  ) and (
+    public.is_school_staff(s)
+    or exists (
+      select 1 from public.guardians g
+       where g.school_id = s and g.user_id = (select auth.uid())
+    )
   );
 $$;
 revoke execute on function public.fees_on(uuid) from public, anon;
@@ -95,9 +105,14 @@ comment on function public.schools_i_keep_fees() is
 
 -- "Keep fees" is the school's, as "Look after salaries" is: has_ability()
 -- reads a given ability as the whole school's, so one given "for 4-A" would
--- show every child's fees.
+-- show every child's fees. For the same reason a kind that reaches only its
+-- own children (the Teacher kind) cannot hold it: has_ability() would read
+-- the tick as the whole school's, and every teacher would see every child's
+-- fees. No kind holds the tick on an "own" kind today: no screen offered it.
 alter table public.staff_abilities
   add constraint staff_abilities_fees_whole_school check (code <> 'fees.manage' or scope = 'school');
+alter table public.staff_kinds
+  add constraint staff_kinds_fees_whole_school check (reach = 'school' or not ('fees.manage' = any(codes)));
 
 -- The child's Class teacher today: in charge of the Section the child is
 -- placed in today (the 2 December rule: the child's own Class teacher sees the
@@ -288,6 +303,34 @@ revoke execute on function public.fee_rates_guard() from public, anon, authentic
 create trigger fee_rates_guard before insert or update on public.fee_rates
   for each row execute function public.fee_rates_guard();
 
+-- A choice children are on keeps its name and an amount: renaming or
+-- removing "Band 2" while Kabir is on it would stop charging him without a
+-- word. Removing the whole head takes the children's choices with it.
+create or replace function public.fee_rates_choice_in_use() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if old.choice is not null
+     and (tg_op = 'DELETE' or lower(new.choice) is distinct from lower(old.choice)
+          or new.head_id is distinct from old.head_id)
+     and exists (select 1 from public.fee_heads h where h.id = old.head_id)
+     and exists (
+       select 1 from public.fee_child_choices c
+        where c.head_id = old.head_id and lower(c.choice) = lower(old.choice)
+     )
+     and not exists (
+       select 1 from public.fee_rates r
+        where r.head_id = old.head_id and lower(r.choice) = lower(old.choice) and r.id <> old.id
+     ) then
+    raise exception 'children are on this choice: move them first'
+      using errcode = 'check_violation', hint = 'fees_choice_in_use';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end;
+$$;
+revoke execute on function public.fee_rates_choice_in_use() from public, anon, authenticated, service_role;
+create trigger fee_rates_choice_in_use before update or delete on public.fee_rates
+  for each row execute function public.fee_rates_choice_in_use();
+
 -- A head keeps how it is charged once it has amounts.
 create or replace function public.fee_heads_guard() returns trigger
 language plpgsql set search_path = '' as $$
@@ -390,6 +433,28 @@ $$;
 revoke execute on function public.fee_child_choices_guard() from public, anon, authenticated, service_role;
 create trigger fee_child_choices_guard before insert or update on public.fee_child_choices
   for each row execute function public.fee_child_choices_guard();
+
+-- A child holds a concession once in any month: twice would count it twice
+-- at a school that adds concessions up.
+create or replace function public.fee_child_concessions_guard() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if exists (
+    select 1 from public.fee_child_concessions o
+     where o.school_id = new.school_id and o.student_id = new.student_id and o.concession_id = new.concession_id
+       and o.id <> new.id
+       and o.from_month <= coalesce(new.to_month, 'infinity'::date)
+       and new.from_month <= coalesce(o.to_month, 'infinity'::date)
+  ) then
+    raise exception 'a child holds a concession once in a month'
+      using errcode = 'check_violation', hint = 'fees_months';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.fee_child_concessions_guard() from public, anon, authenticated, service_role;
+create trigger fee_child_concessions_guard before insert or update on public.fee_child_concessions
+  for each row execute function public.fee_child_concessions_guard();
 
 -- ─── who reads and writes the plan and a child's fees ──────────────────────
 
