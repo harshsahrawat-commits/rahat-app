@@ -18580,14 +18580,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       return id;
     }
     const START = "select id, number, issued_on::text as issued_on from start_issue($1, $2, $3, $4, $5, $6, $7, $8)";
-    type IssueOpts = { kind?: string; student?: string | null; title?: string; replaces?: string | null; code?: string; hash?: string | null };
+    type IssueOpts = { kind?: string; student?: string | null; title?: string; replaces?: string | null; code?: string; hash?: string | null; source?: string | null };
     const startParams = (o: IssueOpts = {}) => [
       S1,
       o.kind ?? "report_card",
       o.title ?? "Report card, Term 1",
       o.student === undefined ? s.stuPriA : o.student,
       null,
-      null,
+      o.source ?? null,
       o.replaces ?? null,
       o.hash === undefined ? sha(o.code ?? randomUUID()) : o.hash,
     ];
@@ -20134,6 +20134,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(OFF);
           expect(await sees()).toEqual({ waiting: [id], row: 1, access: "view" });
           expect(await hintFrom("select send_back_issue_request($1, 'Add the date of birth')", [id])).toBe("no error");
+        });
+      });
+
+      it("a certificate waiting to be issued for Aarav is issued only by someone who issues certificates: Mr Verma (office, letters only) cannot issue it as a letter and close the request, the admin can", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await giveAbility(OFF, "documents.issue_letters");
+          await as(TPRI);
+          const doc = await newDoc("Bonafide certificate");
+          const id = one(
+            await client.query<{ id: string }>("select send_document_to_be_issued($1, 'certificate', $2, 'Bonafide certificate', null) as id", [doc, s.stuPriA]),
+          ).id;
+          await as(OFF);
+          expect(await startHint({ kind: "letter", student: s.stuPriA, title: "Bonafide certificate", source: doc })).toBe("documents_waiting_kind");
+          await as(ADM);
+          const issue = await start({ kind: "certificate", student: s.stuPriA, title: "Bonafide certificate", source: doc });
+          await as(null);
+          await print(issue.id);
+          expect(one(await client.query<{ outcome: string }>("select outcome from document_issue_requests where id = $1", [id])).outcome).toBe("issued");
         });
       });
 

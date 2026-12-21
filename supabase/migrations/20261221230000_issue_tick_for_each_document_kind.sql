@@ -323,6 +323,15 @@ begin
     raise exception 'you do not issue this kind of document for this child'
       using errcode = 'insufficient_privilege', hint = 'documents_not_issuer';
   end if;
+  -- A document waiting to be issued is issued only by someone who issues the
+  -- kind it was sent as, for its child: issuing it closes the request, so a
+  -- colleague with another kind's tick would close one that is not theirs.
+  if exists (select 1 from public.document_issue_requests r
+              where r.document_id = p_source_document and r.school_id = p_school_id and r.closed_at is null
+                and not public.documents_may_issue_kind(r.school_id, r.student_id, r.kind, false)) then
+    raise exception 'this document waits to be issued as a kind you do not issue'
+      using errcode = 'insufficient_privilege', hint = 'documents_waiting_kind';
+  end if;
   select ds.number_prefix into v_prefix from public.document_settings ds where ds.school_id = p_school_id;
   if v_prefix is null then
     raise exception 'set the school''s number prefix in School set-up first'
