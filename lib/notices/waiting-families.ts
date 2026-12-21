@@ -100,7 +100,7 @@ export const WAITING_FAMILIES_WORDS = {
     overdue: (day: string) => `Overdue: the deadline was ${day}`,
     left: (left: number, of: number, label: string) => `${left.toLocaleString("en-IN")} of ${families(of)} in ${label} haven't done it`,
     urgent: "Urgent",
-    read: "Read the notice",
+    read: "Read notice",
     noText: "No text beyond the title.",
     reminded: (sender: string, day: string) => REMINDER_WORDS.families.received(sender, day),
   },
