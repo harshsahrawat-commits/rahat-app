@@ -107,7 +107,8 @@ describe.skipIf(SKIP)("a term's report cards at a full school's size (local only
       const admin = createClient<Database>(s.api, s.secret, { auth: { persistSession: false, autoRefreshToken: false } });
       const link = await admin.auth.admin.generateLink({ type: "magiclink", email: ISSUER });
       if (link.error || !link.data.properties?.email_otp) throw new Error(`could not make a sign-in code for ${ISSUER}: ${link.error?.message ?? "no code"}`);
-      const db: SupabaseClient<Database> = createClient<Database>(s.api, s.publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+      // The session refreshes itself: a slow run outlasts the stack's 15-minute token.
+      const db: SupabaseClient<Database> = createClient<Database>(s.api, s.publishable, { auth: { persistSession: false, autoRefreshToken: true } });
       const signed = await db.auth.verifyOtp({ email: ISSUER, token: link.data.properties.email_otp, type: "email" });
       if (signed.error || !signed.data.user) throw new Error(`could not sign in as ${ISSUER}: ${signed.error?.message ?? "no user"}`);
       const userId = signed.data.user.id;
@@ -115,7 +116,7 @@ describe.skipIf(SKIP)("a term's report cards at a full school's size (local only
       // 2. Every child placed in a Section on that day, and whether the term's card is issued already.
       const children = (
         await pg.query<{ student_id: string; section_id: string; section: string; issued: boolean }>(
-          `select e.student_id, e.section_id, coalesce(cl.short_name, cl.name) || '-' || se.name as section,
+          `select distinct on (e.student_id) e.student_id, e.section_id, coalesce(cl.short_name, cl.name) || '-' || se.name as section,
                   exists (select 1 from public.issued_documents d
                            where d.school_id = e.school_id and d.kind = 'report_card' and d.student_id = e.student_id
                              and d.term_id = $2 and d.pdf_file_id is not null) as issued
@@ -124,10 +125,10 @@ describe.skipIf(SKIP)("a term's report cards at a full school's size (local only
              join public.class_levels cl on cl.id = se.class_level_id and cl.school_id = se.school_id
             where e.school_id = $1 and e.section_id is not null
               and e.valid_from <= $3 and (e.valid_to is null or e.valid_to >= $3)
-            order by cl.name, se.name, e.roll_no nulls last`,
+            order by e.student_id, e.valid_from desc, e.valid_to desc nulls first`,
           [school.id, term.id, onDay],
         )
-      ).rows;
+      ).rows.sort((a, b) => a.section.localeCompare(b.section));
       const todo = children.filter((c) => !c.issued);
       const sections = new Set(children.map((c) => c.section_id)).size;
       say(`${children.length} children in ${sections} Sections on ${onDay}; ${children.length - todo.length} cards issued before; ${todo.length} to issue, ${AT_ONCE} at a time`);
@@ -158,8 +159,9 @@ describe.skipIf(SKIP)("a term's report cards at a full school's size (local only
              from public.issued_documents d
              left join public.files f on f.id = d.pdf_file_id
             where d.school_id = $1 and d.kind = 'report_card' and d.term_id = $2 and d.pdf_file_id is not null
+              and d.student_id = any($3::uuid[])
               and not exists (select 1 from public.issued_documents r where r.school_id = d.school_id and r.replaces_id = d.id)`,
-          [school.id, term.id],
+          [school.id, term.id, children.map((c) => c.student_id)],
         )
       ).rows[0];
       say(`standing cards for the term: ${check.standing} for ${check.children} children, ${check.numbers} distinct numbers, ${check.fingerprinted} fingerprinted`);
@@ -180,16 +182,19 @@ describe.skipIf(SKIP)("a term's report cards at a full school's size (local only
       for (const sec of largest) {
         const t = Date.now();
         const paths = (
-          await pg.query<{ path: string }>(
-            `select f.storage_path as path from public.issued_documents d join public.files f on f.id = d.pdf_file_id
+          await pg.query<{ path: string; roll_no: number | null }>(
+            `select distinct on (d.student_id) f.storage_path as path, e.roll_no from public.issued_documents d join public.files f on f.id = d.pdf_file_id
                join public.enrollments e on e.student_id = d.student_id and e.school_id = d.school_id and e.section_id = $3
                 and e.valid_from <= $4 and (e.valid_to is null or e.valid_to >= $4)
               where d.school_id = $1 and d.kind = 'report_card' and d.term_id = $2
                 and not exists (select 1 from public.issued_documents r where r.school_id = d.school_id and r.replaces_id = d.id)
-              order by e.roll_no nulls last`,
+                and d.pdf_file_id is not null
+              order by d.student_id, e.valid_from desc`,
             [school.id, term.id, sec.section_id, onDay],
           )
-        ).rows.map((r) => r.path);
+        ).rows
+          .sort((a, b) => (a.roll_no ?? Infinity) - (b.roll_no ?? Infinity))
+          .map((r) => r.path);
         const files = await Promise.all(
           paths.map(async (p) => {
             const got = await admin.storage.from("workspace-files").download(p);
@@ -207,6 +212,8 @@ describe.skipIf(SKIP)("a term's report cards at a full school's size (local only
       expect(check.standing).toBe(check.children);
       expect(check.numbers).toBe(check.standing);
       expect(check.fingerprinted).toBe(check.standing);
+      // Five minutes is a promise about a whole term: a run that found cards already issued timed only part of it.
+      expect(todo.length, "a whole term timed: no card of this term was issued before the run, so pick a term nothing has issued").toBe(children.length);
       expect(took, "the term's cards in under five minutes").toBeLessThan(LIMIT_MS);
     } finally {
       await pg.end();
