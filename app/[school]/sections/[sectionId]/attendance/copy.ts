@@ -58,6 +58,8 @@ export const ATTENDANCE_COPY = {
       c.notMarked === 0 ? "everyone marked" : `${c.notMarked} not marked yet`,
     ].join(" · "),
   takenBy: (names: string) => `Taken by ${names}`,
+  /** While some children are still unmarked: "Taken by" would say the whole day is done. */
+  markedSoFarBy: (names: string) => `Marked so far by ${names}`,
   notTakenYet: "Nobody has marked this day yet.",
   noChildren: (label: string) => `No children are placed in ${label} on this day.`,
   noRoll: "—",
