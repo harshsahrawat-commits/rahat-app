@@ -10,9 +10,11 @@
  * an upload whose days were never saved, 30 days after it arrived.
  * calendar_claim_read_planners() claims them, so nobody is handed a link to
  * them again, and answers every claimed page not yet confirmed gone. Rahat
- * reads each page's bytes for their fingerprint (sha-256), removes them from
- * the private school-guides bucket through the Storage API, then confirms
- * with calendar_planner_pages_erased(); the page's row stays as the record,
+ * reads each page's bytes for their fingerprint (sha-256), records it with
+ * calendar_planner_pages_read() before anything is removed, removes the bytes
+ * from the private school-guides bucket through the Storage API, then
+ * confirms with calendar_planner_pages_erased(), always, even when the run's
+ * time is up; the page's row stays as the record,
  * with the fingerprint. A page already gone from the bucket is confirmed with
  * no fingerprint. A read or a removal that fails is not confirmed, so a
  * later hour tries it again; the database answers the least tried pages
@@ -98,21 +100,39 @@ export async function runPlannerClock(db: Db, options: PlannerClockOptions = {})
     }
   }
 
-  // 2. The bytes, in one request: at most PLANNER_PAGES_PER_CALL paths.
+  // 1b. Each fingerprint is recorded in the database before its bytes go,
+  // so it is kept even if the confirming call later is late or fails. A page
+  // whose fingerprint could not be recorded keeps its bytes for the next hour.
+  let removable = read;
   if (read.length > 0 && now() < stopBy) {
+    counts.calls += 1;
+    const recorded = await db.rpc("calendar_planner_pages_read", { p_pages: read.map(({ page, sha256 }) => ({ page, sha256 })) });
+    if (recorded.error) {
+      failed("calendar_planner_pages_read", recorded.error);
+      removable = [];
+    }
+  } else {
+    removable = [];
+  }
+
+  // 2. The bytes, in one request: at most PLANNER_PAGES_PER_CALL paths.
+  if (removable.length > 0 && now() < stopBy) {
     counts.calls += 1;
     try {
       // A path already gone is simply not in the answer: its bytes are gone too.
-      const removed = await storage.remove(read.map((r) => r.path));
+      const removed = await storage.remove(removable.map((r) => r.path));
       if (removed.error) failed("removing planner pages from storage", removed.error);
-      else gone.push(...read.map(({ page, sha256 }) => ({ page, sha256 })));
+      else gone.push(...removable.map(({ page, sha256 }) => ({ page, sha256 })));
     } catch (e) {
       failed("removing planner pages from storage", e);
     }
   }
 
-  // 3. Confirmed: the rows stay, each with its fingerprint.
-  if (gone.length > 0 && now() < stopBy) {
+  // 3. Confirmed: the rows stay, each with its fingerprint. Whatever is gone
+  // from the bucket is confirmed even when the run's time is up: the removal
+  // already happened, and leaving it for the next hour risks a page whose
+  // bytes can no longer be read for a fingerprint.
+  if (gone.length > 0) {
     counts.calls += 1;
     const confirmed = await db.rpc("calendar_planner_pages_erased", { p_pages: gone });
     if (confirmed.error) failed("calendar_planner_pages_erased", confirmed.error);

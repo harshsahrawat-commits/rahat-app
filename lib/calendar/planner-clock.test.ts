@@ -27,7 +27,8 @@ function dbAnswering(
 ) {
   const rpc = vi.fn(async (name: string) => {
     options.tick?.();
-    return rpcAnswers[name] ?? { data: null, error: { code: "XX000", message: "no answer" } };
+    // Recording a fingerprint answers by default; everything else must be given.
+    return rpcAnswers[name] ?? (name === "calendar_planner_pages_read" ? { data: 1, error: null } : { data: null, error: { code: "XX000", message: "no answer" } });
   });
   const download = vi.fn(async (path: string) => {
     options.tick?.();
@@ -71,13 +72,14 @@ describe("runPlannerClock", () => {
     expect(remove).toHaveBeenCalledWith(claimed.map((p) => p.storage_path));
     expect(rpc.mock.calls).toEqual([
       ["calendar_claim_read_planners", { p_limit: PLANNER_PAGES_PER_CALL }],
+      ["calendar_planner_pages_read", { p_pages: claimed.map((p) => ({ page: p.page_id, sha256: sha(p.storage_path) })) }],
       [
         "calendar_planner_pages_erased",
         { p_pages: claimed.map((p) => ({ page: p.page_id, sha256: sha(p.storage_path) })) },
       ],
       ["calendar_unrecorded_planner_pages", { p_limit: PLANNER_PAGES_PER_CALL }],
     ]);
-    expect(counts).toEqual({ erased: 2, unrecorded: 0, waiting: 0, calls: 6, callsFailed: 0 });
+    expect(counts).toEqual({ erased: 2, unrecorded: 0, waiting: 0, calls: 7, callsFailed: 0 });
     expect(plannerClockHadWork(counts)).toBe(true);
     expect(plannerOutcome(counts)).toBe("ok");
   });
@@ -114,11 +116,12 @@ describe("runPlannerClock", () => {
     const counts = await runPlannerClock(db);
 
     expect(remove).toHaveBeenCalledWith([fine.storage_path]);
-    expect(rpc.mock.calls[1]).toEqual([
+    expect(rpc.mock.calls[1]).toEqual(["calendar_planner_pages_read", { p_pages: [{ page: fine.page_id, sha256: sha(fine.storage_path) }] }]);
+    expect(rpc.mock.calls[2]).toEqual([
       "calendar_planner_pages_erased",
       { p_pages: [{ page: gone.page_id, sha256: null }, { page: fine.page_id, sha256: sha(fine.storage_path) }] },
     ]);
-    expect(counts).toEqual({ erased: 2, unrecorded: 0, waiting: 1, calls: 7, callsFailed: 1 });
+    expect(counts).toEqual({ erased: 2, unrecorded: 0, waiting: 1, calls: 8, callsFailed: 1 });
     expect(plannerOutcome(counts)).toBe("partial");
   });
 
@@ -128,10 +131,61 @@ describe("runPlannerClock", () => {
 
       const counts = await runPlannerClock(db);
 
-      expect(rpc.mock.calls.map((c) => c[0])).toEqual(["calendar_claim_read_planners", "calendar_unrecorded_planner_pages"]);
-      expect(counts).toEqual({ erased: 0, unrecorded: 0, waiting: 2, calls: 5, callsFailed: 1 });
+      expect(rpc.mock.calls.map((c) => c[0])).toEqual(["calendar_claim_read_planners", "calendar_planner_pages_read", "calendar_unrecorded_planner_pages"]);
+      expect(counts).toEqual({ erased: 0, unrecorded: 0, waiting: 2, calls: 6, callsFailed: 1 });
       expect(plannerOutcome(counts)).toBe("failed");
     }
+  });
+
+  it("records each fingerprint in the database before the bytes are removed, so it is the first thing kept", async () => {
+    const order: string[] = [];
+    const { db, rpc, remove } = dbAnswering({
+      calendar_claim_read_planners: { data: [page(1)], error: null },
+      calendar_planner_pages_erased: { data: 1, error: null },
+      ...NONE_UNRECORDED,
+    });
+    rpc.mockImplementation(async (name: string) => {
+      order.push(name);
+      return name === "calendar_claim_read_planners" ? { data: [page(1)], error: null } : { data: name === "calendar_unrecorded_planner_pages" ? [] : 1, error: null };
+    });
+    remove.mockImplementation(async (paths: string[]) => {
+      order.push("remove");
+      return { data: paths.map((name) => ({ name })), error: null };
+    });
+
+    await runPlannerClock(db);
+
+    expect(order).toEqual(["calendar_claim_read_planners", "calendar_planner_pages_read", "remove", "calendar_planner_pages_erased", "calendar_unrecorded_planner_pages"]);
+  });
+
+  it("removes nothing when a fingerprint could not be recorded: the bytes stay for the next hour", async () => {
+    const { db, remove, rpc } = dbAnswering({
+      calendar_claim_read_planners: { data: [page(1), page(2)], error: null },
+      calendar_planner_pages_read: { data: null, error: { code: "57014", message: "statement timeout" } },
+      ...NONE_UNRECORDED,
+    });
+
+    const counts = await runPlannerClock(db);
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(["calendar_claim_read_planners", "calendar_planner_pages_read", "calendar_unrecorded_planner_pages"]);
+    expect(counts).toEqual({ erased: 0, unrecorded: 0, waiting: 2, calls: 5, callsFailed: 1 });
+    expect(plannerOutcome(counts)).toBe("failed");
+  });
+
+  it("confirms the pages it removed even when the moment to stop has passed meanwhile: the bytes are gone, so the confirming call is never left for the next hour", async () => {
+    let t = 0;
+    const { db, rpc } = dbAnswering(
+      { calendar_claim_read_planners: { data: [page(1)], error: null }, calendar_planner_pages_erased: { data: 1, error: null }, ...NONE_UNRECORDED },
+      { tick: () => (t += 1) },
+    );
+
+    // The claim, the read, the fingerprint record and the removal are four ticks; the moment to stop (4) falls just before the removal starts.
+    const counts = await runPlannerClock(db, { now: () => t, stopBy: 4 });
+
+    expect(rpc.mock.calls.map((c) => c[0])).toContain("calendar_planner_pages_erased");
+    expect(rpc).toHaveBeenCalledWith("calendar_planner_pages_erased", { p_pages: [{ page: page(1).page_id, sha256: sha(page(1).storage_path) }] });
+    expect(counts.erased).toBe(1);
   });
 
   it("stops at the claim when it fails, and starts no call at or after the moment to stop", async () => {

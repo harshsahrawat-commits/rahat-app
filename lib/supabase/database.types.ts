@@ -13464,6 +13464,7 @@ export type Database = {
       // Called only inside the calendar's functions (no grant to anyone).
       calendar_closes_lesson: { Args: { p_day: string; p_lesson: string }; Returns: boolean }
       calendar_planner_pages_erased: { Args: { p_pages: Json }; Returns: number }
+      calendar_planner_pages_read: { Args: { p_pages: Json }; Returns: number }
       calendar_unrecorded_planner_pages: {
         Args: { p_limit?: number }
         Returns: string[]
