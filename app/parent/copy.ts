@@ -102,7 +102,7 @@ export const PARENT_COPY = {
     boxLabel: "Your note",
     privateHint: "Only you read it: not the school, not the teachers.",
     about: "About",
-    aboutNothing: "Nothing in particular",
+    aboutNothing: "General",
     save: "Save note",
     listHeading: "By child",
     none: "You haven't written a note yet.",
@@ -137,6 +137,8 @@ export const PARENT_COPY = {
     comingUp: "Coming up",
     comingUpHint: "The next 30 days.",
     nothingSoon: "Nothing in the next 30 days.",
+    /** When no child's school has set up its calendar: "nothing" would sound like no holidays. */
+    nothingSoonNotSet: "No days are listed yet, because the school hasn't set up its calendar.",
     months: "Month by month",
     nothing: "Nothing on the calendar yet.",
     /** Before the children a day is for: "For Riya Sharma". */
@@ -230,7 +232,7 @@ export const PARENT_COPY = {
     },
     /** "Across these 4 tests: 78%. Class average: 71%." */
     across: (count: number, percent: number) => `Across ${count === 1 ? "this test" : `these ${count} tests`}: ${percent}%.`,
-    classAcross: (percent: number) => ` Class average: ${percent}%.`,
+    classAcross: (percent: number) => `Class average: ${percent}%.`,
     allAbsent: "Absent for every test shown.",
     /** The chart's hover and focus. */
     point: (mark: string, percent: number) => `${mark} · ${percent}%`,

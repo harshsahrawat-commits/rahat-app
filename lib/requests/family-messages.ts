@@ -72,7 +72,7 @@ export const FAMILY_MESSAGES_WORDS = {
     replyHint: "The school sees it in their Messages.",
     send: "Send",
     sending: "Sending…",
-    accept: "I'll do it",
+    accept: "Accept",
     acceptHint: "Tell the school you'll do it. It stays in your Waiting for you until you press Done.",
     done: "Done",
     doneAsk: "Mark this done? The conversation closes, and nobody can write on it again.",

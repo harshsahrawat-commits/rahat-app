@@ -55,7 +55,7 @@ function wellFormed(items: PlanItems | undefined): items is PlanItems {
   );
 }
 
-/** "Hand these over" on the plan page. */
+/** "Hand over" on the plan page. */
 export async function applyLongLeavePlan(slug: string, input: ApplyPlanInput): Promise<ApplyPlanResult> {
   if (!isUuid(input?.staffId ?? "") || !isIsoDay(input?.startsOn) || !wellFormed(input?.items)) return { ok: false, error: E.planChanged };
   if (input.items.groups.length + input.items.posts.length === 0) return { ok: false, error: E.planNothing };

@@ -39,7 +39,7 @@ export const BAR_WORDS = {
    * request 6), named for what it does, since "Continue" alone left a teacher
    * unsure whether it would send something (#623).
    */
-  continue: "Continue in panel",
+  continue: "Open panel",
   /** The same button on the Your chats page, which opens the chat on the page itself rather than in the panel. */
   continueHere: "Continue here",
   /** The panel's name, its heading and its field for the next question. */

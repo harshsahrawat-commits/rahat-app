@@ -1,8 +1,8 @@
 ---
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days)
+read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-21 at 5ef59f3
+verified: 2026-12-21 at 9d5bf4d
 ---
 # Staff leave
 
@@ -146,8 +146,9 @@ Decided by Harsh on 5 Dec 2026, in place of some of these readings:
 - Whether a holiday between two days of leave counts (the "sandwich" rule),
   when the leave year runs, and how long a leave must be to get a plan are
   each school's own choice (audit F-278). The admin sets the leave year and
-  the long leave on School set-up > Leave (migration 20261209183000, below);
-  the sandwich rule is not built yet, so Rahat has none.
+  the long leave on School set-up > Leave (migration 20261209183000, below),
+  and whether the holidays inside one leave count (migration
+  20261221160000, "Holidays inside one leave" below).
 
 ## Leave types
 
@@ -212,6 +213,44 @@ them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.
 - `leave_year_of()` gives any member of staff the leave year of a day, its
   share of a full year, the month of the rule in force that day and the next
   change waiting, so the screens never work any of it out themselves.
+
+### Holidays inside one leave
+
+Whether a holiday inside one leave counts as a day of it is each school's own
+choice (Harsh, 9 Dec 2026, audit F-278 part 2, option a; migration
+20261221160000). It is off unless the admin turns it on, and it touches only
+kinds counted on school days: a kind counted on every day already counts every
+day. With it on, a closed day counts when it falls inside one leave, between
+an open day of that leave before it and an open day of it after: Mrs Sharma's
+Casual leave from Fri 11 to Mon 14 Dec, with the Saturday a holiday and the
+Sunday off, counts 4 days; with it off, 2. Only holidays inside one leave
+count: two leaves on the Friday and on the Monday count 1 each, and a leave
+from the Saturday to the Monday counts only the Monday, since no open day of
+it comes before the Sunday. A half-day leave never counts a holiday, and
+nor does a sick day's leave, which counts only what she missed: Mrs Sharma off
+sick from Friday to Monday is charged 2 days (its days are chosen one open day
+at a time, so a holiday counted between them would take days nobody chose).
+
+`leave_holiday_rules` holds the admin's choices, each from a day, like
+`leave_year_rules`; `leave_holidays_count_on()` (internal) takes the one in
+force on a day. `leave_day_counts()` (internal) decides one day of one leave
+over the leave's own days, and `leave_counted_days()` (approved leave),
+`leave_days()` (the form's count) and `leave_balances()` (what is waiting, in
+each leave year) all use it, so a leave counts the same before and after it is
+approved, also across the first day of a leave year. Every member of staff
+reads the rules and `leave_holidays_of()` (the rule on a day and each change
+waiting, the soonest first: two can wait when leave was already counted in the
+next leave year too); only `set_leave_holidays()` writes them, for the admin
+alone (`leave_not_yours`), recording `leave_holidays.set`. The Staff page's
+"leave taken" (`lib/staff-page/read.ts`) asks `leave_days()` for
+`'open_days'`, the days the school was open, so it never counts a holiday
+inside a leave: it counts the school days she was away, whatever the kind.
+
+The change takes effect as the leave year's does: before any leave is counted
+it holds at once; once leave is counted it holds from the day after the later
+of this leave year and the leave year of the last leave already applied for,
+so no day already counted changes; choosing the rule in force again calls off
+a change still waiting.
 
 ## Who approves
 
@@ -596,7 +635,8 @@ not follow the calendar. This is one of [the re-check](recheck.md)'s
 - `school_day_begun(school, moment)` (internal): whether that day's first bell
   time had started by a moment, or 08:00 when the session has no bell times.
 - `leave_counted_days()` (internal): each day an approved leave counts between
-  two days, up to the day before she came back; half a day for a half.
+  two days, up to the day before she came back; half a day for a half; a
+  holiday inside it too where the school counts those (`leave_day_counts()`).
 - `leave_balances(school, staff, day)`: one person's days of each type for the
   leave year of a day: allowed, taken (before Rahat and since), waiting for a
   decision, and left (yearly types; below nothing is leave without pay). Read
@@ -976,7 +1016,7 @@ tenant-isolation suite compares). A new length holds at once.
 
 - **Where:** "Plans for long leave" on the Leave page lists each one the
   person sees, with her name and dates and "Waiting for your decision" for
-  an application; "See the plan" opens `/leave/plan?who=<her staff
+  an application; "See plan" opens `/leave/plan?who=<her staff
   id>&from=<her first day>` (`app/[school]/leave/plan/page.tsx`). The page
   looks the leave up among the person's own, so an address for anyone else's
   says only that it isn't a plan they see.

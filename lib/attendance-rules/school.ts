@@ -188,7 +188,8 @@ export const SCHOOL_RULE_WORDS = {
   intro:
     "Each Class's attendance rules this school year and, Section by Section, the children below the line or close to it. Counted from the register: every day away counts as away, leave included.",
   none: "No Class has an attendance rule this school year.",
-  noneAdmin: "Set one in School set-up",
+  noneAdminBefore: "Set one in",
+  noneAdmin: "School set-up",
   noneAdminAfter: ", under Attendance.",
   noSession: "The school has no current school year set, so there are no attendance rules to show.",
   source: (source: string) => `From ${source}.`,
