@@ -95862,7 +95862,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:626",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:629",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -95872,7 +95872,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${originalId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:694",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:697",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -95882,7 +95882,7 @@
      "kind": "link",
      "written": "/${school}/signing/${collecting.signing.id}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:962",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:966",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -95892,7 +95892,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:981",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:985",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -95902,7 +95902,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1013",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1017",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -95912,7 +95912,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1025",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1029",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -95922,7 +95922,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1177",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1181",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"

@@ -22541,7 +22541,7 @@
      "label": "Open original",
      "to": "/[school]/workspace/[documentId]",
      "when": "On a document, sheet or presentation made from an upload the person may open",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:694",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:697",
      "toNote": "/[school]/workspace/<the upload's id>, its own page with Open file and Save copy"
     },
     {
@@ -22573,14 +22573,14 @@
      "label": "Download PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:981",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:985",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Open signing",
      "to": "/[school]/signing/[signingId]",
      "when": "While an issue made from the document collects signatures",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:962"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:966"
     },
     {
      "label": "Start signing, then Send",
