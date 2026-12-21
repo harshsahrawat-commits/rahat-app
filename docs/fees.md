@@ -71,7 +71,7 @@ or the refusal in words (`lib/fees/words.ts`).
 
 ## Not built yet
 
-Payments and receipts (and so \"paid\" on the Fees page),
+Payments and receipts (and so "paid" on the Fees page),
 paying by UPI QR or bank transfer with "I've paid" and Accounts' confirmation,
 the parent's Fees page, "Fees not paid" and the principal's tile. The plan and
 its checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
