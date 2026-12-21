@@ -476,7 +476,7 @@ dbDescribe("school:import", () => {
   });
 
   it("puts people in their departments and pays each month as Accounts' sheet records it", async () => {
-    // Kiran, the admissions clerk who also keeps the salaries, in Finance and
+    // Kiran, the admissions clerk who also keeps the salaries, in the Exam cell and
     // Sunita heading Sports from April to January, Arjun in the Library from
     // 1 November; each department is switched on once someone is in it, and
     // Sports, empty once the loading day passed Sunita's last day there, is
@@ -502,7 +502,7 @@ dbDescribe("school:import", () => {
       [school],
     );
     expect(members.rows).toEqual([
-      { dept: "finance", who: "Kiran Das Mini", f: "2026-04-01", t: null, head: false, head_to: null, dept_on: true, work_to: null },
+      { dept: "exam_cell", who: "Kiran Das Mini", f: "2026-04-01", t: null, head: false, head_to: null, dept_on: true, work_to: null },
       { dept: "sports", who: "Sunita Rao Mini", f: "2026-04-01", t: "2027-01-31", head: true, head_to: "2027-01-31", dept_on: false, work_to: "office" },
       { dept: "library", who: "Arjun Mehta Mini", f: "2026-11-01", t: null, head: false, head_to: null, dept_on: true, work_to: null },
     ]);
@@ -683,8 +683,8 @@ dbDescribe("school:import", () => {
 
   it("leaves a department the admin switched off, even when a later member joins it, and a salary sheet Accounts saved in Rahat as they were", async () => {
     const { dir, add } = copyOfMini("own-choices-school");
-    // Arjun joins Finance on 15 January, after the admin has switched it off.
-    add("department_members", [{ id: "dm-t3-finance", department: "finance", staff: "st-t3", from: "2027-01-15" }]);
+    // Arjun joins the Exam cell on 15 January, after the admin has switched it off.
+    add("department_members", [{ id: "dm-t3-exams", department: "exam_cell", staff: "st-t3", from: "2027-01-15" }]);
     // Kiran's November pay has paise in it: HRA of 1,250.57 rupees.
     add("payslips", [
       {
@@ -697,9 +697,9 @@ dbDescribe("school:import", () => {
     expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
     const own = await value("select id as v from public.schools where slug = 'own-choices-school'");
     const office = await value("select id as v from public.departments where school_id = $1 and built_in_key = 'office'", [own]);
-    // The admin switches Finance off and sends its work to the Office, and
+    // The admin switches the Exam cell off and sends its work to the Office, and
     // Kiran uploads a November sheet of her own in Rahat.
-    await db.query("update public.departments set is_on = false, work_goes_to = $2 where school_id = $1 and built_in_key = 'finance'", [own, office]);
+    await db.query("update public.departments set is_on = false, work_goes_to = $2 where school_id = $1 and built_in_key = 'exam_cell'", [own, office]);
     const kiran = await value("select id as v from public.staff where school_id = $1 and full_name = 'Kiran Das Mini'", [own]);
     const hers = await value(
       `insert into public.pay_batches (school_id, month, source, file_name, file_sha256, layout, recorded_by, saved, unchanged)
@@ -710,7 +710,7 @@ dbDescribe("school:import", () => {
     expect(report.problems).toEqual([]);
     expect(counts(report).department_members).toEqual([2, 3, 0, 0]);
     expect(
-      (await db.query("select is_on, work_goes_to = $2 as to_office from public.departments where school_id = $1 and built_in_key = 'finance'", [own, office])).rows,
+      (await db.query("select is_on, work_goes_to = $2 as to_office from public.departments where school_id = $1 and built_in_key = 'exam_cell'", [own, office])).rows,
     ).toEqual([{ is_on: false, to_office: true }]);
     expect((await db.query("select saved, unchanged from public.pay_batches where id = $1", [hers])).rows).toEqual([{ saved: 3, unchanged: 2 }]);
     expect(
