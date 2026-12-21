@@ -116,6 +116,11 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
       { place: "responsibilities", words: "Mrs Rao is the exam in-charge.", applied_words: "Mrs Rao is the exam in-charge.", removed_at: null },
       { place: "procedure", words: "Payslips are checked by the principal before they go out.", applied_words: "Payslips are checked by the principal before they go out.", removed_at: null },
     ]);
+    // Staff read each heading's lines in the order the heads agreed them in the plan (School rules sorts by added_at),
+    // so each line applied gets its own moment, in the plan's order, though one transaction writes them all.
+    const order = await db.query("select words, added_at from public.school_rulebook where school_id = $1 order by added_at, id", [schoolId]);
+    expect(order.rows.map((r) => r.words)).toEqual(["Mrs Rao is the exam in-charge.", "Payslips are checked by the principal before they go out."]);
+    expect((await one("select count(distinct added_at)::int as n from public.school_rulebook where school_id = $1", [schoolId])).n).toBe(2);
     // The payslips rule goes in for the office, as the plan the heads read said ("For: Office."); the exam rule for everyone.
     const forWhom = await db.query("select words, for_kind, for_code from public.school_rulebook where school_id = $1 order by words", [schoolId]);
     expect(forWhom.rows).toEqual([
