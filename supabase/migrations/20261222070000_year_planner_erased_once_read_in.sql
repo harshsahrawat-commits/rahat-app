@@ -20,7 +20,9 @@
 -- calendar_claim_read_planners() claims the pages, so nobody is handed a link
 -- to them again, and answers every claimed page not yet confirmed gone; the
 -- server reads each one's bytes for the fingerprint, removes them, then
--- confirms with calendar_planner_pages_erased(). A removal that fails is not
+-- confirms with calendar_planner_pages_erased(). The fingerprint is recorded
+-- first, with calendar_planner_pages_read(), so it is kept even when the
+-- confirming call is late or fails after the bytes are gone. A removal that fails is not
 -- confirmed, so a later hour tries it again; each answer counts a try, and
 -- pages tried least go first, so a page that keeps failing cannot hold the
 -- others back. A page that reached the bucket but was never recorded (the
@@ -32,8 +34,9 @@
 --   §2 calendar_row_guard() lets a planner page be claimed once, counted
 --      each time it is tried and marked erased once; nothing else about any
 --      calendar row changes.
---   §3 calendar_claim_read_planners(), calendar_planner_pages_erased() and
---      calendar_unrecorded_planner_pages(), for Rahat's server only.
+--   §3 calendar_claim_read_planners(), calendar_planner_pages_read(),
+--      calendar_planner_pages_erased() and calendar_unrecorded_planner_pages(),
+--      for Rahat's server only.
 --
 -- Reverse: supabase/reverse/20261222070000_year_planner_erased_once_read_in.sql
 -- (bytes already erased do not come back).
@@ -45,8 +48,8 @@ alter table public.calendar_files
   add column erasing_since timestamptz,
   -- Rahat's server confirmed the bytes were gone from the bucket.
   add column erased_at timestamptz,
-  -- The fingerprint of the bytes removed, as hex; empty when they were
-  -- already gone when the clock came for them.
+  -- The fingerprint of the bytes, as hex, recorded before they are removed;
+  -- empty when they were already gone when the clock came for them.
   add column sha256 text,
   -- How many times the clock has answered the page for erasing: the least
   -- tried go first, so one that keeps failing cannot hold the others back.
@@ -54,7 +57,7 @@ alter table public.calendar_files
   add constraint calendar_files_erase_tries_check check (erase_tries >= 0),
   add constraint calendar_files_erase_check check (erased_at is null or erasing_since is not null),
   add constraint calendar_files_sha256_check
-    check (sha256 is null or (erased_at is not null and sha256 ~ '^[0-9a-f]{64}$'));
+    check (sha256 is null or sha256 ~ '^[0-9a-f]{64}$');
 
 comment on table public.calendar_files is
   'A page of a session''s year planner as the admin uploaded it, in the private bucket school-guides; the newest upload is the planner, the earlier ones its records; write-once. Once its days are saved, or 30 days after it arrived if they never were, Rahat''s clock erases its bytes (erasing_since, erased_at) and the row stays as the record, with the fingerprint (sha256) of the bytes removed (audit F-096).';
@@ -91,6 +94,12 @@ begin
     if old.erasing_since is not null and old.erased_at is null and new.erased_at is null
        and new.erase_tries = old.erase_tries + 1
        and (to_jsonb(new) - 'erase_tries') = (to_jsonb(old) - 'erase_tries') then
+      return new;
+    end if;
+    -- The fingerprint, recorded once before the bytes are removed.
+    if old.erasing_since is not null and old.erased_at is null and old.sha256 is null
+       and new.erased_at is null and new.sha256 is not null
+       and (to_jsonb(new) - 'sha256') = (to_jsonb(old) - 'sha256') then
       return new;
     end if;
     if old.erasing_since is not null and old.erased_at is null and new.erased_at is not null
@@ -147,10 +156,47 @@ grant execute on function public.calendar_claim_read_planners(integer) to servic
 comment on function public.calendar_claim_read_planners(integer) is
   'For Rahat''s clock: claims for erasing the year planner pages whose days were saved, or which arrived 30 days ago and never were, and answers claimed pages not yet confirmed erased, the least tried first, each counted a try, with its path in school-guides. The service role only (audit F-096).';
 
+-- Rahat's server records the fingerprint of each page it has read, before it
+-- removes the bytes: [{"page": <calendar_files.id>, "sha256": <hex>}]. Only a
+-- claimed page not yet erased and with no fingerprint yet is marked, once;
+-- anything else in the list is passed over. Returns how many were marked.
+create or replace function public.calendar_planner_pages_read(p_pages jsonb) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_count integer;
+begin
+  if p_pages is null or jsonb_typeof(p_pages) <> 'array' then
+    return 0;
+  end if;
+  update public.calendar_files f
+     set sha256 = p.sha256
+    from (
+      select distinct on (y.page) y.page, y.sha256
+        from (
+          select case when x.value->>'page' ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+                      then (x.value->>'page')::uuid end as page,
+                 x.value->>'sha256' as sha256
+            from jsonb_array_elements(p_pages) x
+           where jsonb_typeof(x.value) = 'object'
+        ) y
+       where y.page is not null and y.sha256 ~ '^[0-9a-f]{64}$'
+       order by y.page
+    ) p
+   where f.id = p.page and f.erasing_since is not null and f.erased_at is null and f.sha256 is null;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+revoke execute on function public.calendar_planner_pages_read(jsonb) from public, anon, authenticated;
+grant execute on function public.calendar_planner_pages_read(jsonb) to service_role;
+comment on function public.calendar_planner_pages_read(jsonb) is
+  'For Rahat''s server, after it read claimed planner pages and before it removes their bytes: records each page''s fingerprint once, so it is kept even if the confirming call fails. Returns how many. The service role only (audit F-096).';
+
 -- Rahat's server confirms it removed these pages' bytes from the bucket:
 -- [{"page": <calendar_files.id>, "sha256": <hex of the bytes, or null when
 -- they were already gone>}]. Only a claimed page not yet erased is marked;
--- anything else in the list is passed over. Returns how many were marked.
+-- a fingerprint already recorded is kept, never replaced; anything else in
+-- the list is passed over. Returns how many were marked.
 create or replace function public.calendar_planner_pages_erased(p_pages jsonb) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -161,7 +207,7 @@ begin
   end if;
   update public.calendar_files f
      set erased_at = now(),
-         sha256 = case when p.sha256 ~ '^[0-9a-f]{64}$' then p.sha256 end
+         sha256 = coalesce(f.sha256, case when p.sha256 ~ '^[0-9a-f]{64}$' then p.sha256 end)
     from (
       select distinct on (y.page) y.page, y.sha256
         from (

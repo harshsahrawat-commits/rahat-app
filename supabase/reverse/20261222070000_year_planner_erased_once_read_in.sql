@@ -16,6 +16,7 @@
 set lock_timeout = '10s';
 
 drop function public.calendar_unrecorded_planner_pages(integer);
+drop function public.calendar_planner_pages_read(jsonb);
 drop function public.calendar_planner_pages_erased(jsonb);
 drop function public.calendar_claim_read_planners(integer);
 
