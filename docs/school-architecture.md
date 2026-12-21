@@ -1713,9 +1713,13 @@ The owner's decisions:
   refuses the office and the admin too (audit F-001, F-025). A child's health
   is also kept up to date by the staff of the school's medical room, its
   teacher, nurse or doctor, and the admin sees it but does not record it
-  (audit F-003). The database refuses the office and the admin on these, and
-  only the medical room records health, since migration `20261221200000`; the
-  family's own screen is not built yet. Aarav's mother and father share the family's one sign-in, as
+  (audit F-003). Since migration `20261221200000` the database refuses the
+  office and the admin on changing a child's record (name, date of birth,
+  parents' names), a parent's record (name, phone) and a child's link to a
+  parent (which parent it names, the relation, the main contact), and only
+  the medical room records health. Still open to whoever admits children
+  until the family's own screen is built: adding a new parent and linking
+  them, as at admission, and removing a link. Aarav's mother and father share the family's one sign-in, as
   the office gives it today: whoever changes a detail, it applies at once and
   the change shows on the family's page (audit F-004). The address is kept once
   for the family, so Kabir's mother changes it once and his sister's record

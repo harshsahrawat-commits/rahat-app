@@ -30,6 +30,15 @@
 --   §2 guardians: likewise only the sign-in email and account link (which
 --      stay with the office, audit F-011) and the record's provenance;
 --      full_name and phone are refused.
+--   §2b student_guardians: on a child's link to a parent, a signed-in person
+--      may update only the family's own answer (confirmed_* / denied_*,
+--      lib/admissions/parent-sign-in.ts); which parent the link names, the
+--      relation and the main contact (guardian_id, relation,
+--      is_primary_contact) are refused, so the office cannot swap Aarav's
+--      father or his main contact for a record the family never entered.
+--      Adding or removing a link (insert, delete) is unchanged: admission
+--      still links a parent, and that route stays with the office until the
+--      family's own screen is built.
 --   §3 schools_i_record_health(): the schools where the signed-in person
 --      works in the medical room today: their kind of account is Rahat's
 --      own Medical kind (nurse, doctor), or they hold a place in Medical
@@ -44,8 +53,9 @@
 --      20261214020000).
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. The deployed app updates guardians
--- only to link or unlink a parent's account (user_id, email), which stay
--- granted, and writes nothing else these rules now refuse; every function
+-- only to link or unlink a parent's account (user_id, email), and
+-- student_guardians only to clear a family's answer (confirmed_*, denied_*),
+-- which stay granted, and writes nothing else these rules now refuse; every function
 -- that writes these rows on someone's behalf (admitting a child, an
 -- admission entered in error, loading a school's list) is security definer
 -- and unaffected by a column grant.
@@ -71,6 +81,13 @@ grant update (email, user_id, source, entered_via, confidence, verified_by, veri
   on public.guardians to authenticated;
 comment on column public.guardians.phone is
   'A parent''s phone: changed only by the family (audit F-001, 2 December 2026); no signed-in member of staff updates it (20261221200000).';
+
+-- ─── §2b a child's link to a parent ──────────────────────────────────────────
+revoke update on public.student_guardians from authenticated;
+grant update (confirmed_at, confirmed_by, denied_at, denied_by)
+  on public.student_guardians to authenticated;
+comment on column public.student_guardians.is_primary_contact is
+  'The child''s main contact: set when the link is made, then changed only by the family (audit F-025, 5 December 2026); no signed-in member of staff updates it (20261221200000).';
 
 -- ─── §3 who works in the medical room ────────────────────────────────────────
 create or replace function public.schools_i_record_health() returns setof uuid

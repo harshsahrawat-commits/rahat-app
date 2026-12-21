@@ -4667,8 +4667,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ).rejects.toThrow(
         /row-level security|only staff who admit children may link a child to a guardian carrying a login/i,
       );
+      // A column still granted (the family's answer), so this asks the table's
+      // rules, not the column grant of 20261221200000: the parent's row is
+      // not his to write this way.
       const sgUpd = await asUser(GPAR, (c) =>
-        c.query("update student_guardians set relation = 'guardian' where id = $1", [s.sgPriA]),
+        c.query("update student_guardians set confirmed_by = null where id = $1", [s.sgPriA]),
       );
       expect(sgUpd.rowCount).toBe(0);
       const sgDel = await asUser(GPAR, (c) =>
@@ -5802,18 +5805,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rejects.toThrow(/row-level security/i);
         });
 
-        // And editing an existing link is untouched too — including a link that
-        // points at a guardian who DOES hold a login. Correcting the relation on
-        // sgPriB changes nobody's access: the gate is about which child a login
-        // reaches, never about the row's other columns.
-        const relabelled = await asUser(OFF, (c) =>
-          c.query(
-            `update student_guardians set relation = 'guardian', is_primary_contact = true
-              where id = $1`,
-            [s.sgPriB],
+        // Editing an existing link's relation or main contact is now refused
+        // to the office: who a child's parents are and who his main contact
+        // is are the family's to change (audit F-025 and F-001 c, 5 and 2
+        // December 2026; 20261221200000), so the office cannot quietly make
+        // someone else Aarav's main contact. Adding a link (above) stays.
+        await expect(
+          asUser(OFF, (c) =>
+            c.query(
+              `update student_guardians set relation = 'guardian', is_primary_contact = true
+                where id = $1`,
+              [s.sgPriB],
+            ),
           ),
-        );
-        expect(relabelled.rowCount).toBe(1);
+        ).rejects.toThrow(/permission denied for table student_guardians/i);
       });
 
       it("whoever admits children can do both, a counsellor given it included (#239); the principal without it cannot (#64)", async () => {
@@ -5878,7 +5883,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("repointing a link onto, or off, a login-carrying guardian needs 'admit children' (#239)", async () => {
+      it("repointing a link onto, or off, a login-carrying guardian needs 'admit children' (#239), and no signed-in member of staff repoints one (audit F-025)", async () => {
         // An UPDATE reaches both transitions an INSERT does: repointing a link
         // onto a guardian who signs in hands that account a child; repointing
         // one off takes a child away from an account that had it.
@@ -5903,7 +5908,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         } finally {
           await client.query("rollback");
         }
-        // With it, a counsellor may do both.
+        // With it, a counsellor is still refused the repoint when signed in:
+        // which parent a link names is the family's to change (audit F-025
+        // and F-001 c; 20261221200000), so no member of staff, the admin
+        // included, swaps Aarav's father for a record the family never
+        // entered. The trigger still lets her through on a path that skips
+        // the column grant (a function acting on her behalf).
         await seededAs(
           CNS,
           async () => {
@@ -5911,6 +5921,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             return { linkId: await noLoginLinkOf(), otherGuardian: await noLoginGuardian() };
           },
           async ({ linkId, otherGuardian }) => {
+            expect((await attempt("update student_guardians set guardian_id = $1 where id = $2", [s.gdnS1, linkId]))?.message)
+              .toMatch(/permission denied for table student_guardians/i);
+            await client.query("reset role");
             const onto = await client.query("update student_guardians set guardian_id = $1 where id = $2", [s.gdnS1, linkId]);
             expect(onto.rowCount).toBe(1);
             const off = await client.query("update student_guardians set guardian_id = $1 where id = $2", [otherGuardian, s.sgPriA]);
@@ -6379,18 +6392,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("an ordinary link edit is untouched — the gate did not narrow roster work", async () => {
+      it("the office clears a family's answer on a link, and never changes its relation or main contact (audit F-025)", async () => {
         // The additive test every gate in this family carries: the office
-        // correcting the relation on a link still works, confirmation columns
-        // unnamed and unchanged.
-        const relabelled = await asUser(OFF, (c) =>
-          c.query(
-            `update student_guardians set relation = 'guardian', is_primary_contact = true
-              where id = $1`,
-            [s.sgSecPending],
-          ),
+        // still clears a pending link's answer, as the parent sign-in screen
+        // does (lib/admissions/parent-sign-in.ts). The relation and the main
+        // contact are the family's to change (audit F-025 and F-001 c;
+        // 20261221200000), so the office is refused them.
+        const cleared = await asUser(OFF, (c) =>
+          c.query(`update student_guardians set denied_at = null, denied_by = null where id = $1`, [s.sgSecPending]),
         );
-        expect(relabelled.rowCount).toBe(1);
+        expect(cleared.rowCount).toBe(1);
+        await expect(
+          asUser(OFF, (c) =>
+            c.query(
+              `update student_guardians set relation = 'guardian', is_primary_contact = true
+                where id = $1`,
+              [s.sgSecPending],
+            ),
+          ),
+        ).rejects.toThrow(/permission denied for table student_guardians/i);
       });
 
       // ── denying ─────────────────────────────────────────────────────────────
