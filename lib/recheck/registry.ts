@@ -132,7 +132,7 @@ export const RECHECKS: readonly RecheckEntry[] = [
     change: "day",
     answer: "recount",
     owner: null,
-    finder: "leave_counted_days(), migration 20261117060000: a leave of a type counted on school days counts only the days school_open_on() finds the school open, read at each count (a type counted on every day does not follow the calendar)",
+    finder: "leave_counted_days(), migration 20261117060000: a leave of a type counted on school days counts only the days school_open_on() finds the school open, read at each count, and a holiday inside one leave too where the school counts those (leave_day_counts(), migration 20261221160000; a type counted on every day does not follow the calendar)",
   },
   {
     flow: "a child's leave in the register",
