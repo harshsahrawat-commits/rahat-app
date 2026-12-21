@@ -322,7 +322,7 @@ school interview. Rahat's configurability was decided on 29 September 2026 in
   from the school's admin account and ordinary employee/parent access.
 - [x] Create question guides for leadership/admin, teachers, office/accounts
   and transport, grounded in their existing documents and responsibilities (the
-  list is "The onboarding-week questions", below; parents have none, decision 5
+  list is "The onboarding-week questions", below; parents have none, decisions 6 and 7
   of the capability 6 plan).
 - [ ] Support human-written and AI-suggested questions; the team selects and
   edits the final set for an interview, text exchange or email.
@@ -343,7 +343,7 @@ produce a reviewable brief without requiring the school to understand data field
 The list of everything Harsh's decisions say each school answers in its
 onboarding week, in the plain words the Rahat team can put to the school's
 people, by email from Rahat or in person (never by text message, and none to
-parents: decision 5 of [the capability 6 plan](adapting-plan.md)). Each
+parents: decisions 6 and 7 of [the capability 6 plan](adapting-plan.md)). Each
 question carries the decision behind it and what Rahat does until the school
 answers, so the week-two plan can show every answer or its default
 (F-numbers are audit items in `audit/picks.md`; dates are Harsh's). The list
@@ -367,7 +367,7 @@ detail) wait for them.
 | 5 | Who handles money and salary questions? At least one person, who can sign in. | Decision 19 of the capability 6 plan, 22 Nov. No school goes live without one. | Finance is switched on before go-live; no school goes live without someone. |
 | 6 | Who approves the principal's own leave, or does she take it freely? | F-056, 5 Dec. Built: the person holding Leave approver for the whole school. | Her leave is approved at once. |
 | 7 | Who arranges substitutions (the "Substitution in Charge")? | F-260, 5 Dec. An add-on job any employee can hold. | Not set until the school names someone. |
-| 8 | Who is in each department (Medical, Sports, Library, Transport, Finance, others)? | `docs/departments.md`: nine are ready to switch on once the admin names a first member. | Off. |
+| 8 | Who is in each department (Medical, Sports, Library, Transport, Finance, others)? | `docs/departments.md`: the Office starts on and the other eight are ready to switch on once the admin names a first member. | Off, except the Office. |
 | 9 | Which children can each kind of staff reach? (A bus driver sees only his bus; a teacher, the children in their care.) | F-042, 5 Dec. Starts from "the children in their care" and grows per kind. Every teacher can look a child up by name and admission number. | Care only. |
 | 10 | Do you hold parent-teacher meetings, how many a year and when? | F-286, 28 Sep. A setting each school chooses. NextGen's count is a sample. | No calendar. |
 | 11 | Do you want staff meetings inside Rahat? | F-287, 27 Nov (his answer b): out of the base model, switched on only if the school wants them. | Off. |
@@ -378,7 +378,7 @@ detail) wait for them.
 | # | Ask the school | Decision behind it | Until answered |
 | --- | --- | --- | --- |
 | 13 | Which documents must follow a set layout (report card, transfer certificate, others)? Please share an example of each. | F-156, 5 Dec. A layout comes from the week, from the admin's upload, or from a member of staff with a task. | Rahat's own layouts. |
-| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | Report card by the Class teacher, transfer certificate by the office, relieving letter by the admin with the principal signing. |
+| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | As built: the principal issues every kind of document and the admin can tick it for any kind; only the admin issues a relieving letter. Choosing per kind is not built, so the answer is kept in the school's rulebook until it is. |
 | 15 | Whose signatures does your school need on a transfer certificate? | F-066, 5 Dec. Harsh does not know the legal rule; the school tells us. | Class teacher, "Checked by" and principal (as built). |
 | 16 | What goes in the package given to a leaving child's new school? | F-097, 5 Dec. Differs by school. | Cover page, transfer certificate, report cards, this session's progress. |
 | 17 | Is a transfer certificate held back for unpaid fees, or issued anyway? | F-021, 5 Dec. Each school chooses; no default. | No default: the school must choose. |
@@ -402,7 +402,7 @@ detail) wait for them.
 | 30 | Which leave kinds does the school offer and how many days does each give: Casual, Medical, Maternity, Paternity, others? | F-277, 5 Dec. The six kinds are only a start; each school's own. Maternity and paternity are apart from paid leave. | Casual 12, Medical 10, Maternity 182 days, Paternity 15, Duty leave, Leave without pay. |
 | 31 | Which training and school duties count as Duty leave (no leave days used)? Does training a teacher chooses herself come off her paid leave or is it unpaid? | F-178, 5 Dec. Built: Duty leave costs nothing; her own training is decided by whoever approves. | Duty leave for what the school sends; the rest decided case by case. |
 | 32 | Does a holiday between two days of leave count (the "sandwich" rule), when does the leave year run, and how long a leave needs a plan? | F-278, 5 Dec. Leave year and long leave built; the sandwich rule is not. | No sandwich rule. |
-| 33 | Who approves leave for each group (teachers, office, Accounts)? | `docs/leave.md`. Several Leave approvers can be named; holding a Class or the whole school is not built. | The principal. |
+| 33 | Who approves leave for each group (teachers, office, Accounts)? | `docs/leave.md`. Several Leave approvers can be named, each for some Classes or the whole school; an approver for a department (office, Accounts) is not built. | The principal. |
 
 #### Guide 4: Transport
 
