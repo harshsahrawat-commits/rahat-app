@@ -23,8 +23,9 @@
  *
  * The same bell is on the parent side (app/parent/ParentSideMenu.tsx), which
  * hands in its own Clear and "I know" (`clearFor`), because a parent clears
- * through the parent endpoints, and its own "New" rule (`isNew`), because a
- * family's children can be at more than one school.
+ * through the parent endpoints, and shows the day each item arrived in place
+ * of a "New" tag (`showDay`), because Rahat records nothing about when a
+ * parent looks at things (audit F-076).
  */
 
 import Link from "next/link";
@@ -50,7 +51,7 @@ export default function Bell({
   home,
   school,
   clearFor,
-  isNew,
+  showDay,
 }: {
   /** What waits for the person, in its order; null when it could not be read. */
   list: BellList | null;
@@ -62,8 +63,8 @@ export default function Bell({
   school?: string;
   /** The parent side's Clear, and its "I know" on an item that `clears`. */
   clearFor?: (item: WaitingItem | InfoItem) => React.ReactNode;
-  /** Whether an item carries a "New" tag, when the start is not one time for every item. */
-  isNew?: (item: InfoItem) => boolean;
+  /** Show the day each item arrived and never a "New" tag: the parent side, where no visit is recorded. */
+  showDay?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -167,7 +168,8 @@ export default function Bell({
                   <InformationRow
                     key={item.key}
                     item={item}
-                    isNew={isNew ? isNew(item) : isNewTo(item, information.newSince)}
+                    isNew={showDay ? false : isNewTo(item, information.newSince)}
+                    showDay={showDay}
                     clear={clear(item)}
                     onOpen={() => setOpen(false)}
                   />

@@ -81,8 +81,8 @@ under the same kind of row rules as marks and health:
   its version links, and its copy's state and Supermemory ids. A correction is
   a new row pointing at the old one, which is closed. Deleting removes the whole
   chain and its copy.
-- Beside them: `person_state`, one row per person per school with "last looked"
-  (`note_visit()`, migration `20261027120000`), `cleared_items` for what a person
+- Beside them: `person_state`, one row per member of staff per school with "last looked"
+  (`note_visit()`, migration `20261027120000`; staff only since `20261221220000`, because Rahat records nothing about a parent's visits), `cleared_items` for what a person
   cleared from "For your information", `assessment_releases`, the history of
   every Publish, Unpublish, Share and Un-share of a test (migration
   `20261030120000`), `clock_runs` (migration `20261031200000`) and

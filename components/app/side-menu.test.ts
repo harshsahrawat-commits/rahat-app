@@ -324,7 +324,7 @@ describe("the bell beside the Rahat name (the owner, 26 October 2026)", () => {
 
   it("lists For your information under what is waiting, never in the count, and says when it couldn't be read", () => {
     expect(bell).toMatch(/\{!information \? \(\s*<p[^>]*>\{INFO_COPY\.failed\}/);
-    expect(bell).toMatch(/isNew=\{isNew \? isNew\(item\) : isNewTo\(item, information\.newSince\)\}/);
+    expect(bell).toMatch(/isNew=\{showDay \? false : isNewTo\(item, information\.newSince\)\}/);
     expect(bell).not.toMatch(/bellCount\([^)]*information/);
   });
 
@@ -375,10 +375,17 @@ describe("what the parents' menu holds", () => {
     expect(parentMenu).toMatch(/if \(read\.ok\) setFamily\(/);
   });
 
-  it("carries the bell too, read with the page's own lists, New by each school's last visit, cleared through the parent endpoint", () => {
+  it("shows each item of a parent's list by the day it arrived, with no New tag, since no visit of theirs is recorded (F-076)", () => {
+    const family = stripComments(readFileSync(path.join(here, "../../app/parent/FamilyLists.tsx"), "utf8"));
+    expect(family).toMatch(/<InformationCard[^>]*\bshowDay\b/);
+    expect(family).not.toMatch(/isNewTo|newSince/);
+  });
+
+  it("carries the bell too, read with the page's own lists, each item showing its day and no New tag, cleared through the parent endpoint", () => {
     expect(parentMenu).toMatch(/const \{ lists \} = useParentLists\(\)/);
     expect(parentMenu).toMatch(/lists === null \? null : \(\s*<Bell/);
-    expect(parentMenu).toMatch(/isNew=\{\(item\) => isNewTo\(item, read\?\.newSince\[schoolOf\(item\)\] \?\? null\)\}/);
+    expect(parentMenu).toMatch(/information=\{read \? \{ newSince: null, items: read\.information \} : null\}\s*showDay/);
+    expect(parentMenu).not.toMatch(/isNewTo/);
     expect(parentMenu).toMatch(/clearFor=\{\(item\) => \(\s*<ListClearButton/);
   });
 
