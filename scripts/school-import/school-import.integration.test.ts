@@ -302,6 +302,9 @@ dbDescribe("school:import", () => {
       responsibilities: [6, 0, 0, 0],
       groups: [11, 0, 0, 0],
       teaching: [11, 0, 0, 0],
+      periods: [2, 0, 0, 0],
+      rooms: [2, 0, 0, 0],
+      lessons: [3, 0, 0, 0],
       children: [21, 0, 0, 0],
       places: [31, 0, 0, 0],
       subject_choices: [13, 0, 0, 0],
@@ -318,6 +321,10 @@ dbDescribe("school:import", () => {
       releases: [4, 0, 0, 0],
       remarks: [2, 0, 1, 0],
       notices: [3, 0, 1, 0],
+      // Ravi's leave of 10 November, applied for on the 9th, and its
+      // substitution wait.
+      staff_leaves: [1, 0, 1, 0],
+      substitutions: [2, 0, 1, 0],
     });
     // The Hindi test of 28 October is held, two marks are in and it is not
     // published: the teacher's work waiting, as at a real school.
@@ -441,13 +448,72 @@ dbDescribe("school:import", () => {
     const report = await importPackage(db, MINI, { upTo: "2027-03-31" });
     expect(report.problems).toEqual([]);
     const c = counts(report);
-    expect([c.attendance, c.tests, c.marks, c.releases, c.remarks, c.notices]).toEqual([
+    expect([c.attendance, c.tests, c.marks, c.releases, c.remarks, c.notices, c.staff_leaves, c.substitutions]).toEqual([
       [10, 286, 0, 0],
       [1, 4, 0, 0],
       [9, 32, 0, 0],
       [1, 4, 0, 0],
       [1, 2, 0, 0],
       [1, 3, 0, 0],
+      [1, 1, 0, 0],
+      [1, 2, 0, 0],
+    ]);
+  });
+
+  it("loads the week, the leave and its substitutions as the screens write them", async () => {
+    // Ravi's Monday: English in 5-A, Period 1 at 8:00, in Room 5.
+    const week = await db.query(
+      `select l.weekday, tp.name as period, tp.starts_at::text as starts, r.name as room, sj.name as subject,
+              l.valid_from::text as f, l.valid_to::text as t
+         from public.lessons l
+         join public.staff st on st.id = l.staff_id
+         join public.timetable_periods tp on tp.id = l.period_id
+         join public.rooms r on r.id = l.room_id
+         join public.teaching_groups g on g.id = l.teaching_group_id
+         join public.subjects sj on sj.id = g.subject_id
+        where l.school_id = $1 and st.full_name = 'Ravi Iyer Mini'
+        order by l.weekday`,
+      [school],
+    );
+    expect(week.rows).toEqual([
+      { weekday: 1, period: "Period 1", starts: "08:00:00", room: "Room 5", subject: "English", f: "2026-04-01", t: "2027-03-31" },
+      { weekday: 2, period: "Period 2", starts: "08:40:00", room: "Room 5", subject: "Mathematics", f: "2026-04-01", t: "2027-03-31" },
+    ]);
+    // His casual leave of 12 and 13 October, approved by the Principal, and
+    // his medical day of 10 November, approved by the admin; each made the
+    // absence that puts his lessons up for substitution.
+    const leave = await db.query(
+      `select lt.built_in_key as type, l.starts_on::text as f, l.ends_on::text as t, l.state, l.source, d.role as decider,
+              a.source as absence, a.starts_on::text as af, a.ends_on::text as at, a.staff_id = l.staff_id as his
+         from public.staff_leaves l
+         join public.leave_types lt on lt.id = l.leave_type_id
+         join public.staff d on d.id = l.decided_by
+         join public.staff_absences a on a.id = l.absence_id
+        where l.school_id = $1 order by l.starts_on`,
+      [school],
+    );
+    expect(leave.rows).toEqual([
+      { type: "casual", f: "2026-10-12", t: "2026-10-13", state: "approved", source: "applied", decider: "principal", absence: "leave", af: "2026-10-12", at: "2026-10-13", his: true },
+      { type: "medical", f: "2026-11-10", t: "2026-11-10", state: "approved", source: "applied", decider: "admin", absence: "leave", af: "2026-11-10", at: "2026-11-10", his: true },
+    ]);
+    // Each substitution names its lesson, its day, the substitute and the
+    // Principal who confirmed it, and covers the absence his leave made.
+    const subs = await db.query(
+      `select s.on_date::text as day, tp.name as period, sub.full_name as substitute, c.full_name as confirmed_by,
+              s.kind, s.cancelled_at is null as live, s.absence_id = l.absence_id as for_leave
+         from public.substitutions s
+         join public.lessons le on le.id = s.lesson_id
+         join public.timetable_periods tp on tp.id = le.period_id
+         join public.staff sub on sub.id = s.staff_id
+         join public.staff c on c.id = s.confirmed_by
+         join public.staff_leaves l on l.absence_id = s.absence_id
+        where s.school_id = $1 order by s.on_date`,
+      [school],
+    );
+    expect(subs.rows).toEqual([
+      { day: "2026-10-12", period: "Period 1", substitute: "Arjun Mehta Mini", confirmed_by: "Meena Kapoor Mini", kind: "substitute", live: true, for_leave: true },
+      { day: "2026-10-13", period: "Period 2", substitute: "Sunita Rao Mini", confirmed_by: "Meena Kapoor Mini", kind: "substitute", live: true, for_leave: true },
+      { day: "2026-11-10", period: "Period 2", substitute: "Arjun Mehta Mini", confirmed_by: "Meena Kapoor Mini", kind: "substitute", live: true, for_leave: true },
     ]);
   });
 
@@ -530,6 +596,21 @@ dbDescribe("school:import", () => {
       [1, 3, 0, 0],
     ]);
     expect((await english()).rows).toEqual([{ published: true, marks: 10 }]);
+  });
+
+  it("names and leaves out a lesson that puts a teacher in two classes at once, and loads the rest", async () => {
+    const { dir, add } = copyOfMini("clash-school");
+    // Ravi already teaches English in 5-A in Monday's Period 1.
+    add("lessons", [
+      { id: "les-4a-mat-mon-1", session: "s26", period: "per-26-1", weekday: 1, group: "g-s26-4a-mat", staff: "st-t1", from: "2026-04-01", to: "2027-03-31" },
+    ]);
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@clash-school.test"]));
+    const report = await importPackage(db, dir, { upTo: UP_TO });
+    expect(report.problems).toEqual([
+      { kind: "lessons", key: "les-4a-mat-mon-1", problem: expect.stringMatching(/already teaches or covers another class then/) },
+    ]);
+    expect(counts(report).lessons).toEqual([3, 0, 0, 1]);
+    expect(counts(report).substitutions).toEqual([2, 0, 1, 0]);
   });
 
   it("keeps the order of days across loading days: the current session, exemptions before their place ends, a mark with its test's publishing", async () => {

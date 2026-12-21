@@ -131,6 +131,24 @@ The teaching groups a subject is taught in.
 
 Who teaches each group: `id`, `staff`, `group` (refs), `from`, `to`, `note`.
 
+### periods
+
+The bell for a session (School set-up › Timetable): `id`, `session` (ref), `name` (`Period 1`, up
+to 30 characters), `starts_at` and `ends_at` (India's time, `07:45`). No two periods of a session
+overlap.
+
+### rooms
+
+`id`, `name` (`Room 121`, `Physics lab`; up to 40 characters).
+
+### lessons
+
+One period of a Section's week: `id`, `session`, `period`, `group`, `staff` (refs), `room` (ref,
+or `null`), `weekday` (1 Monday to 6 Saturday; a Saturday lesson is held only on the Saturdays the
+calendar opens), `from` and `to` (the first and last day it is taught, inside the session). A
+double lesson is two lessons. The week is part of the school's shape and loads in full. Rahat's
+rules for the grid apply: a teacher, a room or a whole Section is in one lesson a period.
+
 ### children
 
 | Field | What it holds |
@@ -245,6 +263,22 @@ open remark per writer, child and subject (`remarks_one_open_idx`).
 | `recipients` | The children whose parents it reached (refs), or for `staff` the staff it reached, as they were on the day it was sent |
 | `sent_at` | |
 
+### staff_leaves
+
+Approved staff leave: `id`, `staff` (ref), `type` (one of Rahat's own kinds of leave: `casual`,
+`medical`, `earned`, `maternity`, `paternity`, `duty`, `without_pay`), `starts_on`, `ends_on`,
+`applied_at`, `decided_at`, and who approved it: `decided_by` (staff ref) or `decided_by_admin: true`
+(the account `school:create` made). It is written as the approver's tap writes it: the leave, then
+the absence it makes, so its lessons come up for substitution. A leave applied for after the
+loading day waits.
+
+### substitutions
+
+A lesson taught by a colleague while its teacher was on leave: `id`, `lesson` (ref), `on_date`,
+`leave` (the `staff_leaves` ref it was arranged for), `staff` (the substitute), `confirmed_by`
+(the Substitution in Charge who confirmed it), `confirmed_at`. One a period. A substitution
+confirmed after the loading day waits.
+
 ## The tools
 
 These are tools Claude Code runs from the repository, never a screen or command inside Rahat:
@@ -310,7 +344,18 @@ How the converter reads NextGen, where a choice had to be made:
   child, shared after the PTM that follows the report. The 24 PTM circulars and the Class IX
   orientation notice are the Principal's notices, sent as NextGen dated them (the owner, 30
   October 2026).
-- **Left out, for now:** clubs and their members (Rahat has no clubs yet), board exams and
+- **The timetable.** Each session has NextGen's eight periods for Classes I to XII, 7:45 to 13:35
+  with a break after Period 4, and the rooms keep NextGen's names (a home room by its number,
+  `Room 121`). Each slot of NextGen's week is a lesson for the session, a double slot two.
+  Balvatika's lessons are left out: Balvatika keeps its own bell times, which overlap the main
+  periods, and Rahat holds one bell a session.
+- **Leave and substitutions.** NextGen's casual, medical and earned leave are Rahat's own kinds,
+  applied for and approved in the afternoon NextGen records, by the Principal or by the School
+  Administrator (the admin). The stage coordinators, who arrange NextGen's substitutions, are
+  each the Substitution in Charge of their Classes too, and confirm each substitution at 7:20 on
+  its day.
+- **Left out, for now:** clubs, their members and their periods (Rahat has no clubs yet),
+  Balvatika's lessons (above), staff attendance, salaries (NextGen keeps none), board exams and
   supplementary exams (Rahat records the school's own tests), retests held in April after the
   session closed, and the few marks NextGen holds as "exempt" or with no source.
 
