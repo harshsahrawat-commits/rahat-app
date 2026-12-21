@@ -35743,6 +35743,376 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
     });
+
+    // The holidays inside one leave (20261221160000; audit F-278 part 2, build plan D-5; Harsh's option (a) of 9 December
+    // 2026). Only a holiday inside ONE leave counts, only for a kind counted on school days, off by default; turned on or
+    // off once leave is counted in the current leave year, it holds from the next leave year.
+    const setHolidays = async (on: boolean | null) =>
+      one(await client.query<{ d: string | null }>("select set_leave_holidays($1, $2)::text as d", [S1, on])).d;
+    // The rule on a day, with one row for each change waiting after it (one row with no change when none waits).
+    const holidaysOf = async (day: string) =>
+      (
+        await client.query<{ counts: boolean; next_from: string | null; next_counts: boolean | null }>(
+          "select counts, next_from::text, next_counts from leave_holidays_of($1, $2::date)",
+          [S1, day],
+        )
+      ).rows;
+    const openOn = async (day: string) => one(await client.query<{ o: boolean }>("select school_open_on($1, $2::date) as o", [S1, day])).o;
+    // A weekend inside a leave. The school is shut on Sundays and open on Saturdays unless its calendar says otherwise,
+    // so a Saturday it is open on, then a Sunday it is shut on, then a Monday it is open on, from a day on: a leave
+    // from that Saturday to that Monday has its Sunday inside it, whatever day the suite runs on.
+    const sundayInside = async (from: string, until: string) => {
+      for (let day = from; day <= until; day = addDays(day, 1)) {
+        if (new Date(`${day}T00:00:00Z`).getUTCDay() !== 6) continue;
+        if ((await openOn(day)) && !(await openOn(addDays(day, 1))) && (await openOn(addDays(day, 2)))) return day;
+      }
+      throw new Error(`no open Saturday, shut Sunday and open Monday between ${from} and ${until}`);
+    };
+    // Mrs Sharma's Friday 11 to Monday 14 December: a Friday before such a weekend, with its Saturday made a holiday
+    // in the school's calendar, in the academic session it falls in (one the length of its leave year when it falls in
+    // none, which leaves the leave year as it was).
+    const longWeekend = async (from: string, until: string) => {
+      const sat = await sundayInside(addDays(from, 1), until);
+      const fri = addDays(sat, -1);
+      if (fri < from || !(await openOn(fri))) return longWeekend(addDays(sat, 1), until);
+      const y = await yearOf(sat);
+      const sess =
+        (await client.query<{ id: string }>("select id from academic_sessions where school_id = $1 and $2::date between starts_on and ends_on limit 1", [S1, sat])).rows[0]?.id ??
+        (await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Leave year', $2, $3) returning id", [S1, y.s, y.e]));
+      // A school's holidays hold once it has set its week (school_open_on()): every Saturday a working day, if it has none.
+      await client.query(
+        `insert into calendar_weeks (school_id, session_id, class_level_id, saturdays)
+         select $1, $2, null, 'all' where not exists (
+           select 1 from calendar_weeks w where w.school_id = $1 and w.session_id = $2 and w.class_level_id is null and w.removed_at is null)`,
+        [S1, sess],
+      );
+      await client.query(
+        `insert into calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school)
+         values ($1, $2, 'closed', 'Second Saturday', $3, $3, true)`,
+        [S1, sess, sat],
+      );
+      expect([await openOn(fri), await openOn(sat), await openOn(addDays(sat, 1)), await openOn(addDays(sat, 2))]).toEqual([true, false, false, true]);
+      return fri;
+    };
+    // An approved leave, put straight in so its days need not lie ahead of today; how many days it counts.
+    const approvedLeave = async (staff: string, type: string, from: string, to: string, by: string) =>
+      one(
+        await client.query<{ id: string }>(
+          `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, decided_by, decided_at, request_key)
+           values ($1, $2, $3, $4, $5, 'recorded', 'approved', $6, $6, now(), gen_random_uuid()) returning id`,
+          [S1, staff, type, from, to, by],
+        ),
+      ).id;
+    const countedOf = async (leave: string, from: string, to: string) =>
+      one(
+        await client.query<{ n: number }>(
+          "select coalesce(sum(c.amount), 0)::float8 as n from leave_counted_days($1, null, $2::date, $3::date) c where c.leave_id = $4",
+          [S1, from, to, leave],
+        ),
+      ).n;
+    const formCount = async (counts: string, from: string, to: string) =>
+      one(await client.query<{ n: number }>("select leave_days($1, $2, $3::date, $4::date, null)::float8 as n", [S1, counts, from, to])).n;
+
+    it("with the holidays inside a leave counted, Mrs Sharma's (teacher; Class teacher of 3-A) one Casual leave from Friday 11 to Monday 14 December counts 4 days, on the Leave page's count and once approved, and her Casual days taken say 4", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const year = await yearOf(today);
+        // Nothing is counted at the school yet, so Mrs Rao's (admin) choice holds at once, from this leave year's first day.
+        await as(ADM);
+        expect(await setHolidays(true)).toBe(year.s);
+        await as(null);
+        const fri = await longWeekend(year.s, addDays(year.e, -3));
+        const mon = addDays(fri, 3);
+        await as(TPRI);
+        expect(await formCount("school_days", fri, mon)).toBe(4);
+        await as(null);
+        const leave = await approvedLeave(p.tpri, p.casual, fri, mon, p.vp);
+        expect(await countedOf(leave, fri, mon)).toBe(4);
+        // Asked about the weekend alone, the leave still counts its Saturday and Sunday: they are inside it.
+        expect(await countedOf(leave, addDays(fri, 1), addDays(fri, 2))).toBe(2);
+        await as(TPRI);
+        expect((await takenOf(p.tpri, fri)).find((r) => r.key === "casual")?.taken).toBe(4);
+      });
+    });
+
+    it("with the holidays inside a leave counted, Mrs Sharma (teacher; Class teacher of 3-A) on Casual leave from Friday 11 to Wednesday 16 December who comes back early on Monday 14 is charged 1 day, not the weekend before she came back", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const year = await yearOf(await todayIs());
+        await as(ADM);
+        expect(await setHolidays(true)).toBe(year.s);
+        await as(null);
+        const fri = await longWeekend(year.s, addDays(year.e, -6));
+        const mon = addDays(fri, 3);
+        const wed = addDays(fri, 5);
+        const leave = await approvedLeave(p.tpri, p.casual, fri, wed, p.vp);
+        // Back on the Monday, as leave_back_today() and change_leave_last_day() record it: her leave now ends on the
+        // Sunday, so its Saturday and Sunday are no longer inside it.
+        await client.query("update staff_leaves set back_on = $2, ended_at = now(), ended_by = $3 where id = $1", [leave, mon, p.tpri]);
+        expect(await countedOf(leave, fri, wed)).toBe(1);
+        await as(TPRI);
+        expect((await takenOf(p.tpri, fri)).find((r) => r.key === "casual")?.taken).toBe(1);
+      });
+    });
+
+    it("with the holidays inside a leave counted, the Staff page still counts Mrs Sharma's (teacher; Class teacher of 3-A) Friday-to-Monday leave as the 2 days the school was open, as its line says, though her Leave page counts 4", async () => {
+      await inTx(async (as) => {
+        const year = await yearOf(await todayIs());
+        await as(ADM);
+        expect(await setHolidays(true)).toBe(year.s);
+        await as(null);
+        const fri = await longWeekend(year.s, addDays(year.e, -3));
+        const mon = addDays(fri, 3);
+        await as(TPRI);
+        // lib/staff-page/read.ts counts with 'open_days'; the Leave page's form with the kind's own 'school_days'.
+        expect(await formCount("open_days", fri, mon)).toBe(2);
+        expect(await formCount("school_days", fri, mon)).toBe(4);
+      });
+    });
+
+    it("with it off, the usual setting a school that sets nothing keeps, the same leave counts 2 days", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const year = await yearOf(await todayIs());
+        const fri = await longWeekend(year.s, addDays(year.e, -3));
+        const mon = addDays(fri, 3);
+        await as(TPRI);
+        expect(await holidaysOf(fri)).toEqual([{ counts: false, next_from: null, next_counts: null }]);
+        expect(await formCount("school_days", fri, mon)).toBe(2);
+        await as(null);
+        const leave = await approvedLeave(p.tpri, p.casual, fri, mon, p.vp);
+        expect(await countedOf(leave, fri, mon)).toBe(2);
+        await as(TPRI);
+        expect((await takenOf(p.tpri, fri)).find((r) => r.key === "casual")?.taken).toBe(2);
+      });
+    });
+
+    it("only a holiday inside one leave counts: a leave from the Saturday to the Monday counts the Monday alone, two leaves on the Friday and on the Monday count 1 day each, and a kind counted on every day counts the 4 days either way", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const year = await yearOf(await todayIs());
+        await as(ADM);
+        await setHolidays(true);
+        await as(null);
+        const fri = await longWeekend(year.s, addDays(year.e, -3));
+        const mon = addDays(fri, 3);
+        await as(TPRI);
+        expect(await formCount("school_days", addDays(fri, 1), mon)).toBe(1);
+        expect(await formCount("all_days", fri, mon)).toBe(4);
+        await as(null);
+        const onFri = await approvedLeave(p.tpri, p.casual, fri, fri, p.vp);
+        const onMon = await approvedLeave(p.tpri, p.casual, mon, mon, p.vp);
+        expect([await countedOf(onFri, fri, mon), await countedOf(onMon, fri, mon)]).toEqual([1, 1]);
+        const maternity = await approvedLeave(p.tsec, p.maternity, fri, mon, p.vp);
+        expect(await countedOf(maternity, fri, mon)).toBe(4);
+      });
+    });
+
+    it("once leave is counted this leave year, Mrs Rao turning it on holds from the next leave year: a Saturday-to-Monday leave this year still counts 2 days, one next year counts 3 with its Sunday, and turning it off before then calls the change off", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const year = await yearOf(today);
+        const d0 = await openDay(3);
+        const next = addDays(year.e, 1);
+        const nextYear = await yearOf(next);
+        await as(TPRI);
+        await apply(p.tpri, p.casual, d0, d0);
+        await as(ADM);
+        expect(await setHolidays(true)).toBe(next);
+        expect(await holidaysOf(today)).toEqual([{ counts: false, next_from: next, next_counts: true }]);
+        expect(await holidaysOf(next)).toEqual([{ counts: true, next_from: null, next_counts: null }]);
+        await as(null);
+        // Saturday to Monday leaves, each with its Sunday inside: 2 days this year, 3 from the next.
+        const sat = await sundayInside(year.s, addDays(year.e, -2));
+        const thisYear = await approvedLeave(p.tsec, p.casual, sat, addDays(sat, 2), p.vp);
+        expect(await countedOf(thisYear, sat, addDays(sat, 2))).toBe(2);
+        const sat2 = await sundayInside(next, addDays(nextYear.e, -2));
+        const nextLeave = await approvedLeave(p.tsec, p.casual, sat2, addDays(sat2, 2), p.vp);
+        expect(await countedOf(nextLeave, sat2, addDays(sat2, 2))).toBe(3);
+        // On the record: the admin's choice, with the day it holds from.
+        const ev = (await client.query<{ payload: unknown }>("select payload from events where school_id = $1 and action = 'leave_holidays.set'", [S1])).rows.map(
+          (r) => r.payload,
+        );
+        expect(ev).toEqual([{ counts: true, from_day: next }]);
+        // Mrs Rao changes her mind: off again needs nothing new, and calls the waiting change off (that next-year leave is now counted, so
+        // a new choice would wait for the year after it).
+        await client.query("delete from staff_leaves where id = $1", [nextLeave]);
+        await as(ADM);
+        expect(await setHolidays(false)).toBe(null);
+        await as(null);
+        expect((await client.query("select 1 from leave_holiday_rules where school_id = $1", [S1])).rowCount).toBe(0);
+      });
+    });
+
+    it("a leave cancelled this leave year counts no day, so Mrs Rao (admin) turning it on holds at once, from the leave year's first day, as a change of the leave year does", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const year = await yearOf(today);
+        const d0 = await openDay(3);
+        const leave = await approvedLeave(p.tsec, p.casual, d0, d0, p.vp);
+        await client.query("update staff_leaves set state = 'cancelled', ended_by = $2, ended_at = now() where id = $1", [leave, p.vp]);
+        await as(ADM);
+        expect(await setHolidays(true)).toBe(year.s);
+        expect(await holidaysOf(today)).toEqual([{ counts: true, next_from: null, next_counts: null }]);
+      });
+    });
+
+    it("with the holidays inside a leave counted, Mrs Sharma (teacher; Class teacher of 3-A) off sick from Friday to Monday is charged only the 2 days she missed: her 2 Casual days left cover it and no day is without pay", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const year = await yearOf(await todayIs());
+        await as(ADM);
+        await setHolidays(true);
+        await as(null);
+        const fri = await longWeekend(year.s, addDays(year.e, -3));
+        const mon = addDays(fri, 3);
+        await client.query(
+          `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, 2, $5)`,
+          [S1, p.tpri, p.casual, year.s, p.adm],
+        );
+        // Reported as one absence from Friday to Monday, as she would on the Monday morning before.
+        await client.query(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, source, reported_by, request_key, created_at)
+           values ($1, $2, $3, $4, 'unwell', 'self', $2, gen_random_uuid(), $5::date + time '09:00')`,
+          [S1, p.tpri, fri, mon, mon],
+        );
+        const sick = (
+          await client.query<{ id: string; key: string }>(
+            `select l.id, t.built_in_key as key from staff_leaves l join leave_types t on t.id = l.leave_type_id
+              where l.staff_id = $1 and l.source = 'emergency' and l.state = 'approved' order by l.starts_on`,
+            [p.tpri],
+          )
+        ).rows;
+        expect(sick.map((l) => l.key)).toEqual(["casual"]);
+        expect(await countedOf(sick[0]!.id, fri, mon)).toBe(2);
+        await as(TPRI);
+        expect((await takenOf(p.tpri, fri)).filter((r) => r.taken > 0)).toEqual([{ key: "casual", name: "Casual leave", taken: 2 }]);
+      });
+    });
+
+    it("a leave waiting for a decision counts in the new leave year what it will count once approved: a Casual leave across the new year's first day, made a holiday, counts that holiday inside it either way", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const year = await yearOf(await todayIs());
+        await as(ADM);
+        await setHolidays(true);
+        await as(null);
+        const next = addDays(year.e, 1);
+        // The new leave year's first day made a holiday in the session it falls in: when it falls in none, a session
+        // from that day to the day before the next one (or for a year), which is then that leave year.
+        const sess =
+          (await client.query<{ id: string }>("select id from academic_sessions where school_id = $1 and $2::date between starts_on and ends_on limit 1", [S1, next])).rows[0]?.id ??
+          (await insId(
+            `insert into academic_sessions (school_id, name, starts_on, ends_on)
+             select $1, 'Next leave year', $2::date,
+                    coalesce((select min(a.starts_on) - 1 from academic_sessions a where a.school_id = $1 and a.starts_on > $2::date), $2::date + 364)
+             returning id`,
+            [S1, next],
+          ));
+        const nextYear = await yearOf(next);
+        expect(nextYear.s).toBe(next);
+        await client.query(
+          `insert into calendar_weeks (school_id, session_id, class_level_id, saturdays)
+           select $1, $2, null, 'all' where not exists (
+             select 1 from calendar_weeks w where w.school_id = $1 and w.session_id = $2 and w.class_level_id is null and w.removed_at is null)`,
+          [S1, sess],
+        );
+        await client.query(
+          `insert into calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school)
+           values ($1, $2, 'closed', 'New year holiday', $3, $3, true)`,
+          [S1, sess, next],
+        );
+        expect(await openOn(next)).toBe(false);
+        const before = one(
+          await client.query<{ d: string }>(
+            `select g::date::text as d from generate_series($2::date - 10, $2::date - 1, interval '1 day') g
+              where school_open_on($1, g::date) order by g desc limit 1`,
+            [S1, next],
+          ),
+        ).d;
+        const after = await openOnOrAfter(addDays(next, 1));
+        const leave = one(
+          await client.query<{ id: string }>(
+            `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, request_key)
+             values ($1, $2, $3, $4, $5, 'applied', 'applied', $2, gen_random_uuid()) returning id`,
+            [S1, p.tpri, p.casual, before, after],
+          ),
+        ).id;
+        const waiting = async () =>
+          one(
+            await client.query<{ w: number }>(
+              `select b.days_waiting::float8 as w from leave_balances($1, $2, $3::date) b where b.leave_type_id = $4`,
+              [S1, p.tpri, next, p.casual],
+            ),
+          ).w;
+        await as(TPRI);
+        const waited = await waiting();
+        await as(null);
+        await client.query("update staff_leaves set state = 'approved', decided_by = $2, decided_at = now() where id = $1", [leave, p.vp]);
+        const counted = await countedOf(leave, next, nextYear.e);
+        expect(counted).toBeGreaterThanOrEqual(2);
+        expect(waited).toBe(counted);
+      });
+    });
+
+    it("when Mrs Rao's (admin) changes wait for two leave years, School set-up › Leave reads both, the one she made last after the other", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const year = await yearOf(today);
+        const next = addDays(year.e, 1);
+        const nextYear = await yearOf(next);
+        const afterNext = addDays(nextYear.e, 1);
+        const d0 = await openDay(3);
+        await as(TPRI);
+        await apply(p.tpri, p.casual, d0, d0);
+        await as(ADM);
+        expect(await setHolidays(true)).toBe(next);
+        await as(null);
+        // A leave applied for in the next leave year is counted under the change waiting there.
+        const inNext = await openOnOrAfter(addDays(next, 7));
+        await client.query(
+          `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, request_key)
+           values ($1, $2, $3, $4, $4, 'applied', 'applied', $2, gen_random_uuid())`,
+          [S1, p.tsec, p.casual, inNext],
+        );
+        await as(ADM);
+        expect(await setHolidays(false)).toBe(afterNext);
+        await as(TPRI);
+        expect(await holidaysOf(today)).toEqual([
+          { counts: false, next_from: next, next_counts: true },
+          { counts: false, next_from: afterNext, next_counts: false },
+        ]);
+      });
+    });
+
+    it("only the admin turns counting the holidays inside a leave on or off, and must say which; staff read the school's rule and nobody else does", async () => {
+      await inTx(async (as) => {
+        await people();
+        for (const uid of [TPRI, OFF, P1, P2, GPAR]) {
+          await as(uid);
+          expect(await hintFrom("select set_leave_holidays($1, true)", [S1]), uid).toMatch(/leave_not_yours|42501/);
+        }
+        await as(ADM);
+        expect(await hintFrom("select set_leave_holidays($1, null)", [S1])).toBe("leave_holidays_choice");
+        expect(
+          await hintFrom("insert into leave_holiday_rules (school_id, from_day, counts, set_by) values ($1, '2027-01-01', true, $2)", [S1, await staffOf(ADM)]),
+        ).not.toBe("no error");
+        await setHolidays(true);
+        await as(TPRI);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from leave_holiday_rules")).n).toBe(1);
+        expect(await hintFrom("select * from leave_holidays_of($1, current_date)", [S1])).toBe("no error");
+        expect(await hintFrom("select leave_day_counts($1, 'school_days', null, current_date, current_date + 3, current_date + 1)", [S1])).not.toBe("no error");
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from leave_holiday_rules")).n, uid).toBe(0);
+          expect(await hintFrom("select * from leave_holidays_of($1, current_date)", [S1]), uid).toBe("leave_not_staff");
+        }
+      });
+    });
   });
 
   describe("departments (20261120220000)", () => {
