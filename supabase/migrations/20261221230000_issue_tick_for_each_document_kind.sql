@@ -35,6 +35,9 @@
 --      "Show it to the family" (release_issued_document()). A Section's report
 --      cards (report_cards_may_prepare(), send_back_report_card()) follow
 --      reports.issue alone.
+--   §5 Whoever issues relieving letters reads every letter about a member of
+--      staff (issued_document_readable() and the table rule), so they can
+--      download and correct one the admin issued.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Every function keeps its name,
 -- arguments and answers for a school that changed nothing, because every
@@ -215,8 +218,8 @@ language sql immutable set search_path = '' as $$
     when p_kind = 'other' then 'documents.issue_other'
   end;
 $$;
-revoke execute on function public.documents_issue_code(text, boolean) from public, anon;
-grant execute on function public.documents_issue_code(text, boolean) to authenticated;
+-- Only the documents functions below call it, as their owner: no role runs it.
+revoke execute on function public.documents_issue_code(text, boolean) from public, anon, authenticated, service_role;
 comment on function public.documents_issue_code(text, boolean) is
   'The permission code a kind of document is issued under: reports.issue for a report card, documents.issue_relieving for a letter about a member of staff, and documents.issue_<kind> for the others. Empty for a kind Rahat does not issue. 20261221230000.';
 
@@ -535,3 +538,45 @@ comment on function public.send_back_report_card(uuid, text) is
   '"Send back": whoever may issue the child''s report card returns a waiting card to the Class teacher with a note saying what to change. The other cards of the Section are not touched.';
 
 reset lock_timeout;
+
+-- ─── §5 whoever issues relieving letters reads them ─────────────────────────
+
+-- 20261203090000's, and whoever holds "Issue relieving letters" reads every
+-- letter about a member of staff, so they can download and correct one
+-- someone else issued instead of issuing a second (the admin held this alone).
+create or replace function public.issued_document_readable(p_issue uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.issued_documents i
+     where i.id = p_issue
+       and ((public.is_school_staff(i.school_id)
+             and ((i.student_id is null and i.staff_id is null)
+                  or i.issued_by = (select auth.uid())
+                  or public.is_admin(i.school_id)
+                  or i.student_id in (select public.children_in_scope('pupils.details'))
+                  or (i.pdf_file_id is not null and i.staff_id in (select public.my_staff_ids()))
+                  or (i.staff_id is not null and public.documents_may_issue_kind(i.school_id, null, 'letter', true))))
+            or (i.pdf_file_id is not null
+                and i.staff_id in (select l.staff_id from public.my_leaving_days() l)))
+  );
+$$;
+comment on function public.issued_document_readable(uuid) is
+  'Whether the signed-in person may read an issued document. Current staff: by the child''s details rule, as its issuer, as the admin, any of them for a document about nobody, the person a printed letter is about, and whoever issues relieving letters for a letter about a member of staff (20261221230000). In their last days after leaving (my_leaving_days()): a printed letter about them, such as their relieving letter.';
+
+drop policy issued_documents_read on public.issued_documents;
+-- The same rule as issued_document_readable(), written out so the child
+-- scope is worked out once per read rather than once per row (a school holds
+-- tens of thousands of report cards); the tick is asked only of a letter
+-- about a member of staff.
+create policy issued_documents_read on public.issued_documents for select to authenticated
+  using (
+    (public.is_school_staff(school_id)
+     and ((student_id is null and staff_id is null)
+          or issued_by = (select auth.uid())
+          or public.is_admin(school_id)
+          or student_id in (select public.children_in_scope('pupils.details'))
+          or (pdf_file_id is not null and staff_id in (select public.my_staff_ids()))
+          or (staff_id is not null and public.documents_may_issue_kind(school_id, null, 'letter', true))))
+    or (staff_id is not null and pdf_file_id is not null
+        and staff_id in (select l.staff_id from public.my_leaving_days() l))
+  );

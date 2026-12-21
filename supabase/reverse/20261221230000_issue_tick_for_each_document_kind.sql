@@ -371,6 +371,41 @@ create policy document_issue_requests_read on public.document_issue_requests for
          or public.document_access(document_id) in ('own', 'edit'))
   );
 
+-- Who reads an issued document, as 20261203090000 left it.
+create or replace function public.issued_document_readable(p_issue uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.issued_documents i
+     where i.id = p_issue
+       and ((public.is_school_staff(i.school_id)
+             and ((i.student_id is null and i.staff_id is null)
+                  or i.issued_by = (select auth.uid())
+                  or public.is_admin(i.school_id)
+                  or i.student_id in (select public.children_in_scope('pupils.details'))
+                  or (i.pdf_file_id is not null and i.staff_id in (select public.my_staff_ids()))))
+            or (i.pdf_file_id is not null
+                and i.staff_id in (select l.staff_id from public.my_leaving_days() l)))
+  );
+$$;
+comment on function public.issued_document_readable(uuid) is
+  'Whether the signed-in person may read an issued document. Current staff: by the child''s details rule, as its issuer, as the admin, any of them for a document about nobody, and the person a printed letter is about. In their last days after leaving (my_leaving_days()): a printed letter about them, such as their relieving letter.';
+
+drop policy issued_documents_read on public.issued_documents;
+-- The same rule as issued_document_readable(), written out so the child
+-- scope is worked out once per read rather than once per row (a school holds
+-- tens of thousands of report cards).
+create policy issued_documents_read on public.issued_documents for select to authenticated
+  using (
+    (public.is_school_staff(school_id)
+     and ((student_id is null and staff_id is null)
+          or issued_by = (select auth.uid())
+          or public.is_admin(school_id)
+          or student_id in (select public.children_in_scope('pupils.details'))
+          or (pdf_file_id is not null and staff_id in (select public.my_staff_ids()))))
+    or (staff_id is not null and pdf_file_id is not null
+        and staff_id in (select l.staff_id from public.my_leaving_days() l))
+  );
+
 drop function public.documents_kinds_i_issue(uuid, uuid);
 drop function public.documents_may_issue_kind(uuid, uuid, text, boolean);
 drop function public.documents_issue_code(text, boolean);
