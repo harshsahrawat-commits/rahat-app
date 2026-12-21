@@ -42,7 +42,7 @@ Amazon S3 Standard in Asia Pacific costs about US$0.025 per GB-month, US$0.005 p
 ## Build order
 
 1. **Pull request 1:** the copy library and clock step, tests, `.env.example`, the runbook lines. Built with signing on Node's own crypto, so no new dependency. Off until the nine settings are set.
-2. **Pull request 2:** the "more than a day behind" failure and the waiting count in the clock's row.
+2. **Pull request 2 (built):** the count of files waiting over a day, which makes the run "partial".
 3. **After the settings are set:** the restore drill on the local stack with a stand-in copy, then on hosted when the first school is set up (the owner's go).
 
 ## Checks the build must pass
