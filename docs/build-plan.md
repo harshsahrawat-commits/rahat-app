@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-21 at 5ef59f3
+verified: 2026-12-21 at c05f76b
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -526,10 +526,8 @@ a conversation or written to a file in the repository.
 3. **A credit warning before it runs out.** The clock reads the credit balance
    once a day and warns the owner well before it runs out, so a heavy coding
    session cannot silently stop schools' search; and a reminder before the
-   three months of the Scale plan end, to choose the plan after. Supermemory's
-   API reports no balance (checked 31 October 2026), so for now the clock
-   notices the first refusal (402) and logs it; the warning to the owner and
-   the reminder are #452.
+   three months of the Scale plan end, to choose the plan after. Built
+   (#452): `docs/operations.md`, "Rahat's clock", says how.
 4. **The risk accepted.** On 29 September 2026 the credits ran out and saving
    failed for two days. With one account the coding agents and the schools stop
    together. Memory limits the damage: every page keeps working, and
