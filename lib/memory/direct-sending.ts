@@ -32,7 +32,7 @@ export type DirectSending = {
   /** When the switch was last pressed, and by whom; null when nobody has pressed it. */
   switchedAt: string | null;
   switchedBy: string | null;
-  /** When a "Shouldn't have gone" press stopped it, if one did: then only the Rahat team turns it back on. */
+  /** When a "Shouldn't have gone" press stopped it, if one did: then it stays off, whatever the switch says (turning it back on is the owner's later call, docs/memory.md). */
   stoppedAt: string | null;
 };
 
@@ -106,7 +106,7 @@ export const DIRECT_SENDING_WORDS = {
   off: "Off",
   openLine: "Rahat tells families plain steps and attendance facts without asking a teacher.",
   offLine: "Every note waits for its writer, and every attendance line for the Class teacher.",
-  stoppedLine: (day: string) => `Stopped on ${day}, when something Rahat sent was marked "Shouldn't have gone". Only the Rahat team can turn it back on.`,
+  stoppedLine: (day: string) => `Stopped on ${day}, when something Rahat sent was marked "Shouldn't have gone". It stays off.`,
   offSince: (day: string, who: string | null) => (who ? `Off since ${day}, by ${who}.` : `Off since ${day}.`),
   onSince: (day: string, who: string | null) => (who ? `On again since ${day}, by ${who}.` : `On again since ${day}.`),
   turnOff: "Turn off",
@@ -122,7 +122,7 @@ export const DIRECT_SENDING_WORDS = {
   failed: "Couldn't read this switch. Reload the page to try again.",
   refused: {
     not_yours: "Only the principal or the school's admin can switch this.",
-    stopped: "Something Rahat sent was marked \"Shouldn't have gone\", so only the Rahat team can turn this back on.",
+    stopped: "Something Rahat sent was marked \"Shouldn't have gone\", so this stays off.",
     try_again: "That didn't save. Try again.",
   },
 } as const;

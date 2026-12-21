@@ -124,7 +124,7 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('direct_sending:' || p_school::text, 0));
 
   if p_on and public.direct_sending_stopped_at(p_school) is not null then
-    raise exception 'a send marked "shouldn''t have gone" stopped Rahat''s messages to families; the Rahat team turns them back on'
+    raise exception 'a send marked "shouldn''t have gone" stopped Rahat''s messages to families, and they stay off'
       using errcode = 'check_violation', hint = 'direct_sending_stopped';
   end if;
 

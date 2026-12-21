@@ -3,7 +3,7 @@ purpose: Where Rahat's build stands and what comes next, so a fresh Claude Code 
 read_when: Starting a new Claude Code project or session on Rahat, or choosing what to build next
 kind: plan
 delete_when: Every must-have below is built, or the owner moves what is left into docs/build-plan.md
-verified: 2026-12-21 at c05f76b
+verified: 2026-12-21 at 4bbb7de
 ---
 
 # Hand-over

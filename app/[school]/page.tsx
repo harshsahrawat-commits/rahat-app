@@ -724,8 +724,8 @@ function PayTileCard({ tile }: { tile: PayTile }) {
  * The "Rahat to families" tile (audit F-044, Harsh's answer (a) of 5 December
  * 2026): On or Off large, what that means for families and teachers, who
  * pressed it last, and Turn off or Turn on (./DirectSendingSwitch.tsx). After a
- * "Shouldn't have gone" mark it says when, and offers no button: only the
- * Rahat team turns it back on. A failed read says so.
+ * "Shouldn't have gone" mark it says when, and offers no button: it stays
+ * off. A failed read says so.
  */
 function DirectSendingTileCard({ tile, school }: { tile: DirectSendingTile; school: string }) {
   if (tile.failed) {
