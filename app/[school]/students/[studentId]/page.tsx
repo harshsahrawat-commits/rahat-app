@@ -309,7 +309,7 @@ export default async function StudentRecordPage({
   const comingSection = comingPlace?.sections?.class_levels
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
-  const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.mayIssue);
+  const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.kinds.includes("certificate"));
   const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
   const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
   const terms = termsFor(settings);
@@ -654,6 +654,7 @@ export default async function StudentRecordPage({
             signed={issued.signed}
             family={issued.family}
             mayIssue={issued.mayIssue}
+            kinds={issued.kinds}
           />
         ) : null}
 

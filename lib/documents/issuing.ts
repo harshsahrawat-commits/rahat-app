@@ -95,6 +95,7 @@ export const signingPath = (schoolId: string, signingId: string, fileId: string)
 
 /** The database's refusal of start_issue() in words; `replacing` names the copy a correction replaces. */
 function startRefusal(error: { hint?: string | null; code?: string }, replacing: string | null): string | null {
+  if (error.hint === "documents_waiting_kind") return e.waitingKind;
   if (error.hint === "documents_not_issuer" || error.code === "42501") return e.notIssuer;
   if (error.hint === "documents_no_prefix") return e.noPrefix;
   if (error.hint === "documents_kind") return e.kind;
