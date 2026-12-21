@@ -264,13 +264,12 @@ export function denyInvitation(schoolId: string): Promise<Loaded<string>> {
   );
 }
 
-/** The parent's two lists, as GET /api/parent/waiting answers them, with where each school's "New" tags start. */
-export type ParentLists = FamilyLists & { newSince: Record<string, string | null> };
+/** The parent's two lists, as GET /api/parent/waiting answers them. Rahat records no parent's visits, so there is no "New" start. */
+export type ParentLists = FamilyLists;
 
 /**
  * "Waiting for you" and "For your information", for every child, across every
- * school (lib/parent/waiting.ts). Asking records the visit, so each page asks
- * once as it opens (ParentLists.tsx).
+ * school (lib/parent/waiting.ts). Each page asks once as it opens (ParentLists.tsx).
  */
 export function fetchWaiting(): Promise<Loaded<ParentLists>> {
   return request("/api/parent/waiting", (b) => ({
@@ -279,7 +278,6 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
     waiting: (b.waiting ?? []) as ParentLists["waiting"],
     information: (b.information ?? []) as ParentLists["information"],
     meetingsToday: (b.meetingsToday ?? { readAt: new Date().toISOString(), slots: [] }) as ParentLists["meetingsToday"],
-    newSince: (b.newSince ?? {}) as ParentLists["newSince"],
   }));
 }
 

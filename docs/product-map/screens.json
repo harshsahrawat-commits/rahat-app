@@ -298,27 +298,27 @@
      "label": "Change date (a card from Rahat for a test with no school day within a month to propose, in the bell's panel)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Every page of the staff side, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "components/app/Bell.tsx:102",
+     "at": "components/app/Bell.tsx:103",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, in the bell's panel)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "components/app/Bell.tsx:102",
+     "at": "components/app/Bell.tsx:103",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Home (the foot of the bell's panel)",
      "to": "/[school]",
      "when": "Every member of staff, from the panel",
-     "at": "components/app/Bell.tsx:183"
+     "at": "components/app/Bell.tsx:185"
     },
     {
      "label": "Home (the foot of the bell's panel)",
      "to": "/parent",
      "when": "Every parent, from the panel",
-     "at": "components/app/Bell.tsx:183"
+     "at": "components/app/Bell.tsx:185"
     }
    ]
   },
@@ -455,103 +455,103 @@
      "label": "Open record (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
      "when": "On the home page, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "each item leads where there is more to see: today, a new child's record"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Every page of the staff side, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "each item leads where there is more to see: today, a new child's record"
     },
     {
      "label": "Read note (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
      "when": "On the home page, someone told of a colleague's new note about a child they are Class teacher of or teach",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the child's page, at its notes (#notes)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Every page of the staff side, someone told of a colleague's new note about a child they are Class teacher of or teach",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "the child's page, at its notes (#notes)"
     },
     {
      "label": "Attendance register (the card's button, on a parent's pages)",
      "to": "/parent/children/[studentId]",
      "when": "A parent whose child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
      "to": "/parent/children/[studentId]",
      "when": "Every page of the parent side, a parent whose child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read notice (the card's button, on a parent's pages)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent sent a notice for information in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[a notice] (a row of For your information in the bell's panel, on the parent side)",
      "to": "/parent/notices/[noticeId]",
      "when": "Every page of the parent side, a parent sent a notice for information in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See calendar (the card's button, on the home page only)",
      "to": "/[school]/calendar",
      "when": "On the home page, every member of staff, when the admin told everyone about a change to the school calendar in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/calendar",
      "when": "Every page of the staff side, when the admin told everyone about a change to the school calendar in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See calendar (the card's button, on a parent's pages)",
      "to": "/parent/calendar",
      "when": "A parent whose child's school told families about a change to the calendar of the child's Class in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
      "to": "/parent/calendar",
      "when": "Every page of the parent side, a parent whose child's school told families about a change to the calendar of the child's Class in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Welcome guide (the card's button, on a parent's pages)",
      "to": "/parent/guide",
      "when": "A parent whose child moved to another Section, or whose child's Section has a new Class teacher, in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
      "to": "/parent/guide",
      "when": "Every page of the parent side, a parent whose child moved Section or has a new Class teacher in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See list (the card's button, on the home page only)",
      "to": "/[school]/classes/attendance-rules/[ruleId]",
      "when": "On the home page, the admin and the principal of the whole school, for 30 days from the day after a Board rule's day",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/classes/attendance-rules/[ruleId]",
      "when": "Every page of the staff side, the admin and the principal of the whole school, for 30 days from the day after a Board rule's day",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     }
    ]
   },
@@ -1127,13 +1127,13 @@
      "label": "Open record (an item in For your information)",
      "does": "Opens the new child's record",
      "calls": null,
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "Read note (an item in For your information)",
      "does": "Opens the child's page at its notes, where the colleague's note is under 'For the record'",
      "calls": null,
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "Clear (an item in For your information, on the home page and in the bell's panel)",
@@ -1289,26 +1289,26 @@
      "label": "Open record (an item in For your information)",
      "to": "/[school]/students/[studentId]",
      "when": "a child who joined the school, or moved into the person's class or teaching groups, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Side menu, from the bell, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Read note (an item in For your information)",
      "to": "/[school]/students/[studentId]",
      "when": "a colleague added a note for the record, in the last 30 days, about a child the person is Class teacher of or teaches, not cleared",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "opens at the child's notes (#notes)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Side menu, from the bell, someone told of a colleague's new note about a child in their classes",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "opens at the child's notes (#notes)"
     },
     {
@@ -1444,13 +1444,13 @@
      "label": "Read notice (an item in For your information)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice sent to the person for their information, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Side menu, from the bell, a notice sent to the person for their information",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Read notice (What's happening in school)",
@@ -1535,25 +1535,25 @@
      "label": "Read reply / Open notice (an item in For your information)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice the person sent that asked for a reply: the family replied, or replies closed with none, in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "Open document (an item in For your information)",
      "to": "/[school]/workspace/[documentId]",
      "when": "A document the person sent to be issued was issued, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "See calendar (an item in For your information)",
      "to": "/[school]/calendar",
      "when": "A change to the school calendar the admin told staff and families about, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the admin told everyone about",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "What changed (the one-time notice)",
@@ -1603,13 +1603,13 @@
      "label": "See payslip (a paid month in For your information)",
      "to": "/[school]/pay/[month]",
      "when": "a month of the person's own pay recorded as paid in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "Open Leave (leave news in For your information)",
      "to": "/[school]/leave",
      "when": "The person's own leave approved, declined or recorded, or a sick day of theirs counted by itself, in the last 30 days; for whoever approves leave, a sick day, a cancelled leave or an early return of someone whose leave they approve",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "See your days left on the Leave page (Can't come, from a day ahead)",
@@ -19101,52 +19101,52 @@
      "label": "Attendance register (an item in For your information)",
      "to": "/parent/children/[studentId]",
      "when": "a child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/children/[studentId]",
      "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read notice (an item in For your information)",
      "to": "/parent/notices/[noticeId]",
      "when": "a notice for information sent in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[a notice] (a row of For your information in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See calendar (an item in For your information)",
      "to": "/parent/calendar",
      "when": "the school told families about a change to the calendar of a child's Class in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the school told the family about",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Welcome guide (an item in For your information)",
      "to": "/parent/guide",
      "when": "a child moved to another Section, or their Section has a new Class teacher, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the guide names each child's Section and Class teacher today"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/guide",
      "when": "Side menu, from the bell, a child who moved Section or has a new Class teacher in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Open message (after telling the school about an absence)",
@@ -19474,52 +19474,52 @@
      "label": "Attendance register (an item in For your information)",
      "to": "/parent/children/[studentId]",
      "when": "this child was absent on an earlier day in the last 30 days (the page itself, scrolled to the register)",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/children/[studentId]",
      "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read notice (an item in For your information)",
      "to": "/parent/notices/[noticeId]",
      "when": "a notice for information sent in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[a notice] (a row of For your information in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See calendar (an item in For your information)",
      "to": "/parent/calendar",
      "when": "the school told families about a change to the calendar of this child's Class in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the school told the family about",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Welcome guide (an item in For your information)",
      "to": "/parent/guide",
      "when": "a child moved to another Section, or their Section has a new Class teacher, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the guide names each child's Section and Class teacher today"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/guide",
      "when": "Side menu, from the bell, a child who moved Section or has a new Class teacher in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Download PDF (in 'Documents')",
