@@ -39892,6 +39892,41 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a closed group takes a new teacher who stops by its closing day and refuses one who runs past it", async () => {
+        await inTx(async (as) => {
+          await world();
+          const [d15, d40, d45] = [await day(15), await day(40), await day(45)];
+          const tsec = await staffOf(TSEC);
+          await as(ADM);
+          await client.query("update teaching_groups set closed_on = $2 where id = $1", [s.grpPriB, d40]);
+          const add = (to: string) =>
+            hintFrom("insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to) values ($1, $2, $3, $4, $5)", [
+              S1,
+              tsec,
+              s.grpPriB,
+              d15,
+              to,
+            ]);
+          expect(await add(d45)).toBe("group_closed");
+          expect(await add(d40)).toBe("no error");
+        });
+      });
+
+      it("a class whose group closes on its own first day comes back for that one day", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d15] = [await day(10), await day(15)];
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          await client.query("update teaching_groups set closed_on = $2 where id = $1", [s.grpPriB, d15]);
+          expect(await hintFrom("update staff set left_on = null where id = $1", [w.tpri])).toBe("no error");
+          await as(null);
+          expect((await rows(w, a)).teach).toEqual({ valid_from: d15, valid_to: d15 });
+          expect(one(await client.query("select open, last_change from staff_leaving_ends where row_id = $1", [a.teach]))).toEqual({ open: false, last_change: "back" });
+        });
+      });
+
       it("a class someone else was given from the day after the last day stays removed, so 3-B never has two English teachers", async () => {
         await inTx(async (as) => {
           const w = await world();
