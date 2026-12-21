@@ -73,7 +73,7 @@ export default async function FeesPage({ params }: { params: Promise<{ school: s
                   </tr>
                 </thead>
                 {classes.map((c) => (
-                  <tbody key={c.name} className="border-t border-border">
+                  <tbody key={c.id} className="border-t border-border">
                     <tr className="bg-bg">
                       <th scope="rowgroup" className="px-4 py-3 text-[18px] font-semibold text-text">
                         {c.name}

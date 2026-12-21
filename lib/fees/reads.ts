@@ -128,17 +128,25 @@ async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ dat
   return rows;
 }
 
-type SectionNames = { name: string | null; class_levels: { name: string; short_name: string; sort_order: number } | null } | null;
+type SectionNames = { name: string | null; class_levels: { id?: string; name: string; short_name: string; sort_order: number } | null } | null;
 
 const sectionName = (s: SectionNames) =>
   s?.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : null;
 
 export type FeeSection = { id: string; label: string; children: number; totals: ChildTotals };
-export type FeeClass = { name: string; sections: FeeSection[]; totals: ChildTotals };
+export type FeeClass = { id: string; name: string; sections: FeeSection[]; totals: ChildTotals };
 
 /** What every child of the school owes, month by month, as the database works it out (fee_school_months()). */
 async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string): Promise<ChildMonth[]> {
-  const rows = readData(await actor.supabase.rpc("fee_school_months", { s: actor.schoolId, p_session: sessionId })) ?? [];
+  // One row a child a month: a school's session runs to many thousand, past
+  // the 1,000 one request returns, so read it page by page in a fixed order.
+  const rows = await everyRow((from, to) =>
+    actor.supabase
+      .rpc("fee_school_months", { s: actor.schoolId, p_session: sessionId })
+      .order("student_id", { ascending: true })
+      .order("month", { ascending: true })
+      .range(from, to),
+  );
   return rows.map((r) => ({ student_id: r.student_id, month: r.month, due: Number(r.due) }));
 }
 
@@ -150,13 +158,14 @@ async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, se
 export async function readFeesByClass(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string, today: string): Promise<FeeClass[]> {
   const { supabase, schoolId } = actor;
   const [sections, places, months] = await Promise.all([
-    supabase.from("sections").select("id, name, class_levels(name, short_name, sort_order)").eq("school_id", schoolId).eq("session_id", sessionId),
+    supabase.from("sections").select("id, name, class_levels(id, name, short_name, sort_order)").eq("school_id", schoolId).eq("session_id", sessionId),
     everyRow((from, to) =>
       supabase
         .from("enrollments")
         .select("student_id, section_id")
         .eq("school_id", schoolId)
         .eq("session_id", sessionId)
+        .neq("status", "entered_in_error")
         .lte("valid_from", today)
         .or(`valid_to.is.null,valid_to.gte.${today}`)
         .order("id", { ascending: true })
@@ -169,13 +178,20 @@ export async function readFeesByClass(actor: Pick<StaffActor, "supabase" | "scho
   for (const p of places) bySection.set(p.section_id, (bySection.get(p.section_id) ?? new Set()).add(p.student_id));
   const sorted = (readData(sections) ?? [])
     .filter((s) => s.class_levels)
-    .sort((a, b) => a.class_levels!.sort_order - b.class_levels!.sort_order || (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }));
+    // Two Classes may share a place in the order, so the Class itself breaks the tie before its Sections are ordered.
+    .sort(
+      (a, b) =>
+        a.class_levels!.sort_order - b.class_levels!.sort_order ||
+        a.class_levels!.name.localeCompare(b.class_levels!.name, "en", { numeric: true }) ||
+        a.class_levels!.id.localeCompare(b.class_levels!.id) ||
+        (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }),
+    );
   const classes: FeeClass[] = [];
   for (const s of sorted) {
-    const name = s.class_levels!.name;
+    const { id, name } = s.class_levels!;
     let row = classes.at(-1);
-    if (!row || row.name !== name) {
-      row = { name, sections: [], totals: { thisMonth: 0, soFar: 0, session: 0 } };
+    if (!row || row.id !== id) {
+      row = { id, name, sections: [], totals: { thisMonth: 0, soFar: 0, session: 0 } };
       classes.push(row);
     }
     const children = [...(bySection.get(s.id) ?? [])];
@@ -206,6 +222,8 @@ export async function readSectionFees(
         .select("roll_no, students!inner(id, full_name, admission_no)")
         .eq("school_id", schoolId)
         .eq("section_id", sectionId)
+        // A place entered by mistake charges nothing (fee_months_of()), so it lists nobody here either.
+        .neq("status", "entered_in_error")
         .lte("valid_from", today)
         .or(`valid_to.is.null,valid_to.gte.${today}`)
         .order("id", { ascending: true })
