@@ -18,7 +18,23 @@
  * overview, 26 October 2026, lists Sonnet 4.6 as legacy): a fraction of Opus
  * cost for well-defined structured extraction.
  */
-export const DEFAULT_MODEL = "claude-sonnet-5-5";
+/**
+ * TEST ONLY, on the branch claude/project-thread-ysgb4g, never merged: the
+ * paid runs that compare Opus 5.6 and Sonnet 5.6 with the models Rahat uses
+ * today. RAHAT_MODEL_SWAP="claude-sonnet-5-5>claude-sonnet-5-6" makes every
+ * use of DEFAULT_MODEL (the Rahat bar, the file sort, the note lines) read
+ * with the newer model, so the same run is made once without it and once
+ * with it. Unset, nothing changes.
+ */
+function swapped<T extends string>(id: T): T {
+  for (const pair of (process.env.RAHAT_MODEL_SWAP ?? "").split(",")) {
+    const [from, to] = pair.split(">").map((part) => part.trim());
+    if (from === id && to) return to as T;
+  }
+  return id;
+}
+
+export const DEFAULT_MODEL = swapped("claude-sonnet-5-5");
 
 /**
  * Sent with DEFAULT_MODEL as `output_config.effort`. Sonnet 5.5 thinks before
@@ -108,7 +124,7 @@ export const EXAMPLE_CARD_EFFORT = "low";
  * EXAMPLE_CARD_MODEL from the report; the list stays so a later model can be
  * compared the same way.
  */
-export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claude-fable-5-1"] as const;
+export const EXAMPLE_CARD_CANDIDATES = [DEFAULT_MODEL, "claude-opus-5-5", "claude-fable-5-1", "claude-opus-5-6", "claude-sonnet-5-6"] as const;
 
 /**
  * The model that rebuilds the school's other documents as layouts ("Show
@@ -136,6 +152,8 @@ export const EXAMPLE_DOCUMENT_EFFORT = EXAMPLE_CARD_EFFORT;
 export const EXAMPLE_DOCUMENT_CANDIDATES = [
   { model: DEFAULT_MODEL, effort: "medium" },
   { model: "claude-opus-5-5", effort: "low" },
+  { model: "claude-sonnet-5-6", effort: "medium" },
+  { model: "claude-opus-5-6", effort: "low" },
 ] as const;
 
 /**
@@ -223,7 +241,7 @@ export const LETTERHEAD_EFFORT = "medium";
  * high-resolution tier, so a box each answers is in the picture's own pixels
  * (lib/ai-vision.ts).
  */
-export const LETTERHEAD_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5"] as const;
+export const LETTERHEAD_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5", "claude-sonnet-5-6", "claude-opus-5-6"] as const;
 
 /**
  * The model that sorts a leaving member of staff's working files to the
@@ -254,6 +272,8 @@ export const MODEL_PRICES: Record<string, { in: number; out: number }> = {
   "claude-sonnet-5-5": { in: 2, out: 10 },
   "claude-opus-5-5": { in: 4, out: 20 },
   "claude-fable-5-1": { in: 10, out: 50 },
+  "claude-sonnet-5-6": { in: 2, out: 10 },
+  "claude-opus-5-6": { in: 4, out: 20 },
 };
 
 /**
@@ -268,6 +288,8 @@ export const CACHE_PRICES: Record<string, { write: number; read: number }> = {
   "claude-haiku-5-5": { write: 0.125, read: 0.01 },
   "claude-sonnet-5-5": { write: 2.5, read: 0.1 },
   "claude-opus-5-5": { write: 5, read: 0.2 },
+  "claude-sonnet-5-6": { write: 2.5, read: 0.1 },
+  "claude-opus-5-6": { write: 5, read: 0.2 },
 };
 
 /**
