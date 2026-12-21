@@ -28,9 +28,10 @@ const w = CASE_COPY;
 
 type Answer = { data?: unknown; error?: unknown };
 
-function signedIn(answers: { onTeam?: Answer; files?: Answer } = {}, userId = `u-${Math.random()}`) {
+function signedIn(answers: { onTeam?: Answer; files?: Answer; aal?: "aal1" | "aal2" } = {}, userId = `u-${Math.random()}`) {
   const supabase = createMockSupabase({
     user: { id: userId },
+    aal: answers.aal,
     responses: {
       "rpc.is_rahat_team": answers.onTeam ?? { data: true },
       "rpc.case_rows": answers.files ?? { data: [{ file_id: id(7), storage_path: `${SCHOOL}/case/${CASE}/${id(7)}.jpg` }, { file_id: FILE, storage_path: PATH }] },
@@ -86,6 +87,15 @@ describe("GET /api/team/files/[fileId]", () => {
     expect(await body(res)).toBe(w.refusals.notFound);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(supabase.calls.map((c) => c.table)).toEqual(["rpc.is_rahat_team"]);
+    expect(mockAdmin).not.toHaveBeenCalled();
+  });
+
+  it("tells a Rahat team member who has not typed the authenticator app's code after the password that the page doesn't exist, and makes no link (#1003)", async () => {
+    const { supabase } = signedIn({ aal: "aal1" });
+    const res = await get();
+    expect(res.status).toBe(404);
+    expect(await body(res)).toBe(w.refusals.notFound);
+    expect(supabase.callsFor("rpc.case_rows")).toEqual([]);
     expect(mockAdmin).not.toHaveBeenCalled();
   });
 

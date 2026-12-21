@@ -66,11 +66,12 @@ const reading = (over: Record<string, unknown> = {}) => ({ id: READING, case_id:
 const source = (over: Record<string, unknown> = {}) => ({ id: SOURCE, case_id: CASE, kind: "document", removed_at: null, ...over });
 const page = (over: Record<string, unknown> = {}) => ({ file_id: FILE, case_id: CASE, source_id: SOURCE, part_no: 1, proposal_id: null, role: null, storage_path: PATH, content_type: "text/csv", size_bytes: STUDENT_CSV.byteLength, sha256: sha(STUDENT_CSV), ...over });
 
-function signedIn(rows: Rows = {}, opts: { onTeam?: Answer; error?: string; userId?: string } = {}) {
+function signedIn(rows: Rows = {}, opts: { onTeam?: Answer; error?: string; userId?: string; aal?: "aal1" | "aal2" } = {}) {
   const userId = opts.userId ?? `u-${Math.random()}`;
   const tables: Record<string, unknown[]> = { case_proposals: rows.proposals ?? [reading()], case_sources: rows.sources ?? [source()], case_files: rows.files ?? [page()] };
   const supabase = createMockSupabase({
     user: { id: userId },
+    aal: opts.aal,
     responses: {
       "rpc.is_rahat_team": opts.onTeam ?? { data: true },
       "rpc.case_rows": (chain: CallRecord[]) => {
@@ -166,6 +167,15 @@ describe("GET /api/team/readings/[proposalId]", () => {
     expect(res.status).toBe(404);
     expect(await refusal(res)).toBe(CASE_COPY.refusals.notFound);
     expect(supabase.calls.map((c) => c.table)).toEqual(["rpc.is_rahat_team"]);
+    expect(mockAdmin).not.toHaveBeenCalled();
+  });
+
+  it("tells a Rahat team member who has not typed the authenticator app's code after the password that the page doesn't exist, and reads nothing of the case (#1003)", async () => {
+    const supabase = signedIn({}, { aal: "aal1" });
+    const res = await get();
+    expect(res.status).toBe(404);
+    expect(await refusal(res)).toBe(CASE_COPY.refusals.notFound);
+    expect(supabase.callsFor("rpc.case_rows")).toEqual([]);
     expect(mockAdmin).not.toHaveBeenCalled();
   });
 

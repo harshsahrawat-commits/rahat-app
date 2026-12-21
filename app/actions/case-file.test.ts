@@ -55,13 +55,14 @@ let last: ReturnType<typeof createMockSupabase> | null = null;
  * ("rpc.is_rahat_team"). Left alone, a read finds nothing, an added row comes
  * back with an id, and a change finds its row.
  */
-function setup(answers: Record<string, Answer> = {}, opts: { user?: { id: string } | null; onTeam?: boolean; caseId?: string | null } = {}) {
+function setup(answers: Record<string, Answer> = {}, opts: { user?: { id: string } | null; onTeam?: boolean; caseId?: string | null; aal?: "aal1" | "aal2" } = {}) {
   const forTable = (fn: Fn, saved: (sent: Sent) => unknown) => (chain: CallRecord[]) => {
     const sent = chain[0]!.args[0] as Sent;
     return answers[`${fn}:${sent.p_table}`] ?? { data: saved(sent) };
   };
   const supabase = createMockSupabase({
     user: opts.user === undefined ? { id: USER } : opts.user,
+    aal: opts.aal,
     responses: {
       "rpc.is_rahat_team": answers["rpc.is_rahat_team"] ?? { data: opts.onTeam ?? true },
       "rpc.team_schools": { data: opts.onTeam === false ? [] : schools(opts.caseId === undefined ? CASE : opts.caseId) },
@@ -133,6 +134,14 @@ describe("who may write a case file", () => {
     const supabase = setup({}, { onTeam: false });
     expect(await act()).toEqual({ ok: false, error: w.refusals.notFound });
     expect(supabase.calls.map((c) => c.table)).toEqual(["rpc.is_rahat_team"]);
+    expect(mockAdmin).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it.each(every)("%s tells a Rahat team member who has not typed the authenticator app's code after the password that the page doesn't exist, and writes nothing (#1003)", async (_name, act) => {
+    const supabase = setup({}, { aal: "aal1" });
+    expect(await act()).toEqual({ ok: false, error: w.refusals.notFound });
+    expect(supabase.callsFor("rpc.team_schools")).toEqual([]);
     expect(mockAdmin).not.toHaveBeenCalled();
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });

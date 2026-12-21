@@ -60,6 +60,7 @@ export type MockSupabase = {
       data: { user: { id: string } | null };
       error: null;
     }>;
+    getClaims: () => Promise<{ data: { claims: { aal: string } } | null; error: null }>;
   };
   from: (table: string) => unknown;
   /** Postgres function call. Records under table key `rpc.<fn>` and resolves
@@ -84,6 +85,10 @@ export function createMockSupabase(
   opts: {
     user?: { id: string } | null;
     responses?: MockResponses;
+    /** The sign-in's level in its checked claims: aal2 (the default) once the
+     * Rahat team's authenticator code was typed, aal1 after a password or an
+     * emailed code alone (#1003). */
+    aal?: "aal1" | "aal2";
   } = {},
 ): MockSupabase {
   const calls: CallRecord[] = [];
@@ -155,6 +160,10 @@ export function createMockSupabase(
     auth: {
       getUser: async () => ({
         data: { user: opts.user ?? null },
+        error: null,
+      }),
+      getClaims: async () => ({
+        data: opts.user ? { claims: { aal: opts.aal ?? "aal2" } } : null,
         error: null,
       }),
     },

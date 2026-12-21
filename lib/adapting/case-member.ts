@@ -7,7 +7,9 @@
  * places is a check that drifts.
  *
  * WHO. The signed-in person is read again and the database is asked whether
- * they are on the Rahat team (is_rahat_team()); the school is then found
+ * they are on the Rahat team (is_rahat_team()) and, once they are, whether
+ * they typed the authenticator app's code after the password (#1003,
+ * onTeamWithCode()); the school is then found
  * through team_schools(), which answers nothing for anyone else. Anyone not
  * on the team is told the page doesn't exist, the words the page itself gives
  * them, so nobody at a school learns a case file is there (the owner's
@@ -19,6 +21,7 @@
 import { revalidatePath } from "next/cache";
 import { CASE_COPY, caseSchool } from "@/app/team/[school]/case-view";
 import { createClient } from "@/lib/supabase/server";
+import { onTeamWithCode } from "@/lib/supabase/team-code-step";
 
 const words = CASE_COPY;
 
@@ -47,7 +50,7 @@ export async function caseMember(slug: unknown): Promise<({ ok: true } & CaseMem
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return refuse(words.refusals.signIn);
-  const onTeam = await supabase.rpc("is_rahat_team");
+  const onTeam = await onTeamWithCode(supabase);
   if (onTeam.error) return failed("asking who is on the team", onTeam.error);
   if (onTeam.data !== true) return refuse(words.refusals.notFound);
   const schools = await supabase.rpc("team_schools");

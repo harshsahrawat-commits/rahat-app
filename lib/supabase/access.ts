@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
+import { teamCodeTyped } from "./team-code-step";
 
 /**
  * What a server action answers when it could not read who is asking (#33).
@@ -163,9 +164,4 @@ export const isRahatTeam = cache(async (): Promise<boolean> => {
  * False when nobody is signed in or the claims cannot be checked. Cached per
  * request, so the layout and its page share one check.
  */
-export const hasTypedTeamCode = cache(async (): Promise<boolean> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
-  if (error || !data) return false;
-  return data.claims.aal === "aal2";
-});
+export const hasTypedTeamCode = cache(async (): Promise<boolean> => teamCodeTyped(await createClient()));

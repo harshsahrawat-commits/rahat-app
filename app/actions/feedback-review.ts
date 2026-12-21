@@ -14,6 +14,7 @@ import { revalidatePath } from "next/cache";
 import { ANSWERS, REVIEW_COPY } from "@/app/team/review-copy";
 import { isReviewId } from "@/app/team/review-view";
 import { createClient } from "@/lib/supabase/server";
+import { onTeamWithCode } from "@/lib/supabase/team-code-step";
 
 const r = REVIEW_COPY.refusals;
 
@@ -30,7 +31,7 @@ async function teamMember() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false as const, refusal: refuse(r.signIn) };
-  const onTeam = await supabase.rpc("is_rahat_team");
+  const onTeam = await onTeamWithCode(supabase);
   if (onTeam.error) {
     console.error("[feedback-review] asking who is on the team failed:", onTeam.error.code, onTeam.error.message);
     return { ok: false as const, refusal: refuse(r.tryAgain) };

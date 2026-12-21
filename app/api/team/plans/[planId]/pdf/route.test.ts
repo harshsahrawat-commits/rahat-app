@@ -44,9 +44,10 @@ const version = (over: Record<string, unknown> = {}) => ({
 
 type Answer = { data?: unknown; error?: unknown };
 
-function signedIn(answers: { onTeam?: Answer; plans?: Answer } = {}, userId = `u-${Math.random()}`) {
+function signedIn(answers: { onTeam?: Answer; plans?: Answer; aal?: "aal1" | "aal2" } = {}, userId = `u-${Math.random()}`) {
   const supabase = createMockSupabase({
     user: { id: userId },
+    aal: answers.aal,
     responses: { "rpc.is_rahat_team": answers.onTeam ?? { data: true }, "rpc.case_rows": answers.plans ?? { data: [version()] } },
   });
   mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "cookie" });
@@ -82,6 +83,15 @@ describe("GET /api/team/plans/[planId]/pdf", () => {
     expect(supabase.callsFor("rpc.case_rows").map((call) => call.args[0])).toEqual([{ p_table: "case_plans", p_case: CASE }]);
     expect(supabase.calls.map((call) => call.table)).toEqual(["rpc.is_rahat_team", "rpc.case_rows"]);
     expect(planPdfHref(CASE, PLAN)).toBe(`/api/team/plans/${PLAN}/pdf?case=${CASE}`);
+  });
+
+  it("tells a Rahat team member who has not typed the authenticator app's code after the password that the page doesn't exist, and prints nothing (#1003)", async () => {
+    const { supabase } = signedIn({ aal: "aal1" });
+    const res = await get();
+    expect(res.status).toBe(404);
+    expect(await body(res)).toBe(CASE_COPY.refusals.notFound);
+    expect(supabase.callsFor("rpc.case_rows")).toEqual([]);
+    expect(mockPrintPdf).not.toHaveBeenCalled();
   });
 
   it("asks a signed-out person to sign in, and tells anyone not on the team the page doesn't exist", async () => {
