@@ -245,6 +245,7 @@
     "20261221230000_issue_tick_for_each_document_kind.sql": "sha256:70f10163816f2164f650103abb30a978f5b7ca749397bc5b0d9f8b16035ce0a9",
     "20261221233000_only_the_rahat_team_signs_in_with_a_password.sql": "sha256:29eb9f2393deb8233f7d42b5bebda8f1c9a5f420ca090fe8e69fda10c674b09f",
     "20261222040000_teachers_see_health_without_recording_it.sql": "sha256:4d72054494827fc7f470a615d272d2041538f94c40e4fc7fbd350017a2046097",
-    "20261222110000_families_change_their_childs_details.sql": "sha256:607e6dbb625994f2cdd24cee3ad8eb2f44f71b7ad2548e6e7bd95ecf9e2ea152"
+    "20261222110000_families_change_their_childs_details.sql": "sha256:607e6dbb625994f2cdd24cee3ad8eb2f44f71b7ad2548e6e7bd95ecf9e2ea152",
+    "20261222130000_families_and_the_medical_room_record_health.sql": "sha256:f0fe607326e1440d82f5c388986cd2ae20135cab04b38a4162150d3ba0073691"
   }
 }
