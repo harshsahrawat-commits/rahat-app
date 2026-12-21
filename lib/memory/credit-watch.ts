@@ -18,7 +18,8 @@
  *     choose the plan after it.
  *
  * Each kind of warning goes at most once an India day. What was read and sent
- * is kept in the run's own clock_runs summary (counts and kinds only), and the
+ * is kept in the run's own clock_runs summary (counts and kinds only), saved
+ * by the route as soon as this returns so a run that dies later keeps it, and the
  * day's earlier summaries say what is already done, so no new table is needed.
  * When those cannot be read nothing is sent, so nobody is emailed twice.
  *

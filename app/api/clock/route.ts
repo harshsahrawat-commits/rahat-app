@@ -100,6 +100,12 @@ export async function POST(request: Request) {
     read: (key) => readCredit(key),
     send: sendEmail,
   });
+  // Saved at once, not only with the run's end: the next hour reads what this
+  // one emailed from it, so a run that dies later must not send it again.
+  if (started.data && creditHadWork(credit)) {
+    const kept = await db.from("clock_runs").update({ summary: { credit } }).eq("id", started.data.id);
+    if (kept.error) console.error("[clock] recording the credit warning failed:", kept.error.code, kept.error.message);
+  }
   // Habits' night, beside memory's work and not inside it: each keeps its
   // own counts in the run's summary.
   const habits = await runHabitsClock(db, { stopBy: runStarted + STOP_STARTING_MS });

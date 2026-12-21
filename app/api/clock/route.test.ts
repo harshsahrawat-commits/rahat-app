@@ -292,6 +292,21 @@ describe("POST /api/clock", () => {
     expect((await res.json()).outcome).toBe("ok");
   });
 
+  it("saves what the credit warning emailed into the run's record before the later parts run, so a run that dies later does not email it again next hour", async () => {
+    const emailed = { ...CREDIT_IDLE, emailed: ["ran_out" as const] };
+    vi.mocked(runCreditWatch).mockResolvedValue(emailed);
+    const runs = wireRuns();
+    await call(`Bearer ${SECRET}`);
+    expect(runs.update).toHaveBeenNthCalledWith(1, { summary: { credit: emailed } });
+    expect(runs.update.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runHabitsClock).mock.invocationCallOrder[0]);
+
+    // An idle hour adds no early write.
+    vi.mocked(runCreditWatch).mockResolvedValue({ ...CREDIT_IDLE });
+    const idle = wireRuns();
+    await call(`Bearer ${SECRET}`);
+    expect(idle.update).toHaveBeenCalledTimes(1);
+  });
+
   it("calls a run partial when memory's part was partial, or failed while habits' did its work", async () => {
     wireRuns();
     vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, copiesFailed: 1 });
