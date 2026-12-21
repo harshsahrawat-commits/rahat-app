@@ -70,7 +70,13 @@ export function checkRequiredChecks(checkRuns) {
     const newest = runs[0];
     if (!newest) problems.push(`${name} has not run on this commit.`);
     else if (newest.status !== "completed") problems.push(`${name} is still running on this commit.`);
-    else if (newest.conclusion !== "success") problems.push(`${name} is not green on this commit (${newest.conclusion}).`);
+    else if (newest.conclusion === "success") continue;
+    // User journeys is skipped exactly when the pull request was last pushed
+    // while the repository was private (the Mac cannot walk the journeys), and
+    // main's ruleset counts that skip as passed. Judging it the same way keeps
+    // the job from waiting, silently, for a run that will never come.
+    else if (name === "User journeys" && newest.conclusion === "skipped") continue;
+    else problems.push(`${name} is not green on this commit (${newest.conclusion}).`);
   }
   return problems;
 }

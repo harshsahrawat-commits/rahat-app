@@ -213,10 +213,16 @@ describe("Check 4b: the job also stops unless User journeys is green on that com
     expect(checkRequiredChecks(runs)).toEqual(["User journeys is not green on this commit (failure)."]);
   });
 
-  it("stops when the journeys were skipped, because the pull request was last pushed while the repository was private", () => {
+  it("goes ahead when the journeys were skipped because the pull request was last pushed while the repository was private, as main's ruleset counts that skip as passed", () => {
     const runs = greenChecks();
     runs[2].conclusion = "skipped";
-    expect(checkRequiredChecks(runs)).toEqual(["User journeys is not green on this commit (skipped)."]);
+    expect(checkRequiredChecks(runs)).toEqual([]);
+  });
+
+  it("still stops when Quality gates or RLS integration was skipped", () => {
+    const runs = greenChecks();
+    runs[0].conclusion = "skipped";
+    expect(checkRequiredChecks(runs)).toEqual(["Quality gates is not green on this commit (skipped)."]);
   });
 
   it("waits for exactly the checks main's ruleset requires", () => {

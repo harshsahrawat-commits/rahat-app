@@ -109,8 +109,8 @@ Playwright's Chromium). Nothing reaches production.
 
 - **"User journeys"** (`.github/workflows/journeys.yml`) walks every journey
   on each pull request to `main` while the repository is public, in two jobs
-  side by side. While it is private (at night, when the Mac runs the two
-  required checks and cannot run the journeys) pull requests skip it, and
+  side by side. While it is private (at night, when the Mac runs the other
+  two required checks and cannot run the journeys) pull requests skip it, and
   GitHub counts a skipped check as passed. Every morning at 6:30 AM IST it
   walks them all on `main` whatever the visibility; that run's summary lists
   the commits merged since the last morning run that passed, so a journey
