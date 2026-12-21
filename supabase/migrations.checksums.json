@@ -239,6 +239,6 @@
     "20261221100000_last_years_teacher_reaches_nobody.sql": "sha256:358f2b2c93beba9814e03df0b7db86877c0e47df94f49b0203a31014869e5818",
     "20261221120000_last_day_removes_what_begins_after_it.sql": "sha256:78da74db648149629146f158e6b2e1d2920d5723d786ecd8375318658c7a17ab",
     "20261221140000_last_years_teacher_takes_on_nothing.sql": "sha256:ea4f75c8bc51119be396958488f2c6cd835bbb959d697c4713f5bce43737d246",
-    "20261221200000_only_the_rahat_team_signs_in_with_a_password.sql": "sha256:a56019877bd2dc561b9e50698909e0d17d630956ac6acba3a0084d2a3a2bbd69"
+    "20261221230000_only_the_rahat_team_signs_in_with_a_password.sql": "sha256:0c2f905780a11715545aa1738d8170654679a048fd266b88a666b4d4ae431a7e"
   }
 }

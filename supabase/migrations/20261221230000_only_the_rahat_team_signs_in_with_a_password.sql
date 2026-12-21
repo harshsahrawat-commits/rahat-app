@@ -44,7 +44,7 @@
 -- the sign-in service calls; no table changes, and no screen of Rahat's ever
 -- signs a staff member or parent in with a password.
 --
--- The reverse is supabase/reverse/20261221200000_only_the_rahat_team_signs_in_with_a_password.sql.
+-- The reverse is supabase/reverse/20261221230000_only_the_rahat_team_signs_in_with_a_password.sql.
 
 set lock_timeout = '10s';
 

@@ -1,4 +1,4 @@
--- Reverse of 20261221200000_only_the_rahat_team_signs_in_with_a_password.sql:
+-- Reverse of 20261221230000_only_the_rahat_team_signs_in_with_a_password.sql:
 -- check_sign_in() gets back its body from 20261209100000, so the Rahat team
 -- still signs in with its password only, and anyone else who gave their own
 -- account a password through Supabase's API can sign in with it again (#1022),
