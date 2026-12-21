@@ -16,6 +16,9 @@
     "responsibilities": 6,
     "groups": 11,
     "teaching": 11,
+    "periods": 2,
+    "rooms": 2,
+    "lessons": 3,
     "children": 21,
     "places": 31,
     "subject_choices": 13,
@@ -28,6 +31,8 @@
     "marks": 41,
     "mark_corrections": 1,
     "remarks": 3,
-    "notices": 4
+    "notices": 4,
+    "staff_leaves": 2,
+    "substitutions": 3
   }
 }

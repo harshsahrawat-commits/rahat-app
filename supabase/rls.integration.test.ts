@@ -6412,6 +6412,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ),
           ),
         ).rejects.toThrow(/permission denied for table student_guardians/i);
+        // The main contact alone, so neither column's refusal hides the other's.
+        await expect(
+          asUser(OFF, (c) =>
+            c.query(`update student_guardians set is_primary_contact = true where id = $1`, [s.sgSecPending]),
+          ),
+        ).rejects.toThrow(/permission denied for table student_guardians/i);
       });
 
       // ── denying ─────────────────────────────────────────────────────────────
