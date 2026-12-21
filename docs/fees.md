@@ -70,7 +70,7 @@ Every page is for whoever keeps fees and the admin (`lib/fees/reads.ts`,
 client, so the fee tables' write rules decide, and comes back with "Saved."
 or the refusal in words (`lib/fees/words.ts`).
 
-## Part 3: payments and receipts (20261222050000)
+## Part 3: payments and receipts (20261222100000)
 
 On 21 December Mr Arun records Sunita Mehta's ₹21,000 cheque for Kabir's
 October to December. Rahat numbers the receipt NGPS/FR/2026-27/0001, head by

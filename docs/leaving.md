@@ -505,7 +505,7 @@ whose access has closed.
 | fee_child_concessions | student_id | child | kept | His concessions are kept; he owes nothing after the month of his last day. | `docs/fees.md` |
 | fee_payments | recorded_by | account | kept | A record of who did it, kept with their name; the receipt prints it. |  |
 | fee_payments | status_by | account | kept | A record of who did it, kept with their name. |  |
-| fee_payments | student_id | child | kept | His payments are write-once and kept with their receipts, which his family keeps in Documents (20261222050000). | `docs/fees.md` |
+| fee_payments | student_id | child | kept | His payments are write-once and kept with their receipts, which his family keeps in Documents (20261222100000). | `docs/fees.md` |
 | feedback_group_pieces | placed_by | account | kept | The Rahat team member who placed a piece of feedback in a group by hand, kept as a record; the Rahat team is not part of any school's staff, so a school's last day never reaches it. |  |
 | feedback_groups | answered_by | account | kept | The Rahat team member who answered a group in the fortnightly review, kept as a record; the Rahat team is not part of any school's staff, so a school's last day never reaches it. |  |
 | feedback_to_rahat | guardian_id | family | kept | A parent's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |

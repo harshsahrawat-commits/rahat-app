@@ -7304,7 +7304,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // A family's notice that the child is leaving (20261130120000).
           "child_leaving_notices",
           "enrollments",
-          // A fee payment recorded for the child (20261222050000).
+          // A fee payment recorded for the child (20261222100000).
           "fee_payments",
           "issued_documents",
           "marks",
@@ -50742,7 +50742,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
-    // ─── Part 3: payments and receipts (20261222050000) ─────────────────────
+    // ─── Part 3: payments and receipts (20261222100000) ─────────────────────
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const sha = (text: string) => createHash("sha256").update(text).digest("hex");
     /** On the owner connection inside inTx: the school's number prefix, as the admin sets it. */

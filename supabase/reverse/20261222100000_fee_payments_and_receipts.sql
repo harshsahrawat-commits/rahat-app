@@ -1,4 +1,4 @@
--- Reverse of migration 20261222050000_fee_payments_and_receipts.sql: fee
+-- Reverse of migration 20261222100000_fee_payments_and_receipts.sql: fee
 -- payments and receipts (fees, part 3) come out.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes

@@ -60,7 +60,7 @@
 -- of the old ones still finds its own; the issued documents' read rule is
 -- unchanged for every kind but the two new ones, which no row holds yet.
 --
--- REVERSE: supabase/reverse/20261222050000_fee_payments_and_receipts.sql.
+-- REVERSE: supabase/reverse/20261222100000_fee_payments_and_receipts.sql.
 
 set lock_timeout = '10s';
 
