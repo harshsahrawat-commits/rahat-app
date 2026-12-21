@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-21 at 84911e1
+verified: 2026-12-21 at 1992cc4
 ---
 
 # Operations
@@ -615,10 +615,11 @@ Sign in at `localhost:3100/sign-in` as any address in `scripts/nextgen/people.js
 
 - **Never `supabase db reset` on NextGen's stack**: it rebuilds an empty database, and the load starts again. Reset the everyday stack as often as you like; it does not touch this one.
 - **A new migration on `main`**: update the app worktree (`git -C ~/Desktop/Rahat-NextGen/app checkout --detach origin/main` after a fetch, then `npm ci`), run `npm run nextgen:stack -- make ~/Desktop/Rahat-NextGen/stack` again, and `supabase migration up --include-all --workdir ~/Desktop/Rahat-NextGen/stack`. `--include-all` also applies a migration dated before the newest one applied, as when two pull requests' migrations merge out of order (Supabase CLI docs, read through Context7).
-- **Every day**: `npm run nextgen:day`, from the app worktree, adds what happened in NextGen up to today in India (registers, tests and marks, remarks, notices, leave, substitutions, departments and pay), so the school keeps living while people and agents use it (audit F-245). It writes only to NextGen's stack on port 54422, refuses any other, and ends with `Problem report: none` or what was left out. Running it twice, or after missed days, is safe: the loader adds only what is missing. On the Mac it runs each morning at 6:00 from the owner's crontab (`crontab -e`), and a morning the Mac sleeps through is caught up the next:
+- **Every day**: `npm run nextgen:day`, from the app worktree, adds what happened in NextGen up to today in India (registers, tests and marks, remarks, notices, leave, substitutions, departments and pay), so the school keeps living while people and agents use it (audit F-245). It writes only to NextGen's stack on port 54422, refuses any other, and ends with `Problem report: none` or what was left out. Running it twice, or after missed days, is safe: the loader adds only what is missing. On the Mac it runs each morning at 6:00 from the owner's crontab, and a morning the Mac sleeps through is caught up the next. Cron starts with almost no `PATH`, so the line names the folder that holds `node` and `npm`: on the owner's Mac they come from fnm, not Homebrew, and `dirname "$(command -v node)"` in Terminal prints the folder (a new Node version moves it, so the line changes with it). The owner adds the line from Terminal, and macOS asks once to allow the change:
 
-      0 6 * * * cd ~/Desktop/Rahat-NextGen/app && PATH=/opt/homebrew/bin:/usr/bin:/bin npm run nextgen:day >> ~/Desktop/Rahat-NextGen/day.log 2>&1
+      (crontab -l 2>/dev/null; echo '0 6 * * * cd ~/Desktop/Rahat-NextGen/app && PATH=$HOME/.local/share/fnm/node-versions/v24.21.0/installation/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin npm run nextgen:day >> ~/Desktop/Rahat-NextGen/day.log 2>&1') | crontab -
 
+  A Claude session cannot answer that macOS prompt, so it gives the owner this line rather than running `crontab` itself (22 December 2026).
   macOS keeps cron out of `~/Desktop` until `/usr/sbin/cron` has Full Disk Access (System Settings › Privacy & Security › Full Disk Access, add it with `+` and Cmd-Shift-G; osxdaily.com, "How to Fix Cron Permission Issues in macOS", read 21 December 2026), so without it the job fails with "Operation not permitted" and writes no log. After the first morning, `tail -1 ~/Desktop/Rahat-NextGen/day.log` shows its problem report; no file means cron was kept out.
   `npm run school:import -- ~/Desktop/Rahat-NextGen/package --up-to <date>` still loads up to any other day (`docs/school-import-format.md`, "How the loader writes").
 - **Memory**: both stacks together need Docker Desktop's memory; `supabase stop --workdir ~/Desktop/Rahat-NextGen/stack` stops NextGen's and keeps its data, and `supabase start --workdir …` brings it back.
