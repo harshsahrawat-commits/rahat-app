@@ -228,6 +228,8 @@ const WINDOW_DAYS = 62;
  * school days (a half day is half, a day the school is closed is none), whatever
  * the kind of leave: the page knows no kind, so a leave the Leave page counts in
  * every day (Maternity leave, say) reads here in school days, as the line says.
+ * It asks leave_days() for 'open_days', so a holiday inside a leave, which the
+ * Leave page counts while the school says so (20261221160000), is none here.
  * Read through staff_on_leave(), window by window. A leave that crosses a
  * window's edge comes back from both, so each row is kept only from the window
  * that holds the first day of it this session; two leaves on one day (a half
@@ -268,7 +270,7 @@ async function readLeaveTaken(
     leaves.map(async (l) => ({
       ...l,
       days: Number(
-        readData(await supabase.rpc("leave_days", { p_school: schoolId, p_counts: "school_days", p_from: l.from, p_to: l.to, p_half: l.half ? "first" : null })) ?? 0,
+        readData(await supabase.rpc("leave_days", { p_school: schoolId, p_counts: "open_days", p_from: l.from, p_to: l.to, p_half: l.half ? "first" : null })) ?? 0,
       ),
     })),
   );

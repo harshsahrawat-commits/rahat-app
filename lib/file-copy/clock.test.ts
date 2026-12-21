@@ -124,7 +124,7 @@ describe("The second copy of uploaded files", () => {
   });
 
   it("calls a run failed when nothing could be copied and files failed", () => {
-    expect(fileCopyOutcome({ skipped: false, copied: 0, waiting: 5, vanished: 0, failed: 5, listFailed: false })).toBe("failed");
+    expect(fileCopyOutcome({ skipped: false, copied: 0, waiting: 5, overdue: 0, vanished: 0, failed: 5, listFailed: false })).toBe("failed");
   });
 
   it("does not start while the moment to stop has passed", async () => {
@@ -133,5 +133,25 @@ describe("The second copy of uploaded files", () => {
     const counts = await runFileCopyClock({ settings, clients: { source: source.client, target: target.client }, buckets: ["documents"], stopBy: 0, now: () => 1 });
     expect(counts.copied).toBe(0);
     expect(target.calls.writes).toEqual([]);
+  });
+
+  it("calls the copy behind, and the run partial, when a file that arrived over a day ago is still waiting", async () => {
+    const now = Date.parse("2026-12-21T12:00:00Z");
+    const files: Record<string, { bytes: string; modified: number }> = { old: { bytes: "A", modified: now - 25 * 3_600_000 }, fresh: { bytes: "B", modified: now - 3_600_000 } };
+    const source = store({ documents: files }, { failRead: new Set(["old"]) });
+    const target = store({});
+    const counts = await runFileCopyClock({ settings, clients: { source: source.client, target: target.client }, buckets: ["documents"], now: () => now });
+    expect(counts).toMatchObject({ copied: 1, waiting: 1, overdue: 1 });
+    expect(fileCopyOutcome({ ...counts, failed: 0 })).toBe("partial");
+  });
+
+  it("does not call the copy behind for a file that arrived under a day ago and is waiting", async () => {
+    const now = Date.parse("2026-12-21T12:00:00Z");
+    const many: Record<string, { bytes: string; modified: number }> = {};
+    for (let i = 0; i < FILES_PER_RUN + 3; i += 1) many[`f${i}`] = { bytes: "x", modified: now - 3_600_000 + i };
+    const source = store({ documents: many });
+    const counts = await runFileCopyClock({ settings, clients: { source: source.client, target: store({}).client }, buckets: ["documents"], now: () => now });
+    expect(counts).toMatchObject({ waiting: 3, overdue: 0 });
+    expect(fileCopyOutcome(counts)).toBe("ok");
   });
 });
