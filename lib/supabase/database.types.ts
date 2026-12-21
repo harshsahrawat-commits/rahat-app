@@ -11255,6 +11255,7 @@ export type Database = {
           last_change: string
           left_on: string | null
           open: boolean
+          removed_row: Json | null
           row_id: string
           school_id: string
           staff_id: string
@@ -11270,6 +11271,7 @@ export type Database = {
           last_change?: string
           left_on?: string | null
           open?: boolean
+          removed_row?: Json | null
           row_id: string
           school_id: string
           staff_id: string
@@ -11285,6 +11287,7 @@ export type Database = {
           last_change?: string
           left_on?: string | null
           open?: boolean
+          removed_row?: Json | null
           row_id?: string
           school_id?: string
           staff_id?: string

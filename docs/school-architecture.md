@@ -658,12 +658,14 @@ owner chose on 5 December 2026 (audit F-105).
 - **A last day at the school ends what a person holds** (#323). When the admin
   sets a member of staff's last day, or moves it earlier, every Class teacher
   post, other responsibility and teaching of theirs that runs past it ends on
-  that day, or on its own first day when that is later. The database does it
+  that day, and one due to begin after it is removed, so it never stands for a
+  day after they leave (#995, migration `20261221120000`). The database does it
   (`staff_left_ends_assignments`), so the Staff page, the Rahat bar and an
   import's catch-up all do. Moving the day later, or clearing it for someone
   who came back, gives back what the day ended, up to the new day (#921,
   migration `20261123120000`): each one it ended is recorded
-  (`staff_leaving_ends`), so what the admin ended herself stays ended, and
+  (`staff_leaving_ends`, with how a removed one stood, so it comes back with
+  its own id once the new day reaches its first day), so what the admin ended herself stays ended, and
   so does one changed since, a class someone else has taken over, or one the
   school's rules now refuse, such as a Section that has another Class
   teacher now (`staff_left_back()`). The
