@@ -6041,7 +6041,7 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:633"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:634"
     },
     {
      "label": "Preview (a version)",
@@ -6311,7 +6311,7 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:633"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:634"
     },
     {
      "label": "Preview (a version)",

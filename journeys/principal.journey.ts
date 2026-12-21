@@ -112,6 +112,19 @@ test("9. An issued document can be checked by anyone: Priya issues a bonafide ce
 /** 4-A in the sample school (supabase/seed.sql, section_4a). */
 const SECTION_4A = "de000000-0000-4000-8000-000000000a41";
 
+/**
+ * The term that holds Sample test 1, the published test of 4-A's Mathematics, as supabase/seed.sql dates it: 14 days
+ * before today but never before the session's start, 1 April, in a session whose Term I runs April to September and
+ * Term II October to March. Chosen by name, so the grade on Aarav's card never depends on which term a page opens on.
+ */
+function termOfSampleTest1(): string {
+  const [y, m, d] = today().split("-").map(Number);
+  const sessionStart = Date.UTC(m < 4 ? y - 1 : y, 3, 1);
+  const held = new Date(Math.max(Date.UTC(y, m - 1, d - 14), sessionStart));
+  const month = held.getUTCMonth() + 1;
+  return month >= 4 && month <= 9 ? "Term I" : "Term II";
+}
+
 test("10. A term's report cards reach the family: Anita sets Classes 3 to 5's grades, Tarun sends 4-A's cards, Priya issues Aarav's, and Pooja sees it once Tarun shares the remarks and cards after the meeting", async ({ cast }) => {
   walks(
     "/[school]/admin/documents",
@@ -128,9 +141,18 @@ test("10. A term's report cards reach the family: Anita sets Classes 3 to 5's gr
   await step("Step 1: Anita sets the prefix of the school's document numbers to DEV", () => setPrefix(anita));
 
   // Each stage's card prints CBSE's eight grades until the admin sets the school's own (#512; the owner, 5 December 2026,
-  // audit F-122). Anita renames the band from 61%, B2 on CBSE's list, for Classes 3 to 5, where 4-A's card belongs.
-  await step("Step 2: Anita gives Classes 3 to 5's report cards the school's own grades, calling 61 to 70% Well done", async () => {
+  // audit F-122). Anita looks at Aarav's card filled in for the term of Sample test 1, then renames the band from 61%,
+  // B2 on CBSE's list, for Classes 3 to 5, where 4-A's card belongs; the card beside the grades prints the new one.
+  await step("Step 2: Anita gives Classes 3 to 5's report cards the school's own grades, and Aarav's card shows Well done for 61 to 70%", async () => {
     await anita.goto(`${SCHOOL}/admin/documents/report-cards/preparatory`);
+    await anita.getByRole("button", { name: "Filled for a child", exact: true }).click();
+    await anita.getByRole("searchbox", { name: "Child" }).fill("Aarav");
+    await anita.getByRole("button", { name: /^Aarav Test/ }).click();
+    const term = termOfSampleTest1();
+    await anita.getByRole("combobox", { name: "Term" }).selectOption({ label: term });
+    await expect(anita.getByText(`Filled for Aarav Test · ${term}`)).toBeVisible();
+    const card = anita.getByLabel(/report card, filled for Aarav Test$/);
+
     const grades = anita.locator("section").filter({ has: anita.getByRole("heading", { name: "Grades", exact: true }) });
     await grades.getByRole("button", { name: "Change", exact: true }).click();
     // The fourth grade, highest first: B2 from 61 on CBSE's list, or already Well done from an earlier run.
@@ -140,6 +162,9 @@ test("10. A term's report cards reach the family: Anita sets Classes 3 to 5's gr
     await expect(grades.getByText("Saved. Cards filled from now on print these grades.")).toBeVisible();
     await expect(grades.getByText("This card prints your school's grades.")).toBeVisible();
     await expect(grades.getByRole("row").filter({ hasText: "Well done" })).toContainText("61 to 70%");
+    // Aarav's Mathematics, 35 of 50 in Sample test 1, is 70%: Well done on the school's own grades, where CBSE's say B2.
+    await expect(card.getByText("Well done", { exact: true })).toBeVisible();
+    await expect(card.getByText("B2", { exact: true })).toHaveCount(0);
   });
 
   // Tarun (teacher; Class teacher of 4-A) looks over the term's cards and sends them on (docs/documents.md, section 5).
@@ -161,8 +186,6 @@ test("10. A term's report cards reach the family: Anita sets Classes 3 to 5's gr
     await expect(priya.getByRole("heading", { level: 1, name: "Report cards for 4-A" })).toBeVisible();
     await priya.getByRole("link", { name: "Aarav Test", exact: true }).click();
     await expect(priya.getByRole("heading", { name: "Aarav Test's card" })).toBeVisible();
-    // Aarav's Mathematics, 35 of 50 in Sample test 1, is 70%: Well done on the school's own grades, where CBSE's would say B2.
-    await expect(priya.getByText("Well done", { exact: true })).toBeVisible();
     await priya.getByRole("button", { name: "Issue", exact: true }).click();
     // Issuing prints the card once; the first print on a fresh machine takes up to half a minute.
     const issued = priya.getByText(/^Issued as DEV\/\S+\./);

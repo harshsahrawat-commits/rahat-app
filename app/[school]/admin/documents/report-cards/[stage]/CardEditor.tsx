@@ -602,6 +602,7 @@ export default function CardEditor({
             font={font}
             letterhead={letterhead}
             stage={target.type === "stage" ? target.stage : undefined}
+            gradesKey={grades ? JSON.stringify(grades.bands) : undefined}
             document={isStage ? undefined : { needs: layoutNeeds(copy.body), words: documentsCopy().schoolDocuments.editor.fill }}
           />
         </div>

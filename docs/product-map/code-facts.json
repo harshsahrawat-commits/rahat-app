@@ -8461,7 +8461,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:643",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:644",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -9490,7 +9490,7 @@
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:643",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:644",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
