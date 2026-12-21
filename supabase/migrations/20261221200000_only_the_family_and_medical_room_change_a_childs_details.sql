@@ -33,8 +33,11 @@
 --   §3 schools_i_record_health(): the schools where the signed-in person
 --      works in the medical room today: their kind of account is Rahat's
 --      own Medical kind (nurse, doctor), or they hold a place in Medical
---      that carries its access (department_gives(), 20261122070000), and the
---      admin has not taken "health.manage" away from them.
+--      that carries its access (department_gives(), 20261122070000), they
+--      are not the admin (who never records it, even from a place in
+--      Medical), and the admin has not taken "health.manage" away from them.
+--      "health.manage" given to anyone else lets them see health, not record
+--      it; its words on the Staff page say so (lib/permissions/catalogue.ts).
 --   §4 student_health_insert / student_health_update: also need the child's
 --      school among schools_i_record_health(). Who READS health is
 --      unchanged (student_health_read, and the emergency box of
@@ -78,6 +81,9 @@ language sql stable security definer set search_path = '' as $$
   left join public.staff_kinds k on k.id = st.kind_id and k.school_id = st.school_id
   where (k.built_in_key = 'medical'
          or public.department_gives(me.school_id, me.staff_id, 'health.manage'))
+    -- The admin sees health and never records it, a place in Medical
+    -- included (audit F-003).
+    and not me.is_admin
     -- Taken away on the Staff page still wins, as in has_ability().
     and not exists (
       select 1 from public.my_abilities('health.manage') a

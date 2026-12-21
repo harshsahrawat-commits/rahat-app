@@ -36509,6 +36509,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the admin placed in Medical still records no child's health (audit F-003, 5 December 2026)", async () => {
+      await inTx(async (as) => {
+        const med = await dept("medical");
+        await as(null);
+        await putIn(med, ADM);
+        await switchOn(med);
+        await as(ADM);
+        expect(await visibleIdsIn("student_health")).toContain(s.shPriA);
+        expect((await client.query("update student_health set notes = 'changed' where id = $1", [s.shPriA])).rowCount).toBe(0);
+        expect(await attempt("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'O+')", [S1, s.stuSec])).toMatchObject({
+          message: expect.stringMatching(/row-level security/i),
+        });
+      });
+    });
+
     it("the office clerk in Medical sees and records every child's health information through it, until the admin unticks it", async () => {
       await inTx(async (as) => {
         const med = await dept("medical");
