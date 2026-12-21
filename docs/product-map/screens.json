@@ -10424,7 +10424,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/leave/page.tsx:60",
+     "at": "app/[school]/admin/leave/page.tsx:61",
      "text": "const found = await requireAdminSchool(school);"
     },
     {

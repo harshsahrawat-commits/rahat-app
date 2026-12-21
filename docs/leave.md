@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-21 at 9d5bf4d
+verified: 2026-12-21 at 2596e14
 ---
 # Staff leave
 
@@ -663,11 +663,13 @@ principal approves all leave"):
   with a link to the Staff page, where it is given like any responsibility.
 - **The leave year:** the year holding today, from `leave_year_of()`: its
   academic session, the month it begins in, or a short year; then any change
-  waiting for the next leave year, and the short year it makes. "Begins"
-  chooses a month or Academic session, and "Long leave" the days a leave needs
-  for a plan (2 to 90, empty for Rahat's 15; the setting
-  `long_leave_plan_days`), each with Save (`LeaveYearSettings.tsx`;
-  `setLeaveYear()`, `saveLongLeavePlanDays()`).
+  waiting for the next leave year, and the short year it makes; then whether
+  a holiday inside one leave counts, and each change to it waiting, from
+  `leave_holidays_of()`, the form showing the one made last. "Begins" chooses
+  a month or Academic session, "Holidays" Counted or Not counted, and "Long
+  leave" the days a leave needs for a plan (2 to 90, empty for Rahat's 15;
+  the setting `long_leave_plan_days`), each with Save (`LeaveYearSettings.tsx`;
+  `setLeaveYear()`, `setLeaveHolidays()`, `saveLongLeavePlanDays()`).
 - **Kinds of leave:** each with its summary ("Paid · 12 days a year · school
   days counted · First for a sick day"). The admin renames one, changes
   whether it is paid, its days a year or each time or none, and which days
