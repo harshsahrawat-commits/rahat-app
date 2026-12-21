@@ -75,7 +75,7 @@ describe("a notice that needs the person", () => {
       arrivedOn: "2026-10-29",
       urgent: false,
       href: `/sunrise/notices/${due.notice_id}`,
-      action: "Read the notice",
+      action: "Read notice",
     });
     expect(inOrder(items, TODAY).map((i) => i.what)).toEqual(["School closed tomorrow", "Submit the marks"]);
   });

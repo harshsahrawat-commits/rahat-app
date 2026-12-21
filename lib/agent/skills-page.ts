@@ -97,7 +97,7 @@ export const SKILLS_PAGE_COPY = {
   older: "Older versions",
   olderLabel: (name: string) => `Older versions of ${name}`,
   hideOlder: "Hide older",
-  again: "Use this version again",
+  again: "Use again",
   againLabel: (name: string, n: number) => `Use version ${n} of ${name} again`,
 
   stop: "Stop using it",

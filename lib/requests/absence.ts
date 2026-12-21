@@ -94,8 +94,8 @@ export const ABSENCE_WORDS = {
   },
   staff: {
     says: (who: string, title: string) => `${who} says: ${title}`,
-    addToNote: "Add to note",
-    addButton: "Add to note",
+    addToNote: "Add note",
+    addButton: "Add note",
     /** The day the button works on, said above it, now that the button says only "Add to note". */
     addsTo: (day: string) => `Adds to ${day}'s register note.`,
     noteWillRead: (note: string) => `The note will read: ${note}`,

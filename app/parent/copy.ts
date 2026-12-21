@@ -102,7 +102,7 @@ export const PARENT_COPY = {
     boxLabel: "Your note",
     privateHint: "Only you read it: not the school, not the teachers.",
     about: "About",
-    aboutNothing: "Nothing in particular",
+    aboutNothing: "General",
     save: "Save note",
     listHeading: "By child",
     none: "You haven't written a note yet.",

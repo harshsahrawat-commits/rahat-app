@@ -63,7 +63,7 @@ export const ATTENDANCE_COPY = {
   noRoll: "—",
 
   note: {
-    add: "Add a note",
+    add: "Add note",
     edit: "Change note",
     label: (name: string) => `Note for ${name}`,
     placeholder: "Came at 10",
@@ -92,7 +92,7 @@ export const ATTENDANCE_COPY = {
 
   /** Speaking the register (voice V5; SpeakRegister.tsx). Rahat never answers aloud: these are written beside the register. */
   speak: {
-    button: "Speak the register",
+    button: "Speak",
     hint: `Say each child's name and how they are, like "Aarav Sharma present" or "roll 12 absent". Say "undo" to take one back.`,
     recent: "What Rahat heard",
     heard: (words: string) => `Heard: "${words}"`,

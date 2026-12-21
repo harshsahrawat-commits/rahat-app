@@ -47,7 +47,7 @@ export const FAMILY_NOTICE_WORDS = {
   takeBack: "Take back",
   takeBackSure: (first: string) => `Take back telling the school ${first} is leaving?`,
   takeBackYes: "Take back",
-  takingBack: "Taking it back…",
+  takingBack: "Taking back…",
   keep: "Keep it",
   recorded: (first: string, day: string) => `The school has recorded ${first}'s leaving. Last day: ${day}.`,
   loading: "Loading…",
