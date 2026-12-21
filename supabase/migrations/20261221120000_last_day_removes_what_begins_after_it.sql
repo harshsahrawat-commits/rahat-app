@@ -25,10 +25,14 @@
 --      began on or before it ends on it, as before.
 --   §4 staff_left_back(): a removed one whose first day the new last day now
 --      reaches is put back, with its id, dates, headship and jobs, never past
---      the new last day, with the checks the ended ones get (a closed group,
---      a class someone else took over, the school's rules); one the new last
---      day still falls before stays removed. The rest is as 20261123120000
---      made it.
+--      the new last day, with the checks the ended ones get (a class someone
+--      else took over, the school's rules); one the new last day still falls
+--      before stays removed. A class whose group was closed since stays
+--      removed, recorded as changed since: a closed group takes no teacher
+--      (teaching_assignments_guard()), and closing a group takes off a
+--      teacher not yet started (20261216160000), as it would have taken off
+--      this one. The rest is as 20261123120000 made it, with the departments
+--      of removed places locked in the same order as the rest.
 -- Rows cut down by a last day before this migration stay as they are:
 -- production holds no school, and a local stack is seeded afresh.
 --
@@ -216,6 +220,7 @@ declare
   v_closed date;
   v_change text;
   v_head boolean := false;
+  v_job uuid;
 begin
   -- Where it may run now: where it ran before, never past the new last day.
   v_to := case
@@ -245,16 +250,13 @@ begin
     select g.closed_on into v_closed
       from public.teaching_groups g
      where g.id = v_group and g.school_id = p_e.school_id;
-    -- Its group gone, or closed before it would begin: nothing to come back to.
-    if not found or (v_closed is not null and v_closed < v_from) then
+    -- Its group gone, or closed since: nothing to come back to. A closed
+    -- group takes no teacher, and its closing takes off one not yet started.
+    if not found or v_closed is not null then
       update public.staff_leaving_ends
          set open = false, last_change = 'changed_since', left_on = p_left, removed_row = null, changed_at = now()
        where id = p_e.id;
       return;
-    end if;
-    -- A teaching group closed since stops it there.
-    if v_closed is not null then
-      v_to := case when v_to is null then v_closed else least(v_to, v_closed) end;
     end if;
     -- A class someone else begins teaching after the day it was removed, on
     -- a day it would run: they took it over, so it stays removed. A
@@ -291,7 +293,7 @@ begin
       insert into public.department_members
       select (jsonb_populate_record(null::public.department_members, v_row)).*;
     end if;
-    v_change := case when v_to is not distinct from p_e.ended_from or v_to is not distinct from v_closed then 'back' else 'partly_back' end;
+    v_change := case when v_to is not distinct from p_e.ended_from then 'back' else 'partly_back' end;
   exception when check_violation or unique_violation or exclusion_violation or foreign_key_violation then
     v_change := 'taken';
   end;
@@ -311,14 +313,26 @@ begin
       v_head := false;
     end;
   end if;
-  -- A place's jobs come back with it, each that still exists and is free to hold.
+  -- A place's jobs come back with it: each of its department's that is
+  -- still in use. One the school's rules refuse now stays off, and never
+  -- refuses the save of the last day.
   if v_change <> 'taken' and p_e.kind = 'department' then
-    insert into public.department_member_jobs (school_id, member_id, job_id)
-    select p_e.school_id, p_e.row_id, j.id
-      from public.department_jobs j
-     where j.school_id = p_e.school_id
-       and j.id in (select (x #>> '{}')::uuid from jsonb_array_elements(coalesce(p_e.removed_row -> 'jobs', '[]'::jsonb)) x)
-    on conflict do nothing;
+    for v_job in
+      select j.id
+        from public.department_jobs j
+       where j.school_id = p_e.school_id and j.retired_at is null
+         and j.department_id = (v_row ->> 'department_id')::uuid
+         and j.id in (select (x #>> '{}')::uuid from jsonb_array_elements(coalesce(p_e.removed_row -> 'jobs', '[]'::jsonb)) x)
+       order by j.id
+    loop
+      begin
+        insert into public.department_member_jobs (school_id, member_id, job_id)
+        values (p_e.school_id, p_e.row_id, v_job)
+        on conflict do nothing;
+      exception when check_violation or unique_violation or exclusion_violation or foreign_key_violation then
+        null;
+      end;
+    end loop;
   end if;
 
   if v_change = 'partly_back' then
@@ -351,11 +365,17 @@ declare
   v_change text;
   v_head boolean;
 begin
-  -- The person's departments, in the order the other last-day triggers lock them.
+  -- The person's departments, in the order the other last-day triggers lock
+  -- them, with those of places a last day removed (#995), so putting one
+  -- back takes no lock out of that order.
   perform 1 from public.departments d
   where d.id in (
     select m.department_id from public.department_members m
     where m.staff_id = new.id and m.school_id = new.school_id
+    union
+    select (e.removed_row -> 'row' ->> 'department_id')::uuid from public.staff_leaving_ends e
+    where e.staff_id = new.id and e.school_id = new.school_id and e.open
+      and e.kind = 'department' and e.removed_row is not null
   )
   order by d.id
   for no key update;

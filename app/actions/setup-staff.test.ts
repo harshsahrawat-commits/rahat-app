@@ -268,6 +268,51 @@ describe("updateStaffMember", () => {
     expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: null })).toEqual({ ok: true, id: PERSON, backWords: null });
   });
 
+  it("names a Class teacher post and a department place a last day removed, as they stood, when they stay removed (#995)", async () => {
+    const AT = "2026-12-21T10:20:00.123456+00:00";
+    setup({
+      "staff.update": { data: [{ id: PERSON, updated_at: AT }] },
+      "staff_leaving_ends.select": {
+        data: [
+          {
+            kind: "responsibility",
+            row_id: "r1",
+            last_change: "taken",
+            head_stays_ended: false,
+            removed_row: {
+              row: {
+                id: "r1", staff_id: PERSON, code: "class_teacher", section_id: "sec-4a", class_level_id: null,
+                subject_id: null, class_level_ids: null, valid_from: "2027-01-23", valid_to: null,
+              },
+            },
+          },
+          {
+            kind: "department",
+            row_id: "m1",
+            last_change: "changed_since",
+            head_stays_ended: false,
+            removed_row: { row: { id: "m1", department_id: "dep-fin", staff_id: PERSON, valid_from: "2026-11-29" }, jobs: [] },
+          },
+        ],
+      },
+      "vocab.select": { data: [{ code: "class_teacher", label: "Class teacher", school_id: null, sort_order: 1, meta: null, archived_at: null }] },
+      "responsibility_assignments.select": { data: [] },
+      "teaching_assignments.select": { data: [] },
+      "sections.select": { data: [{ id: "sec-4a", name: "A", class_level_id: "lvl-4" }] },
+      "class_levels.select": { data: [{ id: "lvl-4", name: "Class IV", short_name: "4", sort_order: 4 }] },
+      "subjects.select": { data: [] },
+      "department_members.select": { data: [] },
+      "departments.select": { data: [{ id: "dep-fin", name: "Finance", built_in_key: "finance" }] },
+    });
+    // Before, both were named only "a responsibility" and "a department": the rows themselves are gone.
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: null })).toEqual({
+      ok: true,
+      id: PERSON,
+      backWords:
+        "Stays ended, as someone else holds it now: Class teacher, 4-A. Left as it was changed after their last day: their place in Finance.",
+    });
+  });
+
   it("says when the last admin would be lost", async () => {
     setup({ "staff.update": { error: { code: "42501", message: "a school's last admin cannot be removed" } } });
     expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({

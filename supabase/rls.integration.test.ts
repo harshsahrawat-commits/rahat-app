@@ -39844,6 +39844,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a class whose group was closed since stays removed, and a job retired since stays off a place that comes back, and the save goes through", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const d10 = await day(10);
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          // The admin closes English 3-B at the end of the term, and retires Finance's Payslips job.
+          await client.query(`update teaching_groups set closed_on = ${TODAY} + 40 where id = $1`, [s.grpPriB]);
+          await client.query("update department_jobs set retired_at = now() where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+          expect(await hintFrom("update staff set left_on = null where id = $1", [w.tpri])).toBe("no error");
+          await as(null);
+          const now = await rows(w, a);
+          expect([now.teach, now.ct !== null, now.place?.jobs]).toEqual([null, true, []]);
+          expect((await records(w, a)).map((r) => [r.kind, r.open, r.last_change])).toEqual([
+            ["department", false, "back"],
+            ["responsibility", false, "back"],
+            ["teaching", false, "changed_since"],
+          ]);
+        });
+      });
+
       it("a Class teacher post someone else was given for those days stays removed, and the rest comes back", async () => {
         await inTx(async (as) => {
           const w = await world();
