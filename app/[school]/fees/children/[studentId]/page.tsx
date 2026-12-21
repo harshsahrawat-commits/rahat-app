@@ -1,0 +1,268 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { formatRupees, monthSlug, monthWords } from "@/lib/pay/payslip";
+import { feesForPage, readChildFees, readCurrentSession, readFeePlan, type FeeLine } from "@/lib/fees/reads";
+import { FEES_WORDS as words, feesChildError } from "@/lib/fees/words";
+import { isUuid } from "@/lib/school/sessions";
+import { addChildChoice, addChildConcession, removeChildChoice, removeChildConcession } from "@/app/actions/fees-child";
+
+// One child's fees (docs/fees.md, part 2; the office and Accounts plan's B2):
+// what Kabir owes month by month and head by head, as the database works it
+// out (fee_child_months()), and the two things Mr Arun sets for him: his
+// choices of heads charged by choice (transport's Band 2 from April) and his
+// concessions (Meera's staff-child concession from June). Plain forms; each
+// comes back with ?saved or ?error.
+//
+// For whoever keeps fees and the admin only (feesForPage()); a child of
+// another school is not found. The family, the Class teacher and the
+// principal read a child's fees elsewhere (parts 6 and 8).
+export const metadata: Metadata = { title: `${words.title} — Rahat` };
+
+const BOX =
+  "min-h-[44px] rounded-md border border-edge bg-bg px-4 py-2 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+const BUTTON =
+  "inline-flex min-h-[44px] items-center justify-center rounded-md border border-edge bg-bg px-5 py-3 text-[15px] font-medium text-text hover:border-muted";
+const LABEL = "text-[15px] font-medium text-text";
+const REMOVE = "min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error";
+
+/** The lines grouped by month, in the order the database gives them. */
+function byMonth(lines: readonly FeeLine[]): { month: string; lines: FeeLine[]; total: number }[] {
+  const months: { month: string; lines: FeeLine[]; total: number }[] = [];
+  for (const line of lines) {
+    let m = months.find((x) => x.month === line.month);
+    if (!m) {
+      m = { month: line.month, lines: [], total: 0 };
+      months.push(m);
+    }
+    m.lines.push(line);
+    m.total = Math.round(m.total * 100 + line.due * 100) / 100;
+  }
+  return months.sort((a, b) => a.month.localeCompare(b.month));
+}
+
+function Months({ student }: { student: string }) {
+  return (
+    <>
+      <label className="flex flex-col gap-1">
+        <span className={LABEL}>{words.from}</span>
+        <input type="month" name="from" required min="2000-01" placeholder="2026-04" className={BOX} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={LABEL}>{words.until}</span>
+        <input type="month" name="to" min="2000-01" placeholder="2027-03" className={BOX} aria-describedby={`until-hint-${student}`} />
+        <span id={`until-hint-${student}`} className="text-[14px] text-muted">
+          {words.untilHint}
+        </span>
+      </label>
+    </>
+  );
+}
+
+export default async function ChildFeesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string; studentId: string }>;
+  searchParams: Promise<{ saved?: string; error?: string }>;
+}) {
+  const { school, studentId } = await params;
+  if (!isUuid(studentId)) notFound();
+  const actor = await feesForPage(school);
+  if (!actor) notFound();
+  const session = await readCurrentSession(actor);
+  if (!session) notFound();
+  const [child, plan] = await Promise.all([readChildFees(actor, session.id, studentId), readFeePlan(actor, session.id)]);
+  if (!child) notFound();
+  const asked = await searchParams;
+  const error = feesChildError(asked.error);
+  const choiceHeads = (plan?.heads ?? []).filter((h) => h.chargedBy === "choice");
+  const headName = new Map((plan?.heads ?? []).map((h) => [h.id, h.name]));
+  const concessionName = new Map((plan?.concessions ?? []).map((c) => [c.id, `${c.name} (${c.percent}%)`]));
+  const when = (from: string, to: string | null) => words.fromUntil(monthWords(from), to ? monthWords(to) : null);
+
+  return (
+    <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
+      <p>
+        <a href={`/${school}/fees`} className="text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
+          ← {words.backToSection}
+        </a>
+      </p>
+      <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.childTitle(child.name)}</h1>
+      {child.admissionNo ? <p className="mt-1 text-[16px] text-muted">{words.admissionNo(child.admissionNo)}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-4 text-[16px] text-error">
+          {error}
+        </p>
+      ) : asked.saved ? (
+        <p role="status" className="mt-4 text-[16px] text-text">
+          {words.saved}
+        </p>
+      ) : null}
+
+      <div className="mt-8 grid gap-6 xl:grid-cols-2">
+        <section className="rounded-xl border border-border bg-surface p-5">
+          <h2 className="text-[22px] font-semibold text-text">{words.choicesTitle}</h2>
+          <p className="mt-1 text-[14px] text-muted">{words.choicesHint}</p>
+          {choiceHeads.length === 0 ? (
+            <p className="mt-3 text-[16px] text-muted">{words.noChoiceHeads}</p>
+          ) : (
+            <>
+              {child.choices.length === 0 ? (
+                <p className="mt-3 text-[16px] text-muted">{words.noChoicesYet}</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-border">
+                  {child.choices.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                      <span className="text-[16px] text-text">
+                        {headName.get(c.headId)}: {c.choice} · <span className="text-muted">{when(c.from, c.to)}</span>
+                      </span>
+                      <form action={removeChildChoice.bind(null, school)}>
+                        <input type="hidden" name="student" value={studentId} />
+                        <input type="hidden" name="row" value={c.id} />
+                        <button type="submit" className={REMOVE}>
+                          {words.remove}
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {choiceHeads.map((h) => {
+                const choices = (plan?.rates ?? []).filter((r) => r.headId === h.id && r.choice !== null);
+                if (choices.length === 0) return null;
+                return (
+                  <form key={h.id} action={addChildChoice.bind(null, school)} className="mt-4 flex flex-wrap items-end gap-3">
+                    <input type="hidden" name="student" value={studentId} />
+                    <input type="hidden" name="head" value={h.id} />
+                    <label className="flex flex-col gap-1">
+                      <span className={LABEL}>{h.name}</span>
+                      <select name="choice" required className={BOX} defaultValue="">
+                        <option value="" disabled>
+                          {words.choose}
+                        </option>
+                        {choices.map((r) => (
+                          <option key={r.id} value={r.choice!}>
+                            {r.choice} · {formatRupees(r.amount)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Months student={`${studentId}-${h.id}`} />
+                    <button type="submit" className={BUTTON}>
+                      {words.add}
+                    </button>
+                  </form>
+                );
+              })}
+            </>
+          )}
+        </section>
+
+        <section className="rounded-xl border border-border bg-surface p-5">
+          <h2 className="text-[22px] font-semibold text-text">{words.concessionsTitle}</h2>
+          {(plan?.concessions ?? []).length === 0 ? (
+            <p className="mt-3 text-[16px] text-muted">{words.noConcessionsInPlan}</p>
+          ) : (
+            <>
+              {child.concessions.length === 0 ? (
+                <p className="mt-3 text-[16px] text-muted">{words.noConcessionsYet}</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-border">
+                  {child.concessions.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                      <span className="text-[16px] text-text">
+                        {concessionName.get(c.concessionId)} · <span className="text-muted">{when(c.from, c.to)}</span>
+                      </span>
+                      <form action={removeChildConcession.bind(null, school)}>
+                        <input type="hidden" name="student" value={studentId} />
+                        <input type="hidden" name="row" value={c.id} />
+                        <button type="submit" className={REMOVE}>
+                          {words.remove}
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form action={addChildConcession.bind(null, school)} className="mt-4 flex flex-wrap items-end gap-3">
+                <input type="hidden" name="student" value={studentId} />
+                <label className="flex flex-col gap-1">
+                  <span className={LABEL}>{words.concessionsTitle}</span>
+                  <select name="concession" required className={BOX} defaultValue="">
+                    <option value="" disabled>
+                      {words.choose}
+                    </option>
+                    {(plan?.concessions ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.percent}%)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Months student={`${studentId}-concession`} />
+                <button type="submit" className={BUTTON}>
+                  {words.add}
+                </button>
+              </form>
+            </>
+          )}
+        </section>
+      </div>
+
+      <section className="mt-10">
+        <h2 className="font-heading text-[26px] font-semibold text-text">{words.linesTitle}</h2>
+        {child.lines.length === 0 ? (
+          <p className={`mt-2 text-[16px] text-muted ${PROSE}`}>{words.noLines}</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto rounded-xl border border-border">
+            <table className="w-full min-w-[720px] border-collapse text-left text-[16px]">
+              <thead className="bg-surface text-[15px] text-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {words.head}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {words.amount}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {words.concessionOff}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {words.due}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {words.dueBy}
+                  </th>
+                </tr>
+              </thead>
+              {byMonth(child.lines).map((m) => (
+                <tbody key={m.month} id={monthSlug(m.month)} className="border-t border-border">
+                  <tr className="bg-bg">
+                    <th scope="rowgroup" colSpan={3} className="px-4 py-2 text-[17px] font-semibold text-text">
+                      {monthWords(m.month)}
+                    </th>
+                    <td className="px-4 py-2 text-right font-semibold tabular-nums text-text">{formatRupees(m.total)}</td>
+                    <td />
+                  </tr>
+                  {m.lines.map((l) => (
+                    <tr key={`${l.month}-${l.headId}`} className="border-t border-border/60">
+                      <th scope="row" className="px-4 py-2 pl-8 font-normal text-text">
+                        {l.head}
+                        {l.choice ? <span className="text-muted"> · {l.choice}</span> : null}
+                      </th>
+                      <td className="px-4 py-2 text-right tabular-nums text-text">{formatRupees(l.amount)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums text-muted">{l.concession > 0 ? `− ${formatRupees(l.concession)}` : ""}</td>
+                      <td className="px-4 py-2 text-right tabular-nums text-text">{formatRupees(l.due)}</td>
+                      <td className="px-4 py-2 text-muted">{l.dueOn}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
