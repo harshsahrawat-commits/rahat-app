@@ -375,6 +375,12 @@ describe("what the parents' menu holds", () => {
     expect(parentMenu).toMatch(/if \(read\.ok\) setFamily\(/);
   });
 
+  it("shows each item of a parent's list by the day it arrived, with no New tag, since no visit of theirs is recorded (F-076)", () => {
+    const family = stripComments(readFileSync(path.join(here, "../../app/parent/FamilyLists.tsx"), "utf8"));
+    expect(family).toMatch(/<InformationCard[^>]*\bshowDay\b/);
+    expect(family).not.toMatch(/isNewTo|newSince/);
+  });
+
   it("carries the bell too, read with the page's own lists, each item showing its day and no New tag, cleared through the parent endpoint", () => {
     expect(parentMenu).toMatch(/const \{ lists \} = useParentLists\(\)/);
     expect(parentMenu).toMatch(/lists === null \? null : \(\s*<Bell/);

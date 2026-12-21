@@ -14422,13 +14422,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(clearing).toBeTruthy();
       await inTx(async (as) => {
         await as(null);
-        // A parent's old row, a teacher's, and a custom-kind member of staff's.
-        await client.query("update staff set role = 'custom' where user_id = $1 and school_id = $2", [TSEC, S1]);
-        await client.query("insert into person_state (user_id, school_id) values ($1, $3), ($2, $3)", [GPAR, TSEC, S1]);
+        // A parent's old row, a teacher's, and a custom-kind member of staff's (the Transport kind derives the role 'custom').
+        const CUST = "00000000-1111-1111-1111-0000000000e5";
+        await client.query("insert into auth.users (id, email) values ($1, 'clearing-cust@example.test')", [CUST]);
+        await client.query(
+          `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+           values ($1, $2, 'teacher', (select id from staff_kinds where school_id = $1 and built_in_key = 'transport'), 'Transport in-charge', 'clearing-cust@example.test')`,
+          [S1, CUST],
+        );
+        expect(one(await client.query<{ role: string }>("select role from staff where user_id = $1", [CUST])).role).toBe("custom");
+        await client.query("insert into person_state (user_id, school_id) values ($1, $3), ($2, $3)", [GPAR, CUST, S1]);
         await client.query("insert into person_state (user_id, school_id) values ($1, $2)", [TPRI, S1]);
         await client.query(clearing!);
         const left = (await client.query<{ user_id: string }>("select user_id from person_state where school_id = $1 order by user_id", [S1])).rows.map((r) => r.user_id);
-        expect(left).toEqual([TPRI, TSEC].sort());
+        expect(left).toEqual([TPRI, CUST].sort());
       });
     });
 
