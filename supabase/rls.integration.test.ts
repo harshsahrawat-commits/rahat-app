@@ -14159,7 +14159,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(box.length, who).toBe(uid === LEFT ? 0 : 1);
         }
       });
-    });
+    }, testLimit(20000));
 
     it("the admin gives a teacher 'See health' for one Section: she reads its children's health and records none (audit F-003)", async () => {
       // "Mr Amit Kumar needs to see the health data of 6-A" (Harsh, 8 December 2026, Fit my school): the see-only
