@@ -72,7 +72,7 @@ export type StaffChange = {
 };
 
 export const NOTICE_ITEM_COPY = {
-  action: "Read the notice",
+  action: "Read notice",
   /** "From Ritu Sharma, to Teachers of Class VI". */
   from: (sender: string, to: string) => `From ${sender}, to ${to}`,
   lead: (days: number) => `About ${days} ${days === 1 ? "day" : "days"} of work`,

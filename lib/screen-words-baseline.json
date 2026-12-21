@@ -3,57 +3,14 @@
     "app/[school]/classes/attendance-rules/page.tsx": [
       "Attendance this term"
     ],
-    "app/[school]/memory/skills/SkillItem.tsx": [
-      "Use this version again"
-    ],
-    "app/[school]/messages/[requestId]/RegisterNoteControls.tsx": [
-      "Add to note"
-    ],
     "app/[school]/messages/[requestId]/page.tsx": [
       "Who teaches what"
-    ],
-    "app/[school]/remarks/ChildRemarks.tsx": [
-      "Write a remark"
-    ],
-    "app/[school]/remarks/ShareRemarks.tsx": [
-      "Report cards for"
-    ],
-    "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx": [
-      "Add a note"
-    ],
-    "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx": [
-      "Choose a teacher"
-    ],
-    "app/[school]/sections/[sectionId]/attendance/SpeakRegister.tsx": [
-      "Speak the register"
-    ],
-    "app/[school]/sections/[sectionId]/attendance/page.tsx": [
-      "Ask a colleague to take it"
-    ],
-    "app/[school]/your-class/page.tsx": [
-      "Look at the report cards",
-      "Open the register",
-      "Read the notice"
-    ],
-    "app/[school]/your-class/report-cards/SendCards.tsx": [
-      "A note for the principal",
-      "Yes, send them"
     ],
     "app/layout.tsx": [
       "Skip to content"
     ],
-    "app/parent/LeavingSection.tsx": [
-      "Taking it back…"
-    ],
-    "app/parent/MemoryBox.tsx": [
-      "It is about",
-      "Nothing in particular"
-    ],
     "app/parent/MemoryNote.tsx": [
       "No longer true"
-    ],
-    "app/parent/ParentConversation.tsx": [
-      "I'll do it"
     ],
     "app/parent/ResultsSection.tsx": [
       "Session Every session"
@@ -92,9 +49,6 @@
     "app/team/[school]/sources/[source]/SalaryColumns.tsx": [
       "Reading… this can take a minute or two."
     ],
-    "components/app/AskRahat.tsx": [
-      "Continue in panel"
-    ],
     "components/app/PromiseDoneButton.tsx": [
       "Not a promise"
     ],
@@ -110,10 +64,6 @@
     ],
     "components/documents/sheet/SheetGrid.tsx": [
       "What the cell holds: a value, or a formula starting with ="
-    ],
-    "components/memory/NoteBox.tsx": [
-      "It is about",
-      "Nothing in particular"
     ],
     "components/memory/NoteItem.tsx": [
       "No longer true"

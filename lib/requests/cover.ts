@@ -48,7 +48,7 @@ export function registerDay(day: string, today: string): string {
 }
 
 export const COVER_WORDS = {
-  ask: "Ask a colleague to take it",
+  ask: "Ask colleague",
   askHint: "If you can't take it today, ask a colleague. Rahat closes the request once the register is taken.",
   title: (section: string, day: string, today: string) => `Take ${section}'s attendance ${coverWhen(day, today)}`,
   body: (section: string, day: string, today: string) => `Could you take ${section}'s attendance ${coverWhen(day, today)}?`,
