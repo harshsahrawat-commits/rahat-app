@@ -23,7 +23,7 @@
  *     room, its note, who set it up or whom it invites, a closed day's
  *     reason; for the organiser who can't come that day ("2 can't come"),
  *     Change and Cancel (./MeetingActions.tsx), and for anyone else it
- *     invites "I can't come" (./MeetingAnswer.tsx, pull request 5).
+ *     invites "Can't come" (./MeetingAnswer.tsx, pull request 5).
  * A repeating reminder's card says how often it comes back (#642).
  * Done redraws the page (each button reads it again), so the calendar, the
  * bell and the bar change together.

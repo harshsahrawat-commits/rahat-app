@@ -40,7 +40,7 @@ describe("Her own absence and leave stop at her last day", () => {
     expect(apply.toMax("2026-12-01")).toBe("2027-12-01");
   });
 
-  it("Record leave for someone opens on today, reaches a month back, and stops at the chosen person's last day", () => {
+  it("Someone else opens on today, reaches a month back, and stops at the chosen person's last day", () => {
     const record = leaveFormDays(MON, true, WED);
     expect([record.opensOn, record.fromMin]).toEqual([MON, "2026-10-30"]);
     expect(record.toMax(MON)).toBe(WED);

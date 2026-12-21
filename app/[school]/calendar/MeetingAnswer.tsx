@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * "I can't come" for a member of staff a colleague's meeting invites, from
+ * "Can't come" for a member of staff a colleague's meeting invites, from
  * its card on My calendar (the My calendar plan, pull request 5; the owner's
  * answer (a) to question 4: nobody has to answer, and one button tells the
  * organiser). It answers for the one day the card is open on, through
  * answerMeeting (app/actions/meetings.ts) and answer_meeting(); once said,
- * the card says so and offers "I can come after all". Then the page's data
+ * the card says so and offers "Can come". Then the page's data
  * is read again in place (router.refresh(), which keeps the page's own state),
  * so the card stays open and shows where it stands; a full load closed it
  * (#661). The calendar, the bell and the bar of a meeting starting soon
@@ -34,7 +34,7 @@ export default function MeetingAnswer({
   meetingId: string;
   day: string;
   organiser: string;
-  /** The person already said "I can't come" to this day. */
+  /** The person already said "Can't come" to this day. */
   cantCome: boolean;
   /** The day is on and not over, so the answer can still change. */
   canAnswer: boolean;

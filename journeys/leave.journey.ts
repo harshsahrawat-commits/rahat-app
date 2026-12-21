@@ -28,7 +28,7 @@ test("2. Leave and its substitution: Tarun applies for a day of Casual leave, Pr
     await tarun.goto(`${SCHOOL}/leave`);
     before = await daysLeft(tarun, "Casual leave");
     const apply = tarun.getByRole("region", { name: "Apply for leave" });
-    await apply.getByLabel("Kind of leave").selectOption({ label: "Casual leave" });
+    await apply.getByLabel("Leave kind").selectOption({ label: "Casual leave" });
     await apply.getByLabel("From", { exact: true }).fill(day);
     await apply.getByLabel("To", { exact: true }).fill(day);
     await apply.getByRole("button", { name: "Apply" }).click();

@@ -146,7 +146,7 @@ describe("Her own absence and leave stop at her last day (#1124)", () => {
     expect(absenceForm).toMatch(/max=\{lastTo\(from \|\| today, teacher\)\}/);
   });
 
-  it("the Leave page's Apply for leave is given her last day, read from her own staff row, and Record leave each person's", () => {
+  it("the Leave page's Apply for leave is given her last day, read from her own staff row, and Someone else each person's", () => {
     expect(reads).toMatch(ownRow);
     expect(screens["the Leave page"]).toMatch(/<ApplyForm id="apply" mode="self"[^>]*leftOn=\{page\.myLeftOn\}/);
     expect(screens["Apply and Record"]).toMatch(/props\.people\.find\(\(p\) => p\.id === who\)\?\.leftOn \?\? null\) : props\.leftOn\)/);
