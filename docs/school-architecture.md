@@ -1738,7 +1738,15 @@ The owner's decisions:
   `family_set_emergency_contact()`, naming which parent is making the change,
   and only while the child is at the school. Each change keeps the old value,
   the new one, who and when, read through `child_detail_changes()` by
-  whoever reads that detail (audit F-010). Not built yet: the family's page
+  whoever reads that detail (audit F-010). The address is written on the
+  record holding the family's sign-in and stays the family's when the office
+  moves the sign-in to another parent's record; it is read with the child's
+  date of birth, and a parent's PAN and blood group with the family's
+  record, each only through `child_record()` and `child_family_contacts()`.
+  A parent with a sign-in of their own whom the office linked to a child by
+  mistake, and who has not said the child is theirs, shows the child's family
+  nothing of them, and their own changes reach no other child's list
+  (`family_link_is_theirs()`). Not built yet: the family's page
   to make these changes (parents confirm their child once, on the identity
   card, and see the details read only), confirming again each session, and
   the office's screen for the APAAR ID and PEN after admission.

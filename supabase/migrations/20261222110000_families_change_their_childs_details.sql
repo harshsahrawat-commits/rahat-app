@@ -23,10 +23,13 @@
 --      students.aadhaar (the child's, optional, F-008; no signed-in person
 --        selects or updates it, read through child_record() like his date of
 --        birth);
---      guardians.address (the family's one address, F-007, kept on the row
---        that holds the family's sign-in, so every child linked to it shows
---        it), guardians.pan and guardians.blood_group (each parent's own,
---        F-008, F-014 a); read by whoever reads the family's record;
+--      guardians.address (the family's one address, F-007, written on the
+--        row that holds the family's sign-in, so every child linked to it
+--        shows it, and still the family's when the office moves the sign-in;
+--        read with the child's date of birth), guardians.pan and
+--        guardians.blood_group (each parent's own, F-008, F-014 a; read by
+--        whoever reads the family's record); each only through §5, so the
+--        table's select grant goes column by column and leaves them out;
 --      student_health.medicines (regular medicines, a standing fact the
 --        family enters, read and recorded as the rest of a child's health).
 --      Admission may still write the first version, as it writes the names
@@ -48,7 +51,11 @@
 --      family's own sign-in, or a parent with none: a parent with a sign-in
 --      of their own changes their own), checks the value, writes only the
 --      family's own columns, and records the change for every child it
---      reaches.
+--      reaches. A link counts as the family's only when it is not denied and,
+--      for a parent holding a sign-in, that sign-in confirmed it
+--      (family_link_is_theirs()): a link the office made by mistake to
+--      another family's parent shows the family nothing of him and carries
+--      his changes to no other child.
 --   §5 Reads: child_record() also gives the child's Aadhaar and the family's
 --      address (to whoever sees his date of birth: "Personal details (date of
 --      birth, address)", docs/school-architecture.md); child_family_contacts() also gives each parent's PAN and blood
@@ -80,13 +87,23 @@ alter table public.guardians
   add column pan text check (pan ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'),
   add column blood_group text check (blood_group in ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'));
 comment on column public.guardians.address is
-  'The family''s one address (audit F-007, 5 December 2026), kept on the row that holds the family''s sign-in, so every child linked to it shows it (child_record()). Changed only by the family (family_change_detail(), 20261222110000).';
+  'The family''s one address (audit F-007, 5 December 2026), written on the row that holds the family''s sign-in, so every child linked to it shows it; should the sign-in move to another row, the address stays with the family (family_home_address()). Read only through child_record(); changed only by the family (family_change_detail(), 20261222110000).';
 comment on column public.guardians.address_set_at is
   'When the family last changed the address, so that a child with two sign-ins shows the newer one (child_record(); 20261222110000).';
 comment on column public.guardians.pan is
   'This parent''s PAN, optional (audit F-008, 5 December 2026). Changed only by the family (family_change_detail(), 20261222110000).';
 comment on column public.guardians.blood_group is
   'This parent''s blood group (audit F-014 a, 5 December 2026). Changed only by the family (family_change_detail(), 20261222110000).';
+
+-- The address is a personal detail, read with the child's date of birth
+-- (pupils.details), and the PAN and blood group are read with the family's
+-- record (pupils.family), each only through its read function. The table's
+-- own rules let whoever admits children read a parent's row too, so its
+-- select grant goes column by column and leaves the new details out. Every
+-- column a screen reads today stays granted.
+revoke select on public.guardians from authenticated;
+grant select (id, school_id, full_name, phone, email, user_id, source, entered_via, confidence, verified_by, verified_at, created_at, updated_at)
+  on public.guardians to authenticated;
 
 alter table public.student_health
   add column medicines text check (char_length(medicines) between 1 and 500);
@@ -160,6 +177,45 @@ alter table public.family_detail_changes enable row level security;
 -- No grant to anyone signed in: the functions below are its only way in.
 
 -- ─── §4 the family's writes ──────────────────────────────────────────────────
+
+-- Whether a child's link to a parent is the family's own: not denied, and,
+-- when the parent holds a sign-in, confirmed by that sign-in. A link the
+-- office made by mistake to another family's parent, who has their own
+-- sign-in and has not said the child is theirs, joins nobody's details to the
+-- child: his address, phone and PAN stay off the child's family page, and his
+-- own changes stay off the child's list.
+create or replace function public.family_link_is_theirs(
+  p_denied_at timestamptz, p_confirmed_at timestamptz, p_confirmed_by uuid, p_user uuid
+) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_denied_at is null
+     and (p_user is null or (p_confirmed_at is not null and p_confirmed_by = p_user));
+$$;
+revoke execute on function public.family_link_is_theirs(timestamptz, timestamptz, uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.family_link_is_theirs(timestamptz, timestamptz, uuid, uuid) is
+  'Whether a child''s link to a parent is the family''s own: not denied and, for a parent holding a sign-in, confirmed by that sign-in. For the family''s functions only; 20261222110000.';
+
+-- The family's one address as a child's record shows it (audit F-007): the
+-- one the family set last on any of the child's parents' rows that are the
+-- family's own. It is written on the row holding the family's sign-in, and
+-- stays the family's when the office moves the sign-in to another parent's
+-- row; one taken away shows as none, never an older one.
+create or replace function public.family_home_address(p_student uuid)
+returns text
+language sql stable security definer set search_path = '' as $$
+  select g.address
+  from public.students s
+  join public.student_guardians sg on sg.student_id = s.id and sg.school_id = s.school_id
+  join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+  where s.id = p_student
+    and public.family_link_is_theirs(sg.denied_at, sg.confirmed_at, sg.confirmed_by, g.user_id)
+    and (g.address is not null or g.address_set_at is not null)
+  order by g.address_set_at desc nulls last, g.id
+  limit 1;
+$$;
+revoke execute on function public.family_home_address(uuid) from public, anon, authenticated, service_role;
+comment on function public.family_home_address(uuid) is
+  'The family''s address as a child''s record shows it: the newest set on any parent''s row whose link is the family''s own, so it survives the office moving the sign-in, and a removed address shows none. For child_record() and family_change_detail() only; 20261222110000.';
 
 -- Whether the signed-in person is this child's family and may change his
 -- details today: his confirmed parent (is_guardian_of()), and he is still at
@@ -311,7 +367,8 @@ begin
       if char_length(v_new) > 300 then
         raise exception 'an address is at most 300 letters' using errcode = 'invalid_parameter_value', hint = 'address';
       end if;
-      select g.address into v_old from public.guardians g where g.id = v_target;
+      -- The address the child's record shows now, wherever it is kept.
+      v_old := public.family_home_address(p_student);
     when 'parent_name' then
       if v_line is null or char_length(v_line) > 80 then
         raise exception 'a parent''s name is needed, at most 80 letters'
@@ -378,9 +435,10 @@ begin
     union
     select sg.student_id
     from public.student_guardians sg
+    join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
     where v_target is not null
       and sg.guardian_id = v_target and sg.school_id = v_school
-      and sg.denied_at is null
+      and public.family_link_is_theirs(sg.denied_at, sg.confirmed_at, sg.confirmed_by, g.user_id)
   ) c;
 end;
 $$;
@@ -502,16 +560,8 @@ language sql stable security definer set search_path = '' as $$
       p_student in (select public.children_in_scope('pupils.details')) as details,
       p_student in (select public.children_in_scope('pupils.family')) as family
   ),
-  -- The family's address: on the row holding the family's sign-in. Should a
-  -- child have two sign-ins, the address changed last.
   home as (
-    select g.address
-    from kid
-    join public.student_guardians sg on sg.student_id = kid.id and sg.school_id = kid.school_id
-    join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
-    where sg.denied_at is null and g.user_id is not null and g.address is not null
-    order by g.address_set_at desc nulls last, g.id
-    limit 1
+    select public.family_home_address(kid.id) as address from kid
   )
   select
     kid.id,
@@ -555,17 +605,22 @@ language sql stable security definer set search_path = '' as $$
   where sg.student_id = p_student
     and sg.denied_at is null
     and (
+      -- The admin and the staff the rule reaches see every link not denied,
+      -- the office's mistakes included, so they can put them right.
       sg.school_id in (select public.schools_i_admin())
       or p_student in (select public.children_in_scope('pupils.family'))
-      -- The child's own family, for the family's page.
-      or public.is_guardian_of(sg.school_id, p_student)
+      -- The child's own family, for the family's page: never a parent with a
+      -- sign-in of their own who has not said the child is theirs, so a link
+      -- the office made by mistake shows the family nothing of a stranger.
+      or (public.is_guardian_of(sg.school_id, p_student)
+          and public.family_link_is_theirs(sg.denied_at, sg.confirmed_at, sg.confirmed_by, g.user_id))
     )
   order by sg.is_primary_contact desc, g.full_name;
 $$;
 revoke execute on function public.child_family_contacts(uuid) from public, anon;
 grant execute on function public.child_family_contacts(uuid) to authenticated;
 comment on function public.child_family_contacts(uuid) is
-  'The parents and guardians recorded for one child (name, relation, phone, email, main contact, PAN, blood group, whether they hold the family''s sign-in), to the admin of the child''s school, to staff the access rule reaches with pupils.family, and to the child''s confirmed parent; links the parent denied are left out. #64; 20261222110000.';
+  'The parents and guardians recorded for one child (name, relation, phone, email, main contact, PAN, blood group, whether they hold the family''s sign-in), to the admin of the child''s school, to staff the access rule reaches with pupils.family, and to the child''s confirmed parent, who never sees a parent with a sign-in of their own who has not confirmed the child; links the parent denied are left out. #64; 20261222110000.';
 
 drop function public.child_emergency_card(uuid);
 create function public.child_emergency_card(p_student uuid)
