@@ -46240,7 +46240,7 @@
      "kind": "link",
      "written": "/${school}/admin/attendance",
      "pattern": "/*/admin/attendance",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:81",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:82",
      "from": "screen",
      "targets": [
       "/[school]/admin/attendance"
@@ -46250,7 +46250,7 @@
      "kind": "link",
      "written": "/${school}/classes/sections/${s.sectionId}/term-attendance",
      "pattern": "/*/classes/sections/*/term-attendance",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:140",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]/classes/sections/[sectionId]/term-attendance"
