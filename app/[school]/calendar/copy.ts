@@ -10,8 +10,8 @@ export const SCHOOL_CALENDAR_COPY = {
   title: "School calendar",
   intro:
     "The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.",
-  whoChanges: "Only the school's admin changes it, in School set-up.",
-  change: "Change it in School set-up",
+  whoChanges: "Only the school's admin changes it.",
+  change: "School set-up",
   noSession: "Your school has no academic session yet, so there is no calendar to show.",
   notStarted: (session: string) =>
     `The calendar for ${session} isn't set up yet. Until it is, every day but Sunday counts as a school day.`,

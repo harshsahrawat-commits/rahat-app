@@ -2147,12 +2147,12 @@
     "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov \u00b7 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.' An application whose days have all passed carries Decline only, with 'Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.'",
     "Under it, while any is running or still to come, 'Approved leave': 'Leave you approve that is running or still to come. End one here when someone tells you their plans changed.', then a row for each, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov \u00b7 On leave now' or '\u00b7 Still to come', and Cancel leave before it begins or 'Back today' while it runs. A sick day is not listed: it ends on the person's home page",
     "Under it, folded, 'Someone else': 'For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.', with Who and the same fields as Apply",
-    "For whoever approves the leave of someone away longer than two weeks, or arranges substitutions for their classes once it is approved, 'Plans for long leave': 'For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.', then a card for each, the soonest first: 'Asha Sharma', '1 December 2026 to 31 March 2027', 'Waiting for your decision' for an application, and 'See the plan'",
+    "For whoever approves the leave of someone away longer than two weeks, or arranges substitutions for their classes once it is approved, 'Plans for long leave': 'For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.', then a card for each, the soonest first: 'Asha Sharma', '1 December 2026 to 31 March 2027', 'Waiting for your decision' for an application, and 'See plan'",
     "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
-    "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Leave kind, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
+    "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Leave kind, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Approver note (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
     "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave \u00b7 Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
     "An emergency's leave still running: 'An absence at short notice ends when you press Cancel absence on your home page.'",
-    "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Open School set-up \u203a Leave'"
+    "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Leave set-up'"
    ],
    "actions": [
     {
@@ -2186,7 +2186,7 @@
      "at": "app/[school]/leave/ToDecide.tsx:93"
     },
     {
-     "label": "Decline (then Decline leave, or Keep it waiting)",
+     "label": "Decline (then Decline leave, or Keep waiting)",
      "does": "Declines the application with an optional reason the person reads, at most 300 characters",
      "calls": "app/actions/leave.decideLeave",
      "at": "app/[school]/leave/ToDecide.tsx:73"
@@ -2206,13 +2206,13 @@
    ],
    "leadsTo": [
     {
-     "label": "Open School set-up \u203a Leave",
+     "label": "Leave set-up",
      "to": "/[school]/admin/leave",
      "when": "The admin",
      "at": "app/[school]/leave/page.tsx:60"
     },
     {
-     "label": "See the plan (Plans for long leave)",
+     "label": "See plan (Plans for long leave)",
      "to": "/[school]/leave/plan",
      "when": "Whoever approves the leave of someone away longer than two weeks, or arranges substitutions for their classes once it is approved",
      "at": "app/[school]/leave/page.tsx:112",
@@ -2362,9 +2362,9 @@
    "route": "/[school]/leave/plan",
    "name": "Plan for a long leave",
    "area": "Staff",
-   "purpose": "Rahat's plan for one leave longer than two weeks, made by the school's rules (docs/leave.md, 'The plan for a long leave'; the owner's decision 5 and follow-up B (c) of 17 November 2026): who takes each of the person's classes, who stands in as Class teacher of their Section, and how many periods a week are left for a temporary teacher. It only suggests and carries no button. For whoever approves that person's leave, from the application on, and whoever arranges substitutions for their classes once it is approved. From 'See the plan' under 'Plans for long leave' on the Leave page.",
+   "purpose": "Rahat's plan for one leave longer than two weeks, made by the school's rules (docs/leave.md, 'The plan for a long leave'; the owner's decision 5 and follow-up B (c) of 17 November 2026): who takes each of the person's classes, who stands in as Class teacher of their Section, and how many periods a week are left for a temporary teacher. It only suggests and carries no button. For whoever approves that person's leave, from the application on, and whoever arranges substitutions for their classes once it is approved. From 'See plan' under 'Plans for long leave' on the Leave page.",
    "shows": [
-    "'\u2190 Back to Leave', the heading 'Plan for Asha Sharma's leave', '1 December 2026 to 31 March 2027', and for an application 'Waiting for a decision. The plan is for if it is approved.'",
+    "'\u2190 Leave', the heading 'Plan for Asha Sharma's leave', '1 December 2026 to 31 March 2027', and for an application 'Waiting for a decision. The plan is for if it is approved.'",
     "'Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.', then the rules used, in the school's substitution order: 'Each class goes to someone free in all its periods who already teaches its subject or its Section: those who teach both first, then its subject, then its Section, and among them whoever has the fewest extra periods from this plan and substitutions this month. At most 2 extra periods a day for anyone, and never the principal.' (or, with fewest substitutions first, 'whoever has the fewest extra periods from this plan and substitutions this month first, then those who teach both, then its subject, then its Section')",
     "A leave under way: 'Their leave has begun, so the plan is for the rest of it, from Wednesday 10 February, by the timetable then.'",
     "A leave running past the session's end: 'Their leave runs past the end of 2026-27 on Wednesday 31 March. This plan is made from 2026-27's timetable; the next session's needs its own look once its timetable is in Rahat.'",
@@ -2378,7 +2378,7 @@
    ],
    "actions": [
     {
-     "label": "Apply the plan, then Hand these over",
+     "label": "Apply plan, then Hand over",
      "does": "Hands each of their classes and their Class teacher post in the Sections the person arranges to the colleague the plan names, for the leave's days; the plan is made again at the press and nothing is applied if it changed",
      "calls": "app/actions/leave-plan.applyLongLeavePlan",
      "at": "app/[school]/leave/plan/ApplyPlan.tsx:72"
@@ -2386,7 +2386,7 @@
    ],
    "leadsTo": [
     {
-     "label": "\u2190 Back to Leave",
+     "label": "\u2190 Leave",
      "to": "/[school]/leave",
      "when": null,
      "at": "app/[school]/leave/plan/page.tsx:47"
@@ -2649,9 +2649,9 @@
    "route": "/[school]/pay",
    "name": "My pay",
    "area": "Staff",
-   "purpose": "A member of staff's own salary, month by month, as the school's accounts office records it on Rahat (docs/pay.md; the owner's decision 1b of 15 November 2026). From My pay in the side menu, everyone's, and 'See my pay' on My details. Only their own pay: whoever looks after salaries sees everyone's on Salaries.",
+   "purpose": "A member of staff's own salary, month by month, as the school's accounts office records it on Rahat (docs/pay.md; the owner's decision 1b of 15 November 2026). From My pay in the side menu, everyone's, and 'My pay' on My details. Only their own pay: whoever looks after salaries sees everyone's on Salaries.",
    "shows": [
-    "'\u2190 Back to your home', the heading 'My pay' and 'Your salary month by month, as your school's accounts office records it on Rahat. Only you and whoever looks after salaries at your school see it.'",
+    "'\u2190 Back home', the heading 'My pay' and 'Your salary month by month, as your school's accounts office records it on Rahat. Only you and whoever looks after salaries at your school see it.'",
     "A card for each month the accounts office recorded, newest first: 'October 2026', 'Paid on 1 November 2026' or 'Not paid yet', the net pay ('\u20b942,000') when the record has one, 'Does not add up' in red when the database found the lines, the totals and the net disagree, and 'See payslip'",
     "Each month's version in force (the highest), so a correction shows in place of the one it replaced",
     "With nothing recorded: 'Nothing here yet. When your school's accounts office records a month's salary on Rahat, it appears here.'"
@@ -2659,7 +2659,7 @@
    "actions": [],
    "leadsTo": [
     {
-     "label": "\u2190 Back to your home",
+     "label": "\u2190 Back home",
      "to": "/[school]",
      "when": null,
      "at": "app/[school]/pay/page.tsx:34"
@@ -2812,7 +2812,7 @@
    "area": "Staff",
    "purpose": "Every employee's pay, month by month, for whoever looks after salaries and the school's admin (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026: 'Accounts sees everyone's'). From the side menu's Salaries row, which only they see. Each month leads to its list, where they tick people paid.",
    "shows": [
-    "'\u2190 Back to your home', the heading 'Salaries' and 'Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries, and the school's admin, sees this page.'",
+    "'\u2190 Back home', the heading 'Salaries' and 'Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries, and the school's admin, sees this page.'",
     "A card for this month and the month before, then every month with a save, newest first, up to two years: 'October 2026', '52 of 60 recorded, 50 paid' (the database's own pay_month_counts()) or 'Couldn't count this month just now.', and 'Open October 2026'",
     "'Other month', a month picker for any month up to this one, with 'Open' and 'Any month up to this one.'; a month that is not one, or one still to come (a browser that draws the picker as a plain box lets anything through), comes back with 'Choose a month up to November 2026, written like 2026-10.' in red"
    ],
@@ -2826,7 +2826,7 @@
    ],
    "leadsTo": [
     {
-     "label": "\u2190 Back to your home",
+     "label": "\u2190 Back home",
      "to": "/[school]",
      "when": null,
      "at": "app/[school]/salaries/page.tsx:51"
@@ -3321,12 +3321,12 @@
    "area": "Staff",
    "purpose": "A member of staff's own details: their name and phone, their sign-in email (changed with a code sent to the new address), \"Let Rahat work while I'm gone\", the way to their pay, and the way to how Rahat arranges their screens.",
    "shows": [
-    "'\u2190 Back to your home', the heading 'My details' and one line on what it holds",
+    "'\u2190 Back home', the heading 'My details' and one line on what it holds",
     "'You': Your name and Your phone (optional, an Indian mobile), with Save; 'Saved.' after",
     "'Your sign-in email': 'You sign in with <email>.' and 'Change email', which asks for the new address and sends a six-digit code to it, then asks for the code; after it, 'Your sign-in email is now <email>.' (and 'We have told your old address, and your school's admin.' when those emails went)",
     "'Your signature': what it is for ('A photo of your handwritten signature on plain white paper, cropped close. \u2026'), the photo Rahat places when they choose it (or 'No photo of your signature yet.'), and 'Choose photo' or 'Replace photo' (a PNG or JPEG of up to 5 MB); 'Saving\u2026', then 'Saved. Rahat places this photo when you sign and choose it.'",
-    "'Your pay': 'Your salary month by month, as your school's accounts office records it on Rahat, with each month's payslip to download.' and 'See my pay'",
-    "'Let Rahat work while I'm gone': what it does ('Rahat runs your scheduled tasks at their times, even when Rahat isn't open\u2026'), then 'On since today at 9:10 am.' with Turn off, or 'Off. Your scheduled tasks run when you next open Rahat.' with Turn on on a device where they ticked 'Remember device' (elsewhere 'To turn this on, sign in on this device with \"Remember device\" ticked.'), that it turns itself off with their last remembered sign-in, and 'Your scheduled tasks'",
+    "'Your pay': 'Your salary month by month, as your school's accounts office records it on Rahat, with each month's payslip to download.' and 'My pay'",
+    "'Let Rahat work while I'm gone': what it does ('Rahat runs your scheduled tasks at their times, even when Rahat isn't open\u2026'), then 'On since today at 9:10 am.' with Turn off, or 'Off. Your scheduled tasks run when you next open Rahat.' with Turn on on a device where they ticked 'Remember device' (elsewhere 'To turn this on, sign in on this device with \"Remember device\" ticked.'), that it turns itself off with their last remembered sign-in, and 'Scheduled tasks'",
     "'How Rahat arranges your screens': one line on what that page holds, and 'What changed'"
    ],
    "actions": [
@@ -3369,7 +3369,7 @@
    ],
    "leadsTo": [
     {
-     "label": "\u2190 Back to your home",
+     "label": "\u2190 Back home",
      "to": "/[school]",
      "when": null,
      "at": "app/[school]/me/page.tsx:71"
@@ -3381,14 +3381,14 @@
      "at": "app/[school]/me/page.tsx:135"
     },
     {
-     "label": "Your scheduled tasks (under Let Rahat work while I'm gone)",
+     "label": "Scheduled tasks (under Let Rahat work while I'm gone)",
      "to": "/[school]/chats",
      "when": null,
      "at": "app/[school]/me/page.tsx:120",
      "toNote": "?view=scheduled"
     },
     {
-     "label": "See my pay (under Your pay)",
+     "label": "My pay (under Your pay)",
      "to": "/[school]/pay",
      "when": null,
      "at": "app/[school]/me/page.tsx:103"
@@ -13742,34 +13742,34 @@
      "at": "app/[school]/classes/Crumbs.tsx:18"
     },
     {
-     "label": "Set one in School set-up",
+     "label": "School set-up",
      "to": "/[school]/admin/attendance",
      "when": "The admin, while no Class has a rule",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:81"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:82"
     },
     {
      "label": "Shortage list",
      "to": "/[school]/classes/attendance-rules/[ruleId]",
      "when": "A Board rule whose day has passed",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:124"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:125"
     },
     {
      "label": "Attendance this term (a Section's card)",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
-     "at": "app/[school]/classes/attendance-rules/page.tsx:140"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:141"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": "A child below or close to the line",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:156"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:157"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "A child below or close to the line, still placed in the Section today",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:168",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:169",
      "toNote": "with ?rule= naming the rule"
     },
     {
@@ -16048,7 +16048,7 @@
    "shows": [
     "'\u2190 Results, 4-A' when they came from a Section's results, or else '\u2190 Marks' when the person keeps more than one group by teaching; then the group as the heading, 'Mathematics, 8-B'",
     "'Tests': a table with Test (its name opening it), Held on, Out of, Marks due by, and Where it stands ('Marks being entered: 12 of 35', 'Every child has a mark: ready to publish', 'Published', 'Shared with parents'), newest first. With none: 'No tests yet. Add the first one below.'",
-    "'Add test': Name ('As your school calls it: Unit Test 1, PT-1, Half-Yearly.'), Out of, Held on, Marks due by ('The date your principal gave. If none was given, the date set for the exam week the test is in; otherwise a week after the test, or the next school day if that is a holiday.', optional), Term (optional, 'No term'), Part of assessment (optional, the school's words), 'Also add it for' with the other groups of the same subject and Class the person keeps ('Each class gets its own copy, published and shared on its own.'), and 'Add test'",
+    "'Add test': Name ('As your school calls it: Unit Test 1, PT-1, Half-Yearly.'), Out of, Held on, Marks due ('The date your principal gave. If none was given, the date set for the exam week the test is in; otherwise a week after the test, or the next school day if that is a holiday.', optional), Term (optional, 'No term'), Part of assessment (optional, the school's words), 'Also add it for' with the other groups of the same subject and Class the person keeps ('Each class gets its own copy, published and shared on its own.'), and 'Add test'",
     "Refusals beside the field: 'Give the test a name.', 'Write what the test is out of, as a number above 0.', 'The test has to be held inside the class's session.', 'Marks can't be due before the test is held.' and the like",
     "The side menu, with 'Marks' as the current place (none for the admin, whose menu has no Marks)"
    ],
@@ -19216,7 +19216,7 @@
    "area": "Parents",
    "purpose": "The parent side's own details: the address they sign in with (changed with a code sent to the new address), and a photo of their handwritten signature for each school their children are at. A parent's name and phone are the school's record.",
    "shows": [
-    "'\u2190 Back to your home', the heading 'My details' and one line on what it holds",
+    "'\u2190 Back home', the heading 'My details' and one line on what it holds",
     "'Your school keeps your name and phone number. To change them, ask the school.'",
     "'Your sign-in email', as on the staff side",
     "'Your signature' (with more than one school, 'Your signature at Sunrise School' for each), 'A photo of your handwritten signature on plain white paper, cropped close. When you sign a form the school sends on a notice, you can choose to place it, with the time printed under it; without it, your typed name stands in.', then 'No photo of your signature yet.' or 'The photo Rahat places when you choose it:' with the photo, and 'Choose photo' or 'Replace photo' ('Saving\u2026'); once kept, 'Saved. Rahat places this photo when you sign and choose it.' Refusals in words, such as 'A signature photo is up to 5 MB.'"
@@ -19255,7 +19255,7 @@
    ],
    "leadsTo": [
     {
-     "label": "\u2190 Back to your home",
+     "label": "\u2190 Back home",
      "to": "/parent",
      "when": null,
      "at": "app/parent/me/page.tsx:26"
@@ -21703,9 +21703,9 @@
     "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', '4 pm to 5 pm' on a meeting or class (with a coloured edge), '4 pm, cancelled' on a day of one that was cancelled (dashed, its name struck through), 'Promise', 'Due', 'Urgent, due'; a teacher's lesson on white, '8:40 am, Period 2' over 'English, 3-A'; one they are away for dashed, '8:40 am, Period 2, you're away', with 'Ms Rao substitutes' once a substitution stands; one they take as a substitute with a coloured edge, '10:20 am, Period 4, substitution', with 'For Mr Mehta'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
     "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey with their month ('26 Oct', '1 Dec'); each day's number opens its week, up to three items in up to two lines each, the whole name on hover ('4 pm Staff meeting', 'Cancelled: Olympiad Maths', '8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed', '10:20 am Substitution: Maths, 4-A', '8:40 am Away: English, 3-A') and '2 more', which opens that week. The month leaves out the lessons a teacher simply teaches and keeps their substitutions and the lessons they are away for",
     "With nothing of the person's own in the days shown: 'Nothing of yours this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
-    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
+    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'Scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
     "A meeting or class's card: when ('4 pm to 5 pm'), how often ('Once, on Thursday, 12 November 2026' or 'Every Saturday until Saturday, 27 March 2027'), 'In Room 12.', 'From Mr Rao.' (for the person's own: 'You set this up.' and 'Invited: Parents of 8-B, Ms Iyer.'), its note, 'School is closed this day (Diwali break). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', and 'Join Meet' (or Zoom, Microsoft Teams, or 'Join' for another link), which opens the pasted link in a new tab. The one who set it up also sees 'Change', 'Cancel day' on a weekly one, and 'Cancel all' ('Cancel it' for a one-off), each asked again in the card ('Cancel it on Thursday, 12 November 2026 only? Everyone invited is told; the other days stay.', 'Cancel every day still to come? Everyone invited is told. This can't be undone.') with 'Keep it'; 'Couldn't cancel it just now. Try again.' if it fails. The one who set it up sees who can't come that day ('Aarav Sharma can't come this day.' or '2 can't come this day: Aarav Sharma and Ms Iyer.'), and in the week '2 can't come' under its name. Anyone else it invites has 'Can't come' for that day; once pressed, 'You said you can't come this day. Mr Rao can see it.' with 'Can come' ('Saving\u2026'), none on a day cancelled or over",
-    "The School calendar tab: 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.' and 'Only the school's admin changes it, in School set-up.', and for the admin 'Change it in School set-up', a link to School set-up's Calendar for the same session",
+    "The School calendar tab: 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.' and 'Only the school's admin changes it.', and for the admin 'School set-up', a link to School set-up's Calendar for the same session",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the tab shows the current session unless another is chosen",
     "With no session: 'Your school has no academic session yet, so there is no calendar to show.'; before the admin starts the session's calendar: 'The calendar for 2026-27 isn't set up yet. Until it is, every day but Sunday counts as a school day.'",
     "'Coming up' with 'The next 30 days.': each day that touches the next 30 days, a break already under way included, in the order they start: its name, then its kind (Holiday or break, Working day, Exam week, PTM, Event), its dates and 'Whole school' or its Classes as runs in the school's order ('Nursery to UKG and Class X'), and for an exam week 'Marks due by <date>'. With none: 'Nothing in the next 30 days.'",
@@ -21797,7 +21797,7 @@
      "toNote": "/[school]/chats?view=reminders"
     },
     {
-     "label": "See your scheduled tasks (in a task's card)",
+     "label": "Scheduled tasks (in a task's card)",
      "to": "/[school]/chats",
      "when": "A card of a task Rahat runs",
      "at": "app/[school]/calendar/EntryButton.tsx:89",
@@ -21811,7 +21811,7 @@
      "toNote": "where the deadline's work is done: the notice, or a test's marks (/[school]/marks/tests/[testId])"
     },
     {
-     "label": "Open the School calendar (in a School calendar day's card)",
+     "label": "School calendar (in a School calendar day's card)",
      "to": "/[school]/calendar",
      "when": "A School calendar day's card",
      "at": "app/[school]/calendar/EntryButton.tsx:128",
@@ -21851,7 +21851,7 @@
      "toNote": "the joining link its organiser pasted (an outside site)"
     },
     {
-     "label": "Change it in School set-up",
+     "label": "School set-up",
      "to": "/[school]/admin/calendar",
      "when": "The admin, on the School calendar tab",
      "at": "app/[school]/calendar/SchoolCalendar.tsx:75",
@@ -21928,12 +21928,12 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Every staff kind sees My calendar, their own, and the whole school's calendar; row security answers only the person's own reminders and scheduled tasks, staff_meetings() only the meetings they set up or are invited to (migration 20261107150000), and lets the school's staff read all of the school calendar (migration 20261030140000). The admin also gets 'Change it in School set-up'",
+     "note": "Every staff kind sees My calendar, their own, and the whole school's calendar; row security answers only the person's own reminders and scheduled tasks, staff_meetings() only the meetings they set up or are invited to (migration 20261107150000), and lets the school's staff read all of the school calendar (migration 20261030140000). The admin also gets 'School set-up'",
      "at": "app/[school]/calendar/page.tsx:67",
      "text": "const actor = await staffForPage(school);"
     }
    ],
-   "differences": "My calendar is each person's own: their reminders, promises, the tasks Rahat runs for them, their deadlines, their meetings and classes, and their lessons and substitutions (the admin teaches none) (nobody else sees whom a meeting invites, the principal included; only the one who set it up sees Change and Cancel), beside the same school days for everyone. The School calendar tab is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
+   "differences": "My calendar is each person's own: their reminders, promises, the tasks Rahat runs for them, their deadlines, their meetings and classes, and their lessons and substitutions (the admin teaches none) (nobody else sees whom a meeting invites, the principal included; only the one who set it up sees Change and Cancel), beside the same school days for everyone. The School calendar tab is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
    "asBuilt": "My calendar is built from what Rahat already keeps (lib/my-calendar/build.ts, read in app/[school]/calendar/my-calendar-reads.ts): Waiting for you's promises with a date and its notice and Enter-marks items, read once per request with the bell; the person's reminders, each repeating one's later times worked out by rahat_reminder_next()'s rule again (lib/my-calendar/times.ts), never its past times, which the database does not keep; the runs of their scheduled tasks by nextRun(), on the school's open days and outside its quiet hours, from the day the task was made; the person's meetings and classes from staff_meetings() (migration 20261107150000), each day of a weekly one worked out in lib/my-calendar/meetings.ts, cut at the organiser's last day at the school; a teacher's lessons, the substitutions of them that stand, the lessons of others they take as a substitute and their own absences, read for the days shown by readMyLessons() (app/[school]/cover/read.ts) and laid out by teachingSlots() (lib/timetable/my-lessons.ts), not read for the admin; and the school's calendars. Cancelling goes through cancel_meeting() and cancel_meeting_day(), and a reminder from '+ New' through rahat_set_reminder(), which refuses a time more than five minutes past. Today and the hours are India's. The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
   },
   {
@@ -22809,7 +22809,7 @@
     "My calendar: 'Today', the previous and next arrows, the week or month in words ('9 to 15 November 2026') and Week or Month; the view and the day travel in the address (?view=month, ?on=2026-11-12), plain links. The grid is the staff calendar's own: the week's seven columns with 'All day' and the hours, the month's whole weeks with up to three items a day and '2 more'",
     "Each item with its first line and words, and whose it is when the family has more than one child ('For Aarav Sharma'): a day off ('School closed' with 'Diwali break' or 'Second Saturday'), an exam week, a PTM or an event of a child's Class; 'Due' or 'Urgent, due' on the deadline of a notice still waiting for the family; and a meeting or class at its time ('4 pm to 5 pm', always naming the child), a cancelled day dashed and struck through. A day is shaded only when school is closed for every child",
     "A meeting or class's card: when, how often ('Every Saturday until Saturday, 27 March 2027'), the room, 'From Mrs Sharma.', 'Aarav Sharma is invited.', its note, 'School is closed this day (Second Saturday). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', 'Join Meet' (or Zoom, Microsoft Teams, or 'Join'), which opens the link in a new tab, and for each child invited 'Aarav Sharma can't come'; once pressed, 'You said Aarav Sharma can't come this day. Mrs Sharma can see it.' with 'Aarav Sharma can come after all'",
-    "A deadline's card: 'A notice from the school that still needs you, due this day.', who sent it and for whom, and the notice's own button ('Open'). A school day's card: its dates and 'Open the School calendar'",
+    "A deadline's card: 'A notice from the school that still needs you, due this day.', who sent it and for whom, and the notice's own button ('Open'). A school day's card: its dates and 'School calendar'",
     "With nothing of the family's own in the days shown: 'Nothing for your family this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
     "The School calendar tab: 'The holidays, exams, PTMs and events of your children's Classes, as the school has set them.'",
     "'One moment.' while loading; 'Couldn't load' with the server's own message if a calendar can't be read",
@@ -22854,7 +22854,7 @@
      "at": "app/parent/FamilyEntryButton.tsx:112"
     },
     {
-     "label": "Open the School calendar (in a school day's card)",
+     "label": "School calendar (in a school day's card)",
      "to": "/parent/calendar",
      "when": "A school day's card",
      "at": "app/parent/FamilyEntryButton.tsx:123",
@@ -23174,7 +23174,7 @@
      "toNote": "opens that chat (?chat=)"
     },
     {
-     "label": "See your scheduled tasks (on a Schedule it card once done)",
+     "label": "Scheduled tasks (on a Schedule it card once done)",
      "to": "/[school]/chats",
      "when": "A Schedule it card the person approved and has not undone; also in the panel and the bar",
      "at": "components/app/rahat-card.tsx:306",
