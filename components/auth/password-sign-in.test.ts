@@ -41,6 +41,15 @@ describe("passwordSignInErrorMessage", () => {
     expect(passwordSignInErrorMessage({ status: 400, code: "email_not_confirmed" })).toBe(COPY.wrong);
   });
 
+  it("tells a teacher who set a password on their own account, and signs in with it, exactly what a wrong password gets (#1022)", () => {
+    // What Supabase answered on the local stack (21 December 2026) when
+    // check_sign_in() refused a teacher's own password, beside a wrong one.
+    const ownPassword = { status: 400, code: "unknown", message: "Invalid login credentials" };
+    const wrongPassword = { status: 400, code: "invalid_credentials", message: "Invalid login credentials" };
+    expect(passwordSignInErrorMessage(ownPassword)).toBe(COPY.wrong);
+    expect(passwordSignInErrorMessage(ownPassword)).toBe(passwordSignInErrorMessage(wrongPassword));
+  });
+
   it("asks for patience on a rate limit, before anything else", () => {
     expect(passwordSignInErrorMessage({ status: 429, code: "over_request_rate_limit" })).toBe(COPY.rateLimited);
     expect(passwordSignInErrorMessage({ status: 400, code: "invalid_credentials", message: "Request rate limit reached" })).toBe(
