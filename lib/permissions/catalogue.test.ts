@@ -74,6 +74,10 @@ const BOARD_CIRCULARS = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261128120000_board_circulars.sql"),
   "utf8",
 );
+const FEES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261221200000_fee_plan_and_what_each_child_owes.sql"),
+  "utf8",
+);
 const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive"];
 const ADDED_TO_PRINCIPAL = ["attendance.mark", "marks.enter"];
 const withoutAdded = (codes: readonly string[], key?: string) =>
@@ -177,14 +181,15 @@ describe("the permission catalogue", () => {
     }
   });
 
-  it("gives or takes salaries and the board's circulars for the whole school only, as the database holds it", () => {
-    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["pay.manage", "circulars.receive"]);
+  it("gives or takes salaries, the board's circulars and fees for the whole school only, as the database holds it", () => {
+    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["pay.manage", "circulars.receive", "fees.manage"]);
     expect(isWholeSchoolOnly("health.manage")).toBe(false);
     expect(isWholeSchoolOnly("no.such")).toBe(false);
     expect(SALARIES).toMatch(/add constraint staff_abilities_pay_whole_school check \(code <> 'pay\.manage' or scope = 'school'\)/);
     expect(BOARD_CIRCULARS).toMatch(
       /add constraint staff_abilities_circulars_whole_school check \(code <> 'circulars\.receive' or scope = 'school'\)/,
     );
+    expect(FEES).toMatch(/add constraint staff_abilities_fees_whole_school check \(code <> 'fees\.manage' or scope = 'school'\)/);
   });
 });
 

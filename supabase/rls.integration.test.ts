@@ -50462,6 +50462,260 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("Fees: the school's own fee plan, what each child owes, and who sees it (the owner, 30 November, 2 and 21 December 2026; 20261221200000)", () => {
+    const FEEACC = "00000000-fee0-fee0-fee0-000000000001"; // Accounts kind, school 1
+    const SESSION_OF = "select current_session_id as id from schools where id = $1";
+
+    /** On the owner connection: the fees module switched on for a school. */
+    const feesOn = (school = S1) =>
+      client.query("insert into school_modules (school_id, module_key) values ($1, 'fees')", [school]);
+
+    /** On the owner connection: a sign-in on school 1's Accounts kind. */
+    async function onAccounts(): Promise<void> {
+      await client.query("insert into auth.users (id, email) values ($1, 'feeacc@example.test')", [FEEACC]);
+      await client.query(
+        `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+         values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'accounts'), 'Mr Arun', 'feeacc@example.test')`,
+        [S1, FEEACC],
+      );
+    }
+
+    type Plan = { plan: string; tuition: string; transport: string; sibling: string; staffChild: string };
+    /**
+     * Signed in as Accounts: NextGen's plan as Mr Arun types it. Tuition
+     * ₹5,000 a month for Class III, due on the 10th; transport ₹1,500 (band 1)
+     * or ₹2,000 (band 2), not in June; a 10% sibling and a 50% staff-child
+     * concession on tuition.
+     */
+    async function typePlan(combine: "larger" | "add"): Promise<Plan> {
+      const session = one(await client.query<{ id: string }>(SESSION_OF, [S1])).id;
+      const plan = await insId(
+        "insert into fee_plans (school_id, session_id, concessions_combine) values ($1, $2, $3) returning id",
+        [S1, session, combine],
+      );
+      const tuition = await insId(
+        "insert into fee_heads (school_id, plan_id, name, charged_by, months, due_day, sort_order) values ($1, $2, 'Tuition', 'class', '{1,2,3,4,5,6,7,8,9,10,11,12}', 10, 1) returning id",
+        [S1, plan],
+      );
+      await client.query("insert into fee_rates (school_id, head_id, class_level_id, amount) values ($1, $2, $3, 5000)", [S1, tuition, s.lvl3]);
+      const transport = await insId(
+        "insert into fee_heads (school_id, plan_id, name, charged_by, months, due_day, sort_order) values ($1, $2, 'Transport', 'choice', '{1,2,3,4,5,7,8,9,10,11,12}', 10, 2) returning id",
+        [S1, plan],
+      );
+      await client.query("insert into fee_rates (school_id, head_id, choice, amount) values ($1, $2, 'Band 1', 1500), ($1, $2, 'Band 2', 2000)", [S1, transport]);
+      const sibling = await insId("insert into fee_concessions (school_id, plan_id, name, percent) values ($1, $2, 'Sibling', 10) returning id", [S1, plan]);
+      const staffChild = await insId("insert into fee_concessions (school_id, plan_id, name, percent) values ($1, $2, 'Staff child', 50) returning id", [S1, plan]);
+      await client.query("insert into fee_concession_heads (concession_id, head_id, school_id) values ($1, $3, $4), ($2, $3, $4)", [sibling, staffChild, tuition, S1]);
+      return { plan, tuition, transport, sibling, staffChild };
+    }
+
+    type Line = { month: string; head: string; choice: string | null; amount: string; concession: string; due: string; due_on: string };
+    // The session is passed in, as the screens pass it: a family cannot read the schools table.
+    let session1 = "";
+    beforeAll(async () => {
+      session1 = one(await client.query<{ id: string }>(SESSION_OF, [S1])).id;
+    });
+    const linesOf = async (student: string) =>
+      (
+        await client.query<Line>(
+          "select month::text, head, choice, amount::text, concession::text, due::text, due_on::text from fee_child_months($1, $2, $3)",
+          [S1, student, session1],
+        )
+      ).rows;
+    const READ_CHILD = "select * from fee_child_months($1, $2, $3)";
+
+    it("check 1: Kabir in Class III on bus band 2 owes ₹7,000 for December, due on 10 December; June has no transport, and a head the school never typed never appears", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await onAccounts();
+        await as(FEEACC);
+        const p = await typePlan("larger");
+        await client.query("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-04-01')", [S1, s.stuPriA, p.transport]);
+        const lines = await linesOf(s.stuPriA);
+        const dec = lines.filter((l) => l.month === "2026-12-01");
+        expect(dec.map((l) => [l.head, l.choice, l.due, l.due_on])).toEqual([
+          ["Tuition", null, "5000.00", "2026-12-10"],
+          ["Transport", "Band 2", "2000.00", "2026-12-10"],
+        ]);
+        expect(lines.filter((l) => l.month === "2026-06-01").map((l) => l.head)).toEqual(["Tuition"]);
+        expect(new Set(lines.map((l) => l.head))).toEqual(new Set(["Tuition", "Transport"]));
+        // Tuition every month of the session, transport every month but June.
+        const months = [...new Set(lines.map((l) => l.month))];
+        expect(lines.filter((l) => l.head === "Tuition").map((l) => l.month)).toEqual(months);
+        expect(lines.filter((l) => l.head === "Transport").map((l) => l.month)).toEqual(months.filter((m) => m !== "2026-06-01"));
+        expect(months.at(0)).toBe("2026-04-01");
+        // A child on no bus pays tuition alone.
+        expect(new Set((await linesOf(s.stuPriB)).map((l) => l.head))).toEqual(new Set(["Tuition"]));
+        // A Class the school typed no amount for is charged nothing.
+        expect(await linesOf(s.stuSec)).toEqual([]);
+      });
+    });
+
+    it("check 2: Meera's 10% sibling and 50% staff-child concessions take 50% off at a school set to the larger one, 60% at one set to add them up, and nothing where none is given", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await onAccounts();
+        await as(FEEACC);
+        const p = await typePlan("larger");
+        const decTuition = async () => (await linesOf(s.stuPriA)).find((l) => l.month === "2026-12-01" && l.head === "Tuition");
+        expect((await decTuition())?.due).toBe("5000.00");
+        await client.query(
+          "insert into fee_child_concessions (school_id, student_id, concession_id, from_month) values ($1, $2, $3, '2026-04-01'), ($1, $2, $4, '2026-04-01')",
+          [S1, s.stuPriA, p.sibling, p.staffChild],
+        );
+        expect(await decTuition()).toMatchObject({ amount: "5000.00", concession: "2500.00", due: "2500.00" });
+        await client.query("update fee_plans set concessions_combine = 'add' where id = $1", [p.plan]);
+        expect(await decTuition()).toMatchObject({ amount: "5000.00", concession: "3000.00", due: "2000.00" });
+        // The sibling's concession is the child's alone.
+        expect((await linesOf(s.stuPriB)).find((l) => l.month === "2026-12-01")?.due).toBe("5000.00");
+      });
+    });
+
+    it("check 3: Ishaan's last day is 15 November, so his fees stop after November", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await onAccounts();
+        await as(FEEACC);
+        await typePlan("larger");
+        await as(null);
+        await client.query("update enrollments set valid_to = '2026-11-15', status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA]);
+        await client.query("update student_admissions set left_on = '2026-11-15', leaving_reason = 'Moved city' where student_id = $1", [s.stuPriA]);
+        await as(FEEACC);
+        const months = [...new Set((await linesOf(s.stuPriA)).map((l) => l.month))];
+        expect(months.at(0)).toBe("2026-04-01");
+        expect(months.at(-1)).toBe("2026-11-01");
+      });
+    });
+
+    it("check 4: a child's fees are seen by the family, Accounts, the admin, the principal and the child's own Class teacher, and by no other teacher, parent, the office or another school", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await feesOn(S2);
+        await onAccounts();
+        await makeClassTeacher(TPRI, s.secPriA);
+        await makeClassTeacher(TSEC, s.secSec);
+        await as(FEEACC);
+        const p = await typePlan("larger");
+        await client.query("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-04-01')", [S1, s.stuPriA, p.transport]);
+        for (const uid of [GPAR, FEEACC, ADM, P1, TPRI]) {
+          await as(uid);
+          expect((await linesOf(s.stuPriA)).filter((l) => l.month === "2026-12-01").map((l) => l.due), uid).toEqual(["5000.00", "2000.00"]);
+          expect((await client.query("select id from fee_child_choices")).rowCount, uid).toBe(1);
+        }
+        for (const uid of [TSEC, GPAR2, OFF, CNS, P2]) {
+          await as(uid);
+          expect((await attempt(READ_CHILD, [S1, s.stuPriA, session1]))?.hint, uid).toBe("fees_not_yours");
+          expect((await client.query("select id from fee_child_choices")).rowCount, uid).toBe(0);
+        }
+        // The plan is Accounts', the admin's and the principal's to read, and
+        // only those who keep fees change it.
+        for (const uid of [FEEACC, ADM, P1]) {
+          await as(uid);
+          expect((await client.query("select id from fee_heads")).rowCount, uid).toBe(2);
+        }
+        for (const uid of [TPRI, GPAR, OFF]) {
+          await as(uid);
+          expect((await client.query("select id from fee_heads")).rowCount, uid).toBe(0);
+          expect((await client.query("select id from fee_plans")).rowCount, uid).toBe(0);
+        }
+        await as(P1);
+        expect((await client.query("update fee_rates set amount = 1 where school_id = $1", [S1])).rowCount).toBe(0);
+        expect((await attempt("insert into fee_plans (school_id, session_id, concessions_combine) values ($1, (select current_session_id from schools where id = $1), 'add')", [S1]))?.code).toBe("42501");
+        // The whole school at once: for Accounts and the principal only.
+        for (const uid of [FEEACC, P1]) {
+          await as(uid);
+          const rows = (await client.query<{ student_id: string }>("select student_id from fee_school_months($1, $2)", [S1, session1])).rows;
+          expect(new Set(rows.map((r) => r.student_id)), uid).toEqual(new Set([s.stuPriA, s.stuPriB]));
+        }
+        for (const uid of [TPRI, GPAR, P2]) {
+          await as(uid);
+          expect((await attempt("select * from fee_school_months($1, $2)", [S1, session1]))?.hint, uid).toBe("fees_not_yours");
+        }
+      });
+    });
+
+    it("check 10: a school without the fees module shows fees to nobody, Accounts and the admin included", async () => {
+      await inTx(async (as) => {
+        await onAccounts();
+        await as(FEEACC);
+        expect((await client.query("select * from schools_i_keep_fees()")).rows).toEqual([]);
+        expect((await attempt("insert into fee_plans (school_id, session_id, concessions_combine) values ($1, (select current_session_id from schools where id = $1), 'add')", [S1]))?.code).toBe("42501");
+        for (const uid of [FEEACC, ADM, P1, GPAR]) {
+          await as(uid);
+          expect((await attempt(READ_CHILD, [S1, s.stuPriA, session1]))?.hint, uid).toBe("fees_not_yours");
+        }
+        // Switched on and off again: closed once more.
+        await as(null);
+        await feesOn();
+        await as(FEEACC);
+        expect((await client.query("select * from schools_i_keep_fees()")).rows).toEqual([{ schools_i_keep_fees: S1 }]);
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        await as(FEEACC);
+        expect((await client.query("select * from schools_i_keep_fees()")).rows).toEqual([]);
+      });
+    });
+
+    it("a plan holds together: amounts fit their head, a child takes only a choice the head has and one at a time, and concessions reduce only their own plan's heads", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await onAccounts();
+        await as(FEEACC);
+        const p = await typePlan("larger");
+        expect(await hintFrom("insert into fee_rates (school_id, head_id, choice, amount) values ($1, $2, 'Band 3', 1)", [S1, p.tuition])).toBe("fees_rate_kind");
+        expect(await hintFrom("insert into fee_rates (school_id, head_id, class_level_id, amount) values ($1, $2, $3, 1)", [S1, p.transport, s.lvl3])).toBe("fees_rate_kind");
+        expect(await hintFrom("update fee_heads set charged_by = 'choice' where id = $1", [p.tuition])).toBe("fees_head_kind");
+        expect(await hintFrom("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 9', '2026-04-01')", [S1, s.stuPriA, p.transport])).toBe("fees_choice_unknown");
+        expect(await hintFrom("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 1', '2026-04-01')", [S1, s.stuPriA, p.tuition])).toBe("fees_choice_unknown");
+        await client.query("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month, to_month) values ($1, $2, $3, 'Band 1', '2026-04-01', '2026-09-01')", [S1, s.stuPriA, p.transport]);
+        expect(await hintFrom("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-09-01')", [S1, s.stuPriA, p.transport])).toBe("fees_months");
+        await client.query("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-10-01')", [S1, s.stuPriA, p.transport]);
+        const transport = (await linesOf(s.stuPriA)).filter((l) => l.head === "Transport");
+        expect(transport.find((l) => l.month === "2026-09-01")?.due).toBe("1500.00");
+        expect(transport.find((l) => l.month === "2026-10-01")?.due).toBe("2000.00");
+        expect(await hintFrom("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-04-15')", [S1, s.stuPriB, p.transport])).toBe("no hint");
+        expect((await attempt("insert into fee_plans (school_id, session_id, concessions_combine) values ($1, (select current_session_id from schools where id = $1), 'either')", [S1]))?.code).toBe("23514");
+        // "Keep fees" is given for the whole school only.
+        await as(null);
+        expect((await attempt(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'fees.manage', true, 'section', $3, '2026-04-01')`,
+          [S1, TPRI, s.secPriA],
+        ))?.constraint).toBe("staff_abilities_fees_whole_school");
+      });
+    });
+
+    it("a school's fee plan, its children's choices and concessions are out of another school's reach", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await feesOn(S2);
+        await onAccounts();
+        await as(FEEACC);
+        const p = await typePlan("larger");
+        await client.query("insert into fee_child_concessions (school_id, student_id, concession_id, from_month) values ($1, $2, $3, '2026-04-01')", [S1, s.stuPriA, p.sibling]);
+        await as(P2);
+        for (const table of ["fee_plans", "fee_heads", "fee_rates", "fee_concessions", "fee_concession_heads", "fee_child_choices", "fee_child_concessions"]) {
+          expect((await client.query(`select 1 from ${table}`)).rowCount, table).toBe(0);
+        }
+        expect((await client.query("select 1 from fee_child_concessions")).rowCount).toBe(0);
+        expect((await client.query("select 1 from fee_concession_heads")).rowCount).toBe(0);
+        expect((await client.query("delete from fee_plans where id = $1", [p.plan])).rowCount).toBe(0);
+      });
+    });
+
+    it("the fee functions are for signed-in people, and the one that checks no access is for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+      for (const fn of ["public.fee_child_months(uuid, uuid, uuid)", "public.fee_school_months(uuid, uuid)", "public.schools_i_keep_fees()", "public.fee_child_readable(uuid, uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["public.fee_months_of(uuid, uuid, uuid)", "public.fee_rates_guard()", "public.fee_child_choices_guard()"]) {
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
