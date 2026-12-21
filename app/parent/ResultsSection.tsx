@@ -168,11 +168,11 @@ function SubjectCard({ chart, every }: { chart: SubjectChart; every: boolean }) 
             (direction && previous?.percent != null ? COPY.trend[direction](previous.percent) : COPY.trend.first)
           : COPY.allAbsent}
       </p>
-      {chart.childPercent !== null ? (
+      {chart.childPercent !== null && (chart.marked > 1 || chart.classPercent !== null) ? (
         <p className="text-muted text-[15px] leading-[1.5]">
-          {/* With one test the line would only repeat the mark above it. */}
-          {chart.marked > 1 ? COPY.across(chart.marked, chart.childPercent) : null}
-          {chart.classPercent !== null ? (chart.marked > 1 ? COPY.classAcross(chart.classPercent) : COPY.classOnly(chart.classPercent)) : null}
+          {/* With one test the "Across" part would only repeat the mark above it. */}
+          {chart.marked > 1 ? `${COPY.across(chart.marked, chart.childPercent)} ` : null}
+          {chart.classPercent !== null ? COPY.classAcross(chart.classPercent) : null}
         </p>
       ) : null}
       <SubjectPlot chart={chart} every={every} />

@@ -232,8 +232,7 @@ export const PARENT_COPY = {
     },
     /** "Across these 4 tests: 78%. Class average: 71%." */
     across: (count: number, percent: number) => `Across ${count === 1 ? "this test" : `these ${count} tests`}: ${percent}%.`,
-    classAcross: (percent: number) => ` Class average: ${percent}%.`,
-    classOnly: (percent: number) => `Class average: ${percent}%.`,
+    classAcross: (percent: number) => `Class average: ${percent}%.`,
     allAbsent: "Absent for every test shown.",
     /** The chart's hover and focus. */
     point: (mark: string, percent: number) => `${mark} · ${percent}%`,

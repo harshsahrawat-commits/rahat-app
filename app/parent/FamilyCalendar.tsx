@@ -78,7 +78,7 @@ function Days({ calendar }: { calendar: Calendar }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-muted text-[18px] leading-[1.6]">{calendar.children.every((c) => c.saturdays === null) ? copy.nothingSoonNotSet : copy.nothingSoon}</p>
+            <p className="mt-3 text-muted text-[18px] leading-[1.6]">{calendar.children.length > 0 && calendar.children.every((c) => c.saturdays === null) ? copy.nothingSoonNotSet : copy.nothingSoon}</p>
           )}
         </section>
 
