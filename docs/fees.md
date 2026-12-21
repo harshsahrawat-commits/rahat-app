@@ -65,9 +65,13 @@ follows. Receipts (part 3) will keep their own copy of each amount.
 | Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces (`app/actions/fees-plan.ts`). |
 
 Every page is for whoever keeps fees and the admin (`lib/fees/reads.ts`,
-`feesForPage()`); every save is a plain form through the person's own
-client, so the fee tables' write rules decide, and comes back with "Saved."
-or the refusal in words (`lib/fees/words.ts`).
+`feesForPage()`); every save runs through the person's own client, so the
+fee tables' write rules decide, and comes back with "Saved." or the refusal
+in words (`lib/fees/words.ts`). Each form is a `SaveForm`
+(`components/app/SaveForm.tsx`), which opens the saved page as a full page
+load: Next.js 15.5 can leave a long page unredrawn after a save (#252), so
+any page whose saves send it back to itself uses it until the move to
+Next.js 16.
 
 ## Not built yet
 

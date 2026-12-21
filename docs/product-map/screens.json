@@ -3012,19 +3012,19 @@
      "label": "Add (a choice)",
      "does": "Puts the child on a choice of a head from a month, until a month or open",
      "calls": "addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:137"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:138"
     },
     {
      "label": "Add (a concession)",
      "does": "Gives the child a concession from a month, until a month or open",
      "calls": "addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:190"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:191"
     },
     {
      "label": "Remove",
      "does": "Takes a choice or a concession away",
      "calls": "removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:122"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:123"
     }
    ],
    "leadsTo": [
@@ -3032,13 +3032,13 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:89"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:90"
     },
     {
-     "label": "Back to this page after every save, with 'Saved.' or the refusal",
+     "label": "Opens this page again after every save, with 'Saved.' or the refusal",
      "to": "/[school]/fees/children/[studentId]",
      "when": "after a save",
-     "at": "app/actions/fees-child.ts:55"
+     "at": "components/app/SaveForm.tsx:35"
     }
    ],
    "access": [
@@ -3058,7 +3058,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:72",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3071,7 +3071,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:74",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3113,25 +3113,25 @@
      "label": "Start plan",
      "does": "Starts the current session's plan with how concessions count",
      "calls": "startFeePlan",
-     "at": "app/[school]/fees/plan/page.tsx:113"
+     "at": "app/[school]/fees/plan/page.tsx:114"
     },
     {
      "label": "Add head",
      "does": "Adds a fee head to the plan",
      "calls": "addFeeHead",
-     "at": "app/[school]/fees/plan/page.tsx:254"
+     "at": "app/[school]/fees/plan/page.tsx:255"
     },
     {
      "label": "Save amounts",
      "does": "Saves a head's amount for each Class; an empty box takes that Class's amount away",
      "calls": "saveClassAmounts",
-     "at": "app/[school]/fees/plan/page.tsx:185"
+     "at": "app/[school]/fees/plan/page.tsx:186"
     },
     {
      "label": "Add concession",
      "does": "Adds a concession with the heads it reduces",
      "calls": "addFeeConcession",
-     "at": "app/[school]/fees/plan/page.tsx:337"
+     "at": "app/[school]/fees/plan/page.tsx:338"
     }
    ],
    "leadsTo": [
@@ -3139,13 +3139,13 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/plan/page.tsx:60"
+     "at": "app/[school]/fees/plan/page.tsx:61"
     },
     {
-     "label": "Back to this page after every save, with 'Saved.' or the refusal",
+     "label": "Opens this page again after every save, with 'Saved.' or the refusal",
      "to": "/[school]/fees/plan",
      "when": "after a save",
-     "at": "app/actions/fees-plan.ts:58"
+     "at": "components/app/SaveForm.tsx:35"
     }
    ],
    "access": [
@@ -3165,7 +3165,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
-     "at": "app/[school]/fees/plan/page.tsx:49",
+     "at": "app/[school]/fees/plan/page.tsx:50",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3178,7 +3178,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/plan/page.tsx:50",
+     "at": "app/[school]/fees/plan/page.tsx:51",
      "text": "if (!actor) notFound();"
     },
     {

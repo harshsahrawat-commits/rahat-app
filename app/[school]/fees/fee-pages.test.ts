@@ -32,12 +32,19 @@ describe("the fee pages", () => {
     });
   }
 
-  it("every save sends the browser to a new address, so the page shows it without a reload", () => {
+  it("every save opens the saved page as a full page load, so it shows without a reload", () => {
     for (const file of ["fees-plan.ts", "fees-child.ts"]) {
       const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", file), "utf8"));
-      // Every action answers through one redirect, and its address carries the new value.
-      expect(action.match(/\bredirect\(/g)?.length, file).toBe(1);
+      // No action sends the browser back itself (Next.js #252 leaves the page unredrawn);
+      // each answers with an address that is new on every save.
+      expect(action, file).not.toMatch(/\bredirect\(/);
       expect(action, file).toMatch(/&n=\$\{saveMark\(\)\}/);
+    }
+    for (const name of ["the Fee plan", "a child's fees"] as const) {
+      const page = src(pages[name]);
+      // Every form on the page is a SaveForm, which opens the address the save answers with.
+      expect(page, name).not.toMatch(/<form\b/);
+      expect(page, name).toMatch(/<SaveForm\b/);
     }
   });
 

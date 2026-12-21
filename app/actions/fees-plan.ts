@@ -3,9 +3,10 @@
 /**
  * The Fee plan page's saves (docs/fees.md, part 2): whoever keeps fees, and
  * the admin, start the session's plan, add and remove fee heads, set each
- * head's amounts, and add and remove concessions. Each is a plain form, so
- * the page needs no script; each answers by sending the page back with
- * ?saved or ?error=<word> (lib/fees/words.ts, FEE_PLAN_ERRORS).
+ * head's amounts, and add and remove concessions. Each runs from a SaveForm
+ * (components/app/SaveForm.tsx) and answers with the page's address, with
+ * ?saved or ?error=<word> (lib/fees/words.ts, FEE_PLAN_ERRORS), which the
+ * form opens.
  *
  * The database holds every rule (migration 20261222010000): who may write
  * (the fee tables' write rules, schools_i_keep_fees()), names, months, due
@@ -20,7 +21,6 @@
 
 import { revalidatePath } from "next/cache";
 import { saveMark } from "@/lib/fees/plan-form";
-import { redirect } from "next/navigation";
 import { amountFrom, dueDayFrom, monthsFrom, nameFrom, percentFrom } from "@/lib/fees/plan-form";
 import { readCurrentSession } from "@/lib/fees/reads";
 import type { FeePlanError } from "@/lib/fees/words";
@@ -47,15 +47,15 @@ async function who(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok
 }
 
 /**
- * Back to the page with the outcome; redirect() throws, so it is the last
- * thing an action does. The address carries a value new on every save (n):
- * a browser sent back to the address it is already on stays on the old page
- * until a reload (#1505's browser walk: the second save never showed).
+ * The page's address with the outcome, for the form to open (components/app/SaveForm.tsx):
+ * a full page load, because Next.js 15.5 can leave a long page unredrawn
+ * after a save (#252, #1505's browser walk). The address carries a value new
+ * on every save (n), so the load is never only a jump to the #part.
  */
-function answer(slug: string, outcome: Outcome, at?: string): never {
+function answer(slug: string, outcome: Outcome, at?: string): string {
   revalidatePath(`/${slug}/fees/plan`);
   const query = `${outcome.ok ? "saved=1" : `error=${outcome.error}`}&n=${saveMark()}`;
-  redirect(`/${slug}/fees/plan?${query}${at ? `#${at}` : ""}`);
+  return `/${slug}/fees/plan?${query}${at ? `#${at}` : ""}`;
 }
 
 function combineFrom(raw: unknown): "larger" | "add" | null {
@@ -63,8 +63,8 @@ function combineFrom(raw: unknown): "larger" | "add" | null {
 }
 
 /** Starts the current session's plan, with how two concessions for one child count. */
-export async function startFeePlan(slug: string, form: FormData): Promise<void> {
-  answer(slug, await startPlan(slug, form));
+export async function startFeePlan(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await startPlan(slug, form));
 }
 
 async function startPlan(slug: string, form: FormData): Promise<Outcome> {
@@ -88,8 +88,8 @@ async function startPlan(slug: string, form: FormData): Promise<Outcome> {
 }
 
 /** Changes how two concessions for one child count. */
-export async function setFeeCombine(slug: string, form: FormData): Promise<void> {
-  answer(slug, await setCombine(slug, form));
+export async function setFeeCombine(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await setCombine(slug, form));
 }
 
 async function setCombine(slug: string, form: FormData): Promise<Outcome> {
@@ -110,8 +110,8 @@ async function setCombine(slug: string, form: FormData): Promise<Outcome> {
 }
 
 /** Adds a fee head to the plan. */
-export async function addFeeHead(slug: string, form: FormData): Promise<void> {
-  answer(slug, await addHead(slug, form), "heads");
+export async function addFeeHead(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await addHead(slug, form), "heads");
 }
 
 async function addHead(slug: string, form: FormData): Promise<Outcome> {
@@ -143,18 +143,18 @@ async function addHead(slug: string, form: FormData): Promise<Outcome> {
 }
 
 /** Removes a fee head, with its amounts and every child's choice of it. */
-export async function removeFeeHead(slug: string, form: FormData): Promise<void> {
-  answer(slug, await removeRow(slug, form, "head", "fee_heads"), "heads");
+export async function removeFeeHead(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await removeRow(slug, form, "head", "fee_heads"), "heads");
 }
 
 /** Removes a concession, and with it every child's holding of it. */
-export async function removeFeeConcession(slug: string, form: FormData): Promise<void> {
-  answer(slug, await removeRow(slug, form, "concession", "fee_concessions"), "concessions");
+export async function removeFeeConcession(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await removeRow(slug, form, "concession", "fee_concessions"), "concessions");
 }
 
 /** Removes one choice of a head charged by choice. */
-export async function removeFeeChoice(slug: string, form: FormData): Promise<void> {
-  answer(slug, await removeRow(slug, form, "rate", "fee_rates"), "heads");
+export async function removeFeeChoice(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await removeRow(slug, form, "rate", "fee_rates"), "heads");
 }
 
 async function removeRow(slug: string, form: FormData, field: string, table: "fee_heads" | "fee_concessions" | "fee_rates"): Promise<Outcome> {
@@ -171,8 +171,8 @@ async function removeRow(slug: string, form: FormData, field: string, table: "fe
  * Saves a head charged by Class: one amount for each Class, an empty box
  * taking that Class's amount away. Each box is named amount.<Class id>.
  */
-export async function saveClassAmounts(slug: string, form: FormData): Promise<void> {
-  answer(slug, await saveClasses(slug, form), "heads");
+export async function saveClassAmounts(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await saveClasses(slug, form), "heads");
 }
 
 async function saveClasses(slug: string, form: FormData): Promise<Outcome> {
@@ -212,8 +212,8 @@ async function saveClasses(slug: string, form: FormData): Promise<Outcome> {
 }
 
 /** Adds a choice, such as Band 2, with its amount, to a head charged by choice. */
-export async function addFeeChoice(slug: string, form: FormData): Promise<void> {
-  answer(slug, await addChoice(slug, form), "heads");
+export async function addFeeChoice(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await addChoice(slug, form), "heads");
 }
 
 async function addChoice(slug: string, form: FormData): Promise<Outcome> {
@@ -230,8 +230,8 @@ async function addChoice(slug: string, form: FormData): Promise<Outcome> {
 }
 
 /** Adds a concession with the heads it reduces. */
-export async function addFeeConcession(slug: string, form: FormData): Promise<void> {
-  answer(slug, await addConcession(slug, form), "concessions");
+export async function addFeeConcession(slug: string, form: FormData): Promise<string> {
+  return answer(slug, await addConcession(slug, form), "concessions");
 }
 
 async function addConcession(slug: string, form: FormData): Promise<Outcome> {

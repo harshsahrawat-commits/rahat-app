@@ -1,3 +1,4 @@
+import { SaveForm } from "@/components/app/SaveForm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -119,13 +120,13 @@ export default async function ChildFeesPage({
                       <span className="text-[16px] text-text">
                         {headName.get(c.headId)}: {c.choice} · <span className="text-muted">{when(c.from, c.to)}</span>
                       </span>
-                      <form action={removeChildChoice.bind(null, school)}>
+                      <SaveForm action={removeChildChoice.bind(null, school)}>
                         <input type="hidden" name="student" value={studentId} />
                         <input type="hidden" name="row" value={c.id} />
                         <button type="submit" className={REMOVE}>
                           {words.remove}
                         </button>
-                      </form>
+                      </SaveForm>
                     </li>
                   ))}
                 </ul>
@@ -134,7 +135,7 @@ export default async function ChildFeesPage({
                 const choices = (plan?.rates ?? []).filter((r) => r.headId === h.id && r.choice !== null);
                 if (choices.length === 0) return null;
                 return (
-                  <form key={h.id} action={addChildChoice.bind(null, school)} className="mt-4 flex flex-wrap items-end gap-3">
+                  <SaveForm key={h.id} action={addChildChoice.bind(null, school)} className="mt-4 flex flex-wrap items-end gap-3">
                     <input type="hidden" name="student" value={studentId} />
                     <input type="hidden" name="head" value={h.id} />
                     <label className="flex flex-col gap-1">
@@ -154,7 +155,7 @@ export default async function ChildFeesPage({
                     <button type="submit" className={BUTTON}>
                       {words.add}
                     </button>
-                  </form>
+                  </SaveForm>
                 );
               })}
             </>
@@ -176,18 +177,18 @@ export default async function ChildFeesPage({
                       <span className="text-[16px] text-text">
                         {concessionName.get(c.concessionId)} · <span className="text-muted">{when(c.from, c.to)}</span>
                       </span>
-                      <form action={removeChildConcession.bind(null, school)}>
+                      <SaveForm action={removeChildConcession.bind(null, school)}>
                         <input type="hidden" name="student" value={studentId} />
                         <input type="hidden" name="row" value={c.id} />
                         <button type="submit" className={REMOVE}>
                           {words.remove}
                         </button>
-                      </form>
+                      </SaveForm>
                     </li>
                   ))}
                 </ul>
               )}
-              <form action={addChildConcession.bind(null, school)} className="mt-4 flex flex-wrap items-end gap-3">
+              <SaveForm action={addChildConcession.bind(null, school)} className="mt-4 flex flex-wrap items-end gap-3">
                 <input type="hidden" name="student" value={studentId} />
                 <label className="flex flex-col gap-1">
                   <span className={LABEL}>{words.concessionsTitle}</span>
@@ -206,7 +207,7 @@ export default async function ChildFeesPage({
                 <button type="submit" className={BUTTON}>
                   {words.add}
                 </button>
-              </form>
+              </SaveForm>
             </>
           )}
         </section>

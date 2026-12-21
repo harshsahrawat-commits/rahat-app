@@ -1,3 +1,4 @@
+import { SaveForm } from "@/components/app/SaveForm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -110,14 +111,14 @@ function StartPlan({ school }: { school: string }) {
     <section className="mt-8 rounded-xl border border-border bg-surface p-5">
       <h2 className="text-[22px] font-semibold text-text">{words.startTitle}</h2>
       <p className={`mt-1 ${HINT}`}>{words.startHint}</p>
-      <form action={startFeePlan.bind(null, school)} className="mt-4 flex flex-col gap-4">
+      <SaveForm action={startFeePlan.bind(null, school)} className="mt-4 flex flex-col gap-4">
         <CombineChoices />
         <div>
           <button type="submit" className={PRIMARY}>
             {words.start}
           </button>
         </div>
-      </form>
+      </SaveForm>
     </section>
   );
 }
@@ -128,7 +129,7 @@ function Combine({ school, plan }: { school: string; plan: FeePlan }) {
       <p className="text-[18px] text-text">{words.combineNow(plan.combine === "larger")}</p>
       <details className="mt-2">
         <summary className="cursor-pointer text-[15px] font-medium text-primary">{words.change}</summary>
-        <form action={setFeeCombine.bind(null, school)} className="mt-3 flex flex-col gap-4">
+        <SaveForm action={setFeeCombine.bind(null, school)} className="mt-3 flex flex-col gap-4">
           <input type="hidden" name="plan" value={plan.id} />
           <CombineChoices checked={plan.combine} />
           <div>
@@ -136,7 +137,7 @@ function Combine({ school, plan }: { school: string; plan: FeePlan }) {
               {words.change}
             </button>
           </div>
-        </form>
+        </SaveForm>
       </details>
     </section>
   );
@@ -152,7 +153,7 @@ function Heads({ school, plan, classes }: { school: string; plan: FeePlan; class
           <li key={head.id} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h3 className="text-[22px] font-semibold text-text">{head.name}</h3>
-              <form action={removeFeeHead.bind(null, school)} className="flex flex-col items-end">
+              <SaveForm action={removeFeeHead.bind(null, school)} className="flex flex-col items-end">
                 <input type="hidden" name="head" value={head.id} />
                 <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error" aria-describedby={`remove-${head.id}`}>
                   {words.deleteForever}
@@ -160,7 +161,7 @@ function Heads({ school, plan, classes }: { school: string; plan: FeePlan; class
                 <span id={`remove-${head.id}`} className="block max-w-[28ch] text-right text-[13px] text-muted">
                   {words.removeHint}
                 </span>
-              </form>
+              </SaveForm>
             </div>
             <p className="mt-1 text-[16px] text-muted">
               {head.chargedBy === "class" ? words.byClass : words.byChoice} · {monthsWords(head.months)} · {words.dueOn(head.dueDay)}
@@ -182,7 +183,7 @@ function ClassAmounts({ school, head, plan, classes }: { school: string; head: F
   if (classes.length === 0) return <p className={`mt-3 ${HINT}`}>{words.noClasses}</p>;
   const amounts = new Map(plan.rates.filter((r) => r.headId === head.id).map((r) => [r.classLevelId, r.amount]));
   return (
-    <form action={saveClassAmounts.bind(null, school)} className="mt-4">
+    <SaveForm action={saveClassAmounts.bind(null, school)} className="mt-4">
       <input type="hidden" name="head" value={head.id} />
       <p className={HINT}>{words.classHeadHint}</p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
@@ -203,7 +204,7 @@ function ClassAmounts({ school, head, plan, classes }: { school: string; head: F
       <button type="submit" className={`mt-4 ${BUTTON}`}>
         {words.saveAmounts}
       </button>
-    </form>
+    </SaveForm>
   );
 }
 
@@ -221,17 +222,17 @@ function ChoiceAmounts({ school, head, plan }: { school: string; head: FeeHead; 
               <span className="text-[16px] text-text">
                 {rate.choice} · <span className="tabular-nums">{formatRupees(rate.amount)}</span>
               </span>
-              <form action={removeFeeChoice.bind(null, school)}>
+              <SaveForm action={removeFeeChoice.bind(null, school)}>
                 <input type="hidden" name="rate" value={rate.id} />
                 <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error">
                   {words.remove}
                 </button>
-              </form>
+              </SaveForm>
             </li>
           ))}
         </ul>
       )}
-      <form action={addFeeChoice.bind(null, school)} className="mt-3 flex flex-wrap items-end gap-3">
+      <SaveForm action={addFeeChoice.bind(null, school)} className="mt-3 flex flex-wrap items-end gap-3">
         <input type="hidden" name="head" value={head.id} />
         <label className="flex flex-col gap-1">
           <span className={LABEL}>{words.choice}</span>
@@ -244,14 +245,14 @@ function ChoiceAmounts({ school, head, plan }: { school: string; head: FeeHead; 
         <button type="submit" className={BUTTON}>
           {words.addChoice}
         </button>
-      </form>
+      </SaveForm>
     </div>
   );
 }
 
 function AddHead({ school, plan }: { school: string; plan: FeePlan }) {
   return (
-    <form action={addFeeHead.bind(null, school)} className="mt-6 flex flex-col gap-4 rounded-xl border border-dashed border-edge p-5">
+    <SaveForm action={addFeeHead.bind(null, school)} className="mt-6 flex flex-col gap-4 rounded-xl border border-dashed border-edge p-5">
       <input type="hidden" name="plan" value={plan.id} />
       <label className="flex flex-col gap-1">
         <span className={LABEL}>{words.headName}</span>
@@ -296,7 +297,7 @@ function AddHead({ school, plan }: { school: string; plan: FeePlan }) {
           {words.addHead}
         </button>
       </div>
-    </form>
+    </SaveForm>
   );
 }
 
@@ -319,7 +320,7 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
                     {heads.length ? words.percentOff(String(c.percent), heads.join(", ")) : words.reducesNothing}
                   </span>
                 </span>
-                <form action={removeFeeConcession.bind(null, school)} className="flex flex-col items-end">
+                <SaveForm action={removeFeeConcession.bind(null, school)} className="flex flex-col items-end">
                   <input type="hidden" name="concession" value={c.id} />
                   <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error" aria-describedby={`remove-concession-${c.id}`}>
                     {words.deleteForever}
@@ -327,14 +328,14 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
                   <span id={`remove-concession-${c.id}`} className="block max-w-[28ch] text-right text-[13px] text-muted">
                     {words.removeConcessionHint}
                   </span>
-                </form>
+                </SaveForm>
               </li>
             );
           })}
         </ul>
       )}
       {plan.heads.length > 0 ? (
-        <form action={addFeeConcession.bind(null, school)} className="mt-6 flex flex-col gap-4 rounded-xl border border-dashed border-edge p-5">
+        <SaveForm action={addFeeConcession.bind(null, school)} className="mt-6 flex flex-col gap-4 rounded-xl border border-dashed border-edge p-5">
           <input type="hidden" name="plan" value={plan.id} />
           <div className="flex flex-wrap gap-4">
             <label className="flex flex-col gap-1">
@@ -369,7 +370,7 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
               {words.addConcession}
             </button>
           </div>
-        </form>
+        </SaveForm>
       ) : null}
     </section>
   );

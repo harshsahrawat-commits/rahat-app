@@ -3,9 +3,10 @@
 /**
  * A child's fee choices and concessions (docs/fees.md, part 2): whoever keeps
  * fees, and the admin, put Kabir on transport's Band 2 from a month, give
- * Meera the staff-child concession from a month, or take either away. Plain
- * forms; each answers by sending the child's page back with ?saved or
- * ?error=<word> (lib/fees/words.ts, FEES_CHILD_ERRORS).
+ * Meera the staff-child concession from a month, or take either away. Each
+ * runs from a SaveForm (components/app/SaveForm.tsx) and answers with the
+ * child's page address, with ?saved or ?error=<word> (lib/fees/words.ts,
+ * FEES_CHILD_ERRORS), which the form opens.
  *
  * The database holds every rule (migration 20261222010000): who may write
  * (schools_i_keep_fees()), a choice the head has, one choice of a head and
@@ -17,7 +18,6 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { monthBox } from "@/lib/fees/totals";
 import { nameFrom, saveMark } from "@/lib/fees/plan-form";
 import type { FeesChildError } from "@/lib/fees/words";
@@ -47,12 +47,15 @@ function childOf(form: FormData): string | null {
   return typeof id === "string" && isUuid(id) ? id : null;
 }
 
-/** Back to the child's page with the outcome; redirect() throws, so it is the last thing an action does. */
-function answer(slug: string, student: string | null, outcome: Outcome): never {
+/**
+ * The child's page address with the outcome, for the form to open as a full
+ * page load (components/app/SaveForm.tsx; #252). A value new on every save (n)
+ * keeps each load a fresh address.
+ */
+function answer(slug: string, student: string | null, outcome: Outcome): string {
   const page = student ? `/${slug}/fees/children/${student}` : `/${slug}/fees`;
   revalidatePath(page);
-  // A value new on every save (n): sent back to the address it is on, the browser would keep the old page.
-  redirect(`${page}?${outcome.ok ? "saved=1" : `error=${outcome.error}`}&n=${saveMark()}`);
+  return `${page}?${outcome.ok ? "saved=1" : `error=${outcome.error}`}&n=${saveMark()}`;
 }
 
 /** The months typed: from, and until or open; null when until comes before from. */
@@ -66,9 +69,9 @@ function monthsOf(form: FormData): { from: string; to: string | null } | null {
 }
 
 /** Puts a child on a choice of a head, such as transport's Band 2, from a month. */
-export async function addChildChoice(slug: string, form: FormData): Promise<void> {
+export async function addChildChoice(slug: string, form: FormData): Promise<string> {
   const student = childOf(form);
-  answer(slug, student, await addChoice(slug, student, form));
+  return answer(slug, student, await addChoice(slug, student, form));
 }
 
 async function addChoice(slug: string, student: string | null, form: FormData): Promise<Outcome> {
@@ -87,9 +90,9 @@ async function addChoice(slug: string, student: string | null, form: FormData): 
 }
 
 /** Gives a child a concession from a month. */
-export async function addChildConcession(slug: string, form: FormData): Promise<void> {
+export async function addChildConcession(slug: string, form: FormData): Promise<string> {
   const student = childOf(form);
-  answer(slug, student, await addConcession(slug, student, form));
+  return answer(slug, student, await addConcession(slug, student, form));
 }
 
 async function addConcession(slug: string, student: string | null, form: FormData): Promise<Outcome> {
@@ -106,15 +109,15 @@ async function addConcession(slug: string, student: string | null, form: FormDat
 }
 
 /** Takes a child's choice away. */
-export async function removeChildChoice(slug: string, form: FormData): Promise<void> {
+export async function removeChildChoice(slug: string, form: FormData): Promise<string> {
   const student = childOf(form);
-  answer(slug, student, await removeRow(slug, student, form, "fee_child_choices"));
+  return answer(slug, student, await removeRow(slug, student, form, "fee_child_choices"));
 }
 
 /** Takes a child's concession away. */
-export async function removeChildConcession(slug: string, form: FormData): Promise<void> {
+export async function removeChildConcession(slug: string, form: FormData): Promise<string> {
   const student = childOf(form);
-  answer(slug, student, await removeRow(slug, student, form, "fee_child_concessions"));
+  return answer(slug, student, await removeRow(slug, student, form, "fee_child_concessions"));
 }
 
 async function removeRow(slug: string, student: string | null, form: FormData, table: "fee_child_choices" | "fee_child_concessions"): Promise<Outcome> {
