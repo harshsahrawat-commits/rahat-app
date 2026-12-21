@@ -89,10 +89,20 @@ const NEW_ISSUE_CODES = [
   "documents.issue_other",
   "documents.issue_relieving",
 ];
-const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive", ...NEW_ISSUE_CODES];
+// A see-only health tick (20261222040000; audit F-003, b37): the database
+// learns "health.see", and the Principal, Teacher and Counsellor kinds hold it
+// in place of the medical room's "health.manage", which they held only to read.
+const HEALTH_SEE = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261222040000_teachers_see_health_without_recording_it.sql"),
+  "utf8",
+);
+const SWAPPED_TO_SEE = ["principal", "teacher", "counselor"];
+const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive", ...NEW_ISSUE_CODES, "health.see"];
 const ADDED_TO_PRINCIPAL = ["attendance.mark", "marks.enter"];
 const withoutAdded = (codes: readonly string[], key?: string) =>
-  codes.filter((c) => !ADDED_SINCE.includes(c) && !(key === "principal" && ADDED_TO_PRINCIPAL.includes(c)));
+  codes
+    .map((c) => (c === "health.see" && key !== undefined && SWAPPED_TO_SEE.includes(key) ? "health.manage" : c))
+    .filter((c) => !ADDED_SINCE.includes(c) && !(key === "principal" && ADDED_TO_PRINCIPAL.includes(c)));
 
 // Every migration, oldest first, to find the one that defines a function last.
 const MIGRATIONS_DIR = path.join(__dirname, "../../supabase/migrations");
@@ -267,8 +277,16 @@ describe("the default kinds", () => {
     expect(DEFAULT_KINDS.filter((k) => k.codes.includes("pupils.place"))).toEqual([]);
     // Published marks: principal, office and counsellor; health: not the office.
     for (const key of ["principal", "office", "counselor"]) expect(codes(key)).toContain("marks.see_published");
+    // Health (audit F-003; 20261222040000): the principal, teacher and
+    // counsellor see it; only the medical room holds the tick that records it;
+    // the office neither.
     expect(codes("office")).not.toContain("health.manage");
-    for (const key of ["principal", "teacher", "counselor", "medical"]) expect(codes(key)).toContain("health.manage");
+    expect(codes("office")).not.toContain("health.see");
+    for (const key of ["principal", "teacher", "counselor"]) {
+      expect(codes(key), key).toContain("health.see");
+      expect(codes(key), key).not.toContain("health.manage");
+    }
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("health.manage")).map((k) => k.key)).toEqual(["medical"]);
   });
 
   it("match the kinds the migration seeds into every school, code for code", () => {
@@ -348,6 +366,13 @@ describe("the default kinds", () => {
       .map(([, code, key]) => `${key}:${code}`);
     expect(circulars).toEqual(["principal:circulars.receive"]);
     expect(DEFAULT_KINDS.filter((k) => k.codes.includes("circulars.receive")).map((k) => k.key)).toEqual(["principal"]);
+    // And every school's copy of the kinds that see health by default swapped
+    // the medical room's tick for the see-only one (20261222040000).
+    const swapped = HEALTH_SEE.match(/set codes = array_replace\(codes, 'health\.manage', 'health\.see'\)\s+where built_in_key in \(([^)]*)\)/)?.[1] ?? "";
+    expect([...swapped.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(
+      DEFAULT_KINDS.filter((k) => k.codes.includes("health.see")).map((k) => k.key),
+    );
+    expect(SWAPPED_TO_SEE).toEqual(DEFAULT_KINDS.filter((k) => k.codes.includes("health.see")).map((k) => k.key));
   });
 
   it("names the five original kinds, each keeping its own role word", () => {
@@ -389,9 +414,12 @@ describe("can", () => {
     // The admin holds set-up, staff and every other code but "enter marks", which the
     // database lists for the admin (admin_holds(), #1025, #1051; Harsh, 5 December 2026,
     // audit F-073: "Admin has no reason to change marks").
-    const admin = { codes: PERMISSION_CODES.filter((c) => c !== "marks.enter") };
+    // The admin sees every child's health and records none (audit F-003;
+    // 20261222040000): "health.see", never the medical room's "health.manage".
+    const admin = { codes: PERMISSION_CODES.filter((c) => c !== "marks.enter" && c !== "health.manage") };
     expect(can(admin, "staff.manage")).toBe(true);
-    expect(can(admin, "health.manage")).toBe(true);
+    expect(can(admin, "health.see")).toBe(true);
+    expect(can(admin, "health.manage")).toBe(false);
     expect(can(admin, "marks.see_published")).toBe(true);
     expect(can(admin, "marks.enter")).toBe(false);
     expect(can(admin, "pay.manage")).toBe(true);

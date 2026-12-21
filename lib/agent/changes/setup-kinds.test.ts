@@ -48,7 +48,7 @@ const CHANGE: KindChange = {
   name: "Office",
   description: OFFICE.description,
   reach: "school",
-  ticks: ticksFor([...OFFICE_CODES, "health.manage"].filter((c) => c !== "notices.send")),
+  ticks: ticksFor([...OFFICE_CODES, "health.see"].filter((c) => c !== "notices.send")),
   noSignIn: false,
   holders: 2,
 };
@@ -64,7 +64,7 @@ const RESET: KindReset = {
 const GIVE: AbilityGive = {
   staffId: uid(62),
   person: "Sunita Teacher Test",
-  code: "health.manage",
+  code: "health.see",
   given: true,
   scope: "school",
   classIds: [],
@@ -73,7 +73,7 @@ const GIVE: AbilityGive = {
   section: null,
   from: "2026-11-09",
 };
-const END = { abilityId: uid(51), person: "Sunita Teacher Test", what: "Given: see children's health information; the medical room also records it, across the school", from: "2026-04-01", on: "2026-11-05" };
+const END = { abilityId: uid(51), person: "Sunita Teacher Test", what: "Given: see children's health information, across the school", from: "2026-04-01", on: "2026-11-05" };
 
 function actions(over: Partial<SetupKindActions> = {}): SetupKindActions {
   return {
@@ -104,7 +104,7 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(KIND_CODES).not.toContain("staff.manage");
     expect(KIND_CODES).toContain("fees.manage");
     expect(ABILITY_CODES).not.toContain("fees.manage");
-    expect(ABILITY_CODES).toContain("health.manage");
+    expect(ABILITY_CODES).toContain("health.see");
     expect(makeKindChange.schema.safeParse({ ...MAKE, ticks: [...MAKE.ticks, { code: "setup.manage", on: true }] }).success).toBe(false);
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "staff.manage" }).success).toBe(false);
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "fees.manage" }).success).toBe(false);
@@ -134,13 +134,13 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(resetKindChange.lines({ ...RESET, codes: [] })).not.toContain(REACH_WORDS.own);
     expect(changeKindChange.lines(CHANGE)).toEqual([
       "Office changes",
-      "They can now: see children's health information; the medical room also records it.",
+      "They can now: see children's health information.",
       "They can no longer: send notices to parents.",
       "The 2 people on it get this at once.",
     ]);
     expect(changeKindChange.lines({ ...CHANGE, name: "Front office", reach: "own", holders: 1 })).toEqual([
       "Office is renamed Front office",
-      "They can now: see children's health information; the medical room also records it.",
+      "They can now: see children's health information.",
       "They can no longer: send notices to parents.",
       REACH_WORDS.own,
       "The one person on it gets this at once.",
@@ -154,15 +154,15 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     ]);
     expect(kindInUseChange.lines({ schoolId: SCHOOL, kindId: uid(31), name: "Office", inUse: true, holders: 0 })).toEqual(["Office can be given again", "Staff can be put on it again."]);
     expect(giveAbilityChange.lines(GIVE)).toEqual([
-      "Sunita Teacher Test can also see children's health information; the medical room also records it across the school, from 9 Nov 2026",
+      "Sunita Teacher Test can also see children's health information across the school, from 9 Nov 2026",
       "This is beyond what their kind of account gives.",
       ABILITY_STAYS_LINE,
     ]);
     expect(giveAbilityChange.lines({ ...GIVE, given: false, scope: "classes", classIds: [uid(11), uid(12)], classNames: ["Class I", "Class II"] })[0]).toBe(
-      "Sunita Teacher Test can no longer see children's health information; the medical room also records it in Class I and Class II, from 9 Nov 2026",
+      "Sunita Teacher Test can no longer see children's health information in Class I and Class II, from 9 Nov 2026",
     );
     expect(endAbilityChange.lines(END)).toEqual([
-      "Sunita Teacher Test's ability ends: Given: see children's health information; the medical room also records it, across the school",
+      "Sunita Teacher Test's ability ends: Given: see children's health information, across the school",
       "Its last day is 5 Nov 2026; it has held since 1 Apr 2026.",
       ABILITY_ENDED_LINE,
     ]);
@@ -175,17 +175,17 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(fields.find((f) => f.key === `ticks.${KIND_CODES.indexOf("fees.manage")}.on`)?.label).toBe("Keep fee schedules, charges and payments (not in Rahat yet)");
 
     const draft = draftFrom(changeKindChange, CHANGE);
-    const health = `ticks.${KIND_CODES.indexOf("health.manage")}.on`;
+    const health = `ticks.${KIND_CODES.indexOf("health.see")}.on`;
     expect(draft[health]).toBe(TICKED);
     const edited = editedVersion(changeKindChange, CHANGE, { ...draft, [health]: "" });
-    expect(edited && ticked((edited as KindChange).ticks)).not.toContain("health.manage");
+    expect(edited && ticked((edited as KindChange).ticks)).not.toContain("health.see");
     // Unticking health and ticking notices again is the kind as it was: nothing to carry out.
     const notices = `ticks.${KIND_CODES.indexOf("notices.send")}.on`;
     expect(editedVersion(changeKindChange, CHANGE, { ...draft, [health]: "", [notices]: TICKED })).toBeNull();
 
     const support = { ...CHANGE, before: { ...OFFICE, name: "Support, no access", codes: [] }, name: "Support, no access", noSignIn: true, ticks: ticksFor([]), description: "Looks after the buildings." };
     expect(fieldsOf(changeKindChange, support).map((f) => f.key)).toEqual(["name", "description"]);
-    expect(changeKindChange.schema.safeParse({ ...support, ticks: ticksFor(["health.manage"]) }).success).toBe(false);
+    expect(changeKindChange.schema.safeParse({ ...support, ticks: ticksFor(["health.see"]) }).success).toBe(false);
   });
 
   it("carry out each one through the Staff page's own action, with the ticks the card shows", async () => {
@@ -195,7 +195,7 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(a.approveKind).toHaveBeenCalledWith("dev-school", { proposalId: null, name: "Bus conductor", description: MAKE.description, codes: ["pupils.family", "attendance.see"], reach: "school" });
 
     expect(await r.change_kind!.carryOut(CHANGE, CTX)).toMatchObject({ ok: true, summary: "Changed the kind of account Office" });
-    expect(a.updateKind).toHaveBeenCalledWith("dev-school", uid(31), expect.objectContaining({ codes: expect.arrayContaining(["health.manage"]) }));
+    expect(a.updateKind).toHaveBeenCalledWith("dev-school", uid(31), expect.objectContaining({ codes: expect.arrayContaining(["health.see"]) }));
     expect((a.updateKind as ReturnType<typeof vi.fn>).mock.calls[0]![2].codes).not.toContain("notices.send");
 
     expect(await setupKindRuntimes(a, now(kindNow({ codes: RESET.before.codes }))).reset_kind!.carryOut(RESET, CTX)).toMatchObject({ ok: true, summary: "Put Teacher back to Rahat's default ticks" });
@@ -205,7 +205,7 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(a.retireKind).toHaveBeenCalledWith("dev-school", uid(31));
 
     await r.give_ability!.carryOut({ ...GIVE, scope: "section", sectionId: uid(41), section: "4-A" }, CTX);
-    expect(a.recordAbility).toHaveBeenCalledWith("dev-school", { staffId: uid(62), code: "health.manage", given: true, scope: "section", classLevelIds: null, sectionId: uid(41), from: "2026-11-09" });
+    expect(a.recordAbility).toHaveBeenCalledWith("dev-school", { staffId: uid(62), code: "health.see", given: true, scope: "section", classLevelIds: null, sectionId: uid(41), from: "2026-11-09" });
     await r.end_ability!.carryOut(END, CTX);
     expect(a.endAbility).toHaveBeenCalledWith("dev-school", uid(51), "2026-11-05");
   });
