@@ -22,6 +22,8 @@
  * Pure: no Supabase, no React.
  */
 
+import { formatDate } from "@/lib/dates";
+
 /** How long an item stays, in days, when it is not cleared. */
 export const INFO_DAYS = 30;
 
@@ -45,6 +47,17 @@ export type InfoItem = {
 /** Whether the item carries a "New" tag: it arrived after the person's previous visit ended, or there is none yet. */
 export function isNewTo(item: Pick<InfoItem, "arrivedAt">, newSince: string | null): boolean {
   return newSince === null || Date.parse(item.arrivedAt) > Date.parse(newSince);
+}
+
+/**
+ * The day an item arrived, India's day, in words ("21 Dec 2026"): what a
+ * parent's item shows in place of a "New" tag, because Rahat records nothing
+ * about when a parent looks at things (audit F-076, the owner, 5 December 2026).
+ */
+export function arrivedOn(arrivedAt: string): string {
+  // An unreadable time shows nothing rather than breaking the page it is drawn on.
+  if (Number.isNaN(Date.parse(arrivedAt))) return "";
+  return formatDate(new Date(Date.parse(arrivedAt) + 5.5 * 3600_000).toISOString().slice(0, 10));
 }
 
 /** The items the person has not cleared, the newest first, a new array. */
