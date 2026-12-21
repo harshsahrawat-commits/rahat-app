@@ -135,9 +135,15 @@ begin
 
   -- An end that is only her old group closing is that group's, not hers: the
   -- new Section's group, or her choice of the subject, carries on (Harsh,
-  -- 21 December 2026). An end of her own, such as a leaving, stays.
+  -- 21 December 2026) until the day before her next record of the subject
+  -- begins, whatever its group, or open when there is none. An end of her
+  -- own, such as a leaving, stays.
   if p_to is not null and p_to >= (select g.closed_on from public.teaching_groups g where g.id = p_group) then
-    p_to := null;
+    select min(o.valid_from) - 1 into p_to
+      from public.subject_enrollments o
+     where o.student_id = p_student and o.school_id = p_school
+       and o.session_id = p_session and o.subject_id = p_subject
+       and o.valid_from > p_to;
   end if;
 
   begin

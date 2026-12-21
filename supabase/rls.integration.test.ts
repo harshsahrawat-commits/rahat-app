@@ -23064,6 +23064,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await daysIn(olyB)).toEqual([{ from: 3, to: 20 }]);
           });
         });
+
+        it("her place in Maths Olympiad 3-A ends on day 15 of its own and the group closes on day 20: her move three days ahead puts her in 3-B's Olympiad to day 15", async () => {
+          await inYear(async (as) => {
+            const [a, b] = [await labelOf(s.secPriA), await labelOf(s.secPriB)];
+            const olyA = await groupOf(`Maths Olympiad ${a}`, s.subjS1, [s.secPriA]);
+            const olyB = await groupOf(`Maths Olympiad ${b}`, s.subjS1, [s.secPriB]);
+            await client.query(
+              `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from, valid_to)
+               values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01', ${TODAY} + 15)`,
+              [S1, s.stuPriA, s.sess1, s.subjS1, olyA],
+            );
+            await client.query(`update teaching_groups set closed_on = ${TODAY} + 20 where id = $1`, [olyA]);
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(null);
+            // Her own end stays; only an end that is the group's closing is lifted (Harsh, 21 December 2026).
+            expect(await daysIn(olyB)).toEqual([{ from: 3, to: 15 }]);
+          });
+        });
+
+        it("in 3-A's Sanskrit, which closes on day 20, with her Sanskrit kept as a choice from day 21: her move three days ahead puts her in 3-B's Sanskrit to day 20 and keeps the choice from day 21", async () => {
+          await inYear(async (as) => {
+            const sanskrit = await sanskritSubject();
+            const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
+            const sB = await groupOf("Sanskrit", sanskrit, [s.secPriB]);
+            await ticked(sA, sanskrit);
+            await client.query(`update teaching_groups set closed_on = ${TODAY} + 20 where id = $1`, [sA]);
+            await client.query(
+              `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+               values ($1, $2, $3, $4, null, 'chosen', ${TODAY} + 21)`,
+              [S1, s.stuPriA, s.sess1, sanskrit],
+            );
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(null);
+            // The new place runs to the day before her next record of the subject, whatever its group.
+            expect(await daysIn(sB)).toEqual([{ from: 3, to: 20 }]);
+            expect(await loose(sanskrit)).toEqual([{ from: 21, to: null }]);
+          });
+        });
       });
 
       // A leaving recorded ahead: the child is at the school, in their Section and their groups, for twenty days more.

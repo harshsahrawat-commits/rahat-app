@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-19 at 7def536
+verified: 2026-12-21 at b34da4f
 ---
 
 # How Rahat understands a school
@@ -473,7 +473,13 @@ drawn from the new Section and not the old, whose name is the old group's once
 each Section's label is taken off its start or end ("Maths Olympiad 9-A" and
 "Maths Olympiad 9-B", or "Sanskrit" twice; `move_group_name_key()`), when
 exactly one such group exists (`move_follows_into_new_section()`), from the
-move's day or from the day the old place began, whichever is later. Rahat never
+move's day or from the day the old place began, whichever is later. The new
+place ends when the old one would have, except where that end was only the
+old group closing: the new Section's group carries on, so the place runs to
+the day before the child's next record of the subject, or with no end when
+there is none (Harsh, 21 December 2026: "if Meera is also moving to 9-B, then
+of course she is going to join 9-B's math and prep group since 9-A is being
+shut down"); an end of the child's own, such as a leaving, stays. Rahat never
 guesses among several, or takes a group of another name (Remedial Maths); with
 no match, a subject the child recorded only through that group stays recorded
 as a choice not yet in a group, so the office can give it one. A tick into a
