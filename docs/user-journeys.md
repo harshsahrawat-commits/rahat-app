@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-21 at c05f76b
+verified: 2026-12-21 at 778fb6a
 ---
 # The user journeys
 
@@ -74,6 +74,13 @@ or button it lands on. A page that arrives by a full load (an address, a
 reload, or a plain link) is drawn by the server first, and text typed before
 React takes over is wiped when it does; a person is slower than that, a
 script is not. The kit waits in one place, so no journey has to.
+
+Every address a journey opens starts from a quiet page: the kit first waits
+(at most 3 seconds) until the page before has no request in flight, because
+opening an address while that page is still working can make Chrome cancel
+it (`net::ERR_ABORTED`, #1359, journey 11's last step). If an address still
+fails to open, the error lists the requests still open and the page's last
+moves, so the cause is on the check's result.
 
 A failed journey is never run again to look for a pass (`retries: 0` in
 `journeys/playwright.config.ts`, the owner's rule of 8 December 2026): one

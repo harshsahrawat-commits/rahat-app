@@ -192,6 +192,55 @@ function waitForReactBeforeActions(page: Page): void {
   }
 }
 
+/**
+ * Every address a journey opens starts from a quiet page. A page keeps working
+ * after it is shown: Rahat's own calls for the visit and the due tasks, the
+ * pages its links prepare in advance, the redraws Next.js 15.5 nudges (#252).
+ * Opening another address while that work is still in flight can make Chrome
+ * cancel the new one (net::ERR_ABORTED, #1359: journey 11's last step failed
+ * that way on 20 and 21 December 2026, only now and then, and always straight
+ * after the page before it was shown). A person opens the next page seconds
+ * later; a script does it in the same breath, so the kit first waits until the
+ * page has no request in flight for a moment (at most `testLimit(3_000)`; a
+ * page that streams for ever is not waited on beyond that). If an address
+ * still fails to open, the error lists what the page was doing, so the cause
+ * is on the check's result and not guessed.
+ */
+function openAddressesFromAQuietPage(page: Page): void {
+  const open = new Map<string, number>();
+  const moves: string[] = [];
+  let lastActivity = Date.now();
+  const note = (request: { url(): string }, change: number) => {
+    const key = request.url();
+    open.set(key, (open.get(key) ?? 0) + change);
+    if ((open.get(key) ?? 0) <= 0) open.delete(key);
+    lastActivity = Date.now();
+  };
+  page.on("request", (request) => note(request, 1));
+  page.on("requestfinished", (request) => note(request, -1));
+  page.on("requestfailed", (request) => note(request, -1));
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) moves.push(`${new Date().toISOString().slice(11, 23)} ${frame.url()}`);
+  });
+  const quiet = async () => {
+    const give = Date.now() + testLimit(3_000);
+    while (Date.now() < give && (open.size > 0 || Date.now() - lastActivity < 300)) await new Promise((r) => setTimeout(r, 50));
+  };
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    await quiet();
+    const stillOpen = [...open.keys()];
+    try {
+      return await goto(url, options);
+    } catch (error) {
+      if (error instanceof Error) {
+        error.message += `\nBefore it, the page still had ${stillOpen.length} request(s) open${stillOpen.length ? `: ${stillOpen.slice(0, 5).join(", ")}` : ""}.\nIts moves so far:\n${moves.slice(-8).join("\n")}`;
+      }
+      throw error;
+    }
+  };
+}
+
 type Seat = { label: string; context: BrowserContext; page: Page; videoDir: string };
 
 /** The people of one journey, each in a browser of their own. */
@@ -216,6 +265,7 @@ export class Cast {
     );
     const page = await context.newPage();
     waitForReactBeforeActions(page);
+    openAddressesFromAQuietPage(page);
     this.seats.push({ label, context, page, videoDir });
     return page;
   }
