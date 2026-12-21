@@ -91,7 +91,7 @@ export type FamilyNotice = {
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 export const PARENT_NOTICE_COPY = {
-  action: "Read the notice",
+  action: "Read notice",
   /** The card's button on a notice that asked the family for a reply. */
   reply: "Reply",
   /** "From Ritu Sharma · For Aarav Sharma and Riya Sharma". */

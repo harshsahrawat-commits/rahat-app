@@ -18,7 +18,7 @@ export const NOTES_COPY = {
   by: "By",
   byHint: "A date makes it a promise.",
   byOnRecord: "A note for the record has no date to be done by.",
-  aboutOn: "About",
+  aboutOn: "Day",
   aboutWhat: "About",
   aboutNothing: "General",
   recordNeedsChild: "For the record is for a note about a child: choose the child first.",

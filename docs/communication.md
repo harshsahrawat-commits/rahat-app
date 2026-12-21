@@ -45,7 +45,7 @@ once every child is marked Rahat's clock closes the request (section 3,
 "Cover"). At 9:40 Aarav is marked absent. His mother already gets "Aarav Mehta
 was marked absent today"; under it she presses "Tell Ritu Sharma why", then
 "Unwell", and Ritu finds "Sunita Mehta says: Aarav was unwell on 10 November"
-with "Add to note" (section 3, "Absence notes"). At lunch another
+with "Add note" (section 3, "Absence notes"). At lunch another
 mother asks Rahat which chapters next week's Hindi test covers. Rahat looks
 first in what she may read; Meera Iyer, the Hindi teacher, typed the answer to
 the same question for another parent of 4-A that morning, both checks agree it
@@ -352,12 +352,12 @@ two asks for it later, built as a module for that school, not built yet),
 else the office. A reason is titled "Aarav was
 unwell on 10 November", tells and closes at once, so the Class teacher finds
 "Sunita Mehta says: Aarav was unwell on 10 November" under "For your
-information" with "Add to note"; on the conversation, "Add to
+information" with "Add note"; on the conversation, "Add to
 note" writes "Unwell (Sunita Mehta)" after whatever the note
 says, through the register's own action. "Aarav was at school" is a question
 titled "Aarav was present on 3 November", needed by the last day the register
 can change, and the conversation offers "Mark present" (the day is said
-above it, "Marks Aarav present on 3 November.", and above "Add to note",
+above it, "Marks Aarav present on 3 November.", and above "Add note",
 "Adds to today's register note.").
 Once that day's register has locked the conversation says so and proposes
 nothing. On today's absence the reasons lead and "I know" is the quiet button
@@ -430,7 +430,7 @@ attendance register, and the admin when nobody was named, and the one asked is
 a teacher, in place of the owner's decision of 10 November 2026 (#718) above
 that anyone who takes it may ask any colleague, the office included. Built in
 migration 20261208100000: only the Class teacher and the admin take the
-register on any day, so only they are offered "Ask a colleague to take it",
+register on any day, so only they are offered "Ask colleague",
 and a request anyone else sent opens nothing. Built since: the screen to name
 a teacher for the day (#1251), and teachers only for both ways in, a name and
 an "Accept", which Harsh confirmed on 8 December 2026 (migration
@@ -1350,7 +1350,7 @@ build.
     (#765). The four the owner chose on 11 November 2026 are in: "A note
     from a parent", "Reply" for a first answer, "Reusing teachers' answers"
     and one set of buttons on a prepared reply. Still open on #765: "marked
-    this done" on an absence note, "Add to note" once it is
+    this done" on an absence note, "Add note" once it is
     added, a notice's private reply labelled "A question", "the principal
     first" in "Who parents can write to", and a bar message titled with its
     first words.

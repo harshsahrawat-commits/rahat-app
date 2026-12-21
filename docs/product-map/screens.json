@@ -1785,7 +1785,7 @@
    "purpose": "Everything a member of staff noted in Rahat, a card per child (layout B, the owner's choice of 1 November 2026): their own notes and promises (read by them alone) and the notes they put on the record, the promises still to keep, and how they like to work.",
    "shows": [
     "The heading 'My memory' and 'What you noted in Rahat, child by child', with who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
-    "'Write a note': the note box, about 'General' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
+    "'Write a note': the note box, about 'General' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); Day",
     "'Search memory' (the words looked for by meaning; only the words matched when Supermemory cannot answer), 'Show outdated', Search, and Clear once something is searched",
     "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due \u2026' and Done; one Rahat picked up from a note also says 'Rahat picked this up from your note' and has 'Not a promise'; each also waits in 'Waiting for you' on the home page and in the bell",
     "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, \u2026', 'Only you, promise, by \u2026') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
@@ -10504,7 +10504,7 @@
      "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:347"
     },
     {
-     "label": "Add a note / Change note",
+     "label": "Add note / Change note",
      "does": "Opens a note box beside the child. It appears only once the child is marked or already has a note",
      "calls": null,
      "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:437"
@@ -19807,7 +19807,7 @@
    "shows": [
     "The heading 'My memory' and 'Notes for yourself about your children and the school, child by child. Only you read them: not the school, not the teachers.'",
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the diary can't be read",
-    "For each school (under its name when there is more than one): 'Write note', with About (General, or one of their children there) and It is about",
+    "For each school (under its name when there is more than one): 'Write note', with About (General, or one of their children there) and Day",
     "'By child': a card for each of their children there ('Riya Sharma', '4-A, 3 notes'), even with 'Nothing noted yet.'; then 'Children no longer linked to you', 'Not about a child' and 'What I prefer'; each card shows its two newest notes with the day noted, and 'See it', 'See all 3' or 'See all 2, or add one'",
     "A card's whole list, opened in place: '\u2190 My memory', the card's heading, each note with Correct, No longer true and Delete; what is no longer true under 'Outdated (1)'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add preference'",
     "The parent side menu, with 'My memory' marked"

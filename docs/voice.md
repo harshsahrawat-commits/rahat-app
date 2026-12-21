@@ -244,7 +244,7 @@ writes inside a name does not split it ("Sharma, Priya" is one child), and a nam
 waits for its status in the next (`leftover`).
 
 **Speak the register** (the voice plan's V5; `app/[school]/sections/[sectionId]/attendance/SpeakRegister.tsx`,
-`lib/speech/speak-register.ts`). Where the server can hear (`speechIsOn`), the register has "Speak the register"
+`lib/speech/speak-register.ts`). Where the server can hear (`speechIsOn`), the register has "Speak"
 above its rows. Each piece the teacher says is read over the rows with the reader above, a name left at the end of
 one piece is joined to the next (words left over that name no child and hold no roll number are dropped when the
 next piece names one; a name left hanging when she stops is not joined to what she says after pressing again), and

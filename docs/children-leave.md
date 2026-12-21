@@ -263,7 +263,7 @@ as it is pressed, #121), so the 7-day window and every other rule
 of the register hold. A parent is never alerted about Approved leave, so a
 leave saved this way sends no "Aarav was marked absent today".
 
-Where the server can hear, "Speak the register" names the children on leave
+Where the server can hear, "Speak" names the children on leave
 under its hint ("On leave, as the school was told: Aarav and Riya. Say "Aarav
 on leave" to save it."). "Aarav absent" is still saved as said; the list then
 says "The school was told Aarav is on leave. Say "Aarav on leave" to change
