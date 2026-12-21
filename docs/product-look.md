@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-12-14 at 7f8781c
+verified: 2026-12-21 at 9d5bf4d
 ---
 # How Rahat's screens look
 
