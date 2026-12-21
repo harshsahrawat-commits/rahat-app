@@ -141,7 +141,7 @@ export const PERMISSIONS = [
     code: "fees.manage",
     sentence: "Keep fee schedules, charges and payments.",
     wholeSchool: true,
-    notBuilt: "Its screens are not in Rahat yet; it reaches every child's fees once the school uses Rahat's fees.",
+    notBuilt: "Its screens are not in Rahat yet.",
   },
   {
     code: "transport.manage",
