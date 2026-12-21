@@ -33,7 +33,7 @@ Class teacher and the principal.
 | `fee_heads` | Name, `charged_by` (`class`: every child by their Class's amount; `choice`: only children on one of its choices, such as a bus band), the calendar `months` it is charged (4 = April), `due_day` (1 to 28). |
 | `fee_rates` | The amounts: one per Class for a head charged by Class (no row, no charge); one per choice for a head charged by choice, for every Class or one Class (the Class's own wins). |
 | `fee_concessions`, `fee_concession_heads` | A percentage, and the heads it reduces. |
-| `fee_child_choices`, `fee_child_concessions` | A child on a choice, or given a concession, from the first of a month until a month (or open). One choice of a head a month. |
+| `fee_child_choices`, `fee_child_concessions` | A child on a choice, or given a concession, from the first of a month until a month (or open). One choice of a head a month. A choice needs an amount for the child's Class (for every Class, or the Class of the place held in the plan's session), and while a child is on it the last such amount cannot be removed, renamed or moved to another Class (`fee_choice_priced()`, hint `fees_choice_in_use`). |
 
 `fee_child_months(school, child, session)` gives a child's lines, month by
 month and head by head: amount, concession, due, due date. A month counts from
