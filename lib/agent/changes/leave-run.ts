@@ -77,6 +77,7 @@ export function applyLeaveRuntime(actions: LeaveActions = REAL_LEAVE_ACTIONS): C
         endsOn: p.endsOn,
         half: p.half,
         note: p.note,
+        ...(p.training ? { training: true } : {}),
         key: ctx.cardId,
       });
       if (!sent.ok) return { ok: false, reason: "refused", words: sent.error };

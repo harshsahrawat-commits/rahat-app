@@ -100,6 +100,14 @@ describe("applying from the card", () => {
     });
   });
 
+  it("sends a training she chose as one, and says on the card her approver decides whether it is paid", async () => {
+    const a = actions();
+    await applyLeaveRuntime(a).carryOut({ ...FRIDAY, training: true }, ctx);
+    expect(a.apply).toHaveBeenCalledWith("dev-school", expect.objectContaining({ training: true }));
+    expect(applyLeaveChange.lines({ ...FRIDAY, training: true })).toContainEqual(expect.stringMatching(/training/i));
+    expect(applyLeaveChange.lines(FRIDAY)).not.toContainEqual(expect.stringMatching(/training/i));
+  });
+
   it("says the principal's own leave was approved, and promises neither when where it stands was not read back", async () => {
     const approved = await applyLeaveRuntime(actions({ apply: vi.fn(async () => ({ ok: true as const, approved: true, leaveId: LEAVE })) })).carryOut(FRIDAY, ctx);
     expect(approved).toMatchObject({ ok: true, summary: expect.stringMatching(/^Leave approved/), after: { approved: true } });

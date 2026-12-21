@@ -7,8 +7,20 @@
  */
 
 /** The child's page, with the Classes page it was opened from as its way back. */
-export function childPageFrom(school: string, studentId: string, fromPath: string): string {
-  return `/${school}/students/${studentId}?from=${encodeURIComponent(fromPath)}`;
+export function childPageFrom(school: string, studentId: string, fromPath: string, backLabel?: string): string {
+  const back = backLabel ? `&back=${encodeURIComponent(backLabel)}` : "";
+  return `/${school}/students/${studentId}?from=${encodeURIComponent(fromPath)}${back}`;
+}
+
+/**
+ * The name of the page to go back to, when the page that linked to the child
+ * gave one ("Class 8", "Attendance rules"); null otherwise. It is only shown as
+ * text, never followed, so length is the only limit.
+ */
+export function classesBackLabel(back: string | string[] | undefined): string | null {
+  if (typeof back !== "string") return null;
+  const name = back.trim();
+  return name.length > 0 && name.length <= 40 ? name : null;
 }
 
 /** The address to go back to, or null unless it is a page of this school's Classes. */
