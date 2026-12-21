@@ -25,6 +25,7 @@ import {
   restoreLeaveType,
   retireLeaveType,
   saveSickDayOrder,
+  setLeaveHolidays,
   setLeaveYear,
   setPersonLeaveDays,
   updateLeaveType,
@@ -411,5 +412,42 @@ describe("setLeaveYear: Mrs Rao (admin) chooses when the school's leave year beg
     setup();
     mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
     expect(await setLeaveYear("sunrise", "1")).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+});
+
+describe("setLeaveHolidays: Mrs Rao (admin) chooses whether the holidays inside one leave count", () => {
+  const CHOOSE = "Choose Counted or Not counted.";
+
+  it("refuses anything but Counted or Not counted before asking anything", async () => {
+    setup();
+    for (const bad of ["", "yes", "true", "1", "ON"]) {
+      expect(await setLeaveHolidays("sunrise", bad)).toEqual({ ok: false, error: CHOOSE, field: "value" });
+    }
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("sends true for Counted and false for Not counted", async () => {
+    const supabase = setup({ "rpc.set_leave_holidays": { data: "2027-04-01" } });
+    expect(await setLeaveHolidays("sunrise", "on")).toEqual({ ok: true });
+    expect(await setLeaveHolidays("sunrise", "off")).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.set_leave_holidays").map((c) => c.args[0])).toEqual([
+      { p_school: SCHOOL, p_counts: true },
+      { p_school: SCHOOL, p_counts: false },
+    ]);
+  });
+
+  it("puts the database's refusals into words", async () => {
+    setup({ "rpc.set_leave_holidays": { error: { hint: "leave_not_yours" } } });
+    expect(await setLeaveHolidays("sunrise", "on")).toEqual({ ok: false, error: NOT_ADMIN });
+    setup({ "rpc.set_leave_holidays": { error: { hint: "leave_holidays_choice" } } });
+    expect(await setLeaveHolidays("sunrise", "on")).toEqual({ ok: false, error: CHOOSE, field: "value" });
+    setup({ "rpc.set_leave_holidays": { error: { message: "down" } } });
+    expect(await setLeaveHolidays("sunrise", "on")).toMatchObject({ ok: false });
+  });
+
+  it("someone who is not the admin is refused before anything is sent", async () => {
+    setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await setLeaveHolidays("sunrise", "on")).toEqual({ ok: false, error: NOT_ADMIN });
   });
 });

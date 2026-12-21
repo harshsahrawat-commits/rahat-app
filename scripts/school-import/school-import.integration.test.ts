@@ -186,7 +186,8 @@ dbDescribe("school:create", () => {
   });
 
   it("team:end touches no password when it takes nobody off, whether or not the account was once on the team", async () => {
-    // Set by hand, as Supabase lets a signed-in person set their own (#1022).
+    // Set by hand, as Supabase lets a signed-in person set their own (it opens
+    // nothing since #1022, but it is stored).
     const own = (email: string) =>
       db.query("update auth.users set encrypted_password = extensions.crypt('own secret here', extensions.gen_salt('bf')) where email = $1", [
         email,

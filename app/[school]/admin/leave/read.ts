@@ -152,6 +152,28 @@ export async function readLeaveYear(supabase: ServerSupabase, schoolId: string, 
   };
 }
 
+export type LeaveHolidays = {
+  /** Whether a holiday inside one leave counts as a day of it today. */
+  counts: boolean;
+  /** Changes the admin made once leave was counted, waiting for later leave years, the soonest first. */
+  waiting: { fromDay: string; counts: boolean }[];
+};
+
+/**
+ * Whether the school counts the holidays inside one leave on a day, and each
+ * change waiting, as leave_holidays_of() answers it in the database (audit
+ * F-278 part 2): one row per change, or one with none. The page never works
+ * the rule out itself.
+ */
+export async function readLeaveHolidays(supabase: ServerSupabase, schoolId: string, day: string): Promise<LeaveHolidays> {
+  const rows = readData(await supabase.rpc("leave_holidays_of", { p_school: schoolId, p_day: day })) ?? [];
+  if (!rows[0]) throw new Error("leave_holidays_of returned no row");
+  return {
+    counts: rows[0].counts,
+    waiting: rows.flatMap((r) => (r.next_from && r.next_counts !== null ? [{ fromDay: r.next_from, counts: r.next_counts }] : [])),
+  };
+}
+
 export type PersonDays = {
   typeId: string;
   name: string;
