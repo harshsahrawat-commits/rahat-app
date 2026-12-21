@@ -15,7 +15,7 @@ export const LEAVE_COPY = {
   intro: "Your days left, applying for leave, and your leave this year.",
   adminIntro:
     "The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.",
-  setUpLink: "Leave rules",
+  setUpLink: "Leave set-up",
 
   days: {
     heading: "Your days",
