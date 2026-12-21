@@ -6,7 +6,8 @@
 //
 // The shim's auth.users carries the GoTrue columns school:create writes (and
 // encrypted_password, which team:password and the seed write), and
-// auth.identities exists, so an account is made here as on the local stack.
+// auth.identities and auth.mfa_factors exist, so an account is made here as on
+// the local stack.
 // pgcrypto sits in the schema `extensions`, where Supabase puts it.
 
 import { readFileSync, readdirSync } from "node:fs";
@@ -74,6 +75,18 @@ create table if not exists auth.identities (
   last_sign_in_at timestamptz,
   created_at timestamptz,
   updated_at timestamptz
+);
+-- An authenticator app, as GoTrue keeps one (the Rahat team's second step,
+-- #1003): the seed sets one up, team:reset-app and team:end remove them.
+create table if not exists auth.mfa_factors (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  friendly_name text,
+  factor_type text not null,
+  status text not null,
+  created_at timestamptz not null,
+  updated_at timestamptz not null,
+  secret text
 );
 -- As GoTrue makes it on a real stack: the id has no default, so a test that
 -- leaves it out fails here as it would there (#769).

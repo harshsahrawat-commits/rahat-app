@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
-import { TEAM_PASSWORD_SIGN_IN, TEAM_SIGN_IN } from "@/lib/feature-flags";
+import { TEAM_CODE_SIGN_IN, TEAM_PASSWORD_SIGN_IN, TEAM_SIGN_IN } from "@/lib/feature-flags";
 import { viaEntry } from "@/lib/redirects";
 import {
   MARKER_COOKIE,
@@ -42,6 +42,10 @@ function isPublicPath(path: string): boolean {
     path === "/sign-up" ||
     path === TEAM_SIGN_IN ||
     path === TEAM_PASSWORD_SIGN_IN ||
+    // The team's second step: its page sends a signed-out visitor to the
+    // password page itself, and it is not a sign-in page a signed-in person
+    // is moved on from, because they are signed in when they reach it.
+    path === TEAM_CODE_SIGN_IN ||
     // A school's public admission form, opened from its QR code
     // (docs/admissions.md, step 3).
     isUnderPath(path, "/apply") ||

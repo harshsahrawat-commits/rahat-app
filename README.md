@@ -55,6 +55,9 @@ the seed creates the accounts. Open http://localhost:3000/sign-in and enter:
   this account's is `rahat-team-local` (made up, for this stack only). An emailed code
   never opens a team account. Rahat gives a password only to a team account, with
   `npm run team:password` (`docs/operations.md`, "The Rahat team's accounts").
+  After the password comes the code from an authenticator app: add the made-up
+  key `RAHATTEAMLOCALAPPSECRETONLYTEST2` to any authenticator app (Google
+  Authenticator: "Enter a setup key", time based) and type the code it shows.
 
 Then read the code in Mailpit at http://127.0.0.1:54324 and type it into the page.
 Local mail never leaves the machine. A code works for ten minutes, once, and asking

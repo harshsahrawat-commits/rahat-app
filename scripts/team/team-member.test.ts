@@ -22,6 +22,7 @@ describe("team:add and team:end — the command line", () => {
     });
     expect(parseTeamArgs(["end", "--email", "harsh@rahat.test"])).toEqual({ action: "end", email: "harsh@rahat.test" });
     expect(parseTeamArgs(["password", "--email", "Harsh@Rahat.Test"])).toEqual({ action: "password", email: "harsh@rahat.test" });
+    expect(parseTeamArgs(["reset-app", "--email", "Harsh@Rahat.Test"])).toEqual({ action: "reset-app", email: "harsh@rahat.test" });
   });
 
   it("refuses a command it does not know, a missing or odd address, a missing or over-long name and a stray flag", () => {
@@ -44,15 +45,18 @@ describe("team:add and team:end — the command line", () => {
       // line, where the shell's history would keep it.
       ["password", "--email", "a@b.test", "--password", "a long enough secret"],
       ["password", "--email", "a@b.test", "--name", "Harsh"],
+      ["reset-app"],
+      ["reset-app", "--email", "a@b.test", "--name", "Harsh"],
     ]) {
       expect(() => parseTeamArgs(argv), argv.join(" ")).toThrow();
     }
   });
 
-  it("is what npm run team:add, team:password and team:end start", () => {
+  it("is what npm run team:add, team:password, team:reset-app and team:end start", () => {
     expect(packageJson.scripts["team:add"]).toBe("node scripts/team/team-member.mjs add");
     expect(packageJson.scripts["team:password"]).toBe("node scripts/team/team-member.mjs password");
     expect(packageJson.scripts["team:end"]).toBe("node scripts/team/team-member.mjs end");
+    expect(packageJson.scripts["team:reset-app"]).toBe("node scripts/team/team-member.mjs reset-app");
   });
 
   it("connects only through the loading tools' check, which refuses any database not on this machine", () => {

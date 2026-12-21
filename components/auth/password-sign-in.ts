@@ -13,7 +13,7 @@
 // a sign-in with it to anyone not on the team, answered as a wrong password
 // (#1022, migration 20261221233000). A stronger sign-in for the team is #1003.
 
-import { TEAM_PASSWORD_SIGN_IN, TEAM_SIGN_IN } from "@/lib/feature-flags";
+import { TEAM_CODE_SIGN_IN, TEAM_PASSWORD_SIGN_IN, TEAM_SIGN_IN } from "@/lib/feature-flags";
 import { safeNext } from "@/lib/redirects";
 import { normaliseEmail, SIGN_IN_COPY } from "./sign-in-flow";
 
@@ -75,12 +75,12 @@ export function passwordSignInErrorMessage(err: AuthErrorLike): string {
 }
 
 /**
- * The address of one of the team's two sign-ins, carrying where the person
+ * The address of one of the team's sign-in pages, carrying where the person
  * was heading. A `next` that is not an in-app path is dropped here, and the
  * page it reaches reads it again through viaEntry() in any case.
  */
 export function teamSignInHref(
-  to: typeof TEAM_SIGN_IN | typeof TEAM_PASSWORD_SIGN_IN,
+  to: typeof TEAM_SIGN_IN | typeof TEAM_PASSWORD_SIGN_IN | typeof TEAM_CODE_SIGN_IN,
   next: string | undefined,
 ): string {
   const kept = next ? safeNext(next, "") : "";

@@ -54,6 +54,7 @@ const SHORT = {
   "/sign-in": "Sign in",
   "/sign-in/team": "Team sign-in",
   "/sign-in/team/password": "Team password",
+  "/sign-in/team/code": "Team code",
   "/sign-up": "Getting an account",
   "/app": "After sign-in",
   "/team": "Rahat team",

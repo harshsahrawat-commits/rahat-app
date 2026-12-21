@@ -107347,6 +107347,53 @@
    "api": []
   },
   {
+   "route": "/sign-in/team/code",
+   "file": "app/sign-in/team/code/page.tsx",
+   "layouts": [
+    "app/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "redirect",
+     "computed": "teamSignInHref(TEAM_PASSWORD_SIGN_IN, next)",
+     "at": "app/sign-in/team/code/page.tsx:33",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "computed": "viaEntry(next)",
+     "at": "app/sign-in/team/code/page.tsx:34",
+     "from": "screen"
+    },
+    {
+     "kind": "assign",
+     "computed": "viaEntry(next)",
+     "at": "components/auth/TeamCodeForm.tsx:35",
+     "from": "screen"
+    },
+    {
+     "kind": "assign",
+     "computed": "viaEntry(next)",
+     "at": "components/auth/TeamCodeForm.tsx:89",
+     "from": "screen"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "redirect",
+     "at": "app/sign-in/team/code/page.tsx:33",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/sign-in/team/code/page.tsx:34",
+     "from": "screen"
+    }
+   ],
+   "actions": [],
+   "api": []
+  },
+  {
    "route": "/sign-in/team",
    "file": "app/sign-in/team/page.tsx",
    "layouts": [
@@ -107379,8 +107426,8 @@
    "links": [
     {
      "kind": "assign",
-     "computed": "viaEntry(next)",
-     "at": "components/auth/PasswordForm.tsx:99",
+     "computed": "teamSignInHref(TEAM_CODE_SIGN_IN, next)",
+     "at": "components/auth/PasswordForm.tsx:101",
      "from": "screen"
     }
    ],
