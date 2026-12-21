@@ -117,7 +117,13 @@ export default function DetailsSection({
               });
               if (change.kind === "detail" && change.field === "full_name") onNameChanged();
             } else if (answer.field === "who") {
+              // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
+              // link denied, while the page was open): forget them and read the parents again, so the question
+              // offers only those who may still be named.
               setWho(null);
+              void read().then((next) => {
+                if (next.ok) setResult(next);
+              });
             }
             return answer;
           }}
@@ -427,6 +433,8 @@ function SaveForm({
     const answer = await onSave(by);
     setBusy(false);
     if (!answer.ok) setRefusal({ error: answer.error, field: answer.field });
+    // A refused "who" is asked again from scratch.
+    if (!answer.ok && answer.field === "who") setPicked("");
   }
 
   // A refusal about a value shows under its field; one about who, under the question while it is asked; any other under the form.
