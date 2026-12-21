@@ -45890,6 +45890,67 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Only the Rahat team has a password (#1022, 20261221233000). Supabase
+    // lets anyone signed in give their own account one through its API; the
+    // check refuses a sign-in made with it, as a wrong password is refused.
+    const WRONG_PASSWORD = { error: { http_code: 400, message: "Invalid login credentials" } };
+
+    it("a teacher, the principal, the admin or a parent who gave their own account a password cannot sign in with it", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        for (const uid of [TPRI, P1, ADM, GPAR]) {
+          expect(await check(event(uid, "password")), uid).toEqual(WRONG_PASSWORD);
+        }
+      });
+    });
+
+    it("a sign-in made with such a password before the check is not renewed", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        for (const uid of [TPRI, GPAR]) {
+          expect(await check(event(uid, "token_refresh", ["password"])), uid).toEqual(WRONG_PASSWORD);
+          expect(await check(event(uid, "token_refresh", ["otp", "password"])), uid).toEqual(WRONG_PASSWORD);
+        }
+      });
+    });
+
+    it("someone who has left the Rahat team cannot sign in with a password they set again themselves", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        expect(await check(event(EX, "password"))).toEqual(WRONG_PASSWORD);
+        expect(await check(event(EX, "token_refresh", ["password"]))).toEqual(WRONG_PASSWORD);
+        // The emailed code still opens their account, as everyone else's.
+        const renewal = event(EX, "token_refresh", ["otp"]);
+        expect(await check(renewal)).toEqual(renewal);
+      });
+    });
+
+    // The team's second step (#1003, Harsh, 21 December 2026): the code from
+    // an authenticator app, typed after the password. Supabase hands out a new
+    // pass for it, with "totp" as the method and "password" still in amr.
+    it("a Rahat team member who types the authenticator app's code after the password is signed in", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        const step = event(TEAM, "totp", ["totp", "password"]);
+        expect(await check(step)).toEqual(step);
+        const renewal = event(TEAM, "token_refresh", ["totp", "password"]);
+        expect(await check(renewal)).toEqual(renewal);
+      });
+    });
+
+    it("the authenticator app's code opens nothing after any start but the team's password", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        // A team account reached by the emailed code first (refused already, so never seen).
+        expect(await check(event(TEAM, "totp", ["totp", "otp"]))).toEqual(REFUSED);
+        // A teacher who set a password and an authenticator on her own account.
+        expect(await check(event(TPRI, "totp", ["totp", "password"]))).toEqual(WRONG_PASSWORD);
+        // A teacher who signed in with the emailed code keeps her sign-in.
+        const code = event(TPRI, "totp", ["totp", "otp"]);
+        expect(await check(code)).toEqual(code);
+      });
+    });
+
     it("only Supabase's sign-in service can run the check", async () => {
       const can = await client.query<{ role: string; ok: boolean }>(
         `select r as role, has_function_privilege(r, 'public.check_sign_in(jsonb)', 'execute') as ok
