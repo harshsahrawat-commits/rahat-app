@@ -17,6 +17,7 @@ import {
   checkDryRun,
   checkPushed,
   checkRequiredChecks,
+  REQUIRED_CHECKS,
   checkUpToDate,
   findCleanReview,
   firstToPromote,
@@ -198,6 +199,52 @@ describe("Check 4: the job stops unless Quality gates and RLS integration are gr
     const runs = greenChecks().filter((run) => run.name !== "RLS integration");
     runs.push({ id: 30, name: "RLS integration", status: "completed", conclusion: "success", app: { id: 999 } });
     expect(checkRequiredChecks(runs)).toEqual(["RLS integration has not run on this commit."]);
+  });
+});
+
+// "User journeys" became one of main's required checks after its trial week
+// (the owner, 9 December 2026, answer 1b: warn for a week, then stop merges).
+// A migration pushed while a journey is red could not then be merged, leaving
+// production ahead of main, so the job waits for it too.
+describe("Check 4b: the job also stops unless User journeys is green on that commit, as main's ruleset requires", () => {
+  it("stops when a journey failed", () => {
+    const runs = greenChecks();
+    runs[2].conclusion = "failure";
+    expect(checkRequiredChecks(runs)).toEqual(["User journeys is not green on this commit (failure)."]);
+  });
+
+  it("goes ahead when the journeys were skipped because the pull request was last pushed while the repository was private, as main's ruleset counts that skip as passed", () => {
+    const runs = greenChecks();
+    runs[2].conclusion = "skipped";
+    expect(checkRequiredChecks(runs)).toEqual([]);
+  });
+
+  it.each(["cancelled", "timed_out", "neutral", "action_required"])("still stops when the journeys ended %s", (conclusion) => {
+    const runs = greenChecks();
+    runs[2].conclusion = conclusion;
+    expect(checkRequiredChecks(runs)).toEqual([`User journeys is not green on this commit (${conclusion}).`]);
+  });
+
+  it("still stops when Quality gates or RLS integration was skipped", () => {
+    const runs = greenChecks();
+    runs[0].conclusion = "skipped";
+    expect(checkRequiredChecks(runs)).toEqual(["Quality gates is not green on this commit (skipped)."]);
+  });
+
+  it("waits for exactly the checks main's ruleset requires", () => {
+    const ruleset = JSON.parse(readFileSync(path.join(__dirname, "..", ".github", "rulesets", "main.json"), "utf8"));
+    const rule = ruleset.rules.find((r: { type: string }) => r.type === "required_status_checks");
+    const contexts = rule.parameters.required_status_checks.map((c: { context: string; integration_id: number }) => {
+      expect(c.integration_id).toBe(ACTIONS_APP_ID);
+      return c.context;
+    });
+    expect([...REQUIRED_CHECKS].sort()).toEqual([...contexts].sort());
+    expect(contexts).toContain("User journeys");
+  });
+
+  it("starts again when the journeys finish, not only when CI does", () => {
+    const run = WORKFLOW.slice(WORKFLOW.indexOf("\n  workflow_run:"), WORKFLOW.indexOf("\n  public:"));
+    expect(run).toMatch(/workflows: \[CI, User journeys\]/);
   });
 });
 

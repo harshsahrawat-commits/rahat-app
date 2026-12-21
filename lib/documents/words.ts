@@ -421,7 +421,8 @@ export const ISSUE_WORDS = {
     `You're correcting ${number}, but you can only read this document. Press Save copy, change it in your own Workspace and issue it from there: it will replace ${number}.`,
   saveCopyToCorrect: "Save copy",
   errors: {
-    notIssuer: "Only the principal and the school's admin issue documents.",
+    notIssuer: "You do not issue this kind of document for this child. Request issue sends it to whoever does.",
+    waitingKind: "It waits to be issued as a kind you do not issue. Whoever issues that kind answers it.",
     noPrefix: "The school has no number prefix yet. You can issue once it is set in School set-up › Documents, the school admin's page.",
     kind: "Choose what kind of document it is.",
     child: "Choose the child it is about.",
@@ -485,18 +486,18 @@ export const REQUEST_WORDS = {
   note: "Note",
   noteHint: "What it is for, or by when it is needed. You can leave it empty.",
   whatHappens:
-    "It goes to the principal and the school's admin, under Waiting for you. While it waits, nobody can change it; press Take back to change something. They issue it, or send it back with a note.",
+    "It goes to whoever issues this kind of document, and to the school's admin, under Waiting for you. While it waits, nobody can change it; press Take back to change something. They issue it, or send it back with a note.",
   sendIt: "Send it",
   notNow: "Not now",
-  sent: "Sent to be issued. It waits as sent until the principal or the school's admin issues it or sends it back.",
+  sent: "Sent to be issued. It waits as sent until whoever issues this kind of document issues it or sends it back.",
   waitingMine: (when: string) =>
-    `You sent this to be issued, ${when}. It waits as sent until the principal or the school's admin issues it or sends it back.`,
+    `You sent this to be issued, ${when}. It waits as sent until whoever issues this kind of document issues it or sends it back.`,
   waitingOther: (name: string, when: string) =>
-    `${name} sent this to be issued, ${when}. It waits as sent until the principal or the school's admin issues it or sends it back.`,
+    `${name} sent this to be issued, ${when}. It waits as sent until whoever issues this kind of document issues it or sends it back.`,
   forIssuer: (name: string, when: string) => `${name} sent this to be issued, ${when}.`,
   quoted: (words: string) => `“${words}”`,
   takeBack: "Take back",
-  takeBackSure: "Take back? It leaves the principal's and the admin's Waiting for you, and it can be changed again.",
+  takeBackSure: "Take back? It leaves the Waiting for you of whoever issues it, and it can be changed again.",
   takeBackYes: "Take back",
   sendBack: "Send back",
   sendBackLabel: "Changes needed",
