@@ -352,7 +352,7 @@ two asks for it later, built as a module for that school, not built yet),
 else the office. A reason is titled "Aarav was
 unwell on 10 November", tells and closes at once, so the Class teacher finds
 "Sunita Mehta says: Aarav was unwell on 10 November" under "For your
-information" with "Add note"; on the conversation, "Add to
+information" with "Add note"; on the conversation, "Add
 note" writes "Unwell (Sunita Mehta)" after whatever the note
 says, through the register's own action. "Aarav was at school" is a question
 titled "Aarav was present on 3 November", needed by the last day the register
@@ -375,8 +375,8 @@ note that arrives after the lock is the rare one the decision foresaw.
 
 ### Cover
 
-Today's register, while a child is not marked yet, offers "Ask a colleague to
-take it", which opens New message as a cover request
+Today's register, while a child is not marked yet, offers "Ask
+colleague", which opens New message as a cover request
 (`?register=<Section>&day=<day>`, today or within two weeks;
 `lib/requests/cover.ts`): only colleagues are offered, and the title and
 message start as "Take 4-A's attendance today" and "Could you take 4-A's

@@ -15396,7 +15396,7 @@
    "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register and who is away on a leave their family told the school about, the children, the notices waiting on the Section's families and which families haven't done them, every subject's published results, the way into the Section's report cards, how far the remarks for the next parent-teacher meeting have got, and each child against the Class's attendance rules, with the letter to the family of a child close to a rule's line or under it (docs/attendance-rules.md). The PTM joins it as its flow is built.",
    "shows": [
     "The heading 'Your Class: 4-A'",
-    "'Today's attendance': 'Everyone marked: 30 present, 2 absent, 1 on leave', '12 of 35 marked', or 'No children are in this class today.', with 'Take attendance' (for someone who takes attendance, while children are unmarked) or 'Open the register'. Under it, when a leave the school was told about keeps a child of the Section away today, 'Away today: Aarav (family matter), Riya (unwell)', each name opening the leave on the child's page (docs/children-leave.md)",
+    "'Today's attendance': 'Everyone marked: 30 present, 2 absent, 1 on leave', '12 of 35 marked', or 'No children are in this class today.', with 'Take attendance' (for someone who takes attendance, while children are unmarked) or 'Attendance register'. Under it, when a leave the school was told about keeps a child of the Section away today, 'Away today: Aarav (family matter), Riya (unwell)', each name opening the leave on the child's page (docs/children-leave.md)",
     "'Children' with '35 children', each by roll number and name, the name opening the child's page, and beside the name of a child close to an attendance rule's line or under it 'Close' or 'Below' (docs/attendance-rules.md)",
     "'Attendance rules', when the Class has a rule this school year: 'Each child of 4-A against the attendance rules of the Class this school year, counted from the register, every day away counted as away.', then each rule ('The Board's rule: at least 75%, counted up to 1 January 2027.'), how the Section stands ('2 below the line, 3 close to it, 28 meet it, 2 with too few days marked to say.', 'Every child meets it.' or, with no child counted, 'No child is counted under it here yet.'), and each child below or close, the ones needing care first: the name, 'Below' or 'Close', the figure ('72.0%, can still reach it by missing no more than 2 of 30 school days left', '74.0%, can no longer reach it', '78.0%, can miss 3 more school days', '76.0%, can miss no more school days'), 'Family warned on 20 November 2026, close' when a warning is kept, and 'Message family' (read out as 'Message family: Aarav Sharma, about the Board's rule')",
     "'Notices waiting on families' (requests, R10; decision 19) with 'Notices with a deadline sent to 4-A's families, by you or anyone else, and which families haven't done them yet.': each notice some of them haven't done, the soonest deadline first, with its title ('Urgent' when so), 'From Priya Principal, to Parents of the whole school \u00b7 2 November 2026 at 10:30 am', 'Deadline: 14 November 2026' or, once passed, 'Overdue: the deadline was 14 November 2026', '4 of 32 families in 4-A haven't done it', 'Priya Principal reminded the families who hadn't done it on 12 November 2026.' when reminded, 'Read notice' opening its words, and beside it each of those families by the child's name with 'Message family' or 'No parent on Rahat yet'. With none: 'No notice to 4-A's families is waiting on anyone.'",
@@ -15416,7 +15416,7 @@
      "at": "app/[school]/your-class/page.tsx:108"
     },
     {
-     "label": "Take attendance / Open the register",
+     "label": "Take attendance / Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
      "at": "app/[school]/your-class/page.tsx:187"
@@ -15549,7 +15549,7 @@
      "text": "if (sections.length === 0) {"
     }
    ],
-   "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. 'Take attendance' shows to someone who takes attendance while children are unmarked; everyone else gets 'Open the register'.",
+   "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. 'Take attendance' shows to someone who takes attendance while children are unmarked; everyone else gets 'Attendance register'.",
    "asBuilt": "The Sections come from today's Class teacher dates (responsibility_assignments), so next year's Class teacher of 7-B needs no change here. The results are published tests only, with the class average from test_average() (migration 20261030120000), empty below five marks. No database change beyond that migration. The notices waiting on families come from class_family_notices() and notice_waiting_families() (migration 20261111010000), which give them to the Section's Class teacher today alone, whoever sent the notice."
   },
   {
@@ -20299,7 +20299,7 @@
     "The title, 'A question' or 'Something to do' \u00b7 with whom \u00b7 'About Aarav Mehta' \u00b7 'Needed by \u2026', and while it is open 'If nobody writes, Rahat closes it on 17 November 2026.'",
     "The messages: the family's on the right in the wine tint, this parent's under 'You' and the other parent's under their name; the school's on the left under its writer's name; Rahat's lines in grey between",
     "On the school's question, while it is the family's turn: 'Answer with one tap', with 'Yes', 'No' and 'Thank you', and 'Reply', which opens 'Your reply' with 'The school sees it in their Messages.' and 'Send'. Once the school has answered the family's own question: 'Thanks & close', and 'Write again'. Otherwise the box itself",
-    "Then 'I'll do it' (on something to do), 'Done', 'Decline' (on something to do, with 'Why not?': 'Can't do it today', 'Later this week' or 'Other', and 'Say why') and 'Take back' (on the family's own question). Done and Take back ask once ('Mark this done? The conversation closes, and nobody can write on it again.')",
+    "Then 'Accept' (on something to do), 'Done', 'Decline' (on something to do, with 'Why not?': 'Can't do it today', 'Later this week' or 'Other', and 'Say why') and 'Take back' (on the family's own question). Done and Take back ask once ('Mark this done? The conversation closes, and nobody can write on it again.')",
     "Once closed: 'Ritu Sharma marked this done.', 'You took this back.', 'You told Ritu Sharma. Nothing more is needed.' (a reason for an absence), and 'Closed today at 4:10 pm.'",
     "'Not on your list' and 'That conversation isn't yours.' for a conversation that isn't the family's, or an address that names none",
     "The parent side menu, with 'Messages' marked"
@@ -20324,7 +20324,7 @@
      "at": "app/parent/ParentConversation.tsx:256"
     },
     {
-     "label": "I'll do it",
+     "label": "Accept",
      "does": "The family takes on something the school asked; it stays in their Waiting for you until Done",
      "calls": "app/api/parent/requests/[requestId] (POST)",
      "at": "app/parent/ParentConversation.tsx:325"
@@ -21457,7 +21457,7 @@
     "'\u2190 Remarks' when the person has more than one class, the heading 'Remarks, 4-A (your Class)' and 'Your remark about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.'",
     "'18 of 32 written', then a table: Roll no., Child, 'Your remark' ('Written' or 'Not written yet' with 'Write' or 'Change') and 'Subject teachers': 'Written: English, Hindi' and 'Not yet: EVS, Mathematics' (another writer's remark about the child as a whole by their name), or 'None yet'",
     "'After the parent-teacher meeting': 'Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty. The term's issued report cards reach the families in the same tap.', '54 remarks about 30 children ready to share.' (or 'No remarks are waiting to be shared.'), for each term with issued cards not yet shown '32 report cards for Term II issued and not yet shown to families.', and 'Share remarks' ('Share remarks & cards' with cards too; 'Share cards' with cards alone)",
-    "Pressing it asks first: 'Share 54 remarks with families? Once shared, these remarks can't be changed or taken back.' (with cards, 'Share 54 remarks and 32 report cards for Term II with families? Once shared, the remarks can't be changed or taken back, and the families keep the cards.', a 'Report cards for' choice of term when more than one term's cards wait, and 'Report cards for Term II issued later for children of your Class reach their families at once.') with 'Share them' and 'Cancel'; then '54 remarks shared. They're kept as they are from now on, and the next round starts empty.' (or '54 remarks and 32 report cards for Term II shared. \u2026')",
+    "Pressing it asks first: 'Share 54 remarks with families? Once shared, these remarks can't be changed or taken back.' (with cards, 'Share 54 remarks and 32 report cards for Term II with families? Once shared, the remarks can't be changed or taken back, and the families keep the cards.', a 'Term' choice of term when more than one term's cards wait, and 'Report cards for Term II issued later for children of your Class reach their families at once.') with 'Share them' and 'Cancel'; then '54 remarks shared. They're kept as they are from now on, and the next round starts empty.' (or '54 remarks and 32 report cards for Term II shared. \u2026')",
     "The side menu, with 'Remarks' as the current place"
    ],
    "actions": [
