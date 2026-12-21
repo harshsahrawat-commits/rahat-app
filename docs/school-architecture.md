@@ -1036,13 +1036,14 @@ every code:
   choices and does the admissions work, as the office does;
 - **a child's record** (#1051, migration `20261124230000`): the child's
   details and family (`pupils.details`, `pupils.family`), their place in a
-  Section (`pupils.place`), their health (`health.manage`) and remarks about
+  Section (`pupils.place`), their health (`health.see`, to read it, since
+  migration `20261222040000`; `health.manage` before) and remarks about
   them (`remarks.write`; a subject's remark still needs teaching it). With the
   details come the child's story by date, notes in the admin's own diary,
   messages to colleagues about the child, and notes on record about a child
   or an application, which the admin also alone removes. The exceptions of 5
   December 2026 (above) take a child's personal details and health out of
-  what the admin changes; not built yet;
+  what the admin changes (built: migrations `20261221200000`, `20261222040000`);
 - **the register and published marks** (#1051, migration `20261125000000`;
   migration `20261208110000`): taking any Section's register and reading it
   (`attendance.mark`, `attendance.see`), and reading every published test
