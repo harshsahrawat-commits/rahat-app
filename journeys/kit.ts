@@ -5,6 +5,8 @@
 // broke, and keeps proof: a picture of each person's last screen on every
 // run, and a short video of each person's screen when a journey fails.
 import { mkdir, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { test as base, expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { todayInIndia } from "../lib/attendance/register";
 import { testLimit } from "../lib/test-time";
@@ -118,6 +120,24 @@ export async function signInWithPassword(page: Page, who: "tara"): Promise<void>
   await page.getByRole("textbox", { name: "Password" }).fill(TEAM_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: testLimit(30_000) });
+}
+
+/**
+ * The words of a PDF, page after page, as one line. pdfjs-dist comes with
+ * react-pdf, which Rahat uses to show PDFs; its build for Node reads a file's
+ * words. It is found from react-pdf's own place, so it keeps loading wherever
+ * npm puts react-pdf's copy.
+ */
+export async function pdfWords(pdf: Buffer): Promise<string> {
+  const fromReactPdf = createRequire(require.resolve("react-pdf"));
+  const pdfjs: typeof import("pdfjs-dist/legacy/build/pdf.mjs") = await import(pathToFileURL(fromReactPdf.resolve("pdfjs-dist/legacy/build/pdf.mjs")).href);
+  const file = await pdfjs.getDocument({ data: new Uint8Array(pdf) }).promise;
+  let words = "";
+  for (let n = 1; n <= file.numPages; n++) {
+    const content = await (await file.getPage(n)).getTextContent();
+    words += ` ${content.items.map((item) => ("str" in item ? item.str : "")).join(" ")}`;
+  }
+  return words.replace(/\s+/g, " ").trim();
 }
 
 /**
