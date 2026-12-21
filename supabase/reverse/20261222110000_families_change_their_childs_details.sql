@@ -15,6 +15,8 @@ drop function public.family_change_detail(uuid, text, text, uuid, uuid);
 drop function public.family_phone(text);
 drop function public.family_speaks_for(uuid, uuid);
 drop function public.family_may_change(uuid);
+drop function public.family_home_address(uuid);
+drop function public.family_link_is_theirs(timestamptz, timestamptz, uuid, uuid);
 
 drop function public.child_record(uuid);
 drop function public.child_family_contacts(uuid);
@@ -127,6 +129,10 @@ drop table public.family_detail_changes;
 drop table public.student_emergency_contacts;
 
 alter table public.student_health drop column medicines;
+-- The table-wide select grant, as before.
+revoke select (id, school_id, full_name, phone, email, user_id, source, entered_via, confidence, verified_by, verified_at, created_at, updated_at)
+  on public.guardians from authenticated;
+grant select on public.guardians to authenticated;
 alter table public.guardians drop column blood_group, drop column pan, drop column address_set_at, drop column address;
 alter table public.students drop column aadhaar;
 
