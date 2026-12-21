@@ -118,6 +118,8 @@ drop function public.fees_print_again(uuid, text);
 drop function public.fees_cancel_payment(uuid, text, date, text, text);
 drop function public.fees_record_payment(uuid, uuid, uuid, date, text, text, text, jsonb, text);
 drop function public.fees_paid_of(uuid, uuid, uuid);
+drop trigger issued_documents_fees_current on public.issued_documents;
+drop function public.issued_documents_fees_current();
 drop trigger fee_heads_paid_guard on public.fee_heads;
 drop function public.fee_heads_paid_guard();
 drop table public.fee_payment_lines;

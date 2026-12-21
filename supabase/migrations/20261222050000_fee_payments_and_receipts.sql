@@ -263,6 +263,32 @@ revoke execute on function public.fee_heads_paid_guard() from public, anon, auth
 create trigger fee_heads_paid_guard before delete on public.fee_heads
   for each row execute function public.fee_heads_paid_guard();
 
+-- A receipt or cancellation is filed only while it is its payment's own: one
+-- that fees_print_again() has given a new number is never printed late, so a
+-- family never holds two valid receipts for one payment. The payment's row
+-- is locked, so filing waits for a new number being given, and the other
+-- way round.
+create or replace function public.issued_documents_fees_current() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.kind in ('fee_receipt', 'fee_cancellation') and old.pdf_file_id is null and new.pdf_file_id is not null
+     and not exists (
+       select 1 from public.fee_payments p
+        where p.school_id = new.school_id
+          and ((new.kind = 'fee_receipt' and p.receipt_id = new.id)
+               or (new.kind = 'fee_cancellation' and p.cancellation_id = new.id))
+        for share
+     ) then
+    raise exception 'this receipt was given a new number; it is never printed'
+      using errcode = 'check_violation', hint = 'fees_print_not_due';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.issued_documents_fees_current() from public, anon, authenticated, service_role;
+create trigger issued_documents_fees_current before update of pdf_file_id on public.issued_documents
+  for each row execute function public.issued_documents_fees_current();
+
 alter table public.fee_payments enable row level security;
 alter table public.fee_payment_lines enable row level security;
 revoke all on public.fee_payments, public.fee_payment_lines from anon, authenticated, service_role;
@@ -569,7 +595,7 @@ comment on function public.fees_receipt_data(uuid) is
 
 drop function public.fee_child_months(uuid, uuid, uuid);
 -- 20261222010000's, and "paid": what stands paid of each line, from the
--- payments not returned or cancelled.
+-- payments not returned or cancelled, with a line paid but no longer owed.
 create function public.fee_child_months(s uuid, stu uuid, p_session uuid)
 returns table (
   month date, head_id uuid, head text, choice text, amount numeric,
@@ -581,11 +607,17 @@ begin
     raise exception 'not yours to see'
       using errcode = 'insufficient_privilege', hint = 'fees_not_yours';
   end if;
+  -- A line paid but no longer owed (his bus band ended after he paid for
+  -- December) stays, with nothing due, so what was paid never drops out.
   return query
-    select f.month, f.head_id, f.head, f.choice, f.amount, f.concession, f.due, f.due_on, coalesce(pd.paid, 0)
+    select coalesce(f.month, pd.month), coalesce(f.head_id, pd.head_id), coalesce(f.head, h.name), f.choice,
+           coalesce(f.amount, 0), coalesce(f.concession, 0), coalesce(f.due, 0),
+           coalesce(f.due_on, make_date(extract(year from pd.month)::int, extract(month from pd.month)::int, h.due_day)),
+           coalesce(pd.paid, 0)
       from public.fee_months_of(s, stu, p_session) f
-      left join public.fees_paid_of(s, stu, p_session) pd on pd.head_id = f.head_id and pd.month = f.month
-     order by f.month, f.sort_order, f.head;
+      full join public.fees_paid_of(s, stu, p_session) pd on pd.head_id = f.head_id and pd.month = f.month
+      left join public.fee_heads h on h.id = pd.head_id and h.school_id = s
+     order by 1, coalesce(f.sort_order, h.sort_order), 3;
 end;
 $$;
 revoke execute on function public.fee_child_months(uuid, uuid, uuid) from public, anon, service_role;
@@ -594,7 +626,8 @@ comment on function public.fee_child_months(uuid, uuid, uuid) is
   'What a child owes in a session, month by month and head by head, and what stands paid of each (docs/fees.md), for the child''s family, whoever keeps fees, the principal and the child''s Class teacher today (hint fees_not_yours otherwise).';
 
 drop function public.fee_school_months(uuid, uuid);
--- 20261222010000's, and "paid" for each child's month.
+-- 20261222010000's, and "paid" for each child's month, with a month paid but
+-- no longer owed.
 create function public.fee_school_months(s uuid, p_session uuid)
 returns table (student_id uuid, month date, due numeric, due_on date, paid numeric)
 language plpgsql stable security definer set search_path = '' as $$
@@ -622,10 +655,11 @@ begin
        where p.school_id = s and p.session_id = p_session and p.status = 'received'
        group by p.student_id, l.month
     )
-    select o.student_id, o.month, o.due, o.due_on, coalesce(pd.paid, 0)
+    select coalesce(o.student_id, pd.student_id), coalesce(o.month, pd.month), coalesce(o.due, 0),
+           coalesce(o.due_on, pd.month), coalesce(pd.paid, 0)
       from owed o
-      left join paid pd on pd.student_id = o.student_id and pd.month = o.month
-     order by o.student_id, o.month;
+      full join paid pd on pd.student_id = o.student_id and pd.month = o.month
+     order by 1, 2;
 end;
 $$;
 revoke execute on function public.fee_school_months(uuid, uuid) from public, anon, service_role;

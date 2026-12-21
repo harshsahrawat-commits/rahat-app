@@ -50852,6 +50852,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("what was paid never drops out: Kabir's December bus fee, paid before his bus band ended in November, still shows as paid with nothing due", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await record(octToDec(p));
+        await client.query("update fee_child_choices set to_month = '2026-11-01' where student_id = $1", [s.stuPriA]);
+        const dec = (await client.query<{ head: string; due: string; paid: string }>(
+          "select head, due::text, paid::text from fee_child_months($1, $2, $3) where month = '2026-12-01'", [S1, s.stuPriA, session1])).rows;
+        expect(dec).toEqual([{ head: "Tuition", due: "5000.00", paid: "5000.00" }, { head: "Transport", due: "0", paid: "2000.00" }]);
+        expect(one(await client.query<{ due: string; paid: string }>("select due::text, paid::text from fee_school_months($1, $2) where student_id = $3 and month = '2026-12-01'", [S1, session1, s.stuPriA])))
+          .toEqual({ due: "5000.00", paid: "7000.00" });
+      });
+    });
+
     it("a payment pays no more than is owed, each head and month once, with its reference, on a day not in the future; a cash payment cannot be returned and a cancellation says why", async () => {
       await inTx(async (as) => {
         const p = await kabirOwes(as);
@@ -50968,6 +50981,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The failed number has nothing left to print.
         expect(one(await client.query<{ d: unknown }>("select fees_receipt_data($1) as d", [pay.receipt_id])).d).toBeNull();
         await printed(again.id);
+        // A slow printing of the first number, finishing late, is refused: the family never holds two valid receipts for one payment.
+        const late = randomUUID();
+        await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'late.pdf', null)", [S1, late, `${S1}/issued/${late}.pdf`, sha(late)]);
+        expect(await hintFrom("select finish_issue($1, $2)", [pay.receipt_id, late])).toBe("fees_print_not_due");
         await as(FEEACC);
         // Printed, the receipt stays the payment's.
         expect(await hintFrom("select * from fees_print_again($1, $2)", [pay.payment_id, sha("third")])).toBe("fees_print_not_due");

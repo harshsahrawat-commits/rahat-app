@@ -90,9 +90,9 @@ and is never erased. Those months are owed again.
 |---|---|---|
 | `fees_record_payment()` | whoever keeps fees | Records a payment and numbers its receipt. Each line is a head and month the child owes, never more than is still owed after the payments that stand (`fees_pay_too_much`); one payment for a child at a time. |
 | `fees_cancel_payment()` | whoever keeps fees | Marks a standing payment returned or cancelled and numbers its cancellation, which replaces the receipt. |
-| `fees_print_again()` | whoever keeps fees | A receipt or cancellation whose printing failed, ten minutes on, gets a new number; the failed one stays spent, never valid, and `fees_receipt_data()` no longer prints it. |
+| `fees_print_again()` | whoever keeps fees | A receipt or cancellation whose printing failed, ten minutes on, gets a new number; the failed one stays spent, never valid: `fees_receipt_data()` no longer prints it and a trigger (`issued_documents_fees_current`) refuses to file it late (`fees_print_not_due`). |
 | `fees_receipt_data()`, `fees_issue_shown()` | Rahat's server | What a receipt or cancellation prints (the school, the child's name, admission number and Class and Section, the payment and its lines); showing it to the family as soon as it is printed. |
-| `fee_child_months()`, `fee_school_months()` | as part 1 | Also "paid": what stands paid of each line or month. |
+| `fee_child_months()`, `fee_school_months()` | as part 1 | Also "paid": what stands paid of each line or month. A line paid that is no longer owed (Kabir's bus band ended after his December bus fee was paid) still shows, paid, with nothing due. |
 
 Who reads a payment, its lines, its receipt and cancellation: whoever may see
 the child's fees (`fee_child_readable()`, part 1), and no other member of
