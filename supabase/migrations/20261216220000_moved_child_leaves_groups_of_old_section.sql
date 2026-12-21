@@ -37,6 +37,10 @@
 -- still in the old Section, ends the day before the move and is followed by
 -- the matching group in the same way (subject_enrollments_move_ahead_ends()),
 -- at the first move from today on to a Section the group does not draw from.
+-- An old group already set to close ends only that group: the new Section's
+-- group, or her choice of the subject, carries on past it (Harsh, 21 December
+-- 2026: "if Meera is also moving to 9-B, then of course she is going to join
+-- 9-B's math group since 9-A is being shut down"). An end of her own stays.
 -- Until a move recorded ahead takes effect, a save of the new group's
 -- "Choose children" list, which cannot show the child yet, leaves their place
 -- still to come alone (set_group_children(), at the end of this file).
@@ -127,6 +131,13 @@ begin
   -- alone, and would shut out the group place after it). Null does both.
   if (p_pass = 'group' and v_n <> 1) or (p_pass = 'choice' and v_n = 1) then
     return;
+  end if;
+
+  -- An end that is only her old group closing is that group's, not hers: the
+  -- new Section's group, or her choice of the subject, carries on (Harsh,
+  -- 21 December 2026). An end of her own, such as a leaving, stays.
+  if p_to is not null and p_to >= (select g.closed_on from public.teaching_groups g where g.id = p_group) then
+    p_to := null;
   end if;
 
   begin

@@ -22967,7 +22967,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         }
 
-        it("in 3-A's Sanskrit, closing 20 days ahead (3-B has a Sanskrit), and in Sanskrit Club, open (3-B has none), her move three days ahead puts her in 3-B's Sanskrit to day 20, and her Sanskrit is kept as a choice from day 21", async () => {
+        it("in 3-A's Sanskrit, closing 20 days ahead (3-B has a Sanskrit), and in Sanskrit Club, open (3-B has none), her move three days ahead puts her in 3-B's Sanskrit from the move with no end, and keeps no choice beside it", async () => {
           await inYear(async (as) => {
             const sanskrit = await sanskritSubject();
             const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
@@ -22980,12 +22980,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await asPlacer(as);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             await as(null);
-            expect(await daysIn(sB)).toEqual([{ from: 3, to: 20 }]);
-            expect(await loose(sanskrit)).toEqual([{ from: 21, to: null }]);
+            // Only 3-A's group closes; 3-B's carries on, and so does she (Harsh, 21 December 2026).
+            expect(await daysIn(sB)).toEqual([{ from: 3, to: null }]);
+            expect(await loose(sanskrit)).toEqual([]);
           });
         });
 
-        it("alone in Maths Olympiad 3-A, which closes 20 days ahead, with Maths Olympiad 3-B open: her move three days ahead puts her in 3-B's Olympiad from the move to day 20", async () => {
+        it("alone in Maths Olympiad 3-A, which closes 20 days ahead, with Maths Olympiad 3-B open: her move three days ahead puts her in 3-B's Olympiad from the move with no end", async () => {
           await inYear(async (as) => {
             const [a, b] = [await labelOf(s.secPriA), await labelOf(s.secPriB)];
             const olyA = await groupOf(`Maths Olympiad ${a}`, s.subjS1, [s.secPriA]);
@@ -22995,7 +22996,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await asPlacer(as);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             await as(null);
-            expect(await daysIn(olyB)).toEqual([{ from: 3, to: 20 }]);
+            // Only 3-A's group closes; 3-B's carries on, and so does she (Harsh, 21 December 2026).
+            expect(await daysIn(olyB)).toEqual([{ from: 3, to: null }]);
           });
         });
 
@@ -23045,6 +23047,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             });
           });
         }
+
+        it("her place in Maths Olympiad 3-A ends on day 20 of its own while the group stays open: her move three days ahead puts her in 3-B's Olympiad to day 20", async () => {
+          await inYear(async (as) => {
+            const [a, b] = [await labelOf(s.secPriA), await labelOf(s.secPriB)];
+            const olyA = await groupOf(`Maths Olympiad ${a}`, s.subjS1, [s.secPriA]);
+            const olyB = await groupOf(`Maths Olympiad ${b}`, s.subjS1, [s.secPriB]);
+            await client.query(
+              `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from, valid_to)
+               values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01', ${TODAY} + 20)`,
+              [S1, s.stuPriA, s.sess1, s.subjS1, olyA],
+            );
+            await asPlacer(as);
+            await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+            await as(null);
+            expect(await daysIn(olyB)).toEqual([{ from: 3, to: 20 }]);
+          });
+        });
       });
 
       // A leaving recorded ahead: the child is at the school, in their Section and their groups, for twenty days more.
