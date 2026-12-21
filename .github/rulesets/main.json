@@ -30,7 +30,8 @@
         "do_not_enforce_on_create": false,
         "required_status_checks": [
           { "context": "Quality gates", "integration_id": 15368 },
-          { "context": "RLS integration", "integration_id": 15368 }
+          { "context": "RLS integration", "integration_id": 15368 },
+          { "context": "User journeys", "integration_id": 15368 }
         ]
       }
     },
