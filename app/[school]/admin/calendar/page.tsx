@@ -100,24 +100,26 @@ export default async function CalendarPage({
     readSessionCalendar(supabase, found.id, shown.id),
     supabase
       .from("calendar_files")
-      .select("file_id, n, storage_path, uploaded_at")
+      .select("file_id, n, storage_path, uploaded_at, erasing_since")
       .eq("school_id", found.id)
       .eq("session_id", shown.id)
       .order("uploaded_at", { ascending: false }),
   ]);
   const { calendar } = read;
 
-  // The session's planner: each upload's pages, the newest upload first.
-  const uploads = new Map<string, { uploadedAt: string; pages: { n: number; path: string }[] }>();
+  // The session's planner: each upload's pages, the newest upload first. A
+  // page read in and claimed by the clock for erasing (audit F-096) keeps its
+  // record here and is never linked again.
+  const uploads = new Map<string, { uploadedAt: string; pages: { n: number; path: string; erased: boolean }[] }>();
   for (const f of readData(filesRes) ?? []) {
     const u = uploads.get(f.file_id) ?? { uploadedAt: f.uploaded_at, pages: [] };
     if (f.uploaded_at > u.uploadedAt) u.uploadedAt = f.uploaded_at;
-    u.pages.push({ n: f.n, path: f.storage_path });
+    u.pages.push({ n: f.n, path: f.storage_path, erased: Boolean(f.erasing_since) });
     uploads.set(f.file_id, u);
   }
   const ordered = [...uploads.values()].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
   const links = new Map<string, string>();
-  const paths = ordered.flatMap((u) => u.pages.map((p) => p.path));
+  const paths = ordered.flatMap((u) => u.pages.filter((p) => !p.erased).map((p) => p.path));
   if (paths.length > 0) {
     try {
       const { data } = await createAdminClient().storage.from(GUIDE_BUCKET).createSignedUrls(paths, LINK_SECONDS);
@@ -128,7 +130,8 @@ export default async function CalendarPage({
   }
   const plannerFile = (u: (typeof ordered)[number]): PlannerFileView => ({
     uploadedWords: receivedAt(u.uploadedAt),
-    pages: [...u.pages].sort((a, b) => a.n - b.n).map((p) => ({ n: p.n, url: links.get(p.path) ?? null })),
+    erased: u.pages.some((p) => p.erased),
+    pages: [...u.pages].sort((a, b) => a.n - b.n).map((p) => ({ n: p.n, url: p.erased ? null : (links.get(p.path) ?? null) })),
   });
   const className = new Map(classes.map((c) => [c.id, c.name] as const));
 

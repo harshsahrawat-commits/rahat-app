@@ -1,6 +1,7 @@
 import { rahatOutcome, runRahatClock } from "@/lib/agent/clock";
 import { clockAnswer as answer, clockRefusal } from "@/lib/clock-bearer";
 import { documentsOutcome, runDocumentsClock } from "@/lib/documents/clock";
+import { plannerClockHadWork, plannerOutcome, runPlannerClock } from "@/lib/calendar/planner-clock";
 import { feedbackOutcome, runFeedbackClock } from "@/lib/feedback/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
@@ -36,6 +37,7 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * families what they found (lib/memory/pattern-tellings-clock.ts), then the nightly checks
  * behind Part B of a staff member's page (lib/staff-page/learned-clock.ts), then the Workspace's
  * Deleted list and unused uploads after 30 days (lib/documents/clock.ts),
+ * then the year planners read in (lib/calendar/planner-clock.ts),
  * then Rahat's chats after 30 days and its cards after 7
  * (lib/agent/clock.ts), then requests' upkeep and counters
  * (lib/requests/clock.ts), then the cards raised when the calendar changed
@@ -101,6 +103,8 @@ export async function POST(request: Request) {
   const learned = await runLearnedClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // The Workspace's 30 days: a few capped calls, after habits'.
   const documents = await runDocumentsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  // A year planner once read in (audit F-096): a few capped calls, after the Workspace's.
+  const planners = await runPlannerClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // Rahat's own records: one call, whatever the time left, since it is the
   // database's own work and quick.
   const rahat = await runRahatClock(db);
@@ -181,6 +185,9 @@ export async function POST(request: Request) {
     // The copy counts only when it ran: switched off, it would turn a run whose every other part failed into a "partial".
     ...(fileCopy.skipped ? [] : [fileCopyOutcome(fileCopy)]),
     documentsOutcome(documents),
+    // The planners count only in an hour they had pages: most hours there are none,
+    // and an idle "ok" would turn a run whose every other part failed into a "partial".
+    ...(plannerClockHadWork(planners) ? [plannerOutcome(planners)] : []),
     rahatOutcome(rahat),
     requestsOutcome(requests),
     recheckOutcome(recheck),
@@ -206,14 +213,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";
