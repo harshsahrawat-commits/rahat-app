@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-21 at d0da6d2
+verified: 2026-12-21 at 638ed48
 ---
 
 # How Rahat understands a school
@@ -507,6 +507,9 @@ and the admin's leaving list, `staff_leaving_stands()`), and a staff notice
 to a Class's or a subject's teachers no longer reaches them through it
 (`audience_staff()`), nor counts them in its subject department
 (`subject_department_staff()`), all in migration `20261221140000` (#1462).
+Her home page, briefing and substitution page count the group as hers until
+the same day (`readMyClasses()` in `lib/school/new-in-my-classes.ts`,
+checked against `groups_i_teach()` on a real database).
 
 A last day can be recorded up to sixty days ahead, and until it the child is
 still in their groups. A child ticked into a group after that, or a choice

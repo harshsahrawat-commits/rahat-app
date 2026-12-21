@@ -118,12 +118,32 @@ export async function inSlices<T>(ids: readonly string[], read: (slice: string[]
 /** The person's classes today: the Sections they are Class teacher of, and the teaching groups they teach. */
 export type MyClasses = { classSections: ReadonlySet<string>; groups: string[] };
 
+/** A teaching assignment as readMyClasses() reads it: its group, and the last day of the group's school year. */
+export type TaughtRow = { teaching_group_id: string; teaching_groups: { academic_sessions: { ends_on: string } | null } | null };
+
+/**
+ * The groups of assignments held on `today` that the person still teaches
+ * then: an assignment with no end day runs only to its group's year's last
+ * day, as the database's groups_i_teach() decides (#1454, #1462), so last
+ * year's groups drop out once their year is over. The rows are already held
+ * on `today` by their own dates.
+ */
+export function groupsTaughtOn(rows: readonly TaughtRow[], today: string): string[] {
+  const out = new Set<string>();
+  for (const r of rows) {
+    const endsOn = r.teaching_groups?.academic_sessions?.ends_on;
+    if (endsOn !== undefined && today <= endsOn) out.add(r.teaching_group_id);
+  }
+  return [...out];
+}
+
 /** A dated row held today: started, and not ended before today (valid_to is the last day). */
 export const heldToday = (today: string) => `valid_to.is.null,valid_to.gte.${today}`;
 
 /**
  * The Sections the person is Class teacher of today and the teaching groups
- * they teach today, from their own dated assignments. Also what tells them
+ * they teach today, from their own dated assignments, a group only until its
+ * year's last day (groupsTaughtOn()). Also what tells them
  * of a new note on a child's record (lib/memory/new-notes.ts), so it is read
  * once per request for both (React's cache, by the same client and words).
  */
@@ -147,7 +167,7 @@ const myClassesOnce = cache(async (supabase: ServerSupabase, schoolId: string, s
       .or(currentToday),
     supabase
       .from("teaching_assignments")
-      .select("teaching_group_id")
+      .select("teaching_group_id, teaching_groups(academic_sessions(ends_on))")
       .eq("school_id", schoolId)
       .eq("staff_id", staffId)
       .lte("valid_from", today)
@@ -156,7 +176,7 @@ const myClassesOnce = cache(async (supabase: ServerSupabase, schoolId: string, s
   const classSections = new Set(
     (readData(responsibilities) ?? []).map((r) => r.section_id).filter((id): id is string => id !== null),
   );
-  const groups = [...new Set((readData(teaching) ?? []).map((t) => t.teaching_group_id))];
+  const groups = groupsTaughtOn(readData(teaching) ?? [], today);
   return { classSections, groups };
 });
 
