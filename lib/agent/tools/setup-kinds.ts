@@ -358,7 +358,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     name: "change_ability",
     does: "draft",
     description: [
-      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.manage for a medical-room teacher); take_away takes away one their kind gives, for them alone; end ends one of theirs on its last day.",
+      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.manage, to see children's health; only a place in the Medical department lets a teacher record it); take_away takes away one their kind gives, for them alone; end ends one of theirs on its last day.",
       "ability is a code from the catalogue kinds_of_account gives, for a feature Rahat has built. where is school (the default), classes (with classes, by name) or section (with section, its label, this session). on is the first day for give and take_away and the last day for end, YYYY-MM-DD; null for today. None of these can be undone from the card. Never for the admin, or for someone who never signs in. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({

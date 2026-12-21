@@ -2,7 +2,11 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
+<<<<<<< HEAD
 verified: 2026-12-21 at d221f3f
+=======
+verified: 2026-12-21 at c05f76b
+>>>>>>> origin/main
 ---
 
 # Database decisions
@@ -221,9 +225,10 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    parents want the school to know) is the family's personal information,
    recorded and changed only by the parents and by the medical-room staff (the
    nurse, the doctor or the teacher in the medical room); the admin sees it and
-   never records it. Not built yet: today the database lets the admin, and
-   whoever holds health within reach, record it (#64; the owner, 3 October
-   2026), and no screen records it.
+   never records it. Built (migration `20261221200000`): only the medical room records
+   it (`schools_i_record_health()`); the admin and whoever else holds health
+   within reach read it. Not built yet: no screen records it, and the parents
+   cannot yet.
    Decided by Harsh on 14 Dec 2026: every member of staff of the school reads
    a child's blood group, conditions, allergies and the family's main contact
    in the "In an emergency" box on the child's page, so whoever reaches a
