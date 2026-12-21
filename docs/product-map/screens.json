@@ -3145,7 +3145,7 @@
      "label": "Back to this page after every save, with 'Saved.' or the refusal",
      "to": "/[school]/fees/plan",
      "when": "after a save",
-     "at": "app/actions/fees-plan.ts:52"
+     "at": "app/actions/fees-plan.ts:58"
     }
    ],
    "access": [

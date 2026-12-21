@@ -1,7 +1,7 @@
 // The Fee plan page's boxes (lib/fees/plan-form.ts): what Mr Arun types,
 // read the way the database will keep it, so a mistake comes back in words.
 import { describe, expect, it } from "vitest";
-import { amountFrom, dueDayFrom, monthsFrom, monthsWords, nameFrom, percentFrom } from "./plan-form";
+import { amountFrom, dueDayFrom, monthsFrom, monthsWords, nameFrom, percentFrom, saveMark } from "./plan-form";
 
 describe("the Fee plan page's boxes", () => {
   it("reads tuition ₹5,000 typed any usual way, and refuses what is not an amount", () => {
@@ -49,5 +49,13 @@ describe("the Fee plan page's boxes", () => {
     expect(nameFrom("  Bus   fees ")).toBe("Bus fees");
     expect(nameFrom("   ")).toBeNull();
     expect(nameFrom("x".repeat(61))).toBeNull();
+  });
+});
+
+describe("the address a save sends the browser back to", () => {
+  it("is new on every save, so Mr Arun's second save in a row shows on the page", () => {
+    expect(saveMark(1_766_000_000_000, () => 0)).not.toBe(saveMark(1_766_000_000_001, () => 0));
+    expect(saveMark(1_766_000_000_000, () => 0)).not.toBe(saveMark(1_766_000_000_000, () => 0.5));
+    expect(saveMark()).toMatch(/^[0-9a-z]+$/);
   });
 });

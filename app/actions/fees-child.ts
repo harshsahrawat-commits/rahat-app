@@ -19,7 +19,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { monthBox } from "@/lib/fees/totals";
-import { nameFrom } from "@/lib/fees/plan-form";
+import { nameFrom, saveMark } from "@/lib/fees/plan-form";
 import type { FeesChildError } from "@/lib/fees/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
@@ -51,7 +51,8 @@ function childOf(form: FormData): string | null {
 function answer(slug: string, student: string | null, outcome: Outcome): never {
   const page = student ? `/${slug}/fees/children/${student}` : `/${slug}/fees`;
   revalidatePath(page);
-  redirect(`${page}?${outcome.ok ? "saved=1" : `error=${outcome.error}`}`);
+  // A value new on every save (n): sent back to the address it is on, the browser would keep the old page.
+  redirect(`${page}?${outcome.ok ? "saved=1" : `error=${outcome.error}`}&n=${saveMark()}`);
 }
 
 /** The months typed: from, and until or open; null when until comes before from. */

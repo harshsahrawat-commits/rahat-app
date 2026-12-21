@@ -32,6 +32,15 @@ describe("the fee pages", () => {
     });
   }
 
+  it("every save sends the browser to a new address, so the page shows it without a reload", () => {
+    for (const file of ["fees-plan.ts", "fees-child.ts"]) {
+      const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", file), "utf8"));
+      // Every action answers through one redirect, and its address carries the new value.
+      expect(action.match(/\bredirect\(/g)?.length, file).toBe(1);
+      expect(action, file).toMatch(/&n=\$\{saveMark\(\)\}/);
+    }
+  });
+
   it("a child's fees: Kabir's page shows his choices and concessions of this session's plan only", () => {
     const page = src(pages["a child's fees"]);
     expect(page).toMatch(/const child = onlyThisPlan\(found, plan\);/);

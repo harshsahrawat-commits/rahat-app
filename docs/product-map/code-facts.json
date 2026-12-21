@@ -60779,7 +60779,7 @@
     {
      "kind": "redirect",
      "computed": "${page}?${outcome.ok ? \"saved=1\" :",
-     "at": "app/actions/fees-child.ts:54",
+     "at": "app/actions/fees-child.ts:55",
      "from": "screen"
     },
     {
@@ -61274,7 +61274,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/actions/fees-child.ts:54",
+     "at": "app/actions/fees-child.ts:55",
      "from": "screen"
     },
     {
@@ -62555,7 +62555,7 @@
      "kind": "redirect",
      "written": "/${slug}/fees/plan?${query}${at ?",
      "pattern": "/*/fees/plan",
-     "at": "app/actions/fees-plan.ts:52",
+     "at": "app/actions/fees-plan.ts:58",
      "from": "screen",
      "targets": [
       "/[school]/fees/plan"
@@ -63038,7 +63038,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/actions/fees-plan.ts:52",
+     "at": "app/actions/fees-plan.ts:58",
      "from": "screen"
     },
     {

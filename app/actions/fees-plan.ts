@@ -19,6 +19,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { saveMark } from "@/lib/fees/plan-form";
 import { redirect } from "next/navigation";
 import { amountFrom, dueDayFrom, monthsFrom, nameFrom, percentFrom } from "@/lib/fees/plan-form";
 import { readCurrentSession } from "@/lib/fees/reads";
@@ -45,10 +46,15 @@ async function who(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok
   return { ok: false, error: got.refusal === "sign_in" ? "sign_in" : got.refusal === "try_again" ? "try_again" : "not_yours" };
 }
 
-/** Back to the page with the outcome; redirect() throws, so it is the last thing an action does. */
+/**
+ * Back to the page with the outcome; redirect() throws, so it is the last
+ * thing an action does. The address carries a value new on every save (n):
+ * a browser sent back to the address it is already on stays on the old page
+ * until a reload (#1505's browser walk: the second save never showed).
+ */
 function answer(slug: string, outcome: Outcome, at?: string): never {
   revalidatePath(`/${slug}/fees/plan`);
-  const query = outcome.ok ? "saved=1" : `error=${outcome.error}`;
+  const query = `${outcome.ok ? "saved=1" : `error=${outcome.error}`}&n=${saveMark()}`;
   redirect(`/${slug}/fees/plan?${query}${at ? `#${at}` : ""}`);
 }
 

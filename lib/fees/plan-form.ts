@@ -79,3 +79,13 @@ export function monthsFrom(raw: readonly unknown[]): number[] | null {
   }
   return months.size > 0 ? SCHOOL_YEAR_MONTHS.filter((m) => months.has(m)) : null;
 }
+
+/**
+ * A short value new on every save, for the address a save sends the browser
+ * back to: the same address twice in a row leaves the old page on screen
+ * until a reload. Time in milliseconds, in base 36, plus two random letters
+ * for two saves in one millisecond.
+ */
+export function saveMark(now: number = Date.now(), random: () => number = Math.random): string {
+  return `${now.toString(36)}${Math.floor(random() * 1296).toString(36).padStart(2, "0")}`;
+}
