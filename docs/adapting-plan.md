@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-21 at 5ef59f3
+verified: 2026-12-21 at c05f76b
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1561,9 +1561,11 @@ below. Each can be changed in the planning session that opens the build.
   out any sign-in, and it refuses a team account one made with the emailed
   code, its link or the reset-password link, so a member who forgets the
   password is locked out until Rahat sets a new one with the team command.
-  A stronger sign-in for it stays on the checklist before the first real
-  school (#1003, on #135's list), with whether Rahat refuses a password a
-  person sets on their own account (#1022).
+  The same check refuses a password sign-in to anyone not on the team, so a
+  password a teacher or parent sets on their own account through Supabase
+  opens nothing (#1022, migration `20261221200000`). A stronger sign-in for
+  the team stays on the checklist before the first real school (#1003, on
+  #135's list).
 
 With the owner, as always: every gap, the models of section 7, and the day a
 first real school goes on the live system.
