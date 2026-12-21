@@ -16,6 +16,7 @@
 // skips what is there and a stopped load is finished by running it again.
 // A record a rule refuses is listed with its kind and id and left out.
 
+import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { LoadRefusal, connectLocal, describeUrl } from "./db.mjs";
 import { KINDS, MAX_PROBLEMS, PackageRefusal, checkPackage, indiaDay, isDate, readRecords } from "./package.mjs";
@@ -1561,6 +1562,175 @@ async function loadLeave(L) {
   });
 }
 
+// ── departments and pay ──────────────────────────────────────────────────────
+
+/**
+ * Who works in which of Rahat's departments (Finance, Medical, the Library…),
+ * written as the admin's School set-up › Departments writes a membership, and
+ * a department switched on once somebody is in it on the loading day, as the
+ * admin does (a department that is on always has somebody: migration
+ * 20261120220000). A membership that begins after the loading day waits.
+ * @param {Load} L
+ */
+async function loadDepartments(L) {
+  const S = L.schoolId;
+  if (!("department_members" in L.files)) return;
+  const departments = new Map(
+    (await L.db.query("select built_in_key, id from public.departments where school_id = $1 and built_in_key is not null", [S])).rows.map(
+      (d) => [d.built_in_key, d.id],
+    ),
+  );
+  // As a place does: a membership that ends after the loading day loads as
+  // current, and a later loading day ends it (with its time as head).
+  const ended = (r) => (r.to && r.to <= L.upTo ? r.to : null);
+  const before = new Set(L.idsOf("department_members").keys());
+  await catchUp(
+    L,
+    "department_members",
+    (r) => ended(r) !== null,
+    "update public.department_members set valid_to = $2, head_to = case when is_head then $2::date end where id = $1 and valid_to is null",
+    (r) => [r.to],
+  );
+  await loadKind(L, "department_members", L.records.department_members ?? [], {
+    waits: (r) => r.from > L.upTo,
+    write: async (r) => {
+      const department = departments.get(r.department);
+      if (!department) throw new LoadProblem(`the school has no ${r.department} department`);
+      const staff = L.need("staff", r.staff, "staff");
+      // Rahat may already have put an office clerk in the Office by itself
+      // (staff_clerk_joins_office); that place is the one the package names.
+      if (r.department === "office") {
+        const there = (
+          await L.db.query(
+            `select id from public.department_members where department_id = $1 and staff_id = $2
+                and (valid_to is null or valid_to >= $3::date) limit 1`,
+            [department, staff, r.from],
+          )
+        ).rows[0];
+        if (there) return there;
+      }
+      return one(
+        L,
+        `insert into public.department_members (school_id, department_id, staff_id, valid_from, valid_to, is_head, head_from, head_to)
+         values ($1, $2, $3, $4, $5, $6, case when $6 then $4::date end, case when $6 then $5::date end) returning id`,
+        [S, department, staff, r.from, ended(r), r.head === true],
+      );
+    },
+  });
+  // A department is switched on as the Departments page switches it on, once
+  // someone is in it, and off, with its work going to the Office, once nobody
+  // is left in it, as an admin must switch it off before its last member goes.
+  // Only a department one of the package's members belongs to: switched on
+  // only when every member the package has there came in on this run (its
+  // first members), so a department an admin has switched off stays off when
+  // a later member joins it, and switched off only when it would stand empty.
+  // One at a time, so a refusal names the department and the load goes on.
+  const office = departments.get("office");
+  const theirs = [...L.idsOf("department_members").entries()];
+  const fresh = new Set(theirs.filter(([key]) => !before.has(key)).map(([, id]) => id));
+  const touched = (
+    await L.db.query(
+      `select d.id, d.name, d.is_on, public.department_first_empty_day(d.id) is not null as empty,
+              bool_and(m.id = any($2::uuid[])) as fresh
+         from public.departments d join public.department_members m on m.department_id = d.id
+        where m.id = any($1::uuid[]) and d.built_in_key is distinct from 'office'
+        group by d.id order by d.name`,
+      [theirs.map(([, id]) => id), [...fresh]],
+    )
+  ).rows;
+  for (const d of touched) {
+    const sql = !d.is_on && d.fresh && !d.empty
+      ? "update public.departments set is_on = true, work_goes_to = null where id = $1"
+      : d.is_on && d.empty
+        ? "update public.departments set is_on = false, work_goes_to = $2 where id = $1"
+        : null;
+    if (!sql) continue;
+    await L.db.query("begin");
+    try {
+      await L.db.query(sql, sql.includes("$2") ? [d.id, office] : [d.id]);
+      await L.db.query("commit");
+    } catch (e) {
+      await L.db.query("rollback");
+      L.problems.push({ kind: "department_members", key: d.name, problem: e instanceof Error ? e.message : String(e) });
+    }
+  }
+}
+
+/**
+ * Each month's pay, written as Accounts' upload of the month's salary sheet
+ * writes it (record_pay_sheet()): one save of the month, then each person's
+ * payslip as version 1. The save keeps a file name and a fingerprint of the
+ * month's rows, as an upload keeps its file's, never a file. A payslip whose
+ * record moment is after the loading day waits, and joins its month's save
+ * when it loads.
+ * @param {Load} L
+ */
+async function loadPay(L) {
+  const S = L.schoolId;
+  if (!("payslips" in L.files)) return;
+  const monthName = (m) => new Date(`${m}T00:00:00Z`).toLocaleString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
+  await loadKind(L, "payslips", L.records.payslips ?? [], {
+    waits: (r) => L.after(r.recorded_at),
+    write: async (r) => {
+      const staff = L.need("staff", r.staff, "staff");
+      const recorder = L.need("staff", r.recorded_by, "recorded_by");
+      // record_pay_sheet()'s refusals: someone on the staff that month, a pay
+      // day no later than the record, one payslip a person a month.
+      const why = (
+        await L.db.query(
+          `select case
+             when not exists (select 1 from public.staff st where st.id = $1
+                                and (st.joined_on is null or st.joined_on < ($2::date + interval '1 month')::date)
+                                and (st.left_on is null or st.left_on >= $2::date))
+               then 'they are not on the staff that month'
+             when $3::date is not null and ($3::date < $2::date - 31 or $3::date > $2::date + 400)
+               then 'the pay day is far from the month'
+             when $3::date > ($4::timestamptz at time zone 'Asia/Kolkata')::date
+               then 'the pay day is after the day it was recorded'
+             when exists (select 1 from public.payslips p where p.staff_id = $1 and p.month = $2::date)
+               then 'they already have a payslip for that month'
+           end as why`,
+          [staff, r.month, r.paid_on ?? null, r.recorded_at],
+        )
+      ).rows[0]?.why;
+      if (why) throw new LoadProblem(why);
+      const name = `Salaries ${monthName(r.month)}.xlsx`;
+      // Found afresh each time, never kept between records: a record refused
+      // after making its month's save takes that save back with it.
+      let save = (
+        await L.db.query(
+          `select id from public.pay_batches where school_id = $1 and month = $2 and source = 'sheet' and file_name = $3
+             and layout = '{"loaded": "school:import"}'::jsonb order by recorded_at limit 1`,
+          [S, r.month, name],
+        )
+      ).rows[0]?.id;
+      if (!save) {
+        const rows = (L.records.payslips ?? []).filter((p) => p.month === r.month).map((p) => p.id).join("\n");
+        save = (
+          await one(
+            L,
+            `insert into public.pay_batches (school_id, month, source, file_name, file_sha256, layout, recorded_by, recorded_at, saved, unchanged)
+             values ($1, $2, 'sheet', $3, $4, $5, $6, $7, 0, 1) returning id`,
+            [S, r.month, name, createHash("sha256").update(rows).digest("hex"), { loaded: "school:import" }, recorder, r.recorded_at],
+          )
+        ).id;
+      }
+      const slip = await one(
+        L,
+        `insert into public.payslips (school_id, batch_id, staff_id, month, version, paid_on, net, gross, deductions, lines)
+         values ($1, $2, $3, $4, 1, $5, $6, $7, $8, $9) returning id`,
+        [S, save, staff, r.month, r.paid_on ?? null, r.net, r.gross ?? null, r.deductions ?? null, JSON.stringify(r.lines)],
+      );
+      // The save counts the payslips it holds, as record_pay_sheet() counts what it changed.
+      await L.db.query(
+        "update public.pay_batches set saved = (select count(*) from public.payslips where batch_id = $1), unchanged = 0 where id = $1",
+        [save],
+      );
+      return slip;
+    },
+  });
+}
+
 export async function importPackage(db, dir, { upTo }) {
   const { manifest, problems, more, records } = await checkPackage(dir);
   if (problems.length > 0) {
@@ -1589,6 +1759,7 @@ export async function importPackage(db, dir, { upTo }) {
   await db.query("select set_config('rahat.loading', 'on', false)");
   try {
     await loadShape(L);
+    await loadDepartments(L);
     await loadTimetable(L);
     await loadChildren(L);
     await loadCalendar(L);
@@ -1596,6 +1767,7 @@ export async function importPackage(db, dir, { upTo }) {
     await loadTests(L);
     await loadWords(L);
     await loadLeave(L);
+    await loadPay(L);
   } finally {
     await db.query("select set_config('rahat.loading', '', false)").catch(() => {});
   }

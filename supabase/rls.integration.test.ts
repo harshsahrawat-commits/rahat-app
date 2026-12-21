@@ -20295,6 +20295,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await offered()).child).toEqual(["letter", "circular", "form", "other"]);
           // She still prepares and issues the report cards of her school.
           expect(one(await client.query<{ m: boolean }>("select report_cards_may_prepare($1, $2) as m", [S1, s.stuPriA])).m).toBe(true);
+          // A transfer certificate the admin printed for Aarav is no longer hers to show his family.
+          await as(ADM);
+          const tc = await start({ kind: "certificate", student: s.stuPriA, title: "Transfer certificate" });
+          await as(null);
+          await print(tc.id);
+          await as(P1);
+          expect(await hintFrom("select release_issued_document($1)", [tc.id])).toBe("documents_not_issuer");
         });
       });
 
@@ -20449,6 +20456,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "documents_uploads_erased(uuid[])",
       ];
       const noOnes = [
+        "documents_issue_code(text,boolean)",
         "documents_staff_check(uuid)",
         "documents_kind_code(text)",
         "documents_for_change(uuid,text)",
@@ -47728,6 +47736,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           staff_id: khan,
           kind: "letter",
         });
+      });
+    });
+
+    it("once the admin gives Mr Verma (office) 'Issue relieving letters', he reads and downloads Mr Khan's relieving letter the admin issued, so he can correct it rather than issue a second; before, he could not", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        const issue = await issuedLetter(as, khan);
+        await as(OFF);
+        expect(await reads(issue)).toEqual(READS_NONE);
+        await as(null);
+        await giveAbility(OFF, "documents.issue_relieving");
+        await as(OFF);
+        expect(await reads(issue)).toEqual(READS_ALL);
+        // A school letter's tick alone reads no letter about a member of staff.
+        await as(null);
+        await client.query("delete from staff_abilities where code = 'documents.issue_relieving'");
+        await giveAbility(OFF, "documents.issue_letters");
+        await as(OFF);
+        expect(await reads(issue)).toEqual(READS_NONE);
       });
     });
 
