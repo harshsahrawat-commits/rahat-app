@@ -1,7 +1,8 @@
 -- Reverse of 20261221140000_last_years_teacher_takes_on_nothing.sql: puts
 -- requests_upkeep() back as 20261128100000 left it, staff_leaving_stands(uuid,
--- uuid, date) as 20261203090000 left it and audience_staff() as
--- 20261122090000 left it.
+-- uuid, date) as 20261203090000 left it, audience_staff() as
+-- 20261122090000 left it and subject_department_staff() as 20261120220000
+-- left it.
 
 set lock_timeout = '10s';
 
@@ -616,3 +617,46 @@ language sql stable security definer set search_path = '' as $$
      and p.id in (select public.department_people_today(s, t.id) from unnest(p_targets) as t(id));
 $$;
 revoke execute on function public.audience_staff(uuid, text, uuid[]) from public, anon, authenticated, service_role;
+
+create or replace function public.subject_department_staff(s uuid)
+returns table (subject_id uuid, staff_id uuid, is_head boolean)
+language sql stable security definer set search_path = '' as $$
+  with today as (select (now() at time zone 'Asia/Kolkata')::date as d),
+  present as (
+    select st.id
+    from public.staff st cross join today
+    where st.school_id = s
+      and (st.joined_on is null or st.joined_on <= today.d)
+      and (st.left_on is null or st.left_on >= today.d)
+  ),
+  teaching as (
+    select distinct g.subject_id, ta.staff_id
+    from public.teaching_assignments ta
+    join public.teaching_groups g on g.id = ta.teaching_group_id and g.school_id = ta.school_id
+    join public.teaching_group_sections gs on gs.teaching_group_id = g.id and gs.school_id = g.school_id
+    join public.sections sec on sec.id = gs.section_id and sec.school_id = gs.school_id
+    join public.schools sch on sch.id = sec.school_id and sch.current_session_id = sec.session_id
+    cross join today
+    where ta.school_id = s and g.subject_id is not null
+      and ta.valid_from <= today.d and (ta.valid_to is null or ta.valid_to >= today.d)
+  ),
+  heads as (
+    select distinct ra.subject_id, ra.staff_id
+    from public.responsibility_assignments ra cross join today
+    where ra.school_id = s and ra.code = 'head_of_department' and ra.subject_id is not null
+      and ra.valid_from <= today.d and (ra.valid_to is null or ra.valid_to >= today.d)
+  )
+  select m.subject_id, m.staff_id, bool_or(m.is_head)
+  from (
+    select t.subject_id, t.staff_id, false as is_head from teaching t
+    union all
+    select h.subject_id, h.staff_id, true from heads h
+  ) m
+  join present p on p.id = m.staff_id
+  where public.is_school_staff(s)
+  group by m.subject_id, m.staff_id;
+$$;
+revoke execute on function public.subject_department_staff(uuid) from public, anon;
+grant execute on function public.subject_department_staff(uuid) to authenticated;
+comment on function public.subject_department_staff(uuid) is
+  'For the school''s own staff: each subject department''s people today. Whoever teaches the subject in the current session, and whoever holds Head of department for it, who is its head. A subject department keeps no list. docs/groundwork-plan.md, D1.';

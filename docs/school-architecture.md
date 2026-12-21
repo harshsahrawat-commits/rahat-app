@@ -505,7 +505,8 @@ take on its work: a request to a leaver as the group's teacher goes to the
 office rather than to its other teacher of that year (`requests_upkeep()`,
 and the admin's leaving list, `staff_leaving_stands()`), and a staff notice
 to a Class's or a subject's teachers no longer reaches them through it
-(`audience_staff()`), all in migration `20261221140000` (#1462).
+(`audience_staff()`), nor counts them in its subject department
+(`subject_department_staff()`), all in migration `20261221140000` (#1462).
 
 A last day can be recorded up to sixty days ahead, and until it the child is
 still in their groups. A child ticked into a group after that, or a choice

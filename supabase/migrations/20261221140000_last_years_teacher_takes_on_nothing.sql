@@ -3,7 +3,7 @@
 -- WHY THIS EXISTS. A teacher's assignment to a group may have no end day of
 -- its own: it runs to the last day of the group's school year, and nothing
 -- writes that day down. #1454 (20261221100000) made groups_i_teach() and
--- request_child_staff() read it so. Three more readings of who teaches a
+-- request_child_staff() read it so. Four more readings of who teaches a
 -- group still took such an assignment as open after its year was over, so on
 -- 5 April 2027, once 2026-27 had ended and before the admin switched the
 -- school to 2027-28:
@@ -13,9 +13,10 @@
 --   * the admin's leaving list for Mrs Rao named Mr Joshi as the one who takes
 --     that request after her last day, though the group's year ended with it;
 --   * a staff notice to "the teachers of Class VII", or of Maths, still
---     reached last year's teachers of Class VII's groups.
+--     reached last year's teachers of Class VII's groups, and the Maths
+--     department still counted them among its people.
 --
--- WHAT IT DOES. The same rule as #1454, in the three places: an assignment
+-- WHAT IT DOES. The same rule as #1454, in the four places: an assignment
 -- counts only on days up to its group's year's last day.
 --   * requests_upkeep(): whether a request's subject teacher still teaches the
 --     group, and who teaches it in their place. A teacher still here whose
@@ -25,9 +26,12 @@
 --     after the last day, for a request to her as its teacher.
 --   * audience_staff(): the teachers of a Class or a subject a staff notice
 --     reaches.
+--   * subject_department_staff(): a subject department's people, who are
+--     whoever teaches the subject (read as audience_staff() reads it).
 -- Each function is otherwise as its last migration left it: requests_upkeep()
--- as 20261128100000, staff_leaving_stands() as 20261203090000 and
--- audience_staff() as 20261122090000.
+-- as 20261128100000, staff_leaving_stands() as 20261203090000,
+-- audience_staff() as 20261122090000 and subject_department_staff() as
+-- 20261120220000.
 --
 -- WHO READS AND WRITES. Nobody new: no table, no column, no grant changes.
 --
@@ -670,3 +674,51 @@ language sql stable security definer set search_path = '' as $$
      and p.id in (select public.department_people_today(s, t.id) from unnest(p_targets) as t(id));
 $$;
 revoke execute on function public.audience_staff(uuid, text, uuid[]) from public, anon, authenticated, service_role;
+
+-- ─── subject_department_staff(), as 20261120220000 left it ──────────────────
+
+create or replace function public.subject_department_staff(s uuid)
+returns table (subject_id uuid, staff_id uuid, is_head boolean)
+language sql stable security definer set search_path = '' as $$
+  with today as (select (now() at time zone 'Asia/Kolkata')::date as d),
+  present as (
+    select st.id
+    from public.staff st cross join today
+    where st.school_id = s
+      and (st.joined_on is null or st.joined_on <= today.d)
+      and (st.left_on is null or st.left_on >= today.d)
+  ),
+  teaching as (
+    select distinct g.subject_id, ta.staff_id
+    from public.teaching_assignments ta
+    join public.teaching_groups g on g.id = ta.teaching_group_id and g.school_id = ta.school_id
+    join public.teaching_group_sections gs on gs.teaching_group_id = g.id and gs.school_id = g.school_id
+    join public.sections sec on sec.id = gs.section_id and sec.school_id = gs.school_id
+    join public.schools sch on sch.id = sec.school_id and sch.current_session_id = sec.session_id
+    -- An assignment with no end day runs to its group's year's last day, never past it (#1462).
+    join public.academic_sessions ses on ses.id = g.session_id and ses.school_id = g.school_id
+    cross join today
+    where ta.school_id = s and g.subject_id is not null
+      and ta.valid_from <= today.d and (ta.valid_to is null or ta.valid_to >= today.d)
+      and today.d <= ses.ends_on
+  ),
+  heads as (
+    select distinct ra.subject_id, ra.staff_id
+    from public.responsibility_assignments ra cross join today
+    where ra.school_id = s and ra.code = 'head_of_department' and ra.subject_id is not null
+      and ra.valid_from <= today.d and (ra.valid_to is null or ra.valid_to >= today.d)
+  )
+  select m.subject_id, m.staff_id, bool_or(m.is_head)
+  from (
+    select t.subject_id, t.staff_id, false as is_head from teaching t
+    union all
+    select h.subject_id, h.staff_id, true from heads h
+  ) m
+  join present p on p.id = m.staff_id
+  where public.is_school_staff(s)
+  group by m.subject_id, m.staff_id;
+$$;
+revoke execute on function public.subject_department_staff(uuid) from public, anon;
+grant execute on function public.subject_department_staff(uuid) to authenticated;
+comment on function public.subject_department_staff(uuid) is
+  'For the school''s own staff: each subject department''s people today. Whoever teaches the subject in the current session, and whoever holds Head of department for it, who is its head. A subject department keeps no list. docs/groundwork-plan.md, D1.';

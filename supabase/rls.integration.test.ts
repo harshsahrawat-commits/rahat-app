@@ -23526,6 +23526,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(`update academic_sessions set ends_on = ${TODAY} + $2::int where id = $1`, [s.sess1, days]);
         await client.query("set local session_replication_role = origin");
       };
+      /** Inside inTx, on the owner connection: 2027-28 starts the day after 2026-27 ends and is the school's current
+       * year, as once the admin has switched the school over. */
+      const nextYearCurrent = async () => {
+        await client.query("set local session_replication_role = replica");
+        const next = await insId(
+          `insert into academic_sessions (school_id, name, starts_on, ends_on)
+           select $1, 'Next year', ends_on + 1, ends_on + 365 from academic_sessions where id = $2 returning id`,
+          [S1, s.sess1],
+        );
+        await client.query("update schools set current_session_id = $1 where id = $2", [next, S1]);
+        await client.query("set local session_replication_role = origin");
+      };
       const staffOf = async (uid: string) =>
         one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
       /** Inside inTx, on the owner connection: 2026-27's Olympiad group (English, drawn from 3-A and 3-B), taught by
@@ -23558,12 +23570,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       };
 
       it("a parent's request to a teacher who left goes to the Olympiad group's other teacher while its year runs, and to the office once the year is over", async () => {
-        const after = async (days: number) =>
+        const after = async (days: number, switched = false) =>
           inTx(async () => {
             const g = await olympiad();
             const request = await askedOfHer(g);
             await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);
             await yearEndsIn(days);
+            if (switched) await nextYearCurrent();
             await client.query("set local role service_role");
             await client.query("select requests_upkeep()");
             await client.query("reset role");
@@ -23577,10 +23590,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         expect(await after(0)).toEqual({ kind: "staff", joshi: true });
         expect(await after(-1)).toEqual({ kind: "office", joshi: false });
+        // And once the school has switched to 2027-28: it is the group's own year that is over.
+        expect(await after(-1, true)).toEqual({ kind: "office", joshi: false });
       });
 
       it("the admin's leaving list names the Olympiad group's other teacher for her request while its year runs past her last day, and the office once it does not", async () => {
-        const after = async (days: number) =>
+        const after = async (days: number, switched = false) =>
           inTx(async (as) => {
             const g = await olympiad();
             const request = await askedOfHer(g);
@@ -23588,6 +23603,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
             // Her last day is in three days; the year ends `days` after today.
             await yearEndsIn(days);
+            if (switched) await nextYearCurrent();
             await as(ADM);
             const row = one(
               await client.query<{ takers: string[]; dept_id: string | null }>(
@@ -23602,6 +23618,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await after(4)).toEqual({ joshi: true, office: false });
         // The year ends on her last day: on the day after, nobody teaches the group.
         expect(await after(3)).toEqual({ joshi: false, office: true });
+        // And with 2027-28 already the school's current year.
+        expect(await after(3, true)).toEqual({ joshi: false, office: true });
+      });
+
+      it("English's subject department holds the Olympiad group's teacher on its year's last day, and not once the year is over", async () => {
+        await inTx(async (as) => {
+          await olympiad();
+          const joshi = await staffOf(T2);
+          const inEnglish = async () => {
+            await as(ADM);
+            const rows = (await client.query<{ subject_id: string; staff_id: string }>("select subject_id, staff_id from subject_department_staff($1)", [S1])).rows;
+            await as(null);
+            return rows.some((r) => r.subject_id === s.subjS1 && r.staff_id === joshi);
+          };
+          await yearEndsIn(0);
+          expect(await inEnglish()).toBe(true);
+          // Over, and the admin has not yet switched the school to its next year.
+          await yearEndsIn(-1);
+          expect(await inEnglish()).toBe(false);
+        });
       });
 
       it("a staff notice to Class III's teachers or to English's teachers reaches the Olympiad group's teacher on its year's last day, and not once the year is over", async () => {
