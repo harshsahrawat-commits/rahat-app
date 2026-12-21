@@ -347,9 +347,13 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
       `select distinct se.student_id::text as child, ta.staff_id::text as staff
          from subject_enrollments se
          join teaching_assignments ta on ta.teaching_group_id = se.teaching_group_id and ta.school_id = se.school_id
+         -- Never past the last day of the group's year, as request_child_staff() reads it (#1454).
+         join teaching_groups tg on tg.id = se.teaching_group_id and tg.school_id = se.school_id
+         join academic_sessions ses on ses.id = tg.session_id and ses.school_id = tg.school_id
         where se.school_id = $1 and se.status = 'active'
           and se.valid_from <= ${IST_TODAY} and (se.valid_to is null or se.valid_to >= ${IST_TODAY})
-          and ta.valid_from <= ${IST_TODAY} and (ta.valid_to is null or ta.valid_to >= ${IST_TODAY})`,
+          and ta.valid_from <= ${IST_TODAY} and (ta.valid_to is null or ta.valid_to >= ${IST_TODAY})
+          and ${IST_TODAY} <= ses.ends_on`,
       [S],
     )) {
       if (!staff.has(r.staff)) continue;
