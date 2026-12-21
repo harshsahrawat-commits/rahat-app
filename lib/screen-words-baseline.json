@@ -1,47 +1,7 @@
 {
   "longControlWords": {
-    "app/[school]/admin/staff/[staffId]/NoticePlan.tsx": [
-      "Choose a person"
-    ],
-    "app/[school]/calendar/EntryButton.tsx": [
-      "Open the School calendar",
-      "See your scheduled tasks"
-    ],
-    "app/[school]/calendar/SchoolCalendar.tsx": [
-      "Change it in School set-up"
-    ],
     "app/[school]/classes/attendance-rules/page.tsx": [
-      "Attendance this term",
-      "Set one in School set-up"
-    ],
-    "app/[school]/leave/ApplyForm.tsx": [
-      "Choose a person",
-      "Note for whoever approves it (optional)"
-    ],
-    "app/[school]/leave/EmergencyToDecide.tsx": [
-      "Keep it waiting"
-    ],
-    "app/[school]/leave/ToDecide.tsx": [
-      "Keep it waiting"
-    ],
-    "app/[school]/leave/page.tsx": [
-      "Open School set-up › Leave",
-      "See the plan"
-    ],
-    "app/[school]/leave/plan/ApplyPlan.tsx": [
-      "Apply the plan",
-      "Hand these over"
-    ],
-    "app/[school]/leave/plan/page.tsx": [
-      "←&nbsp; Back to Leave"
-    ],
-    "app/[school]/marks/TestDetailsForm.tsx": [
-      "Marks due by"
-    ],
-    "app/[school]/me/page.tsx": [
-      "See my pay",
-      "Your scheduled tasks",
-      "← Back to your home"
+      "Attendance this term"
     ],
     "app/[school]/memory/skills/SkillItem.tsx": [
       "Use this version again"
@@ -52,17 +12,11 @@
     "app/[school]/messages/[requestId]/page.tsx": [
       "Who teaches what"
     ],
-    "app/[school]/pay/page.tsx": [
-      "← Back to your home"
-    ],
     "app/[school]/remarks/ChildRemarks.tsx": [
       "Write a remark"
     ],
     "app/[school]/remarks/ShareRemarks.tsx": [
       "Report cards for"
-    ],
-    "app/[school]/salaries/page.tsx": [
-      "← Back to your home"
     ],
     "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx": [
       "Add a note"
@@ -76,9 +30,6 @@
     "app/[school]/sections/[sectionId]/attendance/page.tsx": [
       "Ask a colleague to take it"
     ],
-    "app/[school]/workspace/[documentId]/IssuePanel.tsx": [
-      "Choose a person"
-    ],
     "app/[school]/your-class/page.tsx": [
       "Look at the report cards",
       "Open the register",
@@ -90,9 +41,6 @@
     ],
     "app/layout.tsx": [
       "Skip to content"
-    ],
-    "app/parent/FamilyEntryButton.tsx": [
-      "Open the School calendar"
     ],
     "app/parent/LeavingSection.tsx": [
       "Taking it back…"
@@ -109,9 +57,6 @@
     ],
     "app/parent/ResultsSection.tsx": [
       "Session Every session"
-    ],
-    "app/parent/me/page.tsx": [
-      "← Back to your home"
     ],
     "app/team/FeedbackReview.tsx": [
       "Read the pieces ( )"
@@ -162,9 +107,6 @@
     ],
     "components/app/YourChats.tsx": [
       "What Rahat did for you"
-    ],
-    "components/app/rahat-card.tsx": [
-      "See your scheduled tasks"
     ],
     "components/documents/sheet/SheetGrid.tsx": [
       "What the cell holds: a value, or a formula starting with ="

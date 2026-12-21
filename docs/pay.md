@@ -158,7 +158,7 @@ put into words: `pay_not_yours`, `pay_not_staff`, `pay_key`, `pay_key_taken`,
 
 Every member of staff has **My pay** (`app/[school]/pay/page.tsx`), from
 its row at the foot of the side menu, above My details (a wallet), and from
-"See my pay" on My details. It shows a card for each
+"My pay" on My details. It shows a card for each
 month the accounts office recorded, newest first, with "Paid on 1 November 2026" or
 "Not paid yet", the net pay when the record has one, "Does not add up" in
 red where the database found the lines, the totals and the net disagree

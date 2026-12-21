@@ -976,7 +976,7 @@ tenant-isolation suite compares). A new length holds at once.
 
 - **Where:** "Plans for long leave" on the Leave page lists each one the
   person sees, with her name and dates and "Waiting for your decision" for
-  an application; "See the plan" opens `/leave/plan?who=<her staff
+  an application; "See plan" opens `/leave/plan?who=<her staff
   id>&from=<her first day>` (`app/[school]/leave/plan/page.tsx`). The page
   looks the leave up among the person's own, so an address for anyone else's
   says only that it isn't a plan they see.
