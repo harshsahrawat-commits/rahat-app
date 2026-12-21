@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-21 at b34da4f
+verified: 2026-12-21 at 65f7378
 ---
 
 # How Rahat understands a school
@@ -496,7 +496,11 @@ A ticked membership has no end day of its own: it runs to the last day of its
 year. Whom a group's notices and meetings reach counts such a membership only
 up to that day (`audience_children()`, migration `20261216200000`, #991), so a
 group of a year that is over reaches nobody, and nobody has to untick its
-children.
+children. A teacher's assignment to a group with no end day is read the same
+way: once the group's year is over its teacher no longer teaches it
+(`groups_i_teach()`), so its children and Sections leave their reach, and a
+parent's request no longer goes to them as the child's subject teacher
+(`request_child_staff()`, migration `20261221100000`, #1454).
 
 A last day can be recorded up to sixty days ahead, and until it the child is
 still in their groups. A child ticked into a group after that, or a choice

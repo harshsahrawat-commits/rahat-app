@@ -23426,6 +23426,73 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // A teacher's assignment to a group, like a child's place in it, has no end day of its own: it runs to its year's
+    // last day. Whom a teacher reaches was read from the assignments and places open today whatever their year, so
+    // once 2026-27 was over its Olympiad group's teacher still reached its children (#1454). Now an assignment or a
+    // place with no end day counts only up to its year's last day, as #991 made it for a group's notices.
+    describe("last year's teacher of a group reaches none of its children once the year is over (#1454)", () => {
+      /** Inside inTx, on the owner connection: 2026-27 ends `days` from today, as in #991's cases above. */
+      const yearEndsIn = async (days: number) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query(`update academic_sessions set ends_on = ${TODAY} + $2::int where id = $1`, [s.sess1, days]);
+        await client.query("set local session_replication_role = origin");
+      };
+      /** Inside inTx, on the owner connection: 2026-27's Olympiad group, taught by the 7-A English teacher and with
+       * Aarav (stuPriA) ticked in, both since 1 June with no end day. */
+      const olympiad = async () => {
+        const g = await club();
+        await client.query(
+          `insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), $3, '2026-06-01')`,
+          [S1, TSEC, g],
+        );
+        await client.query(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+           values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01')`,
+          [S1, s.stuPriA, s.sess1, s.subjS1, g],
+        );
+        return g;
+      };
+
+      it("the Olympiad group's teacher teaches it and reaches Aarav for remarks on its year's last day, and neither once the year is over", async () => {
+        await inTx(async (as) => {
+          const g = await olympiad();
+          const reach = async () => {
+            await as(TSEC);
+            const groups = (await client.query<{ id: string }>("select groups_i_teach() as id")).rows.map((r) => r.id);
+            const children = (await client.query<{ id: string }>("select children_in_scope('remarks.write') as id")).rows.map((r) => r.id);
+            const sections = (await client.query<{ id: string }>("select sections_in_scope('remarks.write') as id")).rows.map((r) => r.id);
+            await as(null);
+            return { teaches: groups.includes(g), aarav: children.includes(s.stuPriA), section3A: sections.includes(s.secPriA) };
+          };
+          await yearEndsIn(0);
+          expect(await reach()).toEqual({ teaches: true, aarav: true, section3A: true });
+          await yearEndsIn(-1);
+          expect(await reach()).toEqual({ teaches: false, aarav: false, section3A: false });
+        });
+      });
+
+      it("a parent's request about Aarav goes to the Olympiad group's teacher on its year's last day, and not once the year is over", async () => {
+        await inTx(async () => {
+          const g = await olympiad();
+          const staffOf = one(
+            await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [TSEC, S1]),
+          ).id;
+          const asSubjectTeacher = async () =>
+            (
+              await client.query<{ staff_id: string; via_teaching_group_id: string | null }>(
+                "select staff_id, via_teaching_group_id from request_child_staff($1, $2)",
+                [S1, s.stuPriA],
+              )
+            ).rows.some((r) => r.staff_id === staffOf && r.via_teaching_group_id === g);
+          await yearEndsIn(0);
+          expect(await asSubjectTeacher()).toBe(true);
+          await yearEndsIn(-1);
+          expect(await asSubjectTeacher()).toBe(false);
+        });
+      });
+    });
+
     // #1006, the older half of the closing case above: a whole Section's own subject group. School 1's 3-B English
     // group (grpPriB) is one; stuPriB is in it through their place in 3-B, a membership only Rahat writes.
     describe("a whole Section's group that closes before a leaver's last day (20261124200000)", () => {
