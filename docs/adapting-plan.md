@@ -1563,7 +1563,7 @@ below. Each can be changed in the planning session that opens the build.
   password is locked out until Rahat sets a new one with the team command.
   The same check refuses a password sign-in to anyone not on the team, so a
   password a teacher or parent sets on their own account through Supabase
-  opens nothing (#1022, migration `20261221230000`). A stronger sign-in for
+  opens nothing (#1022, migration `20261221233000`). A stronger sign-in for
   the team stays on the checklist before the first real school (#1003, on
   #135's list).
 

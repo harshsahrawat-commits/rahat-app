@@ -45013,7 +45013,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    // Only the Rahat team has a password (#1022, 20261221230000). Supabase
+    // Only the Rahat team has a password (#1022, 20261221233000). Supabase
     // lets anyone signed in give their own account one through its API; the
     // check refuses a sign-in made with it, as a wrong password is refused.
     const WRONG_PASSWORD = { error: { http_code: 400, message: "Invalid login credentials" } };

@@ -11,7 +11,7 @@
 // out until Rahat sets a new one with the team command. Supabase itself still
 // lets a signed-in person set their own password, but the same check refuses
 // a sign-in with it to anyone not on the team, answered as a wrong password
-// (#1022, migration 20261221230000). A stronger sign-in for the team is #1003.
+// (#1022, migration 20261221233000). A stronger sign-in for the team is #1003.
 
 import { TEAM_PASSWORD_SIGN_IN, TEAM_SIGN_IN } from "@/lib/feature-flags";
 import { safeNext } from "@/lib/redirects";
