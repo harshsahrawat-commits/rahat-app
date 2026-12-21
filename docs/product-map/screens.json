@@ -94,139 +94,145 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:147"
+     "at": "components/app/SideMenu.tsx:151"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:156"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:158"
+     "at": "components/app/SideMenu.tsx:162"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:162"
+     "at": "components/app/SideMenu.tsx:166"
     },
     {
      "label": "People",
      "to": "/[school]/staff",
      "when": "Every member of staff (Harsh's answer (a), 14 December 2026)",
-     "at": "components/app/SideMenu.tsx:166"
+     "at": "components/app/SideMenu.tsx:170"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:170"
+     "at": "components/app/SideMenu.tsx:174"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:175"
+     "at": "components/app/SideMenu.tsx:179"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:180"
+     "at": "components/app/SideMenu.tsx:184"
     },
     {
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:185"
+     "at": "components/app/SideMenu.tsx:189"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:189"
+     "at": "components/app/SideMenu.tsx:193"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:193"
+     "at": "components/app/SideMenu.tsx:197"
     },
     {
      "label": "Substitution",
      "to": "/[school]/cover",
      "when": "Whoever arranges substitutions for a Section of this school today: the Substitution in Charge of some Classes, the principal for any Class without one, or the admin for every Section (sections_i_arrange())",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:201"
     },
     {
      "label": "Timetable",
      "to": "/[school]/timetable",
      "when": "Staff who are the Timetable in Charge of a Section, not the admin (sections_i_timetable(); audit F-250)",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:206"
     },
     {
      "label": "Leave",
      "to": "/[school]/leave",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:207"
+     "at": "components/app/SideMenu.tsx:211"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:211"
+     "at": "components/app/SideMenu.tsx:215"
     },
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
      "when": "Whoever looks after salaries at the school today, and the admin (schools_i_pay(); the Accounts kind by default; #1051)",
-     "at": "components/app/SideMenu.tsx:216"
+     "at": "components/app/SideMenu.tsx:220"
+    },
+    {
+     "label": "Fees",
+     "to": "/[school]/fees/plan",
+     "when": "Whoever keeps fees at the school today, and the admin, while the school uses Rahat's fees (schools_i_keep_fees(); the Accounts kind by default; docs/fees.md)",
+     "at": "components/app/SideMenu.tsx:225"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:221"
+     "at": "components/app/SideMenu.tsx:230"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:230"
+     "at": "components/app/SideMenu.tsx:239"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:233"
+     "at": "components/app/SideMenu.tsx:242"
     },
     {
      "label": "My pay",
      "to": "/[school]/pay",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:237"
+     "at": "components/app/SideMenu.tsx:246"
     },
     {
      "label": "Feedback and ideas",
      "to": "/[school]/feedback",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:241"
+     "at": "components/app/SideMenu.tsx:250"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:244"
+     "at": "components/app/SideMenu.tsx:253"
     },
     {
      "label": "Parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:249"
+     "at": "components/app/SideMenu.tsx:258"
     }
    ]
   },
@@ -2898,6 +2904,113 @@
    ],
    "differences": null,
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school's last three months show, and accounts@dev-school.test looks after salaries (supabase/seed.sql, block 10)."
+  },
+  {
+   "route": "/[school]/fees/plan",
+   "name": "Fee plan",
+   "area": "Staff",
+   "purpose": "The school's own fee plan for the current session, head by head, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B1, approved 30 November 2026; the owner chose fees as a must-have on 21 December 2026). From the side menu's Fees row, which only they see. Rahat charges only what is typed here.",
+   "shows": [
+    "'\u2190 Home', the heading 'Fee plan' and 'The school's own fees for 2026-27, head by head. Rahat charges only what is typed here, and works out what each child owes from it.'; after a save 'Saved.', or the save's refusal in red",
+    "With no current session: 'This school has no current session yet. The admin sets one in School set-up first.'",
+    "With no plan for the session yet: 'Start the plan', the choice 'Concessions' between 'Larger counts' and 'Add up', each with its example, and 'Start plan'",
+    "Once started: how two concessions for one child count, with 'Change'; 'Fee heads', a card for each head with how it is charged, its months ('Every month but Jun') and due day, and its amounts: a box for each Class for a head charged by Class, with 'Save amounts', or its choices with their amounts, 'Remove' beside each, and 'Choice', 'Amount' and 'Add choice' for a head charged by choice; then a form to add a head ('Head', 'Charged by' Class or Choice, 'Months', 'Due day', 'Add head')",
+    "'Concessions', each with its percentage and the heads it reduces ('10% off Tuition') and 'Remove', and a form to add one ('Concession', 'Percent', 'Reduces', 'Add concession')"
+   ],
+   "actions": [
+    {
+     "label": "Start plan",
+     "does": "Starts the current session's plan with how concessions count",
+     "calls": "startFeePlan",
+     "at": "app/[school]/fees/plan/page.tsx:113"
+    },
+    {
+     "label": "Add head",
+     "does": "Adds a fee head to the plan",
+     "calls": "addFeeHead",
+     "at": "app/[school]/fees/plan/page.tsx:254"
+    },
+    {
+     "label": "Save amounts",
+     "does": "Saves a head's amount for each Class; an empty box takes that Class's amount away",
+     "calls": "saveClassAmounts",
+     "at": "app/[school]/fees/plan/page.tsx:185"
+    },
+    {
+     "label": "Add concession",
+     "does": "Adds a concession with the heads it reduces",
+     "calls": "addFeeConcession",
+     "at": "app/[school]/fees/plan/page.tsx:334"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Home",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/fees/plan/page.tsx:60"
+    },
+    {
+     "label": "Back to this page after every save, with 'Saved.' or the refusal",
+     "to": "/[school]/fees/plan",
+     "when": "after a save",
+     "at": "app/actions/fees-plan.ts:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
+     "at": "app/[school]/fees/plan/page.tsx:49",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/plan/page.tsx:50",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing on production, which holds no school. On the local stack the fees module is off for the seed school until the Rahat team switches it on."
   },
   {
    "route": "/[school]/circulars",

@@ -219,6 +219,16 @@ describe("what the staff menu holds", () => {
     expect(layouts[0]).toMatch(/looksAfterSalaries=\{looksAfterSalaries\}/);
   });
 
+  it("gives whoever keeps fees, and the admin, Fees after Salaries and before School set-up, opening the Fee plan, as the database answers it (the owner, 21 December 2026)", () => {
+    expect(menu).toMatch(/\{keepsFees \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/fees\/plan`\}[^>]*label=\{MENU_COPY\.fees\}/);
+    expect(menu.indexOf("/fees/plan`")).toBeGreaterThan(menu.indexOf("/salaries`"));
+    expect(menu.indexOf("/fees/plan`")).toBeLessThan(menu.indexOf("/admin`"));
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_keep_fees"\)/);
+    expect(reach).toMatch(/const keepsFees = !keeping\.error && \(keeping\.data \?\? \[\]\)\.includes\(schoolId\);/);
+    expect(layouts[0]).toMatch(/keepsFees=\{keepsFees\}/);
+    expect(MENU_COPY.fees).toBe("Fees");
+  });
+
   it("gives everyone My pay at the foot, after My memory and before My details", () => {
     // Not behind a condition: the comment before it is stripped to {}.
     expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/pay`\}/);

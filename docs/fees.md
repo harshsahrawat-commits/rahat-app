@@ -54,9 +54,16 @@ whoever keeps fees and the principal. Both refuse anyone else with
 A plan's amounts can be changed during the session, and what each child owes
 follows. Receipts (part 3) will keep their own copy of each amount.
 
+## Part 2: the Fee plan page and Fees in the menu (20261222030000)
+
+| Piece | What it does |
+|---|---|
+| Fees in the side menu | A row after Salaries, for whoever keeps fees and the admin while the module is on (`schools_i_keep_fees()`, `app/[school]/menu-reach.ts`); it opens the Fee plan. Migration `20261222030000_fees_in_the_menu.sql` adds `/fees/plan` to the menu's places, so a nightly summary never suggests it as a Quick link. |
+| Fee plan page | `app/[school]/fees/plan/page.tsx`: start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces. Plain forms, no script; `app/actions/fees-plan.ts` saves through the person's own client, so the fee tables' write rules decide. |
+
 ## Not built yet
 
-Screens (the fee plan page, the Fees page by Class), payments and receipts,
+The Fees page by Class (each child's bus band and concessions), payments and receipts,
 paying by UPI QR or bank transfer with "I've paid" and Accounts' confirmation,
 the parent's Fees page, "Fees not paid" and the principal's tile. The plan and
 its checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
