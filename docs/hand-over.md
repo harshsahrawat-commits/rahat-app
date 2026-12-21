@@ -16,13 +16,13 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 - Production (Supabase `rahat-v1`) holds no accounts, only schema; all data anywhere is made up. NextGen, the made-up school, lives on the owner's Mac on the local stack.
 - Migrations reach production through the GitHub job "Promote migration" (`CLAUDE.md`, "Claude Code projects").
 - The owner's goal for 31 December 2026: a launch video, a demo video and a few feature videos. His order (21 December): be sure everything planned is built; load NextGen and run it as a school with agents acting as its users, fixing what they find; then the videos.
-- On 21 December every plan was checked against the code: 250 items, 136 built. The 114 others were sorted into what a school needs on its first day (below).
+- On 21 December every plan was checked against the code: 250 items, 136 built. The check found 114 others; one of them, the Rahat bar answering from the school's rules, merged afterwards (#1471), and the School rules page merged too, all but its side-menu row (#1468). The 113 left were sorted into what a school needs on its first day (below), rechecked against c05f76b.
 
 ## What a school needs first
 
 Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
 
-### Must-have (35)
+### Must-have (34)
 
 | Area | Item | Needs first | Simulation | Videos |
 |---|---|---|---|---|
@@ -50,10 +50,9 @@ Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a rea
 | First school | A real school on the live system | Stronger Rahat team sign-in (#1003, #1022); Second copy of uploaded files; Onboarding-week questions for each school |  |  |
 | First school | Check Supermemory search works live | A real school on the live system |  |  |
 | Finishing | Holidays inside a leave, school's choice |  | yes |  |
-| Finishing | School rules page |  | yes | yes |
-| Finishing | Rahat bar answers from the school rules | School rules page | yes | yes |
-| Finishing | Button words sweep |  | yes | yes |
-| Finishing | Last journey test and browser checks |  | yes |  |
+| Finishing | School rules page's side-menu row |  | yes | yes |
+| Finishing | Button words: 53 long labels left |  | yes | yes |
+| Finishing | Leaver's handover journey (#1337) |  | yes |  |
 | Testing | NextGen loader second half |  | yes | yes |
 | Testing | NextGen records added each day | NextGen loader second half | yes |  |
 | Testing | NextGen runs as a school for several days | NextGen records added each day | yes | yes |
