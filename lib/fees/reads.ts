@@ -17,6 +17,8 @@
 import { cache } from "react";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
+import { sectionLabel } from "@/lib/school/labels";
+import { addTotals, totalsByChild, type ChildMonth, type ChildTotals } from "./totals";
 
 /** Whether this person keeps fees at this school, as the database answers it. */
 export async function keepsFeesAt(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<boolean> {
@@ -110,5 +112,147 @@ export async function readFeePlan(actor: Pick<StaffActor, "supabase" | "schoolId
       percent: Number(c.percent),
       headIds: linkRows.filter((l) => l.concession_id === c.id).map((l) => l.head_id),
     })),
+  };
+}
+
+// ─── The Fees page by Class, a Section's children, one child ────────────────
+
+/** Every row of a read, page by page until an empty page (a short page proves nothing; lib/register.ts). */
+async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const got = readData(await page(from, from + 999)) ?? [];
+    if (got.length === 0) break;
+    rows.push(...got);
+  }
+  return rows;
+}
+
+type SectionNames = { name: string | null; class_levels: { name: string; short_name: string; sort_order: number } | null } | null;
+
+const sectionName = (s: SectionNames) =>
+  s?.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : null;
+
+export type FeeSection = { id: string; label: string; children: number; totals: ChildTotals };
+export type FeeClass = { name: string; sections: FeeSection[]; totals: ChildTotals };
+
+/** What every child of the school owes, month by month, as the database works it out (fee_school_months()). */
+async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string): Promise<ChildMonth[]> {
+  const rows = readData(await actor.supabase.rpc("fee_school_months", { s: actor.schoolId, p_session: sessionId })) ?? [];
+  return rows.map((r) => ({ student_id: r.student_id, month: r.month, due: Number(r.due) }));
+}
+
+/**
+ * The session's Classes and Sections, each with how many children it holds
+ * today and what they owe this month and so far. A child counts in the
+ * Section they are in today.
+ */
+export async function readFeesByClass(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string, today: string): Promise<FeeClass[]> {
+  const { supabase, schoolId } = actor;
+  const [sections, places, months] = await Promise.all([
+    supabase.from("sections").select("id, name, class_levels(name, short_name, sort_order)").eq("school_id", schoolId).eq("session_id", sessionId),
+    everyRow((from, to) =>
+      supabase
+        .from("enrollments")
+        .select("student_id, section_id")
+        .eq("school_id", schoolId)
+        .eq("session_id", sessionId)
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    schoolMonths(actor, sessionId),
+  ]);
+  const totals = totalsByChild(months, today);
+  const bySection = new Map<string, Set<string>>();
+  for (const p of places) bySection.set(p.section_id, (bySection.get(p.section_id) ?? new Set()).add(p.student_id));
+  const sorted = (readData(sections) ?? [])
+    .filter((s) => s.class_levels)
+    .sort((a, b) => a.class_levels!.sort_order - b.class_levels!.sort_order || (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }));
+  const classes: FeeClass[] = [];
+  for (const s of sorted) {
+    const name = s.class_levels!.name;
+    let row = classes.at(-1);
+    if (!row || row.name !== name) {
+      row = { name, sections: [], totals: { thisMonth: 0, soFar: 0, session: 0 } };
+      classes.push(row);
+    }
+    const children = [...(bySection.get(s.id) ?? [])];
+    row.sections.push({ id: s.id, label: sectionName(s) ?? name, children: children.length, totals: addTotals(children.map((id) => totals.get(id))) });
+  }
+  for (const c of classes) c.totals = addTotals(c.sections.map((s) => s.totals));
+  return classes;
+}
+
+export type FeeChild = { id: string; name: string; admissionNo: string | null; rollNo: string | null; totals: ChildTotals };
+
+/** One Section of this school's session, with its children today and what each owes; null when it is not one. */
+export async function readSectionFees(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  sessionId: string,
+  sectionId: string,
+  today: string,
+): Promise<{ label: string; children: FeeChild[] } | null> {
+  const { supabase, schoolId } = actor;
+  const section = readData(
+    await supabase.from("sections").select("id, name, class_levels(name, short_name, sort_order)").eq("id", sectionId).eq("school_id", schoolId).eq("session_id", sessionId).maybeSingle(),
+  );
+  if (!section) return null;
+  const [rows, months] = await Promise.all([
+    everyRow((from, to) =>
+      supabase
+        .from("enrollments")
+        .select("roll_no, students!inner(id, full_name, admission_no)")
+        .eq("school_id", schoolId)
+        .eq("section_id", sectionId)
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    schoolMonths(actor, sessionId),
+  ]);
+  const totals = totalsByChild(months, today);
+  const none: ChildTotals = { thisMonth: 0, soFar: 0, session: 0 };
+  const children = rows
+    .map((r) => ({ id: r.students.id, name: r.students.full_name, admissionNo: r.students.admission_no, rollNo: r.roll_no, totals: totals.get(r.students.id) ?? none }))
+    .sort((a, b) => (a.rollNo ?? "").localeCompare(b.rollNo ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name));
+  return { label: sectionName(section) ?? "", children };
+}
+
+export type FeeLine = { month: string; headId: string; head: string; choice: string | null; amount: number; concession: number; due: number; dueOn: string };
+export type ChildChoice = { id: string; headId: string; choice: string; from: string; to: string | null };
+export type ChildConcession = { id: string; concessionId: string; from: string; to: string | null };
+
+/** One child of this school: what they owe month by month, and their choices and concessions; null when not this school's. */
+export async function readChildFees(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  sessionId: string,
+  studentId: string,
+): Promise<{ name: string; admissionNo: string | null; lines: FeeLine[]; choices: ChildChoice[]; concessions: ChildConcession[] } | null> {
+  const { supabase, schoolId } = actor;
+  const child = readData(await supabase.from("students").select("id, full_name, admission_no").eq("id", studentId).eq("school_id", schoolId).maybeSingle());
+  if (!child) return null;
+  const [lines, choices, concessions] = await Promise.all([
+    supabase.rpc("fee_child_months", { s: schoolId, stu: studentId, p_session: sessionId }),
+    supabase.from("fee_child_choices").select("id, head_id, choice, from_month, to_month").eq("school_id", schoolId).eq("student_id", studentId).order("from_month"),
+    supabase.from("fee_child_concessions").select("id, concession_id, from_month, to_month").eq("school_id", schoolId).eq("student_id", studentId).order("from_month"),
+  ]);
+  return {
+    name: child.full_name,
+    admissionNo: child.admission_no,
+    lines: (readData(lines) ?? []).map((l) => ({
+      month: l.month,
+      headId: l.head_id,
+      head: l.head,
+      choice: l.choice,
+      amount: Number(l.amount),
+      concession: Number(l.concession),
+      due: Number(l.due),
+      dueOn: l.due_on,
+    })),
+    choices: (readData(choices) ?? []).map((c) => ({ id: c.id, headId: c.head_id, choice: c.choice, from: c.from_month, to: c.to_month })),
+    concessions: (readData(concessions) ?? []).map((c) => ({ id: c.id, concessionId: c.concession_id, from: c.from_month, to: c.to_month })),
   };
 }

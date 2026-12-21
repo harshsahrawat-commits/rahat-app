@@ -57,7 +57,7 @@ export default async function FeePlanPage({
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
       <p>
-        <a href={`/${school}`} className="text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
+        <a href={`/${school}/fees`} className="text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
           ← {words.back}
         </a>
       </p>

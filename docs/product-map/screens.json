@@ -188,7 +188,7 @@
     },
     {
      "label": "Fees",
-     "to": "/[school]/fees/plan",
+     "to": "/[school]/fees",
      "when": "Whoever keeps fees at the school today, and the admin, while the school uses Rahat's fees (schools_i_keep_fees(); the Accounts kind by default; docs/fees.md)",
      "at": "components/app/SideMenu.tsx:225"
     },
@@ -2906,12 +2906,197 @@
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school's last three months show, and accounts@dev-school.test looks after salaries (supabase/seed.sql, block 10)."
   },
   {
+   "route": "/[school]/fees",
+   "name": "Fees",
+   "area": "Staff",
+   "purpose": "Every Class's fees for the current session, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B2, approved 30 November 2026). From the side menu's Fees row, which only they see. Paid comes with fees part 3.",
+   "shows": [
+    "'\u2190 Home', the heading 'Fees' and 'Fee plan'; with no current session 'This school has no current session yet. The admin sets one in School set-up first.', with no plan 'No fee plan for this session yet. Start it on the Fee plan page.'",
+    "'What each Class owes for 2026-27, worked out from the fee plan. \u2026', then a table: each Class with what its children owe 'Due in December 2026', 'Due so far' and for the 'Whole session' (the database's fee_school_months()), and under it each Section with '32 children' and the same three amounts; with no Sections 'This session has no Sections yet.'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "\u2190 Home",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/fees/page.tsx:34"
+    },
+    {
+     "label": "Fee plan",
+     "to": "/[school]/fees/plan",
+     "when": null,
+     "at": "app/[school]/fees/page.tsx:41"
+    },
+    {
+     "label": "4-A (a Section)",
+     "to": "/[school]/fees/sections/[sectionId]",
+     "when": null,
+     "at": "app/[school]/fees/page.tsx:89"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
+     "at": "app/[school]/fees/page.tsx:23",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/page.tsx:24",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing on production, which holds no school. On the local stack the fees module is off for the seed school until the Rahat team switches it on."
+  },
+  {
+   "route": "/[school]/fees/children/[studentId]",
+   "name": "A child's fees",
+   "area": "Staff",
+   "purpose": "One child's fees for the current session, month by month and head by head, and their choices and concessions, for whoever keeps fees and the admin (docs/fees.md, part 2). From a child on a Section's fees.",
+   "shows": [
+    "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', or the refusal in red",
+    "'Choices': each choice the child holds ('Transport: Band 2 \u00b7 From April 2026') with 'Remove', and for each head charged by choice a form with its choices and amounts, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no head charged by choice.'",
+    "'Concessions': each concession the child holds with its months and 'Remove', and a form with the plan's concessions, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no concessions.'",
+    "'Month by month': each month with its total, and under it each head with its amount, the concession taken off, what is due and the due date (the database's fee_child_months()); with nothing, 'Nothing is charged for this child in this session yet.'"
+   ],
+   "actions": [
+    {
+     "label": "Add (a choice)",
+     "does": "Puts the child on a choice of a head from a month, until a month or open",
+     "calls": "addChildChoice",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:135"
+    },
+    {
+     "label": "Add (a concession)",
+     "does": "Gives the child a concession from a month, until a month or open",
+     "calls": "addChildConcession",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:188"
+    },
+    {
+     "label": "Remove",
+     "does": "Takes a choice or a concession away",
+     "calls": "removeChildChoice",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:120"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Fees",
+     "to": "/[school]/fees",
+     "when": null,
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:87"
+    },
+    {
+     "label": "Back to this page after every save, with 'Saved.' or the refusal",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a save",
+     "at": "app/actions/fees-child.ts:54"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:71",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:72",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing on production, which holds no school."
+  },
+  {
    "route": "/[school]/fees/plan",
    "name": "Fee plan",
    "area": "Staff",
-   "purpose": "The school's own fee plan for the current session, head by head, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B1, approved 30 November 2026; the owner chose fees as a must-have on 21 December 2026). From the side menu's Fees row, which only they see. Rahat charges only what is typed here.",
+   "purpose": "The school's own fee plan for the current session, head by head, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B1, approved 30 November 2026; the owner chose fees as a must-have on 21 December 2026). From 'Fee plan' on the Fees page. Rahat charges only what is typed here.",
    "shows": [
-    "'\u2190 Home', the heading 'Fee plan' and 'The school's own fees for 2026-27, head by head. Rahat charges only what is typed here, and works out what each child owes from it.'; after a save 'Saved.', or the save's refusal in red",
+    "'\u2190 Fees', the heading 'Fee plan' and 'The school's own fees for 2026-27, head by head. Rahat charges only what is typed here, and works out what each child owes from it.'; after a save 'Saved.', or the save's refusal in red",
     "With no current session: 'This school has no current session yet. The admin sets one in School set-up first.'",
     "With no plan for the session yet: 'Start the plan', the choice 'Concessions' between 'Larger counts' and 'Add up', each with its example, and 'Start plan'",
     "Once started: how two concessions for one child count, with 'Change'; 'Fee heads', a card for each head with how it is charged, its months ('Every month but Jun') and due day, and its amounts: a box for each Class for a head charged by Class, with 'Save amounts', or its choices with their amounts, 'Remove' beside each, and 'Choice', 'Amount' and 'Add choice' for a head charged by choice; then a form to add a head ('Head', 'Charged by' Class or Choice, 'Months', 'Due day', 'Add head')",
@@ -2945,8 +3130,8 @@
    ],
    "leadsTo": [
     {
-     "label": "\u2190 Home",
-     "to": "/[school]",
+     "label": "\u2190 Fees",
+     "to": "/[school]/fees",
      "when": null,
      "at": "app/[school]/fees/plan/page.tsx:60"
     },
@@ -3011,6 +3196,84 @@
    ],
    "differences": null,
    "asBuilt": "Nothing on production, which holds no school. On the local stack the fees module is off for the seed school until the Rahat team switches it on."
+  },
+  {
+   "route": "/[school]/fees/sections/[sectionId]",
+   "name": "A Section's fees",
+   "area": "Staff",
+   "purpose": "One Section's children today and what each owes, for whoever keeps fees and the admin (docs/fees.md, part 2). From a Section on the Fees page.",
+   "shows": [
+    "'\u2190 Fees', the heading '4-A fees', then each child in roll order with their admission number and what they owe 'Due in December 2026', 'Due so far' and for the 'Whole session'; with nobody, 'No child is in this Section today.'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "\u2190 Fees",
+     "to": "/[school]/fees",
+     "when": null,
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:33"
+    },
+    {
+     "label": "Kabir Mehta (a child)",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:63"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A Section of another session or school is not found.",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:21",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:22",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing on production, which holds no school."
   },
   {
    "route": "/[school]/circulars",

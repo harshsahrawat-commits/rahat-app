@@ -8,7 +8,7 @@ export const FEE_PLAN_WORDS = {
   title: "Fee plan",
   intro: (session: string) =>
     `The school's own fees for ${session}, head by head. Rahat charges only what is typed here, and works out what each child owes from it.`,
-  back: "Home",
+  back: "Fees",
   noSession: "This school has no current session yet. The admin sets one in School set-up first.",
 
   // No plan yet for the session.
@@ -107,4 +107,81 @@ export type FeePlanError = keyof typeof FEE_PLAN_ERRORS;
 /** The words for an error the address carries; null for none or one Rahat never sends. */
 export function feePlanError(raw: unknown): string | null {
   return typeof raw === "string" && raw in FEE_PLAN_ERRORS ? FEE_PLAN_ERRORS[raw as FeePlanError] : null;
+}
+
+/** The words of the Fees page by Class, a Section's fees and one child's fees (docs/fees.md, part 2). */
+export const FEES_WORDS = {
+  title: "Fees",
+  intro: (session: string) =>
+    `What each Class owes for ${session}, worked out from the fee plan. Open a Section for its children, and a child to set their choices and concessions. Payments come next.`,
+  back: "Home",
+  plan: "Fee plan",
+  noSession: FEE_PLAN_WORDS.noSession,
+  noPlan: "No fee plan for this session yet. Start it on the Fee plan page.",
+  noSections: "This session has no Sections yet.",
+  thisMonth: (month: string) => `Due in ${month}`,
+  soFar: "Due so far",
+  session: "Whole session",
+  children: (n: number) => (n === 1 ? "1 child" : `${n} children`),
+  section: "Section",
+  open: (label: string) => `Open ${label}`,
+
+  // A Section.
+  backToFees: "Fees",
+  sectionTitle: (label: string) => `${label} fees`,
+  noChildren: "No child is in this Section today.",
+  child: "Child",
+  admissionNo: (no: string) => `Admission no. ${no}`,
+
+  // One child.
+  backToSection: "Fees",
+  childTitle: (name: string) => `${name}'s fees`,
+  linesTitle: "Month by month",
+  noLines: "Nothing is charged for this child in this session yet.",
+  month: "Month",
+  head: "Head",
+  amount: "Amount",
+  concessionOff: "Concession",
+  due: "Due",
+  dueBy: "Due by",
+  monthTotal: (month: string) => `${month} total`,
+  choicesTitle: "Choices",
+  choicesHint: "Heads charged by choice, such as transport by bus band.",
+  noChoiceHeads: "The fee plan has no head charged by choice.",
+  noChoicesYet: "No choices yet.",
+  concessionsTitle: "Concessions",
+  noConcessionsInPlan: "The fee plan has no concessions.",
+  noConcessionsYet: "No concessions yet.",
+  from: "From",
+  until: "Until",
+  untilHint: "Leave empty while it goes on.",
+  fromUntil: (from: string, until: string | null) => (until ? `${from} to ${until}` : `From ${from}`),
+  add: "Add",
+  remove: "Remove",
+  choose: "Choose",
+
+  // After a save, and refusals.
+  saved: "Saved.",
+  signIn: "Sign in again to change a child's fees.",
+  notYours: "Only whoever keeps fees at this school, and the admin, changes a child's fees.",
+  couldntSave: "Couldn't save just now. Try again.",
+  badMonth: "Choose the months, the last one not before the first.",
+  badChoice: "Choose one of the head's choices.",
+  overlap: "This child already has that for some of those months. End the one they have first.",
+} as const;
+
+export const FEES_CHILD_ERRORS = {
+  sign_in: FEES_WORDS.signIn,
+  not_yours: FEES_WORDS.notYours,
+  try_again: FEES_WORDS.couldntSave,
+  months: FEES_WORDS.badMonth,
+  choice: FEES_WORDS.badChoice,
+  overlap: FEES_WORDS.overlap,
+} as const;
+
+export type FeesChildError = keyof typeof FEES_CHILD_ERRORS;
+
+/** The words for an error the address carries; null for none or one Rahat never sends. */
+export function feesChildError(raw: unknown): string | null {
+  return typeof raw === "string" && raw in FEES_CHILD_ERRORS ? FEES_CHILD_ERRORS[raw as FeesChildError] : null;
 }

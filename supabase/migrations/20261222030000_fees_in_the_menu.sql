@@ -1,15 +1,15 @@
 -- Fees joins the side menu for whoever keeps fees and the admin, at a school
 -- using Rahat's fees (fees part 2; docs/fees.md; the owner chose fees as a
 -- must-have on 21 December 2026): a row after Salaries opening
--- app/[school]/fees/plan/page.tsx, the school's Fee plan, which only they
+-- app/[school]/fees/page.tsx, the school's Fees by Class, which only they
 -- open (schools_i_keep_fees()). So habits' suggested Quick links leave
--- '/fees/plan' out like the menu's other places (Harsh's choice (a),
+-- '/fees' out like the menu's other places (Harsh's choice (a),
 -- 1 November 2026: a second link to a page the menu already holds adds
 -- clutter and saves no tap).
 --
 -- Only habits_suggest_links() changes: the function of
--- 20261214060000_staff_in_the_menu.sql with '/fees/plan' added to the menu's
--- places, so the deployed app needs nothing new. No visit to '/fees/plan'
+-- 20261214060000_staff_in_the_menu.sql with '/fees' added to the menu's
+-- places, so the deployed app needs nothing new. No visit to '/fees'
 -- exists before this change (the page is new), so no suggestion of it needs
 -- ending. Its reverse, supabase/reverse/20261222030000_fees_in_the_menu.sql,
 -- puts the function of 20261214060000 back.
@@ -28,7 +28,7 @@ declare
   -- holds the three together.
   c_menu constant text[] := array[
     '/', '/your-class', '/classes', '/students', '/staff', '/marks', '/remarks', '/notices', '/messages',
-    '/calendar', '/workspace', '/cover', '/timetable', '/leave', '/admissions', '/salaries', '/fees/plan', '/admin', '/chats', '/memory', '/pay', '/feedback', '/me'
+    '/calendar', '/workspace', '/cover', '/timetable', '/leave', '/admissions', '/salaries', '/fees', '/admin', '/chats', '/memory', '/pay', '/feedback', '/me'
   ];
   v_pins integer;
   v_suggested integer;

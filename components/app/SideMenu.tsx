@@ -93,7 +93,7 @@ type SideMenuProps = {
   writesNotices: boolean;
   /** Someone who looks after salaries (schools_i_pay()): Salaries appears, every employee's pay (docs/pay.md). */
   looksAfterSalaries: boolean;
-  /** Someone who keeps fees, or the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees appears, the school's fee plan (docs/fees.md). */
+  /** Someone who keeps fees, or the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees appears, every child's fees by Class and the school's fee plan (docs/fees.md). */
   keepsFees: boolean;
   /** Someone who arranges cover for a Section of this school (sections_i_arrange()): Cover appears, who is away and who covers (docs/timetable.md). */
   arrangesCover: boolean;
@@ -222,7 +222,7 @@ export default function SideMenu({
           ) : null}
           {keepsFees ? (
             <li>
-              <MenuLink href={`/${school}/fees/plan`} icon={ReceiptIndianRupee} move="count" label={MENU_COPY.fees} current={place === "fees"} />
+              <MenuLink href={`/${school}/fees`} icon={ReceiptIndianRupee} move="count" label={MENU_COPY.fees} current={place === "fees"} />
             </li>
           ) : null}
           {isAdmin ? (

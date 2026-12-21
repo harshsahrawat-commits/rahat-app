@@ -54,16 +54,24 @@ whoever keeps fees and the principal. Both refuse anyone else with
 A plan's amounts can be changed during the session, and what each child owes
 follows. Receipts (part 3) will keep their own copy of each amount.
 
-## Part 2: the Fee plan page and Fees in the menu (20261222030000)
+## Part 2: Accounts' fee pages and Fees in the menu (20261222030000)
 
 | Piece | What it does |
 |---|---|
-| Fees in the side menu | A row after Salaries, for whoever keeps fees and the admin while the module is on (`schools_i_keep_fees()`, `app/[school]/menu-reach.ts`); it opens the Fee plan. Migration `20261222030000_fees_in_the_menu.sql` adds `/fees/plan` to the menu's places, so a nightly summary never suggests it as a Quick link. |
-| Fee plan page | `app/[school]/fees/plan/page.tsx`: start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces. Plain forms, no script; `app/actions/fees-plan.ts` saves through the person's own client, so the fee tables' write rules decide. |
+| Fees in the side menu | A row after Salaries, for whoever keeps fees and the admin while the module is on (`schools_i_keep_fees()`, `app/[school]/menu-reach.ts`); it opens Fees. Migration `20261222030000_fees_in_the_menu.sql` adds `/fees` to the menu's places, so a nightly summary never suggests it as a Quick link. |
+| Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`). "Paid" comes with part 3. |
+| A Section's fees | Its children today in roll order, each with the same three amounts, each opening the child. |
+| A child's fees | `fee_child_months()` month by month and head by head; the child's choices (a bus band from a month, until a month or open) and concessions, added and removed (`app/actions/fees-child.ts`). |
+| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces (`app/actions/fees-plan.ts`). |
+
+Every page is for whoever keeps fees and the admin (`lib/fees/reads.ts`,
+`feesForPage()`); every save is a plain form through the person's own
+client, so the fee tables' write rules decide, and comes back with "Saved."
+or the refusal in words (`lib/fees/words.ts`).
 
 ## Not built yet
 
-The Fees page by Class (each child's bus band and concessions), payments and receipts,
+Payments and receipts (and so \"paid\" on the Fees page),
 paying by UPI QR or bank transfer with "I've paid" and Accounts' confirmation,
 the parent's Fees page, "Fees not paid" and the principal's tile. The plan and
 its checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project

@@ -240,6 +240,6 @@
     "20261221120000_last_day_removes_what_begins_after_it.sql": "sha256:78da74db648149629146f158e6b2e1d2920d5723d786ecd8375318658c7a17ab",
     "20261221140000_last_years_teacher_takes_on_nothing.sql": "sha256:ea4f75c8bc51119be396958488f2c6cd835bbb959d697c4713f5bce43737d246",
     "20261222010000_fee_plan_and_what_each_child_owes.sql": "sha256:bf92729fd7945237b647e82a2eaef9baf61e8e275c77d6b8b0dfd0b79e33ffd3",
-    "20261222030000_fees_in_the_menu.sql": "sha256:130343760f1ab0fa719dbefa556a462836a33b192b2a2de83c698dc71ab8bdd6"
+    "20261222030000_fees_in_the_menu.sql": "sha256:4b18defb5ba087b6079bcec054d3348e0e4fc3141e8986b57ccad5632bd7c9d6"
   }
 }

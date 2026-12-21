@@ -1,5 +1,5 @@
 -- Reverse of migration 20261222030000_fees_in_the_menu.sql: the side menu's
--- places lose '/fees/plan' again, so habits_suggest_links() is the function of
+-- places lose '/fees' again, so habits_suggest_links() is the function of
 -- 20261214060000_staff_in_the_menu.sql once more.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes
