@@ -30,7 +30,7 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
   const pooja = await cast.as("pooja");
   await step("Step 2: Pooja finds the notice under Waiting for you on Aarav's page and opens it", async () => {
     await pooja.goto("/parent");
-    await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read the notice: ${title}` }).click();
+    await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${title}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(pooja.getByRole("main").getByText("Please send colours with your child for the art class.")).toBeVisible();
   });

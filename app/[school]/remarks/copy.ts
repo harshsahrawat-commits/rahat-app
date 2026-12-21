@@ -79,7 +79,7 @@ export const REMARKS_COPY = {
     button: "Share remarks",
     buttonWithCards: "Share remarks & cards",
     buttonCardsOnly: "Share cards",
-    termLabel: "Report cards for",
+    termLabel: "Term",
     termOption: (term: string, cards: number) => `${term} (${count(cards, "card", "cards")})`,
     question: (remarks: number) =>
       `Share ${count(remarks, "remark", "remarks")} with families? Once shared, these remarks can't be changed or taken back.`,
@@ -153,7 +153,7 @@ export const REMARKS_COPY = {
 
   child: {
     heading: "Remarks",
-    write: "Write a remark",
+    write: "Write remark",
     open: "Not shared yet",
     openHint: "For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.",
     sharedOn: (iso: string) => `Shared after the meeting, ${formatDate(istDayOf(iso))}`,

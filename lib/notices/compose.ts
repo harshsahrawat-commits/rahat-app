@@ -422,7 +422,7 @@ export function noticesCopy(terms: Terms) {
       /** A quiet section, for a screen reader; what is seen is the tick and `quiet`. */
       none: "Nothing new in school.",
       quiet: "Nothing new",
-      read: "Read the notice",
+      read: "Read notice",
     },
     errors: {
       audience: "Choose who it's for.",
