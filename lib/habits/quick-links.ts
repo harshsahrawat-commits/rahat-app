@@ -48,6 +48,7 @@ export const MENU_PLACES: readonly string[] = [
   "/leave",
   "/admissions",
   "/salaries",
+  "/fees/plan",
   "/admin",
   "/chats",
   "/memory",
@@ -184,6 +185,8 @@ export type QuickLinkReach = {
   writesNotices: boolean;
   /** Whoever looks after salaries (schools_i_pay()): Salaries, every employee's pay (the owner's 3a, 15 November 2026). */
   looksAfterSalaries: boolean;
+  /** Whoever keeps fees, and the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees, the school's fee plan (docs/fees.md). */
+  keepsFees: boolean;
   /** Whoever arranges cover at this school (sections_i_arrange()): Cover, who is away and who covers (the owner's 3a, 15 November 2026). */
   arrangesCover: boolean;
   /** The Timetable in Charge of some Section, not the admin (sections_i_timetable(); audit F-250): Timetable, the weeks of their Classes. */
@@ -206,6 +209,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (screen === "/notices/[noticeId]") return null;
   if (under("/notices")) return "writesNotices";
   if (under("/salaries")) return "looksAfterSalaries";
+  if (under("/fees")) return "keepsFees";
   if (under("/cover")) return "arrangesCover";
   if (under("/timetable")) return "entersTimetable";
   if (under("/circulars")) return "followsBoard";
@@ -259,6 +263,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/pay": "My pay",
   "/feedback": "Feedback and ideas",
   "/salaries": "Salaries",
+  "/fees/plan": "Fee plan",
   "/circulars": "Board circulars",
   "/memory": "My memory",
   "/memory/skills": "Your skills",
