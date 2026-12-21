@@ -9,7 +9,7 @@ import type { LibraryMark, OwnerAnswer } from "@/lib/adapting/plan";
 export const PLAN_COPY = {
   title: "The week-two plan",
   back: "Case file",
-  toPlan: "The week-two plan",
+  toPlan: "Week-two plan",
   toPlanLead: "Make the plan the heads read from this case, check it, and record their go-ahead.",
   lead:
     "The one document the school's heads read at the start of week two: what Rahat will set up, how the school does things, where it said two things, and what Rahat does not do yet. Rahat makes it from the case by plain rules, and it never says who said what. You check it before the heads see it, then record their go-ahead.",
@@ -63,7 +63,7 @@ export const PLAN_COPY = {
     none: "Nothing in the case needs this answer.",
     need: (why: string) => `Rahat would need: ${why}`,
     buildHere: "Build here",
-    build: "Build for all",
+    build: "Build all",
     notPlanned: "Not planned",
     answered: {
       build_for_this_school: "Your answer: Rahat is building this for this school.",
