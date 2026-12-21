@@ -40,7 +40,8 @@
 -- An old group already set to close ends only that group: the new Section's
 -- group, or her choice of the subject, carries on past it (Harsh, 21 December
 -- 2026: "if Meera is also moving to 9-B, then of course she is going to join
--- 9-B's math group since 9-A is being shut down"). An end of her own stays.
+-- 9-B's math and prep group since 9-A is being shut down"), until her next
+-- record of the subject with no group begins. An end of her own stays.
 -- Until a move recorded ahead takes effect, a save of the new group's
 -- "Choose children" list, which cannot show the child yet, leaves their place
 -- still to come alone (set_group_children(), at the end of this file).
@@ -136,14 +137,16 @@ begin
   -- An end that is only her old group closing is that group's, not hers: the
   -- new Section's group, or her choice of the subject, carries on (Harsh,
   -- 21 December 2026) until the day before her next record of the subject
-  -- begins, whatever its group, or open when there is none. An end of her
-  -- own, such as a leaving, stays.
+  -- with no group (a choice or an exemption, which stands alone) begins, or
+  -- open when there is none; grouped places sit side by side, and the walk
+  -- below already meets hers in the new group. An end of her own, such as a
+  -- leaving, stays.
   if p_to is not null and p_to >= (select g.closed_on from public.teaching_groups g where g.id = p_group) then
     select min(o.valid_from) - 1 into p_to
       from public.subject_enrollments o
      where o.student_id = p_student and o.school_id = p_school
        and o.session_id = p_session and o.subject_id = p_subject
-       and o.valid_from > p_to;
+       and o.teaching_group_id is null and o.valid_from > p_to;
   end if;
 
   begin

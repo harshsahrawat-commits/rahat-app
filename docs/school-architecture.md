@@ -476,8 +476,9 @@ exactly one such group exists (`move_follows_into_new_section()`), from the
 move's day or from the day the old place began, whichever is later. The new
 place ends when the old one would have, except where that end was only the
 old group closing: the new Section's group carries on, so the place runs to
-the day before the child's next record of the subject, or with no end when
-there is none (Harsh, 21 December 2026: "if Meera is also moving to 9-B, then
+the day before the child's next record of the subject with no group (a
+choice not yet in a group, or an exemption), or with no end when there is
+none, since places in groups sit side by side (Harsh, 21 December 2026: "if Meera is also moving to 9-B, then
 of course she is going to join 9-B's math and prep group since 9-A is being
 shut down"); an end of the child's own, such as a leaving, stays. Rahat never
 guesses among several, or takes a group of another name (Remedial Maths); with
