@@ -8,8 +8,12 @@
 // scripts/promote-migration.test.ts can prove each refusal without GitHub or a
 // database. The entry point, scripts/promote-migration.mjs, does the I/O.
 
-/** The two checks main's ruleset requires (.github/rulesets/main.json). */
-export const REQUIRED_CHECKS = ["Quality gates", "RLS integration"];
+/**
+ * The checks main's ruleset requires (.github/rulesets/main.json). "User journeys"
+ * joined after its trial week (the owner, 9 December 2026, answer 1b): a migration
+ * pushed while a journey is red could not be merged.
+ */
+export const REQUIRED_CHECKS = ["Quality gates", "RLS integration", "User journeys"];
 
 /** GitHub Actions' app id: the required checks must come from it (main.json's integration_id). */
 export const ACTIONS_APP_ID = 15368;
@@ -55,7 +59,7 @@ export function parseInputs(raw) {
  * The newest run of each required check on the commit, from GitHub Actions only.
  *
  * @param {Array<{ id: number, name: string, status: string, conclusion: string | null, app?: { id?: number } | null }>} checkRuns
- * @returns {string[]} what is wrong, empty when both are green
+ * @returns {string[]} what is wrong, empty when every one is green
  */
 export function checkRequiredChecks(checkRuns) {
   const problems = [];
@@ -66,7 +70,13 @@ export function checkRequiredChecks(checkRuns) {
     const newest = runs[0];
     if (!newest) problems.push(`${name} has not run on this commit.`);
     else if (newest.status !== "completed") problems.push(`${name} is still running on this commit.`);
-    else if (newest.conclusion !== "success") problems.push(`${name} is not green on this commit (${newest.conclusion}).`);
+    else if (newest.conclusion === "success") continue;
+    // User journeys is skipped exactly when the pull request was last pushed
+    // while the repository was private (the Mac cannot walk the journeys), and
+    // main's ruleset counts that skip as passed. Judging it the same way keeps
+    // the job from waiting, silently, for a run that will never come.
+    else if (name === "User journeys" && newest.conclusion === "skipped") continue;
+    else problems.push(`${name} is not green on this commit (${newest.conclusion}).`);
   }
   return problems;
 }
