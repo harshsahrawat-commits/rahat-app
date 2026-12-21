@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-08 at abe034d
+verified: 2026-12-21 at c05f76bb
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -320,8 +320,10 @@ school interview. Rahat's configurability was decided on 29 September 2026 in
   contacts, collected sources, proposed changes, questions and progress.
 - [ ] Define the Rahat team's school-scoped onboarding access; keep it distinct
   from the school's admin account and ordinary employee/parent access.
-- [ ] Create question guides for leadership/admin, teachers, office/accounts,
-  transport and parents, grounded in their existing documents and responsibilities.
+- [x] Create question guides for leadership/admin, teachers, office/accounts
+  and transport, grounded in their existing documents and responsibilities (the
+  list is "The onboarding-week questions", below; parents have none, decision 5
+  of the capability 6 plan).
 - [ ] Support human-written and AI-suggested questions; the team selects and
   edits the final set for an interview, text exchange or email.
 - [ ] Track each question, respondent/role, answer, source, date, follow-up and
@@ -335,6 +337,88 @@ school interview. Rahat's configurability was decided on 29 September 2026 in
 
 **Done when:** a team member can conduct one mock onboarding conversation and
 produce a reviewable brief without requiring the school to understand data fields.
+
+### The onboarding-week questions
+
+The list of everything Harsh's decisions say each school answers in its
+onboarding week, in the plain words the Rahat team can put to the school's
+people, by email from Rahat or in person (never by text message, and none to
+parents: decision 5 of [the capability 6 plan](adapting-plan.md)). Each
+question carries the decision behind it and what Rahat does until the school
+answers, so the week-two plan can show every answer or its default
+(F-numbers are audit items in `audit/picks.md`; dates are Harsh's). The list
+is the question guides of item 3; the Rahat team chooses which staff to ask
+together with the school's decision makers (F-247). Where the answer is saved
+today, "Built" says so; "Not built" means the setting needs code first and the
+answer is kept in the school's rulebook until then.
+
+**Who we ask:** the decision makers first, then each person they list.
+Questions about types of user not built yet (transport routes, fees in
+detail) wait for them.
+
+#### Guide 1: Owner, principal and admin
+
+| # | Ask the school | Decision behind it | Until answered |
+| --- | --- | --- | --- |
+| 1 | Who is your admin: the principal herself, or an employee you give the work? | F-029, 5 Dec. Admin is a separate account with its own sign-in, never a toggle on a teacher or principal. | The Rahat team creates the first admin by hand. |
+| 2 | Which positions exist: principal, vice principals, in-charges, department heads, others? | F-257, 5 Dec. Ten kinds of staff account today; the week shows what is missing. | The ten kinds. |
+| 3 | How much of the school does each vice principal or in-charge see: which Classes? | F-036, 5 Dec. The Rahat team sets her Classes in the week. | The Rahat team sets her Classes in the week. |
+| 4 | Does the principal see staff pay with names and amounts, or only the month's counts? | F-017, 5 Dec. Differs by school: owner-run schools want it, hired principals may not get it. | Counts only. Built: a place in Finance or "Look after salaries" gives the names. |
+| 5 | Who handles money and salary questions? At least one person, who can sign in. | Decision 19 of the capability 6 plan, 22 Nov. No school goes live without one. | Finance is switched on before go-live; no school goes live without someone. |
+| 6 | Who approves the principal's own leave, or does she take it freely? | F-056, 5 Dec. Built: the person holding Leave approver for the whole school. | Her leave is approved at once. |
+| 7 | Who arranges substitutions (the "Substitution in Charge")? | F-260, 5 Dec. An add-on job any employee can hold. | Not set until the school names someone. |
+| 8 | Who is in each department (Medical, Sports, Library, Transport, Finance, others)? | `docs/departments.md`: nine are ready to switch on once the admin names a first member. | Off. |
+| 9 | Which children can each kind of staff reach? (A bus driver sees only his bus; a teacher, the children in their care.) | F-042, 5 Dec. Starts from "the children in their care" and grows per kind. Every teacher can look a child up by name and admission number. | Care only. |
+| 10 | Do you hold parent-teacher meetings, how many a year and when? | F-286, 28 Sep. A setting each school chooses. NextGen's count is a sample. | No calendar. |
+| 11 | Do you want staff meetings inside Rahat? | F-287, 27 Nov (his answer b): out of the base model, switched on only if the school wants them. | Off. |
+| 12 | Which staff may collect a child early, and who may add a name? | F-012, F-100. No early collection by anyone but the parents until the school names who may collect. | Parents only. |
+
+#### Guide 2: Office, HR and Accounts
+
+| # | Ask the school | Decision behind it | Until answered |
+| --- | --- | --- | --- |
+| 13 | Which documents must follow a set layout (report card, transfer certificate, others)? Please share an example of each. | F-156, 5 Dec. A layout comes from the week, from the admin's upload, or from a member of staff with a task. | Rahat's own layouts. |
+| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | Report card by the Class teacher, transfer certificate by the office, relieving letter by the admin with the principal signing. |
+| 15 | Whose signatures does your school need on a transfer certificate? | F-066, 5 Dec. Harsh does not know the legal rule; the school tells us. | Class teacher, "Checked by" and principal (as built). |
+| 16 | What goes in the package given to a leaving child's new school? | F-097, 5 Dec. Differs by school. | Cover page, transfer certificate, report cards, this session's progress. |
+| 17 | Is a transfer certificate held back for unpaid fees, or issued anyway? | F-021, 5 Dec. Each school chooses; no default. | No default: the school must choose. |
+| 18 | What are your fee heads, and which concessions do you give (siblings, staff children, others)? | Office and Accounts release, 2 Dec. Per-school settings asked in the week. Fees are not built yet. | Waits for fees. |
+| 19 | Who follows up a family that has not paid after the automatic reminders? | F-024, 5 Dec. Reminders go out by themselves; after 3 days without an answer Accounts calls or writes on WhatsApp. | Accounts. |
+| 20 | How many days' notice does staff give, the same for everyone or different for each kind of staff? | F-153, 5 Dec. Built: one number for the whole staff; per-kind is not built. | One number. |
+| 21 | How many days' notice does a family give before a child leaves? | `docs/leaving.md`, 5 Dec. A shorter notice warns and is never refused. | One number for the whole school (built). |
+| 22 | How many days can a leaver still open their own things after the last day? Staff: payslips, own files. Families: the child's pages and documents. | F-063 (staff, built, the question is not), #1187 (families: 90 days the same everywhere for now, F-065). | Staff 2 days, families 90. |
+| 23 | Who moves children into next year's Sections, and who decides each child's Section? | F-172, 5 Dec. A teacher the admin chooses holds the allotment job. | No default: the admin names the teacher. |
+
+#### Guide 3: Teachers, Class teachers and the timetable
+
+| # | Ask the school | Decision behind it | Until answered |
+| --- | --- | --- | --- |
+| 24 | What do you call each kind of attendance, and how many do you offer (present, absent, leave, any "exempt" day)? | F-047, 5 Dec (his answer c). He had not heard of an exempt day; each school says how it labels attendance. | Rahat's standard marks. |
+| 25 | What is your attendance rule per Class: the cutoff, and how strict are you? | `docs/attendance-rules.md`, 22 Nov. Rahat proposes the Board's rule; the admin saves it. | Nothing saved until the admin saves a rule. |
+| 26 | How are marks and results categorised: a pass mark, grades, bands? | F-122, 5 Dec. Some schools categorise performance differently. | Rahat sets no pass mark. |
+| 27 | Does a child away for a test get a retest? | `docs/children-leave.md`. The school's own rule, in its rulebook. | Not decided by Rahat. |
+| 28 | Is there a limit on how far ahead or how long a child's leave may be? | F-053, 22 Nov. Rahat has no limit of its own; a school may have one. Not built. | No limit. |
+| 29 | How does your school make its timetable? Tell us the rules you follow. | F-251, 5 Dec. Harsh wants to automate it from the school's rules. | Entered by hand. |
+| 30 | Which leave kinds does the school offer and how many days does each give: Casual, Medical, Maternity, Paternity, others? | F-277, 5 Dec. The six kinds are only a start; each school's own. Maternity and paternity are apart from paid leave. | Casual 12, Medical 10, Maternity 182 days, Paternity 15, Duty leave, Leave without pay. |
+| 31 | Which training and school duties count as Duty leave (no leave days used)? Does training a teacher chooses herself come off her paid leave or is it unpaid? | F-178, 5 Dec. Built: Duty leave costs nothing; her own training is decided by whoever approves. | Duty leave for what the school sends; the rest decided case by case. |
+| 32 | Does a holiday between two days of leave count (the "sandwich" rule), when does the leave year run, and how long a leave needs a plan? | F-278, 5 Dec. Leave year and long leave built; the sandwich rule is not. | No sandwich rule. |
+| 33 | Who approves leave for each group (teachers, office, Accounts)? | `docs/leave.md`. Several Leave approvers can be named; holding a Class or the whole school is not built. | The principal. |
+
+#### Guide 4: Transport
+
+Not asked in the first schools. Transport is not built (`docs/departments.md`).
+When it is, this guide holds the bus in-charge's and driver's reach (question 9)
+and the routes. Nothing here to answer now.
+
+#### What the week also collects
+
+- **Documents from the school** (F-092, 5 Dec): along with the answers, the handbook, report cards, staff list and student lists, uploaded into the school's onboarding case so Rahat can learn the school. They are kept at least 90 days (`docs/adapting-plan.md`, section 5.1, audit F-092; nothing erases them today).
+- **Who answered each question** is kept with the answer; the case file stays the Rahat team's alone until the plan is approved (decision 18).
+- **Anything the school wants that Rahat cannot do yet** is listed apart as an unsupported request and goes to Harsh; Rahat never promises it.
+
+**Done when:** a team member can send questions 1 to 33 (as the rows
+their guide holds) to the people the school lists, and every row of the
+week-two plan shows the school's answer or the default above.
 
 ### 4. Design and generate the NextGen data package
 
