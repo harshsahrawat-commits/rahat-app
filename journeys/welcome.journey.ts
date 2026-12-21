@@ -13,6 +13,7 @@
 // and Sunita's classes as the sample school has them. A new journey that adds
 // people to the school, or gives one a last day, goes here, and journey 17,
 // which ends Sunita's work, stays the last of all.
+import { testLimit } from "../lib/test-time";
 import { SCHOOL, expect, pdfWords, spoken, step, test, today, walks } from "./kit";
 
 test("7. A new family applies and the office admits the child: Omkar opens admissions, the Guptas apply for Class IV, and Vihaan joins 4-A's attendance register", async ({ cast }) => {
@@ -230,7 +231,8 @@ test("17. A leaver's notes reach whoever takes her work: Anita saves today as Su
   });
 
   await step("Step 6: Anita downloads the handover as a PDF, which holds Sunita's note for Hindi, 4-A", async () => {
-    const download = anita.waitForEvent("download");
+    // The PDF is printed with Chromium on the server, which starts for the first print (up to 25 seconds, lib/documents/print/pdf.ts).
+    const download = anita.waitForEvent("download", { timeout: testLimit(60_000) });
     await anita.getByRole("button", { name: "Download PDF" }).click();
     const file = await (await download).createReadStream();
     const chunks: Buffer[] = [];
