@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-21 at 5ef59f3
+verified: 2026-12-21 at 65f7378
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -488,7 +488,11 @@ mapping from the package's ids to Rahat's so a re-run is safe
   30 October 2026, took 10 minutes in the cloud and left nothing out.
 - **Second half** (step 6 and after): each remaining family as its screens
   arrive: timetable, leave, clubs and houses (NextGen has four houses), fees,
-  transport, reports. PTM bookings left this list with their flow (decision
+  transport, reports. The timetable (periods, rooms, lessons), approved staff
+  leave and its substitutions, with the stage coordinators as Substitution in
+  Charge, load since 21 December 2026 (`docs/school-import-format.md`); a
+  practice load of all of NextGen up to that day loaded 17,970 lessons, 10,007
+  leaves and 26,176 substitutions and left nothing out. PTM bookings left this list with their flow (decision
   13); a parent-teacher meeting stays a kind of day on the school calendar.
 - **Where the tests run.** The loads and the gates run in the local Docker
   stack on the owner's Mac, in NextGen's own stack beside the everyday one
