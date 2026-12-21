@@ -75,7 +75,7 @@ const BOARD_CIRCULARS = readFileSync(
   "utf8",
 );
 const FEES = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20261221200000_fee_plan_and_what_each_child_owes.sql"),
+  path.join(__dirname, "../../supabase/migrations/20261222010000_fee_plan_and_what_each_child_owes.sql"),
   "utf8",
 );
 const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive"];

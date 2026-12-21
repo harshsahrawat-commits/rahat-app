@@ -132,7 +132,7 @@ export const PERMISSIONS = [
     sentence: "Receive the board's circulars.",
     wholeSchool: true,
   },
-  // Fees (20261221200000): the school's fee plan, what each child owes and,
+  // Fees (20261222010000): the school's fee plan, what each child owes and,
   // with the next parts, payments. The school's, not a Section's, so given or
   // taken for the whole school only, and held only by a kind that reaches
   // every child (staff_kinds_fees_whole_school). It reaches every child's

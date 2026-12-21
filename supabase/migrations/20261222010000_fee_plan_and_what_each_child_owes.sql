@@ -53,7 +53,7 @@
 -- reaching only its own children, which no kind holds (production holds no
 -- school). Nothing existing changes.
 --
--- REVERSE: supabase/reverse/20261221200000_fee_plan_and_what_each_child_owes.sql.
+-- REVERSE: supabase/reverse/20261222010000_fee_plan_and_what_each_child_owes.sql.
 
 set lock_timeout = '10s';
 

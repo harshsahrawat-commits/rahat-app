@@ -1,4 +1,4 @@
--- Reverse of migration 20261221200000_fee_plan_and_what_each_child_owes.sql:
+-- Reverse of migration 20261222010000_fee_plan_and_what_each_child_owes.sql:
 -- the school's fee plan and what each child owes (fees, part 1) come out.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes

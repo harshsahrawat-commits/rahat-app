@@ -23,7 +23,7 @@ Class teacher and the principal.
 | 21 Dec 2026 | Fees are a must-have for a school's first day (core: plan, payment with receipt, who has not paid with the principal's tile), and the UPI QR backend is built now, so onboarding a school needs only its QR. |
 | Fixed | A leaving child owes fees only up to the month they leave (CBSE Bye-Laws 7.4). |
 
-## Part 1: the plan and what each child owes (20261221200000)
+## Part 1: the plan and what each child owes (20261222010000)
 
 | Piece | What it holds |
 |---|---|
