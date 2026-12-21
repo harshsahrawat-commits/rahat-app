@@ -22,6 +22,7 @@ import {
   readLeaveApprovers,
   readLeaveStaff,
   readLeaveTypes,
+  readLeaveHolidays,
   readLeaveYear,
   readPeopleWithOwnDays,
   readPersonDays,
@@ -63,10 +64,11 @@ export default async function LeaveSetupPage({
   const supabase = await createClient();
   const today = todayInIndia();
 
-  const [types, approvers, year, staff, settings] = await Promise.all([
+  const [types, approvers, year, holidays, staff, settings] = await Promise.all([
     readLeaveTypes(supabase, found.id),
     readLeaveApprovers(supabase, found.id, today),
     readLeaveYear(supabase, found.id, today),
+    readLeaveHolidays(supabase, found.id, today),
     readLeaveStaff(supabase, found.id, today),
     readSchoolSettings(supabase, found.id),
   ]);
@@ -81,6 +83,10 @@ export default async function LeaveSetupPage({
     types.filter((t) => t.allowance === "year" && t.days !== null).map((t) => [t.id, t.days as number] as const),
   );
   const { yearLine, waitingLines, formMonth } = leaveYearLines(year, copy, (d) => dayInWords(d) ?? d);
+  const holidayLines = [
+    holidays.counts ? copy.year.holidaysOn : copy.year.holidaysOff,
+    ...holidays.waiting.map((w) => copy.year.nextHolidays(dayInWords(w.fromDay) ?? w.fromDay, w.counts)),
+  ];
 
   return (
     <div>
@@ -125,11 +131,17 @@ export default async function LeaveSetupPage({
               {line}
             </p>
           ))}
+          {holidayLines.map((line) => (
+            <p key={line} className="mt-2 text-[15px] leading-[1.55] text-text">
+              {line}
+            </p>
+          ))}
           <LeaveYearSettings
             school={found.slug}
             terms={terms}
             month={formMonth}
             planDays={settings.longLeavePlanDays === DEFAULT_SETTINGS.longLeavePlanDays ? null : settings.longLeavePlanDays}
+            holidays={holidays.waiting.at(-1)?.counts ?? holidays.counts}
           />
         </section>
       </div>
