@@ -18718,14 +18718,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       return id;
     }
     const START = "select id, number, issued_on::text as issued_on from start_issue($1, $2, $3, $4, $5, $6, $7, $8)";
-    type IssueOpts = { kind?: string; student?: string | null; title?: string; replaces?: string | null; code?: string; hash?: string | null };
+    type IssueOpts = { kind?: string; student?: string | null; title?: string; replaces?: string | null; code?: string; hash?: string | null; source?: string | null };
     const startParams = (o: IssueOpts = {}) => [
       S1,
       o.kind ?? "report_card",
       o.title ?? "Report card, Term 1",
       o.student === undefined ? s.stuPriA : o.student,
       null,
-      null,
+      o.source ?? null,
       o.replaces ?? null,
       o.hash === undefined ? sha(o.code ?? randomUUID()) : o.hash,
     ];
@@ -20144,6 +20144,188 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("who issues each kind of document, school by school (20261221230000)", () => {
+      // Audit F-123 and F-062 (Harsh's answer of 5 December 2026): who issues
+      // a document depends on its kind and on the responsibilities the school
+      // gives its staff. Mrs Kapoor (P1, principal) issues every kind but a
+      // relieving letter until the admin changes it; Mr Verma (OFF, office)
+      // issues nothing until the admin gives him a kind; Mrs Sharma (TPRI,
+      // teacher of 3-A) writes the documents and sends them to be issued.
+      // Aarav is stuPriA, in 3-A.
+      const KINDS = ["report_card", "certificate", "letter", "circular", "form", "other"] as const;
+      /** On the owner connection inside inTx: the admin takes one kind's tick from a person, for the whole school. */
+      const takeAbility = (uid: string, code: string) =>
+        client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), $3, false, 'school', '2026-04-01')`,
+          [S1, uid, code],
+        );
+      /** Inside inTx, signed in: the kind's child as Issue asks it (a circular is the school's). */
+      const childFor = (kind: string) => (kind === "circular" ? null : kind === "letter" || kind === "form" || kind === "other" ? null : s.stuPriA);
+      /** Inside inTx, signed in: which kinds start_issue() accepts from the person, for Aarav or the school. */
+      async function issues(): Promise<string[]> {
+        const ok: string[] = [];
+        for (const kind of KINDS) {
+          if ((await startHint({ kind, student: childFor(kind), title: `A ${kind}` })) === "no error") ok.push(kind);
+        }
+        return ok;
+      }
+      /** Inside inTx, signed in: the kinds the Issue panel offers for a document about Aarav, and about nobody. */
+      const offered = async () =>
+        one(
+          await client.query<{ child: string[]; school: string[] }>(
+            "select documents_kinds_i_issue($1, $2) as child, documents_kinds_i_issue($1, null) as school",
+            [S1, s.stuPriA],
+          ),
+        );
+
+      it("check 1: in a school that changes nothing, Mrs Kapoor (principal) issues every kind but a relieving letter, the admin every kind, and a teacher or the office none", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          const found: Record<string, { issues: string[]; child: string[]; school: string[] }> = {};
+          for (const [who, uid] of [["principal", P1], ["admin", ADM], ["teacher", TPRI], ["office", OFF]] as const) {
+            await as(uid);
+            found[who] = { issues: await issues(), ...(await offered()) };
+          }
+          const ALL = ["certificate", "letter", "circular", "form", "other"];
+          expect(found).toEqual({
+            principal: { issues: [...KINDS], child: ALL, school: ALL },
+            admin: { issues: [...KINDS], child: ALL, school: ALL },
+            teacher: { issues: [], child: [], school: [] },
+            office: { issues: [], child: [], school: [] },
+          });
+          // The principal holds the five new ticks by her kind; the relieving letter's she does not.
+          await as(P1);
+          const codes = one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c;
+          for (const code of ["reports.issue", "documents.issue_certificates", "documents.issue_letters", "documents.issue_circulars", "documents.issue_forms", "documents.issue_other"]) {
+            expect(codes, code).toContain(code);
+          }
+          expect(codes).not.toContain("documents.issue_relieving");
+        });
+      });
+
+      it("check 3: once the admin takes 'Issue certificates' from Mrs Kapoor, she no longer issues Aarav's transfer certificate, but still issues his report card and a letter", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await takeAbility(P1, "documents.issue_certificates");
+          await as(P1);
+          expect(await startHint({ kind: "certificate", student: s.stuPriA, title: "Transfer certificate" })).toBe("documents_not_issuer");
+          expect(await issues()).toEqual(["report_card", "letter", "circular", "form", "other"]);
+          expect((await offered()).child).toEqual(["letter", "circular", "form", "other"]);
+          // She still prepares and issues the report cards of her school.
+          expect(one(await client.query<{ m: boolean }>("select report_cards_may_prepare($1, $2) as m", [S1, s.stuPriA])).m).toBe(true);
+          // A transfer certificate the admin printed for Aarav is no longer hers to show his family.
+          await as(ADM);
+          const tc = await start({ kind: "certificate", student: s.stuPriA, title: "Transfer certificate" });
+          await as(null);
+          await print(tc.id);
+          await as(P1);
+          expect(await hintFrom("select release_issued_document($1)", [tc.id])).toBe("documents_not_issuer");
+        });
+      });
+
+      it("check 4: once the admin gives Mr Verma (office) 'Issue certificates', he issues Aarav's transfer certificate and may show it to the family, but not a circular, a letter or a report card, nor prepares report cards", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await giveAbility(OFF, "documents.issue_certificates");
+          await as(OFF);
+          expect(await issues()).toEqual(["certificate"]);
+          // A document made for nobody yet offers a certificate too: the issuer chooses the child, and Issue checks it.
+          expect(await offered()).toEqual({ child: ["certificate"], school: ["certificate"] });
+          expect(one(await client.query<{ m: boolean }>("select report_cards_may_prepare($1, $2) as m", [S1, s.stuPriA])).m).toBe(false);
+          const tc = await start({ kind: "certificate", student: s.stuPriA, title: "Transfer certificate" });
+          await as(null);
+          await print(tc.id);
+          await as(OFF);
+          expect(await hintFrom("select release_issued_document($1)", [tc.id])).toBe("no error");
+        });
+      });
+
+      it("check 5: a certificate Mrs Sharma sends to be issued waits for whoever may issue certificates for Aarav, not for someone who may issue only letters", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await giveAbility(OFF, "documents.issue_letters");
+          await takeAbility(P1, "documents.issue_certificates");
+          await as(TPRI);
+          const doc = await newDoc("Bonafide certificate");
+          const id = one(
+            await client.query<{ id: string }>("select send_document_to_be_issued($1, 'certificate', $2, 'Bonafide certificate', null) as id", [doc, s.stuPriA]),
+          ).id;
+          const sees = async () => ({
+            waiting: (await client.query<{ id: string }>("select id from issue_requests_waiting($1)", [S1])).rows.map((r) => r.id),
+            row: (await client.query("select 1 from document_issue_requests where id = $1", [id])).rowCount,
+            access: await access(doc),
+          });
+          const found: Record<string, unknown> = {};
+          for (const [who, uid] of [["office, letters only", OFF], ["principal, certificates taken", P1], ["admin", ADM]] as const) {
+            await as(uid);
+            found[who] = await sees();
+          }
+          expect(found).toEqual({
+            "office, letters only": { waiting: [], row: 0, access: null },
+            "principal, certificates taken": { waiting: [], row: 0, access: null },
+            admin: { waiting: [id], row: 1, access: "view" },
+          });
+          // Neither sends it back; once Mr Verma may issue certificates, it waits for him and he can.
+          for (const uid of [OFF, P1]) {
+            await as(uid);
+            expect(await hintFrom("select send_back_issue_request($1, 'Add the date of birth')", [id]), uid).toBe("documents_request_gone");
+          }
+          await as(null);
+          await giveAbility(OFF, "documents.issue_certificates");
+          await as(OFF);
+          expect(await sees()).toEqual({ waiting: [id], row: 1, access: "view" });
+          expect(await hintFrom("select send_back_issue_request($1, 'Add the date of birth')", [id])).toBe("no error");
+        });
+      });
+
+      it("a certificate waiting to be issued for Aarav is issued only by someone who issues certificates: Mr Verma (office, letters only) cannot issue it as a letter and close the request, the admin can", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await giveAbility(OFF, "documents.issue_letters");
+          await as(TPRI);
+          const doc = await newDoc("Bonafide certificate");
+          const id = one(
+            await client.query<{ id: string }>("select send_document_to_be_issued($1, 'certificate', $2, 'Bonafide certificate', null) as id", [doc, s.stuPriA]),
+          ).id;
+          await as(OFF);
+          expect(await startHint({ kind: "letter", student: s.stuPriA, title: "Bonafide certificate", source: doc })).toBe("documents_waiting_kind");
+          await as(ADM);
+          const issue = await start({ kind: "certificate", student: s.stuPriA, title: "Bonafide certificate", source: doc });
+          await as(null);
+          await print(issue.id);
+          expect(one(await client.query<{ outcome: string }>("select outcome from document_issue_requests where id = $1", [id])).outcome).toBe("issued");
+        });
+      });
+
+      it("a person given a kind for some Classes issues it only for the children of those Classes", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+             values ($1, (select id from staff where user_id = $2 and school_id = $1), 'documents.issue_certificates', true, 'section', $3, '2026-04-01')`,
+            [S1, OFF, s.secPriA],
+          );
+          // A relieving letter is about staff: given or taken for the whole school only.
+          expect(
+            await attempt(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+               values ($1, (select id from staff where user_id = $2 and school_id = $1), 'documents.issue_relieving', true, 'section', $3, '2026-04-01')`,
+              [S1, OFF, s.secPriA],
+            ),
+          ).toMatchObject({ code: "23514" });
+          await as(OFF);
+          expect(await startHint({ kind: "certificate", student: s.stuPriA, title: "Transfer certificate" })).toBe("no error");
+          expect(await startHint({ kind: "certificate", student: s.stuSec, title: "Transfer certificate" })).toBe("documents_not_issuer");
+        });
+      });
+    });
+
     it("the functions are signed-in only, the server's (the verification read among them) are the service role's, and the helpers are no one's", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
@@ -20195,6 +20377,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "documents_uploads_erased(uuid[])",
       ];
       const noOnes = [
+        "documents_issue_code(text,boolean)",
         "documents_staff_check(uuid)",
         "documents_kind_code(text)",
         "documents_for_change(uuid,text)",
@@ -45536,6 +45719,67 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Only the Rahat team has a password (#1022, 20261221233000). Supabase
+    // lets anyone signed in give their own account one through its API; the
+    // check refuses a sign-in made with it, as a wrong password is refused.
+    const WRONG_PASSWORD = { error: { http_code: 400, message: "Invalid login credentials" } };
+
+    it("a teacher, the principal, the admin or a parent who gave their own account a password cannot sign in with it", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        for (const uid of [TPRI, P1, ADM, GPAR]) {
+          expect(await check(event(uid, "password")), uid).toEqual(WRONG_PASSWORD);
+        }
+      });
+    });
+
+    it("a sign-in made with such a password before the check is not renewed", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        for (const uid of [TPRI, GPAR]) {
+          expect(await check(event(uid, "token_refresh", ["password"])), uid).toEqual(WRONG_PASSWORD);
+          expect(await check(event(uid, "token_refresh", ["otp", "password"])), uid).toEqual(WRONG_PASSWORD);
+        }
+      });
+    });
+
+    it("someone who has left the Rahat team cannot sign in with a password they set again themselves", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        expect(await check(event(EX, "password"))).toEqual(WRONG_PASSWORD);
+        expect(await check(event(EX, "token_refresh", ["password"]))).toEqual(WRONG_PASSWORD);
+        // The emailed code still opens their account, as everyone else's.
+        const renewal = event(EX, "token_refresh", ["otp"]);
+        expect(await check(renewal)).toEqual(renewal);
+      });
+    });
+
+    // The team's second step (#1003, Harsh, 21 December 2026): the code from
+    // an authenticator app, typed after the password. Supabase hands out a new
+    // pass for it, with "totp" as the method and "password" still in amr.
+    it("a Rahat team member who types the authenticator app's code after the password is signed in", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        const step = event(TEAM, "totp", ["totp", "password"]);
+        expect(await check(step)).toEqual(step);
+        const renewal = event(TEAM, "token_refresh", ["totp", "password"]);
+        expect(await check(renewal)).toEqual(renewal);
+      });
+    });
+
+    it("the authenticator app's code opens nothing after any start but the team's password", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        // A team account reached by the emailed code first (refused already, so never seen).
+        expect(await check(event(TEAM, "totp", ["totp", "otp"]))).toEqual(REFUSED);
+        // A teacher who set a password and an authenticator on her own account.
+        expect(await check(event(TPRI, "totp", ["totp", "password"]))).toEqual(WRONG_PASSWORD);
+        // A teacher who signed in with the emailed code keeps her sign-in.
+        const code = event(TPRI, "totp", ["totp", "otp"]);
+        expect(await check(code)).toEqual(code);
+      });
+    });
+
     it("only Supabase's sign-in service can run the check", async () => {
       const can = await client.query<{ role: string; ok: boolean }>(
         `select r as role, has_function_privilege(r, 'public.check_sign_in(jsonb)', 'execute') as ok
@@ -47425,7 +47669,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the Issue panel offers Issue for Mr Khan's relieving letter to exactly those start_issue() lets issue it: the admin, never the principal or a teacher it was shared with", async () => {
+    it("the Issue panel offers Issue for Mr Khan's relieving letter to exactly those start_issue() lets issue it: by default the admin, never the principal or a teacher it was shared with", async () => {
       await inTx(async (as) => {
         await as(null);
         await prefix();
@@ -47437,8 +47681,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const asked: Record<string, { offered: boolean; accepted: boolean }> = {};
         for (const [who, uid] of [["principal", P1], ["teacher", TPRI], ["admin", ADM]] as const) {
           await as(uid);
-          // What readIssueStart() asks for a letter about a member of staff (lib/documents/issued.ts).
-          const offered = one(await client.query<{ a: boolean }>("select is_admin($1) as a", [S1])).a;
+          // What readIssueStart() asks for a letter about a member of staff (lib/documents/issued.ts):
+          // "Issue relieving letters", which only the admin holds until a school gives it (20261221230000).
+          const offered = one(await client.query<{ a: boolean }>("select documents_may_issue_kind($1, null, 'letter', true) as a", [S1])).a;
           const accepted = (await hintFrom(START, [S1, "letter", null, letter, null, sha(randomUUID())])) === "no error";
           asked[who] = { offered, accepted };
         }
@@ -47447,6 +47692,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           teacher: { offered: false, accepted: false },
           admin: { offered: true, accepted: true },
         });
+      });
+    });
+
+    it("check 2: once the admin gives Mr Verma (office) 'Issue relieving letters', he issues Mr Khan's relieving letter she shared with him; Mrs Kapoor (principal), who issues every other kind, still cannot", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        await as(null);
+        await giveAbility(OFF, "documents.issue_relieving");
+        await as(ADM);
+        const letter = await makeLetter(khan);
+        for (const uid of [P1, OFF]) expect(await hintFrom("select share_document($1, $2, 'edit')", [letter, uid])).toBe("no error");
+        await as(P1);
+        expect(await hintFrom(START, [S1, "letter", null, letter, null, sha(randomUUID())])).toBe("documents_not_issuer");
+        await as(OFF);
+        expect(one(await client.query<{ a: boolean }>("select documents_may_issue_kind($1, null, 'letter', true) as a", [S1])).a).toBe(true);
+        // A relieving letter's tick issues no other letter, and no letter about a child.
+        expect(one(await client.query<{ k: string[] }>("select documents_kinds_i_issue($1, null) as k", [S1])).k).toEqual([]);
+        const issue = await startLetter(letter, randomUUID());
+        await as(null);
+        expect(one(await client.query<{ staff_id: string; kind: string }>("select staff_id::text as staff_id, kind from issued_documents where id = $1", [issue.id]))).toEqual({
+          staff_id: khan,
+          kind: "letter",
+        });
+      });
+    });
+
+    it("once the admin gives Mr Verma (office) 'Issue relieving letters', he reads and downloads Mr Khan's relieving letter the admin issued, so he can correct it rather than issue a second; before, he could not", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 0);
+        const issue = await issuedLetter(as, khan);
+        await as(OFF);
+        expect(await reads(issue)).toEqual(READS_NONE);
+        await as(null);
+        await giveAbility(OFF, "documents.issue_relieving");
+        await as(OFF);
+        expect(await reads(issue)).toEqual(READS_ALL);
+        // A school letter's tick alone reads no letter about a member of staff.
+        await as(null);
+        await client.query("delete from staff_abilities where code = 'documents.issue_relieving'");
+        await giveAbility(OFF, "documents.issue_letters");
+        await as(OFF);
+        expect(await reads(issue)).toEqual(READS_NONE);
       });
     });
 
