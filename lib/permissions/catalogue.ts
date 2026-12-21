@@ -154,7 +154,17 @@ export const PERMISSIONS = [
     sentence: "Receive the board's circulars.",
     wholeSchool: true,
   },
-  { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", notBuilt: "Not in Rahat yet." },
+  // Fees (20261222010000): the school's fee plan, what each child owes and,
+  // with the next parts, payments. The school's, not a Section's, so given or
+  // taken for the whole school only, and held only by a kind that reaches
+  // every child (staff_kinds_fees_whole_school). It reaches every child's
+  // fees once the school's fees module is on; its screens are not built yet.
+  {
+    code: "fees.manage",
+    sentence: "Keep fee schedules, charges and payments.",
+    wholeSchool: true,
+    notBuilt: "Its screens are not in Rahat yet.",
+  },
   {
     code: "transport.manage",
     sentence: "Keep routes, vehicles and which children ride which service.",
