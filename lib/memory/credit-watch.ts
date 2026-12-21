@@ -89,7 +89,7 @@ export async function readCredit(key: string, fetchFn: typeof fetch = fetch, tim
   }
 }
 
-export type CreditWarningKind = "low" | "ran_out" | "plan_ending";
+export type CreditWarningKind = "low" | "ran_out" | "plan_ending" | "cannot_read";
 
 export type CreditWatch = {
   /** The day's balance check was done in this run (once a day): read or tried, and any warning it found emailed. */
@@ -118,10 +118,16 @@ export type CreditWatchDeps = {
 
 const idle = (): CreditWatch => ({ checked: false, balance: null, unreadable: null, dayUnread: false, emailed: [], emailFailed: false });
 
-/** "29 December 2026" from "2026-12-29". */
-function longDate(day: string): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+/** "29 December 2026" from "2026-12-29", or null when it is not a real day (2026-12-32). */
+function longDate(day: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) return null;
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date);
 }
+
+/** Statuses that mean the read will keep failing until someone acts: the key may not read billing, or the address is gone. */
+const LASTING_REFUSALS = new Set(["401", "403", "404", "410"]);
 
 const dollars = (n: number) => `$${n.toFixed(2)}`;
 
@@ -141,6 +147,7 @@ export async function runCreditWatch(db: Db, deps: CreditWatchDeps): Promise<Cre
   const emailedToday = new Set(done.flatMap((c) => (Array.isArray(c.emailed) ? c.emailed : [])));
 
   const due: CreditWarningKind[] = [];
+  let planEndsOn: string | null = null;
   const lines: string[] = [];
 
   if (deps.outOfCredit > 0) {
@@ -157,7 +164,8 @@ export async function runCreditWatch(db: Db, deps: CreditWatchDeps): Promise<Cre
       watch.balance = Math.round(reading.balance * 100) / 100;
       if (reading.balance < lowLine(reading.plan)) {
         due.push("low");
-        const reset = reading.resetDate ? ` The month's credit is renewed on ${longDate(reading.resetDate.slice(0, 10))}.` : "";
+        const renewed = reading.resetDate ? longDate(reading.resetDate.slice(0, 10)) : null;
+        const reset = renewed ? ` The month's credit is renewed on ${renewed}.` : "";
         lines.push(
           `Supermemory's credit is low: ${dollars(reading.balance)} left${reading.plan ? ` on the ${reading.plan} plan` : ""}.${reset} Add credit in Supermemory's console before it runs out, or search and "Related" in Rahat go quiet.`,
         );
@@ -165,12 +173,23 @@ export async function runCreditWatch(db: Db, deps: CreditWatchDeps): Promise<Cre
     } else {
       watch.unreadable = reading.reason;
       console.error(`[clock] reading Supermemory's credit balance failed: ${reading.reason}`);
+      // A refusal that will repeat every day means the warning cannot see the
+      // balance at all, so the team is told rather than left with a log line.
+      if (LASTING_REFUSALS.has(reading.reason)) {
+        due.push("cannot_read");
+        lines.push(
+          `Rahat could not read Supermemory's credit balance (Supermemory answered ${reading.reason}), so it cannot warn before the credit runs out. A 401 or 403 means Rahat's Supermemory key may not read billing: replace it with an owner's or admin's key. A 404 or 410 means Supermemory moved its billing address: docs/operations.md, "Rahat's clock", says where to look.`,
+        );
+      }
     }
 
-    const ends = deps.env.SUPERMEMORY_PLAN_ENDS?.trim();
-    if (ends && /^\d{4}-\d{2}-\d{2}$/.test(ends) && today >= addDays(ends, -PLAN_REMINDER_DAYS) && today <= ends) {
+    const ends = deps.env.SUPERMEMORY_PLAN_ENDS?.trim() ?? "";
+    const endsOn = longDate(ends);
+    if (ends && !endsOn) console.error("[clock] SUPERMEMORY_PLAN_ENDS is not a day written YYYY-MM-DD; no reminder");
+    if (endsOn && today >= addDays(ends, -PLAN_REMINDER_DAYS) && today <= ends) {
       due.push("plan_ending");
-      lines.push(`Supermemory's plan ends on ${longDate(ends)}. Choose the plan to move to after it, so Rahat's memory keeps its credit.`);
+      lines.push(`Supermemory's plan ends on ${endsOn}. Choose the plan to move to after it, so Rahat's memory keeps its credit.`);
+      planEndsOn = endsOn;
     }
   }
 
@@ -185,7 +204,9 @@ export async function runCreditWatch(db: Db, deps: CreditWatchDeps): Promise<Cre
     ? "Supermemory credit has run out"
     : fresh.includes("low")
       ? "Supermemory credit is low"
-      : `Supermemory's plan ends on ${longDate(deps.env.SUPERMEMORY_PLAN_ENDS!.trim())}`;
+      : fresh.includes("cannot_read")
+        ? "Rahat cannot read Supermemory's credit"
+        : `Supermemory's plan ends on ${planEndsOn}`;
   const to = deps.env.RAHAT_TEAM_EMAIL?.trim() || OWNER_EMAIL;
   const sent = await deps.send({
     to,

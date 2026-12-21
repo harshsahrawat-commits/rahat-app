@@ -26,8 +26,8 @@ function fakeDb(earlier: Array<Record<string, unknown>>, error: { code: string; 
 }
 
 function deps(over: Partial<CreditWatchDeps> & { reading?: CreditReading } = {}) {
-  const read = vi.fn(async (_key: string) => over.reading ?? ({ kind: "read", balance: 400, plan: "scale", resetDate: "2027-01-01T00:00:00.000Z" } as CreditReading));
-  const send = vi.fn(async (_email: SendEmailInput): Promise<SendEmailResult> => ({ ok: true }));
+  const read = vi.fn<(key: string) => Promise<CreditReading>>(async () => over.reading ?? ({ kind: "read", balance: 400, plan: "scale", resetDate: "2027-01-01T00:00:00.000Z" } as CreditReading));
+  const send = vi.fn<(email: SendEmailInput) => Promise<SendEmailResult>>(async () => ({ ok: true }));
   return {
     read,
     send,
@@ -140,13 +140,32 @@ describe("Warning the Rahat team before Supermemory's credits run out", () => {
     expect(watch.emailed).toEqual(["low", "plan_ending"]);
   });
 
-  it("When the balance cannot be read, nobody is emailed and the run says why", async () => {
+  it("When the balance cannot be read for a moment (the network), nobody is emailed and the run says why", async () => {
     const { db } = fakeDb([]);
-    const d = deps({ reading: { kind: "unreadable", reason: "403" } });
+    const d = deps({ reading: { kind: "unreadable", reason: "network" } });
     const watch = await runCreditWatch(db, d.all);
     expect(d.send).not.toHaveBeenCalled();
-    expect(watch).toMatchObject({ checked: true, balance: null, unreadable: "403" });
+    expect(watch).toMatchObject({ checked: true, balance: null, unreadable: "network" });
     expect(creditOutcome(watch)).toBe("failed");
+  });
+
+  it("When Supermemory refuses the key (403) or the address is gone (404, 410), the Rahat team is told that Rahat cannot read the balance", async () => {
+    for (const reason of ["403", "404", "410"]) {
+      const { db } = fakeDb([]);
+      const d = deps({ reading: { kind: "unreadable", reason } });
+      const watch = await runCreditWatch(db, d.all);
+      expect(watch.emailed).toEqual(["cannot_read"]);
+      expect(d.send.mock.calls[0]![0].subject).toBe("Rahat cannot read Supermemory's credit");
+      expect(d.send.mock.calls[0]![0].text).toContain(reason);
+    }
+  });
+
+  it("A plan end that is not a real day, or a reset date Supermemory sends in another form, never stops the clock", async () => {
+    const { db } = fakeDb([]);
+    const d = deps({ env: { SUPERMEMORY_PLAN_ENDS: "2026-12-32" }, reading: { kind: "read", balance: 2, plan: "scale", resetDate: "1735689600" } });
+    const watch = await runCreditWatch(db, d.all);
+    expect(watch.emailed).toEqual(["low"]);
+    expect(d.send.mock.calls[0]![0].text).not.toContain("renewed");
   });
 
   it("Without Rahat's Supermemory key nothing is read or sent", async () => {
