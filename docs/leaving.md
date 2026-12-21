@@ -667,6 +667,8 @@ whose access has closed.
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
 | student_guardians | denied_by | account | kept | A record of who did it, kept with their name. |  |
 | student_health | student_id | child | kept | His health notes are kept. |  |
+| student_health_notes | student_id | child | kept | The dated notes on his health are kept with his record and can never be changed or deleted; no new one is added after his last day (`add_health_note()`). | 20261222130000 |
+| student_health_notes | written_by | account | kept | A record of who wrote it, kept with their name. | 20261222130000 |
 | student_leaves | student_id | child | open | Leave told ahead for days after his last day stays. | #1192 |
 | student_leaves | told_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | student_leaves | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
