@@ -26,7 +26,7 @@ export const YOUR_CLASS_COPY = {
   /** Before the names of the children a leave keeps away today: "Away today: Aarav (family matter)". */
   awayToday: "Away today:",
   takeAttendance: "Take attendance",
-  seeAttendance: "Open the register",
+  seeAttendance: "Attendance register",
   children: "Children",
   childrenCount: (n: number) => (n === 1 ? "1 child" : `${n} children`),
   results: "Results",
@@ -34,7 +34,7 @@ export const YOUR_CLASS_COPY = {
   dash: "—",
   reportCards: "Report cards",
   reportCardsHint: "Each child's card for the term, filled from the register, the published marks and the remarks.",
-  openReportCards: "Look at the report cards",
+  openReportCards: "Report cards",
 } as const;
 
 /** The words of "Report cards" in Your Class (app/[school]/your-class/report-cards; the documents' core, pull request 11). */
@@ -97,12 +97,12 @@ export const REPORT_CARDS_COPY = {
       .filter(Boolean)
       .join(" "),
   allSent: "Every card is with the principal or issued.",
-  noteLabel: "A note for the principal",
+  noteLabel: "Principal note",
   noteHint: "Optional. It goes with every card you send now.",
   sendButton: (n: number) => (n === 1 ? "Send 1 card to the principal" : `Send ${n} cards to the principal`),
   sendSure: (n: number) =>
     `Send ${n === 1 ? "this card" : `these ${n} cards`} to the principal? While ${n === 1 ? "it's" : "they're"} with the principal, what's typed on ${n === 1 ? "it" : "them"} can't be changed. The principal issues each card, or sends it back to you with a note.`,
-  sendYes: "Yes, send them",
+  sendYes: "Yes, send",
   sending: "Sending…",
   cancel: "Cancel",
   sent: (n: number) => (n === 1 ? "Sent 1 card to the principal." : `Sent ${n} cards to the principal.`),
