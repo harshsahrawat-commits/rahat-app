@@ -82677,7 +82677,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/leave/read.ts:489",
+     "at": "app/[school]/leave/read.ts:490",
      "from": "layout"
     },
     {
