@@ -2152,7 +2152,7 @@
     "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Leave kind, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Approver note (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
     "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave \u00b7 Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
     "An emergency's leave still running: 'An absence at short notice ends when you press Cancel absence on your home page.'",
-    "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Open School set-up \u203a Leave'"
+    "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Leave set-up'"
    ],
    "actions": [
     {
@@ -2206,7 +2206,7 @@
    ],
    "leadsTo": [
     {
-     "label": "Open School set-up \u203a Leave",
+     "label": "Leave set-up",
      "to": "/[school]/admin/leave",
      "when": "The admin",
      "at": "app/[school]/leave/page.tsx:60"
@@ -13745,31 +13745,31 @@
      "label": "School set-up",
      "to": "/[school]/admin/attendance",
      "when": "The admin, while no Class has a rule",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:81"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:82"
     },
     {
      "label": "Shortage list",
      "to": "/[school]/classes/attendance-rules/[ruleId]",
      "when": "A Board rule whose day has passed",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:124"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:125"
     },
     {
      "label": "Attendance this term (a Section's card)",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
-     "at": "app/[school]/classes/attendance-rules/page.tsx:140"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:141"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": "A child below or close to the line",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:156"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:157"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "A child below or close to the line, still placed in the Section today",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:168",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:169",
      "toNote": "with ?rule= naming the rule"
     },
     {
