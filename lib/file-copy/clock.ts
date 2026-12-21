@@ -20,6 +20,7 @@ import { S3Failed, s3Client, type S3Client, type S3Settings } from "./s3";
 export const FILES_PER_RUN = 40;
 /** Files one run tries, failures included, so files that keep failing cannot hold up the older ones behind them. */
 export const TRIES_PER_RUN = 120;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type FileCopyClockCounts = {
   skipped: boolean;
@@ -29,6 +30,8 @@ export type FileCopyClockCounts = {
   /** Files that were gone from Supabase when read. */
   vanished: number;
   failed: number;
+  /** Files the copy still lacks that arrived more than a day ago: the copy is behind. */
+  overdue: number;
   /** A listing could not be read, so that bucket was not compared. */
   listFailed: boolean;
 };
@@ -62,7 +65,7 @@ export type FileCopyClockOptions = {
 };
 
 export async function runFileCopyClock(options: FileCopyClockOptions): Promise<FileCopyClockCounts> {
-  const counts: FileCopyClockCounts = { skipped: false, copied: 0, waiting: 0, vanished: 0, failed: 0, listFailed: false };
+  const counts: FileCopyClockCounts = { skipped: false, copied: 0, waiting: 0, overdue: 0, vanished: 0, failed: 0, listFailed: false };
   if (!options.settings) return { ...counts, skipped: true };
   const now = options.now ?? Date.now;
   const source = options.clients?.source ?? s3Client(options.settings.source);
@@ -90,6 +93,7 @@ export async function runFileCopyClock(options: FileCopyClockOptions): Promise<F
   }
 
   missing = missing.sort((a, b) => b.modified - a.modified);
+  const done: typeof missing = [];
   let tries = 0;
   for (const file of missing) {
     if (counts.copied + counts.vanished >= FILES_PER_RUN || tries >= TRIES_PER_RUN || now() >= (options.stopBy ?? Infinity)) break;
@@ -98,9 +102,11 @@ export async function runFileCopyClock(options: FileCopyClockOptions): Promise<F
       const { bytes, contentType } = await source.read(file.bucket, file.key);
       await target.writeNew(targetBucket, `${file.bucket}/${file.key}`, bytes, contentType);
       counts.copied += 1;
+      done.push(file);
     } catch (e) {
       if (e instanceof S3Failed && e.status === 404) {
         counts.vanished += 1;
+        done.push(file);
       } else {
         counts.failed += 1;
         console.error("[clock] file copy: one file failed:", e instanceof S3Failed ? e.status : "unknown error");
@@ -108,6 +114,9 @@ export async function runFileCopyClock(options: FileCopyClockOptions): Promise<F
     }
   }
   counts.waiting = missing.length - counts.copied - counts.vanished;
+  // Files still waiting after this run that arrived more than a day ago. A file without a time counts as old.
+  const copiedOrGone = new Set(done);
+  counts.overdue = missing.filter((f) => !copiedOrGone.has(f) && f.modified < now() - DAY_MS).length;
   return counts;
 }
 
@@ -115,5 +124,5 @@ export async function runFileCopyClock(options: FileCopyClockOptions): Promise<F
 export function fileCopyOutcome(counts: FileCopyClockCounts): "ok" | "partial" | "failed" {
   if (counts.skipped) return "ok";
   if ((counts.listFailed || counts.failed > 0) && counts.copied === 0) return "failed";
-  return counts.listFailed || counts.failed > 0 ? "partial" : "ok";
+  return counts.listFailed || counts.failed > 0 || counts.overdue > 0 ? "partial" : "ok";
 }
