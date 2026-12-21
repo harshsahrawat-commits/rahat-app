@@ -47,6 +47,7 @@ import ChildLeaves from "./ChildLeaves";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
 import { EMERGENCY_COPY, emergencyRows, ERROR_COPY } from "./copy";
 import { seesFullHealth } from "@/lib/school/health-readers";
+import ChildHealth from "./ChildHealth";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
@@ -240,16 +241,31 @@ export default async function StudentRecordPage({
   // (child_emergency_card(), Harsh, 14 December 2026), the full Health part
   // below stays with those who care for the child.
   const emergency = (readData(await supabase.rpc("child_emergency_card", { p_student: studentId })) ?? [])[0] ?? null;
-  const health = sees.health
-    ? readData(
-        await supabase
+  // The full Health part: his standing facts and the dated notes beside them
+  // (the families-own-details plan, P3), and whether the person works in the
+  // medical room, who alone changes the facts here (schools_i_record_health(),
+  // 20261221200000; the family changes them from their own page).
+  const [health, healthNotes, recordsHealth] = sees.health
+    ? await Promise.all([
+        supabase
           .from("student_health")
-          .select("blood_group, conditions, allergies, notes")
+          .select("blood_group, conditions, allergies, medicines, notes")
           .eq("school_id", schoolId)
           .eq("student_id", studentId)
-          .maybeSingle(),
-      )
-    : null;
+          .maybeSingle()
+          .then(readData),
+        supabase
+          .from("student_health_notes")
+          .select("id, body, written_by_name, noted_at")
+          .eq("school_id", schoolId)
+          .eq("student_id", studentId)
+          .order("noted_at", { ascending: false })
+          .then(readData),
+        codes.includes("health.manage")
+          ? supabase.rpc("schools_i_record_health").then((r) => (readData(r) ?? []).includes(schoolId))
+          : Promise.resolve(false),
+      ])
+    : [null, null, false];
 
   const section = placeNow?.sections?.class_levels
     ? sectionLabel(
@@ -579,22 +595,16 @@ export default async function StudentRecordPage({
           />
         ) : null}
         {sees.health ? (
-          health ? (
-            <Panel
-              heading="Health"
-              rows={[
-                { label: "Blood group", value: health.blood_group },
-                { label: "Conditions", value: health.conditions },
-                { label: "Allergies", value: health.allergies },
-                { label: "Notes", value: health.notes },
-              ]}
-            />
-          ) : (
-            <section aria-label="Health" className="mt-10">
-              <h2 className={H2}>Health</h2>
-              <p className="mt-3 text-[15px] text-muted">Nothing recorded yet.</p>
-            </section>
-          )
+          <ChildHealth
+            school={school}
+            studentId={studentId}
+            facts={health ?? null}
+            notes={(healthNotes ?? []).map((n) => ({ id: n.id, body: n.body, byName: n.written_by_name, when: receivedAt(n.noted_at) }))}
+            // After his last day nothing is recorded or added, as the database says (child_still_at_school()).
+            records={recordsHealth && !student.archived_at && !(leaving?.leftOn && leaving.leftOn < today)}
+            // The admin sees health and records none (audit F-003).
+            mayNote={!isAdmin && !student.archived_at && !(leaving?.leftOn && leaving.leftOn < today)}
+          />
         ) : null}
 
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}

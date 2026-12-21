@@ -116,8 +116,8 @@ test("17. A family keeps a child's details right: Pooja adds the family's addres
   });
 });
 
-test("18. A family keeps a child's health right: Pooja adds dust to Aarav's allergies, and Tarun, his Class teacher, reads it under For your information", async ({ cast }) => {
-  walks("/parent", "/parent/children/[studentId]", "/[school]");
+test("18. A family keeps a child's health right: Pooja adds dust to Aarav's allergies, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
+  walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
   const allergies = "Peanuts and dust";
 
   // Pooja (parent; mother of Aarav in 4-A) keeps his standing health facts, with the medical room (audit F-002 b, F-003).
@@ -135,7 +135,7 @@ test("18. A family keeps a child's health right: Pooja adds dust to Aarav's alle
   // Harsh, 21 December 2026 (Q1 a): a health change puts a line in For your information for the child's Class teacher
   // and the medical room. Tarun (teacher; Class teacher of 4-A) reads it on his home page.
   const tarun = await cast.as("tarun");
-  await step("Finish: Tarun's For your information says Pooja changed Aarav's allergies, with the new allergies and his class", async () => {
+  await step("Step 2: Tarun's For your information says Pooja changed Aarav's allergies, with the new allergies and his class", async () => {
     await tarun.goto(SCHOOL);
     const line = tarun
       .getByRole("region", { name: "For your information" })
@@ -143,5 +143,21 @@ test("18. A family keeps a child's health right: Pooja adds dust to Aarav's alle
       .filter({ hasText: `${PEOPLE.pooja.name} (mother) changed` })
       .filter({ hasText: "allergies" });
     await expect(line.getByText(`Now: ${allergies} · Your class`)).toBeVisible();
+    await line.getByRole("link", { name: /^Open record:/ }).click();
+  });
+
+  // Reading 1 of the plan: whoever reads a child's full health, but the admin, adds a dated note; only the family and the
+  // medical room change the standing facts, so Tarun has no Change there.
+  const note = "Inhaler used at 10:40 after games";
+  const health = tarun.getByRole("region", { name: "Health" });
+  await step("Step 3: On Aarav's page Tarun reads the new allergies under Health, with no Change for him", async () => {
+    await expect(health.getByRole("group", { name: "Allergies" }).getByText(allergies, { exact: true })).toBeVisible();
+    await expect(health.getByRole("button", { name: "Change" })).toHaveCount(0);
+  });
+  await step("Finish: Tarun adds a dated note, and it shows under Dated notes with his name", async () => {
+    await health.getByRole("textbox", { name: "Note" }).fill(note);
+    await health.getByRole("button", { name: "Add note" }).click();
+    const notes = health.getByRole("list", { name: "Dated notes" }).getByRole("listitem").filter({ hasText: note });
+    await expect(notes.first()).toContainText(PEOPLE.tarun.name);
   });
 });

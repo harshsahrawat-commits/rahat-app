@@ -1840,7 +1840,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   adds dated notes ("inhaler used at 10:40 on 3 December", audit F-002 b; the
   families plan, reading 1) through `add_health_note()`, kept in
   `student_health_notes`, read as the health is and never by the family.
-  Not built yet: the screens for these.
+  The family changes the facts under "Health" on its own page; on the
+  child's page "Health" shows the facts and the dated notes, with "Change"
+  for the medical room and "Add note" for the readers but the admin.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
