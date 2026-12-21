@@ -3,7 +3,7 @@ purpose: Where Rahat's build stands and what comes next, so a fresh Claude Code 
 read_when: Starting a new Claude Code project or session on Rahat, or choosing what to build next
 kind: plan
 delete_when: Every must-have below is built, or the owner moves what is left into docs/build-plan.md
-verified: 2026-12-21 at c05f76b
+verified: 2026-12-21 at 4bbb7de
 ---
 
 # Hand-over
@@ -22,7 +22,7 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 
 Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
 
-### Must-have (38)
+### Must-have (37)
 
 | Area | Item | Needs first | Simulation | Videos |
 |---|---|---|---|---|
@@ -59,7 +59,6 @@ Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a rea
 | Testing | Documents checked on NextGen at full size | NextGen loader second half | yes |  |
 | Testing | Whole-school user journeys |  | yes |  |
 | Testing | Launch, demo and feature videos | NextGen runs as a school for several days |  | yes |
-| School work | School's own grade bands on report cards (#512) |  | yes | yes |
 | Fees | School's fee plan, what each child owes, concessions |  |  |  |
 | Fees | Record a payment with a receipt | School's fee plan, what each child owes, concessions |  |  |
 | Fees | Fees not paid, principal's tile, tax certificate | Record a payment with a receipt |  |  |

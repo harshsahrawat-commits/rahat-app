@@ -4017,6 +4017,7 @@ export type Database = {
       document_settings: {
         Row: {
           font: string
+          grade_bands: NonNullable<Json>
           heading_colour: string | null
           letterhead: NonNullable<Json>
           logo_file_id: string | null
@@ -4028,6 +4029,7 @@ export type Database = {
         }
         Insert: {
           font?: string
+          grade_bands?: NonNullable<Json>
           heading_colour?: string | null
           letterhead?: NonNullable<Json>
           logo_file_id?: string | null
@@ -4039,6 +4041,7 @@ export type Database = {
         }
         Update: {
           font?: string
+          grade_bands?: NonNullable<Json>
           heading_colour?: string | null
           letterhead?: NonNullable<Json>
           logo_file_id?: string | null
@@ -13778,6 +13781,7 @@ export type Database = {
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
       forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }
+      grade_bands_ok: { Args: { p_bands: Json }; Returns: boolean }
       give_child_leave_reason: {
         Args: { p_leave: string; p_note?: string | null; p_reason: string }
         Returns: undefined
@@ -15754,6 +15758,7 @@ export type Database = {
         Returns: string
       }
       school_board: { Args: { p_board: string }; Returns: string }
+      school_grade_bands_ok: { Args: { p_stages: Json }; Returns: boolean }
       school_days_late: { Args: { p_from: string; p_today: string; s: string }; Returns: number }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
@@ -15941,6 +15946,10 @@ export type Database = {
         Returns: undefined
       }
       set_exam_marks_due: { Args: { p_day: string; p_marks_due: string | null }; Returns: string }
+      set_grade_bands: {
+        Args: { p_bands: Json; p_school_id: string; p_stage: string }
+        Returns: undefined
+      }
       set_group_children: { Args: { p_children: string[]; p_group_id: string }; Returns: Json }
       // Reachable only through the service-role client (Rahat's server records
       // JEV's level); a typed entry here is not a grant.
