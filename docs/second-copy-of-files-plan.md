@@ -1,5 +1,5 @@
 ---
-purpose: The plan for a second copy of every school's uploaded files, kept outside Supabase, with its cost and the three things the owner must choose
+purpose: The plan for a second copy of every school's uploaded files, at Amazon in Hyderabad, with its cost, the owner's choices and the account steps
 read_when: Building or changing the copy of uploaded files, or answering what happens to uploaded files if Supabase loses them
 kind: plan
 delete_when: The copy runs on hosted, a restore of a file from it has been tried, and "Backups and recovery" in docs/operations.md describes it as it is
@@ -11,44 +11,46 @@ verified: 2026-12-21 at c05f76b
 
 Supabase backs up the database every day, but not the files in Storage: a restore brings back each file's entry and not the file, so restored documents cannot be opened (`docs/operations.md`, "Backups and recovery"). Rahat keeps files in five private buckets (`BUCKETS` in `scripts/wipe-school-data-lib.mjs`): `documents`, `admission-documents`, `school-guides`, `workspace-files` and `board-circulars`. Production holds none yet, so nothing is at risk today. It must be running before the first real school's files go in.
 
+## What the owner chose (21 December 2026)
+
+- **Where:** one private Amazon S3 bucket in Hyderabad (`ap-south-2`), so the copy stays in India and in a different city from the Mumbai database. The code takes any S3-compatible store through nine settings, so the choice can change later by changing settings, with no code change. Copying the files again to a new place is a one-off job.
+- **Lock:** every copied file is kept 60 days (Object Lock, Governance mode, default retention on the bucket), proposed by Claude and not yet seen by the owner as a number.
+- **Erased uploads stay in the copy** until someone removes them by hand after the lock ends. Rahat never deletes in the copy.
+- **Compliance:** what India's rules ask of a school's software, and whether Hyderabad satisfies it, is being researched separately; this plan changes if that research says otherwise.
+
 ## The design
 
-- **Where the copy lives:** one private bucket at a second company, in a different account from Supabase. Recommended: Cloudflare R2, which is cheap and charges nothing to read files back out. Rahat already uses Cloudflare (Turnstile).
-- **What copies it:** a new step of Rahat's hourly clock (`docs/operations.md`, "Rahat's clock"), so there is no new server and no new schedule. Each run lists each bucket in Supabase and in the copy, and copies up to 40 files that the copy lacks, newest first. A file's path in the copy is `<bucket>/<same path>`. Rahat never changes a file after it is stored, so a name that is already in the copy is already right. The clock's row in `clock_runs` records counts only: files copied, files still waiting, failures. No file names, no school names.
-- **Nothing to store in the database:** the two listings are compared each run, so this needs no migration and no database slot.
-- **Hard to delete:** R2 has no key that writes but cannot delete, so the protection is the bucket's lock rule: every object is kept for a retention period (proposed: 60 days, the owner's choice) in which nobody, a leaked key included, can delete or overwrite it. After that period a leaked key could remove older files, so the keys sit only in Vercel's Production settings, next to the others (`.env.example` names them; nothing is printed or logged), and Rahat's code only ever lists, reads and writes new names. Supabase's own S3 keys are made for the clock only.
-- **A file removed on purpose** (the 30-day erase of an unused working upload, `docs/operations.md`, "The workspace files bucket" and "Rahat's clock") stays in the copy until its retention ends, so an erased upload remains there for up to 60 days more; the copy step must not fail when bytes have gone from Supabase. Wiping test data (`scripts/wipe-school-data.mjs`) works on the Supabase project only and never touches the copy; its runbook gets one line saying so.
-- **Proof it works:** the clock's row in `clock_runs` records how many files wait for the copy, and a run fails loudly when the copy is more than one day behind. `/api/health` stays as it is: it is public and answers only which half failed. A restore drill copies one file back from the second copy and opens it, then is written into "Backups and recovery".
+- **What copies it:** a step of Rahat's hourly clock (`lib/file-copy/clock.ts`; `docs/operations.md`, "Rahat's clock"), so there is no new server and no new schedule. Each run lists each of the five buckets in Supabase and the copy's bucket, and copies up to 40 files the copy lacks, newest first. A file's path in the copy is `<bucket>/<same path>`. Rahat never changes a file after it is stored, so a name already in the copy is already right. The clock's row in `clock_runs` holds counts only: no file or school names.
+- **Nothing in the database:** the two listings are compared each run, so there is no migration and no database slot.
+- **Hard to delete:** Amazon lets a key write and read but not delete (no `s3:DeleteObject*`), and Object Lock keeps each object 60 days, so even a leaked key cannot erase the copy inside that window. Rahat's code only lists, reads and writes new names (`If-None-Match: *`). The keys sit only in Vercel's Production settings (`.env.example` names the nine; nothing is printed or logged).
+- **A file removed on purpose** (the 30-day erase of an unused working upload, `docs/operations.md`, "The workspace files bucket" and "Rahat's clock") stays in the copy. The copy step must not fail when bytes have gone from Supabase between listing and reading. Wiping test data works on the Supabase project only and never touches the copy.
+- **Proof it works:** the clock's row records how many files wait, and a run fails loudly when the copy is more than a day behind (pull request 2). `/api/health` stays as it is: it is public. A restore drill copies one file back and opens it, then is written into "Backups and recovery".
 
 ## Cost
 
-| Item | Rate (Cloudflare, read 21 December 2026) | One school, ~20 GB of files |
-|---|---|---|
-| Storage | first 10 GB free, then US$0.0185 per GB-month | about US$0.19 a month |
-| Copying in and listing (Class A) | 1 million a month free, shared | free; hourly listing of five buckets uses well under 1 percent |
-| Checking and reading back (Class B) | 10 million a month free | free |
-| Reading back out | no charge | free |
+Amazon S3 Standard in Asia Pacific costs about US$0.025 per GB-month, US$0.005 per 1,000 writes and listings and US$0.0004 per 1,000 reads (the Singapore rate is the closest published figure read on 21 December 2026; check Hyderabad's in the AWS pricing calculator before relying on it). One school of 20 GB is about US$0.50 a month, and ten schools about US$5. Hourly listing of five buckets is about 3,600 list calls a month, under US$0.02. Reading files back in a restore is charged by Amazon per GB out, once, only in a disaster.
 
-Ten schools of 20 GB is about US$3.50 a month. The listing runs hourly, which is well inside the free allowances.
+## The account steps (for the owner, in the AWS console)
 
-## What the owner must choose
-
-1. **The company that holds the copy.** Recommended: Cloudflare R2 (above). The other two good choices are Backblaze B2 (about US$0.006 per GB-month, free reads up to three times the stored amount) and a second Amazon bucket in Mumbai (about US$0.025 per GB-month, in India). Only one choice changes anything Rahat does for a school: whether the copy is in India. Cloudflare R2 has no Indian region (only an Asia-Pacific hint, best effort), so keeping the copy in India means the Mumbai Amazon bucket.
-2. **How long a copied file is locked.** Proposed 60 days; longer is safer against a leak and costs more only when files are erased on purpose.
-3. **Who opens the account and makes the keys.** Opening an account and creating keys are things only the owner can do. The exact steps will be sent in one copy-pasteable message after the company is chosen.
+1. Sign in to AWS (a new account if there is none; an account separate from any Supabase or Vercel login).
+2. Switch the region to **Asia Pacific (Hyderabad) ap-south-2**.
+3. S3 → Create bucket: name it, for example, `rahat-files-copy-<random letters>`; keep Block all public access ON; turn **Bucket Versioning** on; under Advanced settings turn **Object Lock** on.
+4. Open the bucket → Properties → Object Lock → default retention: **Governance mode, 60 days**.
+5. IAM → Create user `rahat-copy`, no console access. Attach an inline policy allowing only `s3:ListBucket` on the bucket and `s3:GetObject` and `s3:PutObject` on `bucket/*`. Create an access key (use case "application running outside AWS").
+6. Send the access key id and secret through the project's usual secret route (never in chat), and the bucket name. Rahat's team then sets the nine `FILE_COPY_*` settings in Vercel's Production settings and in Supabase's S3 access keys page.
 
 ## Build order
 
-1. **Pull request 1:** the copy library and clock step, tests written first from the checks below, and the `.env.example` names. Off until the keys are set, like the memory lines step. Built with signing on Node's own crypto, so no new dependency.
-2. **Pull request 2:** the "more than a day behind" failure and the waiting count in the clock's row, the wipe's refusal to touch the copy, and the runbook ("Backups and recovery", "Rahat's clock").
-3. **After the keys are set:** the restore drill on the local stack with a stand-in copy, then on hosted when the first school is set up (the owner's go, as for any production setting).
+1. **Pull request 1:** the copy library and clock step, tests, `.env.example`, the runbook lines. Built with signing on Node's own crypto, so no new dependency. Off until the nine settings are set.
+2. **Pull request 2:** the "more than a day behind" failure and the waiting count in the clock's row.
+3. **After the settings are set:** the restore drill on the local stack with a stand-in copy, then on hosted when the first school is set up (the owner's go).
 
 ## Checks the build must pass
 
 - A file in Supabase and not in the copy is copied on the next run, and a second run copies nothing.
-- A run that has more waiting files than its limit copies the newest ones and reports how many still wait.
+- A run with more waiting files than its limit copies the newest ones and reports how many still wait.
 - A failed copy of one file is counted and does not stop the others.
-- With no keys set the step does nothing and says so, and never fails the clock.
+- With the settings missing the step does nothing and says so, and never fails the clock.
 - The clock's row holds only counts, never a file name or a school.
 - The copy is never asked to delete or overwrite anything.
-- The wipe script does not touch the copy.
+- A file erased at Supabase after it was copied stays in the copy, and a file erased before it was copied is counted as vanished, not as a failure.

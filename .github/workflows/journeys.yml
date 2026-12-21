@@ -6,7 +6,7 @@
 #   - On every pull request to main while the repository is public, on GitHub's
 #     machines, which are free for a public repository.
 #   - Not on a pull request while the repository is private (at night, when the
-#     Mac takes the two required checks). The Mac cannot run the journeys: its
+#     Mac takes the other two required checks). The Mac cannot run the journeys: its
 #     runner has no Docker on purpose, and a stack, a build and a browser beside
 #     it would break the 15% free-memory rule. The jobs are skipped, and GitHub
 #     counts a skipped check as passed.
@@ -18,9 +18,8 @@
 #   - Never on a pull request of the rules robot (branch shared-rules-copy),
 #     which changes only the two shared copies (CLAUDE.md).
 #
-# For its first week it only warns: it is not in main's ruleset
-# (.github/rulesets/main.json), so a red "User journeys" does not stop a merge.
-# After the trial week, on the owner's go, it joins the ruleset by the name of
+# It warned only for a trial week (12 to 21 December 2026, no failure); since
+# then main's ruleset (.github/rulesets/main.json) requires it by the name of
 # its last job, "User journeys", which passes only when every journey passed
 # and is skipped (so counts as passed) exactly when the journeys are.
 #
