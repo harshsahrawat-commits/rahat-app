@@ -181,7 +181,7 @@ describe("Mrs Sharma's page, opened by any employee of her school", () => {
     }
     // Counted in school days, as the leave rules count them.
     const counted = supabase.calls.filter((c) => c.table === "rpc.leave_days").map((c) => c.args[0]);
-    expect(counted).toContainEqual({ p_school: SCHOOL, p_counts: "school_days", p_from: "2026-12-02", p_to: "2026-12-04", p_half: null });
+    expect(counted).toContainEqual({ p_school: SCHOOL, p_counts: "open_days", p_from: "2026-12-02", p_to: "2026-12-04", p_half: null });
     expect(JSON.stringify(page)).not.toMatch(/reason|Medical|Casual/i);
   });
 
