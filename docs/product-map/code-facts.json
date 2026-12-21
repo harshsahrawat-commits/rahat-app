@@ -107465,7 +107465,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/feedback/page.tsx:37",
+     "at": "app/team/[school]/feedback/page.tsx:40",
      "from": "screen",
      "targets": [
       "/team"
@@ -107475,7 +107475,7 @@
      "kind": "link",
      "written": "/team/${school.slug}",
      "pattern": "/team/*",
-     "at": "app/team/[school]/feedback/page.tsx:52",
+     "at": "app/team/[school]/feedback/page.tsx:55",
      "from": "screen",
      "targets": [
       "/team/[school]"
@@ -107505,7 +107505,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:67",
+     "at": "app/team/layout.tsx:75",
      "from": "layout",
      "targets": [
       "/team"
@@ -107515,11 +107515,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:62",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -107555,7 +107561,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:62",
      "from": "layout"
     }
    ],
@@ -107596,7 +107607,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/page.tsx:58",
+     "at": "app/team/[school]/page.tsx:61",
      "from": "screen",
      "targets": [
       "/team"
@@ -107606,7 +107617,7 @@
      "kind": "link",
      "written": "/team/${school.slug}/feedback",
      "pattern": "/team/*/feedback",
-     "at": "app/team/[school]/page.tsx:93",
+     "at": "app/team/[school]/page.tsx:96",
      "from": "screen",
      "targets": [
       "/team/[school]/feedback"
@@ -107616,7 +107627,7 @@
      "kind": "link",
      "written": "/team/${school.slug}/plan",
      "pattern": "/team/*/plan",
-     "at": "app/team/[school]/page.tsx:161",
+     "at": "app/team/[school]/page.tsx:164",
      "from": "screen",
      "targets": [
       "/team/[school]/plan"
@@ -107626,7 +107637,7 @@
      "kind": "link",
      "written": "/team/${school.slug}/feedback",
      "pattern": "/team/*/feedback",
-     "at": "app/team/[school]/page.tsx:167",
+     "at": "app/team/[school]/page.tsx:170",
      "from": "screen",
      "targets": [
       "/team/[school]/feedback"
@@ -107663,7 +107674,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:67",
+     "at": "app/team/layout.tsx:75",
      "from": "layout",
      "targets": [
       "/team"
@@ -107673,11 +107684,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:62",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -107713,7 +107730,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:62",
      "from": "layout"
     }
    ],
@@ -107803,7 +107825,7 @@
      "kind": "link",
      "written": "/team/${school?.slug ?? slug}",
      "pattern": "/team/*",
-     "at": "app/team/[school]/plan/page.tsx:41",
+     "at": "app/team/[school]/plan/page.tsx:44",
      "from": "screen",
      "targets": [
       "/team/[school]"
@@ -107813,7 +107835,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/plan/page.tsx:51",
+     "at": "app/team/[school]/plan/page.tsx:54",
      "from": "screen",
      "targets": [
       "/team"
@@ -107850,7 +107872,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:67",
+     "at": "app/team/layout.tsx:75",
      "from": "layout",
      "targets": [
       "/team"
@@ -107860,11 +107882,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:62",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -107900,7 +107928,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:62",
      "from": "layout"
     }
    ],
@@ -107965,7 +107998,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/sources/[source]/page.tsx:62",
+     "at": "app/team/[school]/sources/[source]/page.tsx:65",
      "from": "screen",
      "targets": [
       "/team"
@@ -107975,7 +108008,7 @@
      "kind": "link",
      "written": "/team/${school.slug}",
      "pattern": "/team/*",
-     "at": "app/team/[school]/sources/[source]/page.tsx:88",
+     "at": "app/team/[school]/sources/[source]/page.tsx:91",
      "from": "screen",
      "targets": [
       "/team/[school]"
@@ -107984,13 +108017,13 @@
     {
      "kind": "link",
      "computed": "f.href",
-     "at": "app/team/[school]/sources/[source]/page.tsx:135",
+     "at": "app/team/[school]/sources/[source]/page.tsx:138",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "p.download.href",
-     "at": "app/team/[school]/sources/[source]/page.tsx:178",
+     "at": "app/team/[school]/sources/[source]/page.tsx:181",
      "from": "screen"
     },
     {
@@ -108024,7 +108057,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:67",
+     "at": "app/team/layout.tsx:75",
      "from": "layout",
      "targets": [
       "/team"
@@ -108034,11 +108067,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:62",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -108074,7 +108113,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:62",
      "from": "layout"
     }
    ],
@@ -108192,7 +108236,7 @@
     {
      "kind": "link",
      "computed": "s.caseHref",
-     "at": "app/team/page.tsx:57",
+     "at": "app/team/page.tsx:60",
      "from": "screen"
     },
     {
@@ -108226,7 +108270,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:67",
+     "at": "app/team/layout.tsx:75",
      "from": "layout",
      "targets": [
       "/team"
@@ -108236,11 +108280,17 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:62",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -108276,7 +108326,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:43",
+     "at": "app/team/layout.tsx:46",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:62",
      "from": "layout"
     }
    ],

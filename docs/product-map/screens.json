@@ -845,13 +845,19 @@
      "label": "automatic redirect",
      "to": "/sign-in",
      "when": "Nobody is signed in",
-     "at": "app/team/layout.tsx:43"
+     "at": "app/team/layout.tsx:46"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/sign-in/team/code",
+     "when": "A member of the Rahat team whose sign-in stopped after the password: the authenticator app's code comes first (#1003)",
+     "at": "app/team/layout.tsx:62"
     },
     {
      "label": "Rahat, Rahat team (the wordmark in the bar)",
      "to": "/team",
      "when": "A member of the Rahat team",
-     "at": "app/team/layout.tsx:69"
+     "at": "app/team/layout.tsx:77"
     }
    ]
   },
@@ -17049,7 +17055,7 @@
      "label": "Sign out",
      "does": "Signs the member out on this device and goes to the sign-in page.",
      "calls": "auth.signOut",
-     "at": "app/team/layout.tsx:78"
+     "at": "app/team/layout.tsx:86"
     },
     {
      "label": "Save",
@@ -17093,7 +17099,7 @@
      "label": "A school's name (the table)",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/page.tsx:57"
+     "at": "app/team/page.tsx:60"
     },
     {
      "label": "Review of \u2026 (the reviews' table)",
@@ -17152,8 +17158,8 @@
       "other-school-staff"
      ],
      "result": "not-found",
-     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', so nobody at a school learns the team's area or a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the list of schools.",
-     "at": "app/team/layout.tsx:45",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', so nobody at a school learns the team's area or a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the list of schools. A member whose sign-in stopped after the password is sent to /sign-in/team/code first (#1003).",
+     "at": "app/team/layout.tsx:48",
      "text": "if (!(await isRahatTeam())) {"
     }
    ],
@@ -17252,7 +17258,7 @@
      "label": "\u2190 Schools",
      "to": "/team",
      "when": null,
-     "at": "app/team/[school]/page.tsx:56"
+     "at": "app/team/[school]/page.tsx:59"
     },
     {
      "label": "A file's name (a document or a photo)",
@@ -17271,19 +17277,19 @@
      "label": "The week-two plan",
      "to": "/team/[school]/plan",
      "when": "once the case file is open",
-     "at": "app/team/[school]/page.tsx:150"
+     "at": "app/team/[school]/page.tsx:153"
     },
     {
      "label": "Feedback and ideas",
      "to": "/team/[school]/feedback",
      "when": "whether or not the case file is open",
-     "at": "app/team/[school]/page.tsx:156"
+     "at": "app/team/[school]/page.tsx:159"
     },
     {
      "label": "Feedback and ideas (before the case file is open)",
      "to": "/team/[school]/feedback",
      "when": "no case file is open yet",
-     "at": "app/team/[school]/page.tsx:91"
+     "at": "app/team/[school]/page.tsx:94"
     }
    ],
    "access": [
@@ -17308,8 +17314,8 @@
       "other-school-staff"
      ],
      "result": "not-found",
-     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', for a school with a case file and a school with none, so nobody at a school learns one is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the case file.",
-     "at": "app/team/layout.tsx:45",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', for a school with a case file and a school with none, so nobody at a school learns one is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the case file. A member whose sign-in stopped after the password is sent to /sign-in/team/code first (#1003).",
+     "at": "app/team/layout.tsx:48",
      "text": "if (!(await isRahatTeam())) {"
     }
    ],
@@ -17390,26 +17396,26 @@
      "label": "\u2190 the school's name, case file",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/[school]/sources/[source]/page.tsx:88"
+     "at": "app/team/[school]/sources/[source]/page.tsx:91"
     },
     {
      "label": "\u2190 Schools",
      "to": "/team",
      "when": "when the address names no school with a case file",
-     "at": "app/team/[school]/sources/[source]/page.tsx:62"
+     "at": "app/team/[school]/sources/[source]/page.tsx:65"
     },
     {
      "label": "A file's name (under 'The original')",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/team/[school]/sources/[source]/page.tsx:135",
+     "at": "app/team/[school]/sources/[source]/page.tsx:138",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
      "label": "Download records",
      "to": null,
      "when": "under a staff list's or a student list's reading in use with records ready; opens in a new tab, where a refusal is read in plain words",
-     "at": "app/team/[school]/sources/[source]/page.tsx:178",
+     "at": "app/team/[school]/sources/[source]/page.tsx:181",
      "toNote": "a .zip of the import format's .jsonl files from /api/team/readings/<the reading>, for a member of the Rahat team only"
     }
    ],
@@ -17435,8 +17441,8 @@
       "other-school-staff"
      ],
      "result": "not-found",
-     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', whatever the address names, so nobody at a school learns a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page.",
-     "at": "app/team/layout.tsx:45",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', whatever the address names, so nobody at a school learns a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page. A member whose sign-in stopped after the password is sent to /sign-in/team/code first (#1003).",
+     "at": "app/team/layout.tsx:48",
      "text": "if (!(await isRahatTeam())) {"
     }
    ],
@@ -17503,13 +17509,13 @@
      "label": "\u2190 Case file",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/[school]/plan/page.tsx:41"
+     "at": "app/team/[school]/plan/page.tsx:44"
     },
     {
      "label": "\u2190 Schools",
      "to": "/team",
      "when": "when the address names no school on Rahat",
-     "at": "app/team/[school]/plan/page.tsx:51"
+     "at": "app/team/[school]/plan/page.tsx:54"
     }
    ],
    "access": [
@@ -17534,8 +17540,8 @@
       "other-school-staff"
      ],
      "result": "not-found",
-     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', whatever the address names, so nobody at a school learns a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page.",
-     "at": "app/team/layout.tsx:45",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', whatever the address names, so nobody at a school learns a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page. A member whose sign-in stopped after the password is sent to /sign-in/team/code first (#1003).",
+     "at": "app/team/layout.tsx:48",
      "text": "if (!(await isRahatTeam())) {"
     }
    ],
@@ -17558,13 +17564,13 @@
      "label": "\u2190 Case file",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/[school]/feedback/page.tsx:52"
+     "at": "app/team/[school]/feedback/page.tsx:55"
     },
     {
      "label": "\u2190 Schools",
      "to": "/team",
      "when": "when the address names no school on Rahat",
-     "at": "app/team/[school]/feedback/page.tsx:37"
+     "at": "app/team/[school]/feedback/page.tsx:40"
     }
    ],
    "access": [
@@ -17589,8 +17595,8 @@
       "other-school-staff"
      ],
      "result": "not-found",
-     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', so nobody at a school reads who sent what. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page.",
-     "at": "app/team/layout.tsx:45",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', so nobody at a school reads who sent what. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page. A member whose sign-in stopped after the password is sent to /sign-in/team/code first (#1003).",
+     "at": "app/team/layout.tsx:48",
      "text": "if (!(await isRahatTeam())) {"
     }
    ],
@@ -20960,7 +20966,7 @@
     }
    ],
    "differences": "Only a signed-in member of the Rahat team sees it, straight after the password.",
-   "asBuilt": "Supabase's own two-step sign-in (its TOTP factor, free on every plan): the code moves the sign-in to the second level, aal2, and check_sign_in() lets that step through only after the team's password (migration 20261221233000). Supabase refuses to add or remove an app from a sign-in that has not passed this step, so someone who learns only the password cannot put their own phone in place of the member's. A member who loses the phone is locked out until `npm run team:reset-app` takes the old app away; the next sign-in then shows a new QR code. The local stack's team@rahat.test has the app set up already, with the key in README.md. Until the database step that follows, the team's pages still open on the password alone to anyone who goes to them directly instead of finishing this step."
+   "asBuilt": "Supabase's own two-step sign-in (its TOTP factor, free on every plan): the code moves the sign-in to the second level, aal2, and check_sign_in() lets that step through only after the team's password (migration 20261221233000). Supabase refuses to add or remove an app from a sign-in that has not passed this step, so someone who learns only the password cannot put their own phone in place of the member's. A member who loses the phone is locked out until `npm run team:reset-app` takes the old app away; the next sign-in then shows a new QR code. The local stack's team@rahat.test has the app set up already, with the key in README.md. The team's pages under /team open only once the code was typed: their frame sends a member whose sign-in stopped after the password back here, and each page shows nothing until then (hasTypedTeamCode(), lib/supabase/access.ts). Until the database step that follows, the team's own functions behind those pages still answer a sign-in that stopped after the password."
   },
   {
    "route": "/sign-in/team/password",
