@@ -14415,6 +14415,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the migration's clearing of parents' visit times keeps every member of staff's row, a school's own kind included, and removes a parent's", async () => {
+      // The delete in §1 of the migration, run as it stands.
+      const sql = readFileSync("supabase/migrations/20261221160000_record_nothing_of_parents_visits.sql", "utf8");
+      const clearing = /-- §1[^\n]*\n(?:--[^\n]*\n)*(delete from public\.person_state[\s\S]*?\);)/.exec(sql)?.[1];
+      expect(clearing).toBeTruthy();
+      await inTx(async (as) => {
+        await as(null);
+        // A parent's old row, a teacher's, and a custom-kind member of staff's.
+        await client.query("update staff set role = 'custom' where user_id = $1 and school_id = $2", [TSEC, S1]);
+        await client.query("insert into person_state (user_id, school_id) values ($1, $3), ($2, $3)", [GPAR, TSEC, S1]);
+        await client.query("insert into person_state (user_id, school_id) values ($1, $2)", [TPRI, S1]);
+        await client.query(clearing!);
+        const left = (await client.query<{ user_id: string }>("select user_id from person_state where school_id = $1 order by user_id", [S1])).rows.map((r) => r.user_id);
+        expect(left).toEqual([TPRI, TSEC].sort());
+      });
+    });
+
     it("nobody writes a row for someone else, or at a school they do not belong to", async () => {
       await inTx(async (as) => {
         await as(TPRI);

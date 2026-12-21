@@ -9,8 +9,9 @@
 --
 -- WHAT IT DOES.
 --   §1 Deletes the visit times already kept for parents: every person_state
---      row of a person who is not staff at that school. A person who is both
---      staff and a parent there keeps their row, as staff.
+--      row of a person with no staff row at that school, of whatever kind
+--      (the school's own kinds included). A person who is both staff and a
+--      parent there keeps their row, as staff.
 --   §2 person_state's three policies now ask for current staff of the school
 --      (is_school_staff) in place of staff or a parent (belongs_to_school), so
 --      the database itself refuses to keep a parent's row. cleared_items keeps
@@ -27,12 +28,12 @@
 set lock_timeout = '10s';
 
 -- §1 the visit times already kept for parents
+-- (tested by running this statement as it stands: rls.integration.test.ts)
 delete from public.person_state ps
  where not exists (
    select 1 from public.staff st
     where st.user_id = ps.user_id
       and st.school_id = ps.school_id
-      and st.role in ('admin', 'principal', 'teacher', 'office', 'counselor')
  );
 
 -- §2 only staff keep a row

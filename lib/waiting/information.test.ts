@@ -99,5 +99,6 @@ describe("the day a parent's item arrived (F-076: no visit is recorded, so no Ne
   it("names India's day, so an item that arrived at 11 pm UTC on 20 December shows 21 Dec", () => {
     expect(arrivedOn("2026-12-20T23:00:00.000Z")).toMatch(/^21 Dec 2026$/);
     expect(arrivedOn("2026-12-20T10:00:00.000Z")).toMatch(/^20 Dec 2026$/);
+    expect(arrivedOn("")).toBe("");
   });
 });
