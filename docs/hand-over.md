@@ -16,7 +16,7 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 - Production (Supabase `rahat-v1`) holds no accounts, only schema; all data anywhere is made up. NextGen, the made-up school, lives on the owner's Mac on the local stack.
 - Migrations reach production through the GitHub job "Promote migration" (`CLAUDE.md`, "Claude Code projects").
 - The owner's goal for 31 December 2026: a launch video, a demo video and a few feature videos. His order (21 December): be sure everything planned is built; load NextGen and run it as a school with agents acting as its users, fixing what they find; then the videos.
-- On 21 December every plan was checked against the code: 250 items, 136 built. The check found 114 others; one of them, the Rahat bar answering from the school's rules, merged afterwards (#1471), and the School rules page merged too, all but its side-menu row (#1468). The 113 left were sorted into what a school needs on its first day (below), rechecked against c05f76b.
+- On 21 December every plan was checked against the code: 250 items, 136 built. The check found 114 others; one of them, the Rahat bar answering from the school's rules, merged afterwards (#1471), and the School rules page merged too, all but its side-menu row (#1468). The 113 left were sorted into what a school needs on its first day (below); the rows still in progress at that check were read again at c05f76b.
 
 ## What a school needs first
 
