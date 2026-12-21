@@ -164,6 +164,20 @@ describe("apply_for_leave", () => {
     expect(out.output).toMatchObject({ kinds: ["Casual leave"] });
   });
 
+  it("sends the principal to the Leave page for a training she chose, since her own leave may have no approver", async () => {
+    const out = await apply(reads({ me: vi.fn(async () => ({ id: ME, principal: true })), kinds: vi.fn(async () => [{ ...KINDS[0]!, paidDays: true }]) }), { training: true });
+    expect(out.card).toBeUndefined();
+    expect(JSON.stringify(out.output)).toMatch(/Leave page/);
+  });
+
+  it("says no kind here can carry a training when none uses her paid days, and offers only paid-day kinds when none was named", async () => {
+    const none = await apply(reads({ kinds: vi.fn(async () => [{ ...KINDS[0]!, paidDays: false }]) }), { training: true });
+    expect(none.card).toBeUndefined();
+    expect(none.output).not.toHaveProperty("kinds");
+    const unnamed = await apply(reads({ kinds: vi.fn(async () => [{ ...KINDS[0]!, paidDays: true }, { ...KINDS[1]!, paidDays: true }, { ...KINDS[2]!, paidDays: false }]) }), { kind: null, training: true });
+    expect(unnamed.output).toMatchObject({ kinds: ["Casual leave", "Medical leave"] });
+  });
+
   it("leaves training off the card when it was not one", async () => {
     const out = await apply(reads({ kinds: vi.fn(async () => [{ ...KINDS[0]!, paidDays: true }]) }), { training: false });
     expect(out.card?.proposal).not.toHaveProperty("training");

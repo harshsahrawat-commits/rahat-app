@@ -294,16 +294,25 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
       if (kinds.length === 0) {
         return no('The school offers no kind of leave on Rahat yet, so there is no leave to apply for. A teacher who can\'t come tells the school with "I can\'t come" (report_absence), up to 14 days ahead.', "No kinds of leave");
       }
-      const kind = input.kind === null ? (kinds.length === 1 ? kinds[0] : null) : kindNamed(kinds, input.kind);
+      const training = input.training === true;
+      if (training && me.principal) {
+        // The principal's own leave is approved as she applies when nobody approves it, and a training needs an approver to decide paid or unpaid.
+        return no("A training they chose themselves needs someone to approve their leave and decide whether it is paid, which may not be so for the principal. Tell them to apply on their Leave page, with Training ticked.", "Use the Leave page");
+      }
+      const offered = training ? kinds.filter((k) => k.paidDays) : kinds;
+      if (training && offered.length === 0) {
+        return no("No kind of leave here uses paid days, which a training they chose themselves needs. Tell them to apply on their Leave page or ask whoever runs the school's leave.", "No kind fits");
+      }
+      const kind = input.kind === null ? (offered.length === 1 ? offered[0] : null) : kindNamed(kinds, input.kind);
       if (!kind) {
         return no(input.kind === null ? "Which kind of leave? Ask them which of these they mean." : `No kind of leave called "${input.kind}" here. Ask them which of these they mean.`, "Which kind?", {
-          kinds: kinds.map((k) => k.name),
+          kinds: offered.map((k) => k.name),
         });
       }
 
-      if (input.training === true && !kind.paidDays) {
+      if (training && !kind.paidDays) {
         return no("A training they chose themselves is applied for with a kind of leave that uses their paid days. Ask them which of these they mean.", "Which kind?", {
-          kinds: kinds.filter((k) => k.paidDays).map((k) => k.name),
+          kinds: offered.map((k) => k.name),
         });
       }
 
@@ -339,7 +348,7 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
         counts: countsInWords(days, kind.counts),
         balance: balance ? balanceLine(kind.name, balance, days) : null,
         ...(me.principal ? { principal: true } : {}),
-        ...(input.training === true ? { training: true } : {}),
+        ...(training ? { training: true } : {}),
       });
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {

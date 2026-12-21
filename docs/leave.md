@@ -922,9 +922,11 @@ takes no leave, so Rahat reads and proposes none for it.
   kind the school offers, matched to her words ("casual" or "CL" is Casual
   leave) or asked when it fits none or several, tomorrow up to a year ahead, whole
   days or half of one day, and a note only when she gave one. A training or
-workshop she chose herself goes with a kind that uses her paid days and is
-marked `training` on the card, as Apply's Training box does (#1353); training the
-school sends her to is Duty leave. The card
+  workshop she chose herself goes with a kind that uses her paid days and is
+  marked `training` on the card, as Apply's Training box does (#1353), but not
+  for the principal, whose own leave may need no approver and so cannot carry
+  one (she uses the Leave page); training the school sends her to is Duty
+  leave. The card
   names the days, the kind, what it counts (`leave_days()`), what she has of
   that kind in the leave year of its first day and what would be left,
   counting what is waiting, or how far beyond what she has it goes (those
