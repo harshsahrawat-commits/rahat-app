@@ -54,7 +54,7 @@ export const NAMING_WORDS = {
   hint: (section: string) =>
     `If you can't take ${section}'s attendance on a day in the next two weeks, name a teacher. They find it in their Waiting for you that day and can take it on that day only.`,
   teacher: "Teacher",
-  chooseTeacher: "Choose a teacher",
+  chooseTeacher: "Choose teacher",
   day: "Day",
   // Buttons are one or two plain words (Harsh, 8 December 2026; CLAUDE.md,
   // "Working with the owner"); the sentences around them stay sentences.

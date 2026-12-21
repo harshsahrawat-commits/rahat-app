@@ -94,7 +94,7 @@ export default function LeavePanel({ reader, child, today, leaves, mayChange, re
   return (
     <div>
       {standing.length === 0 ? (
-        <p className="mt-3 text-[18px] leading-[1.55] text-muted">{words.none(child)}</p>
+        <p className="mt-3 text-[18px] leading-[1.55] text-muted">{earlier.length > 0 ? words.noneNow(child) : words.none(child)}</p>
       ) : (
         <ul className="mt-3 max-w-[60rem] divide-y divide-border border-y border-border">
           {standing.map((leave) => (

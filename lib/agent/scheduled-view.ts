@@ -83,7 +83,7 @@ export const SCHEDULED_WORDS = {
   keep: "Keep it",
   stopping: "Stopping…",
   /** On a "Schedule it" card once it is done (rahat-card.tsx). */
-  see: "See your scheduled tasks",
+  see: "Scheduled tasks",
   /** The refusals Stop can meet. */
   notYours: "This scheduled task is not yours to stop.",
   alreadyStopped: "This scheduled task was already stopped.",
