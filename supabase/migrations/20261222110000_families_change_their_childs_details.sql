@@ -43,12 +43,15 @@
 --   §4 family_change_detail() and family_set_emergency_contact(): the
 --      family's only way to write. Each checks that the signed-in person is
 --      the child's confirmed parent and the child is still at the school,
---      that the person named as making the change is one of the child's
---      parents, checks the value, writes only the family's own columns, and
---      records the change for every child it reaches.
---   §5 Reads: child_record() also gives the child's Aadhaar (to whoever sees
---      his date of birth) and the family's address (to whoever sees his
---      family); child_family_contacts() also gives each parent's PAN and blood
+--      that the person named as making the change, and the parent whose
+--      detail it is, is one of the child's parents the family speaks for (the
+--      family's own sign-in, or a parent with none: a parent with a sign-in
+--      of their own changes their own), checks the value, writes only the
+--      family's own columns, and records the change for every child it
+--      reaches.
+--   §5 Reads: child_record() also gives the child's Aadhaar and the family's
+--      address (to whoever sees his date of birth: "Personal details (date of
+--      birth, address)", docs/school-architecture.md); child_family_contacts() also gives each parent's PAN and blood
 --      group and which parent holds the family's sign-in, and now answers the
 --      child's family too, for their own page; child_emergency_card() also
 --      shows regular medicines and the emergency contacts (the plan's
@@ -73,10 +76,13 @@ comment on column public.students.aadhaar is
 
 alter table public.guardians
   add column address text check (char_length(address) between 1 and 300),
+  add column address_set_at timestamptz,
   add column pan text check (pan ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'),
   add column blood_group text check (blood_group in ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'));
 comment on column public.guardians.address is
   'The family''s one address (audit F-007, 5 December 2026), kept on the row that holds the family''s sign-in, so every child linked to it shows it (child_record()). Changed only by the family (family_change_detail(), 20261222110000).';
+comment on column public.guardians.address_set_at is
+  'When the family last changed the address, so that a child with two sign-ins shows the newer one (child_record(); 20261222110000).';
 comment on column public.guardians.pan is
   'This parent''s PAN, optional (audit F-008, 5 December 2026). Changed only by the family (family_change_detail(), 20261222110000).';
 comment on column public.guardians.blood_group is
@@ -186,6 +192,27 @@ revoke execute on function public.family_phone(text) from public, anon, authenti
 comment on function public.family_phone(text) is
   'An Indian mobile reduced to its ten digits (as lib/contact.ts canonicalizePhone), or null when it is not one; 20261222110000.';
 
+-- Whether a parent recorded for this child is one the signed-in family may
+-- speak for: the parent holding the family's sign-in, or one with no sign-in
+-- of their own, who shares the family's (audit F-004 a). A parent with a
+-- sign-in of their own changes their own details, so a link the office made
+-- by mistake to another family's parent lets nobody rewrite that parent.
+create or replace function public.family_speaks_for(p_student uuid, p_guardian uuid)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.student_guardians sg
+    join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+    where sg.student_id = p_student and sg.guardian_id = p_guardian
+      and sg.denied_at is null
+      and (g.user_id is null or g.user_id = (select auth.uid()))
+  );
+$$;
+revoke execute on function public.family_speaks_for(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.family_speaks_for(uuid, uuid) is
+  'Whether a parent recorded for a child is one the signed-in family may name or change: the family''s own sign-in, or a parent with none (audit F-004 a). For the family''s write functions only; 20261222110000.';
+
 create or replace function public.family_change_detail(
   p_student uuid,
   p_field text,
@@ -216,19 +243,16 @@ begin
   from public.student_guardians sg
   join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
   where sg.student_id = p_student and sg.school_id = v_school
-    and sg.guardian_id = p_who and sg.denied_at is null;
+    and sg.guardian_id = p_who and sg.denied_at is null
+    and public.family_speaks_for(p_student, p_who);
   if v_who_name is null then
     raise exception 'say which of the child''s parents is making the change'
       using errcode = 'invalid_parameter_value', hint = 'who';
   end if;
 
   if p_field in ('parent_name', 'parent_phone', 'parent_pan', 'parent_blood_group') then
-    -- A parent's own detail: a parent recorded for this child.
-    if not exists (
-      select 1 from public.student_guardians sg
-      where sg.student_id = p_student and sg.school_id = v_school
-        and sg.guardian_id = p_guardian and sg.denied_at is null
-    ) then
+    -- A parent's own detail: a parent of this child the family speaks for.
+    if p_guardian is null or not public.family_speaks_for(p_student, p_guardian) then
       raise exception 'that parent is not recorded for this child'
         using errcode = 'invalid_parameter_value', hint = 'guardian';
     end if;
@@ -331,16 +355,17 @@ begin
     when 'mother_name' then update public.students set mother_name = v_new where id = p_student;
     when 'date_of_birth' then update public.students set date_of_birth = v_new::date where id = p_student;
     when 'aadhaar' then update public.students set aadhaar = v_new where id = p_student;
-    when 'address' then update public.guardians set address = v_new where id = v_target;
+    when 'address' then update public.guardians set address = v_new, address_set_at = clock_timestamp() where id = v_target;
     when 'parent_name' then update public.guardians set full_name = v_new where id = v_target;
     when 'parent_phone' then update public.guardians set phone = v_new where id = v_target;
     when 'parent_pan' then update public.guardians set pan = v_new where id = v_target;
     when 'parent_blood_group' then update public.guardians set blood_group = v_new where id = v_target;
   end case;
 
-  -- Recorded for every child it reaches that this family reads: a detail of
-  -- the child for him alone; the address or a parent's detail for each of
-  -- the family's children linked to that parent (Kabir and Riya both).
+  -- Recorded for every child it reaches: a detail of the child for him
+  -- alone; the address or a parent's detail for each child linked to that
+  -- parent (Kabir and Riya both), so a record never changes with no line
+  -- saying who changed it.
   insert into public.family_detail_changes
     (school_id, student_id, field, guardian_id, old_value, new_value,
      changed_by_guardian_id, changed_by_name, changed_by_relation, changed_by_user)
@@ -356,7 +381,6 @@ begin
     where v_target is not null
       and sg.guardian_id = v_target and sg.school_id = v_school
       and sg.denied_at is null
-      and public.is_guardian_of(v_school, sg.student_id)
   ) c;
 end;
 $$;
@@ -392,7 +416,8 @@ begin
   from public.student_guardians sg
   join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
   where sg.student_id = p_student and sg.school_id = v_school
-    and sg.guardian_id = p_who and sg.denied_at is null;
+    and sg.guardian_id = p_who and sg.denied_at is null
+    and public.family_speaks_for(p_student, p_who);
   if v_who_name is null then
     raise exception 'say which of the child''s parents is making the change'
       using errcode = 'invalid_parameter_value', hint = 'who';
@@ -478,14 +503,14 @@ language sql stable security definer set search_path = '' as $$
       p_student in (select public.children_in_scope('pupils.family')) as family
   ),
   -- The family's address: on the row holding the family's sign-in. Should a
-  -- child have two sign-ins, the one written last.
+  -- child have two sign-ins, the address changed last.
   home as (
     select g.address
     from kid
     join public.student_guardians sg on sg.student_id = kid.id and sg.school_id = kid.school_id
     join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
     where sg.denied_at is null and g.user_id is not null and g.address is not null
-    order by g.updated_at desc, g.id
+    order by g.address_set_at desc nulls last, g.id
     limit 1
   )
   select
@@ -496,7 +521,10 @@ language sql stable security definer set search_path = '' as $$
     case when who.admin or who.parent or who.family then kid.father_name end,
     case when who.admin or who.parent or who.family then kid.mother_name end,
     case when who.admin or who.parent or who.details then kid.aadhaar end,
-    case when who.admin or who.parent or who.family then (select home.address from home) end
+    -- The address is a personal detail, with his date of birth
+    -- (docs/school-architecture.md, "Personal details (date of birth,
+    -- address)").
+    case when who.admin or who.parent or who.details then (select home.address from home) end
   from kid
   cross join who
   where who.staff or who.parent;
@@ -504,7 +532,7 @@ $$;
 revoke execute on function public.child_record(uuid) from public, anon;
 grant execute on function public.child_record(uuid) to authenticated;
 comment on function public.child_record(uuid) is
-  'One child''s date of birth and Aadhaar (pupils.details), his parents'' names and the family''s address (pupils.family), each only to whoever the access rule reaches with it, the admin of the child''s school, or the child''s confirmed parent; no row for anyone else. #64; 20261222110000.';
+  'One child''s date of birth, Aadhaar and the family''s address (pupils.details), his parents'' names (pupils.family), each only to whoever the access rule reaches with it, the admin of the child''s school, or the child''s confirmed parent; no row for anyone else. #64; 20261222110000.';
 
 drop function public.child_family_contacts(uuid);
 create function public.child_family_contacts(p_student uuid)
@@ -622,8 +650,8 @@ language sql stable security definer set search_path = '' as $$
     and case
       -- His name is on every list in the school.
       when f.field = 'full_name' then true
-      -- His date of birth and Aadhaar, as child_record() shows them.
-      when f.field in ('date_of_birth', 'aadhaar') then who.admin or who.parent or who.details
+      -- His date of birth, Aadhaar and address, as child_record() shows them.
+      when f.field in ('date_of_birth', 'aadhaar', 'address') then who.admin or who.parent or who.details
       -- The rest is the family's record.
       else who.admin or who.parent or who.family
     end

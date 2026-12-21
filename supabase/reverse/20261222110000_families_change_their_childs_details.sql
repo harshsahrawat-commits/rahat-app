@@ -13,6 +13,7 @@ drop function public.child_detail_changes(uuid);
 drop function public.family_set_emergency_contact(uuid, integer, text, text, text, uuid);
 drop function public.family_change_detail(uuid, text, text, uuid, uuid);
 drop function public.family_phone(text);
+drop function public.family_speaks_for(uuid, uuid);
 drop function public.family_may_change(uuid);
 
 drop function public.child_record(uuid);
@@ -126,7 +127,7 @@ drop table public.family_detail_changes;
 drop table public.student_emergency_contacts;
 
 alter table public.student_health drop column medicines;
-alter table public.guardians drop column blood_group, drop column pan, drop column address;
+alter table public.guardians drop column blood_group, drop column pan, drop column address_set_at, drop column address;
 alter table public.students drop column aadhaar;
 
 reset lock_timeout;

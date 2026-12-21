@@ -14313,6 +14313,56 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("A parent with a sign-in of their own, whom the office linked to Kabir by mistake, can be neither named nor changed by Kabir's family", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          // gdnS1b is another family's parent, with GPAR2's sign-in; the link is the office's mistake, never confirmed.
+          await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'mother')", [S1, s.stuPriA, s.gdnS1b]);
+          await as(GPAR);
+          expect((await attempt("select family_change_detail($1, 'parent_phone', '9811111111', $2, $3)", [s.stuPriA, mother, s.gdnS1b]))?.hint).toBe("guardian");
+          expect((await attempt("select family_change_detail($1, 'address', 'Somewhere', $2, null)", [s.stuPriA, s.gdnS1b]))?.hint).toBe("who");
+          expect((await attempt("select family_set_emergency_contact($1, 1, 'Ramesh Mehta', 'uncle', '9811111111', $2)", [s.stuPriA, s.gdnS1b]))?.hint).toBe("who");
+          expect(await linesOf(s.stuPriA)).toEqual([]);
+        });
+      });
+
+      it("When Kabir has two sign-ins, his record shows the address the family changed last, whatever else changed after it", async () => {
+        await inTx(async (as) => {
+          await family();
+          // A second confirmed parent with a sign-in of their own.
+          const second = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Second Parent', $2) returning id", [S1, GPAR4]);
+          await client.query(
+            "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'guardian', now(), $4)",
+            [S1, s.stuPriA, second, GPAR4],
+          );
+          await as(GPAR);
+          await change(s.stuPriA, "address", "Old home", s.gdnS1);
+          await as(GPAR4);
+          await change(s.stuPriA, "address", "New home", second);
+          // The first sign-in then changes the father's phone, which touches its record.
+          await as(GPAR);
+          await change(s.stuPriA, "parent_phone", "9876543210", s.gdnS1, s.gdnS1);
+          await as(ADM);
+          expect((await rowOf<{ address: string }>("select address from child_record($1)", [s.stuPriA])).address).toBe("New home");
+        });
+      });
+
+      it("A father with no sign-in who is also on another family's child: his phone changes on both records, and both show who changed it", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          const vikram = await insId("insert into guardians (school_id, full_name, phone) values ($1, 'Vikram Mehta', '9800000002') returning id", [S1]);
+          for (const child of [s.stuPriA, s.stuSec]) {
+            await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'father')", [S1, child, vikram]);
+          }
+          await as(GPAR);
+          await change(s.stuPriA, "parent_phone", "9811111111", mother, vikram);
+          await as(ADM);
+          expect((await linesOf(s.stuSec)).map((l) => [l.field, l.old_value, l.new_value, l.changed_by_name])).toEqual([
+            ["parent_phone", "9800000002", "9811111111", "Sunita Mehta"],
+          ]);
+        });
+      });
+
       it("Nobody signed in reads or writes the changes table directly; a teacher of another Class sees the name change and not the date of birth change; another school sees none", async () => {
         await inTx(async (as) => {
           const mother = await family();

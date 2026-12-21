@@ -273,8 +273,8 @@ reaches one child or one Section). A child's date of birth and parents' names ar
 through `child_record(child)`, which gives each only to whoever the rule reaches (and to the
 child's confirmed parent), and the parents' and guardians' contacts through
 `child_family_contacts(child)` (migration `20261003200000_read_a_child_by_the_rule.sql`).
-Since migration `20261222110000` `child_record` also gives the child's Aadhaar with his date
-of birth and the family's address with his family, `child_family_contacts` each parent's PAN
+Since migration `20261222110000` `child_record` also gives the child's Aadhaar and the
+family's address with his date of birth (both personal details), `child_family_contacts` each parent's PAN
 and blood group and answers the child's confirmed parent too, and `child_detail_changes(child)`
 lists what the family changed, each line by the same rule as its detail. A
 child's page shows personal details, family and health by those answers; the attendance

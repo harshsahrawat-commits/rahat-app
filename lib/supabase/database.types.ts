@@ -5687,6 +5687,7 @@ export type Database = {
       guardians: {
         Row: {
           address: string | null
+          address_set_at: string | null
           blood_group: string | null
           confidence: number | null
           created_at: string
@@ -5705,6 +5706,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          address_set_at?: string | null
           blood_group?: string | null
           confidence?: number | null
           created_at?: string
@@ -5723,6 +5725,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          address_set_at?: string | null
           blood_group?: string | null
           confidence?: number | null
           created_at?: string
