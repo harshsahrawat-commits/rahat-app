@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NewChild } from "@/lib/school/new-in-my-classes";
-import { INFO_DAYS, infoInOrder, isNewTo, keepHyphenatedWhole, type InfoItem } from "./information";
+import { INFO_DAYS, arrivedOn, infoInOrder, isNewTo, keepHyphenatedWhole, type InfoItem } from "./information";
 import { newChildItem } from "./new-child-item";
 
 const item = (key: string, arrivedAt: string, what = key): InfoItem => ({
@@ -92,5 +92,12 @@ describe("an item's line in a narrow row", () => {
     expect(keepHyphenatedWhole("Your class")).toEqual([{ text: "Your class", whole: false }]);
     expect(keepHyphenatedWhole("a - b")).toEqual([{ text: "a - b", whole: false }]);
     expect(keepHyphenatedWhole("")).toEqual([]);
+  });
+});
+
+describe("the day a parent's item arrived (F-076: no visit is recorded, so no New tag)", () => {
+  it("names India's day, so an item that arrived at 11 pm UTC on 20 December shows 21 Dec", () => {
+    expect(arrivedOn("2026-12-20T23:00:00.000Z")).toMatch(/^21 Dec 2026$/);
+    expect(arrivedOn("2026-12-20T10:00:00.000Z")).toMatch(/^20 Dec 2026$/);
   });
 });

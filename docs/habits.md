@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-12-14 at 7f8781c
+verified: 2026-12-21 at c05f76b
 ---
 # Habits: screens that learn each person's usual work
 
@@ -57,10 +57,9 @@ decision 3). The no-names counts (section 3) are the Rahat team's only. A
 member of staff whose last day has passed reads nothing of it from the next
 day, and their rows go on the seventh day (the build plan, decision 8).
 Parents are outside habits (decision 13): nothing on the parent side adapts or
-is recorded, apart from the "last looked" mark that dates their "New" tags, as
-for staff. Decided by Harsh on 5 Dec 2026 (audit F-076): nothing at all is
-recorded about parents, so their "New" tags go or show by date only. Not
-built yet: the "last looked" mark is still kept.
+is recorded: Rahat keeps no "last looked" mark for a parent, so a parent's items
+carry no "New" tag and show the day each arrived (Harsh, 5 Dec 2026, audit
+F-076; built 21 Dec 2026, migration `20261221160000`).
 
 ### What never changes
 
@@ -404,7 +403,7 @@ it.
 | 10 | The habits page | Two exits kept apart, "Stop arranging" and "Forget everything"; "Undo" (one change) worded apart from "Forget this" (the habit) |
 | 11 | The gate | The planted-habits school year as an automated test and a walkthrough on the Mac; real teachers first use habits at the first pilot school (Q4, 31 October 2026) |
 | 12 | Who sees the no-names counts | The Rahat team only; in a small school a count by kind is a count by person |
-| 13 | Parents | Out entirely in version 1 (Q3 a, 31 October 2026): nothing adapts on the parent side, and the one record of a parent's visits is the "last looked" mark that dates their "New" tags (decided by Harsh on 5 Dec 2026, audit F-076: not even that mark; not built yet) |
+| 13 | Parents | Out entirely in version 1 (Q3 a, 31 October 2026): nothing adapts on the parent side, and nothing about a parent's visits is recorded, not even a "last looked" mark, so a parent's items show the day they arrived and no "New" tag (decided by Harsh on 5 Dec 2026, audit F-076; built 21 Dec 2026) |
 | 14 | Telling people during the month | One line on the habits page only; nothing on the home page |
 | 15 | Default arrangement | Rahat's own home page, the same in every school, filled from what the person holds (26 October 2026); no admin-set default pins |
 | 16 | The page's name | "How Rahat arranges your screens" |

@@ -14402,7 +14402,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const uid of [TPRI, TSEC, GPAR, P2]) {
           await as(uid);
           const school = uid === P2 ? S2 : S1;
-          expect(await rows("person_state"), uid).toEqual([{ user_id: uid, school_id: school }]);
+          // E-5 (F-076): a parent's visit is never recorded, so the parent has no row.
+          expect(await rows("person_state"), uid).toEqual(uid === GPAR ? [] : [{ user_id: uid, school_id: school }]);
           expect(await rows("cleared_items"), uid).toEqual(uid === P2 ? [] : [{ user_id: uid, school_id: S1 }]);
         }
         // The principal and the admin of the school see nobody's.
@@ -14423,8 +14424,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]) {
           expect(await attempt(sql, [S1, TSEC]), sql).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
         }
-        // Their own row, but at the other school.
-        expect(await attempt("select note_visit($1)", [S2])).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+        // Their own row, but at the other school: nothing is recorded there.
+        expect(await attempt("select note_visit($1)", [S2])).toBeNull();
+        expect(await rows("person_state")).toEqual([]);
         expect(
           await attempt("insert into cleared_items (school_id, item_key) values ($1, 'new-child:one')", [S2]),
         ).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
@@ -14447,9 +14449,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         for (const uid of [TSEC, GPAR3, GPAR4]) {
           await as(uid);
-          expect(await attempt("select note_visit($1)", [S1]), uid).toMatchObject({
-            message: expect.stringMatching(/row-level security/i),
-          });
+          expect(await attempt("select note_visit($1)", [S1]), uid).toBeNull();
+          expect(await rows("person_state"), uid).toEqual([]);
           expect(
             await attempt("insert into cleared_items (school_id, item_key) values ($1, 'new-child:one')", [S1]),
             uid,
@@ -14464,10 +14465,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         await as(TSEC);
         expect(await attempt("select note_visit($1)", [S1])).toBeNull();
-        // A parent with children at two schools belongs to both.
+        // A parent with children at two schools belongs to both, and Rahat records no visit of theirs at either (E-5, F-076).
         await as(GPAR2);
         expect(await attempt("select note_visit($1)", [S1])).toBeNull();
         expect(await attempt("select note_visit($1)", [S2])).toBeNull();
+        expect(await rows("person_state")).toEqual([]);
+        expect(await attempt("insert into person_state (school_id) values ($1)", [S1])).toMatchObject({
+          message: expect.stringMatching(/row-level security/i),
+        });
       });
     });
 

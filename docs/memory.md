@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-16 at 6f85ed1
+verified: 2026-12-21 at c05f76b
 ---
 # Memory: what Rahat remembers for each person
 
@@ -81,8 +81,8 @@ under the same kind of row rules as marks and health:
   its version links, and its copy's state and Supermemory ids. A correction is
   a new row pointing at the old one, which is closed. Deleting removes the whole
   chain and its copy.
-- Beside them: `person_state`, one row per person per school with "last looked"
-  (`note_visit()`, migration `20261027120000`), `cleared_items` for what a person
+- Beside them: `person_state`, one row per member of staff per school with "last looked"
+  (`note_visit()`, migration `20261027120000`; staff only since `20261221160000`, because Rahat records nothing about a parent's visits), `cleared_items` for what a person
   cleared from "For your information", `assessment_releases`, the history of
   every Publish, Unpublish, Share and Un-share of a test (migration
   `20261030120000`), `clock_runs` (migration `20261031200000`) and
