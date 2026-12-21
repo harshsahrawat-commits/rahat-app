@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// The fee pages (docs/fees.md, part 2) open only for whoever keeps fees at
+// the school and the admin, through feesForPage() (lib/fees/reads.ts, tested
+// in lib/fees/reads.test.ts), and a child's page lists only this session's
+// choices and concessions, through onlyThisPlan() (lib/fees/this-plan.ts).
+// vitest here cannot render a page, so this reads the code, as
+// app/[school]/pay/pay-pages.test.ts does (#1505's review).
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+function stripComments(src: string): string {
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\/[^\n]*/g, "");
+}
+
+const pages = {
+  "Fees by Class": "page.tsx",
+  "the Fee plan": path.join("plan", "page.tsx"),
+  "a Section's fees": path.join("sections", "[sectionId]", "page.tsx"),
+  "a child's fees": path.join("children", "[studentId]", "page.tsx"),
+};
+const src = (file: string) => stripComments(readFileSync(path.join(here, file), "utf8"));
+
+describe("the fee pages", () => {
+  for (const [name, file] of Object.entries(pages)) {
+    it(`${name}: opens only through feesForPage(), and is not found for anyone else`, () => {
+      expect(src(file), name).toMatch(/const actor = await feesForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+      expect(src(file), name).not.toMatch(/createAdminClient|service_role/);
+    });
+  }
+
+  it("a child's fees: Kabir's page shows his choices and concessions of this session's plan only", () => {
+    const page = src(pages["a child's fees"]);
+    expect(page).toMatch(/const child = onlyThisPlan\(found, plan\);/);
+    // Nothing on the page reads the unfiltered rows.
+    expect(page).not.toMatch(/found\.(choices|concessions)/);
+  });
+});
