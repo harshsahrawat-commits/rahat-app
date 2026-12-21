@@ -719,7 +719,7 @@ export const SIGNING_SCREEN_WORDS = {
   placesHint:
     "Each person signs in the document's signature place of the same number: the first to sign in Signature 1, and so on. Anyone without a place of their own signs on a page Rahat adds at the end.",
   person: (n: number) => `Signer ${n}`,
-  choosePerson: "Choose a person",
+  choosePerson: "Choose person",
   role: "Signs as",
   rolePlaceholder: "Class teacher, Checked by…",
   remove: "Remove",
