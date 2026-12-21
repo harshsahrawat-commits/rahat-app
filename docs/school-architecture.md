@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-21 at 638ed48
+verified: 2026-12-21 at 778fb6a
 ---
 
 # How Rahat understands a school
@@ -788,7 +788,7 @@ after its onboarding week. Not built yet.
     page leaves it out of "Named so far", and the admin may name someone
     else for that day; the teacher who pressed
     "Accept" on the Class teacher's or the admin's **cover request**
-    (#718; "Ask a colleague to take it" offers teachers only, and an
+    (#718; "Ask colleague" offers teachers only, and an
     "Accept" opens the register only while the one who said it is a teacher
     who has not left before the day, never the office, accounts or the
     counsellor, decided by Harsh on 8 Dec 2026; migration 20261208190000);
@@ -849,7 +849,7 @@ after its onboarding week. Not built yet.
   taken back. The register itself has no button for it: a wrong tap there
   is put right by tapping the right mark.
 - **By voice** (voice V5; [Rahat's voice](voice.md), "Speak the register"),
-  where the server can hear, the teacher presses "Speak the register" and
+  where the server can hear, the teacher presses "Speak" and
   calls each child's name with how they are ("Aarav Sharma present, roll 12
   absent"). Each status is made by the register's own action, so every rule
   above holds; a name that fits two children or none marks nobody, and "all
@@ -1713,7 +1713,13 @@ The owner's decisions:
   refuses the office and the admin too (audit F-001, F-025). A child's health
   is also kept up to date by the staff of the school's medical room, its
   teacher, nurse or doctor, and the admin sees it but does not record it
-  (audit F-003). Aarav's mother and father share the family's one sign-in, as
+  (audit F-003). Since migration `20261221200000` the database refuses the
+  office and the admin on changing a child's record (name, date of birth,
+  parents' names), a parent's record (name, phone) and a child's link to a
+  parent (which parent it names, the relation, the main contact), and only
+  the medical room records health. Still open to whoever admits children
+  until the family's own screen is built: adding a new parent and linking
+  them, as at admission, and removing a link. Aarav's mother and father share the family's one sign-in, as
   the office gives it today: whoever changes a detail, it applies at once and
   the change shows on the family's page (audit F-004). The address is kept once
   for the family, so Kabir's mother changes it once and his sister's record
@@ -1834,7 +1840,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   Set-up and staff stay the admin's. On 5 December 2026 the owner turned the
   rule around (audit F-041): the admin does everything except a list of
   exceptions that grows over time, which takes out a child's personal details
-  and health (not built yet), and unpublished marks (built, migration
+  and health (built, migration `20261221200000`), and unpublished marks (built, migration
   `20261208110000`) ([part 10](#10-what-the-admin-controls)).
 - **Admitting a child** and placing them in a Section is the office's work,
   and the admin's too (the owner, 21 November and 5 December 2026, audit F-032:
@@ -1914,8 +1920,8 @@ decision list are not substitutes for checking the relevant curriculum version.
    sees everything about the school, health included, and changes nothing in
    children's records, which held from #64 until #1051. Answered a third time
    on 5 December 2026 (audit F-003): the admin sees a child's health but does not record it;
-   the parents and the medical room's staff do. Not built yet: since #1051 the
-   database lets the admin record it.
+   the parents and the medical room's staff do. Built: since migration `20261221200000`
+   the database refuses the admin.
 3. **The word for Class.** When a school switches Class to Grade, "Class teacher"
    stays "Class teacher", and a grade on a test result (A1, B2) is unaffected.
    Default: yes.

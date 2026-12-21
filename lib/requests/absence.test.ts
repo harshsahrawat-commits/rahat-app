@@ -170,9 +170,9 @@ describe("the Class teacher's register note", () => {
     expect(registerOffer(note({ aboutOn: null }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "none" });
   });
 
-  it("says the child and the day above the register buttons, which only say Add to note and Mark present", () => {
+  it("says the child and the day above the register buttons, which only say Add note and Mark present", () => {
     const staff = ABSENCE_WORDS.staff;
-    expect([staff.addButton, staff.markPresent]).toEqual(["Add to note", "Mark present"]);
+    expect([staff.addButton, staff.markPresent]).toEqual(["Add note", "Mark present"]);
     expect(staff.addsTo("today")).toBe("Adds to today's register note.");
     expect(staff.addsTo("3 November")).toBe("Adds to 3 November's register note.");
     expect(staff.willMark("Aarav", "3 November")).toBe("Marks Aarav present on 3 November.");

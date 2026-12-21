@@ -29,7 +29,7 @@ export class PackageRefusal extends Error {
 // ── the kinds and their fields ───────────────────────────────────────────────
 //
 // A field's spec is a short string: its shape, then `?` if it may be left out
-// or null. Shapes: id, text, date, moment, bool, int, number, `ref:<kind>`,
+// or null. Shapes: id, text, date, moment, time (07:45), bool, int, number, `ref:<kind>`,
 // `refs:<kind>` (a list of refs, possibly empty), `enum:a|b|c`, and `terms`
 // (the list of a session's terms).
 
@@ -46,6 +46,9 @@ export const KINDS = /** @type {const} */ ([
   "responsibilities",
   "groups",
   "teaching",
+  "periods",
+  "rooms",
+  "lessons",
   "children",
   "places",
   "subject_choices",
@@ -59,6 +62,8 @@ export const KINDS = /** @type {const} */ ([
   "mark_corrections",
   "remarks",
   "notices",
+  "staff_leaves",
+  "substitutions",
 ]);
 
 /** The kinds a package must hold. */
@@ -90,6 +95,8 @@ export const TEST_PARTS = ["theory", "practical", "oral", "project", "internal_a
 export const SATURDAYS = ["all", "none", "second_fourth_off", "first_third_off"];
 export const DAY_KINDS = ["closed", "open", "exam", "ptm", "event"];
 export const NOTICE_AUDIENCES = ["school", "classes", "section", "child", "staff"];
+/** Rahat's own kinds of leave, every school's from its start (docs/leave.md). */
+export const LEAVE_TYPES = ["casual", "medical", "earned", "maternity", "paternity", "duty", "without_pay"];
 
 /** @type {Record<string, FieldSpecs>} */
 export const FIELDS = {
@@ -136,6 +143,19 @@ export const FIELDS = {
     closed_on: "date?",
   },
   teaching: { id: "id", staff: "ref:staff", group: "ref:groups", from: "date", to: "date?", note: "text?" },
+  periods: { id: "id", session: "ref:sessions", name: "text", starts_at: "time", ends_at: "time" },
+  rooms: { id: "id", name: "text" },
+  lessons: {
+    id: "id",
+    session: "ref:sessions",
+    period: "ref:periods",
+    weekday: "int",
+    group: "ref:groups",
+    staff: "ref:staff",
+    room: "ref?:rooms",
+    from: "date",
+    to: "date?",
+  },
   children: {
     id: "id",
     full_name: "text",
@@ -253,11 +273,32 @@ export const FIELDS = {
     recipients: "refs:children|staff",
     sent_at: "moment",
   },
+  staff_leaves: {
+    id: "id",
+    staff: "ref:staff",
+    type: `enum:${LEAVE_TYPES.join("|")}`,
+    starts_on: "date",
+    ends_on: "date",
+    applied_at: "moment",
+    decided_by: "ref?:staff",
+    decided_by_admin: "bool?",
+    decided_at: "moment",
+  },
+  substitutions: {
+    id: "id",
+    lesson: "ref:lessons",
+    on_date: "date",
+    leave: "ref:staff_leaves",
+    staff: "ref:staff",
+    confirmed_by: "ref:staff",
+    confirmed_at: "moment",
+  },
 };
 
 // ── shapes ───────────────────────────────────────────────────────────────────
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MOMENT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const SOURCE_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const ID_MAX = 200;
@@ -329,6 +370,8 @@ function checkValue(field, value, spec) {
       return isDate(value) ? [] : [`${field} must be a date like 2026-07-15`];
     case "moment":
       return isMoment(value) ? [] : [`${field} must be a moment like 2026-07-15T15:00:00+05:30`];
+    case "time":
+      return typeof value === "string" && TIME_RE.test(value) ? [] : [`${field} must be a time of day like 07:45`];
     case "bool":
       return typeof value === "boolean" ? [] : [`${field} must be true or false`];
     case "int":
@@ -420,6 +463,26 @@ function checkRules(kind, r) {
       }
       if (r.kind === "custom" && !r.name) p.push("a custom group needs its name");
       if (Array.isArray(r.sections) && r.sections.length === 0) p.push("a group draws from at least one section");
+      break;
+    case "periods":
+      if (typeof r.name === "string" && r.name.length > 30) p.push("name is up to 30 characters");
+      if (typeof r.starts_at === "string" && typeof r.ends_at === "string" && r.ends_at <= r.starts_at) {
+        p.push("ends_at must be after starts_at");
+      }
+      break;
+    case "rooms":
+      if (typeof r.name === "string" && (r.name.length > 40 || r.name !== r.name.trim())) {
+        p.push("name is up to 40 characters, with no space at either end");
+      }
+      break;
+    case "lessons":
+      if (Number.isInteger(r.weekday) && (r.weekday < 1 || r.weekday > 6)) p.push("weekday is 1 (Monday) to 6 (Saturday)");
+      order(r.from, r.to, "to is before from");
+      break;
+    case "staff_leaves":
+      order(r.starts_on, r.ends_on, "ends_on is before starts_on");
+      if (!!r.decided_by === !!r.decided_by_admin) p.push("give either decided_by or decided_by_admin");
+      if (r.applied_at && r.decided_at && r.decided_at < r.applied_at) p.push("decided_at is before applied_at");
       break;
     case "children":
       order(r.admitted_on, r.left_on, "left_on is before admitted_on");

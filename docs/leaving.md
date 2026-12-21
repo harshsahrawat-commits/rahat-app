@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-19 at dcd0dcd
+verified: 2026-12-21 at 9d5bf4d
 ---
 # When someone leaves the school
 
@@ -525,6 +525,7 @@ whose access has closed.
 | leave_emergencies | staff_id | staff | kept | Her emergency leave reports are kept. |  |
 | leave_emergencies | decided_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_emergencies | corrected_by | staff | kept | A record of who did it, kept with their name. |  |
+| leave_holiday_rules | set_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_plan_changes | leave_staff_id | staff | kept | What a long leave's plan handed over for her, kept as applied. |  |
 | leave_plan_changes | staff_id | staff | kept | What a colleague's long-leave plan gave her, kept as applied; the teaching it gave her ends with the rest on her last day. | `staff_left_ends_assignments()` |
 | leave_plan_changes | applied_by | staff | kept | A record of who did it, kept with their name. |  |

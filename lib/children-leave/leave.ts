@@ -267,6 +267,8 @@ export const CHILD_LEAVE_WORDS = {
     submit: "Tell school",
     done: (child: string, days: string) => `The school knows ${child} will be away ${days}.`,
     none: (child: string) => `No leave told for ${child}.`,
+    /** When only earlier leave exists, listed below. */
+    noneNow: (child: string) => `No leave coming up for ${child}.`,
     wordsHint: (max: number) => `Optional. The school reads it. Up to ${max} characters.`,
     wordsOtherHint: (max: number) => `The school reads it. Up to ${max} characters.`,
     /** Under the reasons, while the first day is today. */
@@ -298,6 +300,8 @@ export const CHILD_LEAVE_WORDS = {
     submit: "Record leave",
     done: (child: string, days: string) => `Recorded: ${child} will be away ${days}.`,
     none: (child: string) => `No leave told for ${child}.`,
+    /** When only earlier leave exists, listed below. */
+    noneNow: (child: string) => `No leave coming up for ${child}.`,
     wordsHint: (max: number) => `Optional. Only the school reads it, never the family. Up to ${max} characters.`,
     wordsOtherHint: (max: number) => `Only the school reads it, never the family. Up to ${max} characters.`,
     /** For a member of staff who is also the child's parent: the database saves their telling as the family's. */

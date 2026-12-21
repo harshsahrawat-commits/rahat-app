@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-21 at c05f76b
+verified: 2026-12-21 at 84911e1
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -488,7 +488,11 @@ mapping from the package's ids to Rahat's so a re-run is safe
   30 October 2026, took 10 minutes in the cloud and left nothing out.
 - **Second half** (step 6 and after): each remaining family as its screens
   arrive: timetable, leave, clubs and houses (NextGen has four houses), fees,
-  transport, reports. PTM bookings left this list with their flow (decision
+  transport, reports. The timetable (periods, rooms, lessons), approved staff
+  leave and its substitutions, with the stage coordinators as Substitution in
+  Charge, load since 21 December 2026 (`docs/school-import-format.md`); a
+  practice load of all of NextGen up to that day loaded 17,970 lessons, 10,007
+  leaves and 26,176 substitutions and left nothing out. PTM bookings left this list with their flow (decision
   13); a parent-teacher meeting stays a kind of day on the school calendar.
 - **Where the tests run.** The loads and the gates run in the local Docker
   stack on the owner's Mac, in NextGen's own stack beside the everyday one
@@ -526,10 +530,8 @@ a conversation or written to a file in the repository.
 3. **A credit warning before it runs out.** The clock reads the credit balance
    once a day and warns the owner well before it runs out, so a heavy coding
    session cannot silently stop schools' search; and a reminder before the
-   three months of the Scale plan end, to choose the plan after. Supermemory's
-   API reports no balance (checked 31 October 2026), so for now the clock
-   notices the first refusal (402) and logs it; the warning to the owner and
-   the reminder are #452.
+   three months of the Scale plan end, to choose the plan after. Built
+   (#452): `docs/operations.md`, "Rahat's clock", says how.
 4. **The risk accepted.** On 29 September 2026 the credits ran out and saving
    failed for two days. With one account the coding agents and the schools stop
    together. Memory limits the damage: every page keeps working, and

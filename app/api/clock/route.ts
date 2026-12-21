@@ -9,6 +9,9 @@ import { patternTellingsHadWork, patternTellingsOutcome, runPatternTellingsClock
 import { claudeNoteLines } from "@/lib/memory/note-lines";
 import { noteLinesOutcome, runNoteLinesClock } from "@/lib/memory/note-lines-clock";
 import { memoryCopy } from "@/lib/memory/operations";
+import { productKey } from "@/lib/memory/copy.mjs";
+import { creditHadWork, creditOutcome, readCredit, runCreditWatch } from "@/lib/memory/credit-watch";
+import { sendEmail } from "@/lib/email/resend";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
 import { runTransferClock, transferOutcome } from "@/lib/leaving/transfer-clock";
@@ -22,6 +25,7 @@ import { firecrawlFile, firecrawlPage } from "@/lib/board-circulars/firecrawl";
 import { readCircularPdf, readerOutcome, runReaderClock } from "@/lib/board-circulars/reader";
 import { jevAsker } from "@/lib/jev/system-one";
 import { boardCircularsEnabled, noteLinesEnabled } from "@/lib/feature-flags";
+import { fileCopyOutcome, fileCopySettings, runFileCopyClock } from "@/lib/file-copy/clock";
 import { requestsOutcome, runRequestsClock } from "@/lib/requests/clock";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock";
@@ -29,7 +33,8 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
 /**
  * Rahat's clock (migration 20261031200000; docs/operations.md, "Rahat's
  * clock"). Once an hour the database's pg_cron job calls this address, and it
- * does the work nobody's visit would: memory's (lib/memory/clock.ts), then
+ * does the work nobody's visit would: memory's (lib/memory/clock.ts) and the
+ * warning before Supermemory's credit runs out (lib/memory/credit-watch.ts), then
  * habits' nightly summary (lib/habits/clock.ts), then the nightly checks
  * behind a child's memory page (lib/memory/patterns-clock.ts) and telling
  * families what they found (lib/memory/pattern-tellings-clock.ts), then the nightly checks
@@ -85,6 +90,23 @@ export async function POST(request: Request) {
   }
 
   const memory = await runMemoryClock(db, memoryCopy());
+  // The credit warning, right after memory's work so a refusal there is
+  // emailed in the same hour: one read of today's runs, and once a day one
+  // read of Supermemory's balance.
+  const credit = await runCreditWatch(db, {
+    key: productKey(process.env),
+    outOfCredit: memory.outOfCredit,
+    now: new Date(),
+    env: process.env,
+    read: (key) => readCredit(key),
+    send: sendEmail,
+  });
+  // Saved at once, not only with the run's end: the next hour reads what this
+  // one emailed from it, so a run that dies later must not send it again.
+  if (started.data && creditHadWork(credit)) {
+    const kept = await db.from("clock_runs").update({ summary: { credit } }).eq("id", started.data.id);
+    if (kept.error) console.error("[clock] recording the credit warning failed:", kept.error.code, kept.error.message);
+  }
   // Habits' night, beside memory's work and not inside it: each keeps its
   // own counts in the run's summary.
   const habits = await runHabitsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
@@ -138,6 +160,10 @@ export async function POST(request: Request) {
     : { read: 0, failed: 0, waiting: 0 };
   // The fortnightly review of feedback: one quick call to Anthropic's batches at most, so last.
   const feedback = await runFeedbackClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  // The second copy of uploaded files (docs/second-copy-of-files-plan.md): up
+  // to forty files an hour, started only before the moment to stop. Off until
+  // the keys are set, when it reports itself skipped.
+  const fileCopy = await runFileCopyClock({ settings: fileCopySettings(), stopBy: runStarted + STOP_STARTING_MS });
   // Leavers' working files, each to the part of her work it goes with: a few
   // Claude calls, started only before the moment to stop and never waited for
   // past ten seconds before the function is stopped, so near the end. Files left over
@@ -164,6 +190,8 @@ export async function POST(request: Request) {
     : { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0, listFailed: false, usd: 0 };
   const outcome = runOutcome(
     memoryOutcome(memory),
+    // The credit warning counts only in an hour it did something: most hours it has nothing to read or send.
+    ...(creditHadWork(credit) ? [creditOutcome(credit)] : []),
     habitsOutcome(habits),
     // The checks count only in an hour they had children: after each child's
     // check for the day the list is empty, as the feedback review's idle hours.
@@ -173,6 +201,8 @@ export async function POST(request: Request) {
     ...(patternTellingsHadWork(patternTellings) ? [patternTellingsOutcome(patternTellings)] : []),
     // The lines count only in an hour they had notes, or could not list them.
     ...(!noteLines.listFailed && noteLines.read + noteLines.failed + noteLines.unreadable === 0 ? [] : [noteLinesOutcome(noteLines)]),
+    // The copy counts only when it ran: switched off, it would turn a run whose every other part failed into a "partial".
+    ...(fileCopy.skipped ? [] : [fileCopyOutcome(fileCopy)]),
     documentsOutcome(documents),
     rahatOutcome(rahat),
     requestsOutcome(requests),
@@ -199,14 +229,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";
