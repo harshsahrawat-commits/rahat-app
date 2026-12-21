@@ -139,6 +139,10 @@ export async function POST(request: Request) {
     : { read: 0, failed: 0, waiting: 0 };
   // The fortnightly review of feedback: one quick call to Anthropic's batches at most, so last.
   const feedback = await runFeedbackClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  // The second copy of uploaded files (docs/second-copy-of-files-plan.md): up
+  // to forty files an hour, started only before the moment to stop. Off until
+  // the keys are set, when it reports itself skipped.
+  const fileCopy = await runFileCopyClock({ settings: fileCopySettings(), stopBy: runStarted + STOP_STARTING_MS });
   // Leavers' working files, each to the part of her work it goes with: a few
   // Claude calls, started only before the moment to stop and never waited for
   // past ten seconds before the function is stopped, so near the end. Files left over
@@ -163,10 +167,6 @@ export async function POST(request: Request) {
         endBy: runStarted + maxDuration * 1000 - 10_000,
       })
     : { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0, listFailed: false, usd: 0 };
-  // The second copy of uploaded files (docs/second-copy-of-files-plan.md): up
-  // to forty files an hour, started only before the moment to stop. Off until
-  // the keys are set, when it reports itself skipped.
-  const fileCopy = await runFileCopyClock({ settings: fileCopySettings(), stopBy: runStarted + STOP_STARTING_MS });
   const outcome = runOutcome(
     memoryOutcome(memory),
     habitsOutcome(habits),

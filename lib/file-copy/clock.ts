@@ -18,6 +18,8 @@ import { S3Failed, s3Client, type S3Client, type S3Settings } from "./s3";
 
 /** Files one run copies: the largest allowed upload is 25 MB, so well inside the run. */
 export const FILES_PER_RUN = 40;
+/** Files one run tries, failures included, so files that keep failing cannot hold up the older ones behind them. */
+export const TRIES_PER_RUN = 120;
 
 export type FileCopyClockCounts = {
   skipped: boolean;
@@ -67,6 +69,9 @@ export async function runFileCopyClock(options: FileCopyClockOptions): Promise<F
   const target = options.clients?.target ?? s3Client(options.settings.target);
   const targetBucket = options.settings.targetBucket;
 
+  // Nothing starts in the last stretch of the run: listing alone takes several calls.
+  if (now() >= (options.stopBy ?? Infinity)) return { ...counts, skipped: true };
+
   let missing: { bucket: string; key: string; modified: number }[] = [];
   try {
     const have = new Set((await target.list(targetBucket)).map((o) => o.key));
@@ -85,10 +90,10 @@ export async function runFileCopyClock(options: FileCopyClockOptions): Promise<F
   }
 
   missing = missing.sort((a, b) => b.modified - a.modified);
-  let done = 0;
+  let tries = 0;
   for (const file of missing) {
-    if (done >= FILES_PER_RUN || now() >= (options.stopBy ?? Infinity)) break;
-    done += 1;
+    if (counts.copied + counts.vanished >= FILES_PER_RUN || tries >= TRIES_PER_RUN || now() >= (options.stopBy ?? Infinity)) break;
+    tries += 1;
     try {
       const { bytes, contentType } = await source.read(file.bucket, file.key);
       await target.writeNew(targetBucket, `${file.bucket}/${file.key}`, bytes, contentType);
@@ -109,6 +114,6 @@ export async function runFileCopyClock(options: FileCopyClockOptions): Promise<F
 /** The run's outcome for clock_runs. */
 export function fileCopyOutcome(counts: FileCopyClockCounts): "ok" | "partial" | "failed" {
   if (counts.skipped) return "ok";
-  if (counts.listFailed && counts.copied === 0) return "failed";
+  if ((counts.listFailed || counts.failed > 0) && counts.copied === 0) return "failed";
   return counts.listFailed || counts.failed > 0 ? "partial" : "ok";
 }

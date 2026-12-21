@@ -18,6 +18,7 @@ import { runBoardClock } from "@/lib/board-circulars/watch";
 import { runReaderClock } from "@/lib/board-circulars/reader";
 import { runFeedbackClock } from "@/lib/feedback/clock";
 import { runFileSortClock } from "@/lib/leaving/file-sort-clock";
+import { runFileCopyClock } from "@/lib/file-copy/clock";
 
 // The address the database calls each hour. What is tested is its contract:
 // nothing runs without a long enough secret or with a wrong one, each run is a
@@ -85,6 +86,10 @@ vi.mock("@/lib/leaving/transfer-clock", async (importOriginal) => {
 vi.mock("@/lib/leaving/file-sort-clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/leaving/file-sort-clock")>();
   return { ...actual, runFileSortClock: vi.fn() };
+});
+vi.mock("@/lib/file-copy/clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/file-copy/clock")>();
+  return { ...actual, runFileCopyClock: vi.fn() };
 });
 vi.mock("@/lib/documents/issuing", () => ({ fileServerPdf: vi.fn(), printIssue: vi.fn() }));
 vi.mock("@/lib/recheck/clock", async (importOriginal) => {
@@ -198,6 +203,7 @@ beforeEach(() => {
   vi.mocked(runReaderClock).mockReset().mockResolvedValue({ ...BOARD_READING });
   vi.mocked(runFeedbackClock).mockReset().mockResolvedValue({ ...FEEDBACK });
   vi.mocked(runFileSortClock).mockReset().mockResolvedValue({ ...FILE_SORT });
+  vi.mocked(runFileCopyClock).mockReset().mockResolvedValue({ ...FILE_COPY_OFF });
   vi.stubEnv("RAHAT_CLOCK_SECRET", SECRET);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -488,6 +494,21 @@ describe("POST /api/clock", () => {
     expect(deps.stopBy).toBe(vi.mocked(runHabitsClock).mock.calls[0]![1]!.stopBy);
     expect(deps.endBy - before).toBeGreaterThanOrEqual(170_000 - 1_000);
     expect(deps.endBy - deps.stopBy).toBe(20_000);
+  });
+
+  it("calls a run partial when a file could not be copied to the second copy, and leaves the copy out while it is off", async () => {
+    wireRuns();
+    vi.mocked(runFileCopyClock).mockResolvedValueOnce({ ...FILE_COPY_OFF, skipped: false, copied: 3, failed: 1, waiting: 1 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", fileCopy: { copied: 3, failed: 1 } });
+    // Off, it is not a part of the run: it cannot turn a good run partial.
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "ok", fileCopy: { skipped: true } });
+  });
+
+  it("runs the second copy before the sort of leavers' files and the note lines, which make model calls", async () => {
+    wireRuns();
+    await call(`Bearer ${SECRET}`);
+    expect(vi.mocked(runFileCopyClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runFileSortClock).mock.invocationCallOrder[0]);
+    expect(vi.mocked(runFileCopyClock).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(runFeedbackClock).mock.invocationCallOrder[0]);
   });
 
   it("calls a run partial when the sort's answers could not be kept or its list could not be read", async () => {

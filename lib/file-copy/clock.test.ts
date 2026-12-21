@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileCopyOutcome, fileCopySettings, FILES_PER_RUN, runFileCopyClock } from "./clock";
+import { fileCopyOutcome, fileCopySettings, FILES_PER_RUN, runFileCopyClock, TRIES_PER_RUN } from "./clock";
 import { S3Failed, type S3Client, type S3Object } from "./s3";
 
 const settings = {
@@ -106,5 +106,32 @@ describe("The second copy of uploaded files", () => {
     const target = store({});
     const counts = await runFileCopyClock({ settings, clients: { source: source.client, target: target.client }, buckets: ["documents"] });
     expect(JSON.stringify(counts)).not.toContain("child-name");
+  });
+
+  it("reaches older files when the newest ones keep failing", async () => {
+    const many: Record<string, { bytes: string; modified: number }> = {};
+    const bad = new Set<string>();
+    for (let i = 0; i < 100; i += 1) {
+      many[`f${i}`] = { bytes: "x", modified: i };
+      if (i >= 60) bad.add(`f${i}`);
+    }
+    const source = store({ documents: many }, { failRead: bad });
+    const target = store({});
+    const counts = await runFileCopyClock({ settings, clients: { source: source.client, target: target.client }, buckets: ["documents"] });
+    expect(TRIES_PER_RUN).toBeGreaterThan(FILES_PER_RUN);
+    expect(counts.copied).toBe(FILES_PER_RUN);
+    expect(counts.failed).toBe(40);
+  });
+
+  it("calls a run failed when nothing could be copied and files failed", () => {
+    expect(fileCopyOutcome({ skipped: false, copied: 0, waiting: 5, vanished: 0, failed: 5, listFailed: false })).toBe("failed");
+  });
+
+  it("does not start while the moment to stop has passed", async () => {
+    const source = store({ documents: { a: { bytes: "A", modified: 1 } } });
+    const target = store({});
+    const counts = await runFileCopyClock({ settings, clients: { source: source.client, target: target.client }, buckets: ["documents"], stopBy: 0, now: () => 1 });
+    expect(counts.copied).toBe(0);
+    expect(target.calls.writes).toEqual([]);
   });
 });

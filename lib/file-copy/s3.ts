@@ -7,6 +7,7 @@
  * as the copy. Never logs a key, an address or a file name.
  */
 
+import { createHash } from "node:crypto";
 import { encodeSegment, signRequest } from "./sigv4";
 
 export type S3Settings = { endpoint: string; region: string; accessKeyId: string; secretAccessKey: string };
@@ -16,7 +17,10 @@ export type S3Fetch = (url: string, init: { method: string; headers: Record<stri
 const PAGE = 1000;
 
 function unescapeXml(text: string): string {
-  return text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  return text
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 }
 
 function tag(block: string, name: string): string | undefined {
@@ -30,7 +34,13 @@ export class S3Failed extends Error {
   }
 }
 
-export function s3Client(settings: S3Settings, fetchImpl: S3Fetch = (url, init) => fetch(url, { method: init.method, headers: init.headers, body: init.body as BodyInit | undefined })) {
+/** No call waits longer than this: a stalled connection must not hold the clock past its limit. */
+export const S3_CALL_TIMEOUT_MS = 20_000;
+
+export function s3Client(
+  settings: S3Settings,
+  fetchImpl: S3Fetch = (url, init) => fetch(url, { method: init.method, headers: init.headers, body: init.body as BodyInit | undefined, signal: AbortSignal.timeout(S3_CALL_TIMEOUT_MS) }),
+) {
   const base = settings.endpoint.replace(/\/+$/, "");
 
   async function send(method: string, bucket: string, key: string, query: Record<string, string>, headers: Record<string, string> = {}, body?: Uint8Array): Promise<Response> {
@@ -68,7 +78,9 @@ export function s3Client(settings: S3Settings, fetchImpl: S3Fetch = (url, init) 
     /** Writes a file that is not there yet; a store that already has the name answers 412, which counts as done. */
     async writeNew(bucket: string, key: string, bytes: Uint8Array, contentType: string): Promise<"written" | "already-there"> {
       try {
-        await send("PUT", bucket, key, {}, { "content-type": contentType, "if-none-match": "*" }, bytes);
+        // A bucket with Object Lock wants a checksum of what is written.
+        const checksum = createHash("sha256").update(bytes).digest("base64");
+        await send("PUT", bucket, key, {}, { "content-type": contentType, "if-none-match": "*", "x-amz-checksum-sha256": checksum }, bytes);
         return "written";
       } catch (e) {
         if (e instanceof S3Failed && e.status === 412) return "already-there";
