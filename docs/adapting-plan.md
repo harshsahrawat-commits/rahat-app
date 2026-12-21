@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-12 at 57374042
+verified: 2026-12-21 at 5ef59f3
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1059,8 +1059,14 @@ teacher, and is Finance switched on with someone in it who can sign in
   every line, the ones taken out included (Harsh, 5 Dec 2026, audit F-045;
   migration 20261209180000). The team picks it under "Who each rule is for"
   on the plan's page; the plan the heads read says "For: Office." after
-  such a line, and applying writes the line for them. Not built yet: a
-  school screen that shows the rulebook. Only the admin corrects a line's words or who it is for, or
+  such a line, and applying writes the line for them. The school reads it
+  on School rules (`app/[school]/rules/`): each member of staff the lines
+  for them under the plan's headings, the admin every line with who it is
+  for, Correct, For and Take out or Put back (`app/actions/rulebook.ts`),
+  choosing who from the same list as `school_who_for()`
+  (`lib/rulebook/view.ts`, `whoForFromRows()`, compared with it on a real
+  database in `lib/adapting/apply-db.integration.test.ts`). Not built yet:
+  its row in the side menu, and the Rahat bar reading it. Only the admin corrects a line's words or who it is for, or
   takes it out (or back in), each stamped with who and when (taken out now,
   never on a day of their choosing), and the words as applied
   are kept beside a correction. Nobody at the school adds or deletes a line,

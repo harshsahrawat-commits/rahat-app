@@ -195,6 +195,7 @@ const SHORT = {
   "/[school]/admin/leave": "Leave set-up",
   "/[school]/admin/attendance": "Attendance rules",
   "/[school]/leave": "Leave",
+  "/[school]/rules": "School rules",
   "/[school]/leave/plan": "Long leave plan",
   "/[school]/handover/[staffId]": "Handover package",
   "/[school]/staff": "People",
