@@ -61,10 +61,6 @@ const family = {
       { id: RIYA, full_name: "Riya Sharma", school_id: SCHOOL_A },
     ],
   },
-  "rpc.note_visit": (chain: CallRecord[]) => {
-    const school = (chain[0]?.args[0] as { p_school_id: string }).p_school_id;
-    return { data: school === SCHOOL_A ? "2026-10-28T10:00:00Z" : null };
-  },
 };
 
 beforeEach(() => {
@@ -86,11 +82,11 @@ describe("GET /api/parent/waiting", () => {
     signedIn({ "rpc.parent_children_display": { data: [] } });
     const res = await GET(req());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, today: TODAY, children: [], waiting: [], information: [], meetingsToday: { readAt: expect.any(String), slots: [] }, newSince: {} });
+    expect(await res.json()).toEqual({ ok: true, today: TODAY, children: [], waiting: [], information: [], meetingsToday: { readAt: expect.any(String), slots: [] } });
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it("gives every child's absence today, earlier absences, today's marks and each school's New start", async () => {
+  it("gives every child's absence today, earlier absences, today's marks, and no New start (no parent's visit is recorded)", async () => {
     signedIn({
       ...family,
       "rpc.parent_child_attendance": registers({
@@ -119,7 +115,7 @@ describe("GET /api/parent/waiting", () => {
     ]);
     // 1 September is more than 30 days ago.
     expect(body.information.map((i: { key: string }) => i.key)).toEqual([`absent-on:${RIYA}:2026-10-27`]);
-    expect(body.newSince).toEqual({ [SCHOOL_A]: "2026-10-28T10:00:00Z", [SCHOOL_B]: null });
+    expect(body).not.toHaveProperty("newSince");
   });
 
   it("marks each absence the family may still explain with its day, and drops today's once the family told the school (R7)", async () => {
@@ -166,13 +162,11 @@ describe("GET /api/parent/waiting", () => {
     ]);
   });
 
-  it("records a visit at each school, and reads each child's register through the gated function", async () => {
+  it("records no visit at any school (F-076), and reads each child's register through the gated function", async () => {
     const supabase = signedIn({ ...family, "rpc.parent_child_attendance": registers({}) });
     await GET(req());
-    expect(supabase.callsFor("rpc.note_visit").map((c) => c.args[0])).toEqual([
-      { p_school_id: SCHOOL_B },
-      { p_school_id: SCHOOL_A },
-    ]);
+    expect(supabase.callsFor("rpc.note_visit")).toEqual([]);
+    expect(supabase.callsFor("person_state")).toEqual([]);
     expect(supabase.callsFor("rpc.parent_child_attendance").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
     // Only children who are not archived.
     expect(supabase.callsFor("students")).toContainEqual(expect.objectContaining({ method: "is", args: ["archived_at", null] }));
@@ -595,7 +589,6 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_children_display",
       "students.select",
       "rpc.parent_child_attendance",
-      "rpc.note_visit",
       "rpc.parent_notices",
       "rpc.parent_child_results",
       "rpc.parent_child_remarks",

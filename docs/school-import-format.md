@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-21 at 65f7378
+verified: 2026-12-21 at 1992cc4
 ---
 
 # The school import format
@@ -114,6 +114,20 @@ by `school:signin`.
 `in_charge`, `head_of_department`, `examination_in_charge` and the others School set-up lists),
 `section` (ref; a Class teacher's), `classes` (refs; an in-charge's), `subject` (ref; a head of
 department's), `from`, `to`, `note`. A Section has one Class teacher on any day.
+
+### department_members
+
+Who works in which of the school's departments: `id`, `department` (one of Rahat's own:
+`finance`, `hr`, `office`, `medical`, `sports`, `exam_cell`, `transport`, `library`, `it`),
+`staff` (ref), `from`, `to`, and `head: true` for the department's head. Written as School set-up's
+Departments page adds a member, with its checks (one membership a person and department at a time,
+one head, nobody after their last day). A membership that begins after the loading day waits, one
+that ends after it loads as current and a later loading day ends it. A department is switched on
+when a load puts its first member in, and switched off, its work going to the Office, once the
+load has left nobody in it, as an admin must before its last member goes; one an admin switched off
+in Rahat stays off. A package names its office staff's places in the Office too, since Rahat puts nobody there by
+itself (`20261222050000`, audit F-167); where a clerk is already in it (Rahat put clerks there by
+itself before that), that place is the one the package names.
 
 ### groups
 
@@ -289,6 +303,19 @@ away then, or teaches or substitutes in another class then, each as it stood whe
 was confirmed. A substitute's own leave approved after that, before the lesson began, calls it off,
 whether the two load on the same loading day or on different ones, as approving does.
 
+### payslips
+
+A month's pay for one member of staff: `id`, `staff` (ref), `month` (its first day, `2026-09-01`),
+`lines` (each a `label`, an `amount` in rupees and a `side`, `earning` or `deduction`), `gross`,
+`deductions`, `net`, `paid_on`, and who recorded it and when: `recorded_by` (staff ref, the
+Accounts Officer) and `recorded_at`. Written as Accounts' upload of the month's salary sheet
+writes it: one save for the month, named `Salaries September 2026.xlsx` and holding a fingerprint
+of the month's rows but no file, then each person's payslip as its first version. A payslip
+recorded after the loading day waits and joins its month's save when it loads; a sheet Accounts
+saved in Rahat is never added to or changed. One the sheet
+would refuse is left out and named: the person is not on the staff that month, already has that
+month's payslip, or the pay day is far from the month or after the day it was recorded.
+
 ## The tools
 
 These are tools Claude Code runs from the repository, never a screen or command inside Rahat:
@@ -364,8 +391,17 @@ How the converter reads NextGen, where a choice had to be made:
   Administrator (the admin). The stage coordinators, who arrange NextGen's substitutions, are
   each the Substitution in Charge of their Classes too, and confirm each substitution at 7:20 on
   its day.
-- **Left out, for now:** clubs, their members and their periods (Rahat has no clubs yet),
-  Balvatika's lessons (above), staff attendance, salaries (NextGen keeps none), board exams and
+- **Departments and pay.** The Accounts Officer is in Finance, the nurse in Medical, the
+  librarian in the Library, the IT technician in IT, the PET in Sports and the transport posts in
+  Transport, headed by the Transport Manager; the Admissions Officer, the Records Officer and the
+  Receptionist are in the Office, so the school starts with its Office staffed. NextGen keeps no salaries, so each post has a fixed monthly pay for 2026-27 (a Principal
+  1,20,000 rupees, a PGT 55,000, a PRT 38,000), about 5% less for each earlier year, split into
+  basic, dearness allowance, HRA and other allowances with provident fund taken off, recorded by
+  the Accounts Officer of the day and paid on the 1st of the next month (the owner, 21 December
+  2026). This pay is made up, stays on the Mac and is never a real school's.
+- **Left out, for now:** clubs, their members and their periods (Rahat has no clubs yet), houses
+  (noted on their house masters' responsibilities), Balvatika's lessons (above), staff
+  attendance, board exams and
   supplementary exams (Rahat records the school's own tests), retests held in April after the
   session closed, and the few marks NextGen holds as "exempt" or with no source.
 
@@ -407,8 +443,9 @@ How the converter reads NextGen, where a choice had to be made:
   after it has not left yet.
 - **A later loading day carries on.** Run again with a later `--up-to`, the loader adds what
   happened in between and brings what it loaded before up to the new day: places and subjects
-  that ended, children and staff who left, groups that closed, tests published, shared or
-  corrected, remarks shared, calendar days taken off.
+  that ended, children and staff who left, groups that closed, department memberships that ended,
+  tests published, shared or corrected, remarks shared, calendar days taken off. NextGen's stack
+  on the Mac does this every morning with `npm run nextgen:day` (`docs/operations.md`).
 - **Moments are the package's own.** A test published in July 2023 shows as published in July
   2023, and a mark shows when it was given, not when it was loaded, so a parent's "For your
   information" lists a result by when it was first shared, and "Corrected on" only a mark changed
