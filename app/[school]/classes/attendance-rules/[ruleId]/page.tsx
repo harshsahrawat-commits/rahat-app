@@ -14,6 +14,7 @@
  * sign-in, and one that fails reaches the "couldn't load" screen (#75).
  */
 
+import { childPageFrom } from "@/lib/school/child-back";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -138,7 +139,7 @@ export default async function ShortageListPage({ params }: { params: Params }) {
                     <tbody key={c.studentId} className="border-t border-border tabular-nums">
                       <tr>
                         <th scope="row" className={`${CELL} font-normal`}>
-                          <Link href={`/${school}/students/${c.studentId}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                          <Link href={childPageFrom(school, c.studentId, `/${school}/classes/attendance-rules/${ruleId}`, SCHOOL_RULE_WORDS.heading)} className="font-medium text-primary underline-offset-4 hover:underline">
                             {c.name}
                           </Link>
                         </th>

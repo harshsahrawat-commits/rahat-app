@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days)
 kind: living
-verified: 2026-12-16 at 6792f82
+verified: 2026-12-21 at 5ef59f3
 ---
 # Staff leave
 
@@ -921,7 +921,10 @@ takes no leave, so Rahat reads and proposes none for it.
   card with the application Apply sends (`lib/agent/changes/leave.ts`): a
   kind the school offers, matched to her words ("casual" or "CL" is Casual
   leave) or asked when it fits none or several, tomorrow up to a year ahead, whole
-  days or half of one day, and a note only when she gave one. The card
+  days or half of one day, and a note only when she gave one. A training or
+workshop she chose herself goes with a kind that uses her paid days and is
+marked `training` on the card, as Apply's Training box does (#1353); training the
+school sends her to is Duty leave. The card
   names the days, the kind, what it counts (`leave_days()`), what she has of
   that kind in the leave year of its first day and what would be left,
   counting what is waiting, or how far beyond what she has it goes (those

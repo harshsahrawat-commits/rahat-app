@@ -21,6 +21,7 @@
  * (#252).
  */
 
+import { childPageFrom } from "@/lib/school/child-back";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -293,7 +294,7 @@ export default async function ClassPage({
                           <span className="w-[4.5rem] shrink-0 text-[15px] text-muted tabular-nums">{c.sectionLabel}</span>
                           <span className="w-[5.5rem] shrink-0 text-[15px] text-muted tabular-nums">{COPY.rollNo(c.rollNo)}</span>
                           <a
-                            href={`/${school}/students/${c.studentId}`}
+                            href={childPageFrom(school, c.studentId, `/${school}/classes/${classId}`, view.name)}
                             className="text-[18px] font-medium text-text underline decoration-muted/40 underline-offset-4 hover:decoration-text"
                           >
                             {c.name}

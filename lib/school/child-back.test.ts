@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { childPageFrom, classesBackPath } from "./child-back";
+import { childPageFrom, classesBackLabel, classesBackPath } from "./child-back";
 
 describe("the way back from a child's page to Classes", () => {
   it("round-trips a Classes page", () => {
@@ -13,5 +13,19 @@ describe("the way back from a child's page to Classes", () => {
     for (const bad of [undefined, ["/sunrise/classes/a"], "/other/classes/a", "/sunrise/students", "https://evil.test/sunrise/classes/a", "/sunrise/classes//evil.test", "/sunrise/classes/../admin", "/sunrise/classes/a?x=1", "/sunrise/classes/a\\b"]) {
       expect(classesBackPath("sunrise", bad)).toBeNull();
     }
+  });
+
+  it("carries the name of the page it came from, so the child's page says where back goes (#1424)", () => {
+    const url = new URL(childPageFrom("sunrise", "kid-1", "/sunrise/classes/c-8", "Class 8"), "https://x.test");
+    expect(url.searchParams.get("from")).toBe("/sunrise/classes/c-8");
+    expect(classesBackLabel(url.searchParams.get("back") ?? undefined)).toBe("Class 8");
+    expect(childPageFrom("sunrise", "kid-1", "/sunrise/classes/c-8")).not.toContain("back=");
+  });
+
+  it("reads no name that is empty, over forty letters or not text", () => {
+    for (const bad of [undefined, ["Class 8"], "", "   ", "x".repeat(41)]) {
+      expect(classesBackLabel(bad)).toBeNull();
+    }
+    expect(classesBackLabel("  Attendance rules ")).toBe("Attendance rules");
   });
 });

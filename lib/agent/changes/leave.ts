@@ -52,6 +52,8 @@ export const ApplyForLeave = z
      * an answer to come.
      */
     principal: z.boolean().optional(),
+    /** A training or workshop she chose herself: her approver decides whether it is paid leave or unpaid leave (F-178). */
+    training: z.boolean().optional(),
   })
   .refine((p) => p.startsOn <= p.endsOn && (p.half === null || p.startsOn === p.endsOn), "Half a day is for one day only.");
 export type ApplyForLeave = z.infer<typeof ApplyForLeave>;
@@ -63,6 +65,7 @@ export const LEAVE_CARD_WORDS = {
   note: (note: string) => `Note for whoever approves it: ${note}`,
   decides: "It goes to whoever approves your leave, and you'll see their answer on your Leave page.",
   decidesPrincipal: "If someone approves your leave, it goes to them and you'll see their answer on your Leave page. If nobody does, it is approved as you apply.",
+  training: "A training you chose: whoever approves your leave decides whether it is paid leave or unpaid leave.",
   colleagues: "Colleagues see only that you're away and when, never the kind or the note.",
 } as const;
 
@@ -86,6 +89,7 @@ export const applyLeaveChange: ChangeSpec<ApplyForLeave> = {
     LEAVE_CARD_WORDS.counts(p.counts),
     ...(p.balance ? [p.balance] : []),
     ...(p.note ? [LEAVE_CARD_WORDS.note(p.note)] : []),
+    ...(p.training ? [LEAVE_CARD_WORDS.training] : []),
     p.principal ? LEAVE_CARD_WORDS.decidesPrincipal : LEAVE_CARD_WORDS.decides,
     LEAVE_CARD_WORDS.colleagues,
   ],

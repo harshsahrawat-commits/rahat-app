@@ -13660,31 +13660,31 @@
      "label": "Set one in School set-up",
      "to": "/[school]/admin/attendance",
      "when": "The admin, while no Class has a rule",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:80"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:81"
     },
     {
      "label": "Shortage list",
      "to": "/[school]/classes/attendance-rules/[ruleId]",
      "when": "A Board rule whose day has passed",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:123"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:124"
     },
     {
      "label": "Attendance this term (a Section's card)",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
-     "at": "app/[school]/classes/attendance-rules/page.tsx:139"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:140"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": "A child below or close to the line",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:155"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:156"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "A child below or close to the line, still placed in the Section today",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:167",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:168",
      "toNote": "with ?rule= naming the rule"
     },
     {
@@ -13729,7 +13729,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), read through their own sign-in: the admin counts every Section, and a principal in charge of only some Classes only the Sections whose register they read",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:66",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:67",
      "text": "const rules = await readSchoolRules(actor, today, await schoolCalendars(actor.schoolId));"
     },
     {
@@ -13741,7 +13741,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:53",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:54",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -13788,7 +13788,7 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": "A child under the line",
-     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:141"
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:142"
     },
     {
      "label": "Home",
@@ -13832,7 +13832,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), read through their own sign-in: the admin counts every Section, and a principal in charge of only some Classes only the Sections whose register they read",
-     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:72",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:73",
      "text": "const list = await listFor(school, ruleId);"
     },
     {
@@ -13842,7 +13842,7 @@
      ],
      "result": "not-found",
      "note": "A rule that is not one of this school's Board rules, or an address that is not a rule's id: 'This page doesn't exist.' The sample school has no Board rule, so its sample visit is this one",
-     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:73",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:74",
      "text": "if (!list) notFound();"
     },
     {
@@ -13854,7 +13854,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu",
-     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:60",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:61",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -13887,7 +13887,7 @@
      "label": "A Section's card",
      "to": "/[school]/classes/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/classes/[classId]/page.tsx:135"
+     "at": "app/[school]/classes/[classId]/page.tsx:136"
     },
     {
      "label": "Term I, Term II, Whole session (the chips)",
@@ -13900,34 +13900,34 @@
      "label": "[a Section's attendance]",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": "A term is chosen (a Section's attendance page counts a term, not the whole session)",
-     "at": "app/[school]/classes/[classId]/page.tsx:63",
+     "at": "app/[school]/classes/[classId]/page.tsx:64",
      "toNote": "with the term chosen"
     },
     {
      "label": "[a Section's figure for all subjects]",
      "to": "/[school]/classes/sections/[sectionId]/analytics",
      "when": null,
-     "at": "app/[school]/classes/[classId]/page.tsx:63",
+     "at": "app/[school]/classes/[classId]/page.tsx:64",
      "toNote": "with the term chosen"
     },
     {
      "label": "[a Section's figure for a subject]",
      "to": "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
      "when": null,
-     "at": "app/[school]/classes/[classId]/page.tsx:63",
+     "at": "app/[school]/classes/[classId]/page.tsx:64",
      "toNote": "with the term chosen"
     },
     {
      "label": "[a Section's figure for a test]",
      "to": "/[school]/classes/sections/[sectionId]/analytics/tests/[testId]",
      "when": null,
-     "at": "app/[school]/classes/[classId]/page.tsx:119"
+     "at": "app/[school]/classes/[classId]/page.tsx:120"
     },
     {
      "label": "[a child below the pass mark]",
      "to": "/[school]/students/[studentId]",
      "when": "A pass mark is set",
-     "at": "app/[school]/classes/[classId]/page.tsx:296"
+     "at": "app/[school]/classes/[classId]/page.tsx:297"
     },
     {
      "label": "Home",
@@ -13977,7 +13977,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for a Class of the school. Attendance is read through their own sign-in: the admin sees all of it, the principal what the access rule gives the Principal kind (the seeded principal sees every class); a Section whose register an in-charge doesn't read says 'You don't read this Section's register' in place of its line, unless she covers it today (#987)",
-     "at": "app/[school]/classes/[classId]/page.tsx:102",
+     "at": "app/[school]/classes/[classId]/page.tsx:103",
      "text": "const [view, reads] = await Promise.all([readClass(actor, classId.toLowerCase(), today), todaysRegistersRead(actor, today)]);"
     },
     {
@@ -13989,7 +13989,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/[classId]/page.tsx:87",
+     "at": "app/[school]/classes/[classId]/page.tsx:88",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]

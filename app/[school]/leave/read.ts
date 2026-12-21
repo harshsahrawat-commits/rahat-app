@@ -29,6 +29,7 @@ import {
   type LeaveBalance,
   type LeaveView,
   leaveTypeChoices,
+  usesPaidDays,
 } from "@/lib/leave/view";
 import type { LeaveNewsRow } from "./info-items";
 import { readEmergenciesToDecide, readMyEmergencyNews } from "./emergency-read";
@@ -177,7 +178,7 @@ export type LeaveKind = LeaveTypeChoice & { counts: "school_days" | "all_days" }
 export async function readLeaveKinds(supabase: Supabase, schoolId: string): Promise<LeaveKind[]> {
   return (await schoolTypes(supabase, schoolId))
     .filter((t) => t.retired_at === null)
-    .map((t) => ({ id: t.id, name: t.name, counts: t.counts === "all_days" ? "all_days" : "school_days" }));
+    .map((t) => ({ id: t.id, name: t.name, counts: t.counts === "all_days" ? "all_days" : "school_days", paidDays: usesPaidDays(t) }));
 }
 
 /** Her days left this leave year, and her leave not yet over, waiting or approved, for the Rahat bar. */

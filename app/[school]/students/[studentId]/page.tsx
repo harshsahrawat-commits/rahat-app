@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { classesBackPath } from "@/lib/school/child-back";
+import { classesBackLabel, classesBackPath } from "@/lib/school/child-back";
 import { notFound } from "next/navigation";
 import { receivedAt } from "@/lib/admissions/applications";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
@@ -160,7 +160,7 @@ export default async function StudentRecordPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ from?: string | string[]; signIn?: string | string[]; teacher?: string | string[]; corrected?: string | string[]; asOf?: string | string[] }>;
+  searchParams: Promise<{ from?: string | string[]; back?: string | string[]; signIn?: string | string[]; teacher?: string | string[]; corrected?: string | string[]; asOf?: string | string[] }>;
 }) {
   const { school, studentId } = await params;
   const query = await searchParams;
@@ -444,12 +444,12 @@ export default async function StudentRecordPage({
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <ScrollToHash />
       <div>
-        {/* Opened from a Section's pages in Classes: back to that page, named by the Section (#540). */}
+        {/* Opened from a Section's pages in Classes: back to that page, named by the page when it gave a name (#1424), otherwise by the Section (#540). */}
         <Link
           href={backPath ?? `/${school}/students`}
           className="text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
         >
-          {backPath ? `← ${section ?? "Classes"}` : "← Students"}
+          {backPath ? `← ${classesBackLabel(query.back) ?? section ?? "Classes"}` : "← Students"}
         </Link>
 
         <div className="mt-4 flex items-center gap-3 flex-wrap">
