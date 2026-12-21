@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-21 at 778fb6a
+verified: 2026-12-21 at d221f3f
 ---
 
 # How Rahat understands a school
@@ -1728,11 +1728,20 @@ The owner's decisions:
   is the school's own choice, asked at onboarding (audit F-008). At the start
   of every session each child is "Unconfirmed" until a parent confirms the
   details again, and a school can ask for the same before an event where they
-  must be right, such as a trip or a competition (audit F-009). Not built yet:
-  parents confirm their child once, on the identity card, but cannot correct a
-  detail or confirm again each session; Rahat keeps no address on a child's
-  or a family's record (only an admission application holds one, #311); and
-  the database lets the office and the admin change these details.
+  must be right, such as a trip or a competition (audit F-009). Since
+  migration `20261222110000` the database also keeps the family's address
+  (once, on the record holding the family's sign-in), the child's Aadhaar,
+  each parent's PAN and blood group, the child's regular medicines and one or
+  two emergency contacts (shown in the "In an emergency" box), and the family
+  changes these, the child's names and date of birth and the parents' names
+  and phones only through `family_change_detail()` and
+  `family_set_emergency_contact()`, naming which parent is making the change,
+  and only while the child is at the school. Each change keeps the old value,
+  the new one, who and when, read through `child_detail_changes()` by
+  whoever reads that detail (audit F-010). Not built yet: the family's page
+  to make these changes (parents confirm their child once, on the identity
+  card, and see the details read only), confirming again each session, and
+  the office's screen for the APAAR ID and PEN after admission.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
@@ -1814,7 +1823,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   page, with the child's blood group, conditions, allergies and the family's
   main contact (name, relation, phone), so whoever reaches a hurt child can
   help; the health notes stay with the readers above. Built as
-  `child_emergency_card()` (migration `20261214020000_emergency_box.sql`).
+  `child_emergency_card()` (migration `20261214020000_emergency_box.sql`),
+  which since `20261222110000` also gives the child's regular medicines and
+  the family's emergency contacts for the box to show.
 - **Personal details** (date of birth, address) and **family contact details**
   (parents' names, phone numbers and emails) are two abilities. The Class
   teacher (their own Section), subject teachers (the children they teach), the

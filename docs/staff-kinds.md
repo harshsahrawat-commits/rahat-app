@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-21 at c05f76b
+verified: 2026-12-21 at d221f3f
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -272,7 +272,11 @@ anywhere), `codes_for_child(school, child)` and `codes_for_section(school, Secti
 reaches one child or one Section). A child's date of birth and parents' names are read
 through `child_record(child)`, which gives each only to whoever the rule reaches (and to the
 child's confirmed parent), and the parents' and guardians' contacts through
-`child_family_contacts(child)` (migration `20261003200000_read_a_child_by_the_rule.sql`). A
+`child_family_contacts(child)` (migration `20261003200000_read_a_child_by_the_rule.sql`).
+Since migration `20261222110000` `child_record` also gives the child's Aadhaar with his date
+of birth and the family's address with his family, `child_family_contacts` each parent's PAN
+and blood group and answers the child's confirmed parent too, and `child_detail_changes(child)`
+lists what the family changed, each line by the same rule as its detail. A
 child's page shows personal details, family and health by those answers; the attendance
 register opens for whoever takes that Section's attendance.
 

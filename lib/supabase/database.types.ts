@@ -5513,6 +5513,69 @@ export type Database = {
         }
         Relationships: []
       }
+      family_detail_changes: {
+        Row: {
+          changed_at: string
+          changed_by_guardian_id: string | null
+          changed_by_name: string
+          changed_by_relation: string | null
+          changed_by_user: string | null
+          field: string
+          guardian_id: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+          position: number | null
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by_guardian_id?: string | null
+          changed_by_name: string
+          changed_by_relation?: string | null
+          changed_by_user?: string | null
+          field: string
+          guardian_id?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          position?: number | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by_guardian_id?: string | null
+          changed_by_name?: string
+          changed_by_relation?: string | null
+          changed_by_user?: string | null
+          field?: string
+          guardian_id?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          position?: number | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_detail_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_detail_changes_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       feedback_to_rahat: {
         Row: {
           guardian_id: string | null
@@ -5623,12 +5686,15 @@ export type Database = {
       }
       guardians: {
         Row: {
+          address: string | null
+          blood_group: string | null
           confidence: number | null
           created_at: string
           email: string | null
           entered_via: string | null
           full_name: string
           id: string
+          pan: string | null
           phone: string | null
           school_id: string
           source: string | null
@@ -5638,12 +5704,15 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          address?: string | null
+          blood_group?: string | null
           confidence?: number | null
           created_at?: string
           email?: string | null
           entered_via?: string | null
           full_name: string
           id?: string
+          pan?: string | null
           phone?: string | null
           school_id: string
           source?: string | null
@@ -5653,12 +5722,15 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          address?: string | null
+          blood_group?: string | null
           confidence?: number | null
           created_at?: string
           email?: string | null
           entered_via?: string | null
           full_name?: string
           id?: string
+          pan?: string | null
           phone?: string | null
           school_id?: string
           source?: string | null
@@ -11681,6 +11753,57 @@ export type Database = {
           },
         ]
       }
+      student_emergency_contacts: {
+        Row: {
+          created_at: string
+          full_name: string
+          id: string
+          phone: string
+          position: number
+          relation: string
+          school_id: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          full_name: string
+          id?: string
+          phone: string
+          position: number
+          relation: string
+          school_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          id?: string
+          phone?: string
+          position?: number
+          relation?: string
+          school_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_emergency_contacts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_emergency_contacts_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_guardians: {
         Row: {
           // The confirmation columns carry NO foreign key to auth.users by
@@ -11755,6 +11878,7 @@ export type Database = {
           conditions: string | null
           created_at: string
           id: string
+          medicines: string | null
           notes: string | null
           school_id: string
           student_id: string
@@ -11766,6 +11890,7 @@ export type Database = {
           conditions?: string | null
           created_at?: string
           id?: string
+          medicines?: string | null
           notes?: string | null
           school_id: string
           student_id: string
@@ -11777,6 +11902,7 @@ export type Database = {
           conditions?: string | null
           created_at?: string
           id?: string
+          medicines?: string | null
           notes?: string | null
           school_id?: string
           student_id?: string
@@ -11914,6 +12040,7 @@ export type Database = {
       }
       students: {
         Row: {
+          aadhaar: string | null
           admission_no: string | null
           archived_at: string | null
           confidence: number | null
@@ -11931,6 +12058,7 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          aadhaar?: string | null
           admission_no?: string | null
           archived_at?: string | null
           confidence?: number | null
@@ -11948,6 +12076,7 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          aadhaar?: string | null
           admission_no?: string | null
           archived_at?: string | null
           confidence?: number | null
@@ -13222,17 +13351,36 @@ export type Database = {
           contact_name: string | null
           contact_phone: string | null
           contact_relation: string | null
+          emergency_contacts: Json
+          medicines: string | null
         }[]
       }
       child_family_contacts: {
         Args: { p_student: string }
         Returns: {
+          blood_group: string | null
           email: string | null
           full_name: string
           guardian_id: string
+          holds_sign_in: boolean
           is_primary_contact: boolean
+          pan: string | null
           phone: string | null
           relation: string | null
+        }[]
+      }
+      child_detail_changes: {
+        Args: { p_student: string }
+        Returns: {
+          changed_at: string
+          changed_by_name: string
+          changed_by_relation: string | null
+          field: string
+          guardian_id: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+          position: number | null
         }[]
       }
       child_leaving_teller: {
@@ -13279,6 +13427,8 @@ export type Database = {
       child_record: {
         Args: { p_student: string }
         Returns: {
+          aadhaar: string | null
+          address: string | null
           date_of_birth: string | null
           father_name: string | null
           mother_name: string | null
@@ -13485,6 +13635,27 @@ export type Database = {
       family_last_day: { Args: { p_user: string; s: string }; Returns: string }
       family_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
       family_window_open: { Args: { s: string; stu: string }; Returns: boolean }
+      family_change_detail: {
+        Args: {
+          p_field: string
+          p_guardian?: string | null
+          p_student: string
+          p_value: string | null
+          p_who: string
+        }
+        Returns: undefined
+      }
+      family_set_emergency_contact: {
+        Args: {
+          p_full_name: string | null
+          p_phone: string | null
+          p_position: number
+          p_relation: string | null
+          p_student: string
+          p_who: string
+        }
+        Returns: undefined
+      }
       leave_corrections_after_pay: {
         Args: { p_school: string; p_since: string }
         Returns: {

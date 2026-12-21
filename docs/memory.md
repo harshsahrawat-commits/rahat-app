@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-16 at 6f85ed1
+verified: 2026-12-21 at d221f3f
 ---
 # Memory: what Rahat remembers for each person
 
@@ -270,7 +270,9 @@ want of credit but cannot warn before it (#452).
 - **A child's page**: at the top, for every member of staff of the school,
   "In an emergency": the child's blood group, conditions, allergies and the
   family's main contact (`child_emergency_card()`, migration
-  `20261214020000_emergency_box.sql`; Harsh, 14 December 2026), never the
+  `20261214020000_emergency_box.sql`; Harsh, 14 December 2026), with his
+  regular medicines and the family's emergency contacts in the database since
+  `20261222110000` (the page does not show them yet), never the
   health notes, which stay with the staff who teach or look after the
   child, the principal, the counsellor, the medical room and the admin. Then "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the

@@ -14116,6 +14116,227 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("a family changes their child's details from their own sign-in, and the record keeps who changed what (audit F-001, F-007, F-008, F-010, F-025; Harsh, 2 and 5 December 2026; 20261222110000)", () => {
+      // stuPriA is Kabir and stuPriB his sister Riya; GPAR is the family's one
+      // sign-in, on the father's record (gdnS1, "Parent"). Sunita Mehta, his
+      // mother, has no sign-in of her own: she uses the family's.
+      const family = async () => {
+        await client.query("update students set full_name = 'Kabir Mehta', date_of_birth = '2018-03-12' where id = $1", [s.stuPriA]);
+        await client.query("update students set full_name = 'Riya Mehta' where id = $1", [s.stuPriB]);
+        const mother = await insId("insert into guardians (school_id, full_name, phone) values ($1, 'Sunita Mehta', '9800000001') returning id", [S1]);
+        await client.query(
+          "insert into student_guardians (school_id, student_id, guardian_id, relation, is_primary_contact) values ($1, $2, $3, 'mother', true)",
+          [S1, s.stuPriA, mother],
+        );
+        // Riya is the family's too, on the same sign-in.
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, s.stuPriB, s.gdnS1, GPAR],
+        );
+        return mother;
+      };
+      const change = (student: string, field: string, value: string | null, who: string, guardian: string | null = null) =>
+        client.query("select family_change_detail($1, $2, $3, $4, $5)", [student, field, value, who, guardian]);
+      type Line = { field: string; old_value: string | null; new_value: string | null; changed_by_name: string; changed_by_relation: string | null; changed_at: Date };
+      const linesOf = async (student: string) =>
+        (await client.query<Line>("select field, old_value, new_value, changed_by_name, changed_by_relation, changed_at from child_detail_changes($1)", [student])).rows;
+
+      it("On 3 January Sunita Mehta changes the family address once; Kabir's and Riya's records both show it with her name, and the office and the admin read it and cannot change it", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await as(GPAR);
+          await change(s.stuPriA, "address", "  14 Civil Lines,\r\nJaipur 302006 ", mother);
+          for (const child of [s.stuPriA, s.stuPriB]) {
+            expect((await rowOf<{ address: string }>("select address from child_record($1)", [child])).address, child).toBe("14 Civil Lines,\nJaipur 302006");
+            const [line] = await linesOf(child);
+            expect(line, child).toMatchObject({ field: "address", old_value: null, new_value: "14 Civil Lines,\nJaipur 302006", changed_by_name: "Sunita Mehta", changed_by_relation: "mother" });
+          }
+          for (const uid of [OFF, ADM]) {
+            await as(uid);
+            expect((await rowOf<{ address: string }>("select address from child_record($1)", [s.stuPriA])).address, uid).toBe("14 Civil Lines,\nJaipur 302006");
+            expect((await attempt("update guardians set address = 'Elsewhere' where id = $1", [s.gdnS1]))?.message, uid).toMatch(/permission denied for table guardians/i);
+            expect((await attempt("select family_change_detail($1, 'address', 'Elsewhere', $2, null)", [s.stuPriA, mother]))?.code, uid).toBe("42501");
+          }
+        });
+      });
+
+      it("Sunita corrects Kabir's date of birth from 12 March to 21 March; the record shows both dates, her name and the day, and asks no reason", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await as(GPAR);
+          await change(s.stuPriA, "date_of_birth", "2018-03-21", mother);
+          expect((await rowOf<{ d: string }>("select date_of_birth::text as d from child_record($1)", [s.stuPriA])).d).toBe("2018-03-21");
+          const [line] = await linesOf(s.stuPriA);
+          expect(line).toMatchObject({ field: "date_of_birth", old_value: "2018-03-12", new_value: "2018-03-21", changed_by_name: "Sunita Mehta" });
+          expect(line.changed_at).toBeInstanceOf(Date);
+          // Saving the same date again records nothing more.
+          await change(s.stuPriA, "date_of_birth", "2018-03-21", mother);
+          expect(await linesOf(s.stuPriA)).toHaveLength(1);
+          // His sister's record shows nothing of his date of birth.
+          expect(await linesOf(s.stuPriB)).toEqual([]);
+        });
+      });
+
+      it("Kabir's father, signed in with the same family sign-in, changes his phone number and it applies at once", async () => {
+        await inTx(async (as) => {
+          await family();
+          await as(GPAR);
+          await change(s.stuPriA, "parent_phone", "+91 98765 43210", s.gdnS1, s.gdnS1);
+          const father = (await client.query<{ guardian_id: string; phone: string; holds_sign_in: boolean }>(
+            "select guardian_id, phone, holds_sign_in from child_family_contacts($1)",
+            [s.stuPriA],
+          )).rows.find((r) => r.guardian_id === s.gdnS1);
+          expect(father).toEqual({ guardian_id: s.gdnS1, phone: "9876543210", holds_sign_in: true });
+          const [line] = await linesOf(s.stuPriA);
+          expect(line).toMatchObject({ field: "parent_phone", new_value: "9876543210", changed_by_name: "Parent", changed_by_relation: "father" });
+          // His phone is the same record on Riya's page, so hers shows the change too.
+          expect((await linesOf(s.stuPriB)).map((l) => l.field)).toEqual(["parent_phone"]);
+        });
+      });
+
+      it("Aarav's mother leaves Aadhaar and PAN blank at admission and adds them later from the family's page; the office reads them and cannot change them", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await as(GPAR);
+          await change(s.stuPriA, "aadhaar", "2345 6789-0123", mother);
+          await change(s.stuPriA, "parent_pan", "abcde1234f", mother, mother);
+          await change(s.stuPriA, "parent_blood_group", "b +", mother, mother);
+          expect((await rowOf<{ aadhaar: string }>("select aadhaar from child_record($1)", [s.stuPriA])).aadhaar).toBe("234567890123");
+          await as(OFF);
+          expect((await rowOf<{ aadhaar: string }>("select aadhaar from child_record($1)", [s.stuPriA])).aadhaar).toBe("234567890123");
+          const mum = (await client.query<{ guardian_id: string; pan: string; blood_group: string }>(
+            "select guardian_id, pan, blood_group from child_family_contacts($1)",
+            [s.stuPriA],
+          )).rows.find((r) => r.guardian_id === mother);
+          expect(mum).toEqual({ guardian_id: mother, pan: "ABCDE1234F", blood_group: "B+" });
+          expect((await attempt("select aadhaar from students where id = $1", [s.stuPriA]))?.message).toMatch(/permission denied for table students/i);
+          expect((await attempt("update students set aadhaar = '111111111111' where id = $1", [s.stuPriA]))?.message).toMatch(/permission denied for table students/i);
+          expect((await attempt("update guardians set pan = 'ZZZZZ9999Z' where id = $1", [mother]))?.message).toMatch(/permission denied for table guardians/i);
+          // A teacher who does not teach Aarav reads neither.
+          await as(TSEC);
+          expect(await client.query("select aadhaar from child_record($1)", [s.stuPriA]).then((r) => r.rows[0]?.aadhaar ?? null)).toBeNull();
+          // The family takes the Aadhaar away again by leaving it blank.
+          await as(GPAR);
+          await change(s.stuPriA, "aadhaar", " ", mother);
+          expect((await rowOf<{ aadhaar: string | null }>("select aadhaar from child_record($1)", [s.stuPriA])).aadhaar).toBeNull();
+        });
+      });
+
+      it("A teacher, the office and the admin cannot use the family's way in, nor can another family or a parent the school has not confirmed", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          for (const uid of [TPRI, OFF, ADM, GPAR2]) {
+            await as(uid);
+            expect((await attempt("select family_change_detail($1, 'full_name', 'Someone Else', $2, null)", [s.stuPriA, mother]))?.code, uid).toBe("42501");
+            expect(
+              (await attempt("select family_set_emergency_contact($1, 1, 'Someone', 'uncle', '9811111111', $2)", [s.stuPriA, mother]))?.code,
+              uid,
+            ).toBe("42501");
+          }
+          await as(GPAR3);
+          expect((await attempt("select family_change_detail($1, 'full_name', 'Someone Else', $2, null)", [s.stuSec, s.gdnS1c]))?.code).toBe("42501");
+          await as(null);
+          expect((await rowOf<{ full_name: string }>("select full_name from students where id = $1", [s.stuPriA])).full_name).toBe("Kabir Mehta");
+          expect((await client.query("select 1 from family_detail_changes")).rowCount).toBe(0);
+        });
+      });
+
+      it("A change that names someone who is not the child's parent, a date not yet come, a short Aadhaar or a detail the school keeps is refused and writes nothing", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await as(GPAR);
+          const refused = async (field: string, value: string, who: string, guardian: string | null = null) =>
+            (await attempt("select family_change_detail($1, $2, $3, $4, $5)", [s.stuPriA, field, value, who, guardian]))?.hint;
+          expect(await refused("full_name", "Kabir M", s.gdnS1b)).toBe("who");
+          expect(await refused("date_of_birth", "2099-01-01", mother)).toBe("date_of_birth");
+          expect(await refused("date_of_birth", "2018-02-30", mother)).toBe("date_of_birth");
+          expect(await refused("aadhaar", "12345678901", mother)).toBe("aadhaar");
+          expect(await refused("full_name", "   ", mother)).toBe("full_name");
+          expect(await refused("parent_pan", "ABCD1234F", mother, mother)).toBe("parent_pan");
+          expect(await refused("parent_phone", "12345", mother, mother)).toBe("parent_phone");
+          expect(await refused("parent_blood_group", "C+", mother, mother)).toBe("parent_blood_group");
+          // A parent of another child is not this child's parent.
+          expect(await refused("parent_phone", "9811111111", mother, s.gdnS1b)).toBe("guardian");
+          // The school's own numbers are not the family's.
+          expect(await refused("admission_no", "A-1", mother)).toBe("field");
+          expect(await linesOf(s.stuPriA)).toEqual([]);
+        });
+      });
+
+      it("After Kabir's last day his family still reads his record and changes nothing", async () => {
+        const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+        await inTx(async (as) => {
+          const mother = await family();
+          await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+          await client.query(`update student_admissions set left_on = ${TODAY} - 1, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+          await as(GPAR);
+          expect((await rowOf<{ sees_details: boolean }>("select sees_details from child_record($1)", [s.stuPriA])).sees_details).toBe(true);
+          expect((await attempt("select family_change_detail($1, 'address', 'New home', $2, null)", [s.stuPriA, mother]))?.code).toBe("42501");
+        });
+      });
+
+      it("The family adds two emergency contacts; every member of staff sees them and the regular medicines in the emergency box; a third is refused; the record keeps the old one when it changes", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await as(MED);
+          expect((await client.query("update student_health set medicines = 'Salbutamol inhaler when wheezy' where student_id = $1", [s.stuPriA])).rowCount).toBe(1);
+          await as(TPRI);
+          expect((await client.query("update student_health set medicines = 'None' where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+          await as(GPAR);
+          await client.query("select family_set_emergency_contact($1, 1, 'Ramesh Mehta', 'uncle', '98111 11111', $2)", [s.stuPriA, mother]);
+          await client.query("select family_set_emergency_contact($1, 2, 'Asha Rao', 'neighbour', '9822222222', $2)", [s.stuPriA, mother]);
+          expect((await attempt("select family_set_emergency_contact($1, 3, 'Third', 'aunt', '9833333333', $2)", [s.stuPriA, mother]))?.hint).toBe("position");
+          expect((await attempt("insert into student_emergency_contacts (school_id, student_id, position, full_name, relation, phone) values ($1, $2, 2, 'X', 'Y', '9844444444')", [S1, s.stuPriA]))?.message).toMatch(/permission denied/i);
+          expect((await client.query<{ full_name: string }>("select full_name from student_emergency_contacts where student_id = $1 order by position", [s.stuPriA])).rows.map((r) => r.full_name)).toEqual(["Ramesh Mehta", "Asha Rao"]);
+          await as(TSEC);
+          const box = await rowOf<{ medicines: string; emergency_contacts: unknown }>("select medicines, emergency_contacts from child_emergency_card($1)", [s.stuPriA]);
+          expect(box).toEqual({
+            medicines: "Salbutamol inhaler when wheezy",
+            emergency_contacts: [
+              { full_name: "Ramesh Mehta", relation: "uncle", phone: "9811111111" },
+              { full_name: "Asha Rao", relation: "neighbour", phone: "9822222222" },
+            ],
+          });
+          // The table itself stays with the family's readers.
+          expect((await client.query("select id from student_emergency_contacts where student_id = $1", [s.stuPriA])).rows).toEqual([]);
+          await as(OFF);
+          expect((await client.query("select id from student_emergency_contacts where student_id = $1", [s.stuPriA])).rowCount).toBe(2);
+          await as(GPAR);
+          await client.query("select family_set_emergency_contact($1, 2, '', '', '', $2)", [s.stuPriA, mother]);
+          expect((await client.query("select id from student_emergency_contacts where student_id = $1", [s.stuPriA])).rowCount).toBe(1);
+          expect((await linesOf(s.stuPriA)).map((l) => [l.field, l.old_value, l.new_value])).toEqual([
+            ["emergency_contact", "Asha Rao (neighbour), 9822222222", null],
+            ["emergency_contact", null, "Asha Rao (neighbour), 9822222222"],
+            ["emergency_contact", null, "Ramesh Mehta (uncle), 9811111111"],
+          ]);
+        });
+      });
+
+      it("Nobody signed in reads or writes the changes table directly; a teacher of another Class sees the name change and not the date of birth change; another school sees none", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          await as(GPAR);
+          await change(s.stuPriA, "full_name", "Kabir  Mehta Sharma", mother);
+          await change(s.stuPriA, "date_of_birth", "2018-03-21", mother);
+          for (const uid of [ADM, OFF, GPAR]) {
+            await as(uid);
+            expect((await attempt("select id from family_detail_changes"))?.message, uid).toMatch(/permission denied for table family_detail_changes/i);
+            expect(
+              (await attempt("insert into family_detail_changes (school_id, student_id, field, changed_by_name) values ($1, $2, 'full_name', 'Me')", [S1, s.stuPriA]))?.message,
+              uid,
+            ).toMatch(/permission denied for table family_detail_changes/i);
+          }
+          await as(ADM);
+          expect((await linesOf(s.stuPriA)).map((l) => l.field)).toEqual(["date_of_birth", "full_name"]);
+          await as(TSEC);
+          expect((await linesOf(s.stuPriA)).map((l) => [l.field, l.new_value])).toEqual([["full_name", "Kabir Mehta Sharma"]]);
+          await as(P2);
+          expect(await linesOf(s.stuPriA)).toEqual([]);
+        });
+      });
+    });
+
     it("attendance: the admin takes any Section's; a teacher and the principal take only the registers their ways in open (audit F-046, F-261); the office and counsellor see it and take none; the nurse and accountant see none", async () => {
       await inTx(async (as) => {
         await as(TPRI);
@@ -14329,8 +14550,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             (r) => r.guardian_id,
           );
         };
-        for (const uid of [TPRI, OFF, ADM]) expect(await contacts(uid), uid).toEqual([s.gdnS1]);
-        for (const uid of [TSEC, MED, ACC, GPAR, P2]) expect(await contacts(uid), uid).toEqual([]);
+        // The child's own parent too since 20261222110000: the family changes
+        // these on their own page and sees each change there (audit F-004 a,
+        // F-025; the families plan Harsh approved on 21 December 2026).
+        for (const uid of [TPRI, OFF, ADM, GPAR]) expect(await contacts(uid), uid).toEqual([s.gdnS1]);
+        for (const uid of [TSEC, MED, ACC, GPAR2, P2]) expect(await contacts(uid), uid).toEqual([]);
       });
     });
 
@@ -49440,7 +49664,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   });
 
   describe("the In an emergency box on a child's page: every member of staff of the school sees what helps a hurt child, never the health notes (Harsh, 14 December 2026; 20261214020000)", () => {
-    type Box = { blood_group: string | null; conditions: string | null; allergies: string | null; contact_name: string | null; contact_relation: string | null; contact_phone: string | null };
+    type Box = { blood_group: string | null; conditions: string | null; allergies: string | null; contact_name: string | null; contact_relation: string | null; contact_phone: string | null; medicines?: string | null; emergency_contacts?: unknown };
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const boxOf = async (student: string): Promise<Box[]> =>
       (await client.query<Box>("select * from child_emergency_card($1)", [student])).rows;
@@ -49459,7 +49683,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await withFamily();
         await as(TSEC);
         expect(await boxOf(s.stuPriA)).toEqual([
-          { blood_group: "O+", conditions: "Asthma", allergies: "Peanuts", contact_name: "Meera Mehta", contact_relation: "mother", contact_phone: "9800000001" },
+          // Regular medicines and the family's emergency contacts joined the box
+          // in 20261222110000 (the families plan, readings 6 and 7, Harsh 21
+          // December 2026); none are recorded here.
+          { blood_group: "O+", conditions: "Asthma", allergies: "Peanuts", contact_name: "Meera Mehta", contact_relation: "mother", contact_phone: "9800000001", medicines: null, emergency_contacts: [] },
         ]);
       });
     });
@@ -51029,6 +51256,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A child's details and family, read through the rule (#64).
         "child_record(uuid)",
         "child_family_contacts(uuid)",
+        // The family changes their child's details (20261222110000): checks inside.
+        "family_change_detail(uuid,text,text,uuid,uuid)",
+        "family_set_emergency_contact(uuid,integer,text,text,text,uuid)",
+        "child_detail_changes(uuid)",
         // The tidy-up (#64).
         "schools_i_hold(text)",
         "children_i_class_teach()",
