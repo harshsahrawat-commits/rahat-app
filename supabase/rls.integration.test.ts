@@ -36171,6 +36171,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         // A new school, its admin, a clerk and two teachers, before the admin adds anyone to the Office.
         await client.query("insert into schools (id, slug, name) values ($1, 'departments', 'Department School')", [S3]);
+        // An admin who has already left, loaded first (as a school's import loads its leavers): the Office,
+        // still off, takes nobody who has gone and stays off, and loading them goes through.
+        const GONE = "00000000-d1d1-d1d1-d1d1-000000000010";
+        await client.query("insert into auth.users (id, email) values ($1, 'd1gone@example.test')", [GONE]);
+        await client.query(
+          `insert into staff (id, school_id, user_id, role, full_name, email, joined_on, left_on)
+           values (gen_random_uuid(), $1, $2, 'admin', 'd1gone', 'd1gone@example.test', ${TODAY} - 100, ${TODAY} - 10)`,
+          [S3, GONE],
+        );
+        expect([await isOn(await dept("office")), await membersOf(await dept("office"))]).toEqual([false, []]);
         await addStaff(A1, S3, "admin", "d1adm");
         await addStaff(CLK, S3, "office", "d1clk");
         await addStaff(ACC, S3, "teacher", "d1acc");
