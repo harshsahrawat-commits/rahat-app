@@ -18,7 +18,7 @@ import { importPackage } from "@/scripts/school-import/school-import.mjs";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { APPLY_WORDS } from "./apply";
 import { whoForFromRows } from "@/lib/rulebook/view";
-import { APPLY_DB_WORDS, applyPlan, putBackPlan, readSchoolCase } from "./apply-db";
+import { APPLY_DB_WORDS, applyPlan, putBackPlan, readSchoolCase, sameAsApplied } from "./apply-db";
 import { whoForOf } from "./who-for";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
