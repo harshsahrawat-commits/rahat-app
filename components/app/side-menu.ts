@@ -33,6 +33,8 @@ export const MENU_COPY = {
   timetable: "Timetable",
   /** Her days left, Apply and her own leave; for whoever approves leave, what waits for them (docs/leave.md; the owner, 17 November 2026). */
   leave: "Leave",
+  /** The rules the school's heads agreed, the ones for each person; the admin reads and corrects them all (audit F-045; Harsh's answer a, 8 December 2026). */
+  rules: "School rules",
   admissions: "Admissions",
   /** Every employee's pay, for whoever looks after salaries (docs/pay.md; the owner's 3a, 15 November 2026). */
   salaries: "Salaries",
@@ -84,6 +86,7 @@ export type MenuPlace =
   | "cover"
   | "timetable"
   | "leave"
+  | "rules"
   | "workspace"
   | "admissions"
   | "salaries"
@@ -118,6 +121,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("cover")) return "cover";
   if (under("timetable")) return "timetable";
   if (under("leave")) return "leave";
+  if (under("rules")) return "rules";
   if (under("workspace")) return "workspace";
   if (under("admissions")) return "admissions";
   if (under("salaries")) return "salaries";
@@ -188,7 +192,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * added with salaries on 16 November 2026; and Cover's person with a tick
  * steps up, added with cover the same day; and Leave's suitcase rolls on,
  * added with leave on 17 November 2026; and Feedback and ideas' bubble with
- * a heart beats once, added with it on 28 November 2026. Once,
+ * a heart beats once, added with it on 28 November 2026; and School rules'
+ * scroll unrolls a little, added with it on 12 December 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -214,6 +219,7 @@ export const ICON_MOVES = {
   step: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-105",
   roll: "motion-safe:group-hover/row:translate-x-[3px] motion-safe:group-hover/row:rotate-6",
   beat: "motion-safe:group-hover/row:scale-115",
+  unroll: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-y-110",
 } as const;
 
 export type IconMove = keyof typeof ICON_MOVES;
