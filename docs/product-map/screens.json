@@ -17480,7 +17480,7 @@
      "at": "app/team/[school]/plan/PlanForms.tsx:100"
     },
     {
-     "label": "Build here / Build for all / Not planned",
+     "label": "Build here / Build all / Not planned",
      "does": "Saves the owner's answer on something Rahat does not do yet, for the finding that speaks for its group.",
      "calls": "app/actions/case-plan.answerCaseGap",
      "at": "app/team/[school]/plan/PlanForms.tsx:130"
