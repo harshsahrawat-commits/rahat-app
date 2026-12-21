@@ -37841,6 +37841,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a salary question is never sent back to the one who asked it: Ms Kapoor recorded the school's latest pay save and asks about her own pay, Rahat names Mr Arun, who also looks after salaries, and never her (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S4, w.aru],
+        );
+        await client.query(
+          "insert into pay_batches (school_id, month, source, recorded_by, saved, unchanged) values ($1, date_trunc('month', now())::date, 'ticks', $2, 1, 0)",
+          [S4, w.kap],
+        );
+        const contactFor = async (asker: string) =>
+          one(await client.query<{ c: string | null }>("select public.salary_question_contact($1, $2) as c", [S4, asker])).c;
+        // For someone else's question, the one who recorded the latest save is named; for her own, not her.
+        expect(await contactFor(w.adm)).toBe(w.kap);
+        expect(await contactFor(w.kap)).toBe(w.aru);
+        // Mr Arun asking about his own pay: Ms Kapoor, who recorded it, is named, never Mr Arun.
+        expect(await contactFor(w.aru)).toBe(w.kap);
+      });
+    });
+
+    it("a salary question waits with nobody who is only its asker: Ms Kapoor asks about her own pay while Mr Arun can see payslips, then his view is taken off; the clock moves it to the admin instead of leaving it with her (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const aruPlace = await add(w.finance, w.aru);
+        await as(KAP);
+        const pay = (await sendTo(w.finance, { job: "payslips", kind: "question" })).request_id;
+        // Mr Arun's payslip view is taken off: only she, the asker, can still see payslips in Finance.
+        await as(null);
+        await client.query("update department_members set carries_access = false where id = $1", [aruPlace]);
+        await upkeep();
+        expect(one(await client.query("select staff_id from request_recipients where request_id = $1 and current", [pay]))).toEqual({ staff_id: w.adm });
+        expect(
+          one(await client.query("select payload ->> 'reason' as reason from events where entity_id = $1 and action = 'request.moved'", [pay])),
+        ).toEqual({ reason: "no_pay_view" });
+      });
+    });
+
     it("\"I'll do it\" goes with whoever is handling it: let go, handed on or freed by the clock, it is offered to everyone again; while a colleague handles it, nobody else says it (20261122050000, #948)", async () => {
       await inTx(async (as) => {
         const w = await school();

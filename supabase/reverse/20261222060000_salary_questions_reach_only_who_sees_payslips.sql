@@ -768,7 +768,10 @@ drop function public.reads_salary_questions_today(uuid, uuid);
 alter table public.requests drop column about_pay;
 
 -- The moves' reasons, as 20261121180000 left them.
+-- The guard keeps who a request reached as it was, so it steps aside for this one update.
+alter table public.request_recipients disable trigger request_recipients_guard;
 update public.request_recipients set moved_reason = 'department_off' where moved_reason = 'no_pay_view';
+alter table public.request_recipients enable trigger request_recipients_guard;
 alter table public.request_recipients drop constraint request_recipients_moved_check;
 alter table public.request_recipients add constraint request_recipients_moved_check check (
   current = (moved_at is null)
