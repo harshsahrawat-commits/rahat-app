@@ -22,7 +22,7 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 
 Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
 
-### Must-have (34)
+### Must-have (38)
 
 | Area | Item | Needs first | Simulation | Videos |
 |---|---|---|---|---|
@@ -60,24 +60,18 @@ Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a rea
 | Testing | Whole-school user journeys |  | yes |  |
 | Testing | Launch, demo and feature videos | NextGen runs as a school for several days |  | yes |
 | School work | School's own grade bands on report cards (#512) |  | yes | yes |
-
-The families' items (the owner's lane E) overlap the office plan's step A2, "Your child's details", and start with a short planning session with the owner on the parents' side.
-
-### Waiting on the owner (5)
-
-Whether a school's first day needs fees was put to the owner on 21 December. Until he answers, these wait:
-
-| Area | Item | Needs first | Simulation | Videos |
-|---|---|---|---|---|
 | Fees | School's fee plan, what each child owes, concessions |  |  |  |
 | Fees | Record a payment with a receipt | School's fee plan, what each child owes, concessions |  |  |
 | Fees | Fees not paid, principal's tile, tax certificate | Record a payment with a receipt |  |  |
-| Fees | Parents see fees and pay by UPI or bank | Record a payment with a receipt |  |  |
-| Fees | Fees, transport, homework and trips in version one |  |  |  |
+| Fees | Parents see fees; UPI QR payment ready to test | Record a payment with a receipt |  |  |
 
-### Should-have (39)
+The families' items (the owner's lane E) overlap the office plan's step A2, "Your child's details", and start with a short planning session with the owner on the parents' side.
 
-Parents confirm details each session, Admin sees Rahat's clock is running, Duty and training leave questions at onboarding, Every test has the day it was held, Several dated remarks per subject, Section allotment screen, Next year's Sections placed by the chosen teacher, Move a child to another Section mid-year, Long-leave plan by an AI model (F-279), Long-leave plan by an AI model, Leave approver for a department, Principal's home part 2: staff, a Class, wellbeing, Principal's home: staff under her, Class picture, Principal sees pay names per school, Admin account handed on when the admin leaves, Check the last leaving items one by one, Leaver access days set per school, Admin invites families to a meeting like a notice, Late payslip question climbs to the principal, Close an overdue family deadline without withdrawing, Parents' quiet hours follow the school (#707), Upload a paper consent signed in ink, Share by typing @name, Who may collect a child early, ID check, Ask the office for a certificate, Clubs, houses and teams, Medical room, Sports, Library, Transport departments, Board circulars each morning, Turn on the daily circulars check, Marks and tests defaults (F-268), Voice trial verdict (Sarvam), First run of the spoken request bank, Speak to the bar, switched on for schools, Ctrl+K opens the bar, checked on laptops, Fit my school: admin asks for changes in her words, Apply the school's plan, the rest, Week-two plan document, rest, Rehearsal on NextGen's contradicting papers, Gap list, as-built document, Mac walkthrough.
+Fees became a must-have on 21 December 2026 (the owner): the core (a fee plan by head, a payment recorded with a receipt, who has not paid and the principal's tile), plus the UPI QR payment built and ready to test with the owner's own QR, so a school only adds its own QR when it joins.
+
+### Should-have (40)
+
+Parents confirm details each session, Admin sees Rahat's clock is running, Duty and training leave questions at onboarding, Every test has the day it was held, Several dated remarks per subject, Section allotment screen, Next year's Sections placed by the chosen teacher, Move a child to another Section mid-year, Long-leave plan by an AI model (F-279), Long-leave plan by an AI model, Leave approver for a department, Principal's home part 2: staff, a Class, wellbeing, Principal's home: staff under her, Class picture, Principal sees pay names per school, Admin account handed on when the admin leaves, Check the last leaving items one by one, Leaver access days set per school, Admin invites families to a meeting like a notice, Late payslip question climbs to the principal, Close an overdue family deadline without withdrawing, Parents' quiet hours follow the school (#707), Upload a paper consent signed in ink, Share by typing @name, Who may collect a child early, ID check, Ask the office for a certificate, Clubs, houses and teams, Medical room, Sports, Library, Transport departments, Board circulars each morning, Turn on the daily circulars check, Marks and tests defaults (F-268), Voice trial verdict (Sarvam), First run of the spoken request bank, Speak to the bar, switched on for schools, Ctrl+K opens the bar, checked on laptops, Fit my school: admin asks for changes in her words, Apply the school's plan, the rest, Week-two plan document, rest, Rehearsal on NextGen's contradicting papers, Gap list, as-built document, Mac walkthrough, Transport, homework and trips in version one.
 
 ### Later (35)
 
