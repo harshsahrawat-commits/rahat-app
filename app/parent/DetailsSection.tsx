@@ -1,45 +1,635 @@
-import { identityFields, type ChildRecord } from "./parent-view";
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
+import {
+  BLOOD_GROUPS,
+  DETAIL_REFUSALS,
+  FIELD_LABELS,
+  PARENT_FIELD_LABELS,
+  aadhaarShown,
+  changeLabel,
+  parentLabel,
+  updatedBy,
+  valueShown,
+  type ChildDetails,
+  type ChildField,
+  type FamilyParent,
+  type ParentField,
+} from "@/lib/parent/details";
+import { changeChildDetail, fetchChildDetails, type DetailChangeAsked, type DetailSaved } from "./parent-api";
+import { MISSING_VALUE, type ChildRecord, type Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 
+const W = PARENT_COPY.childDetails;
+/** How many changes show before "Show all". */
+const CHANGES_SHOWN = 5;
+
 /**
- * The child's identity record: the fields a family holds the pen on.
+ * The child's details on the family's page: the details the family holds the
+ * pen on, each with "Change", and every change saved (the families-own-details
+ * plan, P2; docs/school-architecture.md, "A child's personal details are the
+ * family's").
  *
- * READ-ONLY IN THIS SLICE. The two-button correction flow arrives later, and
- * the line under the record says so plainly rather than leaving a parent
- * hunting for an edit button that is not there.
+ * A change applies when it is saved and nobody approves it (the owner, 23
+ * September and 2 December 2026; audit F-004). One sign-in is often shared by
+ * the family, so the first change of a visit asks "Who is this?", naming the
+ * parents this sign-in may speak for, and the record says "Updated by Sunita
+ * Mehta (mother), 3 January" (plan reading 2). The pick is kept for the visit
+ * only (the browser tab's session), so the next person to open the page on a
+ * shared phone is asked again. With one such parent there is nothing to ask.
  *
- * THE SCHOOL NAME IS PASSED IN, from the family list: the single-child response
- * carries a school id and no name, and turning an id into a name is exactly the
- * read a parent has no policy for.
+ * The family's address is one for the family and shows on every child's page
+ * (F-007). The admission number and the school are the school's and have no
+ * "Change". A parent who signs in separately changes their own details from
+ * their own sign-in, so their rows have none either.
+ *
+ * After the child's last day (`left`) everything stays to read and nothing
+ * can be changed, as the database already says.
  */
 export default function DetailsSection({
+  studentId,
   child,
+  schoolId,
   schoolName,
+  left,
+  onNameChanged,
 }: {
+  studentId: string;
   child: ChildRecord;
+  schoolId: string;
   schoolName: string | null;
+  left: boolean;
+  /** Called after the child's name changes, so the page's heading reads it again. */
+  onNameChanged: () => void;
 }) {
+  const [result, setResult] = useState<Loaded<{ today: string; details: ChildDetails }> | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [who, setWho] = useWho(schoolId);
+
+  const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
+  useEffect(() => {
+    let live = true;
+    setResult(null);
+    setEditing(null);
+    void read().then((next) => {
+      if (live) setResult(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [read]);
+
   return (
     <section aria-labelledby="details-heading">
-      <h2
-        id="details-heading"
-        className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight"
-      >
+      <h2 id="details-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {PARENT_COPY.family.details}
       </h2>
+      {result === null ? (
+        <p role="status" aria-live="polite" className="mt-5 text-muted text-[18px]">
+          {PARENT_COPY.loading}
+        </p>
+      ) : !result.ok ? (
+        // The endpoint's own words, unrewritten.
+        <p className="mt-5 text-muted text-[18px] leading-[1.6]">{result.error}</p>
+      ) : (
+        <Details
+          details={result.value.details}
+          today={result.value.today}
+          child={child}
+          schoolName={schoolName}
+          mayChange={!left}
+          editing={editing}
+          setEditing={setEditing}
+          who={who}
+          showAll={showAll}
+          onShowAll={() => setShowAll(true)}
+          save={async (change) => {
+            const answer = await changeChildDetail(studentId, change);
+            if (answer.ok) {
+              setWho(change.who);
+              setEditing(null);
+              // A failed second read keeps what is on screen: the change itself was saved.
+              void read().then((next) => {
+                if (next.ok) setResult(next);
+              });
+              if (change.kind === "detail" && change.field === "full_name") onNameChanged();
+            } else if (answer.field === "who") {
+              // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
+              // link denied, while the page was open): forget them and read the parents again, so the question
+              // offers only those who may still be named.
+              setWho(null);
+              void read().then((next) => {
+                if (next.ok) setResult(next);
+              });
+            }
+            return answer;
+          }}
+          onSwitch={() => setWho(null)}
+        />
+      )}
+    </section>
+  );
+}
 
-      <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-x-8 gap-y-5">
-        {identityFields(child, schoolName).map((field) => (
-          <div key={field.label}>
-            <dt className="text-muted text-[15px]">{field.label}</dt>
-            <dd className="mt-1 text-text text-[18px]">{field.value}</dd>
-          </div>
-        ))}
+/** The parent this visit speaks as, kept in the tab's session storage per school: asked once per visit (plan reading 2). */
+function useWho(schoolId: string): [string | null, (id: string | null) => void] {
+  const key = `rahat:family-who:${schoolId}`;
+  const [who, setWhoState] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setWhoState(window.sessionStorage.getItem(key));
+    } catch {
+      setWhoState(null);
+    }
+  }, [key]);
+  const setWho = useCallback(
+    (id: string | null) => {
+      setWhoState(id);
+      try {
+        if (id) window.sessionStorage.setItem(key, id);
+        else window.sessionStorage.removeItem(key);
+      } catch {
+        // A browser that keeps nothing asks again next time; the change itself is saved.
+      }
+    },
+    [key],
+  );
+  return [who, setWho];
+}
+
+type Save = (change: DetailChangeAsked) => Promise<DetailSaved>;
+
+function Details({
+  details,
+  today,
+  child,
+  schoolName,
+  mayChange,
+  editing,
+  setEditing,
+  who,
+  showAll,
+  onShowAll,
+  save,
+  onSwitch,
+}: {
+  details: ChildDetails;
+  today: string;
+  child: ChildRecord;
+  schoolName: string | null;
+  mayChange: boolean;
+  editing: string | null;
+  setEditing: (key: string | null) => void;
+  who: string | null;
+  showAll: boolean;
+  onShowAll: () => void;
+  save: Save;
+  onSwitch: () => void;
+}) {
+  const speakers = details.parents.filter((p) => p.speaksFor);
+  // The parent this visit speaks as: the one picked earlier in the visit, or the only one there is.
+  const speaker = speakers.find((p) => p.id === who) ?? (speakers.length === 1 ? speakers[0] : null);
+  const form = { speakers, speaker, onCancel: () => setEditing(null) };
+
+  const childRow = (field: ChildField, value: string | null, kind: FieldKind = "text") => {
+    const key = `child:${field}`;
+    return (
+      <Row
+        key={key}
+        id={key}
+        label={FIELD_LABELS[field]}
+        value={value ? valueShown(field, value) : MISSING_VALUE}
+        mayChange={mayChange}
+        editing={editing === key}
+        onChange={() => setEditing(key)}
+      >
+        <DetailForm
+          id={key}
+          label={FIELD_LABELS[field]}
+          kind={kind}
+          initial={field === "aadhaar" && value ? aadhaarShown(value) : (value ?? "")}
+          max={today}
+          {...form}
+          onSave={(value, by) => save({ kind: "detail", field, value, who: by })}
+        />
+      </Row>
+    );
+  };
+
+  const changes = showAll ? details.changes : details.changes.slice(0, CHANGES_SHOWN);
+  return (
+    <div className="mt-5">
+      <p className="text-muted text-[15px] leading-[1.6] max-w-[52ch]">{mayChange ? W.intro : W.introAfterLastDay}</p>
+      {mayChange && speaker && speakers.length > 1 ? (
+        <p className="mt-3 text-[15px] text-muted">
+          {W.savingAs}
+          <span className="text-text">{parentLabel(speaker.name, speaker.relation)}</span>{" "}
+          <TextButton type="button" onClick={onSwitch} className="!min-h-0 !px-1 !py-0 underline underline-offset-4">
+            {W.switchWho}
+          </TextButton>
+        </p>
+      ) : null}
+
+      <dl className="mt-5 flex flex-col gap-5">
+        {childRow("full_name", details.fullName)}
+        {childRow("date_of_birth", details.dateOfBirth, "date")}
+        {childRow("father_name", details.fatherName)}
+        {childRow("mother_name", details.motherName)}
+        {childRow("aadhaar", details.aadhaar)}
+        <div role="group" aria-labelledby="details-admission-label">
+          <dt id="details-admission-label" className="text-muted text-[15px]">
+            {W.admissionNo}
+          </dt>
+          <dd className="mt-1 text-text text-[18px]">{child.admissionNo || MISSING_VALUE}</dd>
+        </div>
+        <div role="group" aria-labelledby="details-school-label">
+          <dt id="details-school-label" className="text-muted text-[15px]">
+            {W.school}
+          </dt>
+          <dd className="mt-1 text-text text-[18px]">{schoolName || MISSING_VALUE}</dd>
+          <dd className="mt-1 text-muted text-[15px]">{W.schoolKeeps}</dd>
+        </div>
       </dl>
 
-      <p className="mt-8 text-muted text-[15px] leading-[1.6] max-w-[52ch]">
-        {PARENT_COPY.family.correction}
-      </p>
+      <Heading>{W.address}</Heading>
+      <p className="mt-1 text-muted text-[15px]">{W.addressHint}</p>
+      <dl className="mt-3">{childRow("address", details.address, "long")}</dl>
+
+      <Heading>{W.parents}</Heading>
+      {details.parents.map((parent) => (
+        <ParentBlock key={parent.id} parent={parent} mayChange={mayChange} editing={editing} setEditing={setEditing} form={form} save={save} />
+      ))}
+
+      <Heading>{W.emergency}</Heading>
+      <p className="mt-1 text-muted text-[15px]">{W.emergencyHint}</p>
+      <EmergencyContacts details={details} mayChange={mayChange} editing={editing} setEditing={setEditing} form={form} save={save} />
+
+      <Heading>{W.changes}</Heading>
+      {details.changes.length === 0 ? (
+        <p className="mt-2 text-muted text-[15px]">{W.noChanges}</p>
+      ) : (
+        <ul aria-label={W.changes} className="mt-3 flex flex-col gap-4">
+          {changes.map((change) => (
+            <li key={change.id} className="text-[15px] leading-[1.5]">
+              <span className="block text-text">
+                {changeLabel(change, details.parents)}: {change.newValue ? valueShown(change.field, change.newValue) : W.removed}
+              </span>
+              {change.oldValue ? (
+                <span className="block text-muted">
+                  {W.was}
+                  {valueShown(change.field, change.oldValue)}
+                </span>
+              ) : null}
+              <span className="block text-muted">{updatedBy(change, today)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!showAll && details.changes.length > CHANGES_SHOWN ? (
+        <TextButton type="button" onClick={onShowAll} className="mt-2 !px-0">
+          {W.showAll}
+        </TextButton>
+      ) : null}
+    </div>
+  );
+}
+
+function Heading({ children }: { children: React.ReactNode }) {
+  return <h3 className="mt-10 font-heading font-semibold text-text text-[20px] leading-[1.25]">{children}</h3>;
+}
+
+type FormContext = { speakers: FamilyParent[]; speaker: FamilyParent | null; onCancel: () => void };
+
+/** One detail: its label, its value, and "Change", which opens its form in place. */
+function Row({
+  id,
+  label,
+  value,
+  mayChange,
+  editing,
+  onChange,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  mayChange: boolean;
+  editing: boolean;
+  onChange: () => void;
+  children: React.ReactNode;
+}) {
+  const labelId = `${id}-label`.replace(/[^a-zA-Z0-9_-]/g, "-");
+  return (
+    <div role="group" aria-labelledby={labelId}>
+      <dt id={labelId} className="text-muted text-[15px]">
+        {label}
+      </dt>
+      {editing ? (
+        <dd className="mt-2">{children}</dd>
+      ) : (
+        <dd className="mt-1 flex items-start justify-between gap-3">
+          <span className="text-text text-[18px] whitespace-pre-line break-words min-w-0">{value}</span>
+          {mayChange ? (
+            <TextButton type="button" onClick={onChange} className="!min-h-0 !px-1 !py-0.5 shrink-0 underline underline-offset-4">
+              {W.change}
+            </TextButton>
+          ) : null}
+        </dd>
+      )}
+    </div>
+  );
+}
+
+/** Refusals about the change as a whole rather than one value: shown under the form, never under a field. */
+const FORM_LEVEL = new Set(["who", "guardian", "field", "position"]);
+
+type FieldKind = "text" | "date" | "long" | "blood";
+
+/** The form of one detail: the value, "Who is this?" on the visit's first change, Save and Cancel. */
+function DetailForm({
+  id,
+  label,
+  kind,
+  initial,
+  max,
+  speakers,
+  speaker,
+  onCancel,
+  onSave,
+}: FormContext & {
+  id: string;
+  label: string;
+  kind: FieldKind;
+  initial: string;
+  max: string;
+  onSave: (value: string | null, who: string) => Promise<DetailSaved>;
+}) {
+  const [value, setValue] = useState(initial);
+  return (
+    <SaveForm speakers={speakers} speaker={speaker} onCancel={onCancel} onSave={(by) => onSave(value.trim() === "" ? null : value, by)}>
+      {(busy, error) => {
+        const fieldId = `detail-${id}`.replace(/[^a-zA-Z0-9_-]/g, "-");
+        // The detail's name is already over the form, so the field's own label is for screen readers only.
+        const common = { id: fieldId, label: <span className="sr-only">{label}</span>, error: error(), readOnly: busy, value };
+        if (kind === "long") return <TextAreaField {...common} rows={3} maxLength={300} width={WIDTH.wide} onChange={(e) => setValue(e.target.value)} />;
+        if (kind === "blood")
+          return (
+            <SelectField {...common} width={WIDTH.short} disabled={busy} onChange={(e) => setValue(e.target.value)}>
+              <option value="">{MISSING_VALUE}</option>
+              {BLOOD_GROUPS.map((group) => (
+                <option key={group} value={group}>
+                  {group}
+                </option>
+              ))}
+            </SelectField>
+          );
+        return (
+          <TextField
+            {...common}
+            type={kind === "date" ? "date" : "text"}
+            max={kind === "date" ? max : undefined}
+            width={kind === "date" ? WIDTH.date : WIDTH.name}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        );
+      }}
+    </SaveForm>
+  );
+}
+
+/**
+ * What every form of the section shares: "Who is this?" when the visit has
+ * not said yet, Save and Cancel, and the refusal in the database's words
+ * under the field it concerns.
+ */
+function SaveForm({
+  speakers,
+  speaker,
+  onCancel,
+  onSave,
+  submit: submitWord = W.save,
+  children,
+}: FormContext & {
+  onSave: (who: string) => Promise<DetailSaved>;
+  /** The button's word: Save, or Remove when the form takes something away. */
+  submit?: string;
+  children: (busy: boolean, error: (field?: string) => string | null) => React.ReactNode;
+}) {
+  const [picked, setPicked] = useState(speaker?.id ?? "");
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<{ error: string; field: string | null } | null>(null);
+  const asking = speaker === null;
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const by = speaker?.id ?? picked;
+    if (!by) return setRefusal({ error: DETAIL_REFUSALS.who, field: "who" });
+    setBusy(true);
+    setRefusal(null);
+    const answer = await onSave(by);
+    setBusy(false);
+    if (!answer.ok) setRefusal({ error: answer.error, field: answer.field });
+    // A refused "who" is asked again from scratch.
+    if (!answer.ok && answer.field === "who") setPicked("");
+  }
+
+  // A refusal about a value shows under its field; one about who, under the question while it is asked; any other under the form.
+  const fieldError = (field?: string) =>
+    refusal && refusal.field !== null && !FORM_LEVEL.has(refusal.field) && (field === undefined || refusal.field === field) ? refusal.error : null;
+  const formError =
+    refusal && (refusal.field === null || (FORM_LEVEL.has(refusal.field) && !(refusal.field === "who" && asking))) ? refusal.error : null;
+  return (
+    <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 rounded-md border border-edge bg-bg p-4">
+      {children(busy, fieldError)}
+      {asking ? (
+        <ChoiceGroup
+          name="family-who"
+          legend={W.who}
+          hint={W.whoHint}
+          layout="column"
+          options={speakers.map((p) => ({ value: p.id, label: parentLabel(p.name, p.relation) }))}
+          value={picked}
+          readOnly={busy}
+          onChange={setPicked}
+        >
+          {refusal?.field === "who" ? (
+            <p role="alert" className="mt-2 text-[15px] text-primary-hover">
+              {refusal.error}
+            </p>
+          ) : null}
+        </ChoiceGroup>
+      ) : null}
+      <FormMessage error={formError} />
+      <div className="flex flex-wrap items-center gap-3">
+        <PrimaryButton type="submit" busy={busy}>
+          {busy ? W.saving : submitWord}
+        </PrimaryButton>
+        <TextButton type="button" busy={busy} onClick={onCancel}>
+          {W.cancel}
+        </TextButton>
+      </div>
+    </form>
+  );
+}
+
+/** One parent: name, phone, PAN and blood group, each with "Change" when this sign-in speaks for them. */
+function ParentBlock({
+  parent,
+  mayChange,
+  editing,
+  setEditing,
+  form,
+  save,
+}: {
+  parent: FamilyParent;
+  mayChange: boolean;
+  editing: string | null;
+  setEditing: (key: string | null) => void;
+  form: FormContext;
+  save: Save;
+}) {
+  const changeable = mayChange && parent.speaksFor;
+  const row = (field: ParentField, value: string | null, kind: FieldKind = "text") => {
+    const key = `parent:${parent.id}:${field}`;
+    return (
+      <Row
+        key={key}
+        id={key}
+        label={PARENT_FIELD_LABELS[field]}
+        value={value || MISSING_VALUE}
+        mayChange={changeable}
+        editing={editing === key}
+        onChange={() => setEditing(key)}
+      >
+        <DetailForm
+          id={key}
+          label={PARENT_FIELD_LABELS[field]}
+          kind={kind}
+          initial={value ?? ""}
+          max=""
+          {...form}
+          onSave={(next, by) => save({ kind: "detail", field, value: next, who: by, parent: parent.id })}
+        />
+      </Row>
+    );
+  };
+  return (
+    <section aria-label={parentLabel(parent.name, parent.relation)} className="mt-4">
+      <p className="text-text text-[18px]">{parentLabel(parent.name, parent.relation)}</p>
+      {mayChange && !parent.speaksFor ? <p className="mt-1 text-muted text-[15px]">{W.ownSignIn}</p> : null}
+      <dl className="mt-3 flex flex-col gap-4 border-l-2 border-edge pl-4">
+        {row("parent_name", parent.name)}
+        {row("parent_phone", parent.phone)}
+        {row("parent_pan", parent.pan)}
+        {row("parent_blood_group", parent.bloodGroup, "blood")}
+      </dl>
     </section>
+  );
+}
+
+/** Up to two emergency contacts, each with Change and Remove, and Add while there is room (plan reading 7). */
+function EmergencyContacts({
+  details,
+  mayChange,
+  editing,
+  setEditing,
+  form,
+  save,
+}: {
+  details: ChildDetails;
+  mayChange: boolean;
+  editing: string | null;
+  setEditing: (key: string | null) => void;
+  form: FormContext;
+  save: Save;
+}) {
+  const free = ([1, 2] as const).find((position) => !details.emergencyContacts.some((c) => c.position === position));
+  const removing = (position: 1 | 2) => `emergency:${position}:remove`;
+  return (
+    <div className="mt-3 flex flex-col gap-4">
+      {details.emergencyContacts.map((contact) => {
+        const key = `emergency:${contact.position}`;
+        if (editing === key)
+          return <EmergencyForm key={key} position={contact.position} initial={contact} {...form} save={save} />;
+        return (
+          <div key={key} role="group" aria-label={contact.name} className="text-[18px]">
+            <p className="text-text">{parentLabel(contact.name, contact.relation)}</p>
+            <p className="text-muted text-[15px]">{contact.phone}</p>
+            {editing === removing(contact.position) ? (
+              <SaveForm
+                {...form}
+                submit={W.remove}
+                onSave={(by) => save({ kind: "emergency", position: contact.position, name: "", relation: null, phone: null, who: by })}
+              >
+                {() => <p className="text-[15px] text-text">{`${W.remove} ${contact.name}?`}</p>}
+              </SaveForm>
+            ) : mayChange ? (
+              <div className="mt-1 flex gap-3">
+                <TextButton type="button" onClick={() => setEditing(key)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
+                  {W.change}
+                </TextButton>
+                <TextButton type="button" onClick={() => setEditing(removing(contact.position))} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
+                  {W.remove}
+                </TextButton>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+      {details.emergencyContacts.length === 0 ? <p className="text-muted text-[15px]">{MISSING_VALUE}</p> : null}
+      {mayChange && free ? (
+        editing === `emergency:${free}` ? (
+          <EmergencyForm position={free} initial={null} {...form} save={save} />
+        ) : (
+          <div>
+            <TextButton type="button" onClick={() => setEditing(`emergency:${free}`)} className="!px-0">
+              {W.add}
+            </TextButton>
+          </div>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+function EmergencyForm({
+  position,
+  initial,
+  save,
+  ...form
+}: FormContext & { position: 1 | 2; initial: { name: string; relation: string; phone: string } | null; save: Save }) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [relation, setRelation] = useState(initial?.relation ?? "");
+  const [phone, setPhone] = useState(initial?.phone ?? "");
+  return (
+    <SaveForm {...form} onSave={(by) => save({ kind: "emergency", position, name, relation, phone, who: by })}>
+      {(busy, error) => (
+        <>
+          <TextField id={`emergency-${position}-name`} label={W.emergencyName} value={name} error={error("emergency_name")} readOnly={busy} onChange={(e) => setName(e.target.value)} />
+          <TextField
+            id={`emergency-${position}-relation`}
+            label={W.emergencyRelation}
+            value={relation}
+            error={error("emergency_relation")}
+            readOnly={busy}
+            width={WIDTH.short}
+            onChange={(e) => setRelation(e.target.value)}
+          />
+          <TextField
+            id={`emergency-${position}-phone`}
+            label={W.emergencyPhone}
+            type="tel"
+            value={phone}
+            error={error("emergency_phone")}
+            readOnly={busy}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </>
+      )}
+    </SaveForm>
   );
 }

@@ -102946,6 +102946,11 @@
    ],
    "api": [
     {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -103328,6 +103333,11 @@
    ],
    "api": [
     {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/scheduled/stop",
      "at": "components/app/rahat-scheduled.tsx:36",
      "from": "screen"
@@ -103352,7 +103362,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:129",
+     "at": "app/parent/ChildDashboard.tsx:135",
      "from": "screen",
      "targets": [
       "/parent"
@@ -103694,6 +103704,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
@@ -104053,6 +104068,11 @@
    ],
    "api": [
     {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -104410,6 +104430,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
@@ -104769,6 +104794,11 @@
    ],
    "api": [
     {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -105126,6 +105156,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
@@ -105497,6 +105532,11 @@
    ],
    "api": [
     {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -105848,6 +105888,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
@@ -106211,6 +106256,11 @@
    ],
    "api": [
     {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -106568,6 +106618,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
@@ -106944,6 +106999,11 @@
    ],
    "api": [
     {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -107315,6 +107375,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:567",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
