@@ -182,6 +182,9 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   who_is_on_leave: () => "Checking who is on leave…",
   apply_for_leave: () => "Preparing your leave application…",
 
+  // ── School rules ─────────────────────────────────────────────────────────
+  school_rules: () => "Reading your school's rules…",
+
   // ── My pay ───────────────────────────────────────────────────────────────
   // "2026-10" is October's salary: the year is said only when it is not this one, as a day is.
   my_pay: (i, t) => {

@@ -49,6 +49,8 @@ export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
   // The seed records the three months before the month it runs in: October 2026 when it runs in November.
   my_leave: [{}],
   my_pay: [{ month: null }, { month: "2026-10" }],
+  // The seed writes no rulebook lines, so every seat reads none, through their own sign-in and the pass alike.
+  school_rules: [{}],
   my_scheduled_tasks: [{}],
   my_skills: [{}],
   my_tests: [{ group: null }],
