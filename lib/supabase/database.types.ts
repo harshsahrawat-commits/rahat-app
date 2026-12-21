@@ -13560,7 +13560,8 @@ export type Database = {
           unhandled_count: number
         }[]
       }
-      // Empty for anyone who is not the school's principal or admin.
+      // Empty for anyone who is not the school's principal or admin. Kept by hand:
+      // stopped_at, switched_at and switched_by_name are null until a mark or a press.
       direct_sending_now: {
         Args: { p_school: string }
         Returns: {
@@ -13572,6 +13573,7 @@ export type Database = {
         }[]
       }
       // Called only inside the direct-sending functions (no grant to anyone).
+      // Kept by hand: null while no send was marked "Shouldn't have gone".
       direct_sending_stopped_at: { Args: { s: string }; Returns: string | null }
       // Called only inside the direct-sending functions (no grant to anyone).
       direct_sending_switched_on: { Args: { s: string }; Returns: boolean }
