@@ -8,13 +8,14 @@
 -- It is not a migration: it lives outside supabase/migrations, so neither db
 -- reset nor db push runs it, and it has no checksum entry.
 --
--- WHAT IT LOSES. Which planner pages were erased and the fingerprints of
--- their bytes. The bytes themselves were removed through the Storage API and
+-- WHAT IT LOSES. Which planner pages were erased, how often the clock tried
+-- each, and the fingerprints of their bytes. The bytes themselves were removed through the Storage API and
 -- do not come back: the calendar page then offers a link to such a page that
 -- opens nothing. Run it before any planner was erased, or accept that.
 
 set lock_timeout = '10s';
 
+drop function public.calendar_unrecorded_planner_pages(integer);
 drop function public.calendar_planner_pages_erased(jsonb);
 drop function public.calendar_claim_read_planners(integer);
 
@@ -42,6 +43,8 @@ drop index public.calendar_days_source_file_idx;
 alter table public.calendar_files
   drop constraint calendar_files_sha256_check,
   drop constraint calendar_files_erase_check,
+  drop constraint calendar_files_erase_tries_check,
+  drop column erase_tries,
   drop column sha256,
   drop column erased_at,
   drop column erasing_since;

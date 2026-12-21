@@ -140,7 +140,7 @@ const NOTE_LINES_OFF = { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0
 
 const DOCUMENTS = { purged: 2, erased: 5, waiting: 0, calls: 4, callsFailed: 0 };
 /** An hour with no year planner read in: one call that claims nothing. */
-const PLANNERS = { erased: 0, waiting: 0, calls: 1, callsFailed: 0 };
+const PLANNERS = { erased: 0, unrecorded: 0, waiting: 0, calls: 1, callsFailed: 0 };
 
 const RAHAT = { failed: false, chats_removed: 3, cards_expired: 1 };
 
@@ -566,13 +566,17 @@ describe("POST /api/clock", () => {
     // The planners start no call later than the Workspace's.
     expect(vi.mocked(runPlannerClock).mock.calls[0]![1]!.stopBy).toBe(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy);
 
-    vi.mocked(runPlannerClock).mockResolvedValueOnce({ erased: 2, waiting: 0, calls: 4, callsFailed: 0 });
+    vi.mocked(runPlannerClock).mockResolvedValueOnce({ erased: 2, unrecorded: 0, waiting: 0, calls: 4, callsFailed: 0 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "ok", planners: { erased: 2 } });
 
-    vi.mocked(runPlannerClock).mockResolvedValueOnce({ erased: 0, waiting: 3, calls: 2, callsFailed: 1 });
+    // An hour that only removed pages never recorded still counts as an hour with pages.
+    vi.mocked(runPlannerClock).mockResolvedValueOnce({ erased: 0, unrecorded: 2, waiting: 0, calls: 3, callsFailed: 0 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "ok", planners: { unrecorded: 2 } });
+
+    vi.mocked(runPlannerClock).mockResolvedValueOnce({ erased: 0, unrecorded: 0, waiting: 3, calls: 2, callsFailed: 1 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
 
-    vi.mocked(runPlannerClock).mockResolvedValueOnce({ erased: 1, waiting: 2, calls: 5, callsFailed: 0 });
+    vi.mocked(runPlannerClock).mockResolvedValueOnce({ erased: 1, unrecorded: 0, waiting: 2, calls: 5, callsFailed: 0 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
   });
 

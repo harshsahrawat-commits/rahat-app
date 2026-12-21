@@ -18079,6 +18079,77 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a planner page that keeps failing to erase never holds the others back, and a page that reached the folder but was never recorded is removed 30 days after it arrived (audit F-096, 20261222070000)", async () => {
+      await inTx(async (as) => {
+        const folder = `${S1}/calendars/${s.sess1}/`;
+        const put = (name: string, bucket = "school-guides", daysAgo = 0) =>
+          client.query(
+            "insert into storage.objects (bucket_id, name, metadata, created_at) values ($1, $2, $3, now() - make_interval(days => $4))",
+            [bucket, name, JSON.stringify({ mimetype: "application/pdf", size: 5000 }), daysAgo],
+          );
+        const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()];
+        await as(null);
+        for (const f of [a, b, c]) await put(`${folder}${f}-1.pdf`, "school-guides", 40);
+        await as(ADM);
+        for (const f of [a, b, c]) await rowOf("select record_calendar_file($1, $2) as n", [s.sess1, f]);
+        await as(null);
+        await client.query("alter table calendar_files disable trigger calendar_files_guard");
+        await client.query("update calendar_files set uploaded_at = now() - interval '40 days' where file_id = any($1)", [[a, b, c]]);
+        await client.query("alter table calendar_files enable trigger calendar_files_guard");
+        const tries = async () =>
+          Object.fromEntries(
+            (await client.query<{ file_id: string; erase_tries: number }>("select file_id, erase_tries from calendar_files where file_id = any($1)", [[a, b, c]])).rows.map(
+              (r) => [r.file_id, r.erase_tries],
+            ),
+          );
+        const one = async () =>
+          (await rowOf<{ storage_path: string }>("select storage_path from calendar_claim_read_planners(1)")).storage_path;
+        // The first run claims all three and answers one; the next runs answer the pages tried
+        // least, so a page whose removal keeps failing does not come back until the others had a go.
+        const first = await one();
+        const second = await one();
+        const third = await one();
+        expect(new Set([first, second, third]).size).toBe(3);
+        expect(Object.values(await tries()).sort()).toEqual([1, 1, 1]);
+        expect(await one()).toBe(first);
+        expect(Object.values(await tries()).sort()).toEqual([1, 1, 2]);
+        // A try is counted only on a claimed page not yet erased, one at a time and nothing
+        // else with it, for everyone, the owner included.
+        const later = randomUUID();
+        await put(`${folder}${later}-1.pdf`);
+        await as(ADM);
+        await rowOf("select record_calendar_file($1, $2) as n", [s.sess1, later]);
+        await as(null);
+        const idOf = async (file: string) => (await rowOf<{ id: string }>("select id from calendar_files where file_id = $1", [file])).id;
+        await rowOf("select calendar_planner_pages_erased($1::jsonb) as n", [JSON.stringify([{ page: await idOf(a), sha256: null }])]);
+        const refused = [
+          ["update calendar_files set erase_tries = erase_tries + 1 where id = $1", [await idOf(later)]],
+          ["update calendar_files set erase_tries = erase_tries + 1 where id = $1", [await idOf(a)]],
+          ["update calendar_files set erase_tries = erase_tries + 2 where id = $1", [await idOf(b)]],
+          ["update calendar_files set erase_tries = erase_tries - 1 where id = $1", [await idOf(b)]],
+          ["update calendar_files set erase_tries = erase_tries + 1, size_bytes = 1 where id = $1", [await idOf(b)]],
+        ] as const;
+        for (const [sql, params] of refused) expect((await attempt(sql, [...params]))?.hint, sql).toBe("calendar_row_fixed");
+        // Pages in the session's folder that were never recorded: an upload that stopped before
+        // Rahat read it (40 days ago), one still arriving (today), and the recorded pages.
+        // Only the first is listed: never one recorded, one under 30 days old, the welcome
+        // guide's files, or another bucket's.
+        const stray = `${folder}${randomUUID()}-1.pdf`;
+        await put(stray, "school-guides", 40);
+        await put(`${folder}${randomUUID()}-2.png`);
+        await put(`${S1}/guide/book-list.pdf`, "school-guides", 40);
+        await put(`${S1}/calendars/notes.pdf`, "workspace-files", 40);
+        const UNRECORDED = "select calendar_unrecorded_planner_pages() as name";
+        expect((await client.query<{ name: string }>(UNRECORDED)).rows.map((r) => r.name)).toEqual([stray]);
+        // Once the clock removed it through the Storage API, it is listed no more.
+        await client.query("delete from storage.objects where name = $1", [stray]);
+        expect((await client.query(UNRECORDED)).rowCount).toBe(0);
+        // Nobody signed in asks for the list, the admin included.
+        await as(ADM);
+        expect((await attempt(UNRECORDED))?.message).toMatch(/permission denied/i);
+      });
+    });
+
     it("the school's staff read the whole calendar; another school's staff and parents read none of its tables; anon reads nothing", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -18196,7 +18267,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
       // Erasing a planner read in (20261222070000): Rahat's server alone.
-      for (const fn of ["calendar_claim_read_planners(integer)", "calendar_planner_pages_erased(jsonb)"]) {
+      for (const fn of ["calendar_claim_read_planners(integer)", "calendar_planner_pages_erased(jsonb)", "calendar_unrecorded_planner_pages(integer)"]) {
         expect(await can("service_role", fn), fn).toBe(true);
         expect(await can("authenticated", fn), fn).toBe(false);
         expect(await can("anon", fn), fn).toBe(false);

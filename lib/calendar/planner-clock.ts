@@ -14,8 +14,12 @@
  * the private school-guides bucket through the Storage API, then confirms
  * with calendar_planner_pages_erased(); the page's row stays as the record,
  * with the fingerprint. A page already gone from the bucket is confirmed with
- * no fingerprint. A read or a removal that fails is not confirmed, so the
- * next hour tries it again.
+ * no fingerprint. A read or a removal that fails is not confirmed, so a
+ * later hour tries it again; the database answers the least tried pages
+ * first, so one that keeps failing cannot hold the others back. A page that
+ * reached the bucket but was never recorded (the upload stopped before
+ * Rahat read it) has no row to keep: 30 days after it arrived,
+ * calendar_unrecorded_planner_pages() lists it and its bytes go too.
  *
  * Capped, so a backlog is caught up over several hours, and no call starts
  * after the moment the route gives (stopBy). Counts only, never a name, an id
@@ -35,6 +39,8 @@ export const PLANNER_PAGES_PER_CALL = 20;
 export type PlannerClockCounts = {
   /** Pages whose bytes were removed and confirmed erased. */
   erased: number;
+  /** Pages never recorded, removed 30 days after they arrived. */
+  unrecorded: number;
   /** Claimed pages left for the next hour: their read or removal failed, or there was no time. */
   waiting: number;
   /** Calls made (to the database and the Storage API), and those that failed. */
@@ -59,7 +65,7 @@ function notFound(error: unknown): boolean {
 export async function runPlannerClock(db: Db, options: PlannerClockOptions = {}): Promise<PlannerClockCounts> {
   const now = options.now ?? Date.now;
   const stopBy = options.stopBy ?? Infinity;
-  const counts: PlannerClockCounts = { erased: 0, waiting: 0, calls: 0, callsFailed: 0 };
+  const counts: PlannerClockCounts = { erased: 0, unrecorded: 0, waiting: 0, calls: 0, callsFailed: 0 };
   const failed = (what: string, error: unknown) => {
     counts.callsFailed += 1;
     const e = (error ?? {}) as { code?: string; message?: string };
@@ -113,12 +119,33 @@ export async function runPlannerClock(db: Db, options: PlannerClockOptions = {})
     else counts.erased = typeof confirmed.data === "number" ? confirmed.data : 0;
   }
   counts.waiting = pages.length - counts.erased;
+
+  // 4. Pages that arrived but were never recorded, 30 days on: no row to
+  // keep, so only their bytes go. Once gone they are listed no more.
+  if (now() < stopBy) {
+    counts.calls += 1;
+    const unrecorded = await db.rpc("calendar_unrecorded_planner_pages", { p_limit: PLANNER_PAGES_PER_CALL });
+    if (unrecorded.error) failed("calendar_unrecorded_planner_pages", unrecorded.error);
+    else {
+      const paths = (unrecorded.data ?? []).filter((p): p is string => typeof p === "string");
+      if (paths.length > 0 && now() < stopBy) {
+        counts.calls += 1;
+        try {
+          const removed = await storage.remove(paths);
+          if (removed.error) failed("removing unrecorded planner pages from storage", removed.error);
+          else counts.unrecorded = paths.length;
+        } catch (e) {
+          failed("removing unrecorded planner pages from storage", e);
+        }
+      }
+    }
+  }
   return counts;
 }
 
 /** Whether the part had anything to do this hour: most hours it claims nothing. */
 export function plannerClockHadWork(counts: PlannerClockCounts): boolean {
-  return counts.callsFailed > 0 || counts.erased > 0 || counts.waiting > 0 || counts.calls === 0;
+  return counts.callsFailed > 0 || counts.erased > 0 || counts.unrecorded > 0 || counts.waiting > 0 || counts.calls === 0;
 }
 
 /**
@@ -126,7 +153,7 @@ export function plannerClockHadWork(counts: PlannerClockCounts): boolean {
  * Left no time to start is partial: nothing failed, and the next hour goes on.
  */
 export function plannerOutcome(counts: PlannerClockCounts): "ok" | "partial" | "failed" {
-  if (counts.callsFailed > 0) return counts.erased > 0 ? "partial" : "failed";
+  if (counts.callsFailed > 0) return counts.erased > 0 || counts.unrecorded > 0 ? "partial" : "failed";
   if (counts.calls === 0) return "partial";
   return counts.waiting > 0 ? "partial" : "ok";
 }

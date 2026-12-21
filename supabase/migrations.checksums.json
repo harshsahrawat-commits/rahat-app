@@ -241,6 +241,6 @@
     "20261221140000_last_years_teacher_takes_on_nothing.sql": "sha256:ea4f75c8bc51119be396958488f2c6cd835bbb959d697c4713f5bce43737d246",
     "20261221160000_holidays_inside_a_leave.sql": "sha256:55e2775f29ba5debb385b6921b4628173b688a3eafcf87131141d223209a6c09",
     "20261221200000_only_the_family_and_medical_room_change_a_childs_details.sql": "sha256:9dc669ec3ab01b808d719f91b3bcf8eb392d05732de688f5e4c6b4907c673ec9",
-    "20261222070000_year_planner_erased_once_read_in.sql": "sha256:1d210305446602bbb57caacc53fd581ec318d4decd860981ed04509202dc7c5e"
+    "20261222070000_year_planner_erased_once_read_in.sql": "sha256:c48992f7ae40fff9f09c1bbbe76f26497e66f3a0ef96dcdd22d068b79aac387d"
   }
 }

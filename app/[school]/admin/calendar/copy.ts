@@ -138,7 +138,7 @@ export function calendarCopy(t: Terms) {
       earlierItem: (when: string, pages: number) => `Uploaded ${when}, ${pages === 1 ? "1 page" : `${pages} pages`}`,
       linksNote: "Each link works for ten minutes; reload the page for new ones.",
       couldntOpen: "Couldn't make the links to the files just now; reload the page.",
-      erased: "Read in and erased; Rahat keeps a record of it.",
+      erased: "Read in; Rahat erases its pages and keeps a record of it.",
       upload: "Upload planner",
       uploadNew: "Upload planner",
       choose: "Year planner",
