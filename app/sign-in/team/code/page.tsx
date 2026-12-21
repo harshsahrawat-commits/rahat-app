@@ -1,10 +1,13 @@
 // The Rahat team's second step after its password (lib/feature-flags.ts,
 // TEAM_CODE_SIGN_IN; #1003, Harsh, 21 December 2026): the six-digit code from
 // an authenticator app on the member's phone, or, the first time, a QR code to
-// scan once. Only a signed-in member of the team is shown it: the password
-// page sends them here, and since migration 20261221233000 nobody else can
-// sign in with a password. Anyone else is sent on: signed out to the team's
-// password page, signed in to their own home.
+// scan once. It is shown only to a sign-in that began with a password and
+// has not typed the code yet (teamCodeStepDue()): the password page sends a
+// member here, and since migration 20261221233000 nobody else can sign in
+// with a password. It is not asked of is_rahat_team(), which answers no until
+// the code is typed. Anyone else is sent on: signed out to the team's
+// password page, signed in (a member who typed the code included) to their
+// own home.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import TeamCodeForm from "@/components/auth/TeamCodeForm";
@@ -12,7 +15,7 @@ import { TEAM_CODE_COPY as COPY } from "@/components/auth/team-code";
 import { SIGN_IN_METADATA, type SignInParams } from "@/components/auth/sign-in-page";
 import { teamSignInHref } from "@/components/auth/password-sign-in";
 import { TEAM_PASSWORD_SIGN_IN } from "@/lib/feature-flags";
-import { isRahatTeam } from "@/lib/supabase/access";
+import { teamCodeStepDue } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
 import { viaEntry } from "@/lib/redirects";
 
@@ -31,7 +34,7 @@ export default async function TeamCodeSignInPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(teamSignInHref(TEAM_PASSWORD_SIGN_IN, next));
-  if (!(await isRahatTeam())) redirect(viaEntry(next));
+  if (!(await teamCodeStepDue())) redirect(viaEntry(next));
   return (
     <main className="min-h-[100dvh] flex items-center justify-center px-6 py-16">
       <div className="w-full max-w-[420px]">
