@@ -219,6 +219,12 @@ describe("Check 4b: the job also stops unless User journeys is green on that com
     expect(checkRequiredChecks(runs)).toEqual([]);
   });
 
+  it.each(["cancelled", "timed_out", "neutral", "action_required"])("still stops when the journeys ended %s", (conclusion) => {
+    const runs = greenChecks();
+    runs[2].conclusion = conclusion;
+    expect(checkRequiredChecks(runs)).toEqual([`User journeys is not green on this commit (${conclusion}).`]);
+  });
+
   it("still stops when Quality gates or RLS integration was skipped", () => {
     const runs = greenChecks();
     runs[0].conclusion = "skipped";

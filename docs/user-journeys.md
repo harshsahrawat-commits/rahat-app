@@ -133,7 +133,7 @@ failed; then its last job, "User journeys", joined the ruleset, as the
 owner chose on 9 December 2026 (answer 1b). It passes only when every
 journey passed and is skipped exactly when the journeys are; GitHub counts
 a skipped check as passed, so a pull request pushed at night can merge,
-but "Promote migration" waits for journeys that really ran. `journeys/when-the-check-runs.test.ts`, part of `npm test`,
+and "Promote migration" judges a skipped run the same way. `journeys/when-the-check-runs.test.ts`, part of `npm test`,
 holds the workflow to that: it works out each job's condition for a public
 and a private pull request, the rules robot's copies, the morning run and a
 run started by hand, and runs the verdict's own script for each result.
