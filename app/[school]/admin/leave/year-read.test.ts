@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readLeaveYear } from "./read";
+import { readLeaveHolidays, readLeaveYear } from "./read";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const SCHOOL = "school-1";
@@ -128,7 +128,7 @@ describe("Mrs Rao (admin) sets the leave year and the long leave on School set-u
     expect(page).toMatch(/readSchoolSettings\(supabase, found\.id\)/);
     expect(page).toMatch(/const \{ yearLine, waitingLines, formMonth \} = leaveYearLines\(year, copy, \(d\) => dayInWords\(d\) \?\? d\);/);
     expect(page).toMatch(
-      /<LeaveYearSettings\s+school=\{found\.slug\}\s+terms=\{terms\}\s+month=\{formMonth\}\s+planDays=\{settings\.longLeavePlanDays === DEFAULT_SETTINGS\.longLeavePlanDays \? null : settings\.longLeavePlanDays\}\s*\/>/,
+      /<LeaveYearSettings\s+school=\{found\.slug\}\s+terms=\{terms\}\s+month=\{formMonth\}\s+planDays=\{settings\.longLeavePlanDays === DEFAULT_SETTINGS\.longLeavePlanDays \? null : settings\.longLeavePlanDays\}\s+holidays=\{[^}]*\}\s*\/>/,
     );
   });
 
@@ -136,5 +136,58 @@ describe("Mrs Rao (admin) sets the leave year and the long leave on School set-u
     const form = code("app/[school]/admin/leave/LeaveYearSettings.tsx");
     expect(form).toMatch(/setLeaveYear\(school, begins\)/);
     expect(form).toMatch(/saveLongLeavePlanDays\(school, days\)/);
+  });
+});
+
+describe("whether the holidays inside one leave count, as School set-up > Leave shows it", () => {
+  it("a school that sets nothing does not count them, with no change waiting", async () => {
+    const supabase = createMockSupabase({
+      responses: { "rpc.leave_holidays_of": { data: [{ counts: false, next_from: null, next_counts: null }] } },
+    });
+    expect(await readLeaveHolidays(supabase as never, SCHOOL, "2026-12-09")).toEqual({ counts: false, waiting: [] });
+    expect(supabase.callsFor("rpc.leave_holidays_of").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL, p_day: "2026-12-09" }]);
+  });
+
+  it("once Mrs Rao (admin) turns it on after leave was counted, it waits for the next leave year, from 1 April 2027", async () => {
+    const supabase = createMockSupabase({
+      responses: { "rpc.leave_holidays_of": { data: [{ counts: false, next_from: "2027-04-01", next_counts: true }] } },
+    });
+    expect(await readLeaveHolidays(supabase as never, SCHOOL, "2026-12-09")).toEqual({
+      counts: false,
+      waiting: [{ fromDay: "2027-04-01", counts: true }],
+    });
+  });
+
+  it("when she turns it off again after leave was counted in the next leave year too, both changes wait, the one she made last after the other", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "rpc.leave_holidays_of": {
+          data: [
+            { counts: false, next_from: "2027-04-01", next_counts: true },
+            { counts: false, next_from: "2028-04-01", next_counts: false },
+          ],
+        },
+      },
+    });
+    expect(await readLeaveHolidays(supabase as never, SCHOOL, "2026-12-09")).toEqual({
+      counts: false,
+      waiting: [
+        { fromDay: "2027-04-01", counts: true },
+        { fromDay: "2028-04-01", counts: false },
+      ],
+    });
+  });
+
+  it("a failed read is an error, never 'not counted'", async () => {
+    const supabase = createMockSupabase({ responses: { "rpc.leave_holidays_of": { error: { message: "down" } } } });
+    await expect(readLeaveHolidays(supabase as never, SCHOOL, "2026-12-09")).rejects.toThrow();
+  });
+
+  it("the page reads it for today and hands the form the choice she made last, waiting or holding; Save sends it to setLeaveHolidays", () => {
+    const page = code("app/[school]/admin/leave/page.tsx");
+    expect(page).toMatch(/readLeaveHolidays\(supabase, found\.id, today\)/);
+    expect(page).toMatch(/holidays=\{holidays\.waiting\.at\(-1\)\?\.counts \?\? holidays\.counts\}/);
+    const form = code("app/[school]/admin/leave/LeaveYearSettings.tsx");
+    expect(form).toMatch(/setLeaveHolidays\(school, counted\)/);
   });
 });

@@ -112,8 +112,27 @@ export const PERMISSIONS = [
     sentence: "Review the Tasks queue: doubted readings and forms waiting for a decision.",
     notBuilt: "Not in Rahat yet.",
   },
-  // Built for any document from the Workspace (the documents' core, pull request 10); a Section's report cards follow (pull request 11).
-  { code: "reports.issue", sentence: "Prepare and issue report cards and certificates." },
+  // One issue tick for each kind of document, so each school chooses who
+  // issues what (audit F-123 and F-062, Harsh's answer of 5 December 2026;
+  // migration 20261221230000; docs/documents.md, section 4, "Who issues,
+  // school by school"). reports.issue covers a Section's report cards (the
+  // documents' core, pull request 11); the others each kind of document
+  // issued from the Workspace (pull request 10). The admin holds them all,
+  // and the Principal kind all but a relieving letter.
+  { code: "reports.issue", sentence: "Prepare and issue report cards." },
+  { code: "documents.issue_certificates", sentence: "Issue certificates about a child, such as a transfer certificate." },
+  { code: "documents.issue_letters", sentence: "Issue letters about a child or from the school." },
+  { code: "documents.issue_circulars", sentence: "Issue the school's circulars." },
+  { code: "documents.issue_forms", sentence: "Issue forms, such as a consent form." },
+  { code: "documents.issue_other", sentence: "Issue the school's other documents." },
+  // A letter about a member of staff who leaves (the leaving plan, L11;
+  // docs/leaving.md, "The relieving letter"). Staff, not children, so it is
+  // given or taken for the whole school only (staff_abilities_relieving_whole_school).
+  {
+    code: "documents.issue_relieving",
+    sentence: "Issue relieving letters to staff who leave.",
+    wholeSchool: true,
+  },
   // Salaries (docs/pay.md; the owner, 15 November 2026): whoever holds it
   // reads every employee's payslips and records each month, from a sheet or
   // by ticking people paid; everyone else reads only their own. Held by the
@@ -259,6 +278,12 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
       "documents.capture",
       "tasks.review",
       "reports.issue",
+      // Every kind of document but a relieving letter (migration 20261221230000).
+      "documents.issue_certificates",
+      "documents.issue_letters",
+      "documents.issue_circulars",
+      "documents.issue_forms",
+      "documents.issue_other",
       // The board's circulars, for the principal, the vice principal and the
       // in-charges (migration 20261128120000).
       "circulars.receive",
