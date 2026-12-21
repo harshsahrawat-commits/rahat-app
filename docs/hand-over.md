@@ -1,7 +1,8 @@
 ---
 purpose: Where Rahat's build stands and what comes next, so a fresh Claude Code project can carry on without the old project's memory
 read_when: Starting a new Claude Code project or session on Rahat, or choosing what to build next
-kind: living
+kind: plan
+delete_when: Every must-have below is built, or the owner moves what is left into docs/build-plan.md
 verified: 2026-12-21 at c05f76b
 ---
 
@@ -87,5 +88,5 @@ Everything the owner parked (Hindi, phone apps and what needs them, payroll, the
 
 - The owner's product decisions: the decision cards in the Supermemory space `rahat_product_decisions`, through the decision-cards plugin (`CLAUDE.md`).
 - The history of every session: the Supermemory container `repo_rahat_app__2bb7fd7e7273f096`.
-- Questions held for the owner when building resumes: the marks and tests defaults (audit F-268, one at a time), whether "teachers only" also covers "Ask a colleague" requests (#718), the office pin in the Rahat bar (#1275), and the daily Board circulars check, which stays off until he turns it on.
+- Questions held for the owner when building resumes: the marks and tests defaults (audit F-268, one at a time) and the daily Board circulars check, which stays off until he turns it on.
 - Open GitHub issues: most are rare corner cases found in review; after four reviews of one pull request, a further rare corner case becomes an issue (`CLAUDE.md`).
