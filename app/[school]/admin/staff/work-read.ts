@@ -17,8 +17,8 @@ import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { andList } from "../subjects/copy";
 import { todayInIndia } from "../subjects/logic";
-import { readAssignments } from "../teaching/read";
-import { readResponsibilities } from "./read";
+import { readAssignments, type AssignmentRow } from "../teaching/read";
+import { readResponsibilities, type ResponsibilityRow } from "./read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -73,11 +73,15 @@ export async function readStaffWork(
   schoolId: string,
   responsibilityLabels: ReadonlyMap<string, string>,
   onlyStaffId?: string,
+  /** Rows no longer in the tables to name beside the rest: what a last day removed (#995, staff_leaving_ends.removed_row). */
+  removed: { assignments?: AssignmentRow[]; duties?: ResponsibilityRow[] } = {},
 ): Promise<Map<string, StaffWork>> {
-  const [allAssignments, allDuties] = await Promise.all([
+  const [readAssignmentRows, readDutyRows] = await Promise.all([
     readAssignments(supabase, schoolId, onlyStaffId),
     readResponsibilities(supabase, schoolId, onlyStaffId),
   ]);
+  const allAssignments = [...readAssignmentRows, ...(removed.assignments ?? [])];
+  const allDuties = [...readDutyRows, ...(removed.duties ?? [])];
   const assignments = onlyStaffId ? allAssignments.filter((a) => a.staff_id === onlyStaffId) : allAssignments;
   const duties = onlyStaffId ? allDuties.filter((d) => d.staff_id === onlyStaffId) : allDuties;
 

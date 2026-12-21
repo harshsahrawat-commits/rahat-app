@@ -13468,7 +13468,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const ended = await theirs();
         expect(ended.filter((r) => r.valid_to === null)).toEqual([]);
         expect(ended.filter((r) => r.valid_to! > (r.valid_from > "2026-12-20" ? r.valid_from : "2026-12-20"))).toEqual([]);
-        expect(ended).toContainEqual({ valid_from: "2027-01-10", valid_to: "2027-01-10" });
+        // The class due to start after they leave is removed, not left standing on its first day (#995).
+        expect(ended.filter((r) => r.valid_from === "2027-01-10")).toEqual([]);
         expect(ended.filter((r) => r.valid_to === "2026-12-20").length).toBeGreaterThan(1);
         expect(await othersOpen()).toBe(before);
 
@@ -13491,7 +13492,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const sooner = await theirs();
         expect(sooner.filter((r) => r.valid_to === "2026-12-20" || r.valid_to === "2027-03-31")).toEqual([]);
         expect(sooner.filter((r) => r.valid_to === "2026-12-01").length).toBe(ended.filter((r) => r.valid_to === "2026-12-20").length);
-        expect(sooner).toContainEqual({ valid_from: "2027-01-10", valid_to: "2027-01-10" });
+        expect(sooner.filter((r) => r.valid_from === "2027-01-10")).toEqual([]);
       });
     });
 
@@ -35620,10 +35621,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(A1);
         expect(await refusal("delete from department_members where id = $1", [other])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d11 });
         expect(await refusal("update department_members set valid_to = $2 where id = $1", [other, d5])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d11 });
-        // A last day already past leaves a membership on its own first day, and takes nothing with it that was covered.
+        // A last day already past removes a membership that begins after it (#995; before, it stood on its own first
+        // day), and takes nothing with it that was covered.
         await as(null);
         await client.query("update staff set left_on = $2 where id = $1", [w.acc2, await day(-1)]);
-        expect(one(await client.query<{ d: string }>("select valid_to::text as d from department_members where id = $1", [now])).d).toBe(d0);
+        expect((await client.query("select 1 from department_members where id = $1", [now])).rowCount).toBe(0);
         expect(await isOn(w.finance)).toBe(true);
         // A member of staff taken off the list altogether is refused the same way.
         await as(A1);
@@ -39726,6 +39728,293 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { last_change: "taken", head_stays_ended: false },
           { last_change: "back", head_stays_ended: false },
         ]);
+      });
+    });
+
+    // A last day used to cut what was due to begin after it down to its own first day, so TPRI stayed Class teacher
+    // of 3-B on that one day, weeks after leaving (#995). Now it is removed, recorded with how it stood, and put back
+    // as it was when the last day moves later or is cleared, as #921 gives back the rest.
+    describe("what begins after a last day is removed, and comes back with the day (#995)", () => {
+      type Ahead = { ct: string; teach: string };
+      /** On the owner connection inside inTx: from day 15, TPRI is Class teacher of 3-B to day 25 and teaches English
+       * 3-B with no end, and the world's Finance place (head, Payslips) begins on day 15 instead of 1 April. */
+      async function ahead(w: World): Promise<Ahead> {
+        const [d15, d25] = [await day(15), await day(25)];
+        await client.query("delete from responsibility_assignments where section_id = $1 and code = 'class_teacher'", [s.secPriB]);
+        const ct = await insId(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
+           values ($1, $2, 'class_teacher', $3, $4, $5) returning id`,
+          [S1, w.tpri, s.secPriB, d15, d25],
+        );
+        const teach = await insId(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, $4) returning id",
+          [S1, w.tpri, s.grpPriB, d15],
+        );
+        await client.query("update department_members set valid_from = $2, head_from = $2 where id = $1", [w.place, d15]);
+        return { ct, teach };
+      }
+      /** Each row as it stands, or null once removed. */
+      const rows = async (w: World, a: Ahead) => ({
+        ct: (await client.query("select valid_from::text, valid_to::text from responsibility_assignments where id = $1", [a.ct])).rows[0] ?? null,
+        teach: (await client.query("select valid_from::text, valid_to::text from teaching_assignments where id = $1", [a.teach])).rows[0] ?? null,
+        place:
+          (
+            await client.query(
+              `select m.valid_from::text, m.valid_to::text, m.is_head, m.head_from::text, m.head_to::text,
+                      array(select j.built_in_key from department_member_jobs mj join department_jobs j on j.id = mj.job_id
+                             where mj.member_id = m.id order by 1) as jobs
+                 from department_members m where m.id = $1`,
+              [w.place],
+            )
+          ).rows[0] ?? null,
+      });
+      const records = async (w: World, a: Ahead) =>
+        (
+          await client.query<{ kind: string; open: boolean; last_change: string; ended_from: string | null }>(
+            `select kind, open, last_change, ended_from::text from staff_leaving_ends
+              where row_id = any($1::uuid[]) order by kind`,
+            [[a.ct, a.teach, w.place]],
+          )
+        ).rows;
+
+      it("a Class teacher post, a class and a department place due to begin after the last day are removed, not left as one day, and clearing the day brings each back as it was", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d15, d25] = [await day(10), await day(15), await day(25)];
+          const before = await rows(w, a);
+          expect(before).toEqual({
+            ct: { valid_from: d15, valid_to: d25 },
+            teach: { valid_from: d15, valid_to: null },
+            place: { valid_from: d15, valid_to: null, is_head: true, head_from: d15, head_to: null, jobs: ["payslips"] },
+          });
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          await as(null);
+          // Before, each stood on its first day alone: Class teacher of 3-B, and in Finance, on day 15 only.
+          expect(await rows(w, a)).toEqual({ ct: null, teach: null, place: null });
+          expect(await records(w, a)).toEqual([
+            { kind: "department", open: true, last_change: "ended", ended_from: null },
+            { kind: "responsibility", open: true, last_change: "ended", ended_from: d25 },
+            { kind: "teaching", open: true, last_change: "ended", ended_from: null },
+          ]);
+          await as(ADM);
+          await setLeft(w.tpri, null);
+          await as(null);
+          expect(await rows(w, a)).toEqual(before);
+          expect((await records(w, a)).map((r) => [r.kind, r.open, r.last_change])).toEqual([
+            ["department", false, "back"],
+            ["responsibility", false, "back"],
+            ["teaching", false, "back"],
+          ]);
+        });
+      });
+
+      it("a later last day still before they begin keeps them removed, one inside them brings them back up to it, and an earlier one again removes them", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d12, d15, d20, d25] = [await day(10), await day(12), await day(15), await day(20), await day(25)];
+          const before = await rows(w, a);
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          await setLeft(w.tpri, d12);
+          expect(await rows(w, a)).toEqual({ ct: null, teach: null, place: null });
+          await setLeft(w.tpri, d20);
+          expect(await rows(w, a)).toEqual({
+            ct: { valid_from: d15, valid_to: d20 },
+            teach: { valid_from: d15, valid_to: d20 },
+            place: { valid_from: d15, valid_to: d20, is_head: true, head_from: d15, head_to: null, jobs: ["payslips"] },
+          });
+          expect((await records(w, a)).map((r) => [r.kind, r.open, r.last_change])).toEqual([
+            ["department", true, "partly_back"],
+            ["responsibility", true, "partly_back"],
+            ["teaching", true, "partly_back"],
+          ]);
+          // Earlier again: removed again, still remembering where each ran before the first last day.
+          await setLeft(w.tpri, d10);
+          expect(await rows(w, a)).toEqual({ ct: null, teach: null, place: null });
+          expect((await records(w, a)).map((r) => [r.kind, r.ended_from])).toEqual([
+            ["department", null],
+            ["responsibility", d25],
+            ["teaching", null],
+          ]);
+          await setLeft(w.tpri, null);
+          expect(await rows(w, a)).toEqual(before);
+        });
+      });
+
+      it("a class whose group closes after its first day comes back up to the closing day, a job retired since stays off a place that comes back, and the save goes through", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d15, d40] = [await day(10), await day(15), await day(40)];
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          // The admin closes English 3-B at the end of the term, day 40, and retires Finance's Payslips job.
+          await client.query("update teaching_groups set closed_on = $2 where id = $1", [s.grpPriB, d40]);
+          await client.query("update department_jobs set retired_at = now() where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+          // By hand the admin could not put TPRI back on the closed group with no end.
+          expect(
+            await hintFrom("insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, $4)", [S1, w.tsec, s.grpPriB, d15]),
+          ).toBe("group_closed");
+          expect(await hintFrom("update staff set left_on = null where id = $1", [w.tpri])).toBe("no error");
+          await as(null);
+          const now = await rows(w, a);
+          expect([now.teach, now.ct !== null, now.place?.jobs]).toEqual([{ valid_from: d15, valid_to: d40 }, true, []]);
+          expect((await records(w, a)).map((r) => [r.kind, r.open, r.last_change])).toEqual([
+            ["department", false, "back"],
+            ["responsibility", false, "back"],
+            ["teaching", false, "back"],
+          ]);
+        });
+      });
+
+      it("a class whose group closes before its first day stays removed, and its record keeps how it stood, so the page can name it", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d12] = [await day(10), await day(12)];
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          await client.query("update teaching_groups set closed_on = $2 where id = $1", [s.grpPriB, d12]);
+          expect(await hintFrom("update staff set left_on = null where id = $1", [w.tpri])).toBe("no error");
+          await as(null);
+          expect((await rows(w, a)).teach).toBeNull();
+          expect(
+            one(
+              await client.query(
+                "select open, last_change, removed_row -> 'row' ->> 'teaching_group_id' as grp from staff_leaving_ends where row_id = $1",
+                [a.teach],
+              ),
+            ),
+          ).toEqual({ open: false, last_change: "changed_since", grp: s.grpPriB });
+        });
+      });
+
+      it("a closed group takes a new teacher who stops by its closing day and refuses one who runs past it", async () => {
+        await inTx(async (as) => {
+          await world();
+          const [d15, d40, d45] = [await day(15), await day(40), await day(45)];
+          const tsec = await staffOf(TSEC);
+          await as(ADM);
+          await client.query("update teaching_groups set closed_on = $2 where id = $1", [s.grpPriB, d40]);
+          const add = (to: string) =>
+            hintFrom("insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to) values ($1, $2, $3, $4, $5)", [
+              S1,
+              tsec,
+              s.grpPriB,
+              d15,
+              to,
+            ]);
+          expect(await add(d45)).toBe("group_closed");
+          expect(await add(d40)).toBe("no error");
+        });
+      });
+
+      it("a class whose group closes on its own first day comes back for that one day", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d15] = [await day(10), await day(15)];
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          await client.query("update teaching_groups set closed_on = $2 where id = $1", [s.grpPriB, d15]);
+          expect(await hintFrom("update staff set left_on = null where id = $1", [w.tpri])).toBe("no error");
+          await as(null);
+          expect((await rows(w, a)).teach).toEqual({ valid_from: d15, valid_to: d15 });
+          expect(one(await client.query("select open, last_change from staff_leaving_ends where row_id = $1", [a.teach]))).toEqual({ open: false, last_change: "back" });
+        });
+      });
+
+      it("a class someone else was given from the day after the last day stays removed, so 3-B never has two English teachers", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d11] = [await day(10), await day(11)];
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          // TSEC takes English 3-B from the day after.
+          await client.query("insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, $4)", [
+            S1,
+            w.tsec,
+            s.grpPriB,
+            d11,
+          ]);
+          expect(await hintFrom("update staff set left_on = null where id = $1", [w.tpri])).toBe("no error");
+          await as(null);
+          const now = await rows(w, a);
+          expect([now.teach, now.ct !== null, now.place !== null]).toEqual([null, true, true]);
+          expect((await records(w, a)).map((r) => [r.kind, r.open, r.last_change])).toEqual([
+            ["department", false, "back"],
+            ["responsibility", false, "back"],
+            ["teaching", false, "taken"],
+          ]);
+        });
+      });
+
+      it("a removed Finance head's place comes back as a member when someone else heads Finance now", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d11, d15] = [await day(10), await day(11), await day(15)];
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          // ACC heads Finance from the day after.
+          await client.query("update department_members set is_head = true, head_from = $2 where id = $1", [w.accPlace, d11]);
+          expect(await hintFrom("update staff set left_on = null where id = $1", [w.tpri])).toBe("no error");
+          await as(null);
+          expect((await rows(w, a)).place).toEqual({ valid_from: d15, valid_to: null, is_head: false, head_from: null, head_to: null, jobs: ["payslips"] });
+          expect(
+            one(await client.query("select open, last_change, head_stays_ended from staff_leaving_ends where row_id = $1", [w.place])),
+          ).toEqual({ open: false, last_change: "back", head_stays_ended: true });
+        });
+      });
+
+      it("a last day moved to exactly their first day brings each back for that one day", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d15] = [await day(10), await day(15)];
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          await setLeft(w.tpri, d15);
+          await as(null);
+          expect(await rows(w, a)).toEqual({
+            ct: { valid_from: d15, valid_to: d15 },
+            teach: { valid_from: d15, valid_to: d15 },
+            place: { valid_from: d15, valid_to: d15, is_head: true, head_from: d15, head_to: null, jobs: ["payslips"] },
+          });
+          expect((await records(w, a)).map((r) => [r.kind, r.open, r.last_change])).toEqual([
+            ["department", true, "partly_back"],
+            ["responsibility", true, "partly_back"],
+            ["teaching", true, "partly_back"],
+          ]);
+        });
+      });
+
+      it("a Class teacher post someone else was given for those days stays removed, and the rest comes back", async () => {
+        await inTx(async (as) => {
+          const w = await world();
+          const a = await ahead(w);
+          const [d10, d11] = [await day(10), await day(11)];
+          await as(ADM);
+          await setLeft(w.tpri, d10);
+          // TSEC is 3-B's Class teacher from the day after.
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4)",
+            [S1, w.tsec, s.secPriB, d11],
+          );
+          expect(await hintFrom("update staff set left_on = null where id = $1", [w.tpri])).toBe("no error");
+          await as(null);
+          const now = await rows(w, a);
+          expect([now.ct, now.teach !== null, now.place !== null]).toEqual([null, true, true]);
+          expect((await records(w, a)).map((r) => [r.kind, r.open, r.last_change])).toEqual([
+            ["department", false, "back"],
+            ["responsibility", false, "taken"],
+            ["teaching", false, "back"],
+          ]);
+        });
       });
     });
 

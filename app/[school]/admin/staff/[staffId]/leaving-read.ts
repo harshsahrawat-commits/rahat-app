@@ -19,6 +19,8 @@ import type { createClient } from "@/lib/supabase/server";
 import { sectionLabel } from "@/lib/school/labels";
 import { readData } from "@/lib/supabase/read-guard";
 import { readGroupLabels } from "../../../cover/read";
+import type { ResponsibilityRow } from "../read";
+import type { AssignmentRow } from "../../teaching/read";
 import { readStaffWork } from "../work-read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -203,18 +205,32 @@ export async function readGivenBack(
     readData(
       await supabase
         .from("staff_leaving_ends")
-        .select("kind, row_id, last_change, head_stays_ended")
+        .select("kind, row_id, last_change, head_stays_ended, removed_row")
         .eq("school_id", schoolId)
         .eq("staff_id", staffId)
         .eq("changed_at", at)
         .in("last_change", ["back", "partly_back", "taken", "changed_since"]),
     ) ?? [];
   if (rows.length === 0) return [];
+  // A row a last day removed and that stays removed is no longer in its table: it is named as it stood (#995).
+  const removedOf = (kind: string) =>
+    rows.flatMap((r) => {
+      const row = r.kind === kind ? (r.removed_row as { row?: Record<string, unknown> } | null)?.row : undefined;
+      return row ? [{ ...row, id: r.row_id, staff_id: staffId } as Record<string, unknown>] : [];
+    });
+  const removedTeaching = removedOf("teaching") as unknown as AssignmentRow[];
+  const removedDuties = removedOf("responsibility") as unknown as ResponsibilityRow[];
+  const removedPlaces = new Map(removedOf("department").map((p) => [String(p.id), String(p.department_id ?? "")] as const));
   const placeIds = rows.filter((r) => r.kind === "department").map((r) => r.row_id);
-  const [work, places] = await Promise.all([
-    rows.some((r) => r.kind !== "department") ? readStaffWork(supabase, schoolId, responsibilityLabels, staffId) : null,
+  const [work, places, removedDepartments] = await Promise.all([
+    rows.some((r) => r.kind !== "department")
+      ? readStaffWork(supabase, schoolId, responsibilityLabels, staffId, { assignments: removedTeaching, duties: removedDuties })
+      : null,
     placeIds.length > 0
       ? (readData(await supabase.from("department_members").select("id, departments(name, built_in_key)").eq("school_id", schoolId).in("id", placeIds)) ?? [])
+      : [],
+    removedPlaces.size > 0
+      ? (readData(await supabase.from("departments").select("id, name, built_in_key").eq("school_id", schoolId).in("id", [...new Set(removedPlaces.values())])) ?? [])
       : [],
   ]);
   const mine = work?.get(staffId) ?? { teaching: [], duties: [] };
@@ -222,6 +238,10 @@ export async function readGivenBack(
   const teaching = new Map(mine.teaching.map((t) => [t.id, `${t.groupName ? `${t.subject} (${t.groupName})` : t.subject}, ${t.sections}`] as const));
   const duties = new Map(mine.duties.map((d) => [d.id, d.where ? `${d.label}, ${d.where}` : d.label] as const));
   const deptOf = new Map(places.map((p) => [p.id, p.departments?.built_in_key === "office" ? "the Office" : (p.departments?.name ?? "a department")] as const));
+  const departmentById = new Map(removedDepartments.map((d) => [d.id, d.built_in_key === "office" ? "the Office" : d.name] as const));
+  for (const [place, department] of removedPlaces) {
+    if (!deptOf.has(place) && departmentById.has(department)) deptOf.set(place, departmentById.get(department)!);
+  }
   return rows.flatMap((r): BackItem[] => {
     const change = r.last_change as BackItem["change"];
     if (!CHANGES.has(change)) return [];
