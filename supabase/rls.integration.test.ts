@@ -23437,6 +23437,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(`update academic_sessions set ends_on = ${TODAY} + $2::int where id = $1`, [s.sess1, days]);
         await client.query("set local session_replication_role = origin");
       };
+      /** Inside inTx, on the owner connection: the next year starts today and is the school's current year, as on the
+       * morning after 2026-27 ends. */
+      const nextYearToday = async () => {
+        await client.query("set local session_replication_role = replica");
+        const next = one(
+          await client.query<{ id: string }>(
+            `insert into academic_sessions (school_id, name, starts_on, ends_on)
+             values ($1, 'Next year', ${TODAY}, ${TODAY} + 300) returning id`,
+            [S1],
+          ),
+        ).id;
+        await client.query("update schools set current_session_id = $1 where id = $2", [next, S1]);
+        await client.query("set local session_replication_role = origin");
+      };
       /** Inside inTx, on the owner connection: 2026-27's Olympiad group, taught by the 7-A English teacher and with
        * Aarav (stuPriA) ticked in, both since 1 June with no end day. */
       const olympiad = async () => {
@@ -23469,6 +23483,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await reach()).toEqual({ teaches: true, aarav: true, section3A: true });
           await yearEndsIn(-1);
           expect(await reach()).toEqual({ teaches: false, aarav: false, section3A: false });
+          // And once the school has moved on to its next year: it is the group's own year that is over.
+          await nextYearToday();
+          expect(await reach()).toEqual({ teaches: false, aarav: false, section3A: false });
         });
       });
 
@@ -23488,6 +23505,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await yearEndsIn(0);
           expect(await asSubjectTeacher()).toBe(true);
           await yearEndsIn(-1);
+          expect(await asSubjectTeacher()).toBe(false);
+          await nextYearToday();
           expect(await asSubjectTeacher()).toBe(false);
         });
       });
