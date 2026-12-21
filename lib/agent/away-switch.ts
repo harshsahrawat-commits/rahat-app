@@ -26,7 +26,7 @@ export const AWAY_SWITCH_COPY = {
   turnOff: "Turn off",
   needsDevice: 'To turn this on, sign in on this device with "Remember device" ticked.',
   endsItself: 'It turns itself off when you sign out of every device where you ticked "Remember device".',
-  tasks: "Your scheduled tasks",
+  tasks: "Scheduled tasks",
   failed: "That didn't save. Please try again.",
   notStaff: "Only the school's staff can let Rahat work while they're gone.",
 } as const;

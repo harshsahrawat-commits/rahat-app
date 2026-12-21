@@ -15,7 +15,7 @@ export const LEAVE_COPY = {
   intro: "Your days left, applying for leave, and your leave this year.",
   adminIntro:
     "The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.",
-  setUpLink: "Open School set-up › Leave",
+  setUpLink: "Leave set-up",
 
   days: {
     heading: "Your days",
@@ -36,7 +36,7 @@ export const LEAVE_COPY = {
     firstHalf: "First half",
     secondHalf: "Second half",
     halfOneDay: "Half a day is for one day only.",
-    note: "Note for whoever approves it (optional)",
+    note: "Approver note (optional)",
     noteHint: "Seen only by them, the principal and the admin. Colleagues see only that you're away and when.",
     submit: "Apply",
     pending: "Applying…",
@@ -64,7 +64,7 @@ export const LEAVE_COPY = {
     heading: "Someone else",
     hint: "For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.",
     person: "Who",
-    choosePerson: "Choose a person",
+    choosePerson: "Choose person",
     submit: "Record leave",
     pending: "Recording…",
     done: (name: string) => `Recorded for ${name}.`,
@@ -129,7 +129,7 @@ export const LEAVE_COPY = {
     reason: "Reason (they will see it)",
     reasonHint: "Optional, at most 300 characters. To ask for one day instead, message them.",
     confirmDecline: "Decline leave",
-    keep: "Keep it waiting",
+    keep: "Keep waiting",
     declined: (name: string, withReason: boolean) =>
       withReason ? `Declined. ${name} will see your reason.` : `Declined. ${name} will see it.`,
     over: "Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.",
@@ -168,7 +168,7 @@ export const LEAVE_COPY = {
     intro:
       "For a long leave (15 days or more, unless the school set another length), of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.",
     waiting: "Waiting for your decision",
-    open: "See the plan",
+    open: "See plan",
     openAria: (name: string, when: string) => `See Rahat's plan for ${name}'s leave, ${when}`,
   },
 
@@ -218,7 +218,7 @@ export const LEAVE_COPY = {
       heading: "This isn't a plan you see",
       body: "A plan for a long leave is for whoever approves that person's leave, and for whoever arranges substitutions for their classes once it is approved. The leave may also have been decided, taken back or ended.",
     },
-    back: "Back to Leave",
+    back: "Leave",
     /** Apply, for whoever arranges cover for their classes (app/actions/leave-plan.ts; migration 20261121160000). */
     apply: {
       heading: "Apply the plan",
@@ -232,8 +232,8 @@ export const LEAVE_COPY = {
       covers: "Substitutions already confirmed for these classes on those days are called off, and whoever was substituting is told.",
       othersLeft: "Some of their classes are in Sections you don't arrange substitutions for. Whoever arranges substitutions there applies those.",
       nothing: "Nothing here is yours to apply: Rahat found nobody for the classes left, or they are in Sections you don't arrange substitutions for.",
-      button: "Apply the plan",
-      confirm: "Hand these over",
+      button: "Apply plan",
+      confirm: "Hand over",
       cancel: "Not now",
       working: "Applying…",
       done: (n: number) => (n === 1 ? "Applied. The colleague is told." : `Applied: ${n} handed over. Each colleague is told.`),
@@ -296,7 +296,7 @@ export const LEAVE_COPY = {
     unpaidAria: (name: string, when: string) => `Make ${name}'s absence on ${when} unpaid leave`,
     confirmUnpaid: "Make unpaid",
     unpaidSays: "They will see it. Only the admin can correct it afterwards.",
-    keep: "Keep it waiting",
+    keep: "Keep waiting",
     donePaid: (name: string) => `Kept as paid leave. ${name} will see it.`,
     doneUnpaid: (name: string) => `Now leave without pay. ${name} will see it.`,
   },

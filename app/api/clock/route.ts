@@ -25,6 +25,7 @@ import { firecrawlFile, firecrawlPage } from "@/lib/board-circulars/firecrawl";
 import { readCircularPdf, readerOutcome, runReaderClock } from "@/lib/board-circulars/reader";
 import { jevAsker } from "@/lib/jev/system-one";
 import { boardCircularsEnabled, noteLinesEnabled } from "@/lib/feature-flags";
+import { fileCopyOutcome, fileCopySettings, runFileCopyClock } from "@/lib/file-copy/clock";
 import { requestsOutcome, runRequestsClock } from "@/lib/requests/clock";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock";
@@ -159,6 +160,10 @@ export async function POST(request: Request) {
     : { read: 0, failed: 0, waiting: 0 };
   // The fortnightly review of feedback: one quick call to Anthropic's batches at most, so last.
   const feedback = await runFeedbackClock(db, { stopBy: runStarted + STOP_STARTING_MS });
+  // The second copy of uploaded files (docs/second-copy-of-files-plan.md): up
+  // to forty files an hour, started only before the moment to stop. Off until
+  // the keys are set, when it reports itself skipped.
+  const fileCopy = await runFileCopyClock({ settings: fileCopySettings(), stopBy: runStarted + STOP_STARTING_MS });
   // Leavers' working files, each to the part of her work it goes with: a few
   // Claude calls, started only before the moment to stop and never waited for
   // past ten seconds before the function is stopped, so near the end. Files left over
@@ -196,6 +201,8 @@ export async function POST(request: Request) {
     ...(patternTellingsHadWork(patternTellings) ? [patternTellingsOutcome(patternTellings)] : []),
     // The lines count only in an hour they had notes, or could not list them.
     ...(!noteLines.listFailed && noteLines.read + noteLines.failed + noteLines.unreadable === 0 ? [] : [noteLinesOutcome(noteLines)]),
+    // The copy counts only when it ran: switched off, it would turn a run whose every other part failed into a "partial".
+    ...(fileCopy.skipped ? [] : [fileCopyOutcome(fileCopy)]),
     documentsOutcome(documents),
     rahatOutcome(rahat),
     requestsOutcome(requests),
@@ -222,14 +229,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

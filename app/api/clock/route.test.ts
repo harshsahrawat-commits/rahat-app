@@ -19,6 +19,7 @@ import { runBoardClock } from "@/lib/board-circulars/watch";
 import { runReaderClock } from "@/lib/board-circulars/reader";
 import { runFeedbackClock } from "@/lib/feedback/clock";
 import { runFileSortClock } from "@/lib/leaving/file-sort-clock";
+import { runFileCopyClock } from "@/lib/file-copy/clock";
 
 // The address the database calls each hour. What is tested is its contract:
 // nothing runs without a long enough secret or with a wrong one, each run is a
@@ -91,6 +92,10 @@ vi.mock("@/lib/leaving/file-sort-clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/leaving/file-sort-clock")>();
   return { ...actual, runFileSortClock: vi.fn() };
 });
+vi.mock("@/lib/file-copy/clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/file-copy/clock")>();
+  return { ...actual, runFileCopyClock: vi.fn() };
+});
 vi.mock("@/lib/documents/issuing", () => ({ fileServerPdf: vi.fn(), printIssue: vi.fn() }));
 vi.mock("@/lib/recheck/clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/recheck/clock")>();
@@ -128,6 +133,8 @@ const TELLINGS = { withdrawn: 0, listed: 0, sent: 0, offered: 0, passed: 0, fail
 const LEARNED = { staff: 0, found: 0, failed: 0, calls: 1, callsFailed: 0, behind: false };
 
 /** Rahat's lines while switched off: nothing read. */
+// The second copy of uploaded files, off while its keys are not set (checklist #135).
+const FILE_COPY_OFF = { skipped: true, copied: 0, waiting: 0, vanished: 0, failed: 0, listFailed: false };
 const NOTE_LINES_OFF = { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0, listFailed: false, usd: 0 };
 
 const DOCUMENTS = { purged: 2, erased: 5, waiting: 0, calls: 4, callsFailed: 0 };
@@ -204,6 +211,7 @@ beforeEach(() => {
   vi.mocked(runReaderClock).mockReset().mockResolvedValue({ ...BOARD_READING });
   vi.mocked(runFeedbackClock).mockReset().mockResolvedValue({ ...FEEDBACK });
   vi.mocked(runFileSortClock).mockReset().mockResolvedValue({ ...FILE_SORT });
+  vi.mocked(runFileCopyClock).mockReset().mockResolvedValue({ ...FILE_COPY_OFF });
   vi.stubEnv("RAHAT_CLOCK_SECRET", SECRET);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -245,7 +253,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -256,7 +264,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -531,6 +539,21 @@ describe("POST /api/clock", () => {
     expect(deps.stopBy).toBe(vi.mocked(runHabitsClock).mock.calls[0]![1]!.stopBy);
     expect(deps.endBy - before).toBeGreaterThanOrEqual(170_000 - 1_000);
     expect(deps.endBy - deps.stopBy).toBe(20_000);
+  });
+
+  it("calls a run partial when a file could not be copied to the second copy, and leaves the copy out while it is off", async () => {
+    wireRuns();
+    vi.mocked(runFileCopyClock).mockResolvedValueOnce({ ...FILE_COPY_OFF, skipped: false, copied: 3, failed: 1, waiting: 1 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", fileCopy: { copied: 3, failed: 1 } });
+    // Off, it is not a part of the run: it cannot turn a good run partial.
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "ok", fileCopy: { skipped: true } });
+  });
+
+  it("runs the second copy before the sort of leavers' files and the note lines, which make model calls", async () => {
+    wireRuns();
+    await call(`Bearer ${SECRET}`);
+    expect(vi.mocked(runFileCopyClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runFileSortClock).mock.invocationCallOrder[0]);
+    expect(vi.mocked(runFileCopyClock).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(runFeedbackClock).mock.invocationCallOrder[0]);
   });
 
   it("calls a run partial when the sort's answers could not be kept or its list could not be read", async () => {
