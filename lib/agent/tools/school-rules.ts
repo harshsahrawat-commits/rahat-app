@@ -9,7 +9,7 @@
  *
  * Which lines a person reads is the database's answer, read through their own
  * session (school_rulebook_read, rulebook_line_is_mine(), migration
- * 20261209030000), exactly as School rules reads them. The admin's read
+ * 20261209180000), exactly as School rules reads them. The admin's read
  * returns every line, the ones for other people and the ones taken out too:
  * the bar tells her who each line in use is for, as her page does, so a rule
  * for the transport in-charge is never quoted as hers, and leaves the lines

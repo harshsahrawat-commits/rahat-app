@@ -9,7 +9,7 @@
  * the admin updates a line (school_rulebook_admin_corrects), and its guard
  * stamps who and when, takes a line out now and never on a day of anyone's
  * choosing, and keeps the words as agreed (school_rulebook_guard, migration
- * 20261209030000). Nobody adds or deletes a line here.
+ * 20261209180000). Nobody adds or deletes a line here.
  */
 
 import { revalidatePath } from "next/cache";

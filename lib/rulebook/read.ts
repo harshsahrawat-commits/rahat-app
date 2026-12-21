@@ -2,7 +2,7 @@
  * The reads behind School rules (audit F-045): the rulebook lines the person
  * may read, through their own session, so the database's read rule decides
  * which (school_rulebook_read, rulebook_line_is_mine(), migration
- * 20261209030000); and, for the admin, the school's kinds of staff account
+ * 20261209180000); and, for the admin, the school's kinds of staff account
  * and the responsibilities by name, which say who each line is for and what
  * she may choose instead (./view.ts, whoForFromRows).
  *

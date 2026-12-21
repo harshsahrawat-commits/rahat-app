@@ -2288,19 +2288,19 @@
      "label": "Correct / Save",
      "does": "The admin corrects a line's words (1 to 2,000 characters); the database stamps who changed it and keeps the words the heads agreed",
      "calls": "app/actions/rulebook.correctRule",
-     "at": "app/[school]/rules/AdminRule.tsx:49"
+     "at": "app/[school]/rules/AdminRule.tsx:50"
     },
     {
      "label": "For",
      "does": "The admin says who the line is for: everyone, a kind of account or a responsibility the school uses",
      "calls": "app/actions/rulebook.setRuleFor",
-     "at": "app/[school]/rules/AdminRule.tsx:74"
+     "at": "app/[school]/rules/AdminRule.tsx:75"
     },
     {
      "label": "Take out / Put back",
      "does": "The admin takes a line out of everyone's list, or puts it back; nothing is deleted",
      "calls": "app/actions/rulebook.takeOutRule",
-     "at": "app/[school]/rules/AdminRule.tsx:88"
+     "at": "app/[school]/rules/AdminRule.tsx:89"
     }
    ],
    "leadsTo": [],

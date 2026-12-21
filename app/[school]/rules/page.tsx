@@ -17,7 +17,7 @@ import AdminRule from "./AdminRule";
 //
 // Which lines a person reads is the database's answer, read through their own
 // session (school_rulebook_read, rulebook_line_is_mine(), migration
-// 20261209030000): the page shows what the read returns. The [school] layout
+// 20261209180000): the page shows what the read returns. The [school] layout
 // above has already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${WORDS.heading} — Rahat` };
 

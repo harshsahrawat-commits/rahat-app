@@ -7,7 +7,7 @@
  * taken out.
  *
  * Which lines a person reads is the database's answer (school_rulebook's read
- * rule, rulebook_line_is_mine(), migration 20261209030000): the page shows
+ * rule, rulebook_line_is_mine(), migration 20261209180000): the page shows
  * what the read returns and decides nothing about it. What the admin may
  * choose a line to be for is the list school_who_for() makes, worked out
  * here from the rows the admin reads (whoForFromRows), and compared with it
