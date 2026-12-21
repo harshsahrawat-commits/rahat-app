@@ -14,6 +14,7 @@
     "class_subjects": 11,
     "staff": 6,
     "responsibilities": 6,
+    "department_members": 3,
     "groups": 11,
     "teaching": 11,
     "periods": 2,
@@ -33,6 +34,7 @@
     "remarks": 3,
     "notices": 4,
     "staff_leaves": 2,
-    "substitutions": 3
+    "substitutions": 3,
+    "payslips": 3
   }
 }

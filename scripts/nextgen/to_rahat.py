@@ -49,10 +49,10 @@ SCHOOL = {"name": "NextGen Public School", "slug": "nextgen", "board": "CBSE"}
 
 # The order the loader writes them (scripts/school-import/package.mjs, KINDS).
 KINDS = [
-    "sessions", "classes", "sections", "subjects", "class_subjects", "staff", "responsibilities", "groups",
+    "sessions", "classes", "sections", "subjects", "class_subjects", "staff", "responsibilities", "department_members", "groups",
     "teaching", "periods", "rooms", "lessons", "children", "places", "subject_choices", "guardians", "guardian_links", "calendar_weeks",
     "calendar_days", "attendance", "tests", "marks", "mark_corrections", "remarks", "notices", "staff_leaves",
-    "substitutions",
+    "substitutions", "payslips",
 ]
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -176,6 +176,25 @@ RAHAT_TITLES = {
 # title, kept for the admin alone): school:create makes that account, named
 # from the package, and the person is not loaded a second time as staff.
 ADMIN_TITLE = "School Administrator"
+
+# The department each post works in (migration 20261120220000), and the posts
+# that head theirs. The Office takes its clerks by itself.
+DEPARTMENT_OF_POST = {
+    "Accounts Officer": "finance", "Nurse": "medical", "Librarian": "library", "IT Technician": "it",
+    "PET": "sports", "Transport Manager": "transport", "Transport Dispatcher": "transport",
+}
+DEPARTMENT_HEADS = {"Transport Manager"}
+# Each post's fixed monthly pay in rupees for the session 2026-27 (gross),
+# made up for NextGen, which keeps none: the owner's choice of 21 December 2026.
+PAY = {
+    "Principal": 120000, "Vice Principal": 90000, "PGT": 55000, "TGT": 45000, "PRT": 38000, "NTT": 28000,
+    "Cross-stage Teacher": 42000, "PET": 40000, "Counsellor & Wellness Teacher": 40000, "Special Educator": 38000,
+    "Career Counsellor": 40000, "Librarian": 35000, "IT Technician": 30000, "Laboratory Assistant": 22000,
+    "Accounts Officer": 40000, "Admissions Officer": 30000, "Records Officer": 30000, "Receptionist": 22000,
+    "Nurse": 28000, "Transport Manager": 35000, "Transport Dispatcher": 25000, "Driver": 20000,
+    "Bus Attendant": 14000, "Housekeeping": 13000, "Security Guard": 15000, "Early Years Assistant": 16000,
+    "Premises Technician": 18000,
+}
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 # A NextGen assessment purpose: the test's name (with {n} for its number) and
@@ -449,6 +468,7 @@ class Convert:
         posts = {p["id"]: p for p in ng.rows("posts")}
         appointment = {a["person_id"]: a for a in ng.rows("appointments")}
         self.staff_ids = set()
+        self.staff_rows = []
         admins = []
         for p in ng.rows("staff_members"):
             a = appointment[p["id"]]
@@ -457,11 +477,13 @@ class Convert:
                 admins.append(p)
                 continue
             self.staff_ids.add(p["id"])
-            out.add("staff", {
+            record = {
                 "id": p["id"], "full_name": p["full_name"], "kind": STAFF_KINDS[title],
                 "designation": RAHAT_TITLES.get(title, title),
                 "joined_on": p["joined_on"], "left_on": p.get("left_on") or a.get("ends_on"),
-            })
+            }
+            out.add("staff", record)
+            self.staff_rows.append(record)
         if len(admins) != 1 or admins[0].get("left_on"):
             sys.exit(f"Expected one School Administrator in post, found {len(admins)}")
         out.school = {**SCHOOL, "admin_name": admins[0]["full_name"]}
@@ -944,6 +966,59 @@ class Convert:
                 "recipients": sorted(invited[o["id"]]), "sent_at": moment(day(o["date"]) - dt.timedelta(days=7), 9),
             })
 
+    # Departments and pay.
+
+    def departments_and_pay(self):
+        out = self.out
+        # Who works in which of Rahat's departments, by their post, from the
+        # day they joined to their last day. The Office takes its clerks by
+        # itself (staff_clerk_joins_office), so nobody is named there, and
+        # NextGen has no HR or exam cell posts.
+        for r in self.staff_rows:
+            department = DEPARTMENT_OF_POST.get(r["designation"])
+            if not department:
+                continue
+            out.add("department_members", {
+                "id": f"department:{department}:{r['id']}", "department": department, "staff": r["id"],
+                "from": r["joined_on"], "to": r.get("left_on"),
+                "head": r["designation"] in DEPARTMENT_HEADS or None,
+            })
+        # NextGen keeps no salaries. The owner chose on 21 December 2026 that
+        # the loader makes them: each post a fixed monthly pay (PAY, for the
+        # session 2026-27, 5% less for each session before), on the sheet an
+        # Accounts Officer uploads on the 1st of the next month, paid that day.
+        accounts = [r for r in self.staff_rows if r["designation"] == "Accounts Officer"]
+        first = dt.date.fromisoformat(min(s["starts_on"] for s in self.sessions.values()))
+        last = dt.date.fromisoformat(max(s["ends_on"] for s in self.sessions.values()))
+        for r in self.staff_rows:
+            joined = dt.date.fromisoformat(r["joined_on"])
+            left = dt.date.fromisoformat(r["left_on"]) if r.get("left_on") else None
+            month = max(first, joined.replace(day=1))
+            while month <= last and (left is None or month <= left):
+                after = (month.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+                on = after.isoformat()
+                recorder = next((a["id"] for a in accounts if a["joined_on"] <= on and (not a.get("left_on") or on <= a["left_on"])), None)
+                if recorder is None:
+                    self.leave("pay with nobody in Accounts to record it")
+                else:
+                    session_start = month.year if month.month >= 4 else month.year - 1
+                    gross = round(PAY[r["designation"]] / 1.05 ** (2026 - session_start))
+                    basic = round(gross * 0.5)
+                    lines = [
+                        {"label": "Basic", "amount": basic, "side": "earning"},
+                        {"label": "Dearness allowance", "amount": round(gross * 0.2), "side": "earning"},
+                        {"label": "HRA", "amount": round(gross * 0.2), "side": "earning"},
+                    ]
+                    lines.append({"label": "Other allowances", "amount": gross - sum(l["amount"] for l in lines), "side": "earning"})
+                    pf = round(min(basic, 15000) * 0.12)
+                    lines.append({"label": "Provident fund", "amount": pf, "side": "deduction"})
+                    out.add("payslips", {
+                        "id": f"pay:{r['id']}:{month.isoformat()[:7]}", "staff": r["id"], "month": month.isoformat(),
+                        "lines": lines, "gross": gross, "deductions": pf, "net": gross - pf, "paid_on": on,
+                        "recorded_by": recorder, "recorded_at": f"{on}T11:00:00+05:30",
+                    })
+                month = after
+
     # Staff leave and the substitutions arranged for it.
 
     def leave_and_substitutions(self):
@@ -991,7 +1066,8 @@ class Convert:
                  ("the timetable", self.timetable),
                  ("children and families", self.children), ("the calendar", self.calendar), ("the register", self.attendance),
                  ("tests and marks", self.tests_and_marks), ("remarks", self.remarks), ("notices", self.notices),
-                 ("leave and substitutions", self.leave_and_substitutions)]
+                 ("leave and substitutions", self.leave_and_substitutions),
+                 ("departments and pay", self.departments_and_pay)]
         for name, step in steps:
             started = time.time()
             step()
