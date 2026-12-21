@@ -180,6 +180,7 @@ ADMIN_TITLE = "School Administrator"
 # The department each post works in (migration 20261120220000), and the posts
 # that head theirs. The Office takes its clerks by itself.
 DEPARTMENT_OF_POST = {
+    "Admissions Officer": "office", "Records Officer": "office", "Receptionist": "office",
     "Accounts Officer": "finance", "Nurse": "medical", "Librarian": "library", "IT Technician": "it",
     "PET": "sports", "Transport Manager": "transport", "Transport Dispatcher": "transport",
 }

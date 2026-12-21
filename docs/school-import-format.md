@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-21 at 65f7378
+verified: 2026-12-21 at 84911e1
 ---
 
 # The school import format
@@ -125,8 +125,8 @@ one head, nobody after their last day). A membership that begins after the loadi
 that ends after it loads as current and a later loading day ends it. A department is switched on
 when a load puts its first member in, and switched off, its work going to the Office, once the
 load has left nobody in it, as an admin must before its last member goes; one an admin switched off
-in Rahat stays off. Rahat puts office staff in the Office by itself, so a package names nobody
-there.
+in Rahat stays off. A package names its office staff's places in the Office too; where Rahat has
+already put a clerk there by itself, that place is the one the package names.
 
 ### groups
 
@@ -392,8 +392,8 @@ How the converter reads NextGen, where a choice had to be made:
   its day.
 - **Departments and pay.** The Accounts Officer is in Finance, the nurse in Medical, the
   librarian in the Library, the IT technician in IT, the PET in Sports and the transport posts in
-  Transport, headed by the Transport Manager; the office posts are in the Office by Rahat's own
-  rule. NextGen keeps no salaries, so each post has a fixed monthly pay for 2026-27 (a Principal
+  Transport, headed by the Transport Manager; the Admissions Officer, the Records Officer and the
+  Receptionist are in the Office, so the school starts with its Office staffed. NextGen keeps no salaries, so each post has a fixed monthly pay for 2026-27 (a Principal
   1,20,000 rupees, a PGT 55,000, a PRT 38,000), about 5% less for each earlier year, split into
   basic, dearness allowance, HRA and other allowances with provident fund taken off, recorded by
   the Accounts Officer of the day and paid on the 1st of the next month (the owner, 21 December

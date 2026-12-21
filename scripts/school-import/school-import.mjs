@@ -1596,11 +1596,24 @@ async function loadDepartments(L) {
     write: async (r) => {
       const department = departments.get(r.department);
       if (!department) throw new LoadProblem(`the school has no ${r.department} department`);
+      const staff = L.need("staff", r.staff, "staff");
+      // Rahat may already have put an office clerk in the Office by itself
+      // (staff_clerk_joins_office); that place is the one the package names.
+      if (r.department === "office") {
+        const there = (
+          await L.db.query(
+            `select id from public.department_members where department_id = $1 and staff_id = $2
+                and (valid_to is null or valid_to >= $3::date) limit 1`,
+            [department, staff, r.from],
+          )
+        ).rows[0];
+        if (there) return there;
+      }
       return one(
         L,
         `insert into public.department_members (school_id, department_id, staff_id, valid_from, valid_to, is_head, head_from, head_to)
          values ($1, $2, $3, $4, $5, $6, case when $6 then $4::date end, case when $6 then $5::date end) returning id`,
-        [S, department, L.need("staff", r.staff, "staff"), r.from, ended(r), r.head === true],
+        [S, department, staff, r.from, ended(r), r.head === true],
       );
     },
   });

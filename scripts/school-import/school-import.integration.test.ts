@@ -301,7 +301,7 @@ dbDescribe("school:import", () => {
       staff: [6, 0, 0, 0],
       responsibilities: [6, 0, 0, 0],
       // Arjun joins the Library on 1 November.
-      department_members: [2, 0, 1, 0],
+      department_members: [3, 0, 1, 0],
       groups: [11, 0, 0, 0],
       teaching: [11, 0, 0, 0],
       periods: [2, 0, 0, 0],
@@ -470,7 +470,7 @@ dbDescribe("school:import", () => {
       [1, 3, 0, 0],
       [1, 1, 0, 0],
       [1, 2, 0, 0],
-      [1, 2, 0, 0],
+      [1, 3, 0, 0],
       [1, 2, 0, 0],
     ]);
   });
@@ -481,8 +481,16 @@ dbDescribe("school:import", () => {
     // 1 November; each department is switched on once someone is in it, and
     // Sports, empty once the loading day passed Sunita's last day there, is
     // switched off with its work going to the Office, as an admin must switch
-    // it off before its last member goes. Medical, which nobody is in, stays off. (The
-    // Office takes its clerks by itself, so a package names nobody there.)
+    // it off before its last member goes. Medical, which nobody is in, stays off.
+    // Kiran is in the Office too, once: the package names her place there,
+    // which Rahat may already have given its clerk by itself.
+    expect(
+      await value(
+        `select count(*)::int as v from public.department_members m join public.departments d on d.id = m.department_id
+          where m.school_id = $1 and d.built_in_key = 'office' and m.staff_id = (select id from public.staff where school_id = $1 and full_name = 'Kiran Das Mini')`,
+        [school],
+      ),
+    ).toBe(1);
     const members = await db.query(
       `select d.built_in_key as dept, st.full_name as who, m.valid_from::text as f, m.valid_to::text as t, m.is_head as head,
               m.head_to::text as head_to, d.is_on as dept_on, w.built_in_key as work_to
@@ -753,7 +761,7 @@ dbDescribe("school:import", () => {
     ]);
     expect(counts(report).staff_leaves).toEqual([1, 0, 2, 1]);
     expect(counts(report).substitutions).toEqual([1, 0, 1, 4]);
-    expect(counts(report).department_members).toEqual([2, 0, 1, 1]);
+    expect(counts(report).department_members).toEqual([3, 0, 1, 1]);
     expect(counts(report).payslips).toEqual([2, 0, 1, 2]);
   });
 
