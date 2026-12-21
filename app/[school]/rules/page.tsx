@@ -9,8 +9,8 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import AdminRule from "./AdminRule";
 
 // School rules (audit F-045, Harsh's answer a of 8 December 2026;
-// docs/adapting-plan.md, "The school's rulebook"): the rules the school's
-// heads agreed in the week-two plan, under the
+// docs/adapting-plan.md, "The school's rulebook"), from its row in the side
+// menu: the rules the school's heads agreed in the week-two plan, under the
 // plan's own headings. Each member of staff reads the lines for them; the
 // admin reads every line, the ones taken out too, says who each is for and
 // corrects it (./AdminRule.tsx).
