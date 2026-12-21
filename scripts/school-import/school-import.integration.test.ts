@@ -681,8 +681,10 @@ dbDescribe("school:import", () => {
     expect(counts(report).substitutions).toEqual([2, 0, 1, 0]);
   });
 
-  it("leaves a department the admin switched off and a salary sheet Accounts saved in Rahat as they were", async () => {
+  it("leaves a department the admin switched off, even when a later member joins it, and a salary sheet Accounts saved in Rahat as they were", async () => {
     const { dir, add } = copyOfMini("own-choices-school");
+    // Arjun joins Finance on 15 January, after the admin has switched it off.
+    add("department_members", [{ id: "dm-t3-finance", department: "finance", staff: "st-t3", from: "2027-01-15" }]);
     // Kiran's November pay has paise in it: HRA of 1,250.57 rupees.
     add("payslips", [
       {
@@ -706,6 +708,7 @@ dbDescribe("school:import", () => {
     );
     const report = await importPackage(db, dir, { upTo: "2027-03-31" });
     expect(report.problems).toEqual([]);
+    expect(counts(report).department_members).toEqual([2, 3, 0, 0]);
     expect(
       (await db.query("select is_on, work_goes_to = $2 as to_office from public.departments where school_id = $1 and built_in_key = 'finance'", [own, office])).rows,
     ).toEqual([{ is_on: false, to_office: true }]);

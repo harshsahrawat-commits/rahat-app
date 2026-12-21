@@ -1621,8 +1621,9 @@ async function loadDepartments(L) {
   // someone is in it, and off, with its work going to the Office, once nobody
   // is left in it, as an admin must switch it off before its last member goes.
   // Only a department one of the package's members belongs to: switched on
-  // only when this run put its first member in, so a department an admin has
-  // switched off stays off, and switched off only when it would stand empty.
+  // only when every member the package has there came in on this run (its
+  // first members), so a department an admin has switched off stays off when
+  // a later member joins it, and switched off only when it would stand empty.
   // One at a time, so a refusal names the department and the load goes on.
   const office = departments.get("office");
   const theirs = [...L.idsOf("department_members").entries()];
@@ -1630,7 +1631,7 @@ async function loadDepartments(L) {
   const touched = (
     await L.db.query(
       `select d.id, d.name, d.is_on, public.department_first_empty_day(d.id) is not null as empty,
-              bool_or(m.id = any($2::uuid[])) as fresh
+              bool_and(m.id = any($2::uuid[])) as fresh
          from public.departments d join public.department_members m on m.department_id = d.id
         where m.id = any($1::uuid[]) and d.built_in_key is distinct from 'office'
         group by d.id order by d.name`,
