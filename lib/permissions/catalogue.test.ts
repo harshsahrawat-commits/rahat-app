@@ -74,7 +74,22 @@ const BOARD_CIRCULARS = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261128120000_board_circulars.sql"),
   "utf8",
 );
-const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive"];
+// One issue tick for each kind of document (20261221230000; audit F-123 and
+// F-062, Harsh's answer of 5 December 2026): the database learns six ticks,
+// and the Principal kind gains the five that are not relieving letters.
+const ISSUE_TICKS = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261221230000_issue_tick_for_each_document_kind.sql"),
+  "utf8",
+);
+const NEW_ISSUE_CODES = [
+  "documents.issue_certificates",
+  "documents.issue_letters",
+  "documents.issue_circulars",
+  "documents.issue_forms",
+  "documents.issue_other",
+  "documents.issue_relieving",
+];
+const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive", ...NEW_ISSUE_CODES];
 const ADDED_TO_PRINCIPAL = ["attendance.mark", "marks.enter"];
 const withoutAdded = (codes: readonly string[], key?: string) =>
   codes.filter((c) => !ADDED_SINCE.includes(c) && !(key === "principal" && ADDED_TO_PRINCIPAL.includes(c)));
@@ -177,14 +192,53 @@ describe("the permission catalogue", () => {
     }
   });
 
-  it("gives or takes salaries and the board's circulars for the whole school only, as the database holds it", () => {
-    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["pay.manage", "circulars.receive"]);
+  it("gives or takes salaries, the board's circulars and relieving letters for the whole school only, as the database holds it", () => {
+    // Relieving letters joined on 21 December 2026 (20261221230000): a letter about a member of staff, not a child.
+    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["documents.issue_relieving", "pay.manage", "circulars.receive"]);
+    expect(ISSUE_TICKS).toMatch(
+      /add constraint staff_abilities_relieving_whole_school check \(code <> 'documents\.issue_relieving' or scope = 'school'\)/,
+    );
     expect(isWholeSchoolOnly("health.manage")).toBe(false);
     expect(isWholeSchoolOnly("no.such")).toBe(false);
     expect(SALARIES).toMatch(/add constraint staff_abilities_pay_whole_school check \(code <> 'pay\.manage' or scope = 'school'\)/);
     expect(BOARD_CIRCULARS).toMatch(
       /add constraint staff_abilities_circulars_whole_school check \(code <> 'circulars\.receive' or scope = 'school'\)/,
     );
+  });
+});
+
+describe("one issue tick for each kind of document (20261221230000)", () => {
+  it("names one tick for each kind a school issues, report cards keeping reports.issue", () => {
+    expect(permission("reports.issue")!.sentence).toBe("Prepare and issue report cards.");
+    for (const code of NEW_ISSUE_CODES) expect(isPermissionCode(code), code).toBe(true);
+    const tickOf = latest("documents_issue_code");
+    for (const [kind, code] of [
+      ["report_card", "reports.issue"],
+      ["certificate", "documents.issue_certificates"],
+      ["letter", "documents.issue_letters"],
+      ["circular", "documents.issue_circulars"],
+      ["form", "documents.issue_forms"],
+      ["other", "documents.issue_other"],
+    ] as const) {
+      expect(tickOf, kind).toContain(`when p_kind = '${kind}' then '${code}'`);
+    }
+    expect(tickOf).toContain("when p_kind = 'letter' then 'documents.issue_relieving'");
+  });
+
+  it("in a school that changes nothing, the principal issues every kind but a relieving letter, and the admin every kind", () => {
+    const principal = defaultKind("principal")!.codes as readonly string[];
+    for (const code of NEW_ISSUE_CODES.filter((c) => c !== "documents.issue_relieving")) expect(principal, code).toContain(code);
+    expect(principal).not.toContain("documents.issue_relieving");
+    expect(DEFAULT_KINDS.filter((k) => k.codes.some((c) => NEW_ISSUE_CODES.includes(c))).map((k) => k.key)).toEqual(["principal"]);
+    const holds = latest("admin_holds");
+    for (const code of ["reports.issue", ...NEW_ISSUE_CODES]) expect(holds, code).toContain(`'${code}'`);
+  });
+
+  it("gives everyone who held reports.issue before it the five ticks that are not relieving letters, by kind and by person", () => {
+    expect(ISSUE_TICKS).toMatch(/update public\.staff_kinds k[\s\S]*?where 'reports\.issue' = any\(k\.codes\);/);
+    expect(ISSUE_TICKS).toMatch(/insert into public\.staff_abilities[\s\S]*?where a\.code = 'reports\.issue';/);
+    const copied = ISSUE_TICKS.match(/update public\.staff_kinds k[\s\S]*?where 'reports\.issue' = any\(k\.codes\);/)![0];
+    expect(codesIn(copied).filter((c) => c !== "reports.issue")).toEqual(NEW_ISSUE_CODES.filter((c) => c !== "documents.issue_relieving"));
   });
 });
 

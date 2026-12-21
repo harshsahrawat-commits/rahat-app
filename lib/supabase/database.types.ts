@@ -6297,6 +6297,48 @@ export type Database = {
           },
         ]
       }
+      leave_holiday_rules: {
+        Row: {
+          counts: boolean
+          from_day: string
+          id: string
+          school_id: string
+          set_at: string
+          set_by: string
+        }
+        Insert: {
+          counts: boolean
+          from_day: string
+          id?: string
+          school_id: string
+          set_at?: string
+          set_by: string
+        }
+        Update: {
+          counts?: boolean
+          from_day?: string
+          id?: string
+          school_id?: string
+          set_at?: string
+          set_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_holiday_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_holiday_rules_set_by_school_id_fkey"
+            columns: ["set_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       leave_plan_changes: {
         Row: {
           absence_id: string
@@ -13569,16 +13611,24 @@ export type Database = {
       documents_is_sheet_body: { Args: { p_body: Json }; Returns: boolean }
       // Called only inside the documents functions (no grant to anyone).
       documents_is_slides_body: { Args: { p_body: Json }; Returns: boolean }
+      documents_issue_code: { Args: { p_about_staff: boolean; p_kind: string }; Returns: string }
       // Called only inside the documents functions (no grant to anyone).
       documents_keep_deck_pictures: {
         Args: { p_body: Json; p_document: string; p_school_id: string }
         Returns: undefined
       }
       documents_kind_code: { Args: { p_kind: string }; Returns: string }
+      // p_student kept by hand as nullable: empty asks about a school-wide document.
+      documents_kinds_i_issue: { Args: { p_student: string | null; s: string }; Returns: string[] }
       // Called only inside the documents functions (no grant to anyone).
       documents_layout_body_ok: { Args: { p_body: Json; p_unplaced: Json }; Returns: boolean }
       // p_student kept by hand as nullable: empty asks about a school-wide document.
       documents_may_issue: { Args: { p_student: string | null; s: string }; Returns: boolean }
+      // p_student kept by hand as nullable: empty asks about a school-wide document or a member of staff.
+      documents_may_issue_kind: {
+        Args: { p_about_staff: boolean; p_kind: string; p_student: string | null; s: string }
+        Returns: boolean
+      }
       documents_pass_on_leavers_on: { Args: { p_limit: number; p_today: string }; Returns: number }
       // Rahat's server only (the service role).
       documents_purge_deleted: { Args: { p_limit?: number }; Returns: number }
@@ -14039,6 +14089,10 @@ export type Database = {
         Args: { p_from: string; p_school: string; p_staff: string | null; p_to: string }
         Returns: { amount: number; day: string; leave_id: string; leave_type_id: string; staff_id: string }[]
       }
+      leave_day_counts: {
+        Args: { p_counts: string; p_day: string; p_first: string; p_half: string | null; p_last: string; p_school: string }
+        Returns: boolean
+      }
       leave_days: {
         Args: { p_counts: string; p_from: string; p_half: string | null; p_school: string; p_to: string }
         Returns: number
@@ -14052,6 +14106,11 @@ export type Database = {
       leave_give_freed_sick_days: {
         Args: { p_except: string | null; p_from: string; p_school: string; p_staff: string }
         Returns: undefined
+      }
+      leave_holidays_count_on: { Args: { p_day: string; p_school: string }; Returns: boolean }
+      leave_holidays_of: {
+        Args: { p_day: string; p_school: string }
+        Returns: { counts: boolean; next_counts: boolean | null; next_from: string | null }[]
       }
       leave_make_absence: { Args: { p_by: string; p_leave: string }; Returns: string }
       leave_plan_end: { Args: { p_absence: string; p_back: string; p_by: string }; Returns: undefined }
@@ -15955,6 +16014,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_leave_holidays: { Args: { p_counts: boolean; p_school: string }; Returns: string | null }
       set_leave_year: { Args: { p_month: number | null; p_school: string }; Returns: string | null }
       set_notice_level: {
         Args: {

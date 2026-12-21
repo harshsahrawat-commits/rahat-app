@@ -1,0 +1,4 @@
+{"id":"dm-off-office","department":"office","staff":"st-off","from":"2026-04-01"}
+{"id":"dm-off-exams","department":"exam_cell","staff":"st-off","from":"2026-04-01"}
+{"id":"dm-t2-sports","department":"sports","staff":"st-t2","from":"2026-04-01","to":"2027-01-31","head":true}
+{"id":"dm-t3-library","department":"library","staff":"st-t3","from":"2026-11-01"}
