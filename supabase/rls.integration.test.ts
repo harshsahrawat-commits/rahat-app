@@ -23513,6 +23513,154 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // #1454 ended a teacher's reach into last year's group at its year's last day in groups_i_teach() and
+    // request_child_staff(). Three more readings of who teaches a group still took an assignment with no end day as
+    // open after its year was over: who takes a request from a leaver (requests_upkeep()), who the admin's leaving list
+    // says will take it (staff_leaving_stands()), and the teachers a staff notice to a Class or a subject reaches
+    // (audience_staff()). Now each counts such an assignment only up to the group's year's last day (#1462).
+    describe("last year's teacher of a group takes on nothing of it once the year is over (#1462)", () => {
+      const T2 = "00000000-1462-4462-8462-000000000001"; // a second teacher of 2026-27's Olympiad group, Mr Joshi
+      /** Inside inTx, on the owner connection: 2026-27 ends `days` from today. */
+      const yearEndsIn = async (days: number) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query(`update academic_sessions set ends_on = ${TODAY} + $2::int where id = $1`, [s.sess1, days]);
+        await client.query("set local session_replication_role = origin");
+      };
+      /** Inside inTx, on the owner connection: 2027-28 starts the day after 2026-27 ends and is the school's current
+       * year, as once the admin has switched the school over. */
+      const nextYearCurrent = async () => {
+        await client.query("set local session_replication_role = replica");
+        const next = await insId(
+          `insert into academic_sessions (school_id, name, starts_on, ends_on)
+           select $1, 'Next year', ends_on + 1, ends_on + 365 from academic_sessions where id = $2 returning id`,
+          [S1, s.sess1],
+        );
+        await client.query("update schools set current_session_id = $1 where id = $2", [next, S1]);
+        await client.query("set local session_replication_role = origin");
+      };
+      const staffOf = async (uid: string) =>
+        one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+      /** Inside inTx, on the owner connection: 2026-27's Olympiad group (English, drawn from 3-A and 3-B), taught by
+       * the 7-A English teacher and Mr Joshi, both since 1 June with no end day. */
+      const olympiad = async () => {
+        const g = await club();
+        await addStaff(T2, S1, "teacher", "joshi1462");
+        for (const uid of [TSEC, T2]) {
+          await client.query(
+            "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-06-01')",
+            [S1, await staffOf(uid), g],
+          );
+        }
+        return g;
+      };
+      /** Inside inTx, on the owner connection: a parent's question about Aarav, to the 7-A English teacher as the
+       * Olympiad group's teacher. */
+      const askedOfHer = async (g: string) => {
+        const request = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, expires_on)
+           values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Olympiad practice papers', $2, ${TODAY} + 7) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, via_teaching_group_id, name)
+           values ($1, $2, 'staff', $3, 'subject_teacher', $4, 'tsec')`,
+          [request, S1, await staffOf(TSEC), g],
+        );
+        return request;
+      };
+
+      it("a parent's request to a teacher who left goes to the Olympiad group's other teacher while its year runs, and to the office once the year is over", async () => {
+        const after = async (days: number, switched = false) =>
+          inTx(async () => {
+            const g = await olympiad();
+            const request = await askedOfHer(g);
+            await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);
+            await yearEndsIn(days);
+            if (switched) await nextYearCurrent();
+            await client.query("set local role service_role");
+            await client.query("select requests_upkeep()");
+            await client.query("reset role");
+            const now = one(
+              await client.query<{ kind: string; staff_id: string | null }>(
+                "select kind, staff_id from request_recipients where request_id = $1 and current",
+                [request],
+              ),
+            );
+            return { kind: now.kind, joshi: now.staff_id === (await staffOf(T2)) };
+          });
+        expect(await after(0)).toEqual({ kind: "staff", joshi: true });
+        expect(await after(-1)).toEqual({ kind: "office", joshi: false });
+        // And once the school has switched to 2027-28: it is the group's own year that is over.
+        expect(await after(-1, true)).toEqual({ kind: "office", joshi: false });
+      });
+
+      it("the admin's leaving list names the Olympiad group's other teacher for her request while its year runs past her last day, and the office once it does not", async () => {
+        const after = async (days: number, switched = false) =>
+          inTx(async (as) => {
+            const g = await olympiad();
+            const request = await askedOfHer(g);
+            const joshi = await staffOf(T2);
+            const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+            // Her last day is in three days; the year ends `days` after today.
+            await yearEndsIn(days);
+            if (switched) await nextYearCurrent();
+            await as(ADM);
+            const row = one(
+              await client.query<{ takers: string[]; dept_id: string | null }>(
+                `select takers, dept_id from staff_leaving_stands($1, $2, ${TODAY} + 3) where item = 'request' and ref = $3`,
+                [S1, await staffOf(TSEC), request],
+              ),
+            );
+            await as(null);
+            return { joshi: row.takers.includes(joshi), office: row.dept_id === office };
+          });
+        // The day after hers is the year's last day: Mr Joshi still teaches the group then.
+        expect(await after(4)).toEqual({ joshi: true, office: false });
+        // The year ends on her last day: on the day after, nobody teaches the group.
+        expect(await after(3)).toEqual({ joshi: false, office: true });
+        // And with 2027-28 already the school's current year.
+        expect(await after(3, true)).toEqual({ joshi: false, office: true });
+      });
+
+      it("English's subject department holds the Olympiad group's teacher on its year's last day, and not once the year is over", async () => {
+        await inTx(async (as) => {
+          await olympiad();
+          const joshi = await staffOf(T2);
+          const inEnglish = async () => {
+            await as(ADM);
+            const rows = (await client.query<{ subject_id: string; staff_id: string }>("select subject_id, staff_id from subject_department_staff($1)", [S1])).rows;
+            await as(null);
+            return rows.some((r) => r.subject_id === s.subjS1 && r.staff_id === joshi);
+          };
+          await yearEndsIn(0);
+          expect(await inEnglish()).toBe(true);
+          // Over, and the admin has not yet switched the school to its next year.
+          await yearEndsIn(-1);
+          expect(await inEnglish()).toBe(false);
+        });
+      });
+
+      it("a staff notice to Class III's teachers or to English's teachers reaches the Olympiad group's teacher on its year's last day, and not once the year is over", async () => {
+        await inTx(async () => {
+          await olympiad();
+          const joshi = await staffOf(T2);
+          const reached = async () => ({
+            classIII: (await client.query<{ id: string }>("select audience_staff($1, 'staff_classes', $2::uuid[]) as id", [S1, [s.lvl3]])).rows.some(
+              (r) => r.id === joshi,
+            ),
+            english: (await client.query<{ id: string }>("select audience_staff($1, 'staff_subject', $2::uuid[]) as id", [S1, [s.subjS1]])).rows.some(
+              (r) => r.id === joshi,
+            ),
+          });
+          await yearEndsIn(0);
+          expect(await reached()).toEqual({ classIII: true, english: true });
+          // Over, and the admin has not yet switched the school to its next year: 2026-27 is still its current year.
+          await yearEndsIn(-1);
+          expect(await reached()).toEqual({ classIII: false, english: false });
+        });
+      });
+    });
+
     // #1006, the older half of the closing case above: a whole Section's own subject group. School 1's 3-B English
     // group (grpPriB) is one; stuPriB is in it through their place in 3-B, a membership only Rahat writes.
     describe("a whole Section's group that closes before a leaver's last day (20261124200000)", () => {

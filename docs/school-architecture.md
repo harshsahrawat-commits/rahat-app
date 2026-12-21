@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-21 at 4ab54e9
+verified: 2026-12-21 at d0da6d2
 ---
 
 # How Rahat understands a school
@@ -500,7 +500,13 @@ children. A teacher's assignment to a group with no end day is read the same
 way: once the group's year is over its teacher no longer teaches it
 (`groups_i_teach()`), so its children and Sections leave their reach, and a
 parent's request no longer goes to them as the child's subject teacher
-(`request_child_staff()`, migration `20261221100000`, #1454).
+(`request_child_staff()`, migration `20261221100000`, #1454). Nor do they
+take on its work: a request to a leaver as the group's teacher goes to the
+office rather than to its other teacher of that year (`requests_upkeep()`,
+and the admin's leaving list, `staff_leaving_stands()`), and a staff notice
+to a Class's or a subject's teachers no longer reaches them through it
+(`audience_staff()`), nor counts them in its subject department
+(`subject_department_staff()`), all in migration `20261221140000` (#1462).
 
 A last day can be recorded up to sixty days ahead, and until it the child is
 still in their groups. A child ticked into a group after that, or a choice
