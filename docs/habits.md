@@ -135,8 +135,9 @@ with a bulb, the tag "Suggested", one line ("You open it most afternoons",
 "You open it most Tuesdays", never the hour itself), "Keep", which pins the
 page, and "Remove", which keeps it away for four weeks. Rahat never suggests a
 page the side menu already holds (Home, Your Class, Classes, Students, People, Marks,
-Remarks, Notices, Messages, Calendar, Workspace, Cover, Leave, Applications, Salaries,
-School set-up, Your chats, My memory, My pay, My details: `MENU_PLACES`), nor the day's register (a Class
+Remarks, Notices, Messages, Calendar, Workspace, Substitution, Timetable, Leave,
+School rules, Admissions, Salaries, School set-up, Your chats, My memory, My pay,
+Feedback and ideas, My details: `MENU_PLACES`), nor the day's register (a Class
 teacher's own waits in "Waiting for you" every morning, and any other is a
 choice in the class chooser); a person may still pin any of them. Each link is
 checked against what the person can open today; one they no longer can is set
