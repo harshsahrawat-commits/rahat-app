@@ -73,7 +73,7 @@ const GIVE: AbilityGive = {
   section: null,
   from: "2026-11-09",
 };
-const END = { abilityId: uid(51), person: "Sunita Teacher Test", what: "Given: see and record children's health information, across the school", from: "2026-04-01", on: "2026-11-05" };
+const END = { abilityId: uid(51), person: "Sunita Teacher Test", what: "Given: see children's health information; the medical room also records it, across the school", from: "2026-04-01", on: "2026-11-05" };
 
 function actions(over: Partial<SetupKindActions> = {}): SetupKindActions {
   return {
@@ -134,13 +134,13 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(resetKindChange.lines({ ...RESET, codes: [] })).not.toContain(REACH_WORDS.own);
     expect(changeKindChange.lines(CHANGE)).toEqual([
       "Office changes",
-      "They can now: see and record children's health information.",
+      "They can now: see children's health information; the medical room also records it.",
       "They can no longer: send notices to parents.",
       "The 2 people on it get this at once.",
     ]);
     expect(changeKindChange.lines({ ...CHANGE, name: "Front office", reach: "own", holders: 1 })).toEqual([
       "Office is renamed Front office",
-      "They can now: see and record children's health information.",
+      "They can now: see children's health information; the medical room also records it.",
       "They can no longer: send notices to parents.",
       REACH_WORDS.own,
       "The one person on it gets this at once.",
@@ -154,15 +154,15 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     ]);
     expect(kindInUseChange.lines({ schoolId: SCHOOL, kindId: uid(31), name: "Office", inUse: true, holders: 0 })).toEqual(["Office can be given again", "Staff can be put on it again."]);
     expect(giveAbilityChange.lines(GIVE)).toEqual([
-      "Sunita Teacher Test can also see and record children's health information across the school, from 9 Nov 2026",
+      "Sunita Teacher Test can also see children's health information; the medical room also records it across the school, from 9 Nov 2026",
       "This is beyond what their kind of account gives.",
       ABILITY_STAYS_LINE,
     ]);
     expect(giveAbilityChange.lines({ ...GIVE, given: false, scope: "classes", classIds: [uid(11), uid(12)], classNames: ["Class I", "Class II"] })[0]).toBe(
-      "Sunita Teacher Test can no longer see and record children's health information in Class I and Class II, from 9 Nov 2026",
+      "Sunita Teacher Test can no longer see children's health information; the medical room also records it in Class I and Class II, from 9 Nov 2026",
     );
     expect(endAbilityChange.lines(END)).toEqual([
-      "Sunita Teacher Test's ability ends: Given: see and record children's health information, across the school",
+      "Sunita Teacher Test's ability ends: Given: see children's health information; the medical room also records it, across the school",
       "Its last day is 5 Nov 2026; it has held since 1 Apr 2026.",
       ABILITY_ENDED_LINE,
     ]);
@@ -172,7 +172,8 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     const fields = fieldsOf(changeKindChange, CHANGE);
     expect(fields.slice(0, 3).map((f) => f.key)).toEqual(["name", "description", "reach"]);
     expect(fields.filter((f) => f.kind === "check")).toHaveLength(KIND_CODES.length);
-    expect(fields.find((f) => f.key === `ticks.${KIND_CODES.indexOf("fees.manage")}.on`)?.label).toBe("Keep fee schedules, charges and payments (not in Rahat yet)");
+    // The fees tick now reaches the fee plan in the database while its screens are still to come (fees part 1, 20261222010000).
+    expect(fields.find((f) => f.key === `ticks.${KIND_CODES.indexOf("fees.manage")}.on`)?.label).toBe("Keep fee schedules, charges and payments (its screens are not in Rahat yet)");
 
     const draft = draftFrom(changeKindChange, CHANGE);
     const health = `ticks.${KIND_CODES.indexOf("health.manage")}.on`;

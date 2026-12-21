@@ -129,7 +129,7 @@ function kindRefusal(error: { code?: string; message?: string; hint?: string }, 
 /** The catalogue as the model reads it: never the two admin-only codes. */
 function catalogueForModel(): string {
   return PERMISSIONS.filter((p) => !("adminOnly" in p))
-    .map((p) => `${p.code}: ${p.sentence}${"notBuilt" in p ? " (not built yet; grants nothing for now)" : ""}`)
+    .map((p) => `${p.code}: ${p.sentence}${"notBuilt" in p ? ` (not built yet: ${p.notBuilt})` : ""}`)
     .join("\n");
 }
 
