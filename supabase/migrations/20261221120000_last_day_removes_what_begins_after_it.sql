@@ -27,18 +27,24 @@
 --      reaches is put back, with its id, dates, headship and jobs, never past
 --      the new last day, with the checks the ended ones get (a class someone
 --      else took over, the school's rules); one the new last day still falls
---      before stays removed. A class whose group was closed since stays
---      removed, recorded as changed since: a closed group takes no teacher
---      (teaching_assignments_guard()), and closing a group takes off a
---      teacher not yet started (20261216160000), as it would have taken off
---      this one. The rest is as 20261123120000 made it, with the departments
---      of removed places locked in the same order as the rest.
+--      before stays removed. A class whose group was closed before its
+--      first day stays removed, recorded as changed since, as closing a
+--      group takes off a teacher who would start after its closing day
+--      (20261216160000); one closed on or after its first day comes back up
+--      to the closing day, as an ended one does. A removed one that stays
+--      removed keeps how it stood, so the person's page names it. The rest
+--      is as 20261123120000 made it, with the departments of removed places
+--      locked in the same order as the rest.
+--   §5 teaching_assignments_guard() lets a closed group take a teacher who
+--      stops by its closing day, so a class can come back up to it; a
+--      teacher running past the closing day is still refused.
 -- Rows cut down by a last day before this migration stay as they are:
 -- production holds no school, and a local stack is seeded afresh.
 --
 -- WHO READS AND WRITES. staff_leaving_ends keeps its grants (the admin
--- reads; nobody writes through the API); the new column is read by no
--- screen. The new helpers are the triggers' alone.
+-- reads; nobody writes through the API); the new column is read by the
+-- admin's Staff page, to name a removed item that stays removed. The new
+-- helpers are the triggers' alone.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Expand only: a new column, a new
 -- helper, and the three trigger functions replaced with the same names. The
@@ -235,7 +241,7 @@ begin
      or (p_e.kind = 'teaching' and exists (select 1 from public.teaching_assignments t where t.id = p_e.row_id))
      or (p_e.kind = 'department' and exists (select 1 from public.department_members m where m.id = p_e.row_id)) then
     update public.staff_leaving_ends
-       set open = false, last_change = 'changed_since', left_on = p_left, removed_row = null, changed_at = now()
+       set open = false, last_change = 'changed_since', left_on = p_left, changed_at = now()
      where id = p_e.id;
     return;
   end if;
@@ -250,13 +256,20 @@ begin
     select g.closed_on into v_closed
       from public.teaching_groups g
      where g.id = v_group and g.school_id = p_e.school_id;
-    -- Its group gone, or closed since: nothing to come back to. A closed
-    -- group takes no teacher, and its closing takes off one not yet started.
-    if not found or v_closed is not null then
+    -- Its group gone, or closed before the class was to begin: nothing to
+    -- come back to, as closing a group takes off a teacher who would start
+    -- after its closing day (20261216160000). Kept as it stood
+    -- (removed_row), so the person's page can name it.
+    if not found or v_closed < v_from then
       update public.staff_leaving_ends
-         set open = false, last_change = 'changed_since', left_on = p_left, removed_row = null, changed_at = now()
+         set open = false, last_change = 'changed_since', left_on = p_left, changed_at = now()
        where id = p_e.id;
       return;
+    end if;
+    -- A group closed on or after its first day stops it there, as it stops
+    -- one the last day only ended (staff_left_back()).
+    if v_closed is not null then
+      v_to := case when v_to is null then v_closed else least(v_to, v_closed) end;
     end if;
     -- A class someone else begins teaching after the day it was removed, on
     -- a day it would run: they took it over, so it stays removed. A
@@ -293,7 +306,8 @@ begin
       insert into public.department_members
       select (jsonb_populate_record(null::public.department_members, v_row)).*;
     end if;
-    v_change := case when v_to is not distinct from p_e.ended_from then 'back' else 'partly_back' end;
+    -- Back in full: to where it ran before, or as far as its closed group lets it.
+    v_change := case when v_to is not distinct from p_e.ended_from or v_to is not distinct from v_closed then 'back' else 'partly_back' end;
   exception when check_violation or unique_violation or exclusion_violation or foreign_key_violation then
     v_change := 'taken';
   end;
@@ -514,3 +528,47 @@ end;
 $$;
 comment on function public.staff_left_back() is
   'A member of staff''s last day moved later or cleared: each assignment and place it ended (staff_leaving_ends) runs again to where it ran before, never past the new last day, and each it removed comes back once the new last day reaches its first day (leaving_put_back(), #995), unless changed since or refused by the school''s rules now (#921).';
+
+-- ─── §5 a closed group takes a teacher who stops by its closing day ────────
+
+-- As 20261121160000_apply_long_leave_plan.sql made it, except that a new
+-- teacher on a closed group is refused only when they would run past its
+-- closing day: one who stops by then (a class a cleared last day gives back
+-- up to the closing day, §4) changes nothing the closing decided.
+create or replace function public.teaching_assignments_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- A signed-in caller who is not the admin is refused by the table's own
+  -- rules, with a clearer error, so the checks are skipped for them; but not
+  -- inside a function that writes for such a caller and asks for every check
+  -- (rahat.checked_writer, set by apply_long_leave_plan()), since the table's
+  -- rules do not stop that function.
+  if (select auth.uid()) is not null and not public.is_admin(new.school_id)
+     and coalesce(current_setting('rahat.checked_writer', true), '') = '' then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and (
+    new.staff_id is distinct from old.staff_id
+    or new.teaching_group_id is distinct from old.teaching_group_id
+    or new.school_id is distinct from old.school_id
+  ) then
+    raise exception 'a teaching assignment keeps its teacher and its group (assignment %)', old.id
+      using errcode = 'check_violation', hint = 'assignment_moves';
+  end if;
+  if tg_op = 'INSERT' and exists (
+    select 1 from public.teaching_groups g
+    where g.id = new.teaching_group_id and g.school_id = new.school_id and g.closed_on is not null
+      and (new.valid_to is null or new.valid_to > g.closed_on)
+  ) then
+    raise exception 'a closed teaching group cannot be given a teacher (group %)', new.teaching_group_id
+      using errcode = 'check_violation', hint = 'group_closed';
+  end if;
+  return new;
+end;
+$$;
+comment on function public.teaching_assignments_guard() is
+  'A teaching assignment keeps its teacher and its group, and is not made on a closed group unless it stops by the closing day (#995). Step 4b of the school rebuild.';

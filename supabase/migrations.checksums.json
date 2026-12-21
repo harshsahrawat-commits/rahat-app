@@ -237,6 +237,6 @@
     "20261216210000_sections_in_scope_as_one_list.sql": "sha256:daf30b36f8c5555782cc0a5db127e9be2d17a292f4a7904e167421d2c2b0b61a",
     "20261216220000_moved_child_leaves_groups_of_old_section.sql": "sha256:965130095d10d36b22ccaa018d4927169498c0011ec26d362f0ca62f30409d4d",
     "20261221100000_last_years_teacher_reaches_nobody.sql": "sha256:358f2b2c93beba9814e03df0b7db86877c0e47df94f49b0203a31014869e5818",
-    "20261221120000_last_day_removes_what_begins_after_it.sql": "sha256:d6406e9e60167b5b290bf8d68ac86af17a2f7529118dfcb9780c63b70652e639"
+    "20261221120000_last_day_removes_what_begins_after_it.sql": "sha256:78da74db648149629146f158e6b2e1d2920d5723d786ecd8375318658c7a17ab"
   }
 }

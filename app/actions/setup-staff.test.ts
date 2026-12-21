@@ -268,7 +268,7 @@ describe("updateStaffMember", () => {
     expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: null })).toEqual({ ok: true, id: PERSON, backWords: null });
   });
 
-  it("names a Class teacher post and a department place a last day removed, as they stood, when they stay removed (#995)", async () => {
+  it("names a Class teacher post, a department place and a class a last day removed, as they stood, when they stay removed (#995)", async () => {
     const AT = "2026-12-21T10:20:00.123456+00:00";
     setup({
       "staff.update": { data: [{ id: PERSON, updated_at: AT }] },
@@ -289,27 +289,37 @@ describe("updateStaffMember", () => {
           {
             kind: "department",
             row_id: "m1",
-            last_change: "changed_since",
+            last_change: "taken",
             head_stays_ended: false,
             removed_row: { row: { id: "m1", department_id: "dep-fin", staff_id: PERSON, valid_from: "2026-11-29" }, jobs: [] },
+          },
+          // As leaving_put_back() writes a class whose group closed before it was to begin: changed since, with its row.
+          {
+            kind: "teaching",
+            row_id: "t1",
+            last_change: "changed_since",
+            head_stays_ended: false,
+            removed_row: { row: { id: "t1", staff_id: PERSON, teaching_group_id: "grp-eng-4a", valid_from: "2027-01-23", valid_to: null } },
           },
         ],
       },
       "vocab.select": { data: [{ code: "class_teacher", label: "Class teacher", school_id: null, sort_order: 1, meta: null, archived_at: null }] },
       "responsibility_assignments.select": { data: [] },
       "teaching_assignments.select": { data: [] },
+      "teaching_groups.select": { data: [{ id: "grp-eng-4a", name: "English 4-A", kind: "subject", subject_id: "sub-eng", closed_on: "2027-01-20" }] },
+      "teaching_group_sections.select": { data: [{ teaching_group_id: "grp-eng-4a", section_id: "sec-4a" }] },
       "sections.select": { data: [{ id: "sec-4a", name: "A", class_level_id: "lvl-4" }] },
       "class_levels.select": { data: [{ id: "lvl-4", name: "Class IV", short_name: "4", sort_order: 4 }] },
-      "subjects.select": { data: [] },
+      "subjects.select": { data: [{ id: "sub-eng", name: "English" }] },
       "department_members.select": { data: [] },
       "departments.select": { data: [{ id: "dep-fin", name: "Finance", built_in_key: "finance" }] },
     });
-    // Before, both were named only "a responsibility" and "a department": the rows themselves are gone.
+    // Before, each was named only "a responsibility", "a department" or "a class they teach": the rows themselves are gone.
     expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: null })).toEqual({
       ok: true,
       id: PERSON,
       backWords:
-        "Stays ended, as someone else holds it now: Class teacher, 4-A. Left as it was changed after their last day: their place in Finance.",
+        "Stays ended, as someone else holds it now: Class teacher, 4-A. Their old place in Finance stays ended, as they were put back in Finance after their last day. Left as it was changed after their last day: English, 4-A.",
     });
   });
 

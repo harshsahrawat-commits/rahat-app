@@ -1,6 +1,8 @@
 -- Reverse of 20261221120000_last_day_removes_what_begins_after_it.sql: puts
 -- back staff_left_ends_assignments(), staff_left_ends_departments() and
--- staff_left_back() as 20261123120000_last_day_gives_back.sql made them, so
+-- staff_left_back() as 20261123120000_last_day_gives_back.sql made them, and
+-- teaching_assignments_guard() as 20261121160000_apply_long_leave_plan.sql
+-- made it, so a closed group takes no new teacher again, so
 -- a last day cuts one that begins after it down to its own first day again,
 -- drops the two helpers and drops staff_leaving_ends.removed_row. A row a
 -- last day removed while the migration stood stays removed: its record is
@@ -254,3 +256,41 @@ comment on function public.staff_left_back() is
 drop function public.leaving_put_back(public.staff_leaving_ends, date);
 drop function public.leaving_removed(uuid, uuid, text, uuid, date, date, jsonb);
 alter table public.staff_leaving_ends drop column removed_row;
+
+-- As 20261121160000_apply_long_leave_plan.sql made it: no new teacher on a closed group.
+create or replace function public.teaching_assignments_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- A signed-in caller who is not the admin is refused by the table's own
+  -- rules, with a clearer error, so the checks are skipped for them; but not
+  -- inside a function that writes for such a caller and asks for every check
+  -- (rahat.checked_writer, set by apply_long_leave_plan()), since the table's
+  -- rules do not stop that function.
+  if (select auth.uid()) is not null and not public.is_admin(new.school_id)
+     and coalesce(current_setting('rahat.checked_writer', true), '') = '' then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and (
+    new.staff_id is distinct from old.staff_id
+    or new.teaching_group_id is distinct from old.teaching_group_id
+    or new.school_id is distinct from old.school_id
+  ) then
+    raise exception 'a teaching assignment keeps its teacher and its group (assignment %)', old.id
+      using errcode = 'check_violation', hint = 'assignment_moves';
+  end if;
+  if tg_op = 'INSERT' and exists (
+    select 1 from public.teaching_groups g
+    where g.id = new.teaching_group_id and g.school_id = new.school_id and g.closed_on is not null
+  ) then
+    raise exception 'a closed teaching group cannot be given a teacher (group %)', new.teaching_group_id
+      using errcode = 'check_violation', hint = 'group_closed';
+  end if;
+  return new;
+end;
+$$;
+comment on function public.teaching_assignments_guard() is
+  'A teaching assignment keeps its teacher and its group, and is not made on a closed group. Step 4b of the school rebuild.';
