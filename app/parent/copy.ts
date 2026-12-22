@@ -113,6 +113,8 @@ export const PARENT_COPY = {
     was: "Was ",
     removed: "Removed",
     admissionNo: "Admission number",
+    apaarId: "APAAR ID",
+    pen: "PEN",
     school: "School",
     schoolKeeps: "The school keeps these.",
     change: "Change",
