@@ -58679,7 +58679,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a sixth worksheet, an upload Rahat is already erasing and an upload Mrs Rao made at another school are each refused, and nothing is set", async () => {
+    it("a sixth worksheet, an upload Rahat is already erasing, an upload Mrs Rao made at another school and a report card she issued in Rahat are each refused, and nothing is set", async () => {
       await inTx(async (as) => {
         const due = await openDay(2);
         const mine: string[] = [];
@@ -58690,7 +58690,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Mrs Rao also teaches at a second school.
         await client.query("insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'teacher', 'Mrs Rao', 'mrs-rao@example.test')", [S2, TPRI]);
         const elsewhere = await upload(as, TPRI, "pdf", "application/pdf", 1000, S2);
-        for (const [what, files] of [["six", mine], ["erasing", [erasing]], ["another school's", [elsewhere]]] as const) {
+        // Rahat records a document it prints under whoever issued it, though they uploaded nothing.
+        const printed = randomUUID();
+        await as(null);
+        await client.query("select record_server_file($1, $2, $3, 'application/pdf', 1000, $4, 'Report card.pdf', $5)", [S1, printed, `${S1}/issued/${printed}.pdf`, "d".repeat(64), TPRI]);
+        await as(TPRI);
+        for (const [what, files] of [["six", mine], ["erasing", [erasing]], ["another school's", [elsewhere]], ["printed by Rahat", [printed]]] as const) {
           expect(await hintFrom(SET, [[s.grpPriA], "Fill the worksheets", due, files]), what).toBe("homework_file");
         }
         expect((await client.query("select id from homework")).rowCount).toBe(0);

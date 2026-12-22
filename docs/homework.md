@@ -39,7 +39,7 @@ The database holds every one of them (`20261223110000_homework.sql`).
 | **A change is marked,** and families read the new words at once. The worksheets stay as they are unless the change names a new list of them; an empty list takes them all off. | `change_homework()` |
 | **Delete** takes the piece off every page. Its row stays, read by nobody signed in. | `delete_homework()` |
 | **"Not done"** is the teacher's own tap beside a child, from the due day on, by whoever could change the piece. Rahat never marks a child by itself. A second tap takes it back. Moving the due day to a later one takes every mark off, since the homework is no longer due. | `mark_homework_not_done()` |
-| **Worksheets and photos:** up to five, each a PDF, JPEG or PNG of up to 10 MB, uploaded by the person who puts it on. | `homework_keep_files()` |
+| **Worksheets and photos:** up to five, each a PDF, JPEG or PNG of up to 10 MB, uploaded by the person who puts it on, so never a document Rahat printed. | `homework_keep_files()` |
 
 ## Who reads it
 

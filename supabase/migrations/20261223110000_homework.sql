@@ -243,6 +243,9 @@ begin
           and not exists (
             select 1 from public.files f
              where f.id = x and f.school_id = p_school and f.uploaded_by = (select auth.uid())
+               -- A document Rahat printed is recorded under whoever issued it, but nobody
+               -- uploaded it: one child's report card is never a class's worksheet.
+               and split_part(f.storage_path, '/', 2) = 'uploads'
                and f.erasing_since is null and f.size_bytes <= 10485760
                and f.content_type in ('application/pdf', 'image/jpeg', 'image/png')
           )
