@@ -3,17 +3,22 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
+import { DEFAULT_KIND_KEYS, defaultKind } from "@/lib/permissions/catalogue";
 import { PRESET_POST_TITLES, PRESET_RESPONSIBILITIES, isUsualLevel, presetResponsibility } from "./presets";
 
-const MIGRATION = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20261003120000_staff_presets_and_abilities.sql"),
-  "utf8",
-);
+const MIGRATIONS_DIR = path.join(__dirname, "../../supabase/migrations");
+/** The newest migration that writes this function: what a new school starts with today. */
+const latest = (fn: string) =>
+  readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((f) => readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"))
+    .filter((sql) => sql.includes(`function public.${fn}(s uuid)`))
+    .at(-1) ?? "";
 
 describe("the preset post titles", () => {
-  it("match the titles the migration seeds into every school, row for row", () => {
-    const body = MIGRATION.match(/function public\.seed_default_staff_designations[\s\S]*?\) as d\(/)?.[0] ?? "";
+  it("match the titles the latest migration seeds into every school, row for row", () => {
+    const body = latest("seed_default_staff_designations").match(/function public\.seed_default_staff_designations[\s\S]*?\) as d\(/)?.[0] ?? "";
     const rows = [
       ...body.matchAll(/\('([a-z_]+)', '([a-z_]+)', '((?:[^']|'')+)', (\d+), (null(?:::smallint)?|-?\d+), (null(?:::smallint)?|-?\d+)\)/g),
     ];
@@ -36,6 +41,13 @@ describe("the preset post titles", () => {
     expect(PRESET_POST_TITLES.filter((t) => t.kind === "teacher").map((t) => t.name)).toEqual(["PGT", "TGT", "PRT", "NTT", "PET"]);
   });
 
+  it("put drivers, conductors and bus attendants on the kind that never signs in, and only the Transport in-charge on the Transport kind (Harsh, 5 December 2026, F-043)", () => {
+    const titles = (kind: string) => PRESET_POST_TITLES.filter((t) => t.kind === kind).map((t) => t.name);
+    expect(titles("transport")).toEqual(["Transport In-charge"]);
+    expect(titles("support")).toEqual(expect.arrayContaining(["Driver", "Conductor", "Bus Attendant"]));
+    expect(defaultKind("support")!.noSignIn).toBe(true);
+  });
+
   it("suggest a title's usual Classes and never hold back any other", () => {
     const prt = PRESET_POST_TITLES.find((t) => t.key === "prt")!;
     const pet = PRESET_POST_TITLES.find((t) => t.key === "pet")!;
@@ -50,19 +62,9 @@ describe("the preset post titles", () => {
   });
 });
 
-// The latest migration that re-pours seed_default_responsibilities(): the
-// list a new school starts with today.
-const MIGRATIONS_DIR = path.join(__dirname, "../../supabase/migrations");
-const LATEST_RESPONSIBILITIES = readdirSync(MIGRATIONS_DIR)
-  .filter((f) => f.endsWith(".sql"))
-  .sort()
-  .map((f) => readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"))
-  .filter((sql) => /function public\.seed_default_responsibilities/.test(sql))
-  .at(-1) ?? "";
-
 describe("the preset responsibilities", () => {
   it("match the responsibilities the latest migration seeds into every school", () => {
-    const body = LATEST_RESPONSIBILITIES.match(/function public\.seed_default_responsibilities[\s\S]*?\) as r\(/)?.[0] ?? "";
+    const body = latest("seed_default_responsibilities").match(/function public\.seed_default_responsibilities[\s\S]*?\) as r\(/)?.[0] ?? "";
     const rows = [...body.matchAll(/\('([a-z_]+)', '((?:[^']|'')+)', (\d+), '([a-z_]+)', '([a-z]+)'\)/g)];
     expect(rows.map(([, code, label, , kind, scope]) => ({ kind, code, label, scope }))).toEqual(
       PRESET_RESPONSIBILITIES.map((r) => ({ kind: r.kind, code: r.code, label: r.label, scope: r.scope })),

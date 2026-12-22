@@ -17,7 +17,7 @@ day. Aarav's family then sees his bus, his stop and his times.
 |---|---|
 | 21 Nov 2026 | Each bus has a set route, and besides the driver a marshal who sees that every child boards and gets down. |
 | 5 Dec 2026 (audit F-042) | Drivers and marshals see only the children on their own bus. |
-| 5 Dec 2026 (audit F-043) | Drivers and marshals are on the staff record with no sign-in for now; the Transport in-charge uses Rahat. |
+| 5 Dec 2026 (audit F-043) | Drivers and marshals are on the staff record with no sign-in for now; the Transport in-charge uses Rahat. So the post titles Driver, Conductor and Bus Attendant belong to the Support kind, and the Transport kind is the Transport in-charge's. |
 | 21 Dec 2026 | Fees charges the bus band. Transport never changes a fee. |
 | 22 Dec 2026 | Transport is built now; trips come later. |
 
@@ -57,7 +57,7 @@ it has no route.
 | Function | Who | What it does |
 |---|---|---|
 | `set_bus_crew()` | whoever keeps transport | From a day, puts a driver or marshal on a bus, or nobody. Whoever had the job keeps it up to the day before. One person has one job on one bus at a time, while they work at the school. |
-| `place_child_on_bus()` | whoever keeps transport | From a day, puts a child on a stop, to school, home or both. The place they had for that journey ends the day before. Refused when any day from then has no free seat (`bus_full`). |
+| `place_child_on_bus()` | whoever keeps transport | From a day, puts a child on a stop, to school, home or both. The place they had for that journey ends the day before. Refused when any day from then, or from today when that day is past, has no free seat (`bus_full`). |
 | `take_child_off_bus()` | whoever keeps transport | Ends a child's place on a day, for the journeys named. |
 | `bus_crew_of()` | the school's staff | Every driver's and marshal's turn. A turn ends on the person's last day at the school, which the row itself does not say, so nobody reads `bus_crew` directly. |
 | `child_bus()` | the family, whoever keeps transport, the principal, the child's Class teacher | A child's bus, stop, time and days, today and to come, and nothing else. |
@@ -68,10 +68,13 @@ it has no route.
 - **Seats are counted on every day from the start day,** for each journey, so
   a seat promised to a child from the 16th is not given away on the 10th. Two
   people saving at once wait for each other.
+- **A route moves to another bus only until a child has ridden it**
+  (`bus_route_ridden`): a child's past days are read through the route's bus.
+  A new vehicle in Bus 4's place is Bus 4's new number plate and seats.
 - **A child's last day at the school ends the place that day**
   (`student_admissions_left_ends_bus()`), and one still to begin goes. A
-  driver's or marshal's last day ends the turn, and a last day taken back
-  gives it back (`bus_crew_dated()`).
+  driver's or marshal's last day ends the turn, a joining day moved later
+  begins it later, and a day taken back gives it back (`bus_crew_dated()`).
 - **Each change writes one line in the ledger** (`transport.crew_set`,
   `transport.child_placed`, `transport.child_taken_off`), with what it replaced.
 
@@ -94,5 +97,7 @@ only, and a kind that reaches only its own children cannot hold it.
 The Transport in-charge's pages and Transport in the side menu; the children
 on a bus with the seats left and the printed Bus list; the bus in the family's
 app and on the child's page; the late-bus notice to one bus's families; a
-family asking for a stop. Left for later: a substitute driver for a day or
+family asking for a stop. Until those pages come, the list shown before a
+member of staff's last day is saved does not say that a bus is left without
+its driver or marshal. Left for later: a substitute driver for a day or
 two, live tracking, marking who boarded, and handing over at the stop.

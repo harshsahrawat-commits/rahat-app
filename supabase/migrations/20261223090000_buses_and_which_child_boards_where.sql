@@ -21,6 +21,10 @@
 --   §1 The module "transport" in the library, transport_on() and
 --      schools_i_keep_transport(); keeping transport is given or taken for
 --      the whole school only.
+--   §1b Drivers, conductors and bus attendants are post titles on record only
+--      (the Support kind, which never signs in), no longer the Transport
+--      kind's: that kind keeps every child's place, and is the Transport
+--      in-charge's (audit F-043).
 --   §2 buses (with their seats), bus_routes and bus_stops (with the time a
 --      child is picked up and dropped). Removing one keeps the row.
 --   §3 bus_crew: a bus's driver and its marshal, each from a day until a day.
@@ -46,15 +50,22 @@
 -- HINTS raised here, put into words by the screens: transport_not_yours,
 -- transport_removed, bus_has_routes, bus_stop_in_use, bus_full, bus_job,
 -- bus_day, bus_trip, bus_crew_begun, bus_crew_elsewhere, bus_crew_not_here,
--- bus_place_begun, bus_child_not_here, bus_stop_no_time, bus_no_place.
+-- bus_place_begun, bus_child_not_here, bus_stop_no_time, bus_no_place,
+-- bus_route_ridden.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. New tables and functions that app
 -- never reads; one row in rahat_modules; one new trigger on an admission's
--- last day, which finds nothing to end while no child is on a bus; one check
--- on staff_abilities and one on staff_kinds that refuse no existing row,
--- because no screen offered transport.manage to be given and only the
--- Transport kind, which reaches the whole school, holds it (production holds
--- no school). Nothing existing changes.
+-- last day, which finds nothing to end while no child is on a bus. Two checks
+-- on existing tables: staff_abilities (transport.manage for the whole school
+-- only) and staff_kinds (never on a kind that reaches only its own children).
+-- The Staff page could have saved either, so a school that did stops this
+-- migration, and nothing is changed; production holds no school, and the
+-- Transport kind reaches every child. Until the app that goes with it is
+-- deployed, the Kinds page refuses that tick on such a kind with the words
+-- "One of those isn't something a kind can do." Three post titles move from
+-- the Transport kind to the Support kind in a school where nobody holds them;
+-- one that somebody holds stays as it is, with its holder, for the admin to
+-- change.
 --
 -- REVERSE: supabase/reverse/20261223090000_buses_and_which_child_boards_where.sql.
 
@@ -127,6 +138,156 @@ alter table public.staff_abilities
   add constraint staff_abilities_transport_whole_school check (code <> 'transport.manage' or scope = 'school');
 alter table public.staff_kinds
   add constraint staff_kinds_transport_whole_school check (reach = 'school' or not ('transport.manage' = any(codes)));
+
+-- ─── §1b drivers and bus attendants are on record only ──────────────────────
+-- Keeping transport reads and changes every child's place on a bus, and
+-- Rahat's own list put drivers, conductors and bus attendants on the kind
+-- that does. The owner decided on 5 December 2026 (audit F-043) that they are
+-- on the school's record with no sign-in for now, and that the Transport
+-- in-charge uses Rahat. The same lists as lib/school/presets.ts and
+-- lib/permissions/catalogue.ts; tests keep them equal.
+
+-- seed_default_staff_designations() as 20261003120000 left it, the three
+-- titles under Support.
+create or replace function public.seed_default_staff_designations(s uuid) returns void
+  language sql security definer set search_path = '' as $$
+  insert into public.staff_designations
+    (school_id, kind_id, built_in_key, name, sort_order, usual_level_from, usual_level_to)
+  select s, k.id, d.key, d.name, d.sort_order, d.lo, d.hi
+  from (values
+    ('admin', 'school_administrator', 'School Administrator', 10, null::smallint, null::smallint),
+    ('principal', 'principal', 'Principal', 20, null, null),
+    ('principal', 'vice_principal', 'Vice Principal', 21, null, null),
+    ('principal', 'headmistress', 'Headmistress', 22, null, null),
+    ('principal', 'headmaster', 'Headmaster', 23, null, null),
+    ('principal', 'in_charge', 'In-charge', 24, null, null),
+    ('teacher', 'pgt', 'PGT', 30, 11, 12),
+    ('teacher', 'tgt', 'TGT', 31, 6, 10),
+    ('teacher', 'prt', 'PRT', 32, 1, 5),
+    ('teacher', 'ntt', 'NTT', 33, -3, 0),
+    ('teacher', 'pet', 'PET', 34, null, null),
+    ('counselor', 'counsellor_wellness_teacher', 'Counsellor & Wellness Teacher', 40, null, null),
+    ('counselor', 'career_counsellor', 'Career Counsellor', 41, null, null),
+    ('counselor', 'special_educator', 'Special Educator', 42, null, null),
+    ('office', 'administrative_officer', 'Administrative Officer', 50, null, null),
+    ('office', 'office_superintendent', 'Office Superintendent', 51, null, null),
+    ('office', 'head_clerk', 'Head Clerk', 52, null, null),
+    ('office', 'upper_division_clerk', 'Upper Division Clerk', 53, null, null),
+    ('office', 'lower_division_clerk', 'Lower Division Clerk', 54, null, null),
+    ('office', 'admissions_clerk', 'Admissions Clerk', 55, null, null),
+    ('office', 'receptionist', 'Receptionist', 56, null, null),
+    ('accounts', 'accounts_officer', 'Accounts Officer', 60, null, null),
+    ('accounts', 'accountant', 'Accountant', 61, null, null),
+    ('accounts', 'cashier', 'Cashier', 62, null, null),
+    ('medical', 'medical_officer', 'Medical Officer', 70, null, null),
+    ('medical', 'nurse', 'Nurse', 71, null, null),
+    ('medical', 'compounder', 'Compounder', 72, null, null),
+    ('library_lab', 'librarian', 'Librarian', 80, null, null),
+    ('library_lab', 'library_assistant', 'Library Assistant', 81, null, null),
+    ('library_lab', 'laboratory_assistant', 'Laboratory Assistant', 82, null, null),
+    ('library_lab', 'laboratory_technical_assistant', 'Laboratory Technical Assistant', 83, null, null),
+    ('library_lab', 'lab_attendant', 'Lab Attendant', 84, null, null),
+    ('transport', 'transport_in_charge', 'Transport In-charge', 90, null, null),
+    ('support', 'driver', 'Driver', 91, null, null),
+    ('support', 'conductor', 'Conductor', 92, null, null),
+    ('support', 'bus_attendant', 'Bus Attendant', 93, null, null),
+    ('support', 'multi_tasking_staff', 'Multi-Tasking Staff (Peon)', 100, null, null),
+    ('support', 'security_guard', 'Security Guard', 101, null, null),
+    ('support', 'night_watchman', 'Night Watchman', 102, null, null),
+    ('support', 'housekeeping', 'Housekeeping', 103, null, null),
+    ('support', 'gardener', 'Gardener', 104, null, null),
+    ('support', 'maintenance', 'Maintenance', 105, null, null)
+  ) as d(kind_key, key, name, sort_order, lo, hi)
+  join public.staff_kinds k on k.school_id = s and k.built_in_key = d.kind_key
+  -- A preset the school already has, renamed or stopped, is left alone.
+  where not exists (
+    select 1 from public.staff_designations x where x.school_id = s and x.built_in_key = d.key
+  )
+  -- A title the school typed by hand with a preset's name becomes that preset.
+  on conflict (school_id, lower(name)) do update
+    set kind_id = coalesce(public.staff_designations.kind_id, excluded.kind_id),
+        built_in_key = excluded.built_in_key,
+        usual_level_from = coalesce(public.staff_designations.usual_level_from, excluded.usual_level_from),
+        usual_level_to = coalesce(public.staff_designations.usual_level_to, excluded.usual_level_to)
+    where public.staff_designations.built_in_key is null;
+$$;
+revoke execute on function public.seed_default_staff_designations(uuid) from public, anon, authenticated, service_role;
+
+-- seed_default_staff_kinds() as 20261222040000 left it, the Transport and
+-- Support kinds described anew.
+create or replace function public.seed_default_staff_kinds(s uuid) returns void
+  language sql security definer set search_path = '' as $$
+  insert into public.staff_kinds (school_id, built_in_key, base_role, name, description, codes, reach, no_sign_in)
+  values
+    (s, 'admin', 'admin', 'Admin',
+     'The school''s control centre in Rahat: sets the school up, manages staff and can do any of the school''s work. Sees every record.',
+     array['setup.manage', 'staff.manage'],
+     'school', false),
+    (s, 'principal', 'principal', 'Principal',
+     'Principal, Vice Principal, Headmistress, Headmaster and In-charges: every child''s details, family, attendance, published marks and health; takes a Section''s attendance and enters and publishes the marks of the groups they teach; receives the board''s circulars; an in-charge for their Classes only.',
+     array['pupils.details', 'pupils.family', 'attendance.mark', 'attendance.see', 'marks.enter', 'marks.see_published',
+           'health.see', 'remarks.write', 'notices.send', 'documents.capture', 'tasks.review', 'reports.issue',
+           'documents.issue_certificates', 'documents.issue_letters', 'documents.issue_circulars',
+           'documents.issue_forms', 'documents.issue_other', 'circulars.receive'],
+     'school', false),
+    (s, 'teacher', 'teacher', 'Teacher',
+     'PGT, TGT, PRT, NTT and PET: takes any Section''s attendance, enters and publishes the marks of the groups they teach, and sees the details, family and health of the children they teach or look after.',
+     array['pupils.details', 'pupils.family', 'attendance.mark', 'attendance.see', 'marks.enter', 'health.see',
+           'remarks.write', 'notices.send', 'documents.capture'],
+     'own', false),
+    (s, 'counselor', 'counselor', 'Counsellor',
+     'Counsellor and wellness teacher, career counsellor, special educator: every child''s details, family, attendance, published marks and health; no marks entry.',
+     array['pupils.details', 'pupils.family', 'attendance.see', 'marks.see_published', 'health.see',
+           'remarks.write'],
+     'school', false),
+    (s, 'office', 'office', 'Office',
+     'Administrative officer, clerks, admissions and personnel: admits children; every child''s details, family, attendance and published marks; no health.',
+     array['pupils.details', 'pupils.family', 'pupils.admit', 'attendance.see', 'marks.see_published',
+           'notices.send', 'documents.capture', 'tasks.review'],
+     'school', false),
+    (s, 'accounts', 'custom', 'Accounts',
+     'Accountant and fee clerk: looks after salaries, finds any child and, when fees are built, keeps the fee ledger.',
+     array['pay.manage', 'fees.manage'],
+     'school', false),
+    (s, 'medical', 'custom', 'Medical',
+     'Nurse and doctor: finds any child, and sees and records every child''s health information.',
+     array['health.manage'],
+     'school', false),
+    (s, 'library_lab', 'custom', 'Library and laboratory',
+     'Librarian and laboratory staff: finds any child and, when built, keeps the library.',
+     array['library.manage'],
+     'school', false),
+    (s, 'transport', 'custom', 'Transport',
+     'Transport in-charge: finds any child, and keeps the buses, their routes and stops, and who rides them.',
+     array['transport.manage'],
+     'school', false),
+    (s, 'support', 'custom', 'Support, no access',
+     'Drivers, conductors, bus attendants, housekeeping, security, estate and other staff who never use Rahat: on the school''s record only.',
+     '{}'::text[],
+     'school', true)
+  on conflict do nothing;
+$$;
+revoke execute on function public.seed_default_staff_kinds(uuid) from public, anon, authenticated, service_role;
+
+-- Every school's own copy, where it kept Rahat's words.
+update public.staff_kinds k
+  set description = 'Transport in-charge: finds any child, and keeps the buses, their routes and stops, and who rides them.'
+  where k.built_in_key = 'transport'
+    and k.description = 'Transport in-charge, drivers and conductors: finds any child and, when built, keeps routes and who rides them.';
+update public.staff_kinds k
+  set description = 'Drivers, conductors, bus attendants, housekeeping, security, estate and other staff who never use Rahat: on the school''s record only.'
+  where k.built_in_key = 'support'
+    and k.description = 'Housekeeping, security, estate and other staff who never use Rahat: on the school''s record only.';
+
+-- A title somebody holds is left with its holder: a title of another kind
+-- than its holder's is refused (staff_designation_guard()).
+update public.staff_designations d
+  set kind_id = support.id
+  from public.staff_kinds transport, public.staff_kinds support
+  where d.built_in_key in ('driver', 'conductor', 'bus_attendant')
+    and transport.id = d.kind_id and transport.built_in_key = 'transport'
+    and support.school_id = d.school_id and support.built_in_key = 'support'
+    and not exists (select 1 from public.staff st where st.designation_id = d.id);
 
 -- ─── §2 buses, routes and stops ─────────────────────────────────────────────
 
@@ -221,20 +382,23 @@ create unique index bus_crew_one_open on public.bus_crew (bus_id, job) where val
 comment on table public.bus_crew is
   'Who drives a bus, and who is its marshal, from a day until a day (or open). Read through bus_crew_of(), never directly: a person''s last day at the school ends their turn there, and the row does not say so. Written only by set_bus_crew().';
 
--- Every turn on a school's buses as it stands: a turn ends on the person's
--- last day at the school when that comes first, and one that would begin
--- after it is left out. So a last day ends a driver's place with nothing
--- else to change, and one taken back gives it back. Removed buses are left
--- out. A helper that checks no access; callable by no one.
+-- Every turn on a school's buses as it stands: a turn begins on the person's
+-- joining day when that comes later and ends on their last day at the school
+-- when that comes first, and one with no day left between the two is left
+-- out. So a last day ends a driver's place, and a joining day moved later
+-- begins it later, with nothing else to change, and one taken back gives it
+-- back. Removed buses are left out. A helper that checks no access; callable
+-- by no one.
 create or replace function public.bus_crew_dated(s uuid)
 returns table (bus_id uuid, job text, staff_id uuid, valid_from date, valid_to date)
 language sql stable security definer set search_path = '' as $$
-  select c.bus_id, c.job, c.staff_id, c.valid_from, least(c.valid_to, st.left_on)
+  select c.bus_id, c.job, c.staff_id, greatest(c.valid_from, st.joined_on), least(c.valid_to, st.left_on)
     from public.bus_crew c
     join public.buses b on b.id = c.bus_id and b.school_id = c.school_id
     join public.staff st on st.id = c.staff_id and st.school_id = c.school_id
    where c.school_id = s and b.removed_at is null
-     and (st.left_on is null or st.left_on >= c.valid_from);
+     and (st.left_on is null or st.left_on >= c.valid_from)
+     and (c.valid_to is null or st.joined_on is null or c.valid_to >= st.joined_on);
 $$;
 revoke execute on function public.bus_crew_dated(uuid) from public, anon, authenticated, service_role;
 
@@ -253,7 +417,7 @@ $$;
 revoke execute on function public.bus_crew_of(uuid) from public, anon, service_role;
 grant execute on function public.bus_crew_of(uuid) to authenticated;
 comment on function public.bus_crew_of(uuid) is
-  'Every driver''s and marshal''s turn on the school''s buses, past, present and coming, for the school''s staff: a turn ends on the person''s last day at the school when that comes first (docs/transport.md).';
+  'Every driver''s and marshal''s turn on the school''s buses, past, present and coming, for the school''s staff: a turn begins on the person''s joining day when that comes later, and ends on their last day at the school when that comes first (docs/transport.md).';
 
 -- ─── §4 a child's place on a bus ────────────────────────────────────────────
 
@@ -354,6 +518,18 @@ begin
     if new.bus_id = old.bus_id then
       return new;
     end if;
+    -- A child's past days are read through the route's bus, so once a child
+    -- has ridden it the route stays with its bus: moving it would say they
+    -- rode the other one. A new vehicle in Bus 4's place is Bus 4's new
+    -- number plate and seats.
+    if exists (
+      select 1 from public.bus_places p
+        join public.bus_stops st on st.id = p.stop_id and st.school_id = p.school_id
+       where st.route_id = new.id and p.valid_from <= (now() at time zone 'Asia/Kolkata')::date
+    ) then
+      raise exception 'children have ridden this route on its bus (route %)', new.id
+        using errcode = 'check_violation', hint = 'bus_route_ridden';
+    end if;
   end if;
   select b.seats, b.removed_at into v_bus
     from public.buses b where b.id = new.bus_id and b.school_id = new.school_id
@@ -419,11 +595,14 @@ create trigger bus_stops_guard before insert or update on public.bus_stops
 -- Whoever had the job until then keeps it up to the day before. A turn that
 -- was to begin on p_from or later gives way, but one that began on an
 -- earlier day than today, after p_from, is history and is not written over.
+-- A turn of p_staff's that was to begin after their last day never stands,
+-- so it goes too: a last day taken back would put them on two buses at once.
 create or replace function public.set_bus_crew(p_bus uuid, p_job text, p_staff uuid, p_from date) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_bus record;
+  v_left date;
   v_before record;
   v_replaced jsonb;
 begin
@@ -445,7 +624,7 @@ begin
     raise exception 'from which day?' using errcode = 'check_violation', hint = 'bus_day';
   end if;
   if exists (
-    select 1 from public.bus_crew c
+    select 1 from public.bus_crew_dated(v_bus.school_id) c
      where c.bus_id = p_bus and c.job = p_job and c.valid_from > p_from and c.valid_from < v_today
   ) then
     raise exception 'someone began this job after that day (bus %)', p_bus
@@ -454,7 +633,7 @@ begin
 
   if p_staff is not null then
     -- One person's turns change one at a time, whichever bus they are on.
-    perform 1 from public.staff st
+    select st.left_on into v_left from public.staff st
       where st.id = p_staff and st.school_id = v_bus.school_id
         and (st.joined_on is null or st.joined_on <= p_from)
         and (st.left_on is null or st.left_on >= p_from)
@@ -475,10 +654,11 @@ begin
 
   with gone as (
     delete from public.bus_crew c
-     where c.bus_id = p_bus and c.job = p_job and c.valid_from >= p_from
-    returning c.staff_id, c.valid_from, c.valid_to
+     where (c.bus_id = p_bus and c.job = p_job and c.valid_from >= p_from)
+        or (c.staff_id = p_staff and c.valid_from > v_left)
+    returning c.bus_id, c.job, c.staff_id, c.valid_from, c.valid_to
   )
-  select coalesce(jsonb_agg(jsonb_build_object('staff', g.staff_id, 'from', g.valid_from, 'to', g.valid_to) order by g.valid_from), '[]')
+  select coalesce(jsonb_agg(jsonb_build_object('bus', g.bus_id, 'job', g.job, 'staff', g.staff_id, 'from', g.valid_from, 'to', g.valid_to) order by g.valid_from), '[]')
     into v_replaced from gone g;
 
   -- The turn that runs up to p_from: the same person's runs on as one.
@@ -514,7 +694,9 @@ comment on function public.set_bus_crew(uuid, text, uuid, date) is
 -- day before; one that was to begin on p_from or later gives way, but one
 -- that began on an earlier day than today, after p_from, is history and is
 -- not written over. It never lasts beyond the child's last day at the
--- school, and is refused when the bus has no seat on any day from p_from.
+-- school, and is refused when the bus has no seat on any day from p_from, or
+-- from today when p_from is past: a correction dated back is not held to the
+-- seats of days already ridden.
 create or replace function public.place_child_on_bus(p_student uuid, p_stop uuid, p_trips text[], p_from date) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -610,7 +792,7 @@ begin
     end if;
   end loop;
 
-  if public.bus_route_most(v_route.id, p_from) > v_seats then
+  if public.bus_route_most(v_route.id, greatest(p_from, v_today)) > v_seats then
     raise exception 'no seat is free on that bus (route %)', v_route.id
       using errcode = 'check_violation', hint = 'bus_full';
   end if;
@@ -623,7 +805,7 @@ $$;
 revoke execute on function public.place_child_on_bus(uuid, uuid, text[], date) from public, anon, service_role;
 grant execute on function public.place_child_on_bus(uuid, uuid, text[], date) to authenticated;
 comment on function public.place_child_on_bus(uuid, uuid, text[], date) is
-  'From a day, a child boards (to_school) and is dropped (to_home) at a stop, for each journey named; the place they had for that journey ends the day before. Refused when the bus has no free seat on any day from then. Changes no fee. For whoever keeps transport.';
+  'From a day, a child boards (to_school) and is dropped (to_home) at a stop, for each journey named; the place they had for that journey ends the day before. Refused when the bus has no free seat on any day from then, or from today when that day is past. Changes no fee. For whoever keeps transport.';
 
 -- p_last is the child's last day on the bus for each journey named. A place
 -- still to begin after it goes; one that began on an earlier day than today,

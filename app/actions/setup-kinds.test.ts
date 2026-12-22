@@ -219,6 +219,23 @@ describe("the ticks of Rahat's default kinds (#64)", () => {
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.updated", payload: { reach: "own", version: 3 } });
   });
 
+  it("refuses to keep fees or transport on a kind that reaches only its own children, and says what to change", async () => {
+    for (const [code, sentence] of [
+      ["transport.manage", "Keep routes, vehicles and which children ride which service."],
+      ["fees.manage", "Keep fee schedules, charges and payments."],
+    ]) {
+      const refusal = {
+        ok: false,
+        error: `"${sentence}" is for a kind that reaches every child. Choose "Every child in the school", or untick it.`,
+        field: "codes",
+      };
+      const supabase = setup({ "staff_kinds.select": { data: office } });
+      expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details", code!], reach: "own" })).toEqual(refusal);
+      expect(await approveKind("sunrise", { proposalId: null, ...draft, codes: [code!], reach: "own" })).toEqual(refusal);
+      expect(supabase.calls).toHaveLength(0);
+    }
+  });
+
   it("refuses a reach that is neither, and writes nothing", async () => {
     const supabase = setup({ "staff_kinds.select": { data: office } });
     expect(await updateKind("sunrise", KIND, { ...draft, codes: [], reach: "everyone" })).toMatchObject({ ok: false, field: "codes" });
