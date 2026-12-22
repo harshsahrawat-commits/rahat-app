@@ -101,15 +101,64 @@ test("9. An issued document can be checked by anyone: Priya issues a bonafide ce
 /** 4-A in the sample school (supabase/seed.sql, section_4a). */
 const SECTION_4A = "de000000-0000-4000-8000-000000000a41";
 
-test("10. A term's report cards reach the family: Tarun sends 4-A's cards, Priya issues Aarav's, and Pooja sees it once Tarun shares the remarks and cards after the meeting", async ({ cast }) => {
-  walks("/[school]/admin/documents", "/[school]/your-class/report-cards", "/[school]/report-cards", "/[school]/report-cards/[sectionId]", "/parent", "/parent/children/[studentId]", "/[school]/remarks/sections/[sectionId]");
+/**
+ * The term that holds Sample test 1, the published test of 4-A's Mathematics, as supabase/seed.sql dates it: 14 days
+ * before today but never before the session's start, 1 April, in a session whose Term I runs April to September and
+ * Term II October to March. Chosen by name, so the grade on Aarav's card never depends on which term a page opens on.
+ */
+function termOfSampleTest1(): string {
+  const [y, m, d] = today().split("-").map(Number);
+  const sessionStart = Date.UTC(m < 4 ? y - 1 : y, 3, 1);
+  const held = new Date(Math.max(Date.UTC(y, m - 1, d - 14), sessionStart));
+  const month = held.getUTCMonth() + 1;
+  return month >= 4 && month <= 9 ? "Term I" : "Term II";
+}
+
+test("10. A term's report cards reach the family: Anita sets Classes 3 to 5's grades, Tarun sends 4-A's cards, Priya issues Aarav's, and Pooja sees it once Tarun shares the remarks and cards after the meeting", async ({ cast }) => {
+  walks(
+    "/[school]/admin/documents",
+    "/[school]/admin/documents/report-cards/[stage]",
+    "/[school]/your-class/report-cards",
+    "/[school]/report-cards",
+    "/[school]/report-cards/[sectionId]",
+    "/parent",
+    "/parent/children/[studentId]",
+    "/[school]/remarks/sections/[sectionId]",
+  );
 
   const anita = await cast.as("anita");
   await step("Step 1: Anita sets the prefix of the school's document numbers to DEV", () => setPrefix(anita));
 
+  // Each stage's card prints CBSE's eight grades until the admin sets the school's own (#512; the owner, 5 December 2026,
+  // audit F-122). Anita looks at Aarav's card filled in for the term of Sample test 1, then renames the band from 61%,
+  // B2 on CBSE's list, for Classes 3 to 5, where 4-A's card belongs; the card beside the grades prints the new one.
+  await step("Step 2: Anita gives Classes 3 to 5's report cards the school's own grades, and Aarav's card shows Well done for 61 to 70%", async () => {
+    await anita.goto(`${SCHOOL}/admin/documents/report-cards/preparatory`);
+    await anita.getByRole("button", { name: "Filled for a child", exact: true }).click();
+    await anita.getByRole("searchbox", { name: "Child" }).fill("Aarav");
+    await anita.getByRole("button", { name: /^Aarav Test/ }).click();
+    const term = termOfSampleTest1();
+    await anita.getByRole("combobox", { name: "Term" }).selectOption({ label: term });
+    await expect(anita.getByText(`Filled for Aarav Test · ${term}`)).toBeVisible();
+    const card = anita.getByLabel(/report card, filled for Aarav Test$/);
+
+    const grades = anita.locator("section").filter({ has: anita.getByRole("heading", { name: "Grades", exact: true }) });
+    await grades.getByRole("button", { name: "Change", exact: true }).click();
+    // The fourth grade, highest first: B2 from 61 on CBSE's list, or already Well done from an earlier run.
+    await expect(grades.getByRole("textbox", { name: "From %, row 4" })).toHaveValue("61");
+    await grades.getByRole("textbox", { name: "Grade, row 4" }).fill("Well done");
+    await grades.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(grades.getByText("Saved. Cards filled from now on print these grades.")).toBeVisible();
+    await expect(grades.getByText("This card prints your school's grades.")).toBeVisible();
+    await expect(grades.getByRole("row").filter({ hasText: "Well done" })).toContainText("61 to 70%");
+    // Aarav's Mathematics, 35 of 50 in Sample test 1, is 70%: Well done on the school's own grades, where CBSE's say B2.
+    await expect(card.getByText("Well done", { exact: true })).toBeVisible();
+    await expect(card.getByText("B2", { exact: true })).toHaveCount(0);
+  });
+
   // Tarun (teacher; Class teacher of 4-A) looks over the term's cards and sends them on (docs/documents.md, section 5).
   const tarun = await cast.as("tarun");
-  await step("Step 2: Tarun sends 4-A's report cards for the term to the principal", async () => {
+  await step("Step 3: Tarun sends 4-A's report cards for the term to the principal", async () => {
     await tarun.goto(`${SCHOOL}/your-class/report-cards`);
     await expect(tarun.getByRole("heading", { level: 1, name: "Report cards for 4-A" })).toBeVisible();
     await tarun.getByRole("button", { name: /^Send \d+ cards? to the principal$/ }).click();
@@ -120,7 +169,7 @@ test("10. A term's report cards reach the family: Tarun sends 4-A's cards, Priya
   // Priya (principal; issues report cards) issues Aarav's card from Report cards.
   const priya = await cast.as("priya");
   let number = "";
-  await step("Step 3: Priya opens 4-A's cards and issues Aarav's", async () => {
+  await step("Step 4: Priya opens 4-A's cards and issues Aarav's", async () => {
     await priya.goto(`${SCHOOL}/report-cards`);
     await priya.getByRole("row").filter({ hasText: "4-A" }).getByRole("link", { name: "Open" }).click();
     await expect(priya.getByRole("heading", { level: 1, name: "Report cards for 4-A" })).toBeVisible();
@@ -137,14 +186,14 @@ test("10. A term's report cards reach the family: Tarun sends 4-A's cards, Priya
   // Pooja (parent of Aarav in 4-A) sees nothing of the card until the Class teacher shares it after the meeting.
   const pooja = await cast.as("pooja");
   const documents = pooja.getByRole("region", { name: "Documents" });
-  await step("Step 4: before Tarun shares, Aarav's Documents on Pooja's page do not list the card", async () => {
+  await step("Step 5: before Tarun shares, Aarav's Documents on Pooja's page do not list the card", async () => {
     await pooja.goto("/parent");
     // The list loads in the browser: wait for what it says before checking what is missing.
     await expect(documents.getByText(/^(Nothing yet\.|What the school issued for your child)/)).toBeVisible();
     await expect(documents.getByText(number, { exact: false })).toHaveCount(0);
   });
 
-  await step("Step 5: after the meeting, Tarun shares 4-A's remarks and the term's cards with the families", async () => {
+  await step("Step 6: after the meeting, Tarun shares 4-A's remarks and the term's cards with the families", async () => {
     await tarun.goto(`${SCHOOL}/remarks/sections/${SECTION_4A}`);
     await tarun.getByRole("button", { name: /^Share (remarks & cards|cards)$/ }).click();
     await tarun.getByRole("button", { name: "Share them" }).click();
