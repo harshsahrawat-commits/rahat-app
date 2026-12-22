@@ -28452,6 +28452,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ),
         );
       };
+      /** The families still to do the notices whom the signed-in member of staff may record a slip for, with whether each signed already. */
+      const families = async (ids: string[]) =>
+        (
+          await client.query<{ notice_id: string; student_id: string; signed_on: string | null }>(
+            "select notice_id, student_id, signed_on from paper_form_families($1::uuid[])",
+            [ids],
+          )
+        ).rows;
+      /** Aarav's rows of those. */
+      const aarav = (rows: { notice_id: string; student_id: string; signed_on: string | null }[]) =>
+        rows.filter((r) => r.student_id === s.stuPriA).map((r) => ({ notice: r.notice_id, signed: r.signed_on }));
       it("Aarav's Class teacher records his family's trip form signed in ink, with a photo of the slip and Gave consent, and the family is done; his parents then start no signing on Rahat", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -28463,6 +28474,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Aarav's parents had opened the form on Rahat but not signed: the paper still counts.
           const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [notice, s.stuPriA])).id;
           expect(copy).toEqual(expect.any(String));
+          // "Signed on paper" shows beside Aarav for his Class teacher: a copy opened on Rahat is not a form signed.
+          await as(TPRI);
+          expect(aarav(await families([notice]))).toEqual([{ notice, signed: null }]);
           const photo = await slip(as, TPRI);
           await as(TPRI);
           const paper = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).id;
@@ -28479,9 +28493,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ),
           ).toEqual({ paper: true, answer: "consent", done: true });
           expect(await hintFrom("select start_signed_copy($1, $2)", [notice, s.stuPriA])).toBe("signing_copy");
-          // On "Your Class", the notice offers "Signed on paper" to his Class teacher.
+          // Done, Aarav no longer waits, so nothing shows beside him.
           await as(TPRI);
-          expect((await client.query<{ id: string }>("select id from paper_form_notices($1::uuid[]) as id", [[notice]])).rows.map((r) => r.id)).toEqual([notice]);
+          expect(aarav(await families([notice]))).toEqual([]);
         });
       });
 
@@ -28535,7 +28549,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const photo = uid === P2 ? await slip(as, TPRI) : await slip(as, uid);
             await as(uid);
             expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"]), uid).toBe("paper_not_yours");
-            expect((await client.query<{ id: string }>("select id from paper_form_notices($1::uuid[]) as id", [[notice]])).rowCount, uid).toBe(0);
+            expect(aarav(await families([notice])), uid).toEqual([]);
           }
           await as(GPAR);
           expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, randomUUID(), "consent"])).toBe("paper_not_yours");
@@ -28566,7 +28580,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(P1);
           const fileOnly = await carry({ file: "A photo of the Aadhaar card" });
           expect(await hintFrom(RECORD_PAPER, [fileOnly, s.stuPriA, photo, "consent"])).toBe("paper_no_form");
-          expect((await client.query<{ id: string }>("select id from paper_form_notices($1::uuid[]) as id", [[fileOnly, notice]])).rows.map((r) => r.id)).toEqual([notice]);
+          expect([...new Set((await families([fileOnly, notice])).map((r) => r.notice_id))]).toEqual([notice]);
           // A form families only read is not signed either.
           const readOnly = await carry({ issue: form });
           expect(await hintFrom(RECORD_PAPER, [readOnly, s.stuPriA, photo, "consent"])).toBe("paper_no_form");
@@ -28586,7 +28600,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(P1);
           expect(await hintFrom("select withdraw_notice($1)", [later])).toBe("no error");
           expect(await hintFrom(RECORD_PAPER, [later, s.stuPriA, photo, "consent"])).toBe("paper_no_form");
-          expect((await client.query<{ id: string }>("select id from paper_form_notices($1::uuid[]) as id", [[later]])).rowCount).toBe(0);
+          expect(await families([later])).toEqual([]);
         });
       });
 
@@ -28663,7 +28677,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a notice that asks Aarav's family to sign and to upload is done once the paper and the upload are both in, in either order", async () => {
+      it("a notice that asks Aarav's family to sign and to upload is done once the paper and the upload are both in, in either order; while the upload waits, Aarav shows as signed on paper or on Rahat, with no Signed on paper", async () => {
         await inTx(async (as) => {
           const both = { file: "A photo of the Aadhaar card" };
           const upload = async (notice: string) => {
@@ -28686,6 +28700,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const first = (await tripForm(as, both)).notice;
           await paper(first);
           expect((await done(as, first)).d).toBe(false);
+          // Still waiting on the upload, Aarav shows as signed on paper, with no second "Signed on paper".
+          await as(P1);
+          expect(aarav(await families([first]))).toEqual([{ notice: first, signed: "paper" }]);
           await as(GPAR);
           expect(await hintFrom("select mark_notice_done($1, $2)", [first, s.stuPriA])).toBe("notice_needs_file");
           await upload(first);
@@ -28696,6 +28713,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await done(as, second)).d).toBe(false);
           await paper(second);
           expect(await done(as, second)).toEqual({ d: true, by: P1 });
+          // Signed on Rahat with the upload still to come: Aarav shows as signed on Rahat, with no "Signed on paper".
+          const third = (await tripForm(as, both)).notice;
+          await as(GPAR);
+          const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [third, s.stuPriA])).id;
+          await as(null);
+          await earlier(GPAR);
+          await asServer();
+          const k = await codeFor(GPAR, null, copy);
+          expect(one(await client.query<{ all_in: boolean }>(RECORD, [k, "Meera Sharma", "I have read the trip consent form for Aarav.", "consent", null, await serverFile()])).all_in).toBe(true);
+          await client.query("select complete_signed_copy($1, $2)", [copy, await serverFile()]);
+          expect((await done(as, third)).d).toBe(false);
+          await as(P1);
+          expect(aarav(await families([third]))).toEqual([{ notice: third, signed: "rahat" }]);
         });
       });
     });

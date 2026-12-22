@@ -13,8 +13,8 @@
 --      the answer ticked in ink, the photo, who recorded it and when. The
 --      newest row for a child counts, so a slip recorded with the wrong
 --      answer is recorded again.
---   2. record_signed_on_paper(), the one way in; paper_form_notices() for
---      "Your Class", where the Class teacher reads no notice's attachments;
+--   2. record_signed_on_paper(), the one way in; paper_form_families() for
+--      the families still to sign, on the notice's page and "Your Class";
 --      child_forms_signed_on_paper() for the child's page.
 --   3. kept in step: a notice's Done (notice_done_waits()) and a family's
 --      upload (give_notice_file()) accept the paper as the family's
@@ -219,25 +219,33 @@ comment on function public.record_signed_on_paper(uuid, uuid, uuid, text) is
 
 -- ─── 4. the readers ─────────────────────────────────────────────────────────
 
--- For "Your Class": which of these notices carry a form each family signs,
--- not withdrawn, and reached a family the signed-in member of staff follows,
--- so "Signed on paper" is offered beside those families.
-create or replace function public.paper_form_notices(p_notices uuid[]) returns setof uuid
+-- The families still waiting on a notice (not withdrawn) carrying a form each
+-- family signs, among those whose answer the signed-in member of staff
+-- follows, and whether each has signed the form already (on Rahat, or on
+-- paper) and owes only the file the notice also asks for: "Signed on paper"
+-- shows beside the families who have not, on the notice's page and on
+-- "Your Class", where the Class teacher reads no notice's attachments.
+create or replace function public.paper_form_families(p_notices uuid[])
+returns table (notice_id uuid, student_id uuid, signed_on text)
 language sql stable security definer set search_path = '' as $$
-  select n.id
+  select n.id, r.student_id,
+         case
+           when exists (select 1 from public.forms_signed_on_paper p where p.notice_id = n.id and p.student_id = r.student_id) then 'paper'
+           when exists (
+             select 1 from public.signed_copies c
+              where c.notice_id = n.id and c.student_id = r.student_id and c.completed_at is not null
+           ) then 'rahat'
+         end
     from public.notices n
     join public.notice_attachments a on a.notice_id = n.id and a.families_sign is not null
+    join public.notice_recipients r on r.notice_id = n.id and r.student_id is not null and r.done_at is null
    where n.id = any (p_notices) and n.withdrawn_at is null
-     and exists (
-       select 1 from public.notice_recipients r
-        where r.notice_id = n.id and r.student_id is not null
-          and public.paper_form_follower(n.id, r.student_id)
-     );
+     and public.paper_form_follower(n.id, r.student_id);
 $$;
-revoke execute on function public.paper_form_notices(uuid[]) from public, anon;
-grant execute on function public.paper_form_notices(uuid[]) to authenticated;
-comment on function public.paper_form_notices(uuid[]) is
-  'Which of the notices given carry a form each family signs, are not withdrawn, and reached a family whose answer the signed-in member of staff follows (paper_form_follower()), for "Signed on paper" on "Your Class".';
+revoke execute on function public.paper_form_families(uuid[]) from public, anon;
+grant execute on function public.paper_form_families(uuid[]) to authenticated;
+comment on function public.paper_form_families(uuid[]) is
+  'Of the notices given that carry a form each family signs and are not withdrawn, the families not yet done whose answer the signed-in member of staff follows (paper_form_follower()), each with signed_on: paper or rahat where the form is signed already and only a file is still to come, otherwise null; "Signed on paper" shows beside those with null.';
 
 -- A child's forms signed on paper, the newest for each notice, for whoever may
 -- read them (paper_form_readable()): the form, its notice, the answer, when

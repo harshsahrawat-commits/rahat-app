@@ -11,7 +11,7 @@
 set lock_timeout = '10s';
 
 drop function public.child_forms_signed_on_paper(uuid);
-drop function public.paper_form_notices(uuid[]);
+drop function public.paper_form_families(uuid[]);
 drop function public.record_signed_on_paper(uuid, uuid, uuid, text);
 drop policy forms_signed_on_paper_read on public.forms_signed_on_paper;
 

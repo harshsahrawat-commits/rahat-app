@@ -16187,9 +16187,12 @@ export type Database = {
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
-      // Called only inside record_signed_on_paper() and paper_form_notices() (no grant to anyone).
+      paper_form_families: {
+        Args: { p_notices: string[] }
+        Returns: { notice_id: string; signed_on: string | null; student_id: string }[]
+      }
+      // Called only inside record_signed_on_paper() and paper_form_families() (no grant to anyone).
       paper_form_follower: { Args: { p_notice: string; p_student: string }; Returns: boolean }
-      paper_form_notices: { Args: { p_notices: string[] }; Returns: string[] }
       paper_form_readable: { Args: { p_paper: string }; Returns: boolean }
       parent_child_attendance: {
         Args: { stu: string }
