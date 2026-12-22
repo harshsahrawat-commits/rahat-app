@@ -3,9 +3,10 @@
  * option a; migration 20261223060000): the answers a slip can carry, and
  * which notices offer "Signed on paper" to the signed-in member of staff.
  * The database decides who may record a family's slip
- * (record_signed_on_paper()); paper_form_notices() says which of the notices
- * a page shows carry a form families sign and reached a family whose answer
- * this person follows, so the button shows only where pressing it can work.
+ * (record_signed_on_paper()); paper_form_families() says, for the notices a
+ * page shows, which waiting families' answers this person follows and
+ * whether each has signed already (on Rahat, or on paper, with only a file
+ * still to come), so the button shows only where pressing it can work.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -21,10 +22,26 @@ export type PaperAnswer = (typeof PAPER_ANSWERS)[number];
 
 export const isPaperAnswer = (a: unknown): a is PaperAnswer => a === "consent" || a === "no_consent";
 
-/** Of the notices given, those where this person may record a family's slip; a failed read throws. */
-export async function paperFormNotices(db: SupabaseClient<Database>, noticeIds: readonly string[]): Promise<Set<string>> {
-  if (noticeIds.length === 0) return new Set();
-  return new Set(readData(await db.rpc("paper_form_notices", { p_notices: [...noticeIds] })) ?? []);
+/** A waiting family's form: still to sign (null), or signed already, on Rahat or on paper, with a file still to come. */
+export type PaperSigned = "rahat" | "paper" | null;
+
+/** A notice's waiting families whose slip this person may record, by the child, with whether each signed already. */
+export type PaperFamilies = ReadonlyMap<string, PaperSigned>;
+
+/**
+ * For each of the notices given that carries a form families sign, the
+ * waiting families whose answer this person follows; a notice with none is
+ * left out. A failed read throws.
+ */
+export async function paperFormFamilies(db: SupabaseClient<Database>, noticeIds: readonly string[]): Promise<Map<string, PaperFamilies>> {
+  const byNotice = new Map<string, Map<string, PaperSigned>>();
+  if (noticeIds.length === 0) return byNotice;
+  for (const r of readData(await db.rpc("paper_form_families", { p_notices: [...noticeIds] })) ?? []) {
+    const families = byNotice.get(r.notice_id) ?? new Map<string, PaperSigned>();
+    families.set(r.student_id, r.signed_on === "rahat" || r.signed_on === "paper" ? r.signed_on : null);
+    byNotice.set(r.notice_id, families);
+  }
+  return byNotice;
 }
 
 /**

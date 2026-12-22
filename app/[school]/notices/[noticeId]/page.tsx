@@ -4,7 +4,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readMyCopy, readNoticeTemplate, STAFF_AUDIENCES, type MyCopy, type NoticeTemplate } from "@/lib/documents/notice-templates";
 import { readNoticeFamilyFiles } from "@/lib/documents/signing/family-file-reads";
 import { readNoticeConsents } from "@/lib/documents/signing/notice-forms";
-import { paperFormNotices } from "@/lib/documents/signing/paper-forms";
+import { paperFormFamilies, type PaperFamilies } from "@/lib/documents/signing/paper-forms";
 import { readData } from "@/lib/supabase/read-guard";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
 import { CLOSE_WORDS, offersClose, showsTheirReply } from "@/lib/notices/closing";
@@ -137,8 +137,8 @@ export default async function NoticePage({
     n.mine && !n.toParents ? readNoticeTemplate(actor.supabase, n.id) : Promise.resolve<NoticeTemplate | null>(null),
     // Its sender and the admin read what it carries (notice_attachments_read).
     n.toParents ? readNoticeFamilyFiles(actor.supabase, n.id) : Promise.resolve(null),
-    // Whether this person may record a family's form signed on paper here (should-have a80).
-    familyItem ? paperFormNotices(actor.supabase, [n.id]) : Promise.resolve(new Set<string>()),
+    // The waiting families whose form signed on paper this person may record here (should-have a80).
+    familyItem ? paperFormFamilies(actor.supabase, [n.id]) : Promise.resolve(new Map<string, PaperFamilies>()),
   ]);
   const reachable = onRahatCount(waiting);
   // The sender's one nudge, on a notice with a deadline not yet done by everyone (R10).
@@ -200,7 +200,7 @@ export default async function NoticePage({
               waiting={waiting}
               grouped={n.audience !== "child" && n.audience !== "section"}
               canMessage={n.mine}
-              paperNotice={paper.has(n.id) ? n.id : null}
+              paper={paper.has(n.id) ? { noticeId: n.id, families: paper.get(n.id)! } : null}
             />
           ) : null}
         </div>
@@ -266,13 +266,13 @@ function WaitingOnFamilies({
   waiting,
   grouped,
   canMessage,
-  paperNotice,
+  paper,
 }: {
   school: string;
   waiting: WaitingFamily[];
   grouped: boolean;
   canMessage: boolean;
-  paperNotice: string | null;
+  paper: { noticeId: string; families: PaperFamilies } | null;
 }) {
   return (
     <section aria-labelledby="waiting-families" className={`mt-10 rounded-md border border-border bg-surface p-5 sm:p-6 space-y-3 ${PROSE}`}>
@@ -284,7 +284,7 @@ function WaitingOnFamilies({
       ) : (
         <>
           <p className="text-[18px] leading-[1.5] text-text">{WAITING_FAMILIES_WORDS.count(waiting.length)}</p>
-          <WaitingFamilies school={school} families={waiting} grouped={grouped} canMessage={canMessage} paperNotice={paperNotice} />
+          <WaitingFamilies school={school} families={waiting} grouped={grouped} canMessage={canMessage} paper={paper} />
         </>
       )}
       <p className="text-[15px] leading-[1.5] text-muted">{WAITING_FAMILIES_WORDS.hint}</p>

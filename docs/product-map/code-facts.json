@@ -81865,7 +81865,7 @@
      "kind": "link",
      "written": "/${school}/messages/new?child=${encodeURIComponent(f.studentId)}",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/notices/WaitingFamilies.tsx:68",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -108935,7 +108935,7 @@
      "kind": "link",
      "written": "/${school}/messages/new?child=${encodeURIComponent(f.studentId)}",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/notices/WaitingFamilies.tsx:68",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",

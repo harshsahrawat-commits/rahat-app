@@ -1038,6 +1038,8 @@ export const PAPER_FORM_WORDS = {
   saving: "Saving…",
   cancel: "Cancel",
   saved: (name: string) => `Recorded: ${name}'s family signed the form on paper.`,
+  /** In place of the button, beside a family that signed already and owes only the file the notice also asks for. */
+  signedAlready: (on: "rahat" | "paper") => (on === "paper" ? "Signed on paper; file to come" : "Signed on Rahat; file to come"),
   errors: {
     noPhoto: "Choose a photo or scan of the signed slip.",
     noAnswer: "Choose the answer ticked on the slip.",

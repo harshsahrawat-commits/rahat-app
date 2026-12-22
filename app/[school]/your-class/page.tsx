@@ -43,7 +43,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import SectionResultsView from "../marks/SectionResultsView";
 import { readClassFamilyNotices } from "../notices/read";
 import WaitingFamilies from "../notices/WaitingFamilies";
-import { paperFormNotices } from "@/lib/documents/signing/paper-forms";
+import { paperFormFamilies, type PaperFamilies } from "@/lib/documents/signing/paper-forms";
 import { readSectionResults } from "../marks/results";
 import { REMARKS_COPY } from "../remarks/copy";
 import { readSectionRemarkCounts, writesRemarks } from "../remarks/read";
@@ -130,8 +130,8 @@ export default async function YourClassPage({
       .or(`valid_to.is.null,valid_to.gte.${today}`),
     supabase.from("attendance").select("student_id, status").eq("school_id", schoolId).eq("section_id", chosen.id).eq("day", today),
     readSectionResults(actor, chosen.id),
-    // With the notices where the Class teacher may record a family's form signed on paper (should-have a80).
-    readClassFamilyNotices(actor, chosen.id).then(async (notices) => ({ notices, paper: await paperFormNotices(supabase, notices.map((n) => n.id)) })),
+    // With the waiting families whose form signed on paper the Class teacher may record (should-have a80).
+    readClassFamilyNotices(actor, chosen.id).then(async (notices) => ({ notices, paper: await paperFormFamilies(supabase, notices.map((n) => n.id)) })),
     // The leaves that keep a child of the person's classes away today (docs/children-leave.md).
     readMyClassLeaves(supabase, { schoolId, userId: actor.userId, from: today, since: `${today}T00:00:00+05:30` }).then(readData),
     // Each child against the attendance rules of the Class (docs/attendance-rules.md).
@@ -338,8 +338,8 @@ function FamilyNotices({
   school: string;
   label: string;
   notices: ClassFamilyNotice[];
-  /** The notices whose families' slips signed in ink the Class teacher may record. */
-  paper: ReadonlySet<string>;
+  /** By notice, the waiting families whose slip signed in ink the Class teacher may record. */
+  paper: ReadonlyMap<string, PaperFamilies>;
   today: string;
 }) {
   return (
@@ -377,7 +377,7 @@ function FamilyNotices({
                   </details>
                 </div>
                 <div className="min-w-0">
-                  <WaitingFamilies school={school} families={n.waiting} grouped={false} canMessage paperNotice={paper.has(n.id) ? n.id : null} />
+                  <WaitingFamilies school={school} families={n.waiting} grouped={false} canMessage paper={paper.has(n.id) ? { noticeId: n.id, families: paper.get(n.id)! } : null} />
                 </div>
               </li>
             );

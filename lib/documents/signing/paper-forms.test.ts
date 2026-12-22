@@ -1,0 +1,54 @@
+// A family's form signed on paper (should-have a80), with Supabase mocked:
+// which waiting families "Signed on paper" shows beside, and which say they
+// signed already. Who follows which family, and whether a form is signed, is
+// paper_form_families()'s answer, proven on a real database in the
+// tenant-isolation suite ("a notice that asks Aarav's family to sign and to
+// upload ...").
+
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { paperFormFamilies } from "./paper-forms";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const TRIP = id(1);
+const MELA = id(2);
+const AARAV = id(11);
+const KABIR = id(12);
+const DIYA = id(13);
+
+const db = (responses: MockResponses) => createMockSupabase({ user: { id: id(9) }, responses });
+
+describe("paperFormFamilies", () => {
+  it("shows Signed on paper beside Aarav, who has not signed, and says Kabir signed on Rahat and Diya on paper, each with a file still to come", async () => {
+    const supabase = db({
+      "rpc.paper_form_families": {
+        data: [
+          { notice_id: TRIP, student_id: AARAV, signed_on: null },
+          { notice_id: TRIP, student_id: KABIR, signed_on: "rahat" },
+          { notice_id: MELA, student_id: DIYA, signed_on: "paper" },
+        ],
+      },
+    });
+    const paper = await paperFormFamilies(supabase as never, [TRIP, MELA]);
+    expect([...paper.keys()]).toEqual([TRIP, MELA]);
+    expect([...paper.get(TRIP)!]).toEqual([
+      [AARAV, null],
+      [KABIR, "rahat"],
+    ]);
+    expect([...paper.get(MELA)!]).toEqual([[DIYA, "paper"]]);
+    expect(supabase.callsFor("rpc.paper_form_families")).toEqual([expect.objectContaining({ args: [{ p_notices: [TRIP, MELA] }] })]);
+  });
+
+  it("leaves out a notice with no family to record, and asks nothing when no notice is shown", async () => {
+    const supabase = db({ "rpc.paper_form_families": { data: [{ notice_id: TRIP, student_id: AARAV, signed_on: null }] } });
+    const paper = await paperFormFamilies(supabase as never, [TRIP, MELA]);
+    expect(paper.has(MELA)).toBe(false);
+    expect((await paperFormFamilies(supabase as never, [])).size).toBe(0);
+    expect(supabase.callsFor("rpc.paper_form_families")).toHaveLength(1);
+  });
+
+  it("throws when the read fails, rather than showing no button", async () => {
+    const supabase = db({ "rpc.paper_form_families": { data: null, error: { message: "permission denied", code: "42501" } } });
+    await expect(paperFormFamilies(supabase as never, [TRIP])).rejects.toThrow();
+  });
+});

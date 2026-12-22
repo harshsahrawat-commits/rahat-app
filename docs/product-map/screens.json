@@ -16627,7 +16627,7 @@
      "label": "Message family",
      "to": "/[school]/messages/new",
      "when": "Beside each family of the Section that hasn't done a notice with a deadline and has a parent on Rahat",
-     "at": "app/[school]/notices/WaitingFamilies.tsx:68",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:74",
      "toNote": "/[school]/messages/new?child=<the child>, the family chosen"
     },
     {
@@ -18006,7 +18006,7 @@
      "label": "Message family",
      "to": "/[school]/messages/new",
      "when": "The sender of a notice to parents with a deadline, beside each family not done that has a parent on Rahat",
-     "at": "app/[school]/notices/WaitingFamilies.tsx:68",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:74",
      "toNote": "/[school]/messages/new?child=<the child>, the family chosen"
     },
     {
