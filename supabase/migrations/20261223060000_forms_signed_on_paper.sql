@@ -12,18 +12,26 @@
 --   1. forms_signed_on_paper, write-once: the notice, the form, the child,
 --      the answer ticked in ink, the photo, who recorded it and when. The
 --      newest row for a child counts, so a slip recorded with the wrong
---      answer is recorded again.
---   2. record_signed_on_paper(), the one way in; paper_form_families() for
---      the families still to sign, on the notice's page and "Your Class";
---      child_forms_signed_on_paper() for the child's page.
+--      answer is recorded again. A slip recorded beside the wrong child is
+--      marked a mistake (the coordinator, 22 December 2026, for Harsh to
+--      overrule): by whoever recorded it or the admin; the row is kept with
+--      who marked it and when, every reader passes over it, and that family
+--      waits again and may sign on Rahat.
+--   2. record_signed_on_paper(), the one way in; mark_paper_form_mistake();
+--      paper_form_families() for the families still to sign, on the
+--      notice's page and "Your Class"; child_forms_signed_on_paper() for the
+--      child's page.
 --   3. kept in step: a notice's Done (notice_done_waits()) and a family's
 --      upload (give_notice_file()) accept the paper as the family's
 --      signature; a parent starts, signs or finishes no signed copy on
 --      Rahat once the paper is recorded (start_signed_copy(),
 --      signing_code_make(), record_signature(), complete_signed_copy()),
---      even one opened before; the clock never erases the photo
+--      even one opened before (a slip marked a mistake counts for none of
+--      these); the clock never erases the photo
 --      (documents_file_in_use()); a parent's notice says it was signed on
---      paper (family_notice_items(), which gains two columns).
+--      paper (family_notice_items(), which gains two columns); a family's
+--      Done goes back to waiting only when the slip it rested on is marked a
+--      mistake (notice_recipients_guard()).
 
 set lock_timeout = '10s';
 
@@ -46,6 +54,10 @@ create table public.forms_signed_on_paper (
   -- The moment the row was written, not the start of its transaction, so a
   -- second record made in the same go still reads as the newer one.
   recorded_at timestamptz not null default clock_timestamp(),
+  -- Marked as entered by mistake (another child's slip, say), when and by
+  -- whom: the row is kept, and nothing reads it as the family's answer.
+  mistake_marked_at timestamptz,
+  mistake_marked_by uuid references auth.users(id) on delete set null,
   unique (id, school_id),
   unique (file_id),
   foreign key (notice_id, school_id) references public.notices (id, school_id),
@@ -53,10 +65,11 @@ create table public.forms_signed_on_paper (
   -- A child is never deleted once anything holds their records (#146).
   foreign key (student_id, school_id) references public.students (id, school_id) on delete restrict,
   foreign key (file_id, school_id) references public.files (id, school_id),
-  constraint forms_signed_on_paper_answer_check check (answer in ('consent', 'no_consent'))
+  constraint forms_signed_on_paper_answer_check check (answer in ('consent', 'no_consent')),
+  constraint forms_signed_on_paper_mistake_check check (mistake_marked_by is null or mistake_marked_at is not null)
 );
 comment on table public.forms_signed_on_paper is
-  'A family''s form signed on paper (Harsh, 22 December 2026, option a): the notice that asked, its form, the child, the answer ticked in ink, the photo or scan of the slip, and who recorded it and when. The newest row for a child counts; rows are never changed or deleted. Written only by record_signed_on_paper(). Read by the child''s confirmed parents, and by current staff who recorded it, sent or hold the notice, issued the form, may read the child (pupils.details), or are the principal or the admin (paper_form_readable()).';
+  'A family''s form signed on paper (Harsh, 22 December 2026, option a): the notice that asked, its form, the child, the answer ticked in ink, the photo or scan of the slip, and who recorded it and when. The newest row for a child not marked a mistake counts; rows are never deleted, and change only when marked a mistake (mark_paper_form_mistake(): when and by whom). Written only by record_signed_on_paper(). Read by the child''s confirmed parents while not marked a mistake, and by current staff who recorded it, sent or hold the notice, issued the form, may read the child (pupils.details), or are the principal or the admin (paper_form_readable()).';
 alter table public.forms_signed_on_paper enable row level security;
 create index forms_signed_on_paper_notice_idx on public.forms_signed_on_paper (notice_id, student_id, recorded_at desc);
 create index forms_signed_on_paper_student_idx on public.forms_signed_on_paper (student_id, school_id);
@@ -64,16 +77,23 @@ create index forms_signed_on_paper_school_idx on public.forms_signed_on_paper (s
 create index forms_signed_on_paper_issue_idx on public.forms_signed_on_paper (issue_id);
 
 -- Write-once, as a signed copy and a file given to a notice are: only the
--- recorder's account going away empties who recorded it.
+-- recorder's or the marker's account going away empties who did it, and a
+-- record is marked a mistake once, with when and by whom.
 create or replace function public.forms_signed_on_paper_guard() returns trigger
 language plpgsql set search_path = '' as $$
+declare
+  v_kept text[] := array['recorded_by', 'mistake_marked_at', 'mistake_marked_by'];
 begin
   if tg_op = 'DELETE' then
     raise exception 'a form signed on paper is never deleted'
       using errcode = 'insufficient_privilege', hint = 'paper_record';
   end if;
-  if (to_jsonb(new) - 'recorded_by') is distinct from (to_jsonb(old) - 'recorded_by')
-     or (new.recorded_by is not null and new.recorded_by is distinct from old.recorded_by) then
+  if (to_jsonb(new) - v_kept) is distinct from (to_jsonb(old) - v_kept)
+     or (new.recorded_by is not null and new.recorded_by is distinct from old.recorded_by)
+     or (new.mistake_marked_at is distinct from old.mistake_marked_at
+         and not (old.mistake_marked_at is null and new.mistake_marked_at is not null and new.mistake_marked_by is not null))
+     or (new.mistake_marked_at is not distinct from old.mistake_marked_at
+         and new.mistake_marked_by is not null and new.mistake_marked_by is distinct from old.mistake_marked_by) then
     raise exception 'a form signed on paper is kept as it was recorded (record %)', old.id
       using errcode = 'insufficient_privilege', hint = 'paper_record';
   end if;
@@ -114,10 +134,11 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.paper_form_follower(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.paper_form_follower(uuid, uuid) is
-  'Whether the signed-in member of staff follows the family''s answer to a notice: its sender or holder, the principal, the admin, or the Class teacher today of the child''s Section today. Called only by the paper-form functions.';
+  'Whether the signed-in member of staff follows the family''s answer to a notice: its sender or holder, the principal, the admin, or the Class teacher today of the child''s Section today. Called only by record_signed_on_paper(); paper_form_families() works out the same rule once for many notices.';
 
 -- Whether the signed-in person may read a form signed on paper: the child's
--- confirmed parents; current staff who recorded it, sent or hold the notice,
+-- confirmed parents, unless it was marked a mistake (it may be another
+-- family's slip); current staff who recorded it, sent or hold the notice,
 -- issued the form, may read the child by the details rule, or are the
 -- principal or the admin (as signed_copy_readable() and notice_files_read).
 create or replace function public.paper_form_readable(p_paper uuid) returns boolean
@@ -126,7 +147,7 @@ language sql stable security definer set search_path = '' as $$
     select 1 from public.forms_signed_on_paper p
       join public.issued_documents i on i.id = p.issue_id
      where p.id = p_paper
-       and (public.is_guardian_of(p.school_id, p.student_id)
+       and ((p.mistake_marked_at is null and public.is_guardian_of(p.school_id, p.student_id))
             or (public.is_school_staff(p.school_id)
                 and (p.recorded_by = (select auth.uid())
                      or public.is_admin(p.school_id)
@@ -140,7 +161,7 @@ $$;
 revoke execute on function public.paper_form_readable(uuid) from public, anon;
 grant execute on function public.paper_form_readable(uuid) to authenticated;
 comment on function public.paper_form_readable(uuid) is
-  'Whether the signed-in person may read a form signed on paper: the child''s confirmed parents, or current staff who recorded it, sent or hold the notice, issued the form, may read the child (pupils.details), or are the principal or the admin.';
+  'Whether the signed-in person may read a form signed on paper: the child''s confirmed parents while it is not marked a mistake, or current staff who recorded it, sent or hold the notice, issued the form, may read the child (pupils.details), or are the principal or the admin.';
 
 grant select on public.forms_signed_on_paper to authenticated;
 create policy forms_signed_on_paper_read on public.forms_signed_on_paper for select to authenticated
@@ -217,6 +238,44 @@ grant execute on function public.record_signed_on_paper(uuid, uuid, uuid, text) 
 comment on function public.record_signed_on_paper(uuid, uuid, uuid, text) is
   'A member of staff who follows the family''s answer (paper_form_follower()) records their form signed on paper, for a child a notice (not withdrawn) carrying a form families sign reached and whose family has not finished signing it on Rahat: the answer ticked in ink and a photo or PDF of the slip of up to 10 MB they uploaded that nothing else holds. The newest counts, and the family is marked done once any file the notice also asks for is given. Returns the record.';
 
+-- A slip recorded beside the wrong child (Diya's slip beside Aarav, say) is
+-- marked a mistake by whoever recorded it, while still staff, or by the
+-- admin (the coordinator, 22 December 2026, for Harsh to overrule). The
+-- record is kept, with who marked it and when; nothing reads it as the
+-- family's answer any more, its parents no longer see it, and the family
+-- waits again and may sign on Rahat, unless another slip or a copy finished
+-- on Rahat stands for its signature.
+create or replace function public.mark_paper_form_mistake(p_paper uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_me uuid := (select auth.uid());
+  p public.forms_signed_on_paper%rowtype;
+begin
+  select * into p from public.forms_signed_on_paper x where x.id = p_paper;
+  if v_me is null or p.id is null or not public.is_school_staff(p.school_id)
+     or not (p.recorded_by = v_me or public.is_admin(p.school_id)) then
+    raise exception 'only whoever recorded this slip, or the admin, marks it a mistake'
+      using errcode = 'insufficient_privilege', hint = 'paper_not_yours';
+  end if;
+  -- A family's answers on one notice are kept one at a time (as
+  -- record_signed_on_paper() does).
+  perform 1 from public.notice_recipients r where r.notice_id = p.notice_id and r.student_id = p.student_id for update;
+  update public.forms_signed_on_paper x set mistake_marked_at = clock_timestamp(), mistake_marked_by = v_me
+   where x.id = p.id and x.mistake_marked_at is null;
+  if not found then
+    raise exception 'this slip is marked a mistake already'
+      using errcode = 'check_violation', hint = 'paper_mistake_marked';
+  end if;
+  update public.notice_recipients r set done_at = null, done_by = null
+   where r.notice_id = p.notice_id and r.student_id = p.student_id and r.done_at is not null
+     and public.paper_form_undone(p.notice_id, p.student_id);
+end;
+$$;
+revoke execute on function public.mark_paper_form_mistake(uuid) from public, anon;
+grant execute on function public.mark_paper_form_mistake(uuid) to authenticated;
+comment on function public.mark_paper_form_mistake(uuid) is
+  'Marks a form signed on paper as entered by mistake (another child''s slip, say): whoever recorded it, while still staff, or the admin. The record is kept with when and by whom; no reader takes it as the family''s answer, its parents no longer read it, and the family waits again unless another slip or a copy finished on Rahat stands for its signature.';
+
 -- ─── 4. the readers ─────────────────────────────────────────────────────────
 
 -- The families still waiting on a notice (not withdrawn) carrying a form each
@@ -224,60 +283,92 @@ comment on function public.record_signed_on_paper(uuid, uuid, uuid, text) is
 -- follows, and whether each has signed the form already (on Rahat, or on
 -- paper) and owes only the file the notice also asks for: "Signed on paper"
 -- shows beside the families who have not, on the notice's page and on
--- "Your Class", where the Class teacher reads no notice's attachments.
+-- "Your Class", where the Class teacher reads no notice's attachments. Who
+-- follows is paper_form_follower()'s rule, worked out once for all the
+-- notices given (as notice_waiting_families() does): the notices the person
+-- follows whole (sender, holder, principal, admin), and the children in the
+-- Sections they are Class teacher of today.
 create or replace function public.paper_form_families(p_notices uuid[])
 returns table (notice_id uuid, student_id uuid, signed_on text)
 language sql stable security definer set search_path = '' as $$
-  select n.id, r.student_id,
+  with today as (select (now() at time zone 'Asia/Kolkata')::date as d),
+  given as materialized (
+    select n.id, n.school_id,
+           (n.id in (select public.notices_i_sent())
+            or n.id in (select public.notices_i_hold())
+            or n.school_id in (select public.schools_i_admin())
+            or n.school_id in (select public.schools_i_principal())) as whole
+      from public.notices n
+      join public.notice_attachments a on a.notice_id = n.id and a.families_sign is not null
+     where n.id = any (p_notices) and n.withdrawn_at is null
+       and public.is_school_staff(n.school_id)
+  ),
+  my_children as materialized (
+    select distinct e.school_id, e.student_id
+      from public.my_responsibilities() mr
+      join public.enrollments e on e.school_id = mr.school_id and e.section_id = mr.section_id
+      join public.schools sch on sch.id = e.school_id and sch.current_session_id = e.session_id
+      cross join today
+     where mr.code = 'class_teacher'
+       and e.valid_from <= today.d and (e.valid_to is null or e.valid_to >= today.d)
+       and e.school_id in (select g.school_id from given g where not g.whole)
+  )
+  select g.id, r.student_id,
          case
-           when exists (select 1 from public.forms_signed_on_paper p where p.notice_id = n.id and p.student_id = r.student_id) then 'paper'
+           when exists (
+             select 1 from public.forms_signed_on_paper p
+              where p.notice_id = g.id and p.student_id = r.student_id and p.mistake_marked_at is null
+           ) then 'paper'
            when exists (
              select 1 from public.signed_copies c
-              where c.notice_id = n.id and c.student_id = r.student_id and c.completed_at is not null
+              where c.notice_id = g.id and c.student_id = r.student_id and c.completed_at is not null
            ) then 'rahat'
          end
-    from public.notices n
-    join public.notice_attachments a on a.notice_id = n.id and a.families_sign is not null
-    join public.notice_recipients r on r.notice_id = n.id and r.student_id is not null and r.done_at is null
-   where n.id = any (p_notices) and n.withdrawn_at is null
-     and public.paper_form_follower(n.id, r.student_id);
+    from given g
+    join public.notice_recipients r on r.notice_id = g.id and r.student_id is not null and r.done_at is null
+   where g.whole
+      or exists (select 1 from my_children m where m.school_id = g.school_id and m.student_id = r.student_id);
 $$;
 revoke execute on function public.paper_form_families(uuid[]) from public, anon;
 grant execute on function public.paper_form_families(uuid[]) to authenticated;
 comment on function public.paper_form_families(uuid[]) is
-  'Of the notices given that carry a form each family signs and are not withdrawn, the families not yet done whose answer the signed-in member of staff follows (paper_form_follower()), each with signed_on: paper or rahat where the form is signed already and only a file is still to come, otherwise null; "Signed on paper" shows beside those with null.';
+  'Of the notices given that carry a form each family signs and are not withdrawn, the families not yet done whose answer the signed-in member of staff follows (paper_form_follower()''s rule, worked out once for all the notices), each with signed_on: paper or rahat where the form is signed already and only a file is still to come, otherwise null; "Signed on paper" shows beside those with null.';
 
--- A child's forms signed on paper, the newest for each notice, for whoever may
--- read them (paper_form_readable()): the form, its notice, the answer, when
--- and the photo's path and type.
+-- A child's forms signed on paper: for each notice, the newest record not
+-- marked a mistake, shown to whoever may read that record
+-- (paper_form_readable()), so nobody is shown an older answer the family
+-- has since replaced: the form, its notice, the answer, when, the photo's
+-- path and type, and whether the signed-in person may mark it a mistake.
 create or replace function public.child_forms_signed_on_paper(p_student uuid)
 returns table (
   paper_id uuid, notice_id uuid, notice_title text, issue_id uuid, issue_number text, issue_title text,
-  answer text, recorded_at timestamptz, storage_path text, content_type text
+  answer text, recorded_at timestamptz, storage_path text, content_type text, can_mark_mistake boolean
 )
 language sql stable security definer set search_path = '' as $$
-  select x.id, x.notice_id, x.notice_title, x.issue_id, x.issue_number, x.issue_title,
-         x.answer, x.recorded_at, x.storage_path, x.content_type
+  select x.id, x.notice_id, n.title, i.id, i.number, i.title,
+         x.answer, x.recorded_at, f.storage_path, f.content_type,
+         public.is_school_staff(x.school_id)
+           and (x.recorded_by = (select auth.uid()) or public.is_admin(x.school_id))
     from (
-      select distinct on (p.notice_id)
-             p.id, p.notice_id, n.title as notice_title, i.id as issue_id, i.number as issue_number, i.title as issue_title,
-             p.answer, p.recorded_at, f.storage_path, f.content_type
+      select distinct on (p.notice_id) p.*
         from public.forms_signed_on_paper p
-        join public.notices n on n.id = p.notice_id
-        join public.issued_documents i on i.id = p.issue_id
-        join public.files f on f.id = p.file_id
-       where p.student_id = p_student and public.paper_form_readable(p.id)
+       where p.student_id = p_student and p.mistake_marked_at is null
        order by p.notice_id, p.recorded_at desc, p.id
     ) x
+    join public.notices n on n.id = x.notice_id
+    join public.issued_documents i on i.id = x.issue_id
+    join public.files f on f.id = x.file_id
+   where public.paper_form_readable(x.id)
    order by x.recorded_at desc, x.id;
 $$;
 revoke execute on function public.child_forms_signed_on_paper(uuid) from public, anon;
 grant execute on function public.child_forms_signed_on_paper(uuid) to authenticated;
 comment on function public.child_forms_signed_on_paper(uuid) is
-  'A child''s forms signed on paper, the newest for each notice, for whoever may read them (paper_form_readable()): the form''s number and title, the notice that asked, the answer ticked in ink, when it was recorded and the photo''s path and type. Newest first.';
+  'A child''s forms signed on paper: for each notice the newest record not marked a mistake, where the signed-in person may read that record (paper_form_readable()): the form''s number and title, the notice that asked, the answer ticked in ink, when it was recorded, the photo''s path and type, and whether they may mark it a mistake (whoever recorded it, or the admin). Newest first.';
 
 -- As 20261111060000 made it, and two more columns: when the school recorded
--- the family's form signed on paper, newest, and the answer it shows.
+-- the family's form signed on paper, newest not marked a mistake, and the
+-- answer it shows.
 drop function public.family_notice_items();
 create function public.family_notice_items()
 returns table (
@@ -306,7 +397,7 @@ language sql stable security definer set search_path = '' as $$
     left join public.files fc on fc.id = c.latest_file_id
     left join lateral (
       select p.recorded_at, p.answer from public.forms_signed_on_paper p
-       where p.notice_id = n.id and p.student_id = r.student_id
+       where p.notice_id = n.id and p.student_id = r.student_id and p.mistake_marked_at is null
        order by p.recorded_at desc, p.id
        limit 1
     ) paper on true
@@ -317,7 +408,7 @@ $$;
 revoke execute on function public.family_notice_items() from public, anon;
 grant execute on function public.family_notice_items() to authenticated;
 comment on function public.family_notice_items() is
-  'A confirmed parent''s notices from the last year that carry something, one row per child of theirs a notice reached: its title, deadline and whether it was withdrawn; the issued document with its PDF''s path; whether the family signs it, their copy, how many signatures are in, the copy''s newest bytes and when it completed; the file asked for and when the family last gave one; the family''s Done; and when the school recorded the form signed on paper, with the answer it shows (the newest).';
+  'A confirmed parent''s notices from the last year that carry something, one row per child of theirs a notice reached: its title, deadline and whether it was withdrawn; the issued document with its PDF''s path; whether the family signs it, their copy, how many signatures are in, the copy''s newest bytes and when it completed; the file asked for and when the family last gave one; the family''s Done; and when the school recorded the form signed on paper, with the answer it shows (the newest not marked a mistake).';
 
 -- ─── 5. kept in step ────────────────────────────────────────────────────────
 
@@ -341,7 +432,7 @@ begin
     raise exception 'that notice asks for no signature, or was withdrawn'
       using errcode = 'check_violation', hint = 'signing_copy';
   end if;
-  if exists (select 1 from public.forms_signed_on_paper p where p.notice_id = n.id and p.student_id = p_student) then
+  if exists (select 1 from public.forms_signed_on_paper p where p.notice_id = n.id and p.student_id = p_student and p.mistake_marked_at is null) then
     raise exception 'the school recorded this family''s form signed on paper'
       using errcode = 'check_violation', hint = 'signing_copy';
   end if;
@@ -403,7 +494,7 @@ begin
     end if;
     if c.completed_at is not null
        or exists (select 1 from public.notices n where n.id = c.notice_id and n.withdrawn_at is not null)
-       or exists (select 1 from public.forms_signed_on_paper p where p.notice_id = c.notice_id and p.student_id = c.student_id) then
+       or exists (select 1 from public.forms_signed_on_paper p where p.notice_id = c.notice_id and p.student_id = c.student_id and p.mistake_marked_at is null) then
       raise exception 'that copy is complete, its notice was withdrawn, or the school recorded the form signed on paper'
         using errcode = 'check_violation', hint = 'signing_copy';
     end if;
@@ -474,7 +565,7 @@ begin
     select * into c from public.signed_copies s where s.id = k.copy_id for update;
     if not public.signing_guardian_of(v_school, c.student_id, k.user_id) or c.completed_at is not null
        or exists (select 1 from public.notices n where n.id = c.notice_id and n.withdrawn_at is not null)
-       or exists (select 1 from public.forms_signed_on_paper p where p.notice_id = c.notice_id and p.student_id = c.student_id)
+       or exists (select 1 from public.forms_signed_on_paper p where p.notice_id = c.notice_id and p.student_id = c.student_id and p.mistake_marked_at is null)
        or exists (select 1 from public.document_signatures d where d.copy_id = c.id and d.copy_slot = k.copy_slot)
        or (k.copy_slot = 2 and not exists (select 1 from public.document_signatures d where d.copy_id = c.id and d.copy_slot = 1))
        or k.copy_slot > c.signatures_needed then
@@ -543,7 +634,7 @@ begin
   -- A form signed on paper, recorded first, is the family's answer
   -- (record_signed_on_paper() takes the same lock, so one of the two waits
   -- for the other and sees it).
-  if exists (select 1 from public.forms_signed_on_paper p where p.notice_id = c.notice_id and p.student_id = c.student_id) then
+  if exists (select 1 from public.forms_signed_on_paper p where p.notice_id = c.notice_id and p.student_id = c.student_id and p.mistake_marked_at is null) then
     raise exception 'the school recorded this family''s form signed on paper'
       using errcode = 'check_violation', hint = 'signing_copy';
   end if;
@@ -617,7 +708,7 @@ begin
     select 1 from public.signed_copies c
      where c.notice_id = n.id and c.student_id = p_student and c.completed_at is not null
   ) or exists (
-    select 1 from public.forms_signed_on_paper p where p.notice_id = n.id and p.student_id = p_student
+    select 1 from public.forms_signed_on_paper p where p.notice_id = n.id and p.student_id = p_student and p.mistake_marked_at is null
   ) then
     update public.notice_recipients r set done_at = now(), done_by = v_me
      where r.notice_id = n.id and r.done_at is null
@@ -667,7 +758,7 @@ begin
        where c.notice_id = new.notice_id and c.student_id = new.student_id and c.completed_at is not null
     ) and not exists (
       select 1 from public.forms_signed_on_paper p
-       where p.notice_id = new.notice_id and p.student_id = new.student_id
+       where p.notice_id = new.notice_id and p.student_id = new.student_id and p.mistake_marked_at is null
     ) then
       v_hint := 'notice_needs_signing';
     elsif (new.student_id is not null and a.asks_file is not null and not exists (
@@ -694,5 +785,53 @@ begin
 end;
 $$;
 revoke execute on function public.notice_done_waits() from public, anon, authenticated, service_role;
+
+-- Whether a family's Done on a notice rested on a slip since marked a
+-- mistake: the notice carries a form the family signs, a slip for the child
+-- was marked a mistake, and neither another slip nor a copy finished on
+-- Rahat stands for the signature. Read by notice_recipients_guard().
+create or replace function public.paper_form_undone(p_notice uuid, p_student uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.notice_attachments a where a.notice_id = p_notice and a.families_sign is not null)
+     and exists (
+       select 1 from public.forms_signed_on_paper p
+        where p.notice_id = p_notice and p.student_id = p_student and p.mistake_marked_at is not null
+     )
+     and not exists (
+       select 1 from public.forms_signed_on_paper p
+        where p.notice_id = p_notice and p.student_id = p_student and p.mistake_marked_at is null
+     )
+     and not exists (
+       select 1 from public.signed_copies c
+        where c.notice_id = p_notice and c.student_id = p_student and c.completed_at is not null
+     );
+$$;
+revoke execute on function public.paper_form_undone(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.paper_form_undone(uuid, uuid) is
+  'Whether a family''s Done on a notice rested on a form signed on paper since marked a mistake, with no other slip and no copy finished on Rahat standing for the signature. Called only by notice_recipients_guard().';
+
+-- As 20261029180000 made it, and one way back: a family's Done on a form it
+-- signs goes back to waiting when the slip it rested on is marked a mistake
+-- and nothing else stands for the signature (mark_paper_form_mistake()).
+create or replace function public.notice_recipients_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_answer text[] := array['done_at', 'done_by', 'reply_text', 'replied_at', 'replied_by'];
+begin
+  if (to_jsonb(new) - v_answer) is distinct from (to_jsonb(old) - v_answer)
+     or (old.done_at is not null and new.done_at is distinct from old.done_at
+         and not (new.done_at is null and new.done_by is null and old.student_id is not null
+                  and public.paper_form_undone(old.notice_id, old.student_id)))
+     or (old.done_by is not null and new.done_by is not null and new.done_by is distinct from old.done_by)
+     or (old.replied_at is not null
+         and (new.reply_text, new.replied_at) is distinct from (old.reply_text, old.replied_at))
+     or (old.replied_by is not null and new.replied_by is not null and new.replied_by is distinct from old.replied_by) then
+    raise exception 'who a notice reached, and what they answered, stays as it was (recipient %)', old.id
+      using errcode = 'check_violation', hint = 'notice_as_sent';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.notice_recipients_guard() from public, anon, authenticated, service_role;
 
 reset lock_timeout;

@@ -3,15 +3,38 @@
 -- family_notice_items(), start_signed_copy(), give_notice_file(),
 -- complete_signed_copy() and notice_done_waits() back as 20261111060000 left
 -- them, signing_code_make() and record_signature() as 20261201140000 left
--- them, and documents_file_in_use() as 20261112200000 left it. The records
--- and who made them are lost; the photos stay as uploads nothing refers to, which the
--- clock erases 30 days after they arrived, and families recorded as done stay
--- done.
+-- them, documents_file_in_use() as 20261112200000 left it, and
+-- notice_recipients_guard() as 20261029180000 made it. The records, who made
+-- them and which were marked a mistake are lost; the photos stay as uploads
+-- nothing refers to, which the clock erases 30 days after they arrived, and
+-- families recorded as done stay done.
 
 set lock_timeout = '10s';
 
+-- As 20261029180000 made it.
+create or replace function public.notice_recipients_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_answer text[] := array['done_at', 'done_by', 'reply_text', 'replied_at', 'replied_by'];
+begin
+  if (to_jsonb(new) - v_answer) is distinct from (to_jsonb(old) - v_answer)
+     or (old.done_at is not null and new.done_at is distinct from old.done_at)
+     or (old.done_by is not null and new.done_by is not null and new.done_by is distinct from old.done_by)
+     or (old.replied_at is not null
+         and (new.reply_text, new.replied_at) is distinct from (old.reply_text, old.replied_at))
+     or (old.replied_by is not null and new.replied_by is not null and new.replied_by is distinct from old.replied_by) then
+    raise exception 'who a notice reached, and what they answered, stays as it was (recipient %)', old.id
+      using errcode = 'check_violation', hint = 'notice_as_sent';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.notice_recipients_guard() from public, anon, authenticated, service_role;
+drop function public.paper_form_undone(uuid, uuid);
+
 drop function public.child_forms_signed_on_paper(uuid);
 drop function public.paper_form_families(uuid[]);
+drop function public.mark_paper_form_mistake(uuid);
 drop function public.record_signed_on_paper(uuid, uuid, uuid, text);
 drop policy forms_signed_on_paper_read on public.forms_signed_on_paper;
 

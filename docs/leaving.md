@@ -523,6 +523,7 @@ whose access has closed.
 | feedback_to_rahat | staff_id | staff | kept | A member of staff's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |
 | feedback_to_rahat | written_by | account | kept | Who sent a piece of feedback, kept with it; they read back only their own. |  |
 | files | uploaded_by | account | kept | A record of who did it, kept with their name. |  |
+| forms_signed_on_paper | mistake_marked_by | account | kept | A record of who did it, kept with their name. |  |
 | forms_signed_on_paper | recorded_by | account | kept | A record of who did it, kept with their name. |  |
 | forms_signed_on_paper | student_id | child | kept | His family's form signed on paper and its photo are write-once and kept with his signed forms (20261223060000). | `docs/documents.md` |
 | guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |

@@ -6450,6 +6450,8 @@ export type Database = {
           file_id: string
           id: string
           issue_id: string
+          mistake_marked_at: string | null
+          mistake_marked_by: string | null
           notice_id: string
           recorded_at: string
           recorded_by: string | null
@@ -6462,6 +6464,8 @@ export type Database = {
           file_id: string
           id?: string
           issue_id: string
+          mistake_marked_at?: string | null
+          mistake_marked_by?: string | null
           notice_id: string
           recorded_at?: string
           recorded_by?: string | null
@@ -6473,6 +6477,8 @@ export type Database = {
           file_id?: string
           id?: string
           issue_id?: string
+          mistake_marked_at?: string | null
+          mistake_marked_by?: string | null
           notice_id?: string
           recorded_at?: string
           recorded_by?: string | null
@@ -14370,6 +14376,7 @@ export type Database = {
         Args: { p_student: string }
         Returns: {
           answer: string
+          can_mark_mistake: boolean
           content_type: string
           issue_id: string
           issue_number: string
@@ -15653,6 +15660,7 @@ export type Database = {
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
+      mark_paper_form_mistake: { Args: { p_paper: string }; Returns: undefined }
       mark_pay: {
         Args: { p_items: Json; p_key: string; p_month: string; p_school: string }
         Returns: { batch_id: string; saved: number; unchanged: number }[]
@@ -16191,9 +16199,11 @@ export type Database = {
         Args: { p_notices: string[] }
         Returns: { notice_id: string; signed_on: string | null; student_id: string }[]
       }
-      // Called only inside record_signed_on_paper() and paper_form_families() (no grant to anyone).
+      // Called only inside record_signed_on_paper() (no grant to anyone).
       paper_form_follower: { Args: { p_notice: string; p_student: string }; Returns: boolean }
       paper_form_readable: { Args: { p_paper: string }; Returns: boolean }
+      // Called only inside notice_recipients_guard() (no grant to anyone).
+      paper_form_undone: { Args: { p_notice: string; p_student: string }; Returns: boolean }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
