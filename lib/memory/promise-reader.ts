@@ -3,7 +3,7 @@
  * plan's pull request 9; the owner's answer of 30 October 2026): when a member
  * of staff saves a note that says they will do something by a day ("I'll call
  * Riya's mother on Friday"), Rahat puts that promise on their own list of
- * promises and in "Waiting for you", marked as Rahat's, with "Not a promise" to
+ * promises and in "Waiting for you", marked as Rahat's, with "Not promised" to
  * take it off. This module reads one note and answers whether it holds such a
  * promise: its words, copied from the note as written, and the day it is due.
  *

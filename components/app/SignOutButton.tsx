@@ -6,10 +6,12 @@
  * panel opens beside the menu. My details and the switch between the staff and
  * parent sides are rows of the menu itself, above it.
  *
- * Pressing it opens a small panel with two answers. "Sign out here"
+ * Pressing it opens a small panel with two answers. "This device"
  * is the everyday one: a teacher on the shared staff-room computer must not
- * also be thrown off her own phone. "Sign out elsewhere" is for a
- * lost phone: it ends every other session and keeps this one.
+ * also be thrown off her own phone. "Other devices" is for a
+ * lost phone: it ends every other session and keeps this one. A screen
+ * reader hears each with "Sign out" in front, since the panel's own words
+ * leave it to the row that opened it.
  *
  * A disclosure, not a menu: the panel follows its button in the page, so Tab
  * walks into it, and it needs no arrow-key handling. Escape closes it and puts
@@ -102,7 +104,7 @@ export default function SignOutButton({
         className="absolute left-full bottom-0 z-50 ml-[31px] w-[min(22rem,calc(100vw-2rem))] rounded-md border border-edge bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
       >
         <form action={signOut}>
-          <button type="submit" className={`${BUTTON} bg-primary text-on-primary hover:bg-primary-hover`}>
+          <button type="submit" aria-label={COPY.hereAria} className={`${BUTTON} bg-primary text-on-primary hover:bg-primary-hover`}>
             {COPY.here}
           </button>
         </form>
@@ -111,6 +113,7 @@ export default function SignOutButton({
           <button
             type="button"
             aria-disabled={pending || undefined}
+            aria-label={pending ? undefined : COPY.othersAria}
             aria-describedby={hintId}
             onClick={signOutOthers}
             className={`${BUTTON} bg-bg text-text border border-edge hover:border-muted`}

@@ -8,7 +8,7 @@
  * It is also listed on My memory. A note with no date never enters the list.
  *
  * A promise Rahat picked up from one of the person's notes (the memory plan,
- * pull request 9) says so, and carries "Not a promise" beside Done, which
+ * pull request 9) says so, and carries "Not promised" beside Done, which
  * takes it off for good.
  *
  * Only the person reads their promises: the rows come from their own diary
@@ -25,8 +25,8 @@ export const PROMISE_ITEM_COPY = {
   byRahat: "Rahat picked this up from your note",
   done: "Done",
   doneLabel: (what: string) => `Done: ${what}`,
-  notAPromise: "Not a promise",
-  notAPromiseLabel: (what: string) => `Not a promise: ${what}`,
+  notAPromise: "Not promised",
+  notAPromiseLabel: (what: string) => `Not promised: ${what}`,
   saving: "Saving…",
 } as const;
 
