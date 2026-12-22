@@ -36,15 +36,18 @@ same people as the child's fees (2 December 2026).
 |---|---|---|
 | Adds the sheet, all or none | `library_add_books()` | A line with no title or number, words too long, a number twice. A number already kept is left as it is, so the same sheet can be given again |
 | Gives a copy, today or up to a year back | `library_issue()` | A copy that is out, lost or withdrawn; a Reference copy; someone not at the school; a book over the limit |
-| Renews from today | `library_renew()` | More renewals than the school allows; someone who has left |
+| Renews from today | `library_renew()` | More renewals than the school allows; someone who has left; a renewal that gives no extra day, so none is used up for nothing |
 | Takes a copy back | `library_return()` | A loan that has ended |
 | Marks a copy lost, withdrawn or back on the shelf | `library_mark_copy()` | Withdrawing a copy that is out. Lost ends the loan it is on |
 
-**When a book is due.** The day it was given plus the school's days, moved to
-the next school day when the school is closed (`library_due_day()`). For
-someone with a last day it is never later than that day. That is worked out
-each time it is read (`library_loans_out()`), so a last day moved or cleared
-needs no repair. A book is late from the day after it is due.
+**When a book is due.** The day it was given plus the school's days, moved on
+to the next day the child's own Class is open, since a Class may have its own
+Saturdays and holidays; for staff, the next day the school is open
+(`library_open_from()`). For someone with a last day it is never later than
+that day. The loan keeps only the day the rule gives; the rest is worked out
+each time it is read (`library_loans_out()`), so a holiday added after the
+book was given, or a last day moved or cleared, needs no repair. A book is
+late from the day after it is due.
 
 **Who sees what.** Books, copies, rules and every loan (`library_out()`) are
 for whoever keeps the library. One child's books (`library_child_books()`) are

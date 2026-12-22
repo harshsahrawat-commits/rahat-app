@@ -15713,7 +15713,6 @@ export type Database = {
         }[]
       }
       library_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
-      library_due_day: { Args: { p_days: number; p_from: string; s: string }; Returns: string }
       library_issue: {
         Args: { p_copy: string; p_on?: string; p_staff: string | null; p_student: string | null }
         Returns: {
@@ -15731,7 +15730,7 @@ export type Database = {
         }[]
       }
       library_loans_out: {
-        Args: { s: string }
+        Args: { p_loan?: string; p_staff?: string; p_student?: string; s: string }
         Returns: {
           accession_no: string
           author: string | null
@@ -15750,6 +15749,7 @@ export type Database = {
       }
       library_mark_copy: { Args: { p_copy: string; p_standing: string }; Returns: undefined }
       library_on: { Args: { s: string }; Returns: boolean }
+      library_open_from: { Args: { p_day: string; p_student: string; s: string }; Returns: string }
       library_out: {
         Args: { p_school: string }
         Returns: {
