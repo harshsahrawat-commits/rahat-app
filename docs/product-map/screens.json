@@ -20255,7 +20255,7 @@
      "label": "Add, Change or Remove (an emergency contact)",
      "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'You are about to remove Ramesh Mehta. Do you still want to remove them?' with Remove and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:636"
+     "at": "app/parent/DetailsSection.tsx:635"
     },
     {
      "label": "Switch",
