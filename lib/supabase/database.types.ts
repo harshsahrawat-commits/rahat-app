@@ -6053,6 +6053,7 @@ export type Database = {
           id: string
           issue_id: string
           payment_id: string
+          receipt_id: string
           school_id: string
         }
         ComputedFields: never
@@ -6063,6 +6064,7 @@ export type Database = {
           id?: string
           issue_id: string
           payment_id: string
+          receipt_id: string
           school_id: string
         }
         Update: {
@@ -6072,6 +6074,7 @@ export type Database = {
           id?: string
           issue_id?: string
           payment_id?: string
+          receipt_id?: string
           school_id?: string
         }
         Relationships: [
@@ -6094,6 +6097,13 @@ export type Database = {
             columns: ["payment_id", "school_id"]
             isOneToOne: false
             referencedRelation: "fee_payments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_tax_certificate_lines_receipt_id_school_id_fkey"
+            columns: ["receipt_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
             referencedColumns: ["id", "school_id"]
           },
           {

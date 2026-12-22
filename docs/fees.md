@@ -278,14 +278,14 @@ NGPS/FT/2026-27/0001. The database is built; its screens follow.
 | The school says of each fee head whether it counts (`fee_heads.counts_for_tax`), empty until it does. While a head that was paid has no answer there is no certificate for that year (`fees_tax_heads`). | `fees_tax_state_of()` |
 | A payment counts in the year it was received, whichever month's fee it pays: April's tuition paid on 28 March is on the year ending that March. | `fees_tax_lines_of()` |
 | While the year runs, a certificate counts to the day it is made; once the year is over it counts to 31 March, so one made earlier is made again in full. | `fees_tax_state_of()` |
-| Asked for twice, it is the same certificate and number. After another payment, a returned cheque, a head's changed answer or a corrected name, the next one has a new number and replaces the last printed one. | `fees_make_tax_certificate()` |
+| Asked for twice, it is the same certificate and number. After another payment, a returned cheque, a head's changed answer, a corrected name or a receipt printed again under a new number, the next one has a new number and replaces the last printed one. | `fees_make_tax_certificate()` |
 | A certificate that counted a payment since returned or cancelled no longer stands: its check code answers `lapsed`, never why, and the family's documents say so (`stands`). A head's changed answer alone does not end one already given. | `fees_tax_stands()`, `verify_document()`, `parent_child_documents()` |
 | One child has one certificate for a year, whoever of the family paid: it names who paid each receipt. | `fees_tax_certificate_data()` |
 
 | Piece | What it holds |
 |---|---|
 | Kind `fee_tax_certificate` (FT) | An issued document Rahat numbers itself, as a receipt is (part 3). A slow printing of one that has since been given a new number, or that counts a payment returned meanwhile, is never filed (`fees_print_not_due`). |
-| `fee_tax_certificates`, `fee_tax_certificate_lines` | The tax year (the year it starts), the day it counts to, the total, the child's name as printed and the heads paid but not counted; each payment and head it counted. Write-once, read and written only through the functions. |
+| `fee_tax_certificates`, `fee_tax_certificate_lines` | The tax year (the year it starts), the day it counts to, the total, the child's name as printed and the heads paid but not counted; each payment and head it counted, with the receipt it names. Write-once, read and written only through the functions. |
 
 | Function | Who | What it does |
 |---|---|---|

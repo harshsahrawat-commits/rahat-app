@@ -151,26 +151,32 @@ create index fee_tax_certificates_school_idx on public.fee_tax_certificates (sch
 comment on table public.fee_tax_certificates is
   'A child''s fee certificate for income tax (docs/fees.md, part 9): the tax year (the year it starts), the day it counts to, the total, the child''s name as printed and the heads paid but not counted. The child is the issued document''s. Write-once. Read and written only through the fee functions.';
 
--- What it counted, with its own copy of each head's name and amount.
+-- What it counted, with its own copy of each head's name and amount, and the
+-- receipt it names: a receipt whose printing failed is given a new number
+-- (fees_print_again()), and a certificate that names the old one is then out
+-- of date.
 create table public.fee_tax_certificate_lines (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,
   issue_id uuid not null,
   payment_id uuid not null,
+  receipt_id uuid not null,
   head_id uuid not null,
   head text not null,
   amount numeric(12, 2) not null,
   unique (issue_id, payment_id, head_id),
   foreign key (issue_id, school_id) references public.fee_tax_certificates(issue_id, school_id),
   foreign key (payment_id, school_id) references public.fee_payments(id, school_id),
+  foreign key (receipt_id, school_id) references public.issued_documents(id, school_id),
   foreign key (head_id, school_id) references public.fee_heads(id, school_id),
   constraint fee_tax_certificate_lines_amount_check check (amount > 0)
 );
 create index fee_tax_certificate_lines_payment_idx on public.fee_tax_certificate_lines (payment_id);
+create index fee_tax_certificate_lines_receipt_idx on public.fee_tax_certificate_lines (receipt_id);
 create index fee_tax_certificate_lines_head_idx on public.fee_tax_certificate_lines (head_id);
 create index fee_tax_certificate_lines_school_idx on public.fee_tax_certificate_lines (school_id);
 comment on table public.fee_tax_certificate_lines is
-  'What a fee certificate for income tax counted: one payment and head each, all its months together. Write-once. Read and written only through the fee functions.';
+  'What a fee certificate for income tax counted: one payment and head each, all its months together, with the receipt it names. Write-once. Read and written only through the fee functions.';
 
 alter table public.fee_tax_certificates enable row level security;
 alter table public.fee_tax_certificate_lines enable row level security;
@@ -250,12 +256,12 @@ $$;
 revoke execute on function public.fees_tax_mine(uuid, uuid) from public, anon, authenticated, service_role;
 
 -- What stands paid for a child in a tax year, by the day it was received:
--- each payment and head, all its months together, and whether the head counts
--- (empty while the school has not said).
+-- each payment and head, all its months together, with the payment's receipt
+-- and whether the head counts (empty while the school has not said).
 create or replace function public.fees_tax_lines_of(s uuid, stu uuid, p_year integer)
-returns table (payment_id uuid, head_id uuid, head text, amount numeric, counts boolean)
+returns table (payment_id uuid, receipt_id uuid, head_id uuid, head text, amount numeric, counts boolean)
 language sql stable security definer set search_path = '' as $$
-  select p.id, l.head_id, l.head, sum(l.amount), h.counts_for_tax
+  select p.id, p.receipt_id, l.head_id, l.head, sum(l.amount), h.counts_for_tax
     from public.fee_payments p
     join public.fee_payment_lines l on l.payment_id = p.id and l.school_id = p.school_id
     join public.fee_heads h on h.id = l.head_id and h.school_id = l.school_id
@@ -279,8 +285,10 @@ revoke execute on function public.fees_tax_stands(uuid) from public, anon, authe
 
 -- Whether a certificate is still right for its child and year: it counts to 31
 -- March if the year is over, carries the child's name as it is now, and
--- counted exactly what counts now. A payment since recorded, returned or
--- cancelled, or a head whose answer changed, makes it out of date.
+-- counted exactly what counts now, under the receipts those payments have now.
+-- A payment since recorded, returned or cancelled, a head whose answer changed,
+-- or a receipt given a new number because its printing failed, makes it out of
+-- date.
 create or replace function public.fees_tax_right(p_issue uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
@@ -290,16 +298,16 @@ language sql stable security definer set search_path = '' as $$
       join public.students st on st.id = i.student_id and st.school_id = i.school_id
      where c.issue_id = p_issue
        and (c.paid_to = make_date(c.tax_year + 1, 3, 31)
-            or (now() at time zone 'Asia/Kolkata')::date <= make_date(c.tax_year + 1, 3, 31))
+            or public.fees_tax_year_of((now() at time zone 'Asia/Kolkata')::date) <= c.tax_year)
        and st.full_name = c.name
        and not exists (
          select 1
-           from (select t.payment_id, t.head_id, t.amount
+           from (select t.payment_id, t.head_id, t.receipt_id, t.amount
                    from public.fees_tax_lines_of(c.school_id, i.student_id, c.tax_year) t where t.counts) now_counts
-           full join (select l.payment_id, l.head_id, l.amount
+           full join (select l.payment_id, l.head_id, l.receipt_id, l.amount
                         from public.fee_tax_certificate_lines l where l.issue_id = c.issue_id) counted
              using (payment_id, head_id)
-          where now_counts.amount is distinct from counted.amount)
+          where (now_counts.amount, now_counts.receipt_id) is distinct from (counted.amount, counted.receipt_id))
   );
 $$;
 revoke execute on function public.fees_tax_right(uuid) from public, anon, authenticated, service_role;
@@ -454,8 +462,8 @@ begin
     having sum(paid.amount) filter (where paid.counts) > 0
     returning issue_id
   )
-  insert into public.fee_tax_certificate_lines (school_id, issue_id, payment_id, head_id, head, amount)
-  select p_school, made.issue_id, paid.payment_id, paid.head_id, paid.head, paid.amount
+  insert into public.fee_tax_certificate_lines (school_id, issue_id, payment_id, receipt_id, head_id, head, amount)
+  select p_school, made.issue_id, paid.payment_id, paid.receipt_id, paid.head_id, paid.head, paid.amount
     from paid cross join made
    where paid.counts;
   if not found then
@@ -508,10 +516,10 @@ language sql stable security definer set search_path = '' as $$
     'receipts', (
       select coalesce(jsonb_agg(jsonb_build_object('number', r.number, 'received_on', p.received_on, 'payer', p.payer, 'amount', t.amount)
                                 order by p.received_on, r.issued_at, r.number), '[]'::jsonb)
-        from (select l.payment_id, sum(l.amount) as amount from public.fee_tax_certificate_lines l
-               where l.issue_id = c.issue_id group by l.payment_id) t
+        from (select l.payment_id, l.receipt_id, sum(l.amount) as amount from public.fee_tax_certificate_lines l
+               where l.issue_id = c.issue_id group by l.payment_id, l.receipt_id) t
         join public.fee_payments p on p.id = t.payment_id and p.school_id = c.school_id
-        join public.issued_documents r on r.id = p.receipt_id and r.school_id = p.school_id),
+        join public.issued_documents r on r.id = t.receipt_id and r.school_id = c.school_id),
     'heads', (
       select coalesce(jsonb_agg(jsonb_build_object('head', t.head, 'amount', t.amount) order by t.sort_order, t.head), '[]'::jsonb)
         from (select l.head, sum(l.amount) as amount, min(h.sort_order) as sort_order

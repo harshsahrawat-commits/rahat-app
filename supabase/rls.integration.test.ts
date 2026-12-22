@@ -54445,6 +54445,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a receipt whose printing failed, printed again under a new number: Sunita's fee certificate that names the old number is no longer the right one, the next names the new number, and the old one still checks as valid until then", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const pay = await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(GPAR);
+        const first = await makeCertificate(year, "tax-code-receipt");
+        await asServer();
+        await printed(first.id);
+        await as(null);
+        await numberedAgo(pay.receipt_id, 11);
+        await as(FEEACC);
+        const again = one(await client.query<{ id: string; number: string }>("select id, number from fees_print_again($1, $2)", [pay.payment_id, sha("printed again")]));
+        expect(again.number).not.toBe(pay.number);
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "due", counted: "5000.00", number: first.number, stands: true });
+        const second = await makeCertificate(year, "tax-code-receipt-again");
+        expect(second.is_new).toBe(true);
+        await asServer();
+        expect((await checked("tax-code-receipt")).status).toBe("valid");
+        expect((await certificateData(second.id))?.receipts.map((r) => r.number)).toEqual([again.number]);
+        // Each prints the receipt it was made with, so its record and its page never part ways.
+        expect((await certificateData(first.id))?.receipts.map((r) => r.number)).toEqual([pay.number]);
+        await printed(second.id);
+        expect(await checked("tax-code-receipt")).toMatchObject({ status: "replaced", replaced_by: second.number });
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "current", number: second.number });
+        expect(await makeCertificate(year)).toEqual({ ...second, is_new: false });
+      });
+    });
+
     it("Kabir's name put right after his fee certificate was printed: asking again gives a new one in the right name, and the old one still checks as valid until then", async () => {
       await inTx(async (as) => {
         const p = await kabirOwes(as);
@@ -54581,6 +54613,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await asServer();
         expect(await certificateData(then.id)).toMatchObject({ class_label: "3-B", session: "2025-26", tax_year: 2025, paid_to: "2026-03-31" });
         expect(await certificateData(now.id)).toMatchObject({ class_label: "3-A", session: thisSession });
+      });
+    });
+
+    it("a fee certificate never names a Section Kabir was put in by mistake: put in 3-B today and taken out again, his says 3-A", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        await as(null);
+        const session = one(await client.query<{ id: string }>("select current_session_id as id from schools where id = $1", [S1])).id;
+        // The place closed as a mistake never held him a day: it ends the day before it began.
+        await client.query("set local session_replication_role = replica");
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status)
+           values ($1, $2, $3, $4, $5, ${TODAY}, ${TODAY} - 1, 'entered_in_error')`,
+          [S1, s.stuPriA, s.admPriA, s.secPriB, session],
+        );
+        await client.query("set local session_replication_role = origin");
+        await as(GPAR);
+        const made = await makeCertificate(await runningYear());
+        await asServer();
+        expect((await certificateData(made.id))?.class_label).toBe("3-A");
       });
     });
 
