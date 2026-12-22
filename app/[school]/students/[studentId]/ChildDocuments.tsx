@@ -52,6 +52,7 @@ export default function ChildDocuments({
   signed,
   family,
   mayIssue,
+  kinds,
 }: {
   school: string;
   schoolId: string;
@@ -62,6 +63,8 @@ export default function ChildDocuments({
   /** Files the family uploaded in answer to notices (S6). */
   family: ChildFamilyFile[];
   mayIssue: boolean;
+  /** The kinds of document this person issues for the child (20261221230000): Correct and Show family follow them. */
+  kinds: string[];
 }) {
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -117,7 +120,7 @@ export default function ChildDocuments({
                     <a href={`/api/issued/${entry.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
                       {ISSUE_WORDS.download}
                     </a>
-                    {mayIssue && !replaced && entry.sourceDocumentId ? (
+                    {mayIssue && kinds.includes(entry.kind) && !replaced && entry.sourceDocumentId ? (
                       // A plain link: Next.js 15.5 stalls an in-app move from a long page (#252).
                       <a
                         href={`/${school}/workspace/${entry.sourceDocumentId}?correct=${entry.id}`}
@@ -126,7 +129,7 @@ export default function ChildDocuments({
                         {ISSUE_WORDS.correct}
                       </a>
                     ) : null}
-                    {mayIssue && !entry.shownToFamily && entry.kind !== "report_card" && asking !== entry.id ? (
+                    {mayIssue && kinds.includes(entry.kind) && !entry.shownToFamily && entry.kind !== "report_card" && asking !== entry.id ? (
                       <Button type="button" variant="secondary" onClick={() => setAsking(entry.id)}>
                         {ISSUE_WORDS.showFamily}
                       </Button>

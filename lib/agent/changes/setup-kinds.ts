@@ -298,7 +298,7 @@ export const endAbilityChange: ChangeSpec<AbilityEnd> = {
   fields: [{ key: "on", label: "Last day", kind: "date" }],
 };
 
-/** An ability in words, as their page lists it: "Given: see children's health information; the medical room also records it, across the school". */
+/** An ability in words, as their page lists it: "Given: see children's health information, across the school". */
 export function abilityWords(a: { code: string; given: boolean; scope: "school" | "classes" | "section"; classNames: readonly string[]; section: string | null }): string {
   return `${a.given ? "Given" : "Taken away"}: ${lower(sentenceOf(a.code))}, ${abilityWhere(a)}`;
 }

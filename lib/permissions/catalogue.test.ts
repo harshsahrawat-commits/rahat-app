@@ -74,10 +74,39 @@ const BOARD_CIRCULARS = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261128120000_board_circulars.sql"),
   "utf8",
 );
-const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive"];
+const FEES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261222010000_fee_plan_and_what_each_child_owes.sql"),
+  "utf8",
+);
+// One issue tick for each kind of document (20261221230000; audit F-123 and
+// F-062, Harsh's answer of 5 December 2026): the database learns six ticks,
+// and the Principal kind gains the five that are not relieving letters.
+const ISSUE_TICKS = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261221230000_issue_tick_for_each_document_kind.sql"),
+  "utf8",
+);
+const NEW_ISSUE_CODES = [
+  "documents.issue_certificates",
+  "documents.issue_letters",
+  "documents.issue_circulars",
+  "documents.issue_forms",
+  "documents.issue_other",
+  "documents.issue_relieving",
+];
+// A see-only health tick (20261222040000; audit F-003, b37): the database
+// learns "health.see", and the Principal, Teacher and Counsellor kinds hold it
+// in place of the medical room's "health.manage", which they held only to read.
+const HEALTH_SEE = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261222040000_teachers_see_health_without_recording_it.sql"),
+  "utf8",
+);
+const SWAPPED_TO_SEE = ["principal", "teacher", "counselor"];
+const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive", ...NEW_ISSUE_CODES, "health.see"];
 const ADDED_TO_PRINCIPAL = ["attendance.mark", "marks.enter"];
 const withoutAdded = (codes: readonly string[], key?: string) =>
-  codes.filter((c) => !ADDED_SINCE.includes(c) && !(key === "principal" && ADDED_TO_PRINCIPAL.includes(c)));
+  codes
+    .map((c) => (c === "health.see" && key !== undefined && SWAPPED_TO_SEE.includes(key) ? "health.manage" : c))
+    .filter((c) => !ADDED_SINCE.includes(c) && !(key === "principal" && ADDED_TO_PRINCIPAL.includes(c)));
 
 // Every migration, oldest first, to find the one that defines a function last.
 const MIGRATIONS_DIR = path.join(__dirname, "../../supabase/migrations");
@@ -177,14 +206,54 @@ describe("the permission catalogue", () => {
     }
   });
 
-  it("gives or takes salaries and the board's circulars for the whole school only, as the database holds it", () => {
-    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["pay.manage", "circulars.receive"]);
+  it("gives or takes salaries, the board's circulars, relieving letters and fees for the whole school only, as the database holds it", () => {
+    // Relieving letters joined on 21 December 2026 (20261221230000): a letter about a member of staff, not a child.
+    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["documents.issue_relieving", "pay.manage", "circulars.receive", "fees.manage"]);
+    expect(ISSUE_TICKS).toMatch(
+      /add constraint staff_abilities_relieving_whole_school check \(code <> 'documents\.issue_relieving' or scope = 'school'\)/,
+    );
     expect(isWholeSchoolOnly("health.manage")).toBe(false);
     expect(isWholeSchoolOnly("no.such")).toBe(false);
     expect(SALARIES).toMatch(/add constraint staff_abilities_pay_whole_school check \(code <> 'pay\.manage' or scope = 'school'\)/);
     expect(BOARD_CIRCULARS).toMatch(
       /add constraint staff_abilities_circulars_whole_school check \(code <> 'circulars\.receive' or scope = 'school'\)/,
     );
+    expect(FEES).toMatch(/add constraint staff_abilities_fees_whole_school check \(code <> 'fees\.manage' or scope = 'school'\)/);
+  });
+});
+
+describe("one issue tick for each kind of document (20261221230000)", () => {
+  it("names one tick for each kind a school issues, report cards keeping reports.issue", () => {
+    expect(permission("reports.issue")!.sentence).toBe("Prepare and issue report cards.");
+    for (const code of NEW_ISSUE_CODES) expect(isPermissionCode(code), code).toBe(true);
+    const tickOf = latest("documents_issue_code");
+    for (const [kind, code] of [
+      ["report_card", "reports.issue"],
+      ["certificate", "documents.issue_certificates"],
+      ["letter", "documents.issue_letters"],
+      ["circular", "documents.issue_circulars"],
+      ["form", "documents.issue_forms"],
+      ["other", "documents.issue_other"],
+    ] as const) {
+      expect(tickOf, kind).toContain(`when p_kind = '${kind}' then '${code}'`);
+    }
+    expect(tickOf).toContain("when p_kind = 'letter' then 'documents.issue_relieving'");
+  });
+
+  it("in a school that changes nothing, the principal issues every kind but a relieving letter, and the admin every kind", () => {
+    const principal = defaultKind("principal")!.codes as readonly string[];
+    for (const code of NEW_ISSUE_CODES.filter((c) => c !== "documents.issue_relieving")) expect(principal, code).toContain(code);
+    expect(principal).not.toContain("documents.issue_relieving");
+    expect(DEFAULT_KINDS.filter((k) => k.codes.some((c) => NEW_ISSUE_CODES.includes(c))).map((k) => k.key)).toEqual(["principal"]);
+    const holds = latest("admin_holds");
+    for (const code of ["reports.issue", ...NEW_ISSUE_CODES]) expect(holds, code).toContain(`'${code}'`);
+  });
+
+  it("gives everyone who held reports.issue before it the five ticks that are not relieving letters, by kind and by person", () => {
+    expect(ISSUE_TICKS).toMatch(/update public\.staff_kinds k[\s\S]*?where 'reports\.issue' = any\(k\.codes\);/);
+    expect(ISSUE_TICKS).toMatch(/insert into public\.staff_abilities[\s\S]*?where a\.code = 'reports\.issue';/);
+    const copied = ISSUE_TICKS.match(/update public\.staff_kinds k[\s\S]*?where 'reports\.issue' = any\(k\.codes\);/)![0];
+    expect(codesIn(copied).filter((c) => c !== "reports.issue")).toEqual(NEW_ISSUE_CODES.filter((c) => c !== "documents.issue_relieving"));
   });
 });
 
@@ -213,8 +282,16 @@ describe("the default kinds", () => {
     expect(DEFAULT_KINDS.filter((k) => k.codes.includes("pupils.place"))).toEqual([]);
     // Published marks: principal, office and counsellor; health: not the office.
     for (const key of ["principal", "office", "counselor"]) expect(codes(key)).toContain("marks.see_published");
+    // Health (audit F-003; 20261222040000): the principal, teacher and
+    // counsellor see it; only the medical room holds the tick that records it;
+    // the office neither.
     expect(codes("office")).not.toContain("health.manage");
-    for (const key of ["principal", "teacher", "counselor", "medical"]) expect(codes(key)).toContain("health.manage");
+    expect(codes("office")).not.toContain("health.see");
+    for (const key of ["principal", "teacher", "counselor"]) {
+      expect(codes(key), key).toContain("health.see");
+      expect(codes(key), key).not.toContain("health.manage");
+    }
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("health.manage")).map((k) => k.key)).toEqual(["medical"]);
   });
 
   it("match the kinds the migration seeds into every school, code for code", () => {
@@ -294,6 +371,13 @@ describe("the default kinds", () => {
       .map(([, code, key]) => `${key}:${code}`);
     expect(circulars).toEqual(["principal:circulars.receive"]);
     expect(DEFAULT_KINDS.filter((k) => k.codes.includes("circulars.receive")).map((k) => k.key)).toEqual(["principal"]);
+    // And every school's copy of the kinds that see health by default swapped
+    // the medical room's tick for the see-only one (20261222040000).
+    const swapped = HEALTH_SEE.match(/set codes = array_replace\(codes, 'health\.manage', 'health\.see'\)\s+where built_in_key in \(([^)]*)\)/)?.[1] ?? "";
+    expect([...swapped.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(
+      DEFAULT_KINDS.filter((k) => k.codes.includes("health.see")).map((k) => k.key),
+    );
+    expect(SWAPPED_TO_SEE).toEqual(DEFAULT_KINDS.filter((k) => k.codes.includes("health.see")).map((k) => k.key));
   });
 
   it("names the five original kinds, each keeping its own role word", () => {
@@ -335,9 +419,12 @@ describe("can", () => {
     // The admin holds set-up, staff and every other code but "enter marks", which the
     // database lists for the admin (admin_holds(), #1025, #1051; Harsh, 5 December 2026,
     // audit F-073: "Admin has no reason to change marks").
-    const admin = { codes: PERMISSION_CODES.filter((c) => c !== "marks.enter") };
+    // The admin sees every child's health and records none (audit F-003;
+    // 20261222040000): "health.see", never the medical room's "health.manage".
+    const admin = { codes: PERMISSION_CODES.filter((c) => c !== "marks.enter" && c !== "health.manage") };
     expect(can(admin, "staff.manage")).toBe(true);
-    expect(can(admin, "health.manage")).toBe(true);
+    expect(can(admin, "health.see")).toBe(true);
+    expect(can(admin, "health.manage")).toBe(false);
     expect(can(admin, "marks.see_published")).toBe(true);
     expect(can(admin, "marks.enter")).toBe(false);
     expect(can(admin, "pay.manage")).toBe(true);

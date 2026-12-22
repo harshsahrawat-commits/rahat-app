@@ -144,8 +144,14 @@ export async function readCorrecting(db: Db, r: { schoolId: string; issueId: str
 }
 
 export type IssueStart = {
-  /** Whether the person may issue this document (the admin, or whoever holds "Prepare and issue report cards and certificates"). */
+  /** Whether the person may issue this document as some kind: the admin, or whoever holds a kind's issue tick (migration 20261221230000). */
   mayIssue: boolean;
+  /**
+   * The kinds the person may issue it as, in the panel's order: each kind has
+   * its own tick, so a school chooses who issues what (audit F-123, F-062).
+   * Issue checks the kind again (start_issue()).
+   */
+  kinds: IssueKind[];
   /** The kind of the school's document it was started from, while that version is still in use. */
   kind: IssueKind | null;
   layoutName: string | null;
@@ -171,7 +177,7 @@ export async function readIssueStart(
 ): Promise<IssueStart> {
   if (r.staffId) return readStaffLetterStart(db, { schoolId: r.schoolId, staffId: r.staffId });
   const [may, layout, child] = await Promise.all([
-    db.rpc("documents_may_issue", { s: r.schoolId, p_student: r.studentId }),
+    db.rpc("documents_kinds_i_issue", { s: r.schoolId, p_student: r.studentId }),
     r.layoutId
       ? db.from("document_layouts").select("name, kind, status").eq("id", r.layoutId).eq("school_id", r.schoolId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -182,8 +188,10 @@ export async function readIssueStart(
   const l = readData(layout) as { name: string; kind: string; status: string } | null;
   const c = readData(child) as { id: string; full_name: string } | null;
   const inUse = l !== null && l.status === "active" && isSchoolDocumentKind(l.kind);
+  const kinds = ((readData(may) as string[] | null) ?? []).filter(isSchoolDocumentKind);
   return {
-    mayIssue: readData(may) === true,
+    mayIssue: kinds.length > 0,
+    kinds,
     kind: inUse ? (l.kind as IssueKind) : null,
     layoutName: inUse ? l.name : null,
     child: c ? { id: c.id, name: c.full_name } : null,
@@ -193,18 +201,21 @@ export async function readIssueStart(
 
 /**
  * A letter about a member of staff (a relieving letter): issued as a letter
- * about them, and only by the admin (start_issue() refuses anyone else, the
- * principal included), so the panel asks is_admin() rather than who may
- * issue for children.
+ * about them, by whoever holds "Issue relieving letters", which only the
+ * admin holds until the school gives it to someone (migration
+ * 20261221230000; start_issue() refuses anyone else, the principal
+ * included), so the panel asks for that tick rather than who may issue for
+ * children.
  */
 async function readStaffLetterStart(db: Db, r: { schoolId: string; staffId: string }): Promise<IssueStart> {
   const [admin, person] = await Promise.all([
-    db.rpc("is_admin", { s: r.schoolId }),
+    db.rpc("documents_may_issue_kind", { s: r.schoolId, p_student: null, p_kind: "letter", p_about_staff: true }),
     db.from("staff").select("id, full_name, email").eq("id", r.staffId).eq("school_id", r.schoolId).maybeSingle(),
   ]);
   const p = readData(person) as { id: string; full_name: string | null; email: string | null } | null;
   return {
     mayIssue: readData(admin) === true,
+    kinds: readData(admin) === true ? ["letter"] : [],
     kind: "letter",
     layoutName: null,
     child: null,
