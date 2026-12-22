@@ -53,10 +53,10 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { sendRequest } from "@/app/actions/requests";
-import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type RequestKind } from "@/lib/requests/compose";
+import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type RequestKind, type RequestToJob } from "@/lib/requests/compose";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS } from "@/lib/requests/cover";
-import { MESSAGES_WORDS, personValue, pickerMatches } from "@/lib/requests/messages";
+import { MESSAGES_WORDS, personValue, pickerHint, pickerMatches } from "@/lib/requests/messages";
 import { NOTICE_ASK_KEY, NOTICE_ASK_WORDS, unpackNoticeAsk } from "@/lib/requests/notice-ask";
 import { NOTICE_REPLY_WORDS } from "@/lib/requests/notice-reply";
 import type { RequestPerson } from "@/lib/requests/read";
@@ -98,8 +98,12 @@ export default function NewMessageForm({
   cover?: Cover | null;
   /** Asking the admin: about the person's responsibilities, or (with its own title) about a staff member's page. */
   setup?: { back: string; title?: string } | null;
-  /** A fixed form to one person, with its title to begin with: a notice's reply, or asking about late work (its own words above To). */
-  reply?: { back: string; title: string; legend?: string; hint?: string } | null;
+  /**
+   * A fixed form to one person, with its title to begin with: a notice's reply, or asking about late work (its own
+   * words above To). `toJob`: asked of a department, or of one person, for Rahat's named job, as asking Finance or
+   * whoever has it about a late salary question is, so only those who look after salaries read it (lateAskRoute()).
+   */
+  reply?: { back: string; title: string; legend?: string; hint?: string; toJob?: RequestToJob | null } | null;
   /** Opened from "Ask in Messages" on a notice about `about`: take the words typed there. */
   fromNotice?: boolean;
 }) {
@@ -184,6 +188,7 @@ export default function NewMessageForm({
               toKind: chosen.kind,
               toStaffId: chosen.staffId,
               toDepartmentId: chosen.departmentId,
+              ...(reply?.toJob && (chosen.kind === "department" || chosen.kind === "staff") ? { toJob: reply.toJob } : {}),
               title,
               body,
               aboutStudentId: about?.id ?? null,
@@ -261,14 +266,7 @@ export default function NewMessageForm({
               <ul className="max-w-[36rem] divide-y divide-border rounded-md border border-border bg-surface">
                 {listed.map((p) => {
                   const value = personValue(p);
-                  const hint =
-                    p.kind === "office"
-                      ? words.officeHint
-                      : p.kind === "family"
-                        ? words.familyHint
-                        : p.kind === "department"
-                          ? words.departmentHint(p.label)
-                          : p.label;
+                  const hint = pickerHint(p, reply?.toJob);
                   return (
                     <li key={value}>
                       <label className="flex min-h-[44px] cursor-pointer items-start gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-text/[0.06] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:-outline-offset-2">
