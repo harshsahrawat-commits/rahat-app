@@ -14195,6 +14195,15 @@ export type Database = {
           student_id: string
         }[]
       }
+      child_ids: {
+        Args: { p_student: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          apaar_id: string | null
+          pen: string | null
+          changed_at: string | null
+        }[]
+      }
       child_record: {
         Args: { p_student: string }
         Returns: {
@@ -17155,6 +17164,10 @@ export type Database = {
       set_admission_code: {
         Args: { p_code_hash: string; p_reference: string; p_replace: boolean; p_slug: string }
         Returns: Json
+      }
+      set_child_id: {
+        Args: { p_kind: string; p_school: string; p_student: string; p_value: string }
+        Returns: string
       }
       set_document_settings: {
         Args: {

@@ -288,6 +288,19 @@ function Details({
           </dt>
           <dd className="mt-1 text-text text-[18px]">{child.admissionNo || MISSING_VALUE}</dd>
         </div>
+        {/* The office types the APAAR ID and PEN on the child's record; the family reads them and changes neither (plan check 8). */}
+        <div role="group" aria-labelledby="details-apaar-label">
+          <dt id="details-apaar-label" className="text-muted text-[15px]">
+            {W.apaarId}
+          </dt>
+          <dd className="mt-1 text-text text-[18px]">{child.apaarId || MISSING_VALUE}</dd>
+        </div>
+        <div role="group" aria-labelledby="details-pen-label">
+          <dt id="details-pen-label" className="text-muted text-[15px]">
+            {W.pen}
+          </dt>
+          <dd className="mt-1 text-text text-[18px]">{child.pen || MISSING_VALUE}</dd>
+        </div>
         <div role="group" aria-labelledby="details-school-label">
           <dt id="details-school-label" className="text-muted text-[15px]">
             {W.school}
