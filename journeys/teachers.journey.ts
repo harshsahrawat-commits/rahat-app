@@ -370,6 +370,20 @@ test("24. A lesson plan reaches a colleague only when its owner shares it: Tarun
     await expect(tarun.getByRole("status").filter({ hasText: /^Saved at / })).toBeVisible();
   });
 
+  await step("Step 6: Tarun types one more line, presses Calendar at once, comes back, and the line is there", async () => {
+    // Pressed before the page has saved, well within its three seconds (#1633).
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    await page.click();
+    await page.press("Control+End");
+    await page.pressSequentially(" Bring the chart paper.");
+    await tarun.getByRole("navigation").getByRole("link", { name: "Calendar", exact: true }).first().click();
+    await expect(tarun).toHaveURL(/\/calendar$/);
+    // Back to the plan by the Workspace, not the browser's Back button, which sometimes leaves Calendar on screen (its own issue).
+    await tarun.getByRole("navigation").getByRole("link", { name: "Workspace", exact: true }).first().click();
+    await tarun.locator(`a[href="${address}"]`).first().click();
+    await expect(tarun.getByRole("textbox", { name: "Untitled document" })).toContainText("Bring the chart paper.");
+  });
+
   await step("Finish: Sunita finds Tarun's plan under Shared with me, opens it and reads her name in it", async () => {
     await sunita.goto(`${SCHOOL}/workspace`);
     await sunita.getByRole("link", { name: /^Shared with me/ }).click();
