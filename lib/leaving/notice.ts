@@ -32,7 +32,15 @@ export const NOTICE_WORDS = {
   confirmed: (name: string, day: string) => `${name} leaves the school: last day ${day}`,
   confirmedDetail: "Their last day is saved in School set-up.",
   openDay: "Open the day in My calendar",
+  /** Beside the list before Save when the kind chosen in the form asks other notice than the kind saved (#1575 review). */
+  previewKind: (saved: number, chosen: number) =>
+    `This list counts the ${noticeDays(saved)} notice of the kind saved now. Save counts the ${noticeDays(chosen)} notice of the kind you chose, which can change who receives their work.`,
 } as const;
+
+/** "30 days'" or "1 day's", before the word notice. */
+function noticeDays(days: number): string {
+  return `${days} ${days === 1 ? "day's" : "days'"}`;
+}
 
 function isDay(iso: string): boolean {
   return dayInWords(iso) !== null;
@@ -58,6 +66,19 @@ export function shortNotice({ lastDay, from, noticeDays }: { lastDay: string; fr
 export function noticeDaysFor(rule: { days: number; byKind?: Readonly<Record<string, number>> }, kindId: string | null | undefined): number {
   const own = kindId ? rule.byKind?.[kindId] : undefined;
   return typeof own === "number" ? own : rule.days;
+}
+
+/**
+ * The line beside the list before Save on the staff form when the admin has
+ * also changed the person's kind to one asking other notice (#1575 review).
+ * The list is read by the database's rules, which count the kind still saved
+ * (staff_notice_began()) until Save stores the new one, and the notice period
+ * can decide who receives their work; null when both kinds ask the same.
+ */
+export function previewKindNote(rule: { days: number; byKind?: Readonly<Record<string, number>> }, savedKindId: string | null | undefined, chosenKindId: string | null | undefined): string | null {
+  const saved = noticeDaysFor(rule, savedKindId);
+  const chosen = noticeDaysFor(rule, chosenKindId);
+  return saved === chosen ? null : NOTICE_WORDS.previewKind(saved, chosen);
 }
 
 /** Each kind's own notice days, for the kinds that have one (audit F-153): the rest follow the school's number. */

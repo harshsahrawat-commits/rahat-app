@@ -105,7 +105,12 @@ migration `20261130120000_notice_period.sql`:
   school's 30. Mrs Gupta's page, the staff list and My details warn by her
   kind's days, else the school's, else 30 (`noticeDaysFor()` in
   `lib/leaving/notice.ts`), and `staff_notice_began()` counts the same for her
-  working files; a database test compares the two.
+  working files; a database test compares the two. The list before Save
+  counts the kind still saved, so when the admin changes her kind to one
+  asking other notice and types her last day in the same edit, a line beside
+  the list says it counts the saved kind's days and that Save counts the new
+  kind's, which can change who receives her work (`previewKindNote()`, #1575
+  review).
 - **Mrs Gupta's notice** (`staff_leaving_notices`). She gives notice of a
   last day from today on, never before she joined, with a few words if she
   likes, through `give_leaving_notice()`; one open notice at a time, and none
