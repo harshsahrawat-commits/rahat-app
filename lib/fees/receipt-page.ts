@@ -11,19 +11,19 @@
 import { dayInWords } from "@/lib/school/dates";
 import { formatRupees, monthWords } from "@/lib/pay/payslip";
 
-type J = Record<string, unknown>;
-const text = (t: string, bold = false): J => (bold ? { type: "text", text: t, marks: [{ type: "bold" }] } : { type: "text", text: t });
-const para = (...parts: (string | J)[]): J => ({ type: "paragraph", content: parts.filter((x) => x !== "").map((x) => (typeof x === "string" ? text(x) : x)) });
-const heading = (level: 1 | 2, t: string): J => ({ type: "heading", attrs: { level }, content: [text(t)] });
+export type J = Record<string, unknown>;
+export const text = (t: string, bold = false): J => (bold ? { type: "text", text: t, marks: [{ type: "bold" }] } : { type: "text", text: t });
+export const para = (...parts: (string | J)[]): J => ({ type: "paragraph", content: parts.filter((x) => x !== "").map((x) => (typeof x === "string" ? text(x) : x)) });
+export const heading = (level: 1 | 2, t: string): J => ({ type: "heading", attrs: { level }, content: [text(t)] });
 const cell = (t: string, header = false): J => ({ type: header ? "tableHeader" : "tableCell", attrs: { colspan: 1, rowspan: 1, colwidth: null }, content: [para(t)] });
-const tableOf = (head: string[], rows: string[][]): J => ({
+export const tableOf = (head: string[], rows: string[][]): J => ({
   type: "table",
   content: [{ type: "tableRow", content: head.map((h) => cell(h, true)) }, ...rows.map((r) => ({ type: "tableRow", content: r.map((c) => cell(c)) }))],
 });
-const doc = (...content: J[]): J => ({ type: "doc", content });
-const day = (iso: string | null) => (iso ? (dayInWords(iso) ?? iso) : "");
-const field = (label: string, value: string) => para(text(`${label}: `, true), value);
-const BLANK = "____________";
+export const doc = (...content: J[]): J => ({ type: "doc", content });
+export const day = (iso: string | null) => (iso ? (dayInWords(iso) ?? iso) : "");
+export const field = (label: string, value: string) => para(text(`${label}: `, true), value);
+export const BLANK = "____________";
 
 /** The ways a payment is made, as the database keeps them (fee_payments.way). */
 export const PAYMENT_WAYS = ["cash", "cheque", "demand_draft", "upi", "bank_transfer", "card"] as const;

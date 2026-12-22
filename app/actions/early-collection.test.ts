@@ -78,6 +78,8 @@ function setup(responses: MockResponses = {}) {
 }
 
 const rpcs = (db: ReturnType<typeof createMockSupabase>) => db.calls.filter((c) => c.method === "rpc").map((c) => [c.table, c.args[0]]);
+/** The child's early collection as it now stands, answered beside a refusal that means the page is older than the record (#1631). */
+const NOW_READ = expect.objectContaining({ rule: "office_list", people: [expect.objectContaining({ id: UNCLE })], collections: [expect.objectContaining({ id: COLLECTION })] });
 const RECORD = { studentId: CHILD, parentId: FATHER, personId: null, idChecked: "parent_card" };
 
 beforeEach(() => {
@@ -138,19 +140,30 @@ describe("Mrs Gupta (office) records Aarav collected early by his father after c
   });
 
   it("puts the database's refusals into words: off, parents only, not on the list, already collected, not the office", async () => {
+    // The school's rule, the list or the day's collection changed since the page read them: each refusal comes with the
+    // record as it now stands (#1631). "Not the office" and "try again" change nothing on the record, and come alone.
     setup({ "rpc.record_early_collection": { data: null, error: { code: "42501", hint: "off" } } });
     expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({
       ok: false,
       error: "Early collection is off at this school until it names who may collect, so Aarav can't be recorded as collected.",
+      present: NOW_READ,
     });
     setup({ "rpc.record_early_collection": { data: null, error: { code: "42501", hint: "parents_only" } } });
-    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "Only Aarav's parents may collect Aarav at this school: call a parent first." });
+    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({
+      ok: false,
+      error: "Only Aarav's parents may collect Aarav at this school: call a parent first.",
+      present: NOW_READ,
+    });
     setup({ "rpc.record_early_collection": { data: null, error: { code: "42501", hint: "not_listed" } } });
-    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "That person is not on Aarav's list, so they can't collect Aarav: call a parent first." });
+    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({
+      ok: false,
+      error: "That person is not on Aarav's list, so they can't collect Aarav: call a parent first.",
+      present: NOW_READ,
+    });
     setup({ "rpc.record_early_collection": { data: null, error: { code: "23505", hint: "already" } } });
-    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "Aarav was already collected early today." });
+    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "Aarav was already collected early today.", present: NOW_READ });
     setup({ "rpc.record_early_collection": { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } } });
-    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "Aarav was already collected early today." });
+    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "Aarav was already collected early today.", present: NOW_READ });
     setup({ "rpc.record_early_collection": { data: null, error: { code: "42501" } } });
     expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "Only the office records a child collected early." });
     setup({ "rpc.record_early_collection": { data: null, error: { code: "XX000", message: "boom" } } });
@@ -168,6 +181,22 @@ describe("Mrs Gupta (office) records Aarav collected early by his father after c
   it("still answers ok when the collection cannot be read again, with nothing rather than an empty record: it is saved", async () => {
     setup({ "rpc.child_collect_rule": { data: null, error: { message: "down" } } });
     expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: true, collect: null });
+  });
+
+  it("shows Mr Singh's collection when he recorded Aarav at the other desk since Mrs Gupta's page was read", async () => {
+    // His collection is on the record now: the answer carries it, so her page stops offering Collect early as if none were.
+    const singh = { ...COLLECTION_ROW, recorded_by_name: "Mr Singh" };
+    setup({
+      "rpc.record_early_collection": { data: null, error: { code: "23505", hint: "already" } },
+      "early_collections.select": { data: [singh], error: null },
+    });
+    const answer = await recordEarlyCollection("sunrise", RECORD);
+    expect(answer).toMatchObject({ ok: false, error: "Aarav was already collected early today.", present: { collections: [{ id: COLLECTION, recordedBy: "Mr Singh" }] } });
+  });
+
+  it("gives the refusal's words alone when the record cannot be read again after it", async () => {
+    setup({ "rpc.record_early_collection": { data: null, error: { code: "23505", hint: "already" } }, "rpc.child_collect_rule": { data: null, error: { message: "down" } } });
+    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "Aarav was already collected early today." });
   });
 });
 
@@ -201,11 +230,21 @@ describe("Mrs Gupta marks today's collection a wrong entry", () => {
     expect(await markCollectionWrong("sunrise", input)).toEqual({ ok: false, error: "Only the office records a child collected early." });
   });
 
-  it("says Mr Singh already marked it when he did so since the page was read, without asking the database", async () => {
+  it("says Mr Singh already marked it when he did so since the page was read, shows his mark, and asks early_collection_in_error() nothing", async () => {
     const marked = { id: COLLECTION, collected_on: todayInIndia(), in_error_at: "2026-12-22T07:00:00Z", in_error_by_name: "Mr Singh" };
-    const db = setup({ "early_collections.select": { data: marked, error: null } });
-    expect(await markCollectionWrong("sunrise", input)).toEqual({ ok: false, error: "Mr Singh already marked it a wrong entry." });
-    expect(rpcs(db)).toEqual([]);
+    const db = setup({
+      "early_collections.select": (chain) =>
+        chain.some((c) => c.method === "maybeSingle")
+          ? { data: marked, error: null }
+          : { data: [{ ...COLLECTION_ROW, in_error_at: marked.in_error_at, in_error_by_name: "Mr Singh" }], error: null },
+    });
+    // The record as it now stands comes with the words, so Wrong entry is no longer offered on her older page (#1631).
+    expect(await markCollectionWrong("sunrise", input)).toEqual({
+      ok: false,
+      error: "Mr Singh already marked it a wrong entry.",
+      present: expect.objectContaining({ collections: [expect.objectContaining({ id: COLLECTION, inErrorBy: "Mr Singh" })] }),
+    });
+    expect(db.callsFor("rpc.early_collection_in_error")).toHaveLength(0);
   });
 
   it("says a wrong entry can be marked only on the day of the collection when yesterday's is pressed, without asking the database", async () => {
@@ -231,10 +270,11 @@ describe("Mrs Gupta keeps the office's list of who else may collect Aarav", () =
     expect(await addCollectPersonAsOffice("sunrise", add)).toEqual({ ok: false, error: "Write how the person is related to Aarav, at most 40 letters." });
     setup({ "rpc.add_collect_person": { data: null, error: { code: "22023", hint: "phone" } } });
     expect(await addCollectPersonAsOffice("sunrise", add)).toEqual({ ok: false, error: "Write the person's mobile number, ten digits." });
+    // A full list and a list the school handed to someone else changed since the page read it: the list comes as it now stands (#1631).
     setup({ "rpc.add_collect_person": { data: null, error: { code: "23514", hint: "full" } } });
-    expect(await addCollectPersonAsOffice("sunrise", add)).toEqual({ ok: false, error: "A list holds at most ten people. Take someone off first." });
+    expect(await addCollectPersonAsOffice("sunrise", add)).toEqual({ ok: false, error: "A list holds at most ten people. Take someone off first.", present: NOW_READ });
     setup({ "rpc.add_collect_person": { data: null, error: { code: "42501" } } });
-    expect(await addCollectPersonAsOffice("sunrise", add)).toEqual({ ok: false, error: "You can't change this list: the school chose who keeps it." });
+    expect(await addCollectPersonAsOffice("sunrise", add)).toEqual({ ok: false, error: "You can't change this list: the school chose who keeps it.", present: NOW_READ });
   });
 
   it("takes his uncle off the list, a person of this child at this school only", async () => {
@@ -252,11 +292,30 @@ describe("Mrs Gupta keeps the office's list of who else may collect Aarav", () =
     expect(looked).toEqual([["id", UNCLE], ["school_id", SCHOOL], ["student_id", CHILD]]);
   });
 
-  it("says his uncle is already off the list when a colleague took him off since the page was read, without asking the database", async () => {
+  it("says his uncle is already off the list when Mr Singh took him off since the page was read, shows the list without him, and asks remove_collect_person() nothing", async () => {
     const off = { id: UNCLE, full_name: "Vikram Kumar", removed_at: "2026-12-22T07:00:00Z" };
-    const db = setup({ "early_collection_people.select": { data: off, error: null } });
-    expect(await removeCollectPersonAsOffice("sunrise", { studentId: CHILD, personId: UNCLE })).toEqual({ ok: false, error: "Vikram Kumar is already off the list." });
-    expect(rpcs(db)).toEqual([]);
+    const db = setup({
+      "early_collection_people.select": (chain) =>
+        chain.some((c) => c.method === "maybeSingle")
+          ? { data: off, error: null }
+          : { data: [{ ...PERSON_ROW, removed_at: off.removed_at, removed_by_name: "Mr Singh" }], error: null },
+    });
+    // The list as it now stands comes with the words, so her older page stops offering him (#1631).
+    expect(await removeCollectPersonAsOffice("sunrise", { studentId: CHILD, personId: UNCLE })).toEqual({
+      ok: false,
+      error: "Vikram Kumar is already off the list.",
+      present: expect.objectContaining({ people: [expect.objectContaining({ id: UNCLE, removedBy: "Mr Singh" })] }),
+    });
+    expect(db.callsFor("rpc.remove_collect_person")).toHaveLength(0);
+  });
+
+  it("shows the list as it now stands when the school handed it to the family since the page was read", async () => {
+    setup({ "rpc.remove_collect_person": { data: null, error: { code: "42501" } } });
+    expect(await removeCollectPersonAsOffice("sunrise", { studentId: CHILD, personId: UNCLE })).toEqual({
+      ok: false,
+      error: "You can't change this list: the school chose who keeps it.",
+      present: NOW_READ,
+    });
   });
 
   it("refuses another school's person without asking", async () => {

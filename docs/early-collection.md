@@ -2,7 +2,7 @@
 purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
 read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
 kind: living
-verified: 2026-12-22 at f62740e
+verified: 2026-12-22 at 22910ad
 ---
 # Early collection
 
@@ -110,10 +110,8 @@ recorded it, and, if it was recorded in error, who said so and when.
 
 - **The admin's choice:** the "Early collection" card in School set-up
   (`app/[school]/admin/settings/SettingsManager.tsx`, `saveEarlyCollection()`
-  in `app/actions/setup-settings.ts`) offers Off, Parents only and Office
-  list; Family list joins it with the family's own page, as until then nobody
-  could add to that list. Off removes the setting's row, so early collection
-  is off again.
+  in `app/actions/setup-settings.ts`) offers Off, Parents only, Family list and
+  Office list. Off removes the setting's row, so early collection is off again.
   A Save that changes who keeps the list first opens the box every delete in
   Rahat opens ("You are about to remove everyone the families have listed to
   collect a child early.", Cancel or "Save & remove"), because it takes
@@ -138,8 +136,26 @@ recorded it, and, if it was recorded in error, who said so and when.
   (`collectRefusal()` in `lib/early-collection/collect.ts`). Two refusals come
   without a hint (a collection already marked or from another day, a person
   already taken off), so the actions read that row first and say the true
-  reason ("Mrs Kapoor already marked it a wrong entry.").
+  reason ("Mrs Kapoor already marked it a wrong entry."). A refusal that means
+  the record changed since the page read it (already marked, already off the
+  list, already collected today, the school's rule or who keeps the list
+  changed, a full list, a person no longer on it) comes with the record as it
+  now stands (`present`), and the panel shows it beside the reason, so it stops
+  offering what was just refused (#1631; `changedSince()` names those hints).
+- **The family's page** (`app/parent/EarlyCollectionSection.tsx`, through
+  `app/api/parent/children/[studentId]/early-collection/route.ts`): the same
+  panel for the family, with Add and Remove (which asks first, in the same
+  box) where the family keeps the list,
+  asking "Who is this?" as the child's details do when the family has more than
+  one sign-in. The page asks it once for both sections
+  (`app/parent/who-choice.ts`): a parent chosen, or Switch pressed, under one
+  is the one the other names at once. Where early collection is off and nothing is on record, the
+  section does not show. A person someone else in the family took off since
+  the page was read is told as such ("Ramesh Kumar is already off the list.")
+  and the list shows as it now stands, as on the child's record; a change that
+  gets no answer says to reload and look before trying again, so nobody is
+  listed twice.
 
-Not built yet: the family's list on the family's page, the attendance
-register's line and the two "For your information" items come in the next pull
-requests; a photo of each person on the list is not built.
+Not built yet: the attendance register's line and the two "For your
+information" items come in the next pull request; a photo of each person on the
+list is not built.

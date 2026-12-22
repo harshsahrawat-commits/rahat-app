@@ -10,6 +10,7 @@ import { dayWords, formatRupees, monthWords } from "@/lib/pay/payslip";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { PARENT_COPY } from "./copy";
 import { fetchChildren, fetchFees, fetchPayNote, sendPaid } from "./parent-api";
+import TaxCertificates from "./TaxCertificates";
 import { failedHeading, menuChildren, type ChildRow, type Loaded } from "./parent-view";
 
 /**
@@ -20,8 +21,9 @@ import { failedHeading, menuChildren, type ChildRow, type Loaded } from "./paren
  * the note filled in, or its bank account, and "I've paid" tells the school
  * the bank reference. The months then wait for Accounts to confirm, and the
  * receipt appears only once it does (check 6). A school with neither way on
- * shows no "Pay" at all (check 8). Every fact arrives through the parent
- * endpoints, like every other parent page.
+ * shows no "Pay" at all (check 8). Under each child, the yearly fee
+ * certificate for income tax (TaxCertificates.tsx). Every fact arrives through
+ * the parent endpoints, like every other parent page.
  */
 export default function FamilyFees() {
   const [children, setChildren] = useState<Loaded<ChildRow[]> | null>(null);
@@ -119,6 +121,8 @@ function ChildFeesSection({ child }: { child: ChildRow }) {
       <div>
         {heading}
         <p className="mt-3 text-text text-[18px]">{copy.office}</p>
+        {/* What was paid in an earlier session still has its certificate. */}
+        <TaxCertificates studentId={child.id} />
       </div>
     );
   }
@@ -178,6 +182,7 @@ function ChildFeesSection({ child }: { child: ChildRow }) {
       )}
 
       {fees.claims.length > 0 ? <Claims fees={fees} /> : null}
+      <TaxCertificates studentId={child.id} />
     </div>
   );
 }
