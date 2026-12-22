@@ -361,6 +361,26 @@ describe("the year planner", () => {
     expect(await readPlanner("dev-school", { sessionId: SESSION, fileId: FILE })).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
   });
 
+  it("never reads a planner whose pages the clock has claimed for erasing once it was read in (audit F-096)", async () => {
+    asAdmin({
+      "rpc.record_calendar_file": { data: 2 },
+      "academic_sessions.select": { data: SESSION_ROW },
+      "calendar_files.select": {
+        data: [
+          { n: 1, storage_path: "p-1.png", content_type: "image/png", erasing_since: null },
+          { n: 2, storage_path: "p-2.png", content_type: "image/png", erasing_since: "2026-12-10T09:00:00Z" },
+        ],
+      },
+    });
+    download.mockClear();
+    expect(await readPlanner("dev-school", { sessionId: SESSION, fileId: FILE })).toEqual({
+      ok: false,
+      error: "That upload is no longer here. Upload the planner again.",
+    });
+    expect(download).not.toHaveBeenCalled();
+    expect(mockReadPages).not.toHaveBeenCalled();
+  });
+
   const diwaliDay = { kind: "closed", name: " Diwali  break ", startsOn: "2026-11-06", endsOn: "2026-11-10", wholeSchool: true, classLevelIds: [], marksDueOn: "" };
 
   it("starts the calendar with the planner's Saturdays, then adds every day kept in one call naming the upload", async () => {

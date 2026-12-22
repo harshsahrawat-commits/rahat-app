@@ -67,6 +67,8 @@ export async function GET(req: Request, { params }: Params) {
   return json({
     ok: true,
     today: todayInIndia(),
+    // Who is signed in, so the page keeps "Who is this?" for this sign-in only.
+    signedIn: session.user.id,
     details: toChildDetails(child.data.full_name, record.data?.[0] ?? null, contacts.data ?? [], emergency.data ?? [], history.data ?? [], me.data?.id ?? null, health.data?.[0] ?? null),
   });
 }

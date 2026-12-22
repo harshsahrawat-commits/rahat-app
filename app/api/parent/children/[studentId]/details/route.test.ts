@@ -99,6 +99,7 @@ describe("GET /api/parent/children/[studentId]/details", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     const body = await res.json();
     expect(body.today).toBe("2027-01-03");
+    expect(body.signedIn).toBe(userId);
     expect(body.details).toMatchObject({
       fullName: "Kabir Mehta",
       dateOfBirth: "2018-03-21",

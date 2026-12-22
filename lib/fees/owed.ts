@@ -1,0 +1,53 @@
+/**
+ * A child's fee lines grouped month by month, and what can still be paid of
+ * each (docs/fees.md, part 4). The child's fees page shows the months from
+ * byMonth() and starts each Record payment amount at what owedMonths() says
+ * is still owed: what a head is due less what stands paid of it, so a month
+ * Kabir's family has half paid starts at the half still owed, never at the
+ * whole amount. The database refuses a payment over what is owed
+ * (fees_pay_too_much); this only fills in the boxes.
+ */
+
+import { monthWords } from "@/lib/pay/payslip";
+import type { FeeLine } from "@/lib/fees/reads";
+
+/** A month as Record payment offers it: each head with what is still owed of it. */
+export type OwedMonth = { month: string; label: string; lines: { headId: string; head: string; owed: number }[] };
+
+export type FeeMonth = { month: string; lines: FeeLine[]; total: number; paid: number };
+
+/** Rupees to the paisa, without the float's leftovers (0.1 + 0.2). */
+const paise = (n: number) => Math.round(n * 100) / 100;
+
+/** The lines grouped by month, in the order the database gives them, with what each month is due and has paid. */
+export function byMonth(lines: readonly FeeLine[]): FeeMonth[] {
+  const months: FeeMonth[] = [];
+  for (const line of lines) {
+    let m = months.find((x) => x.month === line.month);
+    if (!m) {
+      m = { month: line.month, lines: [], total: 0, paid: 0 };
+      months.push(m);
+    }
+    m.lines.push(line);
+    m.total = paise(m.total + line.due);
+    m.paid = paise(m.paid + line.paid);
+  }
+  return months.sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/**
+ * What can still be paid, month by month: each line's due less what stands
+ * paid of it. A head paid in full is left out, and so is a month with
+ * nothing left to pay.
+ */
+export function owedMonths(lines: readonly FeeLine[]): OwedMonth[] {
+  return byMonth(lines)
+    .map((m) => ({
+      month: m.month,
+      label: monthWords(m.month),
+      lines: m.lines
+        .map((l) => ({ headId: l.headId, head: l.choice ? `${l.head} · ${l.choice}` : l.head, owed: paise(l.due - l.paid) }))
+        .filter((l) => l.owed > 0),
+    }))
+    .filter((m) => m.lines.length > 0);
+}

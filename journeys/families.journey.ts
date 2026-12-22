@@ -1,5 +1,5 @@
 // User journeys between a teacher and families (docs/user-journeys.md,
-// journeys 5, 6, 18 and 19): a notice that reaches only the families it is for,
+// journeys 5, 6, 19 and 20): a notice that reaches only the families it is for,
 // a parent's message with the teacher's reply, and a family keeping a
 // child's details and health right. What each expects comes from
 // decisions already recorded, never from what the code happens to do.
@@ -84,7 +84,7 @@ test("6. A parent's message and the teacher's reply: Pooja asks Tarun for anothe
   });
 });
 
-test("18. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
+test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]/students", "/[school]/students/[studentId]");
   const address = "14 Civil Lines, Jaipur 302006";
 
@@ -134,7 +134,7 @@ test("18. A family keeps a child's details right: Pooja adds the family's addres
   });
 });
 
-test("19. A family keeps a child's health right: Pooja adds dust to Aarav's allergies, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
+test("20. A family keeps a child's health right: Pooja adds dust to Aarav's allergies, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
   const allergies = "Peanuts and dust";
 
