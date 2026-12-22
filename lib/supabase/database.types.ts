@@ -5990,6 +5990,52 @@ export type Database = {
           },
         ]
       }
+      fee_pay_ways_changes: {
+        Row: {
+          after: Json
+          before: Json | null
+          changed_at: string
+          changed_by: string | null
+          changed_by_staff: string | null
+          id: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          after: Json
+          before?: Json | null
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_staff?: string | null
+          id?: string
+          school_id: string
+        }
+        Update: {
+          after?: Json
+          before?: Json | null
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_staff?: string | null
+          id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_pay_ways_changes_changed_by_staff_fkey"
+            columns: ["changed_by_staff"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_pay_ways_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_payment_lines: {
         Row: {
           amount: number
@@ -6911,6 +6957,123 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      fit_request_answers: {
+        Row: {
+          id: string
+          kind: string
+          request_id: string
+          school_id: string
+          side: string
+          words: string
+          written_at: string
+          written_by: string
+        }
+        Insert: {
+          id?: string
+          kind: string
+          request_id: string
+          school_id: string
+          side: string
+          words: string
+          written_at?: string
+          written_by: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          request_id?: string
+          school_id?: string
+          side?: string
+          words?: string
+          written_at?: string
+          written_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fit_request_answers_request_id_school_id_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fit_requests"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      fit_requests: {
+        Row: {
+          asked_by: string
+          card_ids: string[]
+          id: string
+          not_possible: string | null
+          rahat_words: string | null
+          read_at: string | null
+          readings: number
+          run_id: string | null
+          school_id: string
+          sent_at: string
+          sent_key: string
+          staff_id: string | null
+          state: string
+          updated_at: string
+          words: string
+        }
+        Insert: {
+          asked_by: string
+          card_ids?: string[]
+          id?: string
+          not_possible?: string | null
+          rahat_words?: string | null
+          read_at?: string | null
+          readings?: number
+          run_id?: string | null
+          school_id: string
+          sent_at?: string
+          sent_key: string
+          staff_id?: string | null
+          state?: string
+          updated_at?: string
+          words: string
+        }
+        Update: {
+          asked_by?: string
+          card_ids?: string[]
+          id?: string
+          not_possible?: string | null
+          rahat_words?: string | null
+          read_at?: string | null
+          readings?: number
+          run_id?: string | null
+          school_id?: string
+          sent_at?: string
+          sent_key?: string
+          staff_id?: string | null
+          state?: string
+          updated_at?: string
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fit_requests_run_id_school_id_fkey"
+            columns: ["run_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_runs"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fit_requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fit_requests_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -14560,6 +14723,7 @@ export type Database = {
         Args: { p_answer: string; p_question_id: string }
         Returns: undefined
       }
+      answer_fit_question: { Args: { p_request: string; p_words: string }; Returns: undefined }
       answer_meeting: {
         Args: { p_cant_come?: boolean; p_meeting_id: string; p_on: string; p_student?: string }
         Returns: undefined
@@ -15844,6 +16008,12 @@ export type Database = {
       // Rahat's server only (the service role).
       finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
       first_school_day_from: { Args: { p_day: string; s: string }; Returns: string }
+      fit_reading_failed: { Args: { p_request: string; p_run: string }; Returns: string }
+      // Kept by hand: p_rule is null when the request goes against none of the three protective rules, p_words when Rahat wrote nothing.
+      fit_request_read: {
+        Args: { p_cards: string[]; p_request: string; p_rule: string | null; p_run: string; p_words: string | null }
+        Returns: string
+      }
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
       forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }
@@ -17940,6 +18110,7 @@ export type Database = {
         Args: { p_key: string; p_school: string; p_side: string; p_words: string }
         Returns: string
       }
+      send_fit_request: { Args: { p_key: string; p_school: string; p_words: string }; Returns: string }
       send_for_issue: {
         Args: { p_kind: string; p_note?: string; p_section: string; p_title: string }
         Returns: string
@@ -18443,6 +18614,7 @@ export type Database = {
           whole_lessons: string[]
         }[]
       }
+      team_answer_fit_request: { Args: { p_kind: string; p_request: string; p_words: string }; Returns: undefined }
       team_feedback: {
         Args: { p_school: string }
         Returns: {
@@ -18463,6 +18635,27 @@ export type Database = {
       // Kept by hand: null when there is no such review.
       team_feedback_review: { Args: { p_review: string }; Returns: Json }
       team_feedback_reviews: { Args: Record<PropertyKey, never>; Returns: Json }
+      // Answers nothing to anyone outside the Rahat team (42501, fit_team_only).
+      team_fit_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          answers: Json
+          asker_name: string
+          cards: Json
+          id: string
+          // Kept by hand: null when no reading found a protective rule, or Rahat wrote nothing.
+          not_possible: string | null
+          rahat_words: string | null
+          readings: number
+          school_id: string
+          school_name: string
+          school_slug: string
+          sent_at: string
+          state: string
+          updated_at: string
+          words: string
+        }[]
+      }
       team_member_name: { Args: Record<PropertyKey, never>; Returns: string | null }
       // Kept by hand: case_id and case_opened_at are empty for a school with
       // no case file open. Answers the Rahat team only; nothing for anyone else.
@@ -18666,6 +18859,7 @@ export type Database = {
       }
       withdraw_absence: { Args: { p_absence: string }; Returns: undefined }
       withdraw_child_leave: { Args: { p_back_on?: string; p_leave: string }; Returns: undefined }
+      withdraw_fit_request: { Args: { p_request: string }; Returns: undefined }
       withdraw_leave: { Args: { p_leave: string }; Returns: undefined }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
       withdraw_request: { Args: { p_request_id: string }; Returns: undefined }
