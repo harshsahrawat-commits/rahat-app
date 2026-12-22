@@ -34,6 +34,11 @@
 --      paper (family_notice_items(), which gains two columns); a family's
 --      Done goes back to waiting only when a slip is marked a mistake and
 --      none is left standing (notice_recipients_guard()).
+--   4. a notice its sender closed past its deadline (should-have a46,
+--      20261223050000, which this follows) takes no new slip, as it takes no
+--      new Done, reply, upload or signature, and offers nobody "Signed on
+--      paper"; a slip recorded before the closing can still be marked a
+--      mistake, since that corrects the school's record rather than answers.
 
 set lock_timeout = '10s';
 
@@ -217,6 +222,13 @@ begin
     raise exception 'that notice asks for no signature, or was withdrawn'
       using errcode = 'check_violation', hint = 'paper_no_form';
   end if;
+  -- A closed notice takes no new answer (20261223050000), a slip included,
+  -- even from a family that owes only a file, whose Done would not be
+  -- written here and so would not reach the closing's own refusal.
+  if n.closed_at is not null then
+    raise exception 'that notice was closed by its sender (notice %)', n.id
+      using errcode = 'check_violation', hint = 'notice_closed';
+  end if;
   if p_answer is null or p_answer not in ('consent', 'no_consent') then
     raise exception 'a family''s answer is consent or no consent'
       using errcode = 'check_violation', hint = 'paper_answer';
@@ -257,7 +269,7 @@ $$;
 revoke execute on function public.record_signed_on_paper(uuid, uuid, uuid, text) from public, anon;
 grant execute on function public.record_signed_on_paper(uuid, uuid, uuid, text) to authenticated;
 comment on function public.record_signed_on_paper(uuid, uuid, uuid, text) is
-  'A member of staff who follows the family''s answer (paper_form_follower()) records their form signed on paper, for a child a notice (not withdrawn) carrying a form families sign reached and whose family has not finished signing it on Rahat: the answer ticked in ink and a photo or PDF of the slip of up to 10 MB they uploaded that nothing else holds. The newest counts, and the family is marked done once any file the notice also asks for is given. Returns the record.';
+  'A member of staff who follows the family''s answer (paper_form_follower()) records their form signed on paper, for a child a notice (neither withdrawn nor closed) carrying a form families sign reached and whose family has not finished signing it on Rahat: the answer ticked in ink and a photo or PDF of the slip of up to 10 MB they uploaded that nothing else holds. The newest counts, and the family is marked done once any file the notice also asks for is given. Returns the record.';
 
 -- A slip recorded beside the wrong child (Diya's slip beside Aarav, say) is
 -- marked a mistake by whoever recorded it, while still staff, or by the
@@ -310,13 +322,14 @@ comment on function public.mark_paper_form_mistake(uuid) is
 -- follows is paper_form_follower()'s rule, worked out once for all the
 -- notices given (as notice_waiting_families() does): the notices the person
 -- follows whole (sender, holder, principal, admin), and the children in the
--- Sections they are Class teacher of today.
+-- Sections they are Class teacher of today. A closed notice takes no slip,
+-- so on one only the families signed already, who owe a file, are listed.
 create or replace function public.paper_form_families(p_notices uuid[])
 returns table (notice_id uuid, student_id uuid, signed_on text)
 language sql stable security definer set search_path = '' as $$
   with today as (select (now() at time zone 'Asia/Kolkata')::date as d),
   given as materialized (
-    select n.id, n.school_id,
+    select n.id, n.school_id, n.closed_at is not null as closed,
            (n.id in (select public.notices_i_sent())
             or n.id in (select public.notices_i_hold())
             or n.school_id in (select public.schools_i_admin())
@@ -335,24 +348,29 @@ language sql stable security definer set search_path = '' as $$
      where mr.code = 'class_teacher'
        and e.valid_from <= today.d and (e.valid_to is null or e.valid_to >= today.d)
        and e.school_id in (select g.school_id from given g where not g.whole)
+  ),
+  waiting as (
+    select g.id, g.closed, r.student_id,
+           case
+             when public.paper_form_standing(g.id, r.student_id) is not null then 'paper'
+             when exists (
+               select 1 from public.signed_copies c
+                where c.notice_id = g.id and c.student_id = r.student_id and c.completed_at is not null
+             ) then 'rahat'
+           end as signed_on
+      from given g
+      join public.notice_recipients r on r.notice_id = g.id and r.student_id is not null and r.done_at is null
+     where g.whole
+        or exists (select 1 from my_children m where m.school_id = g.school_id and m.student_id = r.student_id)
   )
-  select g.id, r.student_id,
-         case
-           when public.paper_form_standing(g.id, r.student_id) is not null then 'paper'
-           when exists (
-             select 1 from public.signed_copies c
-              where c.notice_id = g.id and c.student_id = r.student_id and c.completed_at is not null
-           ) then 'rahat'
-         end
-    from given g
-    join public.notice_recipients r on r.notice_id = g.id and r.student_id is not null and r.done_at is null
-   where g.whole
-      or exists (select 1 from my_children m where m.school_id = g.school_id and m.student_id = r.student_id);
+  select w.id, w.student_id, w.signed_on
+    from waiting w
+   where not w.closed or w.signed_on is not null;
 $$;
 revoke execute on function public.paper_form_families(uuid[]) from public, anon;
 grant execute on function public.paper_form_families(uuid[]) to authenticated;
 comment on function public.paper_form_families(uuid[]) is
-  'Of the notices given that carry a form each family signs and are not withdrawn, the families not yet done whose answer the signed-in member of staff follows (paper_form_follower()''s rule, worked out once for all the notices), each with signed_on: paper or rahat where the form is signed already and only a file is still to come, otherwise null; "Signed on paper" shows beside those with null.';
+  'Of the notices given that carry a form each family signs and are not withdrawn, the families not yet done whose answer the signed-in member of staff follows (paper_form_follower()''s rule, worked out once for all the notices), each with signed_on: paper or rahat where the form is signed already and only a file is still to come, otherwise null; "Signed on paper" shows beside those with null. On a notice closed past its deadline (20261223050000), which takes no slip, only those signed already.';
 
 -- A child's forms signed on paper: for each notice, the slip that stands
 -- (paper_form_standing()), shown to whoever may read it

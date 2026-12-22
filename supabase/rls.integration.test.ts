@@ -31623,6 +31623,62 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).toBe("notice_as_sent");
         });
       });
+
+      /** On the owner connection: the notice sent five days earlier with its deadline yesterday, past the guard, as the closing tests do. */
+      const overdue = async (notice: string) => {
+        await client.query("alter table notices disable trigger notices_guard");
+        await client.query(`update notices set sent_at = sent_at - interval '5 days', sent_on = sent_on - 5, due_on = ${DAY} - 1 where id = $1`, [notice]);
+        await client.query("alter table notices enable trigger notices_guard");
+      };
+
+      it("a trip form with a photo to give, closed by the principal past its deadline: no slip signed in ink is recorded on it any more, Signed on paper shows beside no family still to sign, and Aarav, whose slip came in before and who owes only the photo, still shows as signed on paper", async () => {
+        await inTx(async (as) => {
+          const { notice } = await tripForm(as, { audience: "school", targets: [], file: "A photo of the Aadhaar card" });
+          const before = await slip(as, P1);
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, before, "consent"])).toBe("no error");
+          await as(null);
+          await overdue(notice);
+          await as(P1);
+          expect(await hintFrom("select close_notice($1)", [notice])).toBe("no error");
+          const rows = await families([notice]);
+          expect(aarav(rows)).toEqual([{ notice, signed: "paper" }]);
+          expect(rows.filter((r) => r.student_id === s.stuPriB)).toEqual([]);
+          const after = await slip(as, P1);
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriB, after, "consent"])).toBe("notice_closed");
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, after, "no_consent"])).toBe("notice_closed");
+          await as(null);
+          expect((await client.query("select 1 from forms_signed_on_paper where notice_id = $1", [notice])).rowCount).toBe(1);
+          expect(await done(as, notice)).toEqual({ d: false, by: null });
+        });
+      });
+
+      it("a slip recorded before the principal closed the trip form can still be marked a mistake: Aarav's family is no longer done, his parents no longer see it, and nobody is offered Signed on paper on the closed notice", async () => {
+        await inTx(async (as) => {
+          const { notice } = await tripForm(as);
+          const photo = await slip(as, P1);
+          await as(P1);
+          const paper = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).id;
+          await as(null);
+          await overdue(notice);
+          await as(P1);
+          expect(await hintFrom("select close_notice($1)", [notice])).toBe("no error");
+          expect(await hintFrom("select mark_paper_form_mistake($1)", [paper])).toBe("no error");
+          expect(await done(as, notice)).toEqual({ d: false, by: null });
+          await as(P1);
+          expect(aarav(await families([notice]))).toEqual([]);
+          await as(GPAR);
+          expect(
+            one(
+              await client.query<{ paper: boolean; done: boolean }>(
+                "select paper_at is not null as paper, done_at is not null as done from family_notice_items() where notice_id = $1",
+                [notice],
+              ),
+            ),
+          ).toEqual({ paper: false, done: false });
+        });
+      });
     });
 
 
