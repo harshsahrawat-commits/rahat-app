@@ -1745,9 +1745,10 @@ The owner's decisions:
   date of birth, and a parent's PAN and blood group with the family's
   record, each only through `child_record()` and `child_family_contacts()`.
   A parent with a sign-in of their own whom the office linked to a child by
-  mistake, and who has not said the child is theirs, shows the child's family
-  nothing of them, and their own changes reach no other child's list
-  (`family_link_is_theirs()`). On the family's page each of
+  mistake, or whose yes is still awaited, shows the child's family nothing
+  of them, neither their details nor the lines of their changes
+  (`family_link_is_theirs()`); the school still sees that link and those
+  lines, to put it right. On the family's page each of
   these has "Change" under Details on the child's page
   (`app/parent/DetailsSection.tsx`, through
   `/api/parent/children/[studentId]/details`): the first change of a visit
