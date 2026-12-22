@@ -21,6 +21,14 @@
 -- no longer makes Rahat print a new one. Nothing else changes: who reads the
 -- package, when a part is ready, and the TC's tie-break.
 --
+-- A cover page already printed that listed a character certificate is not
+-- reprinted by this change: transfer_cover_wanted() reprints a cover only when
+-- a document it lists reaches the family after it, or his APAAR ID or PEN
+-- changes. None exists where it matters: production has held no school since
+-- the wipe of 30 September 2026 (CLAUDE.md, "Production holds no accounts"),
+-- so every cover a real school gets is printed after this migration, without
+-- one. A made-up one on a local stack keeps its old list until it is reprinted.
+--
 -- Safe for the deployed app: it reads the parts by name and skips a part the
 -- database does not return (packageParts() and familyPackage() in
 -- lib/leaving/transfer-package.ts), so the office and the family read
