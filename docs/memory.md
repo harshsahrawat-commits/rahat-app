@@ -272,7 +272,9 @@ for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,
 - **A child's page**: at the top, for every member of staff of the school,
   "In an emergency": the child's blood group, conditions, allergies and the
   family's main contact (`child_emergency_card()`, migration
-  `20261214020000_emergency_box.sql`; Harsh, 14 December 2026), never the
+  `20261214020000_emergency_box.sql`; Harsh, 14 December 2026), with his
+  regular medicines and the family's emergency contacts in the database since
+  `20261222110000` (the page does not show them yet), never the
   health notes, which stay with the staff who teach or look after the
   child, the principal, the counsellor, the medical room and the admin. Then "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the

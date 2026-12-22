@@ -229,7 +229,10 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    a child's blood group, conditions, allergies and the family's main contact
    in the "In an emergency" box on the child's page, so whoever reaches a
    hurt child can help; the health notes keep the readers above
-   (`child_emergency_card()`, migration `20261214020000`).
+   (`child_emergency_card()`, migration `20261214020000`). Since migration
+   `20261222110000` the box also shows the child's regular medicines and the
+   family's one or two emergency contacts (the families plan, readings 6 and
+   7, 21 Dec 2026).
 4. **Writes follow responsibility (the target).** Rights are to follow the
    current assignment: the Class teacher maintains her Section's children's
    details, subject teachers enter marks for the teaching groups they teach

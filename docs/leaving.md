@@ -501,6 +501,10 @@ whose access has closed.
 | entry_twins | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
 | events | actor_id | staff | kept | The ledger is append-only: every line keeps who acted. |  |
 | events | entity_id | several | kept | The ledger is append-only: a line about Aarav or Mrs Sharma keeps naming them. |  |
+| family_detail_changes | student_id | child | kept | What his family changed in his details, kept with his record; his family reads it for 90 days after his last day, as his other pages (`child_detail_changes()`). | 20261222110000 |
+| family_detail_changes | guardian_id | family | kept | Whose detail it was, kept with the change. | 20261222110000 |
+| family_detail_changes | changed_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261222110000 |
+| family_detail_changes | changed_by_user | account | kept | A record of who did it, kept with their name. | 20261222110000 |
 | family_links_ended | user_id | account | kept | The day a parent's last counted link at a school ended (he said no, or the office removed his link or took his login off his parent record), counted as his last day there (never later than his children's own last day) so his diary and Rahat records go 97 days later (`family_last_day()`, 20261216140000, #1182); cleared when he is linked again and says yes. | 20261216140000 |
 | fee_child_choices | student_id | child | kept | His bus band and other fee choices are kept; he owes nothing after the month of his last day (`fee_months_of()`, 20261222010000). | `docs/fees.md` |
 | fee_child_concessions | student_id | child | kept | His concessions are kept; he owes nothing after the month of his last day. | `docs/fees.md` |
@@ -663,6 +667,7 @@ whose access has closed.
 | student_claims | student_id | child | kept | Where each fact about him came from; kept. |  |
 | student_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | student_claims | verified_by_guardian | family | kept | A record of who did it, kept with their name. |  |
+| student_emergency_contacts | student_id | child | kept | His emergency contacts are kept with his record; his family changes them only while he is at the school (`family_set_emergency_contact()`), and the "In an emergency" box ends on his last day. | 20261222110000 |
 | student_guardians | student_id | child | closes | His family reads his pages and documents for 90 days after his last day, then no longer (`family_window_open()`, in `is_guardian_of()` and every parent read); the link and every record stay the school's. | 20261202200000 |
 | student_guardians | guardian_id | family | closes | The family's link to a child who left closes 90 days after his last day, and their Rahat bar the day after it; a family with another child still at the school keeps everything for that child, the Rahat bar included. | 20261202200000 |
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
