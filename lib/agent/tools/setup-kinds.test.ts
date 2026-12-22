@@ -175,6 +175,18 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     expect(section.card).toMatchObject({ title: "Take an ability away from Sunita Teacher Test", proposal: { given: false, scope: "section", sectionId: uid(41), section: "4-A" } });
   });
 
+  it("gives no ability for the whole school when a Class or Section is named, and ends none held for other Classes", async () => {
+    const card = async (input: object, r?: Parameters<typeof asAdmin>[0]) => (await run(asAdmin(r), "change_ability", { ...ABILITY, person: "Sunita", ability: "pupils.admit", ...input })).card;
+    expect(await card({ where: "school", classes: ["Class I"] })).toBeUndefined();
+    expect(await card({ where: "school", section: "4-A" })).toBeUndefined();
+    const both = await run(asAdmin(), "change_ability", { ...ABILITY, person: "Sunita", ability: "pupils.admit", where: "section", section: "4-A", classes: ["Class I"] });
+    expect(both.output).toEqual({ notProposed: 'With where "section", Class I would be left out: ask the admin where it applies.' });
+    const held = reads({ abilities: vi.fn(async () => [ability(59, 62, "pupils.admit", { scope: "classes", classIds: [uid(11), uid(12)] })]) });
+    expect(await card({ do: "end", classes: ["Class IV"] }, held)).toBeUndefined();
+    expect(await card({ do: "end", classes: ["Class II", "Class I"] }, held)).toMatchObject({ tool: "end_ability", proposal: { abilityId: uid(59) } });
+    expect(await card({ do: "end" }, held)).toMatchObject({ tool: "end_ability" });
+  });
+
   it("refuses an ability for the admin, someone who never signs in, one their kind already gives everyone, one it doesn't give, or one they have", async () => {
     const said = async (input: object) => (await run(asAdmin(), "change_ability", { ...ABILITY, ...input })).output;
     expect(await said({ person: "Anita", ability: "health.see" })).toMatchObject({ notProposed: expect.stringContaining("abilities are for other staff") });
