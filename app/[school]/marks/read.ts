@@ -47,6 +47,9 @@ function andList(items: readonly string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
+/** The most rows one read returns (PostgREST's cap), so a longer list is read a page at a time. */
+const ROWS_PAGE = 1000;
+
 /** Ids in lists short enough for one request's address. */
 const ID_CHUNK = 100;
 function chunks(ids: readonly string[]): string[][] {
@@ -201,6 +204,70 @@ async function readMemberships(actor: Reader, groupId: string): Promise<Membersh
         .eq("status", "active"),
     ) ?? []
   );
+}
+
+/** A child of one of a person's groups on a day, as the Rahat bar weighs a name over them all. */
+export type GroupChild = { groupId: string; studentId: string; name: string; rollNo: string | null };
+
+/**
+ * The children of these groups on a day, each with their roll number in
+ * their Section that day: the Rahat bar judges a name said for a mark over
+ * every group the teacher keeps, not only the test's own (the coordinator, 22
+ * December 2026, for #1550).
+ */
+export async function readGroupChildren(actor: Reader, groupIds: readonly string[], day: string): Promise<GroupChild[]> {
+  if (groupIds.length === 0) return [];
+  const { supabase, schoolId } = actor;
+  // Only the day's memberships, a page at a time: a hundred groups hold thousands of children, past PostgREST's
+  // 1,000 rows, and a list cut short would leave out a child the teacher may mean.
+  const on = (
+    await Promise.all(
+      chunks(groupIds).map(async (ids) => {
+        const rows: { teaching_group_id: string | null; student_id: string }[] = [];
+        for (let from = 0; ; ) {
+          const got =
+            readData(
+              await supabase
+                .from("subject_enrollments")
+                .select("teaching_group_id, student_id")
+                .eq("school_id", schoolId)
+                .in("teaching_group_id", ids)
+                .eq("status", "active")
+                .lte("valid_from", day)
+                .or(`valid_to.is.null,valid_to.gte.${day}`)
+                .order("id", { ascending: true })
+                .range(from, from + ROWS_PAGE - 1),
+            ) ?? [];
+          rows.push(...got);
+          if (got.length < ROWS_PAGE) break;
+          from += got.length;
+        }
+        return rows;
+      }),
+    )
+  ).flat();
+  const ids = [...new Set(on.map((r) => r.student_id))];
+  if (ids.length === 0) return [];
+  const nameOf = new Map<string, string>();
+  const rollOf = new Map<string, string | null>();
+  for (const part of chunks(ids)) {
+    const [students, places] = await Promise.all([
+      supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", part).is("archived_at", null),
+      supabase
+        .from("enrollments")
+        .select("student_id, roll_no")
+        .eq("school_id", schoolId)
+        .in("student_id", part)
+        .lte("valid_from", day)
+        .or(`valid_to.is.null,valid_to.gte.${day}`),
+    ]);
+    for (const s of readData(students) ?? []) nameOf.set(s.id, s.full_name);
+    for (const p of readData(places) ?? []) rollOf.set(p.student_id, p.roll_no);
+  }
+  return on.flatMap((r) => {
+    const name = nameOf.get(r.student_id);
+    return name === undefined || r.teaching_group_id === null ? [] : [{ groupId: r.teaching_group_id, studentId: r.student_id, name, rollNo: rollOf.get(r.student_id) ?? null }];
+  });
 }
 
 export type TestRow = {

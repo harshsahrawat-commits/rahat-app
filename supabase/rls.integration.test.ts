@@ -90,7 +90,7 @@ import { isCbse } from "../lib/attendance-rules/setup";
 import { reviewView } from "../app/team/review-view";
 import { ANSWERS } from "../app/team/review-copy";
 import { forSaving } from "../lib/feedback/clock";
-import { needsReading, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
+import { needsReading, teamMayAnswer, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
 import { FIT_STATES } from "../lib/fit/words";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
@@ -39704,6 +39704,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
 
     it("Mrs Sharma (teacher; Class teacher of 3-A) already has Casual leave approved in the next leave year: Mrs Rao's (admin) change waits until the year after it, so that leave keeps the full year and the 12 days it was counted in", async () => {
+      // Its session as seeded (1 April to 31 March): one stretched past 31 March overlaps the next leave year (#1686).
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
@@ -49817,9 +49819,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const herUid = randomUUID();
       const hisUid = randomUUID();
       const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
-      const made: { her?: string; him?: string; period?: string } = {};
+      const made: { her?: string; him?: string; period?: string; endsOn?: string } = {};
       try {
         const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        // Her lesson must still run after the last day saved (today and 40 days), so the year is stretched as inTx
+        // stretches it (#1686): committed, because the other connection reads it, and put back below.
+        const endsOn = one(await client.query<{ d: string }>("select ends_on::text as d from academic_sessions where id = $1", [s.sess1])).d;
+        if (endsOn < addDays(today, 120)) {
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, addDays(today, 120)]);
+          await client.query("commit");
+          made.endsOn = endsOn;
+        }
         await addStaff(herUid, S1, "teacher", `np-race-her-${tag}`);
         await addStaff(hisUid, S1, "teacher", `np-race-him-${tag}`);
         made.her = await staffOf(herUid);
@@ -49871,6 +49883,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("delete from lessons where period_id = $1", [made.period]);
           await client.query("delete from timetable_periods where id = $1", [made.period]);
         }
+        if (made.endsOn) await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, made.endsOn]);
         await client.query("delete from events where id > $1", [lastEvent]);
         await client.query("delete from staff where user_id = any($1::uuid[])", [[herUid, hisUid]]);
         await client.query("delete from auth.users where id = any($1::uuid[])", [[herUid, hisUid]]);
@@ -58469,6 +58482,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the Rahat team's list offers its answer on exactly the requests the database lets the team answer", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        await makeTeam(as);
+        for (const state of FIT_STATES) {
+          await client.query("savepoint fit_state");
+          try {
+            await as(null);
+            await client.query("update fit_requests set state = $2 where id = $1", [id, state]);
+            await as(TEAM);
+            const answered = await hintFrom("select team_answer_fit_request($1, 'planned', 'We will build it in January.')", [id]);
+            expect(answered, `the team's answer when ${state}`).toBe(teamMayAnswer(state) ? "no error" : "fit_not_open");
+          } finally {
+            await client.query("rollback to savepoint fit_state");
+          }
+        }
+      });
+    });
+
     it("the Rahat team reads every school's requests with their answers and answers them, and its answer never changes a setting (check 7)", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -59218,6 +59251,71 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+  });
+
+  describe("A parent's late-night line names the school's own quiet hours (#707, should-have a48; 20261223040000)", () => {
+    const hours = (school: string) => client.query<{ v: unknown }>("select family_quiet_hours($1) as v", [school]).then((r) => one(r).v);
+    const setHours = (school: string, from: string, to: string) =>
+      client.query(
+        `insert into school_settings (school_id, key, value) values ($1, 'quiet_hours', jsonb_build_object('from', $2::text, 'to', $3::text))
+         on conflict (school_id, key) do update set value = excluded.value`,
+        [school, from, to],
+      );
+
+    it("Sunita, a parent of a child in 3-A, reads the 8 pm to 7 am her school chose, and a parent at the other school reads that school's own", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await setHours(S2, "22:00", "05:30");
+        await as(GPAR);
+        expect(await hours(S1)).toEqual({ from: "20:00", to: "07:00" });
+        // A parent with a child at each school reads each school's hours.
+        await as(GPAR2);
+        expect(await hours(S1)).toEqual({ from: "20:00", to: "07:00" });
+        expect(await hours(S2)).toEqual({ from: "22:00", to: "05:30" });
+      });
+    });
+
+    it("a school that kept Rahat's 9 pm to 6 am gives no value, so the line keeps the default", async () => {
+      await inTx(async (as) => {
+        await client.query("delete from school_settings where school_id = $1 and key = 'quiet_hours'", [S1]);
+        await as(GPAR);
+        expect(await hours(S1)).toBeNull();
+      });
+    });
+
+    it("only a parent with a confirmed child at the school reads its hours: another school's parent, an unconfirmed link and a leaver's family past its 90 days read nothing", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await setHours(S2, "22:00", "05:30");
+        // Sunita's only child is at school 1.
+        await as(GPAR);
+        expect(await hours(S2)).toBeNull();
+        // A parent whose link to a child in 7-A was never confirmed.
+        await as(GPAR3);
+        expect(await hours(S1)).toBeNull();
+        // A family whose only child at school 1 left on 30 June, more than
+        // 90 days ago (the family window, 20261202200000), still reads its
+        // other school's hours.
+        await as(ADM);
+        await client.query("select public.withdraw_student($1, '2026-06-30', 'Moved to Pune')", [s.stuPriB]);
+        await as(GPAR2);
+        expect(await hours(S1)).toBeNull();
+        expect(await hours(S2)).toEqual({ from: "22:00", to: "05:30" });
+      });
+    });
+
+    it("a parent still reads no other setting of the school, and nobody signed out may ask", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await as(GPAR);
+        expect((await client.query("select key from school_settings where school_id = $1", [S1])).rows).toEqual([]);
+        await as(null);
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.family_quiet_hours(uuid)', 'execute') as ok", [role])).ok;
+        expect(await can("authenticated")).toBe(true);
+        expect(await can("anon")).toBe(false);
+      });
     });
   });
 

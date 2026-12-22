@@ -53,7 +53,8 @@ jobs:
     name: Walk the journeys (${{ matrix.shard }} of 2)
     if: github.event_name != 'pull_request' || (!github.event.repository.private && github.head_ref != 'shared-rules-copy')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Room for the stack and the walk after up to 25 minutes' wait for midnight in India (journeys/wait-for-new-day.ts).
+    timeout-minutes: 60
     strategy:
       # One half failing must not cancel the other: the builder needs every
       # failing journey named, not only the first.
@@ -69,6 +70,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      # Before the stack, whose sample school is made with the day's own dates.
+      - name: Wait for the new day when midnight in India is near
+        run: node --experimental-strip-types journeys/wait-for-new-day.ts
 
       - name: Start Rahat on a test stack
         uses: ./.github/actions/test-stack
