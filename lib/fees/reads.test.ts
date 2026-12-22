@@ -156,6 +156,39 @@ describe("what a leaving child's family still owes, on the child's page", () => 
     expect(await readLeaverOwed(actor, KABIR, "2027-04-10")).toEqual({ amount: 14000, months: ["2027-02-01", "2027-03-01"], onFeesPage: true });
   });
 
+  // Part 46's second review of #1577, finding 2: with nothing owed so far and the last day's session not set up, "No fees owed." was shown.
+  it("in March 2027 Kabir's family tells the school he leaves on 15 April 2027, fees paid up to March and 2027-28 not set up yet: nothing shows, never 'No fees owed'", async () => {
+    const actor = actorWith(school(Y2026, { [Y2026]: [{ month: "2027-02-01", paid: 7000 }, { month: "2027-03-01", paid: 7000 }] }, [SESSIONS[0]]));
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toBeNull();
+  });
+
+  it("once 2027-28 is set up and April is paid too, Kabir's family reads 'No fees owed'", async () => {
+    const actor = actorWith(
+      school(Y2027, { [Y2026]: [{ month: "2027-03-01", paid: 7000 }], [Y2027]: [{ month: "2027-04-01", paid: 7000 }] }),
+    );
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 0, months: [], onFeesPage: true });
+  });
+
+  // Part 48's third review of #1577, finding 1: a session with dates is not yet charging anything; only one that holds
+  // fee lines for Kabir is (fee_months_of() needs a fee plan and a place in the session).
+  it("in March 2027 the admin has added 2027-28 but started no fee plan for it, and Kabir's family tells the school he leaves on 15 April 2027 with fees paid up to March: nothing shows, never 'No fees owed'", async () => {
+    const actor = actorWith(school(Y2026, { [Y2026]: [{ month: "2027-02-01", paid: 7000 }, { month: "2027-03-01", paid: 7000 }] }));
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toBeNull();
+  });
+
+  // Part 48's third review of #1577, finding 2: a whole month is charged in the session that ends in it, so a last day
+  // after the session's last day but in the same month is still that session's.
+  it("2026-27 ends on 20 March 2027 and 2027-28 begins on 1 April; Kabir's last day is 25 March and March is paid: 'No fees owed'", async () => {
+    const gap = [{ id: Y2026, starts_on: "2026-04-01", ends_on: "2027-03-20" }, SESSIONS[1]];
+    const actor = actorWith(school(Y2026, { [Y2026]: [{ month: "2027-03-01", paid: 7000 }] }, gap));
+    expect(await readLeaverOwed(actor, KABIR, "2027-03-25")).toEqual({ amount: 0, months: [], onFeesPage: true });
+  });
+
+  it("Kabir's last day is 31 March 2027, the last day of 2026-27, with March paid and 2027-28 not set up yet: 'No fees owed'", async () => {
+    const actor = actorWith(school(Y2026, { [Y2026]: [{ month: "2027-03-01", paid: 7000 }] }, [SESSIONS[0]]));
+    expect(await readLeaverOwed(actor, KABIR, "2027-03-31")).toEqual({ amount: 0, months: [], onFeesPage: true });
+  });
+
   it("Mrs Iyer (office; admits children), who keeps no fees, is told nothing, and no fee is read for her", async () => {
     const actor = actorWith({ ...owing, "rpc.schools_i_keep_fees": { data: [] } });
     expect(await readLeaverOwed(actor, KABIR, "2027-01-15")).toBeNull();
