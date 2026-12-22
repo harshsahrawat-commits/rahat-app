@@ -22,6 +22,7 @@
 import { z } from "zod";
 import { readResponsibilities, readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
 import { formatDate } from "@/lib/dates";
+import { readData } from "@/lib/supabase/read-guard";
 import { RESPONSIBILITY_CODE } from "@/lib/school/responsibilities";
 import { endsAfter, firstToStart, runsOnOrAfter } from "@/lib/school/still-running";
 import { codeFor } from "@/lib/school/validate";
@@ -43,6 +44,7 @@ import {
   ResponsibilityKindRef,
   SETUP_DUTY_TITLES,
 } from "../changes/setup-responsibilities";
+import { andWords } from "../changes/setup-teaching";
 import { findSection, type StaffToolContext } from "./context";
 import { classNamed } from "./office";
 import { card, not, notTheAdmin, REAL_SETUP_READS, SESSION, sessionNamed, squash, type SetupClass, type SetupReads } from "./setup";
@@ -59,15 +61,21 @@ export type DutyHeld = {
   classId: string | null;
   subjectId: string | null;
   classIds: string[] | null;
+  /** A Leave approver's departments (audit F-059); null for none. */
+  departmentIds: string[] | null;
   from: string;
   to: string | null;
 };
+/** One of the school's departments, as the Staff page offers them to a Leave approver when switched on. */
+export type DutyDepartment = { id: string; name: string; on: boolean };
 
 export type SetupDutyReads = Pick<SetupReads, "sessions" | "classes"> &
   Pick<SetupTeachingReads, "sections" | "staff" | "subjects"> & {
     kinds(ctx: StaffToolContext): Promise<DutyKind[]>;
     /** Every responsibility held at the school, ended or not, newest first. */
     held(ctx: StaffToolContext): Promise<DutyHeld[]>;
+    /** The school's departments in its order, switched on or off. */
+    departments(ctx: StaffToolContext): Promise<DutyDepartment[]>;
   };
 
 export const REAL_SETUP_DUTY_READS: SetupDutyReads = {
@@ -89,9 +97,14 @@ export const REAL_SETUP_DUTY_READS: SetupDutyReads = {
       classId: r.class_level_id,
       subjectId: r.subject_id,
       classIds: r.class_level_ids,
+      departmentIds: r.department_ids ?? null,
       from: r.valid_from,
       to: r.valid_to,
     }));
+  },
+  async departments(ctx) {
+    const rows = readData(await ctx.db.from("departments").select("id, name, is_on").eq("school_id", ctx.schoolId).order("sort_order").order("name")) ?? [];
+    return rows.map((d) => ({ id: d.id, name: d.name, on: d.is_on }));
   },
 };
 
@@ -106,7 +119,15 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
   async function load(asked: string | null) {
     const s = sessionNamed(await reads.sessions(ctx), asked);
     if (!("id" in s)) return s;
-    const [sections, staff, subjects, classes, kinds, held] = await Promise.all([reads.sections(ctx, s.id), reads.staff(ctx), reads.subjects(ctx), reads.classes(ctx), reads.kinds(ctx), reads.held(ctx)]);
+    const [sections, staff, subjects, classes, kinds, held, departments] = await Promise.all([
+      reads.sections(ctx, s.id),
+      reads.staff(ctx),
+      reads.subjects(ctx),
+      reads.classes(ctx),
+      reads.kinds(ctx),
+      reads.held(ctx),
+      reads.departments(ctx),
+    ]);
     const person = new Map(staff.map((p) => [p.id, p.name] as const));
     const label = new Map(sections.map((x) => [x.id, x.label] as const));
     const kindLabel = new Map(kinds.map((k) => [k.code, k.label] as const));
@@ -123,10 +144,11 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         subject: h.subjectId ? (subjects.find((x) => x.id === h.subjectId)?.name ?? null) : null,
         classNames: (h.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name ?? "").filter(Boolean),
         forClasses: kind?.scope === "classes",
+        departmentNames: (h.departmentIds ?? []).map((id) => departments.find((d) => d.id === id)?.name ?? "").filter(Boolean),
       });
     };
     const since = (h: DutyHeld) => (h.to === null ? `from ${formatDate(h.from)}` : `${formatDate(h.from)} to ${formatDate(h.to)}`);
-    return { s, sections, staff, subjects, classes, kinds, held, person, label, holdsNow, what, since };
+    return { s, sections, staff, subjects, classes, kinds, held, departments, person, label, holdsNow, what, since };
   }
   type Loaded = Exclude<Awaited<ReturnType<typeof load>>, ToolOutcome>;
 
@@ -298,6 +320,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     className: string | null;
     subject: string | null;
     classes: string[] | null;
+    departments: string[] | null;
     on: string | null;
   };
 
@@ -305,7 +328,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     name: "change_responsibility",
     does: "draft",
     description: [
-      "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day, with where it applies if anywhere (a Section, a Class or a subject; for in charge of a part of the school, its classes, none for the whole school); end ends the one they hold on their last day.",
+      "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day, with where it applies if anywhere (a Section, a Class or a subject; for in charge of a part of the school, its classes, none for the whole school; for Leave approver, its classes and its switched-on departments, such as Finance or the Office, none of either for the whole school); end ends the one they hold on their last day, all of it, so name a Leave approver's classes or departments only when the admin did.",
       "responsibility is its name on the school's list. on is the first day for give and the last day for end, YYYY-MM-DD; null for today. Neither can be undone from the card. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -317,6 +340,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       className: z.string().trim().min(1).max(40).nullable(),
       subject: z.string().trim().min(1).max(60).nullable(),
       classes: z.array(z.string().trim().min(1).max(40)).max(30).nullable(),
+      departments: z.array(z.string().trim().min(1).max(40)).max(20).nullable().describe("For Leave approver only: department names, or null"),
       on: DATE.describe("YYYY-MM-DD, or null for today"),
     }),
     async run(a) {
@@ -339,12 +363,38 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       }
 
       if (a.do === "end") {
-        const mine = r.held.filter((h) => h.staffId === p.id && h.code === k.code && (!section || h.sectionId === section.id));
+        // A Leave approver's places are its Classes and departments (audit F-059),
+        // and an end ends all of a row: when the admin names places, end only a row
+        // held for just those, never one that also reaches a place not named. An end
+        // may name a department switched off since.
+        if ((a.departments ?? []).length > 0 && k.code !== "leave_approver") return not(`${k.label} is not given for departments: only Leave approver is.`, "Not for departments");
+        const placeClasses: SetupClass[] = [];
+        const placeDepartments: DutyDepartment[] = [];
+        if (k.code === "leave_approver") {
+          for (const asked of [...(a.className ? [a.className] : []), ...(a.classes ?? [])]) {
+            const c = classOf(asked);
+            if ("output" in c) return c;
+            if (!placeClasses.includes(c)) placeClasses.push(c);
+          }
+          for (const asked of a.departments ?? []) {
+            const d = r.departments.find((x) => squash(x.name) === squash(asked));
+            if (!d) return { output: { notFound: `No department called "${asked}".`, departments: r.departments.map((x) => x.name) }, line: "Which department?" };
+            if (!placeDepartments.includes(d)) placeDepartments.push(d);
+          }
+        }
+        const placesNamed = placeClasses.length + placeDepartments.length > 0;
+        const just = (ids: readonly string[] | null, want: readonly { id: string }[]) => (ids ?? []).length === want.length && want.every((w) => (ids ?? []).includes(w.id));
+        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
+        const mine = held.filter((h) => (!section || h.sectionId === section.id) && (!placesNamed || (just(h.classIds, placeClasses) && just(h.departmentIds, placeDepartments))));
         // The ones an end on that day changes: no last day, or a later one (#647).
         const theirs = mine.filter((h) => endsAfter(h.to, day));
         if (theirs.length === 0) {
           const ending = mine.find((h) => h.to !== null && h.to >= ctx.today);
-          return ending ? not(`${p.name}'s time as ${r.what(ending)} already ends on ${formatDate(ending.to)}.`, "Already ending") : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
+          if (ending) return not(`${p.name}'s time as ${r.what(ending)} already ends on ${formatDate(ending.to)}.`, "Already ending");
+          const otherwise = placesNamed ? held.filter((h) => endsAfter(h.to, day)) : [];
+          return otherwise.length > 0
+            ? not(`${p.name} holds ${andWords(otherwise.map(r.what))}, not just what was named, and an end ends all of it: ask the admin.`, "Held differently")
+            : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
         }
         if (theirs.length > 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
         const h = theirs[0]!;
@@ -377,6 +427,17 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
           if (!classes.includes(c)) classes.push(c);
         }
       }
+      // Only a Leave approver is given for departments (audit F-059), and only switched-on ones, as the Staff page offers them.
+      const departments: DutyDepartment[] = [];
+      if ((a.departments ?? []).length > 0) {
+        if (k.code !== "leave_approver") return not(`${k.label} is not given for departments: only Leave approver is.`, "Not for departments");
+        const on = r.departments.filter((d) => d.on);
+        for (const asked of a.departments ?? []) {
+          const d = on.find((x) => squash(x.name) === squash(asked));
+          if (!d) return { output: { notFound: `No switched-on department called "${asked}".`, departments: on.map((x) => x.name) }, line: "Which department?" };
+          if (!departments.includes(d)) departments.push(d);
+        }
+      }
       if (r.held.some((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day) && h.sectionId === (section?.id ?? null))) {
         return not(`${p.name} already holds ${k.label}${section ? ` for ${section.label}` : ""}.`, "Already holds it");
       }
@@ -394,6 +455,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         classIds: classes.map((x) => x.id),
         classNames: classes.map((x) => x.name),
         forClasses: k.scope === "classes",
+        departmentIds: departments.map((x) => x.id),
+        departmentNames: departments.map((x) => x.name),
         from: day,
       });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");

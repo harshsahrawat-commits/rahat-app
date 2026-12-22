@@ -75,7 +75,7 @@ export type ReminderTime = { at: Date; state: ReminderState };
 
 /**
  * The times a reminder goes off from `from` up to (not including) `to`.
- * A set reminder shows at its next time (due_at, which "In an hour" may have
+ * A set reminder shows at its next time (due_at, which "In 1 hour" may have
  * moved), and a repeating one at every later time of its rule still to
  * come: one left showing since Monday moves on from now when Done is
  * pressed (rahat_reminder_done()), so Tuesday's time never comes. A one-off

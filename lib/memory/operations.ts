@@ -151,7 +151,7 @@ export async function correctEntry(
   return { ok: true, value: data };
 }
 
-/** "No longer true" from a day, or true again with null. */
+/** "Mark outdated": no longer true from a day, or true again with null. */
 export async function closeEntry(db: Db, entryId: string, until: string | null): Promise<MemoryResult<null>> {
   const { error } = await db.rpc("close_memory", { p_entry: entryId, p_until: until as string });
   if (error) return refused(error, "close_memory");
@@ -531,7 +531,7 @@ export async function pickUpPromise(
 }
 
 /**
- * "Not a promise": the owner takes a promise Rahat picked up off their list
+ * "Not promised": the owner takes a promise Rahat picked up off their list
  * for good, every version, and its note is never picked up again. Answers
  * where its copies are, for removeCopies.
  */

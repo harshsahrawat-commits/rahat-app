@@ -196,6 +196,7 @@ export const SCHOOL_RULE_WORDS = {
   boardExam: "Sits the Board exams.",
   noSection: "No child is counted under it in a Section whose register you read.",
   movedSince: (label: string, until: string) => `No longer in ${label}: moved Section or left the school after ${until}.`,
+  // button-words-allow: the name Harsh gave the page it opens (3 November 2026), kept whole as a Section's card says it
   term: "Attendance this term",
   termLabel: (label: string) => `Attendance this term for ${label}`,
   tile: {
