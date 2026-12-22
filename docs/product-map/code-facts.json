@@ -1523,17 +1523,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -2460,17 +2460,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -3419,17 +3419,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -4378,17 +4378,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -5392,17 +5392,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -6377,17 +6377,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -7349,17 +7349,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -8376,17 +8376,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -9391,17 +9391,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -10461,17 +10461,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -11489,17 +11489,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -12457,17 +12457,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -13589,17 +13589,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -14396,17 +14396,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -15363,17 +15363,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -16442,17 +16442,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -17485,17 +17485,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -18533,17 +18533,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -19540,17 +19540,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -20543,17 +20543,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -21571,17 +21571,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -22609,17 +22609,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -23641,17 +23641,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -24691,17 +24691,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -25664,17 +25664,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -26662,17 +26662,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -27665,17 +27665,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -28685,17 +28685,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -29658,17 +29658,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -30599,17 +30599,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -31566,17 +31566,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -32551,17 +32551,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -33444,17 +33444,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -34335,17 +34335,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -35215,17 +35215,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -36113,17 +36113,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -37053,17 +37053,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -37976,17 +37976,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -38888,17 +38888,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -39758,17 +39758,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -40658,17 +40658,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -41577,17 +41577,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -42480,17 +42480,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -43583,17 +43583,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -44358,17 +44358,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -45218,17 +45218,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -46127,17 +46127,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -46993,17 +46993,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -47879,17 +47879,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -48740,17 +48740,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -49627,17 +49627,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -50513,17 +50513,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -51399,17 +51399,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -52300,17 +52300,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -53166,17 +53166,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -54043,17 +54043,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -54926,17 +54926,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -55908,17 +55908,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -56770,17 +56770,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -57656,17 +57656,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -58548,17 +58548,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -59444,17 +59444,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -60324,17 +60324,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -61205,17 +61205,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -62128,17 +62128,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -63064,17 +63064,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -63985,17 +63985,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -64858,17 +64858,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -65794,17 +65794,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -66671,17 +66671,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -67546,17 +67546,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -68476,17 +68476,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -69407,17 +69407,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -70287,17 +70287,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -71197,17 +71197,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -72073,17 +72073,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -73008,17 +73008,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -73879,17 +73879,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -74740,17 +74740,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -75676,17 +75676,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -76568,17 +76568,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -77497,17 +77497,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -78463,17 +78463,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -79530,17 +79530,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -80668,17 +80668,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -81553,17 +81553,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -82533,17 +82533,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -83438,17 +83438,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -84325,17 +84325,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -85327,17 +85327,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "screen"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "screen"
     },
     {
@@ -86355,17 +86355,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -87256,17 +87256,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -88129,17 +88129,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -89016,17 +89016,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -89921,17 +89921,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -90793,17 +90793,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -91679,17 +91679,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -92569,17 +92569,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -93414,17 +93414,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -94294,17 +94294,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -95175,17 +95175,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -96096,17 +96096,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -96395,7 +96395,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:312",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:321",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -96945,22 +96945,22 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:220",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:225",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:109",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:181",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:186",
      "from": "screen"
     },
     {
      "gate": "registersIKeep",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:87",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:92",
      "from": "screen"
     },
     {
@@ -97020,17 +97020,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -97911,17 +97911,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -98806,17 +98806,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -99671,17 +99671,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -100542,17 +100542,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -101454,17 +101454,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -102488,17 +102488,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -103564,17 +103564,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -104462,17 +104462,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -105362,17 +105362,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -106290,17 +106290,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -107290,17 +107290,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -108390,17 +108390,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -109436,17 +109436,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -110332,17 +110332,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -111188,17 +111188,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -112104,17 +112104,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -112984,17 +112984,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
