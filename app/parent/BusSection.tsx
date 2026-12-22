@@ -29,9 +29,15 @@ export default function BusSection({ studentId }: { studentId: string }) {
     };
   }, [studentId]);
 
-  if (result === null || (result.ok && result.value === null)) return null;
+  const drawn = result !== null && (!result.ok || result.value !== null);
+  // "See bus" on the news of a change opens this part, which is not on the page yet when the browser looks for it.
+  useEffect(() => {
+    if (drawn && window.location.hash === "#bus") document.getElementById("bus")?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [drawn]);
+
+  if (result === null || !drawn) return null;
   return (
-    <section aria-labelledby="bus-heading">
+    <section id="bus" aria-labelledby="bus-heading" className="scroll-mt-6">
       <h2 id="bus-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {TRANSPORT_WORDS.childBus}
       </h2>

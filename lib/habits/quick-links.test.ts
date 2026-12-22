@@ -234,13 +234,15 @@ describe("the pages Quick links can name", () => {
     // School set-up; Quick links has no way yet to name the person a pinned one is about, so it is not pinned.
     // One child's attendance is reached from an attendance line on that child's page and names the line (?line=),
     // so, like the attendance letter, it is not pinned (Harsh, 16 December 2026). A bus's page is reached from
-    // Transport, which pins and lists every bus and route and opens the list of every change.
+    // Transport, which pins and lists every bus and route and opens the list of every change. Bus changes is one day's
+    // changes, named by the day in its address (?on=), and is reached from "For your information" that day.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
       "/admin/[area]",
       "/admin/documents/report-cards/[stage]",
       "/admin/documents/school-documents/[layoutId]",
+      "/bus-changes",
       "/calendar/meeting/[meetingId]",
       "/classes/attendance-rules/[ruleId]",
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",

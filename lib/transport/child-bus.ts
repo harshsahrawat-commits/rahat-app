@@ -8,13 +8,16 @@
  * buses: the school does not use transport in Rahat (check 10), the person
  * may not read this child's bus (check 6), or the child rides none today or
  * on a day to come. The database decides the first two (transport_on(),
- * child_bus()).
+ * child_bus()). A child taken off the bus is said to be on none for as long as
+ * the news of it stands (INFO_DAYS), because its "See bus" opens this part.
  *
  * Server-only.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { addDays } from "@/lib/calendar/days";
 import type { Database } from "@/lib/supabase/database.types";
+import { INFO_DAYS } from "@/lib/waiting/information";
 import { childRides, ridesABus, type ChildRides } from "./riders";
 
 type Read = { data: ChildRides | null; error: null } | { data: null; error: unknown };
@@ -28,5 +31,10 @@ export async function readChildBus(db: SupabaseClient<Database>, at: { schoolId:
   const bus = await db.rpc("child_bus", { p_school: at.schoolId, p_student: at.studentId });
   if (bus.error) return bus.error.hint === "transport_not_yours" ? { data: null, error: null } : { data: null, error: bus.error };
   const rides = childRides(bus.data ?? [], at.today);
-  return { data: ridesABus(rides) ? rides : null, error: null };
+  if (ridesABus(rides)) return { data: rides, error: null };
+  // The same days as the news on the home pages (app/[school]/information.ts, GET /api/parent/waiting).
+  const since = `${addDays(at.today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
+  const news = await db.rpc("bus_rides_changed", { p_school: at.schoolId, p_since: since }).eq("student_id", at.studentId).limit(1);
+  if (news.error) return { data: null, error: news.error };
+  return { data: news.data?.length ? rides : null, error: null };
 }

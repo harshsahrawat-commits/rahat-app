@@ -81,6 +81,11 @@ export default function InformationCard({
             <Line text={item.detail} />
           </p>
         ) : null}
+        {item.lines?.map((line) => (
+          <p key={line} className="mt-1 text-muted text-[15px] leading-[1.5]">
+            <Line text={line} />
+          </p>
+        ))}
         {showDay ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{arrivedOn(item.arrivedAt)}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -131,6 +136,11 @@ export function InformationRow({
             <Line text={item.detail} />
           </span>
         ) : null}
+        {item.lines?.map((line) => (
+          <span key={line} className="block text-muted text-[15px] leading-[1.5]">
+            <Line text={line} />
+          </span>
+        ))}
         {showDay ? <span className="block text-muted text-[15px] leading-[1.5]">{arrivedOn(item.arrivedAt)}</span> : null}
       </Link>
       {clear}

@@ -49,12 +49,31 @@ describe("a child's bus on the family's page and the staff's child page", () => 
     expect(await read({ ...ON, "rpc.child_bus": refused }).answer).toEqual({ data: null, error: null });
   });
 
-  it("a child on no bus today or later has nothing said about buses", async () => {
-    expect(await read({ ...ON, "rpc.child_bus": { data: [] } }).answer).toEqual({ data: null, error: null });
+  it("a child on no bus, whose bus has not changed in the last 30 days, has nothing said about buses", async () => {
+    const { db, answer } = read({ ...ON, "rpc.child_bus": { data: [] }, "rpc.bus_rides_changed": { data: [] } });
+    expect(await answer).toEqual({ data: null, error: null });
+    // The 30 days the news of a change stays on the home page, and this child's changes only.
+    expect(db.callsFor("rpc.bus_rides_changed").map((c) => [c.method, ...c.args])).toEqual([
+      ["rpc", { p_school: "school1", p_since: "2026-11-23T00:00:00+05:30" }],
+      ["eq", "student_id", "aarav"],
+    ]);
+  });
+
+  it("the day after Aarav is taken off the bus, See bus on that news opens a page that says he is on none", async () => {
+    const { data } = await read({ ...ON, "rpc.child_bus": { data: [] }, "rpc.bus_rides_changed": { data: [{ student_id: "aarav" }] } }).answer;
+    const none = { now: { from: "2026-12-22", to: null, value: null }, next: [] };
+    expect(data).toEqual({ to_school: none, to_home: none });
+  });
+
+  it("a child on a bus is never asked about again", async () => {
+    const { db, answer } = read({ ...ON, "rpc.child_bus": { data: [row("to_school")] } });
+    expect((await answer).data?.to_school.now.value).toMatchObject({ bus: "Bus 4" });
+    expect(db.callsFor("rpc.bus_rides_changed")).toEqual([]);
   });
 
   it("a read that failed is an error, never a child on no bus", async () => {
     expect((await read({ "rpc.transport_on": down }).answer).error).toBeTruthy();
     expect((await read({ ...ON, "rpc.child_bus": down }).answer).error).toBeTruthy();
+    expect((await read({ ...ON, "rpc.child_bus": { data: [] }, "rpc.bus_rides_changed": down }).answer).error).toBeTruthy();
   });
 });

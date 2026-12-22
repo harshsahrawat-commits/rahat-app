@@ -108,6 +108,20 @@ export const TRANSPORT_WORDS = {
   // On the child's own pages: the family's, and the staff's.
   childBus: "School bus",
 
+  // The news of a change: to the family, and to the school's staff who hear of it.
+  at: (where: string, time: string) => `${where} at ${time}`,
+  noBusThen: "no bus",
+  noBusBefore: (now: string) => `${now}, no bus before`,
+  insteadOf: (now: string, was: string) => `${now} instead of ${was}`,
+  /** "To school, 11 January 2027 to 15 January 2027: Bus 4, Sector 21 market at 6:55 am instead of 7:05 am". */
+  rideOn: (way: string, from: string, to: string | null, ride: string) =>
+    `${way}, ${to === null ? `from ${day(from)}` : from === to ? day(from) : `${day(from)} to ${day(to)}`}: ${ride}`,
+
+  // One day's changes, for the school's staff who look after the children.
+  busChanges: "Bus changes",
+  busChangesOn: (on: string) => `Saved on ${day(on)}. Each family reads its own child's change in Rahat too.`,
+  noBusChanges: (on: string) => `No change to the bus of a child you look after was saved on ${day(on)}.`,
+
   // The printed list for the bus.
   busList: "Bus list",
   busListIntro: "Print it and keep it on the bus. It holds children's blood groups and family phones, so give it only to the driver and the marshal, and tear up the old one.",

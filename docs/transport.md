@@ -45,7 +45,7 @@ child's place.
 | 9 | Putting Aarav on a bus, moving him or taking him off changes nothing in his fees. | Part 1 |
 | 10 | A school that does not use Transport in Rahat sees it nowhere. | Part 1 |
 | 11 | The road to Sector 21 is dug up, so from Monday 11 to Friday 15 January the stop "Sector 21 market" is at 6:55 in place of 7:05. On Saturday 16 January it is 7:05 again and Mr Khan changes nothing. | Part 1 |
-| 12 | Aarav's mother, Mrs Sharma, the principal and Mr Khan read that change once, with the reason, the days, and the time before and after. A family whose bus, stop and time stay the same hears nothing. | Part 1 reads it; the screens show it later |
+| 12 | Aarav's mother, Mrs Sharma, the principal and Mr Khan read that change once, with the reason, the days, and the time before and after. A family whose bus, stop and time stay the same hears nothing. | Parts 1 and 3 |
 | 13 | The log shows who made each change, when and why, from which day until which, what it was and what it became. Nobody can change a line of it. | Part 1 |
 
 ## Part 1: buses, and which child boards where (20261223090000)
@@ -203,12 +203,34 @@ only, and a kind that reaches only its own children cannot hold it.
   page of the child, so the school and the family never read two versions.
 - **Nothing is said when there is nothing to show:** at a school that does not
   use transport, to a person who may not read this child's bus, and for a child
-  who rides none today or on a day to come. A read that fails says so.
+  who rides none today or on a day to come. A child taken off the bus is said
+  to be "Not on a bus" for the 30 days the news of it stands, because "See bus"
+  on that news opens this part. A read that fails says so.
+
+### When a bus, a stop or a time changes
+
+| Who | Where | What they read |
+|---|---|---|
+| Aarav's (6-B) family | "For your information" on their pages and the bell (`GET /api/parent/waiting`) | "Change to Aarav Sharma's school bus": "To school, 11 January 2027 to 15 January 2027: Bus 4, Sector 21 market at 6:55 am instead of 7:05 am", and the reason. |
+| Mr Khan (Transport in-charge), the admin, the principal and Mrs Sharma (teacher; Class teacher of 6-B) | "For your information" on their home page and the bell | The same words for one child. A day of several is one item, "School bus changes for 40 children", that opens the day's list. |
+| The same staff | Bus changes (`/bus-changes?on=2027-01-08`) | Every change saved that day, each once with the children it is true of. |
+
+- **The database decides who hears of what** (`bus_rides_changed()`), and keeps
+  a line only when the bus, the stop or the time is different, so nobody else
+  is told. An item stays 30 days or until the person clears it.
+- **One day is one item for the school,** so the principal is not shown forty
+  items when a stop's time moves (`staffBusItems()`). Its key carries the last
+  save, so a day already cleared comes back when more is changed on it.
+- **A member of staff whose own child rides reads that child's news in the
+  family's app only** (`asStaff()`; one test on a real database compares it
+  with what the database answers).
+- **It is an item in Rahat, not a phone message:** Rahat reaches families only
+  inside the app today.
 
 ## Not built yet
 
-Transport in the side menu; the news of a change in "For your information"; the
-late-bus notice to one bus's families; a family asking for a stop.
+Transport in the side menu; the late-bus notice to one bus's families; a
+family asking for a stop.
 Until those pages come, the list shown before a member of staff's last day is
 saved does not say that a bus is left without its driver or marshal. After
 those: Driver and Marshal as user types with a page of their own, the boarding

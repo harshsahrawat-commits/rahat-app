@@ -143,8 +143,8 @@ export const metadata = { title: "Student — Rahat" };
  *
  * School bus (docs/transport.md, part 3): which bus takes the child to school
  * and home, for whoever keeps transport, the principal, the admin and the
- * child's Class teacher, as child_bus() answers them. Left out for everyone
- * else, for a child on no bus, and at a school that does not use transport.
+ * child's Class teacher, as child_bus() answers them. Left out when there is
+ * nothing to show (readChildBus()), as at a school that uses no transport.
  *
  * Leaving the school (the documents' signing tail, S3): whoever admits
  * children records the last day and the reason, and once recorded, the
@@ -646,7 +646,7 @@ export default async function StudentRecordPage({
         ) : null}
 
         {bus ? (
-          <section aria-labelledby="bus-heading" className="mt-10">
+          <section id="bus" aria-labelledby="bus-heading" className="mt-10 scroll-mt-6">
             <h2 id="bus-heading" className={H2}>
               {TRANSPORT_WORDS.childBus}
             </h2>

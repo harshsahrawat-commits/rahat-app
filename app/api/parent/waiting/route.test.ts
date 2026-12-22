@@ -725,6 +725,62 @@ describe("GET /api/parent/waiting", () => {
     ]);
   });
 
+  it("check 12: tells the family their child's bus stop is at another time for some days, with the reason, for that child only, and leaves out one they cleared", async () => {
+    const saved = "2026-10-28T04:30:00+00:00";
+    const change = (student_id: string) => ({
+      student_id,
+      changed_at: saved,
+      reason: "The road to Sector 21 is dug up",
+      trip: "to_school",
+      valid_from: "2026-11-02",
+      valid_to: "2026-11-06",
+      was_bus: "Bus 4",
+      was_stop: "Sector 21 market",
+      was_at: "07:05:00",
+      bus: "Bus 4",
+      stop: "Sector 21 market",
+      at: "06:55:00",
+    });
+    // A mother who also keeps the school's transport may read every child's change; her family's lists hold only her own child's.
+    const bus = (chain: CallRecord[]) => ({
+      data: (chain[0]?.args[0] as { p_school: string }).p_school === SCHOOL_A ? [change(RIYA), change("some-other-child")] : [],
+    });
+    const supabase = signedIn({ ...family, "rpc.parent_child_attendance": registers({}), "rpc.bus_rides_changed": bus });
+    const body = await (await GET(req())).json();
+    expect(body.waiting).toEqual([]);
+    expect(body.information).toEqual([
+      {
+        key: `bus-change:${RIYA}:${Date.parse(saved)}`,
+        what: "Change to Riya Sharma's school bus",
+        detail: null,
+        lines: ["To school, 2 November 2026 to 6 November 2026: Bus 4, Sector 21 market at 6:55 am instead of 7:05 am", "Reason: The road to Sector 21 is dug up"],
+        arrivedAt: saved,
+        href: `/parent/children/${RIYA}#bus`,
+        action: "See bus",
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      },
+    ]);
+    // Each school is asked for the 30 days the list holds, and for the family's own children there.
+    const asked = supabase.callsFor("rpc.bus_rides_changed");
+    expect(asked.filter((c) => c.method === "rpc").map((c) => c.args[0])).toEqual([
+      { p_school: SCHOOL_B, p_since: "2026-09-30T00:00:00+05:30" },
+      { p_school: SCHOOL_A, p_since: "2026-09-30T00:00:00+05:30" },
+    ]);
+    expect(asked.filter((c) => c.method === "in").map((c) => c.args)).toEqual([
+      ["student_id", [ARJUN]],
+      ["student_id", [RIYA]],
+    ]);
+
+    signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.bus_rides_changed": bus,
+      "cleared_items.select": { data: [{ item_key: `bus-change:${RIYA}:${Date.parse(saved)}` }] },
+    });
+    expect((await (await GET(req())).json()).information).toEqual([]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -740,6 +796,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_documents",
       "fee_pay_claims.select",
       "early_collections.select",
+      "rpc.bus_rides_changed",
       "cleared_items.select",
       "rpc.child_details_confirmation",
       "rpc.child_detail_checks",

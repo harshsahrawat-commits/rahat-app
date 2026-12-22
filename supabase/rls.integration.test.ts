@@ -61,6 +61,7 @@ import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY, standingSlips, type SlipRow } from "../lib/documents/signing/notice-forms";
 import { changesInWords, idsNamed, type ChangeRow } from "../lib/transport/changes";
+import { asStaff, type RideChangeRow } from "../lib/transport/ride-changes";
 import { seatsLeft, type Place } from "../lib/transport/riders";
 import { ahead, jobOn, onDay, type Ahead, type CrewTurn, type Span } from "../lib/transport/view";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
@@ -58396,6 +58397,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await later();
         await client.query(PLACE, [s.stuPriB, four.stops[1], ["to_school"], day(3)]);
         expect((await toldOf()).map((t) => [t.child, t.from, t.was, t.now])).toEqual([[s.stuPriB, day(3), "", "Bus 4A, Rohini West metro, 07:15"]]);
+      });
+    });
+
+    it("check 12: the school's list of changed buses holds the children a person looks after at the school; a teacher whose own child rides reads that child's only in the family's app", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        // Mrs Rao (teacher; Class teacher of Aarav's Section) is also Ishaan's mother, in another Section.
+        await makeClassTeacher(TPRI, s.secPriA);
+        const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Mrs Rao', $2) returning id", [S1, TPRI]);
+        await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)", [S1, s.stuPriB, parent, TPRI]);
+        await as(KHAN);
+        const four = await bus4();
+        await client.query(PLACE, [s.stuPriA, four.stops[0], ["to_school"], day(3)]);
+        await client.query(PLACE, [s.stuPriB, four.stops[1], ["to_school"], day(3)]);
+        // What lib/transport/ride-news.ts reads, and the rule it keeps of its own.
+        const read = async () => {
+          const rows = (
+            await client.query<RideChangeRow>(
+              `select student_id, changed_at::text, reason, trip, valid_from::text, valid_to::text, was_bus, was_stop, was_at::text, bus, stop, at::text
+                 from bus_rides_changed($1, now() - interval '1 second')`,
+              [S1],
+            )
+          ).rows;
+          const ids = async (sql: string) => (await client.query<{ id: string }>(sql)).rows.map((r) => r.id);
+          const whole = [...(await ids("select x as id from schools_i_keep_transport() x")), ...(await ids("select x as id from schools_i_principal() x"))];
+          const staff = asStaff(rows, { wholeSchool: whole.includes(S1), inMyClass: await ids("select x as id from children_i_class_teach() x") });
+          return { answered: rows.map((r) => r.student_id).sort(), asStaff: staff.map((r) => r.student_id).sort() };
+        };
+        const both = [s.stuPriA, s.stuPriB].sort();
+        for (const uid of [KHAN, ADM, P1]) {
+          await as(uid);
+          expect(await read(), uid).toEqual({ answered: both, asStaff: both });
+        }
+        await as(TPRI);
+        expect(await read()).toEqual({ answered: both, asStaff: [s.stuPriA] });
+        for (const uid of [OFF, TSEC, KAVITA]) {
+          await as(uid);
+          expect(await read(), uid).toEqual({ answered: [], asStaff: [] });
+        }
       });
     });
 

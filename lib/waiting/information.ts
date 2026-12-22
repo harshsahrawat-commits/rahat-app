@@ -34,6 +34,8 @@ export type InfoItem = {
   what: string;
   /** A second line, when there is more to say: "Your class · Joined 6 Oct 2026". */
   detail: string | null;
+  /** More lines, each on its own, when one line would run them together: the days a child's bus is changed. */
+  lines?: readonly string[];
   /** When it reached the person, an ISO time: for the order and the "New" tag. */
   arrivedAt: string;
   /** Where to see more. */
