@@ -260,7 +260,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       // In a chat, a name is judged over every child of the groups the person keeps (#1550), not this sheet's alone,
       // unless they named one of its Sections with it; and by the message it came in, typed or spoken (the review of #1636).
       const pool = turn ? await childrenTheyMayMean(page, roster) : null;
-      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : [];
+      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : null;
       const labels = turn ? (await ctx.sections()).map((s) => s.label) : [];
       const onSheet = new Set(roster.map((c) => c.id));
       const unclear: { asked: string; children?: string[] }[] = [];
@@ -274,7 +274,8 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         const where = (c: RosterChild) => (wide ? `${named(c)} in ${wide.groupOf.get(c.id)}` : named(c));
         const hit = matchChild(among, m.child, how);
         // The child the person's answer to Rahat's own offer picks ("yes", "roll 4"), when the name fits it.
-        const answer = turn ? answerTo(turn, m.child, offered.filter((c) => among.some((o) => o.id === c.id))) : null;
+        // Read over every child they could mean (`offered`), so a "yes" to two children, one in another group, picks neither.
+        const answer = turn && offered ? answerTo(turn, m.child, offered) : null;
         let child: RosterChild;
         if ("found" in hit && onSheet.has(hit.found.id)) child = hit.found;
         else {

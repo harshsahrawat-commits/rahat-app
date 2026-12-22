@@ -520,11 +520,18 @@ function hasWordOf(words: string, asked: string): boolean {
  */
 const ASKS_FOR_CHILDREN = new Set(["who", "whom", "absent", "present", "leave", "marks", "mark", "कौन", "किसके", "अनुपस्थित", "अंक"].map((w) => w.normalize("NFC")));
 
-/** Words by which a question of Rahat's points back to the one before it: "Shall I mark him absent?", "Is he absent today?", "Or Vinay Rao?" */
-const BACK = new Set(["he", "she", "it", "that", "this", "him", "her", "them", "उसे", "उन्हें", "इसे", "इन्हें"].map((w) => w.normalize("NFC")));
+/** Words by which a question of Rahat's points back to a child in the one before it: "Shall I mark him absent?", "Is he absent today?", "Or Vinay Rao?" */
+const BACK = new Set(["he", "she", "him", "her", "them", "उसे", "उन्हें", "इसे", "इन्हें"].map((w) => w.normalize("NFC")));
+/**
+ * "That" and "this" point back only on their own ("Is that right?", "Is this the one?"), never before a word they go with
+ * ("this week's attendance", "Is that all for today?"), and "it" never does ("Shall I open it?"); the builder's check of
+ * #1733's pull request.
+ */
+const THAT = new Set(["that", "this"]);
+const AFTER_THAT = new Set(["right", "correct", "ok", "okay", "fine", "the", "one", "child", "student", "him", "her"]);
 const pointsBack = (question: string) => {
   const words = tokens(question);
-  return words[0] === "or" || words.some((w) => BACK.has(w));
+  return words[0] === "or" || words.some((w, i) => BACK.has(w) || (THAT.has(w) && (i === words.length - 1 || AFTER_THAT.has(words[i + 1]!))));
 };
 
 /** How one name Rahat asked by is to be judged, from the message it came in. */
@@ -566,6 +573,9 @@ export type GoingOn = { entering: ReadonlySet<string>; names: readonly string[] 
 const wordOfNames = (word: string, names: readonly string[]) =>
   names.some((name) => namingWords(name).some((w) => w === word || (LETTERS.test(word) && LETTERS.test(w) && softSlip(nameKey(word), nameKey(w)))));
 
+/** Whether a message only goes on with a sheet or answers Rahat's question: numbers, GOING_ON words and words of these children's names. */
+const onlyGoesOn = (words: string, names: readonly string[]) => tokens(words).every((w) => /^\p{N}+$/u.test(w) || GOING_ON.has(w) || wordOfNames(w, names));
+
 /**
  * Whether the person named this Section, and none other, when they asked to enter its attendance or marks, and every
  * message of theirs since only goes on with that sheet (roll numbers, marks, a status, yes or no, children's names),
@@ -583,8 +593,7 @@ function stillEntering(turn: ToolTurn, messages: readonly SaidMessage[], at: num
   const first = tokens(opening);
   if (opening.includes("?") || ASKS_OR_LOOKS_FIRST.has(first[0] ?? "") || first.some((w) => ASKS.has(w)) || !first.some((w) => going.entering.has(w))) return false;
   const childNames = [asked, ...going.names];
-  const goesOn = (m: SaidMessage) => tokens(m.words).every((w) => /^\p{N}+$/u.test(w) || GOING_ON.has(w) || wordOfNames(w, childNames));
-  if (!messages.slice(k + 1).every(goesOn)) return false;
+  if (!messages.slice(k + 1).every((m) => onlyGoesOn(m.words, childNames))) return false;
   return !labels.some((l) => squash(l) !== squash(label) && sectionNamedIn(turn.rahatAsked ?? "", l));
 }
 
@@ -598,7 +607,10 @@ function stillEntering(turn: ToolTurn, messages: readonly SaidMessage[], at: num
  * Section earlier, and the question Rahat ended its last message with, which that message answers, names that
  * Section and none other of `labels`: "Mark 4-A's attendance today", "Who is absent in 4-A?", "Sweta is absent"
  * (the second reading of #1636). A message that makes a new request answers no question of Rahat's: "Would you like to
- * see the rest of 4-A's week?" then "Mark Sweta absent today" says nothing of which Sweta (the third reading of #1636).
+ * see the rest of 4-A's week?" then "Mark Sweta absent today" says nothing of which Sweta (the third reading of #1636),
+ * nor does it after "Would you like to see who was absent in 4-A last month?": the message must only go on with the
+ * sheet, its words numbers, a status, yes or no and children's names (onlyGoesOn; the builder's check of #1733's pull
+ * request).
  * With `going`, it settles it too while the person goes on with the sheet they asked to enter for that Section:
  * "Enter Unit Test 2 marks for 4-A", "roll 4 18", "roll 5 20" (stillEntering, #1733).
  */
@@ -615,6 +627,7 @@ export function nameInChat(turn: ToolTurn, asked: string, labels: readonly strin
       (at === messages.length - 1 &&
         at > 0 &&
         askedAboutAlone(turn.rahatAsked, label, labels) &&
+        onlyGoesOn(messages[at]!.words, [asked, ...(going?.names ?? [])]) &&
         messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))) ||
       (going !== undefined && stillEntering(turn, messages, at, label, labels, going, asked)),
   };
@@ -662,34 +675,57 @@ const YES = new Set(["yes", "yeah", "yep", "yup", "ya", "haan", "han", "haa", "h
 const BESIDE_YES = new Set(["please", "sir", "maam", "madam", "that", "thats", "one", "him", "her", "he", "she", "it", "its", "is", "the", "same", "do", "thanks", "thank", "you", "rahat"]);
 
 /**
- * The children Rahat's last question offered by their whole name, as it writes them ("Did you mean
- * Vinay Kumar (roll 8)?"): a name in a sentence that asks nothing ("Vinay Kumar (roll 8) was absent yesterday.") is
- * not offered, so a "yes" to the question after it never picks that child (the second reading of #1636).
+ * What Rahat's last question offered: the children of `children` it named by their whole name, as it writes them ("Did
+ * you mean Vinay Kumar (roll 8)?"), and whether it offered anyone besides them, by a roll none of them has or by an
+ * "or" ("Or Vinay Rao (roll 3) of 4-B?" while only 4-A's children are known). A name in a sentence that asks nothing
+ * ("Vinay Kumar (roll 8) was absent yesterday.") is not offered, so a "yes" to the question after it never picks that
+ * child (the second reading of #1636).
  */
-export function offeredBy(rahatAsked: string | null | undefined, children: readonly RosterChild[]): RosterChild[] {
-  if (!rahatAsked) return [];
+export type Offer = { children: RosterChild[]; others: boolean };
+const NO_OFFER: Offer = { children: [], others: false };
+const ROLL_IN_QUESTION = /(?:\broll|रोल)\s*(?:no\.?|number|नंबर)?\s*(\d+)/giu;
+export function offeredBy(rahatAsked: string | null | undefined, children: readonly RosterChild[]): Offer {
+  if (!rahatAsked) return NO_OFFER;
   const holds = (q: string, c: RosterChild) => tokens(c.name).length > 0 && ` ${tokens(q).join(" ")} `.includes(` ${tokens(c.name).join(" ")} `);
   const asks = questionsIn(rahatAsked, (q) => children.some((c) => holds(q, c)));
-  return children.filter((c) => asks.some((q) => holds(q, c)));
+  const offered = children.filter((c) => asks.some((q) => holds(q, c)));
+  const rolls = asks.flatMap((q) => [...q.matchAll(ROLL_IN_QUESTION)].map((m) => m[1]!));
+  const others = rolls.some((r) => !offered.some((c) => c.rollNo === r)) || asks.some((q) => tokens(q).some((w) => w === "or" || w === "या"));
+  return { children: offered, others };
 }
 
 /**
- * The child the person's last message picks out of those Rahat just offered (the review of #1636): the one offered,
- * when they only said yes to it, maybe with words of the child's own name ("yes, Vinay"); or, when Rahat asks by a
- * roll number the person said in that message, the one offered with that roll ("roll 4" after "Shweta Mehta (roll 1)
- * of 4-A or Sweta Rao (roll 4) of 4-B?"), though another Section has a roll 4 too. A roll they did not say picks
- * nobody, though Rahat's question listed it (the second reading of #1636).
+ * Words that may stand beside a roll number the person gives as their answer ("roll 4", "the one with roll 4", "yes,
+ * roll 4 is absent"), never one that turns it down ("Not roll 4, the other one", "no, roll 4 is wrong", "roll 4 नहीं");
+ * the builder's check of #1733's pull request.
  */
-export function answerTo(turn: ToolTurn, asked: string, offered: readonly RosterChild[]): RosterChild | null {
+const TURNS_DOWN = new Set(["no", "not", "नहीं"].map((w) => w.normalize("NFC")));
+const BESIDE_ROLL = new Set(
+  [...YES, ...GOING_ON, ...["the", "one", "with", "that", "thats", "it", "its", "रोल", "नंबर", "वाला", "वाली", "वाले"]].map((w) => w.normalize("NFC")).filter((w) => !TURNS_DOWN.has(w)),
+);
+
+/**
+ * The child the person's last message picks out of those Rahat just offered (the review of #1636): the one offered,
+ * when Rahat offered no one else and they only said yes to it, maybe with words of the child's own name ("yes,
+ * Vinay"); or, when Rahat asks by a roll number the person gave as their answer in that message, the one offered with
+ * that roll ("roll 4" after "Shweta Mehta (roll 1) of 4-A or Sweta Rao (roll 4) of 4-B?"), though another Section has
+ * a roll 4 too. A roll they did not say, or turned down ("Not roll 4, the other one"), picks nobody, though Rahat's
+ * question listed it (the second reading of #1636; the builder's check of #1733's pull request). `offer` is read over
+ * every child the person could mean, before a Section they named narrows them, so a "yes" to two children, one of
+ * them in another Section, picks neither.
+ */
+export function answerTo(turn: ToolTurn, asked: string, offer: Offer): RosterChild | null {
+  const offered = offer.children;
   if (offered.length === 0) return null;
   const last = messagesOf(turn).at(-1)!;
-  if (offered.length === 1) {
-    const said = tokens(last.words.replace(/['\u2018\u2019`]/g, ""));
+  const said = tokens(last.words.replace(/['\u2018\u2019`]/g, ""));
+  if (offered.length === 1 && !offer.others) {
     const own = new Set(namingWords(offered[0]!.name));
     if (said.some((w) => YES.has(w)) && said.every((w) => YES.has(w) || BESIDE_YES.has(w) || own.has(w))) return offered[0]!;
   }
   const roll = ROLL_ASKED.exec(asked.trim())?.[1];
-  if (roll !== undefined && numbersSaid(last.words).includes(roll)) {
+  const answer = tokens(last.words.replace(/['\u2018\u2019`]/g, "").replace(/\broll\s*no\b\.?/giu, "roll"));
+  if (roll !== undefined && numbersSaid(last.words).includes(roll) && answer.every((w) => /^\p{N}+$/u.test(w) || BESIDE_ROLL.has(w))) {
     const hit = matchChild(offered, asked);
     if ("found" in hit) return hit.found;
   }
@@ -912,7 +948,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       // In a chat, a name is judged over every child the person could mean (#1550), not this Section's alone, unless
       // they named the Section with it; and by the message it came in, typed or spoken (the review of #1636).
       const pool = turn ? await childrenTheyMayMean(found, day, roster) : null;
-      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : [];
+      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : null;
       const inSection = new Set(roster.map((c) => c.id));
       const unclear: { asked: string; children?: string[] }[] = [];
       let wideUnclear = false;
@@ -926,7 +962,8 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
         const where = (c: RosterChild) => (wide ? `${named(c)} in ${wide.sectionOf.get(c.id)}` : named(c));
         const hit = matchChild(among, m.child, how);
         // The child the person's answer to Rahat's own offer picks ("yes", "roll 4"), when the name fits it.
-        const answer = turn ? answerTo(turn, m.child, offered.filter((c) => among.some((o) => o.id === c.id))) : null;
+        // Read over every child they could mean (`offered`), so a "yes" to two children, one in another Section, picks neither.
+        const answer = turn && offered ? answerTo(turn, m.child, offered) : null;
         if ("found" in hit && inSection.has(hit.found.id)) {
           asked.set(hit.found.id, { child: hit.found, status: m.status });
           picked.push({ asked: m.child, child: hit.found, among, typed: how.typed ?? null, answered: answer?.id === hit.found.id });
