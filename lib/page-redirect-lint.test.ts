@@ -48,6 +48,17 @@ describe("Finding a redirect() in a file", () => {
     expect(redirectCalls(src)).toEqual([{ line: 3, text: "if (one) goTo(`/a/${id}`);" }]);
   });
 
+  it("still finds a redirect() that follows a /* inside a string or a line comment", () => {
+    const src = [
+      'import { redirect } from "next/navigation";',
+      '// see app/[school]/*',
+      'const accept = "image/*";',
+      'redirect("/x");',
+      "/** a later comment */",
+    ].join("\n");
+    expect(redirectCalls(src).map((h) => h.line)).toEqual([4]);
+  });
+
   it("finds permanentRedirect() too", () => {
     const src = 'import { permanentRedirect } from "next/navigation";\npermanentRedirect("/x");';
     expect(redirectCalls(src).map((h) => h.line)).toEqual([2]);

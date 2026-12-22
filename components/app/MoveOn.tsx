@@ -53,7 +53,16 @@ export default function MoveOn({ href }: { href: string }) {
         {slow ? (
           <>
             {MOVE_ON_WORDS.slow}{" "}
-            <a href={href} className="text-text underline underline-offset-4 decoration-muted/40 hover:decoration-text">
+            <a
+              href={href}
+              onClick={(e) => {
+                // A plain press replaces this address, as the move would have; a
+                // press that asks for a new tab is left to the browser.
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                window.location.replace(href);
+              }}
+              className="text-text underline underline-offset-4 decoration-muted/40 hover:decoration-text">
               {MOVE_ON_WORDS.open}
             </a>
           </>

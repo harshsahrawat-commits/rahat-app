@@ -3055,7 +3055,13 @@
      "label": "Open (if the move is slow)",
      "to": "/[school]/salaries/[month]",
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:56"
+     "at": "components/app/MoveOn.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/salaries/[month]",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOn.tsx:63"
     }
    ],
    "access": [
@@ -11088,7 +11094,13 @@
      "label": "Open (if the move is slow)",
      "to": "/[school]/admin/timetable",
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:56"
+     "at": "components/app/MoveOn.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admin/timetable",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOn.tsx:63"
     }
    ],
    "access": [
@@ -11213,7 +11225,13 @@
      "label": "Open (if the move is slow)",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:56"
+     "at": "components/app/MoveOn.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admin/timetable/sections/[sectionId]",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOn.tsx:63"
     }
    ],
    "access": [
@@ -11880,7 +11898,13 @@
      "label": "Open (if the move is slow)",
      "to": "/[school]/admissions",
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:56"
+     "at": "components/app/MoveOn.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admissions",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOn.tsx:63"
     }
    ],
    "access": [
@@ -17131,7 +17155,14 @@
      "label": "Open (if the move is slow)",
      "to": null,
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:56",
+     "at": "components/app/MoveOn.tsx:57",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": null,
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOn.tsx:63",
      "toNote": "the one group or Section the lines above name"
     }
    ],
@@ -22773,7 +22804,14 @@
      "label": "Open (if the move is slow)",
      "to": null,
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:56",
+     "at": "components/app/MoveOn.tsx:57",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": null,
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOn.tsx:63",
      "toNote": "the one group or Section the lines above name"
     }
    ],

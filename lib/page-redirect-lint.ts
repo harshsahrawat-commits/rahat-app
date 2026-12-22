@@ -16,10 +16,15 @@
  * loading screen (a layout beside the loading.tsx, a page with no loading.tsx
  * above it, a route handler, a server action) is a real "go there" and stays.
  *
+ * Reads each file with TypeScript's own parser, so a comment or a string is
+ * never taken for code, nor code for a comment ("image/*" is not one).
+ *
  * Pure and unit-tested; lib/page-redirect-lint.test.ts runs it over the
  * repository so `npm test` fails on a new one. A call that must stay carries
  * `page-redirect-allow: <reason>` on its line.
  */
+
+import ts from "typescript";
 
 export type PageRedirectHit = {
   /** 1-based line number. */
@@ -55,38 +60,41 @@ export function drawnUnderLoadingScreen(file: string, loadingFolders: ReadonlySe
   return own !== undefined && loadingFolders.has(own) && !OUTSIDE_OWN_LOADING.test(name);
 }
 
-/** Comments become blank (block comments keep their line breaks), so line numbers stay true. */
-function withoutComments(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, " "))
-    .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
-}
-
-/** A file of server actions ("use server" at its top): a redirect() there answers the action, not a page. */
-function serverActions(src: string): boolean {
-  return /^\s*["']use server["']/.test(withoutComments(src));
-}
-
 /**
  * Every call of Next.js's redirect() or permanentRedirect() in a file, under
  * whatever name it was imported as, but for a line marked with the allow marker.
+ * A file of server actions ("use server" at its top) has none: a redirect()
+ * there answers the action, not a page.
  */
 export function redirectCalls(src: string): PageRedirectHit[] {
-  if (serverActions(src)) return [];
-  const code = withoutComments(src);
+  const file = ts.createSourceFile("page.tsx", src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const first = file.statements[0];
+  if (first && ts.isExpressionStatement(first) && ts.isStringLiteral(first.expression) && first.expression.text === "use server") {
+    return [];
+  }
+
   const names = new Set<string>();
-  for (const imported of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']next\/navigation["']/g)) {
-    for (const part of imported[1]!.split(",")) {
-      const m = /^\s*(?:type\s+)?(redirect|permanentRedirect)(?:\s+as\s+([A-Za-z_$][\w$]*))?\s*$/.exec(part);
-      if (m && !part.trim().startsWith("type ")) names.add(m[2] ?? m[1]!);
+  for (const statement of file.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (statement.moduleSpecifier.text !== "next/navigation" || !bindings || !ts.isNamedImports(bindings)) continue;
+    for (const imported of bindings.elements) {
+      const own = (imported.propertyName ?? imported.name).text;
+      if (own === "redirect" || own === "permanentRedirect") names.add(imported.name.text);
     }
   }
   if (names.size === 0) return [];
-  const call = new RegExp(`(?<![\\w$.])(?:${[...names].join("|")})\\s*\\(`);
+
   const lines = src.split("\n");
   const hits: PageRedirectHit[] = [];
-  code.split("\n").forEach((line, i) => {
-    if (call.test(line) && !lines[i]!.includes(PAGE_REDIRECT_ALLOW)) hits.push({ line: i + 1, text: lines[i]!.trim() });
-  });
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && names.has(node.expression.text)) {
+      const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line;
+      const text = lines[line]!;
+      if (!text.includes(PAGE_REDIRECT_ALLOW)) hits.push({ line: line + 1, text: text.trim() });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
   return hits;
 }

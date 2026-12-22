@@ -50,4 +50,17 @@ describe("Sending a person on from a page with one place to go", () => {
     expect(replace).toHaveBeenCalledTimes(1);
     act(() => root.unmount());
   });
+
+  it("keeps this address out of the history when Open is pressed, so Back does not send the person on again", () => {
+    const go = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+    const root = createRoot(page);
+    act(() => root.render(createElement(MoveOn, { href: "/dev-school/marks/groups/g1" })));
+    act(() => vi.advanceTimersByTime(MOVE_ON_SLOW_MS));
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    act(() => void page.querySelector("a")!.dispatchEvent(click));
+    expect(click.defaultPrevented).toBe(true);
+    expect(go.mock.calls).toEqual([["/dev-school/marks/groups/g1"]]);
+    act(() => root.unmount());
+    go.mockRestore();
+  });
 });
