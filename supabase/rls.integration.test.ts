@@ -7511,7 +7511,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a test keeps its teaching group, a known part of assessment, its session and its marks", async () => {
-        keepYear();
         await inTx(async (as) => {
           await as(TPRI);
           expect(await hintFrom("update assessments set teaching_group_id = $1 where id = $2", [s.grpPriB, s.asmPriA])).toBe(
@@ -7534,8 +7533,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).toBe("no error");
           expect(
             await hintFrom(
-              "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Late', 10, '2027-04-02')",
-              [S1, s.grpPriA],
+              "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) select $1, $2, 'Late', 10, ends_on + 2 from academic_sessions where id = $3",
+              [S1, s.grpPriA, s.sess1],
             ),
           ).toBe("test_outside_session");
           // mrkPriA is 80 out of 100.
@@ -12000,7 +11999,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a group that closes on a later day still counts until that day", async () => {
-        keepYear();
         await inTx(async (as) => {
           await client.query(
             "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
@@ -12014,7 +12012,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             "select valid_to::text from subject_enrollments where teaching_group_id = $1",
             [s.grpPriB],
           );
-          expect(ends.rows.map((r) => r.valid_to)).toEqual(ends.rows.map(() => "2027-03-31"));
+          const yearEnds = (await rowOf<{ d: string }>("select ends_on::text as d from academic_sessions where id = $1", [s.sess1])).d;
+          expect(ends.rows.map((r) => r.valid_to)).toEqual(ends.rows.map(() => yearEnds));
           expect(ends.rows.length).toBeGreaterThan(0);
           await as(TEND);
           expect(await taughtNow()).toEqual([s.grpPriB]);
@@ -38059,12 +38058,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, p.off, type, y, p.adm],
           );
         }
+        // From today: on a closed day d1 is ahead, and her own day ahead is leave, not a report (#1219).
         await as(OFF);
-        const none = await reportWords(p.off, d1, d1, "other", "The house flooded.");
+        const none = await reportWords(p.off, today, d1, "other", "The house flooded.");
         await as(null);
-        expect(await counts(none)).toEqual(d1 === today ? ["without_pay"] : []);
+        expect(await counts(none)).toEqual(["without_pay"]);
         await as(P1);
-        expect(await payHint(none, false)).toBe(d1 === today ? "emergency_nothing" : "emergency_unknown");
+        expect(await payHint(none, false)).toBe("emergency_nothing");
       });
     });
 
@@ -39312,9 +39312,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const p = await people();
         const today = await todayIs();
         const before = await yearOf(today);
-        const d = await openDay(3);
+        // Her counted leave is in this leave year: three days ahead is in the next one from the end of March.
+        const d = await dayOfThisYear(before.e);
+        await leaveAhead(p.tpri, p.casual, d, p.vp);
         await as(TPRI);
-        await apply(p.tpri, p.casual, d, d);
         const takenBefore = await takenOf(p.tpri, d);
         // The new leave years begin nine months after this one ends: Mrs Rao's 1 January after an April to March year.
         const after = addDays(before.e, 1);
@@ -39376,6 +39377,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await takenOf(p.tpri, after)).find((r) => r.key === "casual")?.taken).toBe(2);
       });
     });
+
+    /** A school day of the leave year ending `e`: three days ahead, or, in the year's last days, its last school day. */
+    const dayOfThisYear = async (e: string) => {
+      const d = await openDay(3);
+      if (d <= e) return d;
+      return one(
+        await client.query<{ d: string }>(
+          `select g::date::text as d from generate_series($2::date - 30, $2::date, interval '1 day') g
+            where school_open_on($1, g::date) order by g desc limit 1`,
+          [S1, e],
+        ),
+      ).d;
+    };
 
     // Mrs Sharma's leave approved for a later leave year, put straight in so the case does not hang on how far ahead today allows.
     const leaveAhead = async (staff: string, type: string, on: string, by: string) =>
@@ -39500,9 +39514,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const p = await people();
         const today = await todayIs();
         const before = await yearOf(today);
-        const d0 = await openDay(3);
-        await as(TPRI);
-        await apply(p.tpri, p.casual, d0, d0);
+        const d0 = await dayOfThisYear(before.e);
+        await leaveAhead(p.tpri, p.casual, d0, p.vp);
         const after = addDays(before.e, 1);
         const am = Number(after.slice(5, 7));
         const m = ((am - 1 + 9) % 12) + 1;
@@ -39733,15 +39746,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("once leave is counted this leave year, Mrs Rao turning it on holds from the next leave year: a Saturday-to-Monday leave this year still counts 2 days, one next year counts 3 with its Sunday, and turning it off before then calls the change off", async () => {
+      // Its session as seeded: stretched past 31 March, the next leave year shrinks to a few days (#1686).
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
         const year = await yearOf(today);
-        const d0 = await openDay(3);
+        const d0 = await dayOfThisYear(year.e);
         const next = addDays(year.e, 1);
         const nextYear = await yearOf(next);
-        await as(TPRI);
-        await apply(p.tpri, p.casual, d0, d0);
+        await leaveAhead(p.tpri, p.casual, d0, p.vp);
         await as(ADM);
         expect(await setHolidays(true)).toBe(next);
         expect(await holidaysOf(today)).toEqual([{ counts: false, next_from: next, next_counts: true }]);
@@ -39882,6 +39896,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("when Mrs Rao's (admin) changes wait for two leave years, School set-up › Leave reads both, the one she made last after the other", async () => {
+      // Its session as seeded: stretched past 31 March, the next leave year shrinks to a few days (#1686).
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
@@ -39889,9 +39905,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const next = addDays(year.e, 1);
         const nextYear = await yearOf(next);
         const afterNext = addDays(nextYear.e, 1);
-        const d0 = await openDay(3);
-        await as(TPRI);
-        await apply(p.tpri, p.casual, d0, d0);
+        const d0 = await dayOfThisYear(year.e);
+        await leaveAhead(p.tpri, p.casual, d0, p.vp);
         await as(ADM);
         expect(await setHolidays(true)).toBe(next);
         await as(null);

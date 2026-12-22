@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-22 at 27d644e
+verified: 2026-12-22 at 9991960
 ---
 # The user journeys
 
@@ -118,9 +118,7 @@ The check never walks across midnight in India: Rahat's "today" comes from
 the real clock of its server and database, so each of the check's two halves
 runs `journeys/wait-for-new-day.ts` before it makes the test stack, and waits
 for the new day when less than 25 minutes of it are left. A run by hand on
-your own machine does not wait. A walk on 1 April before 5:30 AM still fails,
-because `supabase/seed.sql` takes the school's session from the database's
-UTC date.
+your own machine does not wait.
 
 Journeys take the attendance register today, so a run on a Sunday, a
 Saturday the school takes off or a holiday would fail for the wrong reason.
