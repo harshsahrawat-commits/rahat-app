@@ -336,7 +336,7 @@
   },
   {
    "file": "components/app/ReminderBar.tsx",
-   "name": "The bar across the top of every staff page with the person's reminders whose time has come, each with In an hour and Done, until one is pressed",
+   "name": "The bar across the top of every staff page with the person's reminders whose time has come, each with In 1 hour and Done, until one is pressed",
    "leadsTo": [
     {
      "label": "N more reminders (under the bar)",
@@ -428,7 +428,7 @@
     {
      "label": "[a reminder] (a row in the bell's panel)",
      "to": "/[school]/chats",
-     "when": "Every page of the staff side, someone with a reminder of their own whose time has come (on the home page, 'In an hour' and 'Done' take the card's button's place)",
+     "when": "Every page of the staff side, someone with a reminder of their own whose time has come (on the home page, 'In 1 hour' and 'Done' take the card's button's place)",
      "at": "components/app/WaitingCard.tsx:141",
      "toNote": "their reminders (?view=reminders), with when each goes off next and Stop"
     },
@@ -1145,7 +1145,7 @@
     "Documents sent to be issued (the documents' core, pull request 10, part b), in 'Waiting for you' and the bell for whoever may issue them (the principal, or anyone given 'Prepare and issue report cards and certificates', for the child or the school, and the school's admin): 'Issue: Bonafide certificate, Aarav Test', 'Sent by Priya Sharma \u00b7 \u201cFor the bank by Friday\u201d', 'Sent 2 days ago', with 'Issue', which opens the document with Issue already open; it leaves once issued, sent back or taken back. Its sender gets 'Sent back: Bonafide certificate, Aarav Test' with 'Anita Rao: \u201cAdd the date of birth\u201d' and 'Open', until they send it again, delete it, or 30 days pass; and once it is issued, in 'For your information', 'Issued: Bonafide certificate, Aarav Test', 'As NGPS/CT/2026-27/0001, by Anita Rao', with 'Open document', for 30 days or until cleared",
     "Report cards (the documents' core, pull request 11, part b), in 'Waiting for you' and the bell: for whoever issues them, one card per class and term, 'Report cards for 4-A: 3 to issue', 'Term II \u00b7 Sent by Meena Iyer \u00b7 \u201cAll checked\u201d', 'Sent today', with 'Open cards', which opens the class's cards; it leaves once none is waiting. For the Class teacher, when cards came back, 'Sent back: 1 report card for 4-A', 'Term II \u00b7 Anita Rao: \u201cAdd the child's words\u201d', with 'Open', which opens the first of them in Your Class \u203a Report cards; it leaves once she sends them again",
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
-    "The sixth kind, for everyone: each of the person's own promises from My memory that has a By date, is not yet done and is still true ('Send the PTM slips', 'Your promise, from My memory', 'Due in 2 days' or 'Overdue: due 6 Nov 2026'), with 'Done' in place of a link. It enters the bell two school days before its date, like every dated item, and leaves the list once they press Done, here, in the bell's panel or on My memory. A promise Rahat picked up from one of their notes reads 'Rahat picked this up from your note' and has 'Not a promise' beside Done, which takes it off for good. Nobody else's promises are ever listed",
+    "The sixth kind, for everyone: each of the person's own promises from My memory that has a By date, is not yet done and is still true ('Send the PTM slips', 'Your promise, from My memory', 'Due in 2 days' or 'Overdue: due 6 Nov 2026'), with 'Done' in place of a link. It enters the bell two school days before its date, like every dated item, and leaves the list once they press Done, here, in the bell's panel or on My memory. A promise Rahat picked up from one of their notes reads 'Rahat picked this up from your note' and has 'Not promised' beside Done, which takes it off for good. Nobody else's promises are ever listed",
     "For whoever admits children, with the admissions work: 'A parent says Aarav Mehta isn't their child' (one card per parent's sign-in, naming every child it said no to), 'The sign-in given for Sunita Mehta sees nothing of the family until the email is put right. Check the email with the family.', counted in the bell from the day of the no, with 'Check email', which opens the child's record at 'Parent's sign-in'; it goes once the office corrects the email or moves the sign-in (requests, R9; #3)",
     "For a Class teacher, in 'Waiting for you' among the later work (it does not ring the bell), each child of their Sections close to an attendance rule's line or under it whose family has not been warned at that band: 'Aarav Sharma is close to the Board's 75%' or 'Aarav Sharma is under the school's own 85%', '10-A: 74.0%, can still reach it by missing no more than 2 of 30 school days left, up to 1 January 2027. The family has not been warned yet.', with 'Message family', which opens the letter. It leaves once the warning is kept or the child is no longer close; a family warned 'close' is asked about again once the child falls below (docs/attendance-rules.md)",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Undo'. Never for the admin, whose screens stay as they are (audit F-254).",
@@ -1198,7 +1198,7 @@
      "at": "components/app/PromiseDoneButton.tsx:46"
     },
     {
-     "label": "Not a promise (beside Done, on a promise Rahat picked up from the person's note)",
+     "label": "Not promised (beside Done, on a promise Rahat picked up from the person's note)",
      "does": "Takes the promise off the person's list for good, every version and its copy in Supermemory; Rahat never picks that note up again. Says why if it couldn't",
      "calls": "app/actions/memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:62"
@@ -1231,19 +1231,19 @@
      "label": "Sign out",
      "does": "Opens a small panel with two choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:83"
+     "at": "components/app/SignOutButton.tsx:85"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out on this device only and goes to the sign-in page",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one. Then says 'Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.'",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -1843,9 +1843,9 @@
     "The heading 'My memory' and 'What you noted in Rahat, child by child', with who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
     "'Write a note': the note box, about 'General' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); Day",
     "'Search memory' (the words looked for by meaning; only the words matched when Supermemory cannot answer), 'Show outdated', Search, and Clear once something is searched",
-    "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due \u2026' and Done; one Rahat picked up from a note also says 'Rahat picked this up from your note' and has 'Not a promise'; each also waits in 'Waiting for you' on the home page and in the bell",
+    "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due \u2026' and Done; one Rahat picked up from a note also says 'Rahat picked this up from your note' and has 'Not promised'; each also waits in 'Waiting for you' on the home page and in the bell",
     "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, \u2026', 'Only you, promise, by \u2026') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
-    "A card's whole list (?about=): '\u2190 My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under 'Outdated (1)'; for 'How I like to work', 'Only you read these.' and 'Add preference'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
+    "A card's whole list (?about=): '\u2190 My memory', the card's heading, each entry with who reads it and Correct, Mark outdated, Done, Delete; what is no longer true under 'Outdated (1)'; for 'How I like to work', 'Only you read these.' and 'Add preference'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
     "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'",
     "'Your skills', after 'By child': how many skills the person can use ('2 skills in use.'), for the admin how many wait for their answer, and 'Skills'"
    ],
@@ -1875,7 +1875,7 @@
      "at": "components/memory/PromiseDone.tsx:29"
     },
     {
-     "label": "Not a promise (on a card in Promises that says Rahat picked it up from your note)",
+     "label": "Not promised (on a card in Promises that says Rahat picked it up from your note)",
      "does": "Takes the promise off for good, every version and its copy; Rahat never picks that note up again",
      "calls": "app/actions/memory.markNotAPromise",
      "at": "components/memory/PromiseDone.tsx:38"
@@ -1887,7 +1887,7 @@
      "at": "components/memory/NoteItem.tsx:171"
     },
     {
-     "label": "No longer true / True again",
+     "label": "Mark outdated / True again",
      "does": "Closes a note from today, or opens it again",
      "calls": "app/actions/memory.closeMemoryEntry",
      "at": "components/memory/NoteItem.tsx:176"
@@ -4346,16 +4346,16 @@
    ],
    "actions": [
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in (staff only, in the side menu)",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     }
    ],
    "leadsTo": [
@@ -4487,7 +4487,7 @@
      "at": "components/app/PromiseDoneButton.tsx:46"
     },
     {
-     "label": "Not a promise (beside Done, on a promise Rahat picked up from the admin's note)",
+     "label": "Not promised (beside Done, on a promise Rahat picked up from the admin's note)",
      "does": "Takes the promise off the admin's list for good; Rahat never picks that note up again",
      "calls": "app/actions/memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:62"
@@ -11334,16 +11334,16 @@
      "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:210"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -12128,16 +12128,16 @@
      "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:498"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -13515,16 +13515,16 @@
      "at": "app/[school]/students/page.tsx:94"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -13685,16 +13685,16 @@
      "at": "app/[school]/students/admit/AdmitForm.tsx:512"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -13872,16 +13872,16 @@
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:214"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -14155,16 +14155,16 @@
    ],
    "actions": [
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -14299,16 +14299,16 @@
      "at": "app/[school]/students/[studentId]/attendance-letter/LetterForm.tsx:163"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -18127,7 +18127,7 @@
     "Each reading in use in its own box: its name ('Year planner, 2026-27', 'Timetable', 'Report card', 'Transfer Certificate', 'Letterhead', 'Salary sheet', 'Staff list', 'Student list, 2026-27'), 'Read on 24 Nov 2026' and 'Not checked against the file yet' or 'Checked against the file on 24 Nov 2026', then what was read under plain headings: a year planner's session and its days in a table (the day, what it is, who it is for, what to look at); a timetable's periods, Sections, subjects, rooms, teachers and lessons, with the rows it left out and why; a report card's or a document's layout as words, how many places were given a record and the ones left for a person to settle; a letterhead's name, lines, layout, font and the logos cut from the picture, shown; a salary sheet's columns with what each holds, its pay lines and anything to fix; a staff list's columns by Excel's letters, each post title with its kind of account, the rows that don't fit and why, what to look at and the people ready to load in a table; a student list's session and answers, columns, Classes and Sections, the words Rahat could not read as a Class, the rows that don't fit, what to look at and how many records of each kind are ready, with no child's record shown. A long table shows its first 400 rows and says so ('The first 400 of 512 are shown.')",
     "Under each reading: 'Mark checked' (then 'Uncheck') and 'Set aside', which asks 'Set this reading aside? It is kept and marked, and you can put it back or read the file again.' with 'Cancel' and 'Set aside'",
     "Under a salary sheet's reading, 'Your columns' ('Change any column Rahat read wrongly and read the sheet again. Only headings are read: no person's name or pay is copied.'): a choice for each column by its letter and heading, and 'Read again'",
-    "Under a staff list's or a student list's reading with records ready: 'Download records' and 'In Rahat's import format: one .jsonl file for each kind of record, for the school's package.' (a student list's: 'Made again from the file, which the case keeps whole, in Rahat's import format: \u2026'). Then 'Read again' ('Change what Rahat read wrongly and read the list again. The new reading is kept and this one set aside.'): 'Heading row', a choice for each column by its letter and heading under 'What each column holds', and for a staff list each post title's kind of account ('As Rahat reads it', or one of Admin, Principal, Teacher and the rest); for a student list also 'Admission day', 'Whole sheet', 'Class word' and, under 'Words Rahat could not read as a Class', for each of them 'Is' a Class from I to XII, 'A Class of the school's own' (with 'Before Class I' and a short name), 'A Class with its Section' or 'Not a Class: a remark or a page's number'; and 'Read again'",
+    "Under a staff list's or a student list's reading with records ready: 'Download records' and 'In Rahat's import format: one .jsonl file for each kind of record, for the school's package.' (a student list's: 'Made again from the file, which the case keeps whole, in Rahat's import format: \u2026'). Then 'Read again' ('Change what Rahat read wrongly and read the list again. The new reading is kept and this one set aside.'): 'Heading row', a choice for each column by its letter and heading under 'What each column holds', and for a staff list each post title's kind of account ('As Rahat reads it', or one of Admin, Principal, Teacher and the rest); for a student list also 'Admission day', 'Whole sheet', 'Class word' and, under 'Words Rahat could not read as a Class', for each of them 'Is' a Class from I to XII, 'Own Class' (with 'Level', where it comes before Class I, or 'Not placed', and a short name), 'Class & Section' or 'No Class', which the line above them explains; and 'Read again' ('Reading\u2026' while it reads, with 'Reading\u2026 this can take a minute or two.' beside it)",
     "'Read file' ('Read again' once there is a reading): 'Choose what this file is. Rahat reads a set-up paper the way School set-up does, and anything else into findings, and keeps what it read here.', then 'File kind' with only the readers that take this kind of file, 'Read it' and, while it runs, 'Reading\u2026 this can take a minute or two.' A year planner also asks 'Session' ('As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.'), 'First day' and 'Last day'; a certificate, letter, circular or form asks 'Document kind'; a staff list asks 'Heading row' (optional), and a student list also the session ('The session the children are in now: each child's place in a Section starts on its first day.') and 'Admission day' (optional). When a reading of that kind is already in use: 'Reading it again keeps the new reading and sets the one above aside.'. 'Something else: a handbook, a circular, a notice, a rota or a register's page' is offered for a PDF, a Word file, a text file or photos, with 'Rahat reads it into findings: one plain sentence each about how the school works, with the page it is on and the document's own words. \u2026' and, when findings stand, 'Reading it again strikes out the findings below that you have not corrected, and keeps the ones you have.'; once read, 'Read. What Rahat found is above.', with '2 findings said again what you had corrected, so they were left out.' when some were.",
     "A file no reader takes says why in place of the choice: 'Rahat can't read this kind of file: a PowerPoint deck, or a Word or Excel file in the old format (.doc, .xls). Save it as a PDF, a Word file (.docx) or an Excel file (.xlsx) and upload that.'; for a file that is only too large, 'This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate, a letter, a staff list or a student list, and 2 MB for a timetable sheet or a salary sheet.'; and for several files that are not all photos, 'These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.'",
     "'Earlier readings' ('Kept, and no longer the reading in use.'): each reading set aside, by its line, the day it was read and 'Set aside on 24 Nov 2026', with 'Put back'",
@@ -19718,7 +19718,7 @@
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'Attendance register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar \u00b7 For Riya Sharma' (every child of the family it reached), 'See calendar' and 'Clear'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'Welcome guide' and 'Clear'. A meeting or class a member of staff invited a child to: 'Mrs Sharma invited Aarav Sharma and Riya Sharma: Olympiad Maths class, every Saturday at 4 pm', with 'For Aarav Sharma and Riya Sharma' under it and 'See it on your calendar', which opens Calendar on the next day it is held; then, as they happen, 'Mrs Sharma changed Olympiad Maths class: now every Saturday at 4 pm', 'Olympiad Maths class on Saturday, 21 November 2026 is cancelled' and 'Mrs Sharma cancelled Olympiad Maths class', each for 30 days or until cleared. With nothing there, a muted tick and 'Nothing new'",
     "Under today's absence in 'Waiting for you', 'Tell why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why absent' and 'Send'), and 'Was present' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Note' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'Open message', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
-    "Sign-out panel: 'Sign out' and 'Sign out elsewhere', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
+    "Sign-out panel: 'This device' and 'Other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
    ],
    "actions": [
     {
@@ -19809,19 +19809,19 @@
      "label": "Sign out (side menu)",
      "does": "Opens the sign-out choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:83"
+     "at": "components/app/SignOutButton.tsx:85"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "[child's name and class] (card)",
@@ -19862,10 +19862,10 @@
      "at": "app/parent/DeniedScreen.tsx:33"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
      "label": "automatic redirect",
@@ -20200,19 +20200,19 @@
      "label": "Sign out (side menu)",
      "does": "Opens the sign-out choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:83"
+     "at": "components/app/SignOutButton.tsx:85"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Change (a detail under Details)",
@@ -20275,10 +20275,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
      "label": "Read notice (a card in Waiting for you)",
@@ -20479,10 +20479,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [
@@ -20579,10 +20579,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [
@@ -20702,10 +20702,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [
@@ -20773,7 +20773,7 @@
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the diary can't be read",
     "For each school (under its name when there is more than one): 'Write note', with About (General, or one of their children there) and Day",
     "'By child': a card for each of their children there ('Riya Sharma', '4-A, 3 notes'), even with 'Nothing noted yet.'; then 'Children no longer linked to you', 'Not about a child' and 'What I prefer'; each card shows its two newest notes with the day noted, and 'See it', 'See all 3' or 'See all 2, or add one'",
-    "A card's whole list, opened in place: '\u2190 My memory', the card's heading, each note with Correct, No longer true and Delete; what is no longer true under 'Outdated (1)'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add preference'",
+    "A card's whole list, opened in place: '\u2190 My memory', the card's heading, each note with Correct, Mark outdated and Delete; what is no longer true under 'Outdated (1)'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add preference'",
     "The parent side menu, with 'My memory' marked"
    ],
    "actions": [
@@ -20790,7 +20790,7 @@
      "at": "app/parent/MemoryNote.tsx:122"
     },
     {
-     "label": "No longer true / True again",
+     "label": "Mark outdated / True again",
      "does": "Closes a note from today, or opens it again",
      "calls": "PATCH /api/parent/memory/[entryId]",
      "at": "app/parent/MemoryNote.tsx:126"
@@ -20822,10 +20822,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [
@@ -20923,10 +20923,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [
@@ -21073,10 +21073,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
      "label": "Download file",
@@ -21192,10 +21192,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [
@@ -21326,10 +21326,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [
@@ -21440,10 +21440,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [
@@ -22764,7 +22764,7 @@
     "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', '4 pm to 5 pm' on a meeting or class (with a coloured edge), '4 pm, cancelled' on a day of one that was cancelled (dashed, its name struck through), 'Promise', 'Due', 'Urgent, due'; a teacher's lesson on white, '8:40 am, Period 2' over 'English, 3-A'; one they are away for dashed, '8:40 am, Period 2, you're away', with 'Ms Rao substitutes' once a substitution stands; one they take as a substitute with a coloured edge, '10:20 am, Period 4, substitution', with 'For Mr Mehta'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
     "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey with their month ('26 Oct', '1 Dec'); each day's number opens its week, up to three items in up to two lines each, the whole name on hover ('4 pm Staff meeting', 'Cancelled: Olympiad Maths', '8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed', '10:20 am Substitution: Maths, 4-A', '8:40 am Away: English, 3-A') and '2 more', which opens that week. The month leaves out the lessons a teacher simply teaches and keeps their substitutions and the lessons they are away for",
     "With nothing of the person's own in the days shown: 'Nothing of yours this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
-    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'Scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
+    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In 1 hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See reminders'. A promise: Done, and 'Not promised' for one Rahat picked up. A task Rahat runs: when it runs and 'Scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
     "A meeting or class's card: when ('4 pm to 5 pm'), how often ('Once, on Thursday, 12 November 2026' or 'Every Saturday until Saturday, 27 March 2027'), 'In Room 12.', 'From Mr Rao.' (for the person's own: 'You set this up.' and 'Invited: Parents of 8-B, Ms Iyer.'), its note, 'School is closed this day (Diwali break). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', and 'Join Meet' (or Zoom, Microsoft Teams, or 'Join' for another link), which opens the pasted link in a new tab. The one who set it up also sees 'Change', 'Cancel day' on a weekly one, and 'Cancel all' ('Cancel it' for a one-off), each asked again in the card ('Cancel it on Thursday, 12 November 2026 only? Everyone invited is told; the other days stay.', 'Cancel every day still to come? Everyone invited is told. This can't be undone.') with 'Keep it'; 'Couldn't cancel it just now. Try again.' if it fails. The one who set it up sees who can't come that day ('Aarav Sharma can't come this day.' or '2 can't come this day: Aarav Sharma and Ms Iyer.'), and in the week '2 can't come' under its name. Anyone else it invites has 'Can't come' for that day; once pressed, 'You said you can't come this day. Mr Rao can see it.' with 'Can come' ('Saving\u2026'), none on a day cancelled or over",
     "The School calendar tab: 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.' and 'Only the school's admin changes it.', and for the admin 'School set-up', a link to School set-up's Calendar for the same session",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the tab shows the current session unless another is chosen",
@@ -22776,7 +22776,7 @@
    ],
    "actions": [
     {
-     "label": "In an hour (a reminder showing now, in its card)",
+     "label": "In 1 hour (a reminder showing now, in its card)",
      "does": "Shows the reminder again an hour from now: it moves in the calendar, the bar and Waiting for you, and the page redraws. Says why if it couldn't",
      "calls": "POST /api/rahat/reminders/act",
      "at": "components/app/ReminderButtons.tsx:61"
@@ -22794,7 +22794,7 @@
      "at": "components/app/PromiseDoneButton.tsx:46"
     },
     {
-     "label": "Not a promise (beside Done, on a promise Rahat picked up from the person's note)",
+     "label": "Not promised (beside Done, on a promise Rahat picked up from the person's note)",
      "does": "Takes the promise off the person's list for good; Rahat never picks that note up again",
      "calls": "app/actions/memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:62"
@@ -22818,16 +22818,16 @@
      "at": "app/[school]/calendar/NewButton.tsx:104"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -23270,16 +23270,16 @@
      "at": "app/[school]/workspace/WorkspaceList.tsx:325"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -23511,16 +23511,16 @@
      "at": "app/[school]/workspace/[documentId]/ShareDialog.tsx:86"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -23749,16 +23749,16 @@
      "at": "app/[school]/signing/[signingId]/SigningScreen.tsx:123"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     },
     {
-     "label": "Sign out elsewhere",
+     "label": "Other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:115"
+     "at": "components/app/SignOutButton.tsx:118"
     },
     {
      "label": "Try again",
@@ -23946,10 +23946,10 @@
      "at": "app/parent/FamilyGate.tsx:58"
     },
     {
-     "label": "Sign out here",
+     "label": "This device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:104"
+     "at": "components/app/SignOutButton.tsx:106"
     }
    ],
    "access": [

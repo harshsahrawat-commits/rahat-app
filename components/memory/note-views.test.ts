@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NOTES_COPY } from "./copy";
 import { noteView, splitNotes, type NoteRow } from "./note-views";
 
 /** A note as its reader sees it: who and when in words, the promise, and the lists it falls into. */
@@ -55,5 +56,14 @@ describe("splitNotes", () => {
     expect(parts.onRecordClosed.map((n) => n.entryId)).toEqual(["b"]);
     expect(parts.yours.map((n) => n.entryId)).toEqual(["c"]);
     expect(parts.yoursClosed.map((n) => n.entryId)).toEqual(["d"]);
+  });
+});
+
+// Harsh's rule of 8 December 2026: a button is one or two words. The note's own line still says from when it is no longer true.
+describe("the buttons under a note, staff and parent side alike", () => {
+  it("read Mark outdated on a note still true, and True again on one marked outdated", () => {
+    expect(NOTES_COPY.close).toBe("Mark outdated");
+    expect(NOTES_COPY.reopen).toBe("True again");
+    expect(NOTES_COPY.showClosed(1)).toBe("Outdated (1)");
   });
 });
