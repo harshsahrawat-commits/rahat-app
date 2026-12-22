@@ -86,7 +86,7 @@ export async function sendTransferPackage(
     const rows = (pkg.data ?? []) as PackageRow[];
     if (rows.length === 0 || !rows[0]!.recorded) return { ok: false, error: SEND_ERRORS.notRecorded };
 
-    const [issued, coverData] = await Promise.all([
+    const [issued, coverData, childIds] = await Promise.all([
       supabase
         .from("issued_documents")
         .select("id, kind, number, title, issued_at, family_visible_from, pdf_file_id")
@@ -94,16 +94,20 @@ export async function sendTransferPackage(
         .eq("student_id", id)
         .not("pdf_file_id", "is", null),
       createAdminClient().rpc("transfer_cover_data", { p_school: schoolId, p_student: id }),
+      // When his APAAR ID or PEN last changed: a cover page printed before it prints the old one.
+      supabase.rpc("child_ids", { p_student: id }),
     ]);
     if (issued.error) throw issued.error;
     if (coverData.error) throw coverData.error;
+    if (childIds.error) throw childIds.error;
     const issues = (issued.data ?? []) as (SendIssue & { pdf_file_id: string })[];
     const listed = (((coverData.data as { documents?: { number?: unknown }[] } | null)?.documents ?? []) as { number?: unknown }[]).flatMap((d) =>
       typeof d.number === "string" ? [d.number] : [],
     );
-    // Never less than the cover page lists, nor a cover page behind what the family was shown:
-    // the clock reprints a cover page that is behind, but only in the 60 days after the last day.
-    const problem = packageProblem(rows, issues, listed);
+    // Never less than the cover page lists, nor a cover page behind what the family was shown
+    // or behind his APAAR ID and PEN: the clock reprints a cover page that is behind, but only in
+    // the 60 days after the last day.
+    const problem = packageProblem(rows, issues, listed, childIds.data?.[0]?.changed_at ?? null);
     if (problem === "unreadable") return { ok: false, error: SEND_ERRORS.unreadable };
     if (problem === "cover_behind") {
       return { ok: false, error: reprintsCover(rows[0]!.last_day, todayInIndia()) ? SEND_ERRORS.coverBehind : SEND_ERRORS.coverOutOfDate };
