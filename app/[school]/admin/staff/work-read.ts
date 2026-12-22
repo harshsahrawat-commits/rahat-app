@@ -12,6 +12,7 @@
  */
 
 import { sectionLabel } from "@/lib/school/labels";
+import { presetResponsibility } from "@/lib/school/presets";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
@@ -56,6 +57,14 @@ export type DutyItem = {
 export type StaffWork = { teaching: TeachingItem[]; duties: DutyItem[] };
 
 const BATCH = 100;
+
+/**
+ * The Class in a row's one-Class column that it may be named with: none for a
+ * job given for Classes, which the database reads from its list alone, so that
+ * column by itself reaches the whole school (#1578).
+ */
+export const oneClassNamed = (r: { code: string; class_level_id: string | null }) =>
+  presetResponsibility(r.code)?.scope === "classes" ? null : r.class_level_id;
 
 async function inBatches<T>(ids: string[], read: (batch: string[]) => Promise<T[]>): Promise<T[]> {
   const out: T[] = [];
@@ -187,7 +196,7 @@ export async function readStaffWork(
     else if ((d.class_level_ids?.length ?? 0) > 0 || (d.department_ids?.length ?? 0) > 0) {
       where = placesInWords(d.class_level_ids ?? [], d.department_ids ?? []);
     }
-    else if (d.class_level_id) where = classOf.get(d.class_level_id)?.name ?? null;
+    else if (oneClassNamed(d)) where = classOf.get(oneClassNamed(d)!)?.name ?? null;
     else if (d.subject_id) where = subjectName.get(d.subject_id) ?? null;
     of(d.staff_id).duties.push({
       id: d.id,

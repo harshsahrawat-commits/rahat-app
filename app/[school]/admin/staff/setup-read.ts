@@ -21,7 +21,7 @@ import type { KindView } from "./KindsManager";
 import { readAllStaff, readOpenNotices, readResponsibilities, readResponsibilityKinds } from "./read";
 import type { DutyOption, TitleOption } from "./options";
 import { readRolesContext } from "./roles-read";
-import { doesLine, readStaffWork } from "./work-read";
+import { doesLine, oneClassNamed, readStaffWork } from "./work-read";
 
 /**
  * Rahat's default kinds first, in the catalogue's order (Admin, Principal,
@@ -152,6 +152,10 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
   const staffName = new Map(staffRows.map((s) => [s.id, s.full_name ?? s.email ?? ""] as const));
   const sectionLabel = new Map(sections.map((s) => [s.id, s.label] as const));
   const className = new Map(classes.map((c) => [c.id, c.name] as const));
+  // A job that holds Classes or departments in its lists is worded as a
+  // person's page words it ("Class III and Finance"), never left blank as
+  // though it were for the whole school (#1578).
+  const placesHeld = new Map([...work.values()].flatMap((w) => w.duties.map((d) => [d.id, d.where] as const)));
   const subjectName = new Map(subjects.map((s) => [s.id, s.name] as const));
   const kindLabel = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
   const views: ResponsibilityView[] = responsibilities.map((r) => ({
@@ -163,7 +167,10 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
     sectionId: r.section_id,
     sectionLabel: r.section_id ? (sectionLabel.get(r.section_id) ?? null) : null,
     classLevelId: r.class_level_id,
-    className: r.class_level_id ? (className.get(r.class_level_id) ?? null) : null,
+    className:
+      r.class_level_ids?.length || r.department_ids?.length
+        ? (placesHeld.get(r.id) ?? null)
+        : (className.get(oneClassNamed(r) ?? "") ?? null),
     subjectId: r.subject_id,
     subjectName: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
     from: r.valid_from,
