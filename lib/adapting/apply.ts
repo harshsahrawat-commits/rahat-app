@@ -155,22 +155,20 @@ export function countAfter(input: CountInput): Counted {
   };
 }
 
-/**
- * What the school's own lists say, from the readings the batch takes in: the
- * staff on the staff list, and the Sections and children on the student
- * list. Null where no such list was read, or its reading cannot be counted.
- */
-export function listTallies(readings: readonly ReadingInPlan[]): { staff: number | null; sections: number | null; children: number | null } {
-  const last = (kind: string) => [...readings].reverse().find((r) => r.kind === kind)?.body as Record<string, unknown> | undefined;
-  const staffList = last("staff_list");
-  const studentList = last("student_list");
-  const count = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
-  const counts = (studentList?.counts ?? null) as Record<string, unknown> | null;
-  return {
-    staff: Array.isArray(staffList?.records) ? (staffList.records as unknown[]).length : null,
-    sections: counts ? count(counts.sections) : null,
-    children: counts ? count(counts.children) : null,
-  };
+/** How many people, Sections and children the school's own lists hold; null where no such list was read. */
+export type ListTallies = { staff: number | null; sections: number | null; children: number | null };
+
+/** The kinds of reading applying the plan does not set up yet, as the Rahat team calls them, in the plan's order. */
+const BY_HAND: Readonly<Record<string, string>> = {
+  calendar: "the school calendar",
+  timetable: "the timetable",
+  report_card: "the report card",
+  letterhead: "the letterhead",
+  document: "the school's documents",
+  salary_sheet: "the salary sheet's columns",
+};
+export function stillByHand(readings: readonly ReadingInPlan[]): string[] {
+  return Object.keys(BY_HAND).filter((kind) => readings.some((r) => r.kind === kind)).map((kind) => BY_HAND[kind]!);
 }
 
 /**
