@@ -56471,8 +56471,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             "insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason) values ($1, $2, '2025-06-01', '2026-03-20', 'Moving to Delhi')",
             [S1, dev],
           );
-          // Meera's family told the school on 1 March 2026 that she would leave on 20 March, and nobody settled it.
+          // Meera, at the school since 1 June 2025: her family told the school on 1 March 2026 that she would leave on
+          // 20 March, and nobody settled it. Her admission is still open, so only the session's first day leaves her out.
           const meera = await insStudent(S1, "Meera Rao");
+          await asRecorded(
+            as,
+            "insert into student_admissions (school_id, student_id, admitted_on) values ($1, $2, '2025-06-01')",
+            [S1, meera],
+          );
           await asRecorded(
             as,
             `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, told_at, request_key)
