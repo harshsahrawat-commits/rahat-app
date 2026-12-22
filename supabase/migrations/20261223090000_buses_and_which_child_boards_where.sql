@@ -713,7 +713,8 @@ create trigger student_admissions_left_ends_bus
 
 -- The children placed today in a Section the signed-in person is Class
 -- teacher or co-Class teacher of, up to and on their own last day, as a
--- child's fees are read (fees_class_teacher_today()).
+-- child's fees are read (fees_class_teacher_today()). children_i_class_teach()
+-- leaves a co-Class teacher out, so it is not the same list.
 create or replace function public.children_in_my_section_today() returns setof uuid
 language sql stable security definer set search_path = '' as $$
   select e.student_id
