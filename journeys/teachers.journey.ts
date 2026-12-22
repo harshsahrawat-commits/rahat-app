@@ -509,8 +509,11 @@ test("37. A test before and after Publish: Tarun deletes Unit test 6, never publ
   await step("Step 1: Tarun adds Unit test 6 and gives Aarav 15, then deletes it: Rahat says its 1 mark goes with it", async () => {
     await addTest("Unit test 6");
     await tarun.getByRole("button", { name: "Delete Unit test 6" }).click();
-    const asking = tarun.getByRole("group", { name: "Delete Unit test 6? Its 1 mark goes with it, for good." });
+    // Every delete in Rahat opens the one box that asks first (Harsh, 22 December 2026).
+    const asking = tarun.getByRole("dialog", { name: "You are about to delete Unit test 6." });
     await expect(asking).toBeVisible();
+    await expect(asking).toContainText("Its 1 mark goes with it, for good.");
+    await expect(asking).toContainText("Do you still want to delete it?");
     await asking.getByRole("button", { name: "Delete forever" }).click();
   });
 

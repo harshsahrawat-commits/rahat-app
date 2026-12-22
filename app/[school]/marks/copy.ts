@@ -137,15 +137,12 @@ export const MARKS_COPY = {
     // A test never published can be deleted, its marks with it (Harsh, 22 December 2026, audit F-268, pick c).
     delete: "Delete",
     deleteAria: (name: string) => `Delete ${name}`,
-    deleteQuestion: (name: string, marks: number) =>
-      marks === 0
-        ? `Delete ${name}? It has no marks yet.`
-        : marks === 1
-          ? `Delete ${name}? Its 1 mark goes with it, for good.`
-          : `Delete ${name}? Its ${marks} marks go with it, for good.`,
+    // The shared box (components/app/ConfirmDelete.tsx) reads "You are about to delete Unit test 6." and asks
+    // "Do you still want to delete it?"; this line says what goes with the test.
+    deleteNote: (marks: number) =>
+      marks === 0 ? "It has no marks yet." : marks === 1 ? "Its 1 mark goes with it, for good." : `Its ${marks} marks go with it, for good.`,
     deleteConfirm: "Delete forever",
     deleting: "Deleting…",
-    cancel: "Cancel",
     share: "Share marks",
     sharing: "Sharing…",
     shareHint: "Each family sees their own child's mark, with the class average once 5 marks are in.",

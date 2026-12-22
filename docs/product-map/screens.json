@@ -17059,7 +17059,7 @@
     "The mark sheet: Roll, Name and Mark for every child in the group on the day of the test, each mark a number box ('Mark for Aarav Test, out of 25') with an 'Absent' button, saved as the teacher leaves the box; 'Add note' / 'Change note' beside a mark, 'Only you see it.'; '12 marked \u00b7 2 absent \u00b7 3 still to do' or '\u2026 everyone done'. With no children: 'No children were in this class on the day of the test.'",
     "On a server where voice is on (Sarvam's key is set), under an open note: 'Speak', which adds what is said at the end of the note, as on a remark, with the child's name sent; Save note waits for words still being written down, and Cancel drops words still on their way",
     "Publish: 'Publish' with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; while children have neither a mark nor Absent: '3 children have no mark yet. You can still publish: they stay blank, and out of the class average.', and Publish first asks '3 children have no mark. Publish anyway?' with 'Publish anyway' and 'Back' (Harsh, 22 December 2026, audit F-268, pick b)",
-    "While the test was never published, for whoever keeps the group's marks: 'Delete' ('Delete Unit test 6'), which asks 'Delete Unit test 6? Its 3 marks go with it, for good.' (or 'It has no marks yet.') with 'Delete forever' and 'Cancel' (Harsh, 22 December 2026, audit F-268, pick c); a test once published, even if unpublished since, has no Delete",
+    "While the test was never published, for whoever keeps the group's marks: 'Delete' ('Delete Unit test 6'), which opens the box every delete opens first: 'You are about to delete Unit test 6.', 'Its 3 marks go with it, for good.' (or 'It has no marks yet.'), 'Do you still want to delete it?', with 'Cancel' and 'Delete forever' (Harsh, 22 December 2026, audit F-268, pick c, and his rule of the same day that nothing is deleted on one press); a test once published, even if unpublished since, has no Delete",
     "Once published: 'Published: the marks can't be changed. To correct one, unpublish the test first.', 'Share marks' ('Each family sees their own child's mark, with the class average once 5 marks are in.'), 'Unpublish' ('Everyone else, parents included, stops seeing the test until you publish it again.') and, once shared, 'Stop sharing'",
     "A test parents saw before and now being corrected: 'Publish & share', with 'Parents saw this test before. Its families see the corrected marks, with \"Corrected on\" beside any mark that changed.'",
     "For anyone who does not keep the group's marks, the sheet read-only with 'Only the teachers of this class change its marks.', and only the children within their reach",
@@ -17071,37 +17071,37 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:393"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:400"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name that fits two children or none saves nothing until the teacher chooses",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:130"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:132"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:529"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:536"
     },
     {
      "label": "Speak / Stop listening (in a note)",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:658"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:665"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
      "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average); writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:231"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:235"
     },
     {
      "label": "Delete / Delete forever",
      "does": "Deletes a test that was never published, with its marks and notes, and records it; the database refuses a test that was ever published, and anyone who does not keep the group's marks",
      "calls": "app/actions/marks.deleteTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:255"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:260"
     },
     {
      "label": "Save changes",
@@ -17133,7 +17133,7 @@
      "label": "Delete forever",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Once a test never published is deleted, back to its group's tests",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:261"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:266"
     },
     {
      "label": "(adding a test)",

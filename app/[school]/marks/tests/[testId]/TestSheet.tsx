@@ -16,8 +16,9 @@
  * with parents; Unpublish to correct; Stop sharing. A test parents saw before
  * and the teacher unpublished to correct offers "Publish and share again"
  * first. With children unmarked, Publish asks "Publish anyway?" and those
- * children stay blank; a test never published has Delete, which names the
- * marks that go with it (Harsh, 22 December 2026, audit F-268).
+ * children stay blank; a test never published has Delete, whose box (the
+ * shared ConfirmDelete, which every delete opens first) names the marks that
+ * go with it (Harsh, 22 December 2026, audit F-268).
  *
  * SPEAKING MARKS (voice V3): above the rows, "Speak marks" fills the sheet
  * from what the teacher says (SpeakMarks.tsx). A spoken mark is saved exactly
@@ -33,7 +34,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { useRouter } from "next/navigation";
 import { deleteTest, releaseTest, saveMark, saveMarkNote, type ReleaseAction } from "@/app/actions/marks";
 import { countSheet, formatMarks, parseMark, type MarkValue, type TestState } from "@/lib/marks/sheet";
-import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import type { SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
 import SpeakMarks from "./SpeakMarks";
@@ -220,6 +222,8 @@ function Release({
   // A Publish that waits for "Publish anyway", while children have no mark (Harsh, 22 December 2026, audit F-268, pick b).
   const [asking, setAsking] = useState<ReleaseAction | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A refused delete shows in the box, which stays open, not under the buttons behind it.
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const R = COPY.release;
 
   function run(action: ReleaseAction) {
@@ -250,12 +254,13 @@ function Release({
   function remove() {
     if (pending) return;
     setError(null);
+    setDeleteError(null);
     setDoing("delete");
     startTransition(async () => {
       const result = await deleteTest(slug, { testId });
       if (!result.ok) {
         setDoing(null);
-        setError(result.error);
+        setDeleteError(result.error);
         return;
       }
       router.push(afterDelete);
@@ -298,14 +303,16 @@ function Release({
                 </PrimaryButton>
               )}
               {canDelete ? (
-                <ConfirmRemove
+                <ConfirmDelete
                   label={R.delete}
                   ariaLabel={R.deleteAria(testName)}
-                  question={R.deleteQuestion(testName, marks)}
+                  what={testName}
+                  note={R.deleteNote(marks)}
                   confirmLabel={R.deleteConfirm}
                   pendingLabel={R.deleting}
-                  cancelLabel={R.cancel}
                   pending={pending && doing === "delete"}
+                  error={deleteError}
+                  onCancel={() => setDeleteError(null)}
                   onConfirm={remove}
                 />
               ) : null}
