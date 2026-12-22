@@ -54778,6 +54778,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the days Lata (marshal) loses on Bus 4 when it is given to Kavita (marshal) before Lata's joining day are in the log, so a joining day that was a mistake explains the days nobody has", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        const joins = async (on: string | null) => {
+          await as(null);
+          await client.query("update staff set joined_on = $2 where id = $1", [p.lata, on]);
+          await as(KHAN);
+        };
+        const gone = async () =>
+          (await logOf("crew")).filter((l) => JSON.stringify(l.becomes) === '{"marshal":[]}').map((l) => [l.from, l.to, l.was]);
+        const lata = (from: string, to: string) => ({ marshal: [{ staff_id: p.lata, from, to }] });
+        await as(KHAN);
+        const b = await bus4();
+        // On the bus since a week ago, her joining day saved as day 5 by mistake, and Kavita has the bus on day 2 only.
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(-7)]);
+        await joins(day(5));
+        await client.query("savepoint mistake");
+        await client.query(CREW_FOR, [b.bus, "marshal", p.kavita, day(2), day(2), null]);
+        expect(await gone()).toEqual([[day(0), day(1), lata(day(0), day(1))]]);
+        // The joining day is taken back: she is on the bus again after Kavita's day, not on the days that went.
+        await joins(null);
+        expect((await crewOf()).map((c) => [c.who, c.from, c.to])).toEqual([["Lata", day(-7), day(-1)], ["Kavita", day(2), day(2)], ["Lata", day(3), null]]);
+        // A turn still to begin: every day of it before Kavita's goes, and is in the log.
+        await client.query("rollback to savepoint mistake");
+        await joins(null);
+        await client.query(CREW, [b.bus, "marshal", null, day(0)]);
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(1)]);
+        await joins(day(5));
+        await client.query(CREW, [b.bus, "marshal", p.kavita, day(5)]);
+        expect(await gone()).toContainEqual([day(1), day(4), lata(day(1), day(4))]);
+        // Given from today, no day of hers goes: nothing is logged beside the change itself.
+        await client.query("rollback to savepoint mistake");
+        await client.query(CREW, [b.bus, "marshal", p.kavita, day(0)]);
+        expect(await gone()).toEqual([]);
+      });
+    });
+
     it("check 5: Ramesh (driver), who left and comes back months later on the same record, keeps the turn he had and gets no bus until he is given one", async () => {
       await inTx(async (as) => {
         await transportOn();

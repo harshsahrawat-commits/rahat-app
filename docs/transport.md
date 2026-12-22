@@ -120,9 +120,11 @@ the log, and the families it reaches read it.
   comes back on the same record has no bus until given one, and a turn that
   would be over before a later joining day has no day still to come
   (`staff_joining_day_moves_bus()`, and `set_bus_crew()` when the bus is given
-  to somebody else before that day comes). A place or a turn that goes for good this
-  way is in the log under whoever saved the day; a turn that is only read
-  shorter is not, because the person's own record says it.
+  to somebody else before that day comes). A place or a turn that goes for good
+  this way is in the log under whoever saved the change, and a joining day taken
+  back later does not return it: the Transport in-charge gives the bus again. A
+  turn that is only read shorter is not in the log, because the person's own
+  record says it.
 
 ### Who sees what
 

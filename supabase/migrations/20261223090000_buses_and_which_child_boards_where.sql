@@ -1223,8 +1223,8 @@ revoke execute on function public.bus_crew_days(uuid, uuid, text, date, date) fr
 -- which was to begin after their last day, goes: a last day taken back would
 -- put them on two buses at once. And where this change ends the turn of
 -- someone who has not joined yet, what would be left of it before their
--- joining day goes from today on: bus_crew_dated() would take it for a turn
--- of an earlier stay at the school.
+-- joining day goes from today on, with a line in the log: bus_crew_dated()
+-- would take it for a turn of an earlier stay at the school.
 create or replace function public.set_bus_crew(
   p_bus uuid, p_job text, p_staff uuid, p_from date, p_until date default null, p_reason text default null
 ) returns void
@@ -1292,8 +1292,18 @@ begin
      and (c.valid_to is null or c.valid_to >= st.joined_on);
   v_was := public.bus_crew_days(v_school, p_bus, p_job, p_from, p_until);
   perform public.bus_days_set('bus_crew', v_school, p_bus, p_job, p_staff::text, p_from, p_until);
-  delete from public.bus_crew c where c.id = any(v_unjoined) and c.valid_from >= v_today and c.valid_to < p_from;
-  update public.bus_crew c set valid_to = v_today - 1 where c.id = any(v_unjoined) and c.valid_to >= v_today and c.valid_to < p_from;
+  for v_never in
+    select c.id, c.staff_id, greatest(c.valid_from, v_today) as valid_from, c.valid_to
+      from public.bus_crew c
+     where c.id = any(v_unjoined) and c.valid_to >= v_today and c.valid_to < p_from
+     order by c.valid_from
+  loop
+    delete from public.bus_crew c where c.id = v_never.id and c.valid_from >= v_today;
+    update public.bus_crew c set valid_to = v_today - 1 where c.id = v_never.id;
+    perform public.bus_change_logged(v_school, 'crew',
+      jsonb_build_object(p_job, jsonb_build_array(jsonb_build_object('staff_id', v_never.staff_id, 'from', v_never.valid_from, 'to', v_never.valid_to))),
+      jsonb_build_object(p_job, jsonb '[]'), v_never.valid_from, v_never.valid_to, null, p_bus => p_bus);
+  end loop;
   perform public.bus_change_logged(v_school, 'crew', jsonb_build_object(p_job, v_was),
     jsonb_build_object(p_job, public.bus_crew_days(v_school, p_bus, p_job, p_from, p_until)),
     p_from, p_until, p_reason, p_bus => p_bus);
