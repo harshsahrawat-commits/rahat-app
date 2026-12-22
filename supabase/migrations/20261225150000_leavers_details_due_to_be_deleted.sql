@@ -58,8 +58,8 @@
 --   §4 confirm_leaver_details(), keep_leaver_details() and
 --      take_back_leaver_details(): the admin's alone. One press confirms every
 --      child ticked or none. It carries the last day and the due day her page
---      showed for each, and is refused when a child is no longer on the list
---      or his days have changed since.
+--      showed for each, and is refused when a child is no longer on the list,
+--      his days have changed since, or another admin has kept him.
 --   §5 Reads for the screens: leaver_details_due() (the admin's list),
 --      leaver_details_waiting() (how many wait, for the admin from 30 days
 --      before and for the principal from the day it is late, with no name), and
@@ -512,6 +512,12 @@ begin
       raise exception 'the days of one of these children have changed since the list was opened'
         using errcode = 'check_violation', hint = 'changed';
     end if;
+    -- Her page was opened before another admin kept him: the Keep stands until
+    -- it is taken back or Rahat asks again.
+    if v_row.status = 'kept' then
+      raise exception 'the details of one of these children are kept'
+        using errcode = 'check_violation', hint = 'kept';
+    end if;
     -- One already confirmed stays as he is.
     continue when v_row.status = 'confirmed';
 
@@ -528,7 +534,7 @@ $$;
 revoke execute on function public.confirm_leaver_details(uuid, jsonb) from public, anon, service_role;
 grant execute on function public.confirm_leaver_details(uuid, jsonb) to authenticated;
 comment on function public.confirm_leaver_details(uuid, jsonb) is
-  'The school''s admin confirms that the details of these children who have left are deleted once due (Harsh, 22 December 2026): all of them or none, each on the list now (leaver_details_on()) with the last day and the due day the admin''s page showed. Returns how many were newly confirmed; one already confirmed stays as it is. It deletes nothing itself; 20261225150000.';
+  'The school''s admin confirms that the details of these children who have left are deleted once due (Harsh, 22 December 2026): all of them or none, each on the list now (leaver_details_on()) with the last day and the due day the admin''s page showed, and none of them kept. Returns how many were newly confirmed; one already confirmed stays as it is. It deletes nothing itself; 20261225150000.';
 
 create function public.keep_leaver_details(p_student uuid, p_reason text) returns date
 language plpgsql security definer set search_path = '' as $$

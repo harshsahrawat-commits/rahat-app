@@ -59268,16 +59268,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Pressing Confirm on a kept child, or Keep on a confirmed one, replaces the earlier answer", async () => {
+    it("A page opened before another admin kept Aarav for a court case cannot confirm him: the Keep is taken back first, or runs out; Keep on a confirmed child counts at once", async () => {
       await inTx(async (as) => {
         await months(FOUR_YEARS);
         await leaves(await lastDayDueIn(5));
+        await leaves(await lastDayDueIn(8), s.stuPriB);
         await as(ADM);
+        const opened = JSON.stringify(await ticked([s.stuPriA, s.stuPriB]));
         await client.query("select keep_leaver_details($1, 'Court case')", [s.stuPriA]);
+        // Refused for both children on the page, and the Keep still stands.
+        expect((await attempt(CONFIRM, [S1, opened]))?.hint).toBe("kept");
+        expect((await listed()).map((r) => [r.status, r.keep_reason])).toEqual([["kept", "Court case"], ["waiting", null]]);
+        await client.query("select take_back_leaver_details($1)", [s.stuPriA]);
         expect(await confirm([s.stuPriA])).toBe(1);
-        expect((await listed()).map((r) => [r.status, r.keep_reason])).toEqual([["confirmed", null]]);
         await client.query("select keep_leaver_details($1, 'A complaint')", [s.stuPriA]);
-        expect((await listed()).map((r) => [r.status, r.keep_reason])).toEqual([["kept", "A complaint"]]);
+        expect((await listed()).map((r) => [r.status, r.keep_reason])).toEqual([["kept", "A complaint"], ["waiting", null]]);
+        // Kept 90 days ago: he waits for her again, and her Confirm ends the Keep.
+        await as(null);
+        await client.query(`update leaver_details_decisions set ask_again_on = ${TODAY} where student_id = $1 and ended_at is null`, [s.stuPriA]);
+        await as(ADM);
+        expect(await confirm([s.stuPriA])).toBe(1);
+        expect((await listed()).map((r) => [r.status, r.keep_reason])).toEqual([["confirmed", null], ["waiting", null]]);
         expect((await client.query("select 1 from leaver_details_decisions where student_id = $1 and ended_at is null", [s.stuPriA])).rowCount).toBe(1);
       });
     });

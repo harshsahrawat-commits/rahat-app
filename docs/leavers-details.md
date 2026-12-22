@@ -81,11 +81,13 @@ he is due, and how many of each kind would go (`health`, `staff_notes`,
 - **waiting** for the admin;
 - **confirmed**: `confirm_leaver_details()` takes every child ticked, or none.
   The press carries the last day and the due day the admin's page showed for
-  each child, and is refused when a child has left the list or his days have
-  changed since the page was opened. A Confirm counts only for those days:
-  when either changes later, Rahat asks again.
+  each child, and is refused when a child has left the list, his days have
+  changed since the page was opened, or another admin has kept him: that Keep
+  is taken back first. A Confirm counts only for those days: when either
+  changes later, Rahat asks again.
 - **kept**: `keep_leaver_details()` needs a reason ("Court case") and holds
-  for 90 days, after which Rahat asks again.
+  for 90 days, after which Rahat asks again and shows the reason he was kept
+  for.
 
 `take_back_leaver_details()` takes back either. Every decision stays in
 `leaver_details_decisions` with who made it and when, and how it ended. A
