@@ -27,7 +27,7 @@ import {
 } from "@/app/actions/setup-staff";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { leavingEnds, leavingGivesBack } from "@/lib/school/still-running";
-import { NOTICE_WORDS, noticeDaysFor, noticeShortWords, typedDayShortWords } from "@/lib/leaving/notice";
+import { NOTICE_WORDS, noticeDaysFor, noticeShortWords, previewKindNote, typedDayShortWords } from "@/lib/leaving/notice";
 import { confirmLeavingNotice } from "@/app/actions/leaving-notice";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
@@ -554,7 +554,8 @@ function StaffEditForm({
         />
       </div>
       {/* The list before Save: what the typed last day would leave, and where each goes (L7b). */}
-      <LeavingPreview school={school} staffId={person.id} day={leftOn} savedDay={person.leftOn} />
+      {/* The list reads the kind still saved; a kind changed in the same edit is said beside it (#1575 review). */}
+      <LeavingPreview school={school} staffId={person.id} day={leftOn} savedDay={person.leftOn} kindNote={previewKindNote(noticeRule, person.kindId, kindId || null)} />
       <div className="flex flex-wrap items-center gap-3">
         <PrimaryButton type="submit" busy={action.pending}>
           {action.pending ? copy.list.saving : copy.list.save}

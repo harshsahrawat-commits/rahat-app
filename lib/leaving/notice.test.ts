@@ -10,6 +10,7 @@ import {
   noticeDaysFor,
   noticeShortWords,
   noticeWaitingItem,
+  previewKindNote,
   shortNotice,
   typedDayShortWords,
 } from "./notice";
@@ -125,5 +126,24 @@ describe("each kind of staff can have its own notice days (Harsh, 5 December 202
     const days = noticeDaysFor({ days: 30, byKind: { support: 0 } }, "support");
     expect(days).toBe(0);
     expect(noticeShortWords({ lastDay: "2026-11-03", from: "2026-11-02", noticeDays: days })).toBeNull();
+  });
+
+  // The list before Save is read by the database, which counts the kind still saved until Save (#1575 review).
+  it("the admin changes Mrs Sharma from Office to Teacher and types her last day in the same edit: beside the list before Save she is told it counts the 30 days' notice saved now, and that Save counts the Teacher's 60, which can change who receives her work (#1575 review)", () => {
+    expect(previewKindNote(rule, "office", "teacher")).toBe(
+      "This list counts the 30 days' notice of the kind saved now. Save counts the 60 days' notice of the kind you chose, which can change who receives their work.",
+    );
+  });
+
+  it("a kind changed to one that asks the same notice, or no change of kind, adds nothing beside the list (#1575 review)", () => {
+    expect(previewKindNote(rule, "office", "support")).toBeNull();
+    expect(previewKindNote(rule, "teacher", "teacher")).toBeNull();
+    expect(previewKindNote(rule, null, "office")).toBeNull();
+  });
+
+  it("a kind with one day's notice is said in the singular beside the list (#1575 review)", () => {
+    expect(previewKindNote({ days: 1, byKind: { teacher: 60 } }, "teacher", null)).toBe(
+      "This list counts the 60 days' notice of the kind saved now. Save counts the 1 day's notice of the kind you chose, which can change who receives their work.",
+    );
   });
 });
