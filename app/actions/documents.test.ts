@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CERTIFICATE_REQUEST_WORDS } from "@/lib/documents/certificate-requests";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { DOCUMENTS_WORDS, FILE_WORDS } from "@/lib/documents/words";
 import { documentWord } from "@/lib/documents/print/word";
@@ -49,6 +50,7 @@ import {
   makeDocumentFromPdf,
   makeDocumentFromUpload,
   makeDeckFromUpload,
+  makeRequestedCertificate,
   makeSheetFromUpload,
   makeWorkspaceDocument,
   workspaceChildSearch,
@@ -1098,6 +1100,68 @@ describe("the school's slide template", () => {
     supabase = setup({ "document_settings.select": { data: { slides_template_id: TEMPLATE } }, "rpc.set_school_slides_template": { data: null } });
     expect(await setSchoolSlidesTemplateTo("sunrise", { documentId: DOC, on: false })).toEqual({ ok: true, value: null });
     expect(supabase.callsFor("rpc.set_school_slides_template")).toHaveLength(0);
+  });
+});
+
+describe("Make certificate, for a certificate a family asked for", () => {
+  const LAYOUT = id(60);
+  const STUDENT = id(61);
+  const REQUEST = id(64);
+  const rw = CERTIFICATE_REQUEST_WORDS;
+  const PAGE = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "This is to certify that " }, { type: "field", attrs: { key: "child.name", label: "" } }] }] };
+  const REQUESTS = { data: [{ id: REQUEST, student_id: STUDENT, child_name: "Zoya Khan", certificate: "Bonafide certificate", purpose: "her passport" }] };
+  const office = (over: MockResponses = {}) =>
+    setup({
+      "rpc.certificate_requests_for_office": REQUESTS,
+      "document_layouts.select": {
+        data: { id: LAYOUT, name: "Bonafide certificate", status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: PAGE, example_file_id: id(63), unplaced: [] },
+      },
+      "rpc.make_requested_certificate": { data: id(41) },
+      ...over,
+    });
+  const made = (s: ReturnType<typeof setup>) => s.callsFor("rpc.make_requested_certificate").map((c) => c.args[0] as Record<string, unknown>);
+
+  it("makes Zoya's bonafide certificate from the school's own, her details filled in, for the request's child and no other", async () => {
+    mockRecords.child.mockResolvedValueOnce({ values: { "child.name": "Zoya Khan" }, lists: { subjects: [], assessments: [], areas: [] } });
+    const supabase = office();
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(mockRecords.child).toHaveBeenCalledWith(supabase, SCHOOL, expect.objectContaining({ studentId: STUDENT }));
+    expect(made(supabase)).toHaveLength(1);
+    expect(made(supabase)[0]).toMatchObject({ p_request: REQUEST, p_layout: LAYOUT, p_title: "Bonafide certificate, Zoya Khan", p_instead_of: null });
+    expect(JSON.stringify(made(supabase)[0]!.p_body)).toContain("This is to certify that Zoya Khan");
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ action: "document.created", payload: { from_school_document: LAYOUT, student_id: STUDENT, certificate_request: REQUEST } });
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${STUDENT}`);
+  });
+
+  it("makes the school's own even when its page leaves the child's name as a blank line, named after Zoya", async () => {
+    mockRecords.school.mockResolvedValueOnce({ values: { "card.today": "7 December 2026" }, lists: { subjects: [], assessments: [], areas: [] } });
+    const page = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Awarded to ____ on " }, { type: "field", attrs: { key: "card.today", label: "" } }] }] };
+    const supabase = office({
+      "document_layouts.select": {
+        data: { id: LAYOUT, name: "Sports certificate", status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: page, example_file_id: id(63), unplaced: [] },
+      },
+    });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({ p_layout: LAYOUT, p_title: "Sports certificate, Zoya Khan" });
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ payload: { from_school_document: LAYOUT, student_id: STUDENT, certificate_request: REQUEST } });
+  });
+
+  it("starts a blank page named after the certificate and the child when the school has none by that name", async () => {
+    const supabase = office();
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null, insteadOf: id(40) })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)).toEqual([{ p_request: REQUEST, p_layout: null, p_title: "Bonafide certificate, Zoya Khan", p_body: null, p_instead_of: id(40) }]);
+  });
+
+  it("makes nothing for a request that is closed or not the school's, and says when a colleague started it first", async () => {
+    let supabase = office({ "rpc.certificate_requests_for_office": { data: [] } });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null })).toMatchObject({ ok: false, error: rw.errors.certificate_closed });
+    expect(await makeRequestedCertificate("sunrise", { requestId: "nope", layoutId: null })).toMatchObject({ ok: false, error: rw.errors.certificate_closed });
+    expect(made(supabase)).toEqual([]);
+    supabase = office({ "rpc.make_requested_certificate": { error: { message: "refused", hint: "certificate_started" } } });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null })).toMatchObject({ ok: false, error: rw.errors.certificate_started });
+    expect(supabase.callsFor("events")).toEqual([]);
+    office({ "rpc.certificate_requests_for_office": { error: { message: "down" } } });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null })).toMatchObject({ ok: false, reason: "try_again" });
   });
 });
 

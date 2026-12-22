@@ -88,6 +88,8 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readCardRecords, readChildRecords, readSchoolRecords } from "@/lib/documents/card-records";
 import { layoutNeeds } from "@/lib/documents/fields";
 import { fillLayout } from "@/lib/documents/fill";
+import { CERTIFICATE_REQUEST_WORDS } from "@/lib/documents/certificate-requests";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
 import { readDocumentLayout } from "@/lib/documents/layouts";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readWord } from "@/lib/documents/reading/word";
@@ -524,21 +526,53 @@ export async function createWorkspaceDocumentFromFormat(
   slug: string,
   input: { layoutId: string; studentId?: string | null; termId?: string | null },
 ): Promise<{ ok: true; value: string } | Failure> {
+  const asked = formatAsked(input);
+  if (!asked.ok) return asked;
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
+  const filled = await filledFormat(g.actor, asked);
+  if (!filled.ok) return filled;
+  const made = answer(
+    await createDocumentFromLayout(g.actor.supabase, {
+      schoolId: g.actor.schoolId,
+      layoutId: filled.layoutId,
+      studentId: filled.studentId,
+      title: filled.title,
+      body: filled.body,
+    }),
+  );
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", filled.recorded);
+  refreshWorkspace();
+  return made;
+}
+
+/** What a person chose for one of the school's documents, its ids checked. */
+type FormatAsked = { ok: true; layoutId: string; studentId: string | null; termId: string | null };
+
+function formatAsked(input: { layoutId: string; studentId?: string | null; termId?: string | null }): FormatAsked | Failure {
   const fw = words.format;
   if (!isUuid(input?.layoutId)) return { ok: false, error: fw.gone };
   const studentId = input.studentId ? String(input.studentId).toLowerCase() : null;
   const termId = input.termId ? String(input.termId).toLowerCase() : null;
   if (studentId !== null && !isUuid(studentId)) return { ok: false, error: fw.childGone };
   if (termId !== null && !isUuid(termId)) return { ok: false, error: fw.term };
-  const g = await gate(slug);
-  if (!g.ok) return g;
-  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
-  const db = g.actor.supabase;
-  const schoolId = g.actor.schoolId;
+  return { ok: true, layoutId: input.layoutId.toLowerCase(), studentId, termId };
+}
+
+/** One of the school's documents in use, filled in from the records the person may see, ready to be made. */
+async function filledFormat(
+  actor: StaffActor,
+  { layoutId, studentId, termId }: FormatAsked,
+): Promise<{ ok: true; layoutId: string; studentId: string | null; title: string; body: Json; recorded: Record<string, Json> } | Failure> {
+  const fw = words.format;
+  const db = actor.supabase;
+  const schoolId = actor.schoolId;
   const today = todayInIndia();
   let layout;
   try {
-    layout = await readDocumentLayout(db, schoolId, input.layoutId.toLowerCase());
+    layout = await readDocumentLayout(db, schoolId, layoutId);
   } catch (error) {
     console.error("[documents] reading the school's document failed:", error);
     return failed("try_again");
@@ -566,17 +600,79 @@ export async function createWorkspaceDocumentFromFormat(
   if (!body.ok) return body;
   const child = needs.child ? (records.values["child.name"] ?? null) : null;
   const title = cleanText(fw.title(layout.name, child), TITLE_MAX) ?? cleanText(layout.name, TITLE_MAX)!;
-  const made = answer(
-    await createDocumentFromLayout(db, { schoolId, layoutId: layout.id, studentId: needs.child ? studentId : null, title, body: body.body }),
-  );
-  if (!made.ok) return made;
-  await ledger(g.actor, made.value, "document.created", {
-    from_school_document: layout.id,
-    ...(needs.child ? { student_id: studentId } : {}),
-    ...(needs.term ? { term_id: termId } : {}),
+  return {
+    ok: true,
+    layoutId: layout.id,
+    studentId: needs.child ? studentId : null,
+    title,
+    body: body.body,
+    recorded: {
+      from_school_document: layout.id,
+      ...(needs.child ? { student_id: studentId } : {}),
+      ...(needs.term ? { term_id: termId } : {}),
+    },
+  };
+}
+
+/**
+ * "Make certificate" on a family's request (the office plan's A3; migration
+ * 20261223100000): the certificate, filled in for the child as New document
+ * fills it, or a blank page when the school has none by that name, in the
+ * person's own Workspace, and the request remembers it in the same step
+ * (make_requested_certificate()). `insteadOf` is the document the person's
+ * screen showed as started, so a colleague's newer one is never replaced
+ * unseen. The child is the request's own, read here, never the browser's
+ * word. Answers the new document's id.
+ */
+export async function makeRequestedCertificate(
+  slug: string,
+  input: { requestId: string; layoutId: string | null; termId?: string | null; insteadOf?: string | null },
+): Promise<{ ok: true; value: string } | Failure> {
+  const rw = CERTIFICATE_REQUEST_WORDS;
+  if (!isUuid(input?.requestId)) return { ok: false, error: rw.errors.certificate_closed };
+  const insteadOf = input.insteadOf ? String(input.insteadOf).toLowerCase() : null;
+  if (insteadOf !== null && !isUuid(insteadOf)) return { ok: false, error: rw.errors.certificate_started };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
+  let request;
+  try {
+    request = (await readCertificateRequests(g.actor)).find((r) => r.id === input.requestId.toLowerCase());
+  } catch (error) {
+    console.error("[documents] reading a family's certificate request failed:", error);
+    return failed("try_again");
+  }
+  if (!request) return { ok: false, error: rw.errors.certificate_closed };
+
+  let page: { layoutId: string | null; title: string; body: Json; recorded: Record<string, Json> };
+  if (input.layoutId) {
+    const asked = formatAsked({ layoutId: input.layoutId, studentId: request.studentId, termId: input.termId });
+    if (!asked.ok) return asked;
+    const filled = await filledFormat(g.actor, asked);
+    if (!filled.ok) return filled;
+    // A certificate whose page names no record of the child is still about the request's child.
+    page = filled.studentId
+      ? filled
+      : { ...filled, title: cleanText(rw.title(filled.title, request.childName), TITLE_MAX)!, recorded: { ...filled.recorded, student_id: request.studentId } };
+  } else {
+    page = { layoutId: null, title: cleanText(rw.title(request.certificate, request.childName), TITLE_MAX)!, body: null, recorded: { student_id: request.studentId } };
+  }
+  const { data, error } = await g.actor.supabase.rpc("make_requested_certificate", {
+    p_request: request.id,
+    p_layout: page.layoutId,
+    p_title: page.title,
+    p_body: page.body,
+    p_instead_of: insteadOf,
   });
+  if (error || !data) {
+    const hint = error?.hint as keyof typeof rw.errors | null | undefined;
+    if (hint && hint in rw.errors) return { ok: false, error: rw.errors[hint] };
+    return failed(refusalFor(error ?? { message: "no document" }, "make_requested_certificate"));
+  }
+  await ledger(g.actor, data, "document.created", { ...page.recorded, certificate_request: request.id });
   refreshWorkspace();
-  return made;
+  revalidatePath(`/${slug}/students/${request.studentId}`);
+  return { ok: true, value: data };
 }
 
 /**

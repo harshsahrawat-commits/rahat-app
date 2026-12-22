@@ -348,6 +348,16 @@ describe("readCardTerms", () => {
     ]);
   });
 
+  it("offers a child who has left the terms of their last session, once the school has moved to the next", async () => {
+    // Zoya left on 31 March 2027; in May her family asks for a character certificate, and the school is in 2027-28.
+    const db = createMockSupabase({
+      responses: { "schools.select": { data: { current_session_id: "sess-2" } }, "enrollments.select": { data: [{ session_id: "sess-1" }] }, "session_terms.select": { data: TERMS }, "assessments.select": { count: 1 } },
+    });
+    expect((await readCardTerms(db as unknown as Db, SCHOOL, "2027-05-10", "zoya")).first).toBe("term-3");
+    expect(filters(db.callsFor("enrollments"))).toEqual(expect.arrayContaining([["eq", "student_id", "zoya"], ["lte", "valid_from", "2027-05-10"]]));
+    expect(filters(db.callsFor("session_terms"))).toContainEqual(["eq", "session_id", "sess-1"]);
+  });
+
   it("falls back to the latest term begun, then the first, and gives none without a current session", async () => {
     expect((await readCardTerms(terms({}), SCHOOL, "2026-11-03")).first).toBe("term-2");
     expect((await readCardTerms(terms({}), SCHOOL, "2026-03-01")).first).toBe("term-1");

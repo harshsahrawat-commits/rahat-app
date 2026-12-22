@@ -20,6 +20,7 @@ import ChildMarks from "../../marks/ChildMarks";
 import { readChildResults } from "../../marks/results";
 import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
+import CertificateRequests from "./CertificateRequests";
 import ChildDocuments from "./ChildDocuments";
 import TeacherToldNote from "../TeacherToldNote";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
@@ -35,6 +36,8 @@ import { readToldAboutChild } from "@/lib/memory/tellings";
 import { timelineLines } from "@/lib/memory/timeline";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { readChildDocuments } from "@/lib/documents/child-documents";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
+import { certificatesToMake, officeActsOn } from "@/lib/documents/certificate-requests";
 import { readRequestsAbout, staffMe } from "@/lib/requests/read";
 import { showsChildConversations } from "@/lib/requests/on-record";
 import { readNames } from "../../messages/names";
@@ -161,6 +164,10 @@ export const metadata = { title: "Student — Rahat" };
  * move recorded ahead or planned shows under the child's Section for every
  * member of staff, with any reason Rahat could not make it yet, and a plan
  * called off says so for 30 days.
+ *
+ * Certificates asked for (the office plan's A3): what the child's family
+ * asked the school for, for the office and the admin to make, give on paper
+ * or decline (CertificateRequests.tsx); left out while they asked for none.
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -390,8 +397,13 @@ export default async function StudentRecordPage({
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
   const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.kinds.includes("certificate"));
-  const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
-  const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
+  // The certificates his family asked for (the office plan's A3), for the office and the admin.
+  const certificateRequests = canChange ? await readCertificateRequests(actor, studentId) : [];
+  const mayMakeRequested = certificateRequests.some(officeActsOn);
+  const formats = mayMakeTc || mayMakeRequested ? await readSchoolFormats(supabase, schoolId) : [];
+  const tcFormats = mayMakeTc ? transferCertificateFormats(formats) : [];
+  const requestFormats = mayMakeRequested ? certificatesToMake(formats) : [];
+  const tcTerms = [...tcFormats, ...requestFormats].some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today, leaving?.leftOn ? studentId : undefined) : { terms: [], first: null };
   const terms = termsFor(settings);
   // The school transfer package (L8b): for the office and the admin (who holds pupils.admit) once the last day is
   // recorded, with "UDISE+ done" from that day until marked (migration 20261202120000).
@@ -830,6 +842,10 @@ export default async function StudentRecordPage({
         {packageRows.length > 0 ? <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udise} idsMissing={idsMissing} sends={packageSends} /> : null}
 
         {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section ?? comingSection} /> : null}
+
+        {certificateRequests.length > 0 ? (
+          <CertificateRequests school={school} first={first} requests={certificateRequests} formats={requestFormats} terms={tcTerms.terms} firstTerm={tcTerms.first} />
+        ) : null}
 
         {sees.details || isAdmin || issued.documents.length > 0 || issued.signed.length > 0 || issued.family.length > 0 ? (
           <ChildDocuments

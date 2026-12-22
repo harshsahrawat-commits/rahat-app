@@ -82,17 +82,24 @@ export type CardTermChoice = { id: string; name: string; marks: boolean };
  * at: the latest term begun that has published marks, else the latest term
  * begun, else the first (the brief's "the latest term with marks comes
  * first"). No current session, or one without terms, gives none.
+ *
+ * For a child who has left (`leaver`), the terms are those of the last session
+ * they had a place in: once the school moves on to the next session, none of
+ * its terms is theirs, and their family still asks for a certificate for 90 days.
  */
-export async function readCardTerms(db: Db, schoolId: string, today: string): Promise<{ terms: CardTermChoice[]; first: string | null }> {
-  const school = readData(await db.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle());
-  if (!school?.current_session_id) return { terms: [], first: null };
+export async function readCardTerms(db: Db, schoolId: string, today: string, leaver?: string): Promise<{ terms: CardTermChoice[]; first: string | null }> {
+  const theirs = leaver
+    ? (readData(await db.from("enrollments").select("session_id").eq("school_id", schoolId).eq("student_id", leaver).lte("valid_from", today).order("valid_from", { ascending: false }).limit(1)) ?? [])[0]?.session_id
+    : undefined;
+  const sessionId = theirs ?? readData(await db.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle())?.current_session_id;
+  if (!sessionId) return { terms: [], first: null };
   const rows =
     readData(
       await db
         .from("session_terms")
         .select("id, name, starts_on, ends_on")
         .eq("school_id", schoolId)
-        .eq("session_id", school.current_session_id)
+        .eq("session_id", sessionId)
         .order("starts_on"),
     ) ?? [];
   const begun = rows.filter((t) => t.starts_on <= today);
