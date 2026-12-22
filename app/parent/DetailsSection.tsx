@@ -607,6 +607,13 @@ function SaveForm({
   children: (busy: boolean, error: (field?: string) => string | null) => React.ReactNode;
 }) {
   const [picked, setPicked] = useState(speaker?.id ?? "");
+  // Switch, under the details or under Early collection, clears the tick too: a form opened as Sunita does not stay
+  // ticked as her once the page asks who this is again, so nobody saves as her by mistake (#1663).
+  const [speaking, setSpeaking] = useState(speaker?.id ?? "");
+  if ((speaker?.id ?? "") !== speaking) {
+    setSpeaking(speaker?.id ?? "");
+    setPicked(speaker?.id ?? "");
+  }
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{ error: string; field: string | null } | null>(null);
   const asking = speaker === null;
