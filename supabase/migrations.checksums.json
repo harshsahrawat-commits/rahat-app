@@ -262,6 +262,6 @@
     "20261222170000_office_types_a_childs_apaar_id_and_pen.sql": "sha256:61b4533553e46460f2b654337175d41f28d5a4fcc4348d0403a5da4472aa7398",
     "20261222175000_families_keep_a_contact_email.sql": "sha256:b69e6b772fe5a6675d7b6435da6aaaa237c621ce2e8bf1afe7c23efc27fca869",
     "20261222180000_a_leave_approver_for_departments.sql": "sha256:06b08aea75c715009829db469baa6da10b6222e7d9a8bdc87c1d92cc5de44524",
-    "20261224150000_rahat_keeps_its_plan_for_a_long_leave.sql": "sha256:76cd68b7aad6c9b077a9692b9c2098dd01415e192667d97adb31a0abe512240c"
+    "20261224150000_rahat_keeps_its_plan_for_a_long_leave.sql": "sha256:fe0c594d05b9bbe232fee950070c538518327b0741b6ab7a4126e804cb69d0c1"
   }
 }
