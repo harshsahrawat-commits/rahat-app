@@ -32,8 +32,12 @@ async function familyLinks(actor: Actor): Promise<FamilyLink[]> {
 export type LateChild = { id: string; name: string; admissionNo: string | null; section: string | null };
 export type NotPaidFamily = LateFamily & { names: LateChild[] };
 
-/** Each child of the session by id: their name, admission number, and the Section they were last in this session. */
-async function childrenOf(actor: Actor, sessionId: string): Promise<Map<string, LateChild>> {
+/**
+ * Each child of the session by id: their name, admission number, and the Section they were last in this session
+ * by today. A move recorded ahead (7-A to 7-B from 1 January) counts from its first day, as on the Fees pages by
+ * Class and Section (lib/fees/reads.ts).
+ */
+async function childrenOf(actor: Actor, sessionId: string, today: string): Promise<Map<string, LateChild>> {
   const rows = await everyRow((from, to) =>
     actor.supabase
       .from("enrollments")
@@ -41,6 +45,7 @@ async function childrenOf(actor: Actor, sessionId: string): Promise<Map<string, 
       .eq("school_id", actor.schoolId)
       .eq("session_id", sessionId)
       .neq("status", "entered_in_error")
+      .lte("valid_from", today)
       .order("valid_from", { ascending: true })
       .order("id", { ascending: true })
       .range(from, to),
@@ -61,7 +66,7 @@ async function childrenOf(actor: Actor, sessionId: string): Promise<Map<string, 
 
 /** The families late today and those waiting for the school to confirm, each with its children's names. */
 export async function readNotPaid(actor: Actor, sessionId: string, today: string): Promise<{ late: NotPaidFamily[]; waiting: NotPaidFamily[] }> {
-  const [months, links, children] = await Promise.all([schoolMonths(actor, sessionId), familyLinks(actor), childrenOf(actor, sessionId)]);
+  const [months, links, children] = await Promise.all([schoolMonths(actor, sessionId), familyLinks(actor), childrenOf(actor, sessionId, today)]);
   const { late, waiting } = notPaid(months, links, today);
   const named = (f: LateFamily): NotPaidFamily => ({
     ...f,

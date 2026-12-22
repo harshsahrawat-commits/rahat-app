@@ -253,6 +253,8 @@ check 9). No database change of its own: it reads `fee_school_months()` and
 | Brothers and sisters are one family: children who share a guardian, directly or through a brother or sister. A link the parent denied joins nobody (`fee_family_links()`). A child with no guardian on record is a family alone. | `lib/fees/not-paid.ts`, part 5 |
 | A family whose late months are all covered by an "I've paid" waiting for Accounts is shown apart under "Waiting for you to confirm", never as late; a family late for more shows what also waits. | `lib/fees/not-paid.ts` |
 | The tile adds up everything whose due day has come this session and what stands paid of it (confirmed payments only, never an "I've paid" still waiting, and never more of a month than was due), and counts the late families. Numbers only, never a family or a child. | `lib/fees/not-paid-read.ts` |
+| On the tile, lakh and crore are written to one decimal, what is paid rounded down and what has fallen due rounded up, so the two read the same only when everything is paid (₹38,20,000 of ₹38,29,000 reads "₹38.2 lakh of ₹38.3 lakh"). | `tileRupees()` in `lib/fees/not-paid.ts` |
+| Each late child shows under the Section they are in today; a move recorded ahead counts from its first day, as on the Fees pages. | `lib/fees/not-paid-read.ts` |
 | The tile shows for the principal (the Principal kind, with the fees module on) and the admin (who keeps fees), once the session charges anything. A failed read says so on the tile. | `readFeesTile()` |
 | Fees by Class and a Section's children also show "Paid so far": what stands paid of the months up to this one. | `lib/fees/totals.ts` |
 

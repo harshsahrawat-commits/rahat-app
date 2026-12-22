@@ -127,7 +127,7 @@ import MyAbsences from "./cover/MyAbsences";
 import { CoverVoice, VoiceLine } from "./cover/voice";
 import { payTileWords, readPayTile, type PayTile } from "@/lib/pay/tile";
 import { readFeesTile, type FeesTile } from "@/lib/fees/not-paid-read";
-import { shortRupees } from "@/lib/fees/not-paid";
+import { tileRupees } from "@/lib/fees/not-paid";
 import { FEES_TILE_WORDS } from "@/lib/fees/words";
 import { readCoversTile, type CoversTile } from "./cover/month-read";
 import { readAttendanceTodayTile, type AttendanceTodayTile } from "./attendance-today-read";
@@ -725,6 +725,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 function FeesTileCard({ tile }: { tile: FeesTile }) {
   const w = FEES_TILE_WORDS;
   const failed = "failed" in tile;
+  const amounts = "failed" in tile ? null : tileRupees(tile.paid, tile.due);
   return (
     <li className="rounded-md border border-border bg-surface px-5 py-4">
       <p className="text-[15px] font-medium text-muted">{w.label}</p>
@@ -734,7 +735,7 @@ function FeesTileCard({ tile }: { tile: FeesTile }) {
         <p className="mt-1 text-[18px] leading-[1.4] text-text">{w.nothingDue}</p>
       ) : (
         <>
-          <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{w.count(shortRupees(tile.paid), shortRupees(tile.due))}</p>
+          <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{amounts && w.count(amounts.paid, amounts.due)}</p>
           <p className="text-[18px] leading-[1.4] text-text">{w.line}</p>
           <p className="mt-1 text-[15px] leading-[1.5] text-muted">{w.late(tile.late)}</p>
         </>

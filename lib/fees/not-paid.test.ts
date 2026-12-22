@@ -3,7 +3,7 @@
 // for December, the longest late first, and the principal reads "₹X of ₹Y
 // paid, N families late".
 import { describe, expect, it } from "vitest";
-import { daysLate, familiesOf, lateMonthsWords, notPaid, paidOfDue, shortRupees, type SchoolMonth } from "./not-paid";
+import { daysLate, familiesOf, lateMonthsWords, notPaid, paidOfDue, shortRupees, tileRupees, type SchoolMonth } from "./not-paid";
 
 // A month of the 2026-27 session: April to December in 2026, January to March in 2027.
 const month = (student_id: string, m: string, due: number, paid = 0, waiting = 0): SchoolMonth => ({
@@ -111,6 +111,27 @@ describe("the tile's words for money and days", () => {
     expect(shortRupees(41_00_000)).toBe("₹41 lakh");
     expect(shortRupees(1_20_00_000)).toBe("₹1.2 crore");
     expect(shortRupees(45_000)).toBe("₹45,000");
+  });
+
+  it("never reads as paid in full while money is owed: ₹38,20,000 of ₹38,29,000 is ₹38.2 lakh of ₹38.3 lakh", () => {
+    expect(shortRupees(38_20_000)).toBe("₹38.2 lakh");
+    expect(shortRupees(38_29_000, "up")).toBe("₹38.3 lakh");
+    expect(shortRupees(9_99_00_000)).toBe("₹9.9 crore");
+    expect(shortRupees(9_99_00_000, "up")).toBe("₹10 crore");
+    expect(shortRupees(45_000.5)).toBe("₹45,000");
+    expect(shortRupees(45_000.5, "up")).toBe("₹45,001");
+  });
+
+  it("the tile reads ₹38,20,000 paid of ₹38,29,000 fallen due as ₹38.2 lakh of ₹38.3 lakh", () => {
+    expect(tileRupees(38_20_000, 38_29_000)).toEqual({ paid: "₹38.2 lakh", due: "₹38.3 lakh" });
+    expect(tileRupees(41_00_000, 41_00_000)).toEqual({ paid: "₹41 lakh", due: "₹41 lakh" });
+  });
+
+  it("an amount that is exactly a tenth reads the same either way: ₹38.2 lakh, ₹41 lakh, ₹1.2 crore", () => {
+    for (const [n, words] of [[38_20_000, "₹38.2 lakh"], [41_00_000, "₹41 lakh"], [1_20_00_000, "₹1.2 crore"]] as const) {
+      expect(shortRupees(n)).toBe(words);
+      expect(shortRupees(n, "up")).toBe(words);
+    }
   });
 
   it("counts Rohan 62 days late on 11 December for October's due day", () => {

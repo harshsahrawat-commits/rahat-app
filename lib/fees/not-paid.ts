@@ -136,12 +136,24 @@ export function daysLate(since: string, today: string): number {
   return Number.isFinite(ms) ? Math.max(0, Math.round(ms / 86_400_000)) : 0;
 }
 
-/** "₹38.2 lakh" for a principal's tile: rupees under a lakh as they are, then lakh and crore to one decimal. */
-export function shortRupees(amount: number): string {
-  const one = (n: number) => (Math.floor(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
+/**
+ * "₹38.2 lakh" for a principal's tile: rupees under a lakh as they are, then
+ * lakh and crore to one decimal. What is paid rounds down and what has fallen
+ * due rounds up ("up"), so the two read the same only when everything is paid:
+ * ₹38,20,000 of ₹38,29,000 reads "₹38.2 lakh of ₹38.3 lakh", never as paid in full.
+ */
+export function shortRupees(amount: number, round: "down" | "up" = "down"): string {
+  // The small nudge keeps 38.2 * 10 from landing on 381.999… and losing a tenth.
+  const step = round === "up" ? (n: number) => Math.ceil(n - 1e-9) : (n: number) => Math.floor(n + 1e-9);
+  const one = (n: number) => (step(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
   if (amount >= 1_00_00_000) return `₹${one(amount / 1_00_00_000)} crore`;
   if (amount >= 1_00_000) return `₹${one(amount / 1_00_000)} lakh`;
-  return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.floor(amount))}`;
+  return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(step(amount))}`;
+}
+
+/** The tile's two amounts in words: what is paid rounded down, what has fallen due rounded up. */
+export function tileRupees(paid: number, due: number): { paid: string; due: string } {
+  return { paid: shortRupees(paid), due: shortRupees(due, "up") };
 }
 
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

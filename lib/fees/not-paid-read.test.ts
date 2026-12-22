@@ -93,8 +93,12 @@ const ENROLMENTS = [
   { student_id: "meera", valid_from: "2026-04-01", students: { full_name: "Meera Rao", admission_no: "M-5" }, sections: { name: "B", class_levels: { name: "Class 5", short_name: "5" } } },
 ];
 type Call = { method: string; args: unknown[] };
-const firstPageOnly = (rows: unknown[]) => (chain: Call[]) =>
-  ({ data: chain.find((c) => c.method === "range")?.args[0] === 0 ? rows : [], error: null });
+// Answers the first page only, and keeps to a `.lte("valid_from", …)` the read asks for, as Postgres would.
+const firstPageOnly = (rows: { valid_from: string }[]) => (chain: Call[]) => {
+  const upTo = chain.find((c) => c.method === "lte" && c.args[0] === "valid_from")?.args[1] as string | undefined;
+  const kept = upTo === undefined ? rows : rows.filter((r) => r.valid_from <= upTo);
+  return { data: chain.find((c) => c.method === "range")?.args[0] === 0 ? kept : [], error: null };
+};
 
 describe("readNotPaid", () => {
   it("names each late child where they are now: Rohan, who moved from 7-A to 7-B in November, shows under 7-B", async () => {
@@ -105,6 +109,17 @@ describe("readNotPaid", () => {
     expect(rohan?.section).not.toContain("A");
     const order = (a.supabase as unknown as { callsFor: (t: string) => Call[] }).callsFor("enrollments").filter((c) => c.method === "order");
     expect(order[0].args).toEqual(["valid_from", { ascending: true }]);
+  });
+
+  it("a move recorded ahead counts from its first day: on 11 December Rohan, moving to 7-C from 1 January, still shows under 7-B", async () => {
+    const ahead = [
+      ...ENROLMENTS,
+      { student_id: "rohan", valid_from: "2027-01-01", students: { full_name: "Rohan Gupta", admission_no: "R-7" }, sections: { name: "C", class_levels: { name: "Class 7", short_name: "7" } } },
+    ];
+    const { late } = await readNotPaid(actor("principal", { ...SCHOOL_FEES, "enrollments.select": firstPageOnly(ahead) as never }), SESSION, TODAY);
+    const rohan = late.flatMap((f) => f.names).find((c) => c.id === "rohan");
+    expect(rohan?.section).toContain("B");
+    expect(rohan?.section).not.toContain("C");
   });
 
   it("lists Kabir and Meera, one family, together and by name", async () => {
