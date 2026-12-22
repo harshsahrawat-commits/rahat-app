@@ -109,16 +109,18 @@ export function spellNamesAsTheSchoolDoes(words: string, names: readonly string[
     // A day, a subject, a place or another everyday word is never a name, however close ("Sunday", "Marathi").
     if (!capitalised(t.base) || asWritten.has(t.base) || everydayWord(t.base)) continue;
     // Two words heard for one name word ("Lal Remruata", "Subha Shree"): only side by side, one space apart, neither a
-    // name as it stands. A single letter, like an initial or the Section's letter in "8-A Aadya", never starts one, so
-    // that letter stays and Aadya alone becomes Aadhya (review of #1586). Either half may fit a child by itself and the
-    // two still join, so "Shri Harsha" is Sriharsha even beside a Harsh, when only Sriharsha fits the joined word.
+    // name as it stands nor an everyday word, and neither a single letter, like an initial, the Section's letter in
+    // "8-A Aadya" or a grade in "Gave Siddarth A" (review of #1586). They join only when neither word alone already
+    // becomes the joined name, so the word beside it stays: "In Nikil's" is In Nikhil's, "Class II Aadya" keeps its II.
+    // And only into a one-word name, never a first name and surname, so "Viraaj Sang" beside Viraj Singh keeps "Sang".
+    // One half may fit another child by itself and the two still join, so "Shri Harsha" is Sriharsha beside a Harsh.
     const n = ts[i + 1];
     if (
-      n && t.base.length > 1 && t.tail === "" && words.slice(t.end, n.start) === " " &&
+      n && t.base.length > 1 && n.base.length > 1 && t.tail === "" && words.slice(t.end, n.start) === " " &&
       capitalised(n.base) && !asWritten.has(n.base) && !everydayWord(n.base)
     ) {
       const joined = onlyFit(t.base + n.base, known);
-      if (joined) {
+      if (joined && !joined.includes(" ") && onlyFit(t.base, known) !== joined && onlyFit(n.base, known) !== joined) {
         changed.push({ heard: `${t.base} ${n.base}`, written: joined });
         put(t.start, n.end, joined, n.tail);
         i++;
