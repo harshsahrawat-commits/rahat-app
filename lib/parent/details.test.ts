@@ -33,6 +33,15 @@ describe("what a change was about", () => {
     expect(changeLabel({ field: "emergency_contact", parentId: null, position: 2 }, parents)).toBe("Emergency contact 2");
   });
 
+  it("A health line names the fact, and a change by the medical room names the nurse: \"Updated by Ms Joseph (medical room), 3 December\"", () => {
+    expect(changeLabel({ field: "allergies", parentId: null, position: null }, parents)).toBe("Allergies");
+    expect(changeLabel({ field: "blood_group", parentId: null, position: null }, parents)).toBe("Blood group");
+    // The database names the medical room as the relation of a nurse's change (20261222130000).
+    expect(updatedBy({ byName: "Ms Joseph", byRelation: "medical room", at: "2026-12-03T05:10:00Z" }, "2026-12-21")).toBe(
+      "Updated by Ms Joseph (medical room), 3 December",
+    );
+  });
+
   it("shows a date of birth as a date and an Aadhaar number in groups of four", () => {
     expect(valueShown("date_of_birth", "2018-03-21")).toBe("21 Mar 2018");
     expect(valueShown("aadhaar", "234567890123")).toBe("2345 6789 0123");
