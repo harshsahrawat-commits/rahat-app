@@ -37,6 +37,7 @@ import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-content
 import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
+import { seesFullHealth } from "../lib/school/health-readers";
 import {
   CLASS_WORDS,
   SECTION_WORDS,
@@ -11911,7 +11912,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const child = one(
           await asUser(TCT, (c) => c.query<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuSec])),
         ).c;
-        expect(child).toEqual(expect.arrayContaining(["pupils.details", "pupils.family", "health.manage"]));
+        expect(child).toEqual(expect.arrayContaining(["pupils.details", "pupils.family", "health.see"]));
         // As Class teacher of 7-A she sees its children's PUBLISHED marks in
         // every subject, and no test before its teacher publishes it (#64).
         const marks = await visibleIds(TCT, "marks");
@@ -13684,7 +13685,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // The admin holds every code but "enter marks": set-up and staff by the Admin kind, and the
       // rest by being the admin (admit children, #1025; everything else, #1051). The admin sees
       // published marks and enters none (Harsh, 5 December 2026, audit F-073).
-      expect(await codesOf(ADM)).toEqual(PERMISSION_CODES.filter((c) => c !== "marks.enter"));
+      // The admin sees every child's health and records none (audit F-003): "health.see",
+      // never the medical room's "health.manage" (20261222040000).
+      expect(await codesOf(ADM)).toEqual(PERMISSION_CODES.filter((c) => c !== "marks.enter" && c !== "health.manage"));
       // Looking after salaries came to the Accounts kind on 15 November 2026 (20261115220000).
       expect(await codesOf(ACC)).toEqual(["pay.manage", "fees.manage"]);
       expect(await codesOf(MED)).toEqual(["health.manage"]);
@@ -13710,7 +13713,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await ownOf(uid), uid).toEqual(await codesOf(uid));
       }
       // Every child and every Section of the admin's school, for each code the admin holds,
-      // which since #1051 is every code but set-up and staff, and since audit F-073 "enter marks" (none).
+      // which since #1051 is every code but set-up and staff, and since audit F-073 "enter marks" (none);
+      // since 20261222040000 the medical room's "health.manage" neither: the admin sees health and records none (audit F-003).
       const reach = async (fn: string, code: string) =>
         (await asUser(ADM, (c) => c.query<{ id: string }>(`select id from public.${fn}($1) as id`, [code]))).rows
           .map((r) => r.id)
@@ -13718,13 +13722,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const children = (await client.query<{ id: string }>("select id from students where school_id = $1", [S1])).rows.map((r) => r.id).sort();
       const sections = (await client.query<{ id: string }>("select id from sections where school_id = $1", [S1])).rows.map((r) => r.id).sort();
       expect(children.length).toBeGreaterThan(0);
-      for (const code of PERMISSION_CODES.filter((c) => c !== "setup.manage" && c !== "staff.manage" && c !== "marks.enter")) {
+      for (const code of PERMISSION_CODES.filter((c) => c !== "setup.manage" && c !== "staff.manage" && c !== "marks.enter" && c !== "health.manage")) {
         expect(await reach("children_in_scope", code), code).toEqual(children);
         expect(await reach("sections_in_scope", code), code).toEqual(sections);
       }
       // The admin enters no marks, for any child or Section (Harsh, 5 December 2026, audit F-073).
       expect(await reach("children_in_scope", "marks.enter")).toEqual([]);
       expect(await reach("sections_in_scope", "marks.enter")).toEqual([]);
+      expect(await reach("children_in_scope", "health.manage")).toEqual([]);
     }, testLimit(20000));
 
     // The screens ask for the Sections in reach as one list (#989): a set of rows stops at the API's 1,000 rows,
@@ -14116,6 +14121,78 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("full health notes reach only the people Harsh kept, and the child's page shows them to exactly those (D-0029, 16 December 2026)", async () => {
+      // Harsh, 16 December 2026 (draft card D-0029, awaiting his tap; he chose to keep the code): a child's full
+      // health notes are read by every teacher who teaches him, his Class teacher, the principal (an in-charge for
+      // her Classes), the counsellor, the medical room and the admin. Everyone else on the staff sees only the
+      // "In an emergency" box. The child's page works this out again from codes_for_child (seesFullHealth()), so
+      // the two are compared here for each person.
+      const TRN = "00000000-6464-6464-6464-0000000000d1"; // Transport kind (a conductor)
+      await inTx(async (as) => {
+        await as(null);
+        await onKind(TRN, "transport", "trn");
+        const people: [string, string, boolean][] = [
+          [TPRI, "Aarav's English teacher", true],
+          [CT3, "3-A's Class teacher, who teaches nothing", true],
+          [P1, "the principal", true],
+          [VP, "the in-charge of Class III", true],
+          [CNS, "the counsellor", true],
+          [MED, "the nurse", true],
+          [ADM, "the admin", true],
+          [TSEC, "a teacher who doesn't teach him", false],
+          [HOD, "the head of English, who teaches nothing", false],
+          [EXM, "the examination in-charge", false],
+          [OFF, "the office clerk", false],
+          [ACC, "the accountant", false],
+          [TRN, "the bus conductor", false],
+          [LEFT, "his teacher whose last day has passed", false],
+        ];
+        for (const [uid, who, reads] of people) {
+          await as(uid);
+          const inDatabase = (await idsNow("student_health")).includes(s.shPriA);
+          const codes = (await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c;
+          const onScreen = seesFullHealth(uid === ADM, codes);
+          expect(inDatabase, who).toBe(reads);
+          expect(onScreen, who).toBe(inDatabase);
+          // Everyone still on the staff reads the emergency box.
+          const box = (await client.query("select * from child_emergency_card($1)", [s.stuPriA])).rows;
+          expect(box.length, who).toBe(uid === LEFT ? 0 : 1);
+        }
+      });
+    }, testLimit(20000));
+
+    it("the admin gives a teacher 'See health' for one Section: she reads its children's health and records none (audit F-003)", async () => {
+      // "Mr Amit Kumar needs to see the health data of 6-A" (Harsh, 8 December 2026, Fit my school): the see-only
+      // tick, never the medical room's.
+      await inTx(async (as) => {
+        await as(ADM);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+           values ($1, $2, 'health.see', true, 'section', $3, ${TODAY})`,
+          [S1, await staffOf(TSEC), s.secPriA],
+        );
+        await as(TSEC);
+        expect(await idsNow("student_health")).toContain(s.shPriA);
+        expect((await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c).toContain("health.see");
+        expect((await client.query("update student_health set notes = 'checked' where id = $1", [s.shPriA])).rowCount).toBe(0);
+        expect(
+          await attempt("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'A+')", [S1, s.stuPriB]),
+        ).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+        // Only 3-A: 3-B's children, in the same Class, do not come with it.
+        expect((await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriB])).c).not.toContain("health.see");
+      });
+    });
+
+    it("the principal, teachers and counsellor see health with the see-only tick, and only the medical room holds the tick that records it (audit F-003)", async () => {
+      expect(await codesOf(P1)).toContain("health.see");
+      expect(await codesOf(P1)).not.toContain("health.manage");
+      expect(await codesOf(TPRI)).toContain("health.see");
+      expect(await codesOf(TPRI)).not.toContain("health.manage");
+      expect(await codesOf(CNS)).toContain("health.see");
+      expect(await codesOf(CNS)).not.toContain("health.manage");
+      expect(await codesOf(MED)).toEqual(["health.manage"]);
+    });
+
     it("attendance: the admin takes any Section's; a teacher and the principal take only the registers their ways in open (audit F-046, F-261); the office and counsellor see it and take none; the nurse and accountant see none", async () => {
       await inTx(async (as) => {
         await as(TPRI);
@@ -14160,13 +14237,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ),
           );
         await as(ADM);
-        // Health for 3-A to the teacher of 7-A; not yet for one that starts tomorrow.
+        // Health for 3-A to the teacher of 7-A, given before the see-only tick
+        // existed and still reading; not yet for one that starts tomorrow.
         await give(TSEC, "health.manage", true, "section", [null, s.secPriA], TODAY);
-        await give(OFF, "health.manage", true, "school", [null, null], `${TODAY} + 1`);
-        // Health of 3-A taken from its own teacher; an older take-away that has
-        // ended does nothing.
-        await give(TPRI, "health.manage", false, "section", [null, s.secPriA], TODAY);
-        await give(CNS, "health.manage", false, "school", [null, null], "'2026-04-01'", `${TODAY} - 1`);
+        await give(OFF, "health.see", true, "school", [null, null], `${TODAY} + 1`);
+        // Health of 3-A taken from its own teacher, whose kind sees it with
+        // "health.see" (20261222040000); an older take-away that has ended
+        // does nothing.
+        await give(TPRI, "health.see", false, "section", [null, s.secPriA], TODAY);
+        await give(CNS, "health.see", false, "school", [null, null], "'2026-04-01'", `${TODAY} - 1`);
         // The office no longer sees Class VII's attendance.
         await give(OFF, "attendance.see", false, "classes", [[s.lvl7], null], TODAY);
         // The accountant is given Class III's register, which since audit
@@ -14186,7 +14265,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TPRI);
         expect(await idsNow("student_health")).not.toContain(s.shPriA);
         expect((await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c).not.toContain(
-          "health.manage",
+          "health.see",
         );
         await as(CNS);
         expect(await idsNow("student_health")).toContain(s.shPriA);
@@ -14422,7 +14501,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const forChild = async (uid: string, child: string) =>
         one(await asUser(uid, (c) => c.query<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, child]))).c;
       expect(await forChild(TPRI, s.stuPriA)).toEqual([
-        "pupils.details", "pupils.family", "attendance.mark", "attendance.see", "health.manage", "remarks.write",
+        "pupils.details", "pupils.family", "attendance.mark", "attendance.see", "health.see", "remarks.write",
       ]);
       expect(await forChild(TPRI, s.stuSec)).toEqual(["attendance.mark", "attendance.see"]);
       expect(await forChild(OFF, s.stuSec)).toEqual([
@@ -14431,7 +14510,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // The admin reads every record by being the admin; of the codes, admitting children (#1025), the
       // child's record, the register and published marks (#1051) reach the child.
       expect(await forChild(ADM, s.stuSec)).toEqual([
-        "pupils.details", "pupils.family", "pupils.admit", "pupils.place", "attendance.mark", "attendance.see", "marks.see_published", "health.manage", "remarks.write",
+        "pupils.details", "pupils.family", "pupils.admit", "pupils.place", "attendance.mark", "attendance.see", "marks.see_published", "health.see", "remarks.write",
       ]);
       expect(await forChild(ADM, s.stuS2)).toEqual([]);
       expect(await forChild(P1, s.stuS2)).toEqual([]);

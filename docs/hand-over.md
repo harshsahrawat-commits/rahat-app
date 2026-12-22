@@ -22,7 +22,9 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 
 Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
 
-### Must-have (38)
+### Must-have (36)
+
+Built since the sort: the 'See only' health ability for teachers, and the check that full health notes reach only the decided list (migration `20261222040000`).
 
 | Area | Item | Needs first | Simulation | Videos |
 |---|---|---|---|---|
@@ -34,8 +36,6 @@ Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a rea
 | Families | Office types APAAR and PEN, sends 'Ask the family to check' | Family address once; APAAR ID and PEN on the record | yes |  |
 | Families | Parents record health conditions, staff add dated notes | Family's page to change and confirm a child's details | yes |  |
 | Privacy | Admin no longer records health |  |  |  |
-| Privacy | 'See only' health ability for teachers | Admin no longer records health |  |  |
-| Privacy | Check full health notes reach only the decided list | 'See only' health ability for teachers |  |  |
 | Privacy | Stop the parents' 'last looked' mark |  |  |  |
 | Privacy | Delete a data upload once read in |  |  |  |
 | Privacy | Salary questions reach only Finance with payslip access |  |  |  |
