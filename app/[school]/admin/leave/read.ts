@@ -42,19 +42,21 @@ export async function readLeaveStaff(supabase: ServerSupabase, schoolId: string,
 export type ApproverView = {
   id: string;
   name: string;
-  /** The Classes' names it is held for; null for the whole school. */
-  classes: string[] | null;
+  /** The Classes' names it is held for, then its departments' (audit F-059); null for the whole school. */
+  places: string[] | null;
 };
 
-/** Whoever holds "Leave approver" today, and for which Classes. */
+/** Whoever holds "Leave approver" today, and for which Classes and departments. */
 export async function readLeaveApprovers(supabase: ServerSupabase, schoolId: string, today: string): Promise<ApproverView[]> {
-  const [held, staff, levelsRes] = await Promise.all([
+  const [held, staff, levelsRes, departmentsRes] = await Promise.all([
     readResponsibilities(supabase, schoolId),
     readAllStaff(supabase, schoolId),
     supabase.from("class_levels").select("id, name, sort_order").eq("school_id", schoolId),
+    supabase.from("departments").select("id, name, sort_order").eq("school_id", schoolId).order("sort_order").order("name"),
   ]);
   const levels = readData(levelsRes) ?? [];
   const levelOf = new Map(levels.map((l) => [l.id, l] as const));
+  const departments = readData(departmentsRes) ?? [];
   const nameOf = new Map(staff.map((s) => [s.id, s.full_name ?? s.email ?? ""] as const));
   const leftOf = new Map(staff.map((s) => [s.id, s.left_on] as const));
   return held
@@ -68,14 +70,17 @@ export async function readLeaveApprovers(supabase: ServerSupabase, schoolId: str
     .map((r) => ({
       id: r.id,
       name: nameOf.get(r.staff_id) ?? "",
-      classes:
-        r.class_level_ids === null
+      places:
+        r.class_level_ids === null && (r.department_ids ?? null) === null
           ? null
-          : r.class_level_ids
-              .map((id) => levelOf.get(id))
-              .filter((l): l is NonNullable<typeof l> => l !== undefined)
-              .sort((a, b) => a.sort_order - b.sort_order)
-              .map((l) => l.name),
+          : [
+              ...(r.class_level_ids ?? [])
+                .map((id) => levelOf.get(id))
+                .filter((l): l is NonNullable<typeof l> => l !== undefined)
+                .sort((a, b) => a.sort_order - b.sort_order)
+                .map((l) => l.name),
+              ...departments.filter((d) => (r.department_ids ?? []).includes(d.id)).map((d) => d.name),
+            ],
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

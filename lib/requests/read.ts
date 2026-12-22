@@ -21,9 +21,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { todayInIndia } from "@/lib/attendance/register";
 import { headshipOn } from "@/lib/school/departments";
 import { readData } from "@/lib/supabase/read-guard";
 import type { DeclineReason, RequestKind, RequestToKind } from "./compose";
+import { coverTitleOn } from "./cover";
 
 type Db = SupabaseClient<Database>;
 
@@ -89,6 +91,12 @@ export type RequestSummary = {
   expiresOn: string;
   closedAt: string | null;
   closedSide: "asker" | "recipient" | "rahat" | null;
+  /**
+   * Who closed it, by their sign-in (requests.closed_by), so a side of more than one person can tell whose Done or
+   * Take back it was: a Class teacher reading her own family's note as its asker pressed some of its asking side's
+   * buttons and not others (#934). Null while open, and when Rahat closed it.
+   */
+  closedBy: string | null;
   declineReason: DeclineReason | null;
   declineWords: string | null;
 };
@@ -123,7 +131,7 @@ export type RequestPerson = {
 };
 
 const REQUEST_COLUMNS =
-  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
+  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, closed_by, decline_reason, decline_words";
 const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, handed_at, accepted_at, accepted_by, first_reply_at, reached_at";
 
 type RequestRow = Pick<
@@ -149,6 +157,7 @@ type RequestRow = Pick<
   | "expires_on"
   | "closed_at"
   | "closed_side"
+  | "closed_by"
   | "decline_reason"
   | "decline_words"
 >;
@@ -176,6 +185,27 @@ export function sideOf(row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "
   return "recipient";
 }
 
+/**
+ * Who a member of staff is, for telling their side of a request: their staff
+ * id, and the children they confirmed as a parent (parent_children_display(),
+ * as the family side reads them, lib/requests/family.ts). A member of staff
+ * whose own child is at the school may write to the office from the parent
+ * side; that question stays theirs on the staff side too, as
+ * request_side_of_me() says, so they are never shown it as one to answer
+ * (#934). A failed read throws, rather than showing it to them that way.
+ * One child differs from the database's rule: one whose admission was taken
+ * back as entered in error, which parent_children_display() leaves out and
+ * is_guardian_of() keeps (#1593; matching it needs a database read).
+ */
+export async function staffMe(db: Db, staffId: string): Promise<Me> {
+  return staffMeFrom(staffId, readData(await db.rpc("parent_children_display")) ?? []);
+}
+
+/** The same, from rows of parent_children_display() already read. */
+export function staffMeFrom(staffId: string, children: readonly { student_id: string }[]): Me {
+  return { staffId, childIds: new Set(children.map((c) => c.student_id)) };
+}
+
 function toRecipient(row: RecipientRow): RequestRecipient {
   return {
     kind: row.kind as RequestToKind,
@@ -193,12 +223,18 @@ function toRecipient(row: RecipientRow): RequestRecipient {
   };
 }
 
-export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me): RequestSummary {
+/**
+ * One request as every screen reads it. A substitution request's title says "today" as it was sent, and reads by
+ * its day once that day has passed (coverTitleOn, #753), so Waiting for you, the bell, Messages and the Rahat bar
+ * all show the same words.
+ */
+export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me, today: string = todayInIndia()): RequestSummary {
+  const closesBy = row.closes_by === "register" ? "register" : null;
   return {
     id: row.id,
     schoolId: row.school_id,
     kind: row.kind as RequestKind,
-    title: row.title,
+    title: coverTitleOn({ title: row.title, closesBy, aboutOn: row.about_on, sentOn: row.sent_on }, today),
     state: row.state as RequestState,
     side: sideOf(row, me),
     askerKind: row.asker_kind as "staff" | "family",
@@ -210,7 +246,7 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     aboutSectionId: row.about_section_id,
     aboutOn: row.about_on,
     neededBy: row.needed_by,
-    closesBy: row.closes_by === "register" ? "register" : null,
+    closesBy,
     sentAt: row.sent_at,
     sentOn: row.sent_on,
     lastMessageAt: row.last_message_at,
@@ -218,6 +254,7 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     expiresOn: row.expires_on,
     closedAt: row.closed_at,
     closedSide: row.closed_side as RequestSummary["closedSide"],
+    closedBy: row.closed_by,
     declineReason: row.decline_reason as DeclineReason | null,
     declineWords: row.decline_words,
   };
@@ -255,7 +292,8 @@ async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<Reque
   );
   const recipients = read.flat();
   const current = new Map(recipients.map((r) => [r.request_id, r]));
-  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me));
+  const today = todayInIndia();
+  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me, today));
   return [...list.filter((r) => r.state === "open"), ...list.filter((r) => r.state !== "open")];
 }
 

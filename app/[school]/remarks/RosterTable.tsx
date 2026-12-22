@@ -1,24 +1,30 @@
 /**
- * The children of a class with the person's remark about each: roll number,
- * name (opening the child's page), "Written" or "Not written yet", and Write
- * or Change, which opens the remark. The Class teacher's list adds what the
+ * The children of a class with the person's remarks about each: roll number,
+ * name (opening the child's page), how many of hers are waiting for the
+ * meeting ("2 written") or "Not written yet", and Write or Add, which opens
+ * the child's remark page, where she writes another or changes one (several
+ * through the term, audit F-267). The Class teacher's list adds what the
  * subject teachers have written. Used by a group's list and by the Class
  * teacher's list in app/[school]/remarks.
  *
  * No hooks: it renders on the server. A wide table scrolls inside its own box.
+ * Write and Add move inside Remarks, so they are NudgedLinks (#252); the
+ * child's name leads out of Remarks and stays a plain link.
  */
 
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { REMARKS_COPY as COPY } from "./copy";
+import NudgedLink from "./NudgedLink";
 
 export type RosterTableRow = {
   studentId: string;
   name: string;
   rollNo: string | null;
   section: string;
-  remarkId: string | null;
-  /** Where Write or Change leads: the child's remark page. */
+  /** How many of the person's remarks about the child are waiting for the meeting. */
+  mine: number;
+  /** Where Write or Add leads: the child's remark page. */
   href: string;
   /** The Class teacher's list: what the subject teachers have written. */
   extra?: ReactNode;
@@ -72,14 +78,14 @@ export default function RosterTable({
               </th>
               <td className={cell}>
                 <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span className={r.remarkId ? "text-text" : "text-muted"}>{r.remarkId ? COPY.status.written : COPY.status.notYet}</span>
-                  <Link
+                  <span className={r.mine > 0 ? "text-text" : "text-muted"}>{r.mine > 0 ? COPY.status.written(r.mine) : COPY.status.notYet}</span>
+                  <NudgedLink
                     href={r.href}
-                    aria-label={`${r.remarkId ? COPY.change : COPY.write}: ${r.name}`}
+                    ariaLabel={`${r.mine > 0 ? COPY.add : COPY.write}: ${r.name}`}
                     className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline underline-offset-4 decoration-primary/40 hover:decoration-primary"
                   >
-                    {r.remarkId ? COPY.change : COPY.write}
-                  </Link>
+                    {r.mine > 0 ? COPY.add : COPY.write}
+                  </NudgedLink>
                 </span>
               </td>
               {extraHeading ? <td className={`${cell} text-[15px] leading-[1.5]`}>{r.extra}</td> : null}

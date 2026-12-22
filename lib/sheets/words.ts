@@ -16,7 +16,9 @@ export const SHEET_WORDS = {
   gridLabel: (title: string) => `${title}, a sheet`,
   /** The box left of the formula bar names the cell, or the cells selected. */
   cellBox: "Selected cells",
-  formulaBar: "What the cell holds: a value, or a formula starting with =",
+  /** The formula bar's name, heard by a screen reader, with what it takes as its description. */
+  formulaBar: "Cell contents",
+  formulaBarHint: "A value, or a formula starting with =",
   undo: "Undo",
   redo: "Redo",
   linesMenu: "Rows & columns",
@@ -38,8 +40,14 @@ export const SHEET_WORDS = {
   renameTab: "Rename",
   renameTabLabel: "Name",
   deleteTab: "Delete",
-  deleteTabSure: (name: string) => `Delete the tab ${name} and everything in it? Undo brings it back.`,
-  deleteTabYes: "Delete",
+  deleteTabWhat: (name: string) => `the tab ${name} and everything in it`,
+  // What the box before a delete names (components/app/ConfirmDelete.tsx).
+  undoNote: "Undo brings it back.",
+  deleteRowsWhat: (from: number, to: number) => (from === to ? `row ${from}` : `rows ${from} to ${to}`),
+  deleteShownWhat: (n: number) => (n === 1 ? "the one row shown of those selected" : `the ${n} rows shown of those selected`),
+  deleteColsWhat: (from: string, to: string) => (from === to ? `column ${from}` : `columns ${from} to ${to}`),
+  clearWhat: "what is in the cells selected",
+  chartWhat: "this chart",
   cancel: "Cancel",
   save: "Save",
   // A cell's look, the heading row and sorting.

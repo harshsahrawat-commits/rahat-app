@@ -364,9 +364,13 @@ async function proposeSalaryLayout(request: Extract<ProposeRequest, { reader: "s
 
 type ListRequest = Extract<ProposeRequest, { reader: "staff_list" | "student_list" }>;
 
-/** A list's reading, with its records as the import format's files (list-proposals.ts) for the case file's download. */
+/**
+ * A list's reading, with its records as the import format's files (list-proposals.ts) for the case file's download, and the phones and
+ * emails nobody is known by (`sharedContacts` in student-list.ts; none for a staff list). Those are for applying the plan alone: neither
+ * the proposal nor its fingerprint holds them.
+ */
 export type ListResult =
-  | { ok: true; proposal: StaffListProposal | StudentListProposal; files: Record<string, string>; model: string | null; usage: ExampleUsage | null }
+  | { ok: true; proposal: StaffListProposal | StudentListProposal; files: Record<string, string>; sharedContacts: string[]; model: string | null; usage: ExampleUsage | null }
   | { ok: false; reason: ProposeFailure; model?: string; usage?: ExampleUsage };
 
 /** The headings row: the one the Rahat team named (counted from 1), else the one the reader finds; null where there is none to read. */
@@ -449,6 +453,7 @@ export async function readList(request: ListRequest): Promise<ListResult> {
           ...(layout ? { layout } : {}),
         }),
         files,
+        sharedContacts: reading.sharedContacts,
         model: model ?? null,
         usage: usage ?? null,
       };
@@ -466,6 +471,7 @@ export async function readList(request: ListRequest): Promise<ListResult> {
       ok: true,
       proposal: staffListProposal(reading, { headings, columns, columnProblems: staffColumnProblems(columns), answers }),
       files: staffListFiles(reading.records),
+      sharedContacts: [],
       model: null,
       usage: null,
     };

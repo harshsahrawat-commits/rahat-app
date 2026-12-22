@@ -262,6 +262,8 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
     return person ? `Reading ${whose(person)} kind of account…` : "Reading the school's kinds of account…";
   },
   change_kind_of_account: (i) => (value(i, "kind") ? `Preparing a change to the ${value(i, "kind")} kind of account…` : value(i, "name") ? `Preparing the ${value(i, "name")} kind of account…` : "Preparing a change to a kind of account…"),
+  // Fit my school's reading (lib/fit/reading.ts): the request goes against a rule that protects people at every school.
+  fit_not_possible: () => "Checking the rules that protect people at every school…",
   change_ability: (i) => (value(i, "person") ? `Preparing a change to ${whose(value(i, "person")!)} abilities…` : "Preparing a change to an ability…"),
   school_settings: () => "Reading the school's settings…",
   change_school_settings: () => "Preparing a change to the school's settings…",

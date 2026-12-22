@@ -159,8 +159,8 @@ export function standingFindings(c: Pick<PlanCase, "people" | "sources" | "findi
  * The readings the plan takes in: each the team checked against the file, not
  * set aside, of a source the case still stands by, that the page can put in a
  * line for the heads; oldest first, as the case lists them. Applying the plan
- * (lib/adapting/apply.ts) counts the school against exactly these; writing
- * them through the loader's import code comes in a later step.
+ * (lib/adapting/apply.ts) loads the staff and student lists among exactly
+ * these and counts the school against them.
  */
 export function readingsInPlan(c: Pick<PlanCase, "people" | "sources" | "proposals">): ProposalRead[] {
   const people = new Set(c.people.filter((p) => p.removed_at === null).map((p) => p.id));

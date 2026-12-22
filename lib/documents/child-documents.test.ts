@@ -70,12 +70,37 @@ describe("readChildDocuments", () => {
       sourceDocumentId: id(50),
       replaces: "DPS/CT/2026-27/0001",
       replacedBy: null,
+      stands: true,
     });
     expect(out.documents[1]).toMatchObject({ issuedByName: "Anita Rao", replacedBy: "DPS/CT/2026-27/0003", replaces: null, shownToFamily: true });
     const asked = supabase.callsFor("issued_documents");
     expect(asked).toContainEqual(expect.objectContaining({ method: "eq", args: ["student_id", CHILD] }));
     expect(asked).toContainEqual(expect.objectContaining({ method: "not", args: ["pdf_file_id", "is", null] }));
     expect(supabase.callsFor("rpc.documents_may_issue")[0]!.args[0]).toEqual({ s: SCHOOL, p_student: CHILD });
+  });
+
+  it("marks Kabir's fee certificate for income tax as no longer valid once a cheque it counted is returned, and asks only when he has one", async () => {
+    const certificates = [
+      issue(2, { kind: "fee_tax_certificate", number: "DPS/FT/2026-27/0002", replaces_id: id(101) }),
+      issue(1, { kind: "fee_tax_certificate", number: "DPS/FT/2026-27/0001" }),
+      issue(3),
+    ];
+    const supabase = db({ "issued_documents.select": { data: certificates }, "rpc.child_certificates_lapsed": { data: [id(101)] } });
+    const out = await readChildDocuments(supabase as never, where);
+    expect(out.documents.map((d) => [d.number, d.stands])).toEqual([
+      ["DPS/FT/2026-27/0002", true],
+      ["DPS/FT/2026-27/0001", false],
+      ["DPS/CT/2026-27/0003", true],
+    ]);
+    expect(supabase.callsFor("rpc.child_certificates_lapsed")[0]!.args[0]).toEqual({ p_student: CHILD });
+
+    const none = db({ "issued_documents.select": { data: [issue(3)] } });
+    await readChildDocuments(none as never, where);
+    expect(none.callsFor("rpc.child_certificates_lapsed")).toEqual([]);
+
+    // Not knowing is never shown as valid.
+    const failed = db({ "issued_documents.select": { data: certificates }, "rpc.child_certificates_lapsed": { data: null, error: { code: "XX000", message: "boom" } } });
+    await expect(readChildDocuments(failed as never, where)).rejects.toThrow();
   });
 
   it("says nothing issued, and whether the reader may issue, when there is none", async () => {

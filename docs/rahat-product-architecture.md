@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-12-09 at 3af613b0
+verified: 2026-12-22 at 4c28c1f
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -366,7 +366,7 @@ fourth, a person's working files, in the last row.
 | Output layouts: report cards, certificates, letterheads, the logo and name shown to parents | School configuration | Built as `document_layouts` (each version a draft, in use or retired, put in use by the admin) and `document_settings` (the letterhead, logos, font and number prefix), set in School set-up › Documents ([documents](documents.md), section 3); the catalogue's "School identity" row carries branding and layouts |
 | Issued outputs: a report card that was given out, a transfer certificate | School record | Write-once documents; a correction is a new issued version, never a silent rewrite ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) |
 | The school's own input formats: its almanac, admission form, fee circular | Evidence in the documents store | They yield only supported configuration and records; everything else stays available for review and reference ([plan item 7](school-onboarding-plan.md#7-generalise-source-intake-and-document-reading)) |
-| A person's working files: drafts, working templates, files shared with them by name | The person's Workspace | Nobody's record until issued: issuing turns one into the second row's record, and a received file filed on a child becomes the third row's evidence. Files belong to the school, not the person. A leaver's working files pass, the day after her last day, to the colleague the admin chose, else the next holder of her Class teacher post, else the admin ([leaving](leaving.md)); the admin can also hand them to current staff ([documents](documents.md), section 2). Decided by Harsh on 5 Dec 2026 (audit F-068): they go to whoever takes on her responsibilities; while those are shared out, each colleague receives the files of the responsibility they take, and once a final replacement joins, the whole set passes to them. Not built yet: passing files by responsibility, and the whole set to the replacement |
+| A person's working files: drafts, working templates, files shared with them by name | The person's Workspace | Nobody's record until issued: issuing turns one into the second row's record, and a received file filed on a child becomes the third row's evidence. Files belong to the school, not the person. A leaver's working files pass, the day after her last day, to the colleague the admin chose, else the next holder of her Class teacher post, else the admin ([leaving](leaving.md)); the admin can also hand them to current staff ([documents](documents.md), section 2). Decided by Harsh on 5 Dec 2026 (audit F-068): they go to whoever takes on her responsibilities; while those are shared out, each colleague receives the files of the responsibility they take, and once a final replacement joins, the whole set passes to them. Built since (migration `20261213110000`, [leaving-plan](leaving-plan.md), Part 11): Rahat sorts each file under one of her parts, the files pass with each part to whoever takes it, and move again whenever that part moves, so a final replacement receives the files of every part they take |
 
 A shared Templates section the founder envisions (staff upload formats, the agent uses them)
 is the first row for the school's official layouts, which the admin activates: uploaded formats
@@ -476,7 +476,8 @@ tasks of a person who has let Rahat work while they are away
 ([operations](operations.md#rahats-clock)); and people reaching each other through Rahat, as
 [requests](communication.md) (planned 19 October 2026, built 9 to 11 November 2026); and
 speaking into the Rahat bar, shown only where Rahat's speech key is set, so not yet on
-production ([voice](voice.md); Harsh, 5 December 2026, audit F-293). Every "planned" item in this document is design,
+production ([voice](voice.md); Harsh, 5 December 2026, audit F-293), with the question about a name
+Rahat could not place built and switched off (22 December 2026, the same document). Every "planned" item in this document is design,
 not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 

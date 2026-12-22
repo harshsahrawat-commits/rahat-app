@@ -135,6 +135,8 @@ export function setupDutyRuntimes(actions: SetupDutyActions = REAL, now: SetupDu
           classLevelId: r.classId,
           subjectId: r.subjectId,
           classLevelIds: r.forClasses ? r.classIds : null,
+          // A Leave approver's departments (audit F-059); a card with none passes none, as before.
+          ...((r.departmentIds ?? []).length > 0 ? { departmentIds: r.departmentIds } : {}),
           from: r.from,
         }),
         before: null,

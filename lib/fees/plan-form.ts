@@ -9,8 +9,19 @@
  * Pure, so it is tested without a database.
  */
 
-/** Calendar months in the order a school's year runs, April first (4 = April). */
-export const SCHOOL_YEAR_MONTHS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3] as const;
+/**
+ * The calendar months (1 = January) in the order a school's year runs, from the
+ * month its session starts. No month is assumed: schools differ (the owner, 22
+ * December 2026).
+ */
+export function yearMonths(firstMonth: number): number[] {
+  return Array.from({ length: 12 }, (_, at) => ((firstMonth - 1 + at) % 12) + 1);
+}
+
+/** The month of a stored day: 6 for "2026-06-15". */
+export function firstMonthOf(day: string): number {
+  return Number(day.slice(5, 7));
+}
 
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -23,12 +34,13 @@ export function monthShort(month: number): string {
  * The months a head is charged, in words: "Every month", "Every month but
  * Jun", or the months listed in the school's year order ("Apr, Oct").
  */
-export function monthsWords(months: readonly number[]): string {
+export function monthsWords(months: readonly number[], firstMonth: number): string {
   const held = new Set(months);
-  const off = SCHOOL_YEAR_MONTHS.filter((m) => !held.has(m));
+  const year = yearMonths(firstMonth);
+  const off = year.filter((m) => !held.has(m));
   if (off.length === 0) return "Every month";
   if (off.length <= 3) return `Every month but ${off.map(monthShort).join(", ")}`;
-  return SCHOOL_YEAR_MONTHS.filter((m) => held.has(m)).map(monthShort).join(", ");
+  return year.filter((m) => held.has(m)).map(monthShort).join(", ");
 }
 
 /** A name as the database keeps it: trimmed, 1 to 60 letters; null otherwise. */
@@ -68,7 +80,7 @@ export function dueDayFrom(raw: unknown): number | null {
   return day >= 1 && day <= 28 ? day : null;
 }
 
-/** The months ticked ("4", "5", ...), each 1 to 12, at least one; null otherwise. */
+/** The months ticked ("4", "5", ...), each 1 to 12, at least one, in the order the page lists them; null otherwise. */
 export function monthsFrom(raw: readonly unknown[]): number[] | null {
   const months = new Set<number>();
   for (const value of raw) {
@@ -77,7 +89,7 @@ export function monthsFrom(raw: readonly unknown[]): number[] | null {
     if (month < 1 || month > 12) return null;
     months.add(month);
   }
-  return months.size > 0 ? SCHOOL_YEAR_MONTHS.filter((m) => months.has(m)) : null;
+  return months.size > 0 ? [...months] : null;
 }
 
 /**

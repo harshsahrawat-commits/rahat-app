@@ -18,6 +18,20 @@ describe("REMARKS_COPY's shared days", () => {
   });
 });
 
+describe("Mrs Sharma's several English remarks about Aarav, each with its day (Harsh, 5 December 2026, audit F-267)", () => {
+  it("dates the remark she wrote on Thursday 10 December, and one written at 11 pm UTC on 16 December as 17 December, the day in India", () => {
+    expect(REMARKS_COPY.writer.writtenOn("2026-12-10T05:30:00Z")).toBe("Written 10 Dec 2026");
+    expect(REMARKS_COPY.writer.writtenOn("2026-12-16T23:00:00Z")).toBe("Written 17 Dec 2026");
+    expect(REMARKS_COPY.child.writtenOn("2026-12-16T23:00:00Z")).toBe("17 Dec 2026");
+  });
+
+  it("counts her remarks waiting for the meeting on the list, and offers Add once she has written one", () => {
+    expect(REMARKS_COPY.status.written(1)).toBe("1 written");
+    expect(REMARKS_COPY.status.written(2)).toBe("2 written");
+    expect(REMARKS_COPY.add).toBe("Add");
+  });
+});
+
 describe("Aarav's brothers and sisters in the panel (Harsh, 8 December 2026, #1250)", () => {
   const riya = { name: "Riya Sharma", label: null, leftOn: null, reason: null };
 

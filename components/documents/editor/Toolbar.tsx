@@ -34,6 +34,7 @@ import {
   Underline,
   Undo2,
 } from "lucide-react";
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import { PICTURE_TYPES, preparePicture } from "./picture";
 
 type Style = "paragraph" | "h1" | "h2" | "h3";
@@ -125,8 +126,11 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
   });
   const pictureInput = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const { askDelete, deleteDialog } = useDeleteConfirm();
 
   const chain = () => editor.chain().focus();
+  /** A table's row, column or whole table goes only once the person says so. */
+  const ask = (what: string, onConfirm: () => void) => askDelete({ what, note: "Undo brings it back.", onConfirm });
 
   const setStyle = (style: Style) => {
     if (style === "paragraph") chain().setParagraph().run();
@@ -217,9 +221,9 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
           <ToolButton icon={<BetweenVerticalEnd {...ICON} />} label="Add column" onClick={() => chain().addColumnAfter().run()} />
           <ToolButton icon={<TableCellsMerge {...ICON} />} label="Merge cells" onClick={() => chain().mergeCells().run()} disabled={!state.canMerge} />
           <ToolButton icon={<TableCellsSplit {...ICON} />} label="Split cell" onClick={() => chain().splitCell().run()} disabled={!state.canSplit} />
-          <ToolButton icon={<Rows3 {...ICON} />} label="Delete row" onClick={() => chain().deleteRow().run()} />
-          <ToolButton icon={<Columns3 {...ICON} />} label="Delete column" onClick={() => chain().deleteColumn().run()} />
-          <ToolButton icon={<Trash {...ICON} />} label="Delete table" onClick={() => chain().deleteTable().run()} />
+          <ToolButton icon={<Rows3 {...ICON} />} label="Delete row" onClick={() => ask("the selected row", () => chain().deleteRow().run())} />
+          <ToolButton icon={<Columns3 {...ICON} />} label="Delete column" onClick={() => ask("the selected column", () => chain().deleteColumn().run())} />
+          <ToolButton icon={<Trash {...ICON} />} label="Delete table" onClick={() => ask("this table", () => chain().deleteTable().run())} />
         </div>
       ) : null}
       {problem ? (
@@ -227,6 +231,7 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
           {problem}
         </p>
       ) : null}
+      {deleteDialog}
     </div>
   );
 }

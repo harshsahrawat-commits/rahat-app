@@ -38,6 +38,9 @@ import SpeakMarks from "./SpeakMarks";
 import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
+/** Speak into a note: the school, and the sheet's children, against whom a heard name is written as the school writes it. */
+type NoteVoice = { schoolId: string; known: readonly string[]; asksNames: boolean };
+
 const COPY = MARKS_COPY;
 
 type Props = {
@@ -46,6 +49,8 @@ type Props = {
   schoolId: string;
   /** This server can hear (Sarvam's key is set): only then is "Speak marks" shown. */
   voiceOn: boolean;
+  /** Whether a spoken name that fits no child is asked about (HEARD_NAMES). */
+  asksNames: boolean;
   testId: string;
   maxMarks: number;
   state: TestState;
@@ -56,7 +61,7 @@ type Props = {
   rows: SheetRow[];
 };
 
-export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, state, mine, sharedBefore, rows: initial }: Props) {
+export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, maxMarks, state, mine, sharedBefore, rows: initial }: Props) {
   const [rows, setRowsState] = useState(initial);
   // The rows as they stand this moment: spoken marks can arrive two at once, before React draws the first.
   const rowsNow = useRef(initial);
@@ -80,6 +85,9 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
     );
   }, [initial, setRows]);
   const counts = countSheet(rows.map((r) => r.mark));
+  // The sheet's children, so a name spoken into a note is written as the school writes it (#1550).
+  const sheetNames = rows.map((r) => r.name).join("\n");
+  const noteVoice = useMemo(() => (voiceOn ? { schoolId, known: sheetNames.split("\n"), asksNames } : null), [voiceOn, schoolId, sheetNames, asksNames]);
   const editable = mine && state === "working";
   const [next, setNext] = useState<string | null>(null);
 
@@ -142,7 +150,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
       {!editable && state !== "working" ? <p className="mt-4 text-muted text-[15px]">{mine ? COPY.test.frozen : COPY.test.readOnly}</p> : null}
 
       {voiceOn && editable && rows.length > 0 ? (
-        <SpeakMarks schoolId={schoolId} rows={rows} currentRows={currentRows} maxMarks={maxMarks} save={saveSpoken} onNext={setNext} />
+        <SpeakMarks schoolId={schoolId} asksAbout={asksNames ? testId : null} rows={rows} currentRows={currentRows} maxMarks={maxMarks} save={saveSpoken} onNext={setNext} />
       ) : null}
 
       {rows.length > 0 ? (
@@ -151,7 +159,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
             <Row
               key={row.studentId}
               row={row}
-              voice={voiceOn ? { schoolId } : null}
+              voice={noteVoice}
               next={editable && row.studentId === next}
               slug={slug}
               testId={testId}
@@ -274,8 +282,8 @@ function Row({
   onHold,
 }: {
   row: SheetRow;
-  /** The school, where the server can hear: Speak into the note (voice V5). */
-  voice: { schoolId: string } | null;
+  /** The school, where the server can hear: Speak into the note (voice V5), and the sheet's children's names. */
+  voice: NoteVoice | null;
   /** Roll order fills this row next when a bare mark is spoken. */
   next: boolean;
   slug: string;
@@ -407,7 +415,7 @@ function Note({
   onChange,
 }: {
   row: SheetRow;
-  voice: { schoolId: string } | null;
+  voice: NoteVoice | null;
   slug: string;
   testId: string;
   editable: boolean;
@@ -487,6 +495,7 @@ function Note({
     <>
       {nameLine}
       <NoteForm
+        testId={testId}
         row={row}
         voice={voice}
         input={input}
@@ -507,6 +516,7 @@ function Note({
  * a save included, stops listening and drops words still on their way.
  */
 function NoteForm({
+  testId,
   row,
   voice,
   input,
@@ -517,8 +527,9 @@ function NoteForm({
   onSave,
   onCancel,
 }: {
+  testId: string;
   row: SheetRow;
-  voice: { schoolId: string } | null;
+  voice: NoteVoice | null;
   input: React.RefObject<HTMLInputElement | null>;
   draft: string;
   setDraft: React.Dispatch<React.SetStateAction<string>>;
@@ -531,7 +542,9 @@ function NoteForm({
   const fieldId = `mark-note-${row.studentId}`;
   // The child's name is sent so Sarvam spells it as the register spells it.
   const names = useMemo(() => [row.name], [row.name]);
-  const spoken = useSpeakIntoBox({ voice, names, max: FIELD_LIMITS.notes, value: draft, onChange: setDraft, busy: pending });
+  const asksNames = voice?.asksNames ?? false;
+  const asks = useMemo(() => (asksNames ? { kind: "note" as const, testId, studentId: row.studentId } : null), [asksNames, testId, row.studentId]);
+  const spoken = useSpeakIntoBox({ voice, names, known: voice?.known, asks, max: FIELD_LIMITS.notes, value: draft, onChange: setDraft, busy: pending });
 
   return (
     <form

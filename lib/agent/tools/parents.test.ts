@@ -370,13 +370,13 @@ describe("child_leave", () => {
 });
 
 describe("child_remarks, child_documents and child_details", () => {
-  it("reads the remarks by meeting, the child as a whole first", async () => {
+  it("reads the remarks by meeting, the child as a whole first, each with the day it was written (audit F-267)", async () => {
     const r = reads({
-      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive." }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions." }] }]),
+      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive.", writtenAt: "2026-10-20T05:30:00Z" }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions.", writtenAt: "2026-10-22T05:30:00Z" }] }]),
     });
     const out = await run(tool("child_remarks", r), { child: null });
     expect(out.output).toMatchObject({
-      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma" }, { about: "Mathematics", by: "Mr Rao" }] }],
+      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma", writtenOn: "Tuesday, 20 October 2026" }, { about: "Mathematics", by: "Mr Rao", writtenOn: "Thursday, 22 October 2026" }] }],
     });
     expect(JSON.stringify((await run(tool("child_remarks"), { child: null })).output)).toContain("No remarks about Aarav Mehta have been shared yet");
   });
@@ -384,12 +384,23 @@ describe("child_remarks, child_documents and child_details", () => {
   it("reads the documents, with which copy a correction replaced", async () => {
     const r = reads({
       documents: vi.fn(async () => [
-        { id: "d2", kind: "report_card", number: "DPS/RC/0002", title: "Report card, Term I", issuedOn: "2026-11-02", shownAt: "2026-11-02T10:00:00Z", replaces: "DPS/RC/0001", replacedBy: null, term: "Term I" },
-        { id: "d1", kind: "report_card", number: "DPS/RC/0001", title: "Report card, Term I", issuedOn: "2026-10-30", shownAt: "2026-10-30T10:00:00Z", replaces: null, replacedBy: "DPS/RC/0002", term: "Term I" },
+        { id: "d2", kind: "report_card", number: "DPS/RC/0002", title: "Report card, Term I", issuedOn: "2026-11-02", shownAt: "2026-11-02T10:00:00Z", replaces: "DPS/RC/0001", replacedBy: null, term: "Term I", stands: true },
+        { id: "d1", kind: "report_card", number: "DPS/RC/0001", title: "Report card, Term I", issuedOn: "2026-10-30", shownAt: "2026-10-30T10:00:00Z", replaces: null, replacedBy: "DPS/RC/0002", term: "Term I", stands: true },
       ]),
     });
     const out = await run(tool("child_documents", r), { child: null });
     expect(out.output).toMatchObject({ documents: [{ number: "DPS/RC/0002", corrects: "DPS/RC/0001" }, { number: "DPS/RC/0001", replacedBy: "DPS/RC/0002" }] });
+  });
+
+  it("check 6: asked for Kabir's fee certificate after the bank returned a cheque it counted, Rahat is told it is no longer valid", async () => {
+    const cert = { id: "d1", kind: "fee_tax_certificate", number: "DPS/FT/2026-27/0004", title: "Fee certificate for income tax", issuedOn: "2027-04-03", shownAt: "2027-04-03T10:00:00Z", replaces: null, replacedBy: null, term: null };
+    const said = async (stands: boolean) => JSON.stringify((await run(tool("child_documents", reads({ documents: vi.fn(async () => [{ ...cert, stands }]) })), { child: null })).output);
+    expect(await said(false)).toContain("No longer valid: a payment it counted was returned or cancelled");
+    expect(await said(true)).not.toContain("No longer valid");
+    // Once Sunita has the newer one, she is pointed to it and not sent to make it again.
+    const [replaced] = ((await run(tool("child_documents", reads({ documents: vi.fn(async () => [{ ...cert, stands: false, replacedBy: "DPS/FT/2026-27/0005" }]) })), { child: null })).output as { documents: { replacedBy?: string; note?: string }[] }).documents;
+    expect(replaced!.replacedBy).toBe("DPS/FT/2026-27/0005");
+    expect(replaced!.note).toBeUndefined();
   });
 
   it("reads the child's details, saying what is not recorded", async () => {
@@ -401,7 +412,9 @@ describe("child_remarks, child_documents and child_details", () => {
 describe("family_notices", () => {
   it("says which of the family's own presses a notice waits for, and where", async () => {
     expect(noticeState(notice(), "2026-11-04")).toEqual({ state: "Your family has not marked it done yet", waitsFor: "Done" });
-    expect(noticeState(notice({ dueOn: null }), "2026-11-04")).toEqual({ state: "Your family has not marked it as read yet", waitsFor: "I know" });
+    // With no deadline there is nothing to press (Harsh, 22 December 2026): it is in this parent's list until they clear it, and Rahat never says who read it (audit F-076).
+    expect(noticeState(notice({ dueOn: null }), "2026-11-04")).toEqual({ state: "In your Waiting for you until you clear it; it has no deadline and nothing to press on its page", waitsFor: null });
+    expect(noticeState(notice({ dueOn: null, cleared: true }), "2026-11-04")).toEqual({ state: "You cleared it from your own list", waitsFor: null });
     expect(noticeState(notice({ asksReply: true, repliesCloseOn: "2026-11-07" }), "2026-11-04")).toMatchObject({ waitsFor: "Reply" });
     expect(noticeState(notice({ doneAt: "2026-11-03T08:00:00Z" }), "2026-11-04")).toEqual({ state: "Done on Tuesday, 3 November 2026", waitsFor: null });
     // Pressed at 1:30 am in India on the 4th: still the 3rd in UTC, and the notice page says the 4th.
@@ -414,7 +427,7 @@ describe("family_notices", () => {
       "Withdrawn by Arjun Rao on Tuesday, 3 November 2026; its text is no longer shown",
     );
     // A state waiting on the family says it in plain words; only theirPress names the button (#730).
-    for (const n of [notice(), notice({ dueOn: null }), notice({ asksReply: true, repliesCloseOn: "2026-11-07" })]) {
+    for (const n of [notice(), notice({ dueOn: null }), notice({ dueOn: null, cleared: true }), notice({ asksReply: true, repliesCloseOn: "2026-11-07" })]) {
       expect(noticeState(n, "2026-11-04").state).not.toMatch(/\b(Done|I know)\b/);
     }
   });
@@ -432,6 +445,29 @@ describe("family_notices", () => {
     expect(riya.output).toMatchObject({ notices: [{ title: "Holiday", state: "For information" }] });
     const none = await run(tool("family_notices", reads(), ctx), { child: null, waiting: true });
     expect(none.output).toMatchObject({ notices: [], note: "Nothing is waiting for the family." });
+  });
+
+  it("opens Gate 2 is closed today for her with nothing to press, and leaves it out of what waits once she cleared it", async () => {
+    const news = notice({ id: "n3", title: "Gate 2 is closed today", dueOn: null, level: "urgent" });
+    const ask = async (n: FamilyNotice) => run(tool("family_notices", reads({ notices: vi.fn(async () => [n]) }), context([AARAV])), { child: null, waiting: true });
+    const before = await ask(news);
+    expect((before.output as { notices: object[] }).notices).toHaveLength(1);
+    expect((before.output as { notices: object[] }).notices[0]).not.toHaveProperty("theirPress");
+    expect(before.links).toEqual([{ href: "/parent/notices/n3", title: "Notice: Gate 2 is closed today" }]);
+    expect((await ask({ ...news, cleared: true })).output).toMatchObject({ notices: [], note: "Nothing is waiting for the family." });
+  });
+
+  it("reads which of them this parent cleared from their own list", async () => {
+    const row = (id: string, over: object = {}) => ({
+      notice_id: id, school_id: SCHOOL, student_id: AARAV.id, audience_label: "Parents of 3-A", sender_name: "Mrs Sharma", title: id, body: "B",
+      sent_at: "2026-11-02T05:00:00Z", due_on: null, lead_days: null, level: "waiting", asks_reply: false, replies_close_on: null, withdrawn_at: null, done_at: null, reply_text: null, replied_at: null, ...over,
+    });
+    const db = createMockSupabase({
+      responses: { "rpc.parent_notices": { data: [row("gate"), row("fees", { due_on: "2026-11-06" })], error: null }, "cleared_items.select": { data: [{ item_key: "notice:gate" }] } },
+    });
+    const got = await REAL_PARENT_READS.notices(db as never, SCHOOL, [AARAV]);
+    expect(Object.fromEntries(got.map((n) => [n.id, n.cleared]))).toEqual({ gate: true, fees: undefined });
+    expect(db.callsFor("cleared_items")).toContainEqual(expect.objectContaining({ method: "in", args: ["item_key", ["notice:gate"]] }));
   });
 
   it("keeps to the notices of this school's children", async () => {
