@@ -363,7 +363,8 @@ How the converter reads NextGen, where a choice had to be made:
   and special educators `counselor`, where Rahat keeps the Special Educator title; the office
   posts `office`; accounts `accounts`; the nurse `medical`; library, laboratory and IT staff
   `library_lab`; the Transport Manager and Dispatcher `transport`; the rest `support`, bus drivers
-  and attendants among them (audit F-043). A post Rahat already names
+  and attendants among them until Driver and Marshal are user types of their own
+  (`docs/transport.md`). A post Rahat already names
   takes Rahat's title (`PGT`, `TGT`, `PRT`, `NTT`, `PET`, `Nurse`), so the school's list holds one
   of each. NextGen's School Administrator is the school's admin, the post Rahat's admin holds:
   `school:create` makes that account under their name, and they are not loaded again as staff.

@@ -99,7 +99,8 @@ describe("placing a post", () => {
     expect(placePost("HOD English")).toEqual({ kind: "teacher", title: "HOD English" });
     expect(placePost("Accounts Clerk")).toEqual({ kind: "accounts", title: "Accounts Clerk" });
     expect(placePost("Lab Asst.")).toEqual({ kind: "library_lab", title: "Lab Asst." });
-    // Drivers and bus attendants are on record with no sign-in (Harsh, 5 December 2026, F-043).
+    // Drivers and bus attendants are on record with no sign-in until they are
+    // user types of their own (Harsh, 22 December 2026).
     expect(placePost("Bus Attendant")).toEqual({ kind: "support", title: "Bus Attendant" });
     expect(placePost("PA to Principal")).toEqual({ kind: "office", title: "PA to Principal" });
     expect(placePost("Chowkidar")).toEqual({ kind: "support", title: "Chowkidar" });
@@ -206,7 +207,8 @@ describe("placing a post", () => {
       ["Computer Lab Attendant", "library_lab"],
       ["Library Attendant", "library_lab"],
       ["Library Helper", "library_lab"],
-      // On record only (Harsh, 5 December 2026, F-043), whatever says where they work.
+      // On record only, until they are user types of their own (Harsh, 22
+      // December 2026), whatever says where they work.
       ["Bus Helper", "support"],
       ["School Bus Driver", "support"],
       ["Transport Driver", "support"],

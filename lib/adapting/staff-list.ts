@@ -229,8 +229,8 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   { pattern: /\bteacher\b|\bhod\b|\bhead of department\b|\blecturer\b|\bfaculty\b/, kind: "teacher" },
   // "Library attendant" as a whole first, so the whole post is this rule's (readKey).
   { pattern: /\blibrary (assistant|asst|attendant|attender|helper|clerk)\b|\blibrar|\blab(oratory)? (assistant|asst|attendant|attender|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
-  // On record only, with no sign-in for now (the owner, 5 December 2026, audit
-  // F-043): the Transport kind keeps every child's bus, so it is the
+  // On record only until Driver and Marshal are user types of their own (the
+  // owner, 22 December 2026; docs/transport.md): the Transport kind keeps every child's bus, so it is the
   // in-charge's. Before "transport": a "Transport Driver" drives.
   { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|attender|helper|marshal)\b/, kind: "support" },
   { pattern: /\btransport\b/, kind: "transport" },

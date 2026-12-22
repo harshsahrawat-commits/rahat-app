@@ -80,8 +80,9 @@ const FEES = readFileSync(
   "utf8",
 );
 // Transport (20261223090000): the school's buses. Drivers, conductors and bus
-// attendants leave the Transport kind for the one that never signs in (the
-// owner, 5 December 2026, audit F-043), so both kinds are described anew.
+// attendants leave the Transport kind for the one that never signs in,
+// until Driver and Marshal are user types of their own (the owner, 22 December
+// 2026), so both kinds are described anew.
 const TRANSPORT = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261223090000_buses_and_which_child_boards_where.sql"),
   "utf8",

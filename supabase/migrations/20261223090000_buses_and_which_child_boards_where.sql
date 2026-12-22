@@ -13,9 +13,12 @@
 --   21 Nov  Each bus has a set route, and besides the driver a marshal who
 --           sees that every child boards and gets down.
 --   5 Dec   Drivers and marshals see only the children on their own bus
---           (audit F-042). They are on the school's record with no sign-in
---           for now, and the Transport in-charge uses Rahat (audit F-043).
+--           (audit F-042).
 --   21 Dec  Fees charges the bus band. Transport never changes a fee.
+--   22 Dec  The bus driver and the marshal become two user types of their
+--           own (in place of audit F-043 of 5 December, on record with no
+--           sign-in). That is a later part: until it lands they are on record
+--           only, so that nobody signs in as a driver and sees every child.
 --
 -- WHAT IT DOES.
 --   §1 The module "transport" in the library, transport_on() and
@@ -24,7 +27,7 @@
 --   §1b Drivers, conductors and bus attendants are post titles on record only
 --      (the Support kind, which never signs in), no longer the Transport
 --      kind's: that kind keeps every child's place, and is the Transport
---      in-charge's (audit F-043).
+--      in-charge's. Until drivers and marshals get user types of their own.
 --   §2 buses (with their seats), bus_routes and bus_stops (with the time a
 --      child is picked up and dropped). Removing one keeps the row.
 --   §3 bus_crew: a bus's driver and its marshal, each from a day until a day.
@@ -142,9 +145,11 @@ alter table public.staff_kinds
 -- ─── §1b drivers and bus attendants are on record only ──────────────────────
 -- Keeping transport reads and changes every child's place on a bus, and
 -- Rahat's own list put drivers, conductors and bus attendants on the kind
--- that does. The owner decided on 5 December 2026 (audit F-043) that they are
--- on the school's record with no sign-in for now, and that the Transport
--- in-charge uses Rahat. The same lists as lib/school/presets.ts and
+-- that does. The owner decided on 22 December 2026 that the driver and the
+-- marshal become two user types of their own, seeing only their own bus. Until
+-- that part lands they are on the school's record with no sign-in, as audit
+-- F-043 left them on 5 December, and only the Transport in-charge keeps
+-- transport. The same lists as lib/school/presets.ts and
 -- lib/permissions/catalogue.ts; tests keep them equal.
 
 -- seed_default_staff_designations() as 20261003120000 left it, the three

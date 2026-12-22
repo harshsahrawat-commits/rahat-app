@@ -187,7 +187,7 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Medical | nurse, doctor | health | every child |
 | Library and laboratory | Librarian, laboratory staff | library when built | every child |
 | Transport | transport in-charge | transport (part 1 built, `docs/transport.md`; its pages follow) | every child |
-| Support, no access | housekeeping, security, estate; drivers, conductors and bus attendants, who are a later kind of user: for now they are on the staff record with no sign-in, and the Transport in-charge uses Rahat (the owner, 5 December 2026, audit F-043; since migration `20261223090000`) | nothing; on record only; can never sign in | none |
+| Support, no access | housekeeping, security, estate; drivers, conductors and bus attendants, until the bus driver and the marshal become two user types of their own (the owner, 22 December 2026, in place of audit F-043; not built yet, `docs/transport.md`; on record only since migration `20261223090000`) | nothing; on record only; can never sign in | none |
 
 Decided by Harsh on 5 Dec 2026 (audit F-257): Rahat's users are of two kinds, the school's
 employees and the parents. The ten default kinds above stay for now, drawn from section 1's

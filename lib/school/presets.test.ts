@@ -41,7 +41,7 @@ describe("the preset post titles", () => {
     expect(PRESET_POST_TITLES.filter((t) => t.kind === "teacher").map((t) => t.name)).toEqual(["PGT", "TGT", "PRT", "NTT", "PET"]);
   });
 
-  it("put drivers, conductors and bus attendants on the kind that never signs in, and only the Transport in-charge on the Transport kind (Harsh, 5 December 2026, F-043)", () => {
+  it("put drivers, conductors and bus attendants on the kind that never signs in, and only the Transport in-charge on the Transport kind, until Driver and Marshal are user types of their own (Harsh, 22 December 2026)", () => {
     const titles = (kind: string) => PRESET_POST_TITLES.filter((t) => t.kind === kind).map((t) => t.name);
     expect(titles("transport")).toEqual(["Transport In-charge"]);
     expect(titles("support")).toEqual(expect.arrayContaining(["Driver", "Conductor", "Bus Attendant"]));

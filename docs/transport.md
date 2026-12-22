@@ -17,11 +17,14 @@ day. Aarav's family then sees his bus, his stop and his times.
 |---|---|
 | 21 Nov 2026 | Each bus has a set route, and besides the driver a marshal who sees that every child boards and gets down. |
 | 5 Dec 2026 (audit F-042) | Drivers and marshals see only the children on their own bus. |
-| 5 Dec 2026 (audit F-043) | Drivers and marshals are on the staff record with no sign-in for now; the Transport in-charge uses Rahat. So the post titles Driver, Conductor and Bus Attendant belong to the Support kind, and the Transport kind is the Transport in-charge's. |
 | 21 Dec 2026 | Fees charges the bus band. Transport never changes a fee. |
 | 22 Dec 2026 | Transport is built now; trips come later. |
+| 22 Dec 2026 | The bus driver and the marshal are two user types of their own, in place of audit F-043 (5 December, on record with no sign-in). The driver sees the route, the stops, the children on the bus and where each gets off; the marshal the same, and who collects each small child at the stop. Both can tell families and the school that the bus is late or early. The marshal taps each child who boards: a saved record, not a notification. |
 
-Handing a child over at the stop is parked (30 November 2026).
+The two user types are not built yet. Until they are, the post titles Driver,
+Conductor and Bus Attendant belong to the Support kind, which never signs in,
+and the Transport kind is the Transport in-charge's, because it keeps every
+child's place.
 
 ## The checks it must pass
 
@@ -99,5 +102,7 @@ on a bus with the seats left and the printed Bus list; the bus in the family's
 app and on the child's page; the late-bus notice to one bus's families; a
 family asking for a stop. Until those pages come, the list shown before a
 member of staff's last day is saved does not say that a bus is left without
-its driver or marshal. Left for later: a substitute driver for a day or
-two, live tracking, marking who boarded, and handing over at the stop.
+its driver or marshal. After those: Driver and Marshal as user types with a
+page of their own, the boarding record, handing a small child over at the
+stop, late and early messages, and a substitute driver or marshal for a day.
+Left for later: the bus's live position.

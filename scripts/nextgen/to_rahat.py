@@ -160,7 +160,7 @@ STAFF_KINDS = {
     "Early Years Assistant": "support", "Housekeeping Staff": "support", "Security Guard": "support",
     "Premises Technician": "support",
     # On record with no sign-in: Rahat's Driver and Bus Attendant titles are
-    # the Support kind's (the owner, 5 December 2026, audit F-043; 20261223090000).
+    # the Support kind's (until Driver and Marshal are user types; 20261223090000).
     "Bus Driver": "support", "Bus Attendant": "support", "Transport Manager": "transport",
     "Transport Dispatcher": "transport",
 }
