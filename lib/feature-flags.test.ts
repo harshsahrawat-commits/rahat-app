@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { phoneSignInEnabled, robotCheckSiteKey, signInOpen, TEAM_SIGN_IN, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
+import { longLeavePlanEnabled, phoneSignInEnabled, robotCheckSiteKey, signInOpen, TEAM_SIGN_IN, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
 
 describe("signInOpen", () => {
   const HOSTED = "https://buyjohsdepphcghazcdj.supabase.co";
@@ -49,6 +49,13 @@ describe("phoneSignInEnabled", () => {
     for (const value of ["on", "ON", " on "]) {
       expect(phoneSignInEnabled({ PHONE_SIGN_IN: value }), value).toBe(true);
     }
+  });
+});
+
+describe("longLeavePlanEnabled", () => {
+  it("is off until LONG_LEAVE_PLAN is exactly on, so no school's plan reaches a model the owner has not picked", () => {
+    for (const value of [undefined, "", "off", "true", "1"]) expect(longLeavePlanEnabled({ LONG_LEAVE_PLAN: value }), String(value)).toBe(false);
+    expect(longLeavePlanEnabled({ LONG_LEAVE_PLAN: " On " })).toBe(true);
   });
 });
 
