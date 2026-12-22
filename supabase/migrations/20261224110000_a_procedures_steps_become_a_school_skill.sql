@@ -14,8 +14,10 @@
 --   §2 a school skill made from a line of School rules, and who reads it:
 --      whoever reads the line. "Cash counting", a line for the office, is a
 --      skill Mrs Das (office) can use and Mr Dev (teacher; Maths, Class 6)
---      never sees. While the admin has the line taken out nobody uses the
---      skill, the admin included; it returns when the line is put back in.
+--      never sees. While the admin has the line taken out, the skill is the
+--      admin's alone to read, as the line is: it keeps its name, so the admin
+--      must be able to find it and stop it. It returns to the others when the
+--      line is put back in.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Three new columns, empty on every row
 -- and read by nothing yet; checks that hold on every row as it stands; a
@@ -76,33 +78,32 @@ alter table public.rahat_skills
 create index rahat_skills_rulebook_idx on public.rahat_skills (rulebook_id) where rulebook_id is not null;
 create unique index rahat_skills_one_in_use_a_rule_uq on public.rahat_skills (rulebook_id) where status = 'active';
 comment on column public.rahat_skills.rulebook_id is
-  'For a school''s skill made by applying the plan: the line of School rules it was made from. Whoever reads the line reads the skill while both are in use, and nobody else (docs/adapting-plan.md, section 5.5). Empty for every other skill.';
+  'For a school''s skill made by applying the plan: the line of School rules it was made from. Whoever reads the line reads the skill: the staff it is for while both are in use, and the admin always (docs/adapting-plan.md, section 5.5). Empty for every other skill.';
 
--- Who reads a skill, as 20261104120000 made it, with one more condition on a
--- school's skill in use that belongs to a line: the reader reads the line, by
--- the rulebook's own read rule (school_rulebook_read, rulebook_line_is_mine(),
--- 20261209180000), and the line is not taken out. The admin reads every line,
--- so that second part is what stops her following one she took out. A
--- stopped one stays the admin's to read, as every school's skill does.
+-- Who reads a skill, as 20261104120000 made it, with one more condition for
+-- everyone but the admin on a school's skill that belongs to a line: the
+-- reader reads the line, by the rulebook's own read rule (school_rulebook_read,
+-- rulebook_line_is_mine(), 20261209180000), which shows the staff no line that
+-- is taken out. The admin reads every skill of the school, as every line: one
+-- whose line is out still holds its name (rahat_skills_school_name_uq), and
+-- only the admin can stop it. That Rahat follows no such skill for the admin
+-- either is the server's to keep when it reads the skills in use.
 drop policy rahat_skills_read on public.rahat_skills;
 create policy rahat_skills_read on public.rahat_skills
   for select to authenticated
   using (
     case scope
       when 'personal' then owner_user_id = (select auth.uid()) and public.memory_side_open(school_id, side)
-      else (
-        public.is_admin(school_id)
-        or (status = 'active' and public.is_school_staff(school_id))
-        or (proposed_by = (select auth.uid()) and public.is_school_staff(school_id))
-      ) and (
-        rulebook_id is null
-        or status <> 'active'
-        or exists (select 1 from public.school_rulebook r where r.id = rulebook_id and r.removed_at is null)
-      )
+      else public.is_admin(school_id)
+        or (
+          public.is_school_staff(school_id)
+          and (status = 'active' or proposed_by = (select auth.uid()))
+          and (rulebook_id is null or exists (select 1 from public.school_rulebook r where r.id = rulebook_id))
+        )
     end
   );
 
 comment on table public.rahat_skills is
-  'A skill: steps Rahat follows by name or on a schedule (the agent plan, decision 6; the Rahat bar plan, answer 4). A person''s own, read only by them while they belong to the school on that side; or the school''s, read by its staff once the admin approves it, and by the admin before. One made from a line of School rules by applying the plan is read, while in use, by whoever reads that line, and by nobody while the line is taken out (20261224110000). Created by Rahat''s server; changed through the functions of migration 20261104120000.';
+  'A skill: steps Rahat follows by name or on a schedule (the agent plan, decision 6; the Rahat bar plan, answer 4). A person''s own, read only by them while they belong to the school on that side; or the school''s, read by its staff once the admin approves it, and by the admin before. One made from a line of School rules by applying the plan is read by whoever reads that line: the staff it is for while the line is in use, and the admin always (20261224110000). Created by Rahat''s server; changed through the functions of migration 20261104120000.';
 
 reset lock_timeout;

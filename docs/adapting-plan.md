@@ -1082,9 +1082,9 @@ teacher, and is Finance switched on with someone in it who can sign in
   skill in use for a line. Whoever reads the line then reads the skill, by
   the rulebook's own read rule: "Cash counting", made from a line for the
   office, is a skill Mrs Das (office) can use and Mr Dev (teacher) never
-  sees. While the admin has the line taken out nobody follows the skill, the
-  admin included, and it returns when the line is put back in; a stopped one
-  is the admin's alone to read.
+  sees. While the admin has the line taken out, the skill is the admin's alone
+  to read, as the line is: it still holds its name, so the admin finds it and
+  can stop it. It returns to the others when the line is put back in.
 - **A procedure's name and steps** are `procedure_name` and
   `procedure_steps` (one step a line) on its finding (`case_findings`, the
   same migration), only while the finding is sorted as written down: sorting

@@ -47764,7 +47764,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a skill made from a line of School rules is read by whoever reads the line: Mrs Das (office) reads Cash counting, Mr Dev (teacher) does not, and nobody does while the line is taken out (20261224110000)", async () => {
+      it("a skill made from a line of School rules is read by whoever reads the line: Mrs Das (office) reads Cash counting, Mr Dev (teacher) does not, and only the admin does while the line is taken out (20261224110000)", async () => {
         await inTx(async (as) => {
           const office = one(await client.query<{ id: string }>("select id from staff_kinds where school_id = $1 and built_in_key = 'office'", [S1])).id;
           const line = async (school: string, words: string, forKind: string | null = null, forCode: string | null = null) =>
@@ -47808,15 +47808,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(PAR);
           expect(await seen()).toEqual([]);
 
-          // Mrs Rao (admin) says the line is for everyone: so is the skill. She takes it out: nobody follows the skill,
-          // she herself included. She puts it back in: it returns, its steps as they were.
+          // Mrs Rao (admin) says the line is for everyone: so is the skill. She takes it out: the skill is hers alone to
+          // read, as the line is, so she can stop it. She puts it back in: it returns, its steps as they were.
           await as(ADM);
           await client.query("update school_rulebook set for_kind = null where id = $1", [cashLine]);
           await as(TSEC);
           expect(await seen()).toEqual(only(cash, bus, absences));
           await as(ADM);
           await client.query("update school_rulebook set removed_at = now() where id = $1", [cashLine]);
-          for (const uid of [ADM, OFF, TSEC]) {
+          expect(await seen()).toEqual(only(cash, bus, leave, absences));
+          expect(await stepsOf(cash)).toBe(1);
+          for (const uid of [OFF, TSEC]) {
             await as(uid);
             expect(await seen(), uid).not.toContain(cash);
             expect(await stepsOf(cash), uid).toBe(0);
@@ -47852,6 +47854,51 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await skill("Late bus", await line(gone, "A late bus is told to the parents."), "active", gone);
           await client.query("delete from schools where id = $1", [gone]);
           expect(one(await client.query<{ n: number }>("select count(*)::int as n from rahat_skills where school_id = $1", [gone])).n).toBe(0);
+        });
+      });
+
+      it("a plan put back and applied again makes its Late bus skill again, and while the admin has its line out she sees the skill that holds the name, to stop it (20261224110000)", async () => {
+        await inTx(async (as) => {
+          const line = async () => await insId("insert into school_rulebook (school_id, place, words) values ($1, 'procedure', 'A late bus is told to the parents.') returning id", [S1]);
+          const insert = "insert into rahat_skills (school_id, scope, name, origin, status, decided_at, rulebook_id) values ($1, 'school', $2, 'onboarding', 'active', now(), $3) returning id";
+          const takeOut = "update school_rulebook set removed_at = now() where id = $1";
+          const reads = async (uid: string, id: string) => {
+            await as(uid);
+            const rows = (await client.query("select 1 from rahat_skills where id = $1 and status = 'active'", [id])).rows;
+            await as(null);
+            return rows.length === 1;
+          };
+
+          // The plan is applied, put back (the skill stopped, its line taken out), and applied again on a new line.
+          const first = await line();
+          const stopped = await insId(insert, [S1, "Late bus", first]);
+          await client.query("update rahat_skills set status = 'stopped', stopped_at = now() where id = $1", [stopped]);
+          await client.query(takeOut, [first]);
+          const second = await line();
+          const bus = await insId(insert, [S1, "Late bus", second]);
+          expect(await reads(TSEC, bus)).toBe(true);
+
+          // Mrs Rao (admin) takes that line out herself. The skill keeps its name, so another "Late bus" is refused;
+          // she finds the one that holds it, and no teacher does.
+          await as(ADM);
+          await client.query(takeOut, [second]);
+          await as(null);
+          const third = await line();
+          expect((await attempt(insert, [S1, "late bus", third]))?.constraint).toBe("rahat_skills_school_name_uq");
+          expect(await reads(ADM, bus)).toBe(true);
+          expect(await reads(TSEC, bus)).toBe(false);
+
+          // Applied again, the skill goes by the plan's new line and is the staff's again.
+          await client.query("update rahat_skills set rulebook_id = $2 where id = $1", [bus, third]);
+          expect(await reads(TSEC, bus)).toBe(true);
+
+          // Or she stops it while its line is out, and its name is free.
+          await as(ADM);
+          await client.query(takeOut, [third]);
+          await client.query("select rahat_stop_skill($1)", [bus]);
+          await as(null);
+          const again = await insId(insert, [S1, "Late bus", await line()]);
+          expect(await reads(TSEC, again)).toBe(true);
         });
       });
 
