@@ -139,8 +139,8 @@ export function daysLate(since: string, today: string): number {
 /**
  * "₹38.2 lakh" for a principal's tile: rupees under a lakh as they are, then
  * lakh and crore to one decimal. What is paid rounds down and what has fallen
- * due rounds up ("up"), so the two read the same only when everything is paid:
- * ₹38,20,000 of ₹38,29,000 reads "₹38.2 lakh of ₹38.3 lakh", never as paid in full.
+ * due rounds up ("up"), so a tile that is short never reads as paid in full:
+ * ₹38,20,000 of ₹38,29,000 reads "₹38.2 lakh of ₹38.3 lakh" (tileRupees()).
  */
 export function shortRupees(amount: number, round: "down" | "up" = "down"): string {
   // The small nudge keeps 38.2 * 10 from landing on 381.999… and losing a tenth.
@@ -151,9 +151,14 @@ export function shortRupees(amount: number, round: "down" | "up" = "down"): stri
   return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(step(amount))}`;
 }
 
-/** The tile's two amounts in words: what is paid rounded down, what has fallen due rounded up. */
+/**
+ * The tile's two amounts in words: what is paid rounded down, what has fallen
+ * due rounded up, and, once everything due is paid, both written alike
+ * (₹38,29,000 of ₹38,29,000 reads "₹38.3 lakh of ₹38.3 lakh").
+ */
 export function tileRupees(paid: number, due: number): { paid: string; due: string } {
-  return { paid: shortRupees(paid), due: shortRupees(due, "up") };
+  const dueWords = shortRupees(due, "up");
+  return { paid: paid >= due ? dueWords : shortRupees(paid), due: dueWords };
 }
 
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

@@ -127,6 +127,13 @@ describe("the tile's words for money and days", () => {
     expect(tileRupees(41_00_000, 41_00_000)).toEqual({ paid: "₹41 lakh", due: "₹41 lakh" });
   });
 
+  it("a school paid in full reads alike on both sides, also when the amount is not a round tenth: ₹38.3 lakh of ₹38.3 lakh, ₹1.3 crore of ₹1.3 crore", () => {
+    expect(tileRupees(38_29_000, 38_29_000)).toEqual({ paid: "₹38.3 lakh", due: "₹38.3 lakh" });
+    expect(tileRupees(1_23_45_678, 1_23_45_678)).toEqual({ paid: "₹1.3 crore", due: "₹1.3 crore" });
+    expect(tileRupees(45_000.5, 45_000.5)).toEqual({ paid: "₹45,001", due: "₹45,001" });
+    expect(tileRupees(1_23_45_677, 1_23_45_678).paid).toBe("₹1.2 crore");
+  });
+
   it("an amount that is exactly a tenth reads the same either way: ₹38.2 lakh, ₹41 lakh, ₹1.2 crore", () => {
     for (const [n, words] of [[38_20_000, "₹38.2 lakh"], [41_00_000, "₹41 lakh"], [1_20_00_000, "₹1.2 crore"]] as const) {
       expect(shortRupees(n)).toBe(words);
