@@ -28434,7 +28434,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const DAY = "(now() at time zone 'Asia/Kolkata')::date";
       /** Inside inTx, as the signed-in person: the answer Aarav's page shows them for each notice. */
       const answers = async () =>
-        (await client.query<{ notice_id: string; answer: string }>("select notice_id, answer from child_forms_signed_on_paper($1)", [s.stuPriA])).rows;
+        (await client.query<{ notice_id: string; answer: string }>("select notice_id, answer from child_forms_signed_on_paper($1) where not replaced", [s.stuPriA])).rows;
       /** Inside inTx: a photo of the slip that arrived in a member of staff's upload folder, recorded as theirs; signed in as them after. */
       async function slip(as: As, uid: string, ext = "jpg", mimetype = "image/jpeg", size = 40000): Promise<string> {
         await as(null);
@@ -28468,6 +28468,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       /** Aarav's rows of those. */
       const aarav = (rows: { notice_id: string; student_id: string; signed_on: string | null }[]) =>
         rows.filter((r) => r.student_id === s.stuPriA).map((r) => ({ notice: r.notice_id, signed: r.signed_on }));
+      /** Inside inTx, as the signed-in person: the slips Aarav's page lists them, newest first, with whether each was replaced by a newer one and whether they may mark it a mistake. */
+      const listed = async () =>
+        (
+          await client.query<{ paper_id: string; replaced: boolean; can: boolean }>(
+            "select paper_id, replaced, can_mark_mistake as can from child_forms_signed_on_paper($1)",
+            [s.stuPriA],
+          )
+        ).rows;
+      /** Inside inTx: the ids of the slips the signed-in person reads straight from the table. */
+      const readable = async () => (await client.query<{ id: string }>("select id from forms_signed_on_paper order by recorded_at, id")).rows.map((r) => r.id);
       it("Aarav's Class teacher records his family's trip form signed in ink, with a photo of the slip and Gave consent, and the family is done; his parents then start no signing on Rahat", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -28645,7 +28655,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Aarav's parents, whoever recorded the paper, the sender, the principal, the admin and his teachers read it on his page, the newest answer for each notice; another family, another teacher and another school do not", async () => {
+      it("Aarav's parents, whoever recorded the paper, the sender, the principal, the admin and his teachers read it on his page, the newest answer for each notice; only whoever recorded it and the admin also see the older slip it replaced, to mark it a mistake, and his parents read no record of it; another family, another teacher and another school do not", async () => {
         await inTx(async (as) => {
           await as(null);
           await makeClassTeacher(TPRI, s.secPriA);
@@ -28659,7 +28669,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(uid);
             const rows = (
               await client.query<{ notice_title: string; issue_title: string; answer: string; content_type: string; storage_path: string }>(
-                "select notice_title, issue_title, answer, content_type, storage_path from child_forms_signed_on_paper($1)",
+                "select notice_title, issue_title, answer, content_type, storage_path from child_forms_signed_on_paper($1) where not replaced",
                 [s.stuPriA],
               )
             ).rows;
@@ -28672,7 +28682,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                 storage_path: `${S1}/uploads/${TPRI}/${second}.pdf`,
               },
             ]);
-            expect((await client.query("select 1 from forms_signed_on_paper where notice_id = $1", [notice])).rowCount, uid).toBe(2);
+            const replaced = (await client.query<{ answer: string; can: boolean }>("select answer, can_mark_mistake as can from child_forms_signed_on_paper($1) where replaced", [s.stuPriA])).rows;
+            expect(replaced, uid).toEqual(uid === TPRI || uid === ADM ? [{ answer: "consent", can: true }] : []);
+            expect((await client.query("select 1 from forms_signed_on_paper where notice_id = $1", [notice])).rowCount, uid).toBe(uid === GPAR ? 1 : 2);
           }
           for (const uid of [GPAR2, TSEC, P2]) {
             await as(uid);
@@ -28810,6 +28822,210 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             { can_mark_mistake: false },
           ]);
           expect(await hintFrom("select mark_paper_form_mistake($1)", [older])).toBe("paper_not_yours");
+        });
+      });
+
+      it("Diya's slip recorded beside Aarav before his own is found on his page as replaced by whoever recorded it and by the admin, who mark it a mistake while his own stands; his parents never read it; had his own been marked first, Diya's would stand until it too is marked", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await makeClassTeacher(TSEC, s.secPriA);
+          const { notice } = await tripForm(as);
+          // His Class teacher records Diya's slip beside him, then the principal records his own.
+          const diyas = await slip(as, TSEC);
+          await as(TSEC);
+          const wrong = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, diyas, "no_consent"])).id;
+          const his = await slip(as, P1);
+          await as(P1);
+          const right = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, his, "consent"])).id;
+          // His own stands. His parents read it alone; whoever recorded Diya's and the admin also find hers, replaced, to mark.
+          await as(GPAR);
+          expect(await listed()).toEqual([{ paper_id: right, replaced: false, can: false }]);
+          expect(await readable()).toEqual([right]);
+          expect(await answers()).toEqual([{ notice_id: notice, answer: "consent" }]);
+          for (const [uid, rows] of [
+            [TSEC, [{ paper_id: right, replaced: false, can: false }, { paper_id: wrong, replaced: true, can: true }]],
+            [ADM, [{ paper_id: right, replaced: false, can: true }, { paper_id: wrong, replaced: true, can: true }]],
+            [P1, [{ paper_id: right, replaced: false, can: true }]],
+            [TPRI, [{ paper_id: right, replaced: false, can: false }]],
+          ] as const) {
+            await as(uid);
+            expect(await listed(), uid).toEqual(rows);
+          }
+          // Diya's marked a mistake while his own stands: nothing changes for his family.
+          await as(null);
+          await client.query("savepoint diyas_first");
+          await as(TSEC);
+          expect(await hintFrom("select mark_paper_form_mistake($1)", [wrong])).toBe("no error");
+          expect(await listed()).toEqual([{ paper_id: right, replaced: false, can: false }]);
+          expect((await done(as, notice)).d).toBe(true);
+          await as(GPAR);
+          expect(await answers()).toEqual([{ notice_id: notice, answer: "consent" }]);
+          await as(null);
+          await client.query("rollback to savepoint diyas_first");
+          // His own marked first instead: Diya's is now the newest not marked, and stands until it too is marked.
+          await as(P1);
+          expect(await hintFrom("select mark_paper_form_mistake($1)", [right])).toBe("no error");
+          expect((await done(as, notice)).d).toBe(true);
+          await as(GPAR);
+          expect(await listed()).toEqual([{ paper_id: wrong, replaced: false, can: false }]);
+          expect(await readable()).toEqual([wrong]);
+          expect(await answers()).toEqual([{ notice_id: notice, answer: "no_consent" }]);
+          await as(TSEC);
+          expect(await hintFrom("select mark_paper_form_mistake($1)", [wrong])).toBe("no error");
+          expect(await done(as, notice)).toEqual({ d: false, by: null });
+          await as(GPAR);
+          expect(await listed()).toEqual([]);
+          expect(await readable()).toEqual([]);
+          expect(await hintFrom("select mark_notice_done($1, $2)", [notice, s.stuPriA])).toBe("notice_needs_signing");
+        });
+      });
+
+      it("three slips recorded for Aarav and marked mistakes in every order: after each mark his family's answer is the newest slip not marked, his parents read that one alone, his Class teacher who recorded them sees the rest as replaced, and he is done exactly while one stands; once none does, Signed on paper shows again, his parents' Done is refused and signing on Rahat opens", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await makeClassTeacher(TSEC, s.secPriA);
+          const { notice } = await tripForm(as);
+          const said = ["consent", "no_consent", "consent"];
+          const ids: string[] = [];
+          for (const answer of said) {
+            const photo = await slip(as, TSEC);
+            await as(TSEC);
+            ids.push(one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, photo, answer])).id);
+          }
+          /** What each person is shown once the slips at `marked` (0 the oldest) are marked a mistake. */
+          const check = async (marked: number[], step: string) => {
+            const left = [0, 1, 2].filter((i) => !marked.includes(i));
+            const stands = left.length > 0 ? left[left.length - 1] : null;
+            await as(TSEC);
+            expect(await listed(), step).toEqual(left.reverse().map((i) => ({ paper_id: ids[i], replaced: i !== stands, can: true })));
+            expect(aarav(await families([notice])), step).toEqual(stands === null ? [{ notice, signed: null }] : []);
+            await as(GPAR);
+            expect(await listed(), step).toEqual(stands === null ? [] : [{ paper_id: ids[stands], replaced: false, can: false }]);
+            expect(await readable(), step).toEqual(stands === null ? [] : [ids[stands]]);
+            expect(
+              one(await client.query<{ answer: string | null }>("select paper_answer as answer from family_notice_items() where notice_id = $1", [notice])).answer,
+              step,
+            ).toBe(stands === null ? null : said[stands]);
+            expect(await hintFrom("select start_signed_copy($1, $2)", [notice, s.stuPriA]), step).toBe(stands === null ? "no error" : "signing_copy");
+            if (stands === null) {
+              expect(await hintFrom("select mark_notice_done($1, $2)", [notice, s.stuPriA]), step).toBe("notice_needs_signing");
+            }
+            expect((await done(as, notice)).d, step).toBe(stands !== null);
+          };
+          await check([], "before any mark");
+          for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+            await as(null);
+            await client.query("savepoint every_order");
+            for (let k = 0; k < order.length; k++) {
+              await as(TSEC);
+              expect(await hintFrom("select mark_paper_form_mistake($1)", [ids[order[k]]]), `order ${order.join(", ")}`).toBe("no error");
+              await check(order.slice(0, k + 1), `order ${order.join(", ")}, after ${k + 1} marked`);
+            }
+            await as(null);
+            await client.query("rollback to savepoint every_order");
+          }
+        });
+      });
+
+      it("once the account of the teacher who recorded Aarav's slip is gone, only the admin may mark it a mistake: his Class teacher, the principal and his teacher are refused and offered no mark, also once a newer slip replaces it", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await makeClassTeacher(TSEC, s.secPriA);
+          const { notice } = await tripForm(as);
+          const photo = await slip(as, TSEC);
+          await as(TSEC);
+          const paper = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).id;
+          // Deleting her account empties who recorded the slip; the test empties it the same way.
+          await as(null);
+          await client.query("update forms_signed_on_paper set recorded_by = null where id = $1", [paper]);
+          for (const uid of [TSEC, P1, TPRI]) {
+            await as(uid);
+            expect(await listed(), uid).toEqual([{ paper_id: paper, replaced: false, can: false }]);
+            expect(await hintFrom("select mark_paper_form_mistake($1)", [paper]), uid).toBe("paper_not_yours");
+          }
+          await as(ADM);
+          expect(await listed()).toEqual([{ paper_id: paper, replaced: false, can: true }]);
+          // A newer slip of his stands; the older one is still the admin's alone to find and mark.
+          const own = await slip(as, TSEC);
+          await as(TSEC);
+          const newer = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, own, "no_consent"])).id;
+          expect(await listed()).toEqual([{ paper_id: newer, replaced: false, can: true }]);
+          expect(await hintFrom("select mark_paper_form_mistake($1)", [paper])).toBe("paper_not_yours");
+          await as(ADM);
+          expect(await listed()).toEqual([
+            { paper_id: newer, replaced: false, can: true },
+            { paper_id: paper, replaced: true, can: true },
+          ]);
+          expect(await hintFrom("select mark_paper_form_mistake($1)", [paper])).toBe("no error");
+          expect((await done(as, notice)).d).toBe(true);
+        });
+      });
+
+      it("once Aarav's slip is marked a mistake, his parents' Done is refused until they sign; on a notice that also asks a photo, their upload is kept but the notice stays not done, whether it came before the slip or after the mark, until they sign on Rahat", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await makeClassTeacher(TSEC, s.secPriA);
+          const both = { file: "A photo of the Aadhaar card" };
+          const upload = async (notice: string) => {
+            await as(null);
+            const id = randomUUID();
+            await client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2::jsonb)", [
+              `${S1}/uploads/${GPAR}/${id}.jpg`,
+              JSON.stringify({ mimetype: "image/jpeg", size: 40000 }),
+            ]);
+            await as(GPAR);
+            await client.query("select record_family_upload($1, $2, 'aadhaar.jpg', $3)", [S1, id, sha(id)]);
+            expect(await hintFrom("select give_notice_file($1, $2, $3)", [notice, s.stuPriA, id])).toBe("no error");
+            return id;
+          };
+          const paper = async (notice: string) => {
+            const photo = await slip(as, TSEC);
+            await as(TSEC);
+            return one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).id;
+          };
+          const mark = async (id: string) => {
+            await as(TSEC);
+            expect(await hintFrom("select mark_paper_form_mistake($1)", [id])).toBe("no error");
+          };
+          const kept = async (notice: string, file: string) => {
+            await as(null);
+            return (await client.query("select 1 from notice_files where notice_id = $1 and student_id = $2 and file_id = $3", [notice, s.stuPriA, file])).rowCount;
+          };
+          const pressDone = async (notice: string) => {
+            await as(GPAR);
+            return hintFrom("select mark_notice_done($1, $2)", [notice, s.stuPriA]);
+          };
+          // A notice that asks only the signature.
+          const signOnly = (await tripForm(as)).notice;
+          await mark(await paper(signOnly));
+          expect(await pressDone(signOnly)).toBe("notice_needs_signing");
+          expect(await done(as, signOnly)).toEqual({ d: false, by: null });
+          // Asking a photo too: the slip, its mark, then the upload.
+          const after = (await tripForm(as, both)).notice;
+          await mark(await paper(after));
+          const late = await upload(after);
+          expect(await kept(after, late)).toBe(1);
+          expect(await done(as, after)).toEqual({ d: false, by: null });
+          expect(await pressDone(after)).toBe("notice_needs_signing");
+          // The upload, the slip, then the mark: done, then waiting again, the upload kept.
+          const before = (await tripForm(as, both)).notice;
+          const early = await upload(before);
+          const slipped = await paper(before);
+          expect(await done(as, before)).toEqual({ d: true, by: TSEC });
+          await mark(slipped);
+          expect(await done(as, before)).toEqual({ d: false, by: null });
+          expect(await kept(before, early)).toBe(1);
+          expect(await pressDone(before)).toBe("notice_needs_signing");
+          // Signing on Rahat then finishes it, the upload already in.
+          await as(GPAR);
+          const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [after, s.stuPriA])).id;
+          await as(null);
+          await earlier(GPAR);
+          await asServer();
+          const k = await codeFor(GPAR, null, copy);
+          expect(one(await client.query<{ all_in: boolean }>(RECORD, [k, "Meera Sharma", "I have read the trip consent form for Aarav.", "consent", null, await serverFile()])).all_in).toBe(true);
+          await client.query("select complete_signed_copy($1, $2)", [copy, await serverFile()]);
+          expect((await done(as, after)).d).toBe(true);
         });
       });
 

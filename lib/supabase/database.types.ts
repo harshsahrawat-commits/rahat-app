@@ -14385,6 +14385,7 @@ export type Database = {
           notice_title: string
           paper_id: string
           recorded_at: string
+          replaced: boolean
           storage_path: string
         }[]
       }
@@ -16202,6 +16203,8 @@ export type Database = {
       // Called only inside record_signed_on_paper() (no grant to anyone).
       paper_form_follower: { Args: { p_notice: string; p_student: string }; Returns: boolean }
       paper_form_readable: { Args: { p_paper: string }; Returns: boolean }
+      // Called only by the functions of 20261223060000 (no grant to anyone).
+      paper_form_standing: { Args: { p_notice: string; p_student: string }; Returns: string }
       // Called only inside notice_recipients_guard() (no grant to anyone).
       paper_form_undone: { Args: { p_notice: string; p_student: string }; Returns: boolean }
       parent_child_attendance: {

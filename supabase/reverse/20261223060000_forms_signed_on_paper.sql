@@ -410,6 +410,7 @@ end;
 $$;
 revoke execute on function public.notice_done_waits() from public, anon, authenticated, service_role;
 
+drop function public.paper_form_standing(uuid, uuid);
 drop table public.forms_signed_on_paper;
 drop function public.forms_signed_on_paper_guard();
 drop function public.paper_form_readable(uuid);
