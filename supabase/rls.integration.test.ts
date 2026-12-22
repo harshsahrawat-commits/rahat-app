@@ -1110,6 +1110,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     s = await seedAll();
   }, testLimit(30000));
 
+  it("The test database compiles no query first (JIT off), as Supabase has it (#1664)", async () => {
+    expect((await client.query("show jit")).rows[0]).toEqual({ jit: "off" });
+  });
+
   aroundEach((runTest, context) => db.around(runTest, context));
 
   afterAll(async () => {
@@ -14846,8 +14850,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
             expect(await compare(as, "archived")).toEqual([]);
           });
-          // Nine people asked three times over: about 4 to 5 seconds on a cloud machine, nearly all of it the test
-          // Postgres compiling the two functions first (JIT, which Supabase switches off), so sometimes past 5 (#1599).
+          // Nine people asked three times over. It passed 5 seconds on slow runners while the test database still
+          // compiled each query first (#1599; JIT is off since #1664, in vitest.config.mts).
         }, testLimit(20000));
 
         it("The child's page offers Change on Kabir's health to exactly those whose change is saved: the medical room, and nobody else on the staff (review of #1518)", async () => {
