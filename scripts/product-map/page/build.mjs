@@ -158,6 +158,7 @@ const SHORT = {
   "/[school]/transport/routes/[routeId]/list": "Bus list",
   "/[school]/transport/upload": "Upload sheet",
   "/[school]/bus-changes": "Bus changes",
+  "/[school]/your-bus": "Your bus",
   "/[school]/circulars": "Board circulars",
   "/[school]/salaries/[month]": "A month's salaries",
   "/[school]/salaries/[month]/[staffId]": "A person's month for Accounts",

@@ -17,6 +17,7 @@
  * department", or "Head of the Finance department", with the named jobs they
  * hold in it ("Payslips") beneath, for the switched-on departments only, since
  * one that is off does no work of its own.
+ * Last, a bus the person is put on (busLines below).
  * Only what holds today is listed: the dates the admin gives decide it, so a
  * Class teacher of 8-B this year is Class teacher of 7-B next year with no
  * change here. A closed teaching group drops off at once, as it did before:
@@ -28,11 +29,14 @@
  */
 
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
+import type { CrewJob } from "@/lib/transport/form";
+import type { Turn } from "@/lib/transport/your-bus-read";
+import { YOUR_BUS_WORDS } from "@/lib/transport/your-bus-words";
 import { andList } from "./admin/subjects/copy";
 import { isCurrent, type StaffWork } from "./admin/staff/work-read";
 
-/** One line of the list: what the person holds, and where, when it applies somewhere in particular. */
-export type ResponsibilityLine = { key: string; what: string; where: string | null };
+/** One line of the list: what the person holds, and where, when it applies somewhere in particular; with the page it opens, when that is in no menu of theirs. */
+export type ResponsibilityLine = { key: string; what: string; where: string | null; href?: string };
 
 export type ResponsibilityWords = {
   classTeacherOf: (section: string) => string;
@@ -136,4 +140,13 @@ export function responsibilityLines(
 
   const roleLine = role ? [{ key: "role", what: role, where: null }] : [];
   return [...roleLine, ...classTeacher, ...subjects, ...others, ...teams];
+}
+
+/**
+ * A teacher put on a bus: "Marshal of Bus 4", with the days, opening Your bus.
+ * Today's turn, and one that begins within a week, so she knows before the
+ * morning it starts (docs/transport.md, "Driver and Marshal").
+ */
+export function busLines(turns: readonly Turn[], words: { onBus: (job: CrewJob, bus: string) => string }, school: string): ResponsibilityLine[] {
+  return turns.map((t) => ({ key: `bus:${t.busId}:${t.job}:${t.from}`, what: words.onBus(t.job, t.bus), where: YOUR_BUS_WORDS.days(t.from, t.to), href: `/${school}/your-bus` }));
 }

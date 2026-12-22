@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DutyItem, StaffWork, TeachingItem } from "./admin/staff/work-read";
 import { homeCopy } from "./home-copy";
-import { responsibilityLines, roleInSchool } from "./my-responsibilities";
+import { busLines, responsibilityLines, roleInSchool } from "./my-responsibilities";
 import { termsFor } from "@/lib/terms";
 import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 
@@ -219,6 +219,17 @@ describe("departments (docs/departments.md)", () => {
   });
 });
 
+describe("a teacher put on a bus (docs/transport.md, Driver and Marshal)", () => {
+  it("sees which bus, as driver or marshal, and for which days, and the line opens Your bus, which is in no menu of hers", () => {
+    const turn = { busId: "bus4", bus: "Bus 4", numberPlate: null, job: "marshal" as const, from: "2026-10-26", to: "2026-10-26" };
+    expect(busLines([turn, { ...turn, busId: "bus7", bus: "Bus 7", job: "driver", from: "2026-10-28", to: null }], words, "dev-school")).toEqual([
+      { key: "bus:bus4:marshal:2026-10-26", what: "Marshal of Bus 4", where: "26 October 2026", href: "/dev-school/your-bus" },
+      { key: "bus:bus7:driver:2026-10-28", what: "Driver of Bus 7", where: "From 28 October 2026", href: "/dev-school/your-bus" },
+    ]);
+    expect(busLines([], words, "dev-school")).toEqual([]);
+  });
+});
+
 describe("the home page", () => {
   const page = readFileSync(path.join(here, "page.tsx"), "utf8");
 
@@ -243,5 +254,11 @@ describe("the home page", () => {
       "Something missing or wrong? Ask admin. The admin updates it in School set-up.",
     );
     expect(askAdminHref("dev-school")).toBe("/dev-school/messages/new?setup=1");
+  });
+
+  it("reads the buses the person is put on, and shows them after everything else they hold", () => {
+    expect(page).toMatch(/busTurnsSoon\(\{ supabase, schoolId \}, today\)/);
+    expect(page).toMatch(/\[\.\.\.holds, \.\.\.busLines\(busTurns, words\.responsibilities, school\)\]/);
+    expect(page).toMatch(/r\.href \? \(\s*<a href=\{r\.href\}/);
   });
 });

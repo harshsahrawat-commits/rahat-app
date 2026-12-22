@@ -1,5 +1,5 @@
 ---
-purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus, the checks, and what is not built yet
+purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus and their one page, Your bus, the checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes or staff.bus_user_id, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
 verified: 2026-12-26 at 336cf02b
@@ -25,8 +25,8 @@ day. Aarav's family then sees his bus, his stop and his times.
 | 22 Dec 2026 | When a child was in school but is not on the bus home, the family, the Transport in-charge and the Class teacher are all told at the same moment; what the Transport in-charge finds out follows to the family. |
 | 22 Dec 2026 | The live arrival time comes with the phone apps. Until then "Running late" does the job. |
 
-The two user types and what their sign-in opens are in the database ("Driver
-and Marshal", below); giving them the sign-in and their page come next. The
+The two user types, what their sign-in opens, how the admin gives it and their
+one page are under "Driver and Marshal", below. The
 Transport kind is the Transport in-charge's, because it keeps every child's
 place.
 
@@ -57,8 +57,8 @@ And of the driver and marshal (plan of 22 December 2026, its checks 6 to 8):
 | Kavita (marshal of Bus 4) signs in and sees Bus 4 today: its stops in order and the 48 children at them. She cannot open any other child, bus, mark, fee or member of staff. Ramesh (driver of Bus 4) sees the same without phones and without who collects. | "Driver and Marshal"; phones and who collects not yet |
 | Ramesh's last day on Bus 4 is 10 January. On 11 January he sees no child of Bus 4. | "Driver and Marshal" |
 
-Checks 14 to 18 belong to the boarding record and the messages of the driver's
-and marshal's own page, which are not built yet.
+Checks 14 to 18 belong to the boarding record and the messages, which join the
+driver's and marshal's own page and are not built yet.
 
 ## Part 1: buses, and which child boards where (20261223090000)
 
@@ -343,12 +343,46 @@ has. The Departments page and the Rahat bar say "own bus only" beside them, and
 nobody can tick a permission or a responsibility for them. `school:signin` does
 the same for a loaded school.
 
+### Your bus, their one page
+
+`/your-bus` is the only page of the school that opens for Ramesh (driver) and
+Kavita (marshal), and the only one in Rahat made for a phone, because they use
+nothing else and read it at a stop. Signing in brings them to it whatever
+address was remembered (`busDestination()`, `app/app/entry.ts`), and every
+other address of the school sends them back to it.
+
+| On the page | What it holds |
+|---|---|
+| The bus | The day, the bus they are on today, its number plate, and who the other of the two is, in red when there is none. |
+| To school, To home | One journey at a time: the way to school until an hour after its last stop, then the way home; either is a tap away, with no signal too, because both are read with the page (`EachWay`). |
+| The stops | In the order the bus reaches them, each with its time and the children there with their Section. A bus that runs two routes shows them one after the other. |
+| New | Beside a child who joined this bus or this stop today or in the week before. On a route where every child is new (a school's first week, a route another bus ran until now) nobody is marked. |
+| Joining and leaving | Who joins, leaves or gets another stop, from a week ago to a week from now. Children of the same days stand together, and more than six of them stay folded under their number. |
+| Coming | The days still to come on which they are on a bus. |
+
+- **No phone, no health and no word of who collects.** Those come with the
+  boarding record, for the marshal, while the bus is on its way.
+- **There is no side menu, bell or Rahat bar** (`OnePageHeader`): each would ask
+  the school something a driver may not read. A driver or a marshal whose own
+  child is at a school in Rahat has "Parent side" there, and the parent side
+  has its way back.
+- **The phone that stays open overnight** reads the page again when it is
+  looked at (`FreshOnReturn`). One of a day gone by says at once whose day it is,
+  until today's has come; with no signal, or one too weak to answer within 8
+  seconds, the list stays and the phone tries again every 15 seconds.
+- **A teacher put on a bus for a day** opens the same page beside her own work,
+  with her side menu. "Marshal of Bus 4", with its days, among "Your
+  responsibilities" on her home page is the way there, from a week before. Any
+  staff on no bus read "You're not on a bus today."
+- After their last day the school's address says their time there has ended, as
+  it does for the rest of the staff.
+
 ## Not built yet
 
 The late-bus notice to one bus's families; a family asking for a stop.
 Until those pages come, the list shown before a member of staff's last day is
 saved does not say that a bus is left without its driver or marshal. After
-those: the driver's and marshal's own page, the boarding
+those: the boarding
 record, handing a small child over at the stop, and late and early messages;
 and the best routes Rahat works out, which write through the functions above.
 Left for later: the bus's live position.
