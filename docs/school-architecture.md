@@ -871,9 +871,11 @@ in.
   nobody else sees any, and the database refuses it (`house_points_totals()`,
   `parent_child_house_points()`). The admin gives them on School set-up › Clubs,
   houses and teams › House points, where each house's total stands by name,
-  never by rank, above every entry; the principal reads a house's total on that
-  house's own page, as its House master does for hers, and a family on the
-  child's, as "Points this year". Nothing ranks the houses or names a champion.
+  never by rank, above every entry; the principal and the admin find every
+  house's total by name on the "House points" tile of their home page
+  (`lib/school/house-points-tile.ts`), once a house has any, and each on its
+  house's own page, where a House master reads hers and a family on the child's,
+  as "Points this year". Nothing ranks the houses or names a champion.
 
 ## 8. Time and events
 

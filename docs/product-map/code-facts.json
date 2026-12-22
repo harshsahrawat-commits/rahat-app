@@ -101107,6 +101107,16 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/clubs/${house.id}",
+     "pattern": "/*/clubs/*",
+     "at": "app/[school]/HousePointsTileCard.tsx:28",
+     "from": "screen",
+     "targets": [
+      "/[school]/clubs/[studentGroupId]"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${slug}/leave",
      "pattern": "/*/leave",
      "at": "app/[school]/cover/AbsenceForm.tsx:286",
@@ -101129,7 +101139,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=done",
      "pattern": "/*/chats",
-     "at": "app/[school]/page.tsx:376",
+     "at": "app/[school]/page.tsx:382",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -101140,7 +101150,7 @@
      "kind": "link",
      "written": "/${school}/cover",
      "pattern": "/*/cover",
-     "at": "app/[school]/page.tsx:582",
+     "at": "app/[school]/page.tsx:589",
      "from": "screen",
      "targets": [
       "/[school]/cover"
@@ -101150,7 +101160,7 @@
      "kind": "link",
      "written": "/${school}/clubs/${r.group}",
      "pattern": "/*/clubs/*",
-     "at": "app/[school]/page.tsx:698",
+     "at": "app/[school]/page.tsx:705",
      "from": "screen",
      "targets": [
       "/[school]/clubs/[studentGroupId]"
@@ -101160,7 +101170,7 @@
      "kind": "link",
      "written": "/${school}/report-cards",
      "pattern": "/*/report-cards",
-     "at": "app/[school]/page.tsx:716",
+     "at": "app/[school]/page.tsx:723",
      "from": "screen",
      "targets": [
       "/[school]/report-cards"
@@ -101170,7 +101180,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:728",
+     "at": "app/[school]/page.tsx:735",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -101180,7 +101190,7 @@
      "kind": "link",
      "written": "/${school}/classes/attendance-rules",
      "pattern": "/*/classes/attendance-rules",
-     "at": "app/[school]/page.tsx:938",
+     "at": "app/[school]/page.tsx:945",
      "from": "screen",
      "targets": [
       "/[school]/classes/attendance-rules"
@@ -101190,7 +101200,7 @@
      "kind": "link",
      "written": "/${school}/sections/${r.sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/page.tsx:970",
+     "at": "app/[school]/page.tsx:977",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -101200,7 +101210,7 @@
      "kind": "link",
      "written": "/${school}/circulars",
      "pattern": "/*/circulars",
-     "at": "app/[school]/page.tsx:1017",
+     "at": "app/[school]/page.tsx:1024",
      "from": "screen",
      "targets": [
       "/[school]/circulars"
@@ -101210,7 +101220,7 @@
      "kind": "link",
      "written": "/${school}/cover/month",
      "pattern": "/*/cover/month",
-     "at": "app/[school]/page.tsx:1045",
+     "at": "app/[school]/page.tsx:1052",
      "from": "screen",
      "targets": [
       "/[school]/cover/month"
@@ -101219,43 +101229,43 @@
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:431",
+     "at": "app/[school]/page.tsx:438",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:455",
+     "at": "app/[school]/page.tsx:462",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:509",
+     "at": "app/[school]/page.tsx:516",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:538",
+     "at": "app/[school]/page.tsx:545",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "r.href",
-     "at": "app/[school]/page.tsx:688",
+     "at": "app/[school]/page.tsx:695",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:1077",
+     "at": "app/[school]/page.tsx:1084",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "l.href",
-     "at": "app/[school]/page.tsx:1110",
+     "at": "app/[school]/page.tsx:1117",
      "from": "screen"
     },
     {
@@ -101917,27 +101927,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:178",
+     "at": "app/[school]/page.tsx:181",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:282",
+     "at": "app/[school]/page.tsx:288",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:177",
+     "at": "app/[school]/page.tsx:180",
      "from": "screen"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/page.tsx:191",
+     "at": "app/[school]/page.tsx:194",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:186",
+     "at": "app/[school]/page.tsx:189",
      "from": "screen"
     },
     {
@@ -102123,6 +102133,16 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/find-child-tile.ts:38",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/house-points-tile.ts:29",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/house-points-tile.ts:31",
      "from": "screen"
     },
     {

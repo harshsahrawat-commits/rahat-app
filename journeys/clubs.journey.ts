@@ -412,7 +412,7 @@ test("43. The clubs a family chooses: Anita writes what Robotics, Music and Aero
   });
 });
 
-test("44. The houses' points: Anita gives Shivalik 20 for the quiz and takes 5 off Aravali in one save, and takes back 100 given by mistake; Sunita, in charge of Shivalik, and Pooja, whose son Aarav is in it, read that house's points and nothing of Aravali's", async ({ cast }) => {
+test("44. The houses' points: Anita gives Shivalik 20 for the quiz and takes 5 off Aravali in one save, and takes back 100 given by mistake; Sunita, in charge of Shivalik, and Pooja, whose son Aarav is in it, read that house's points and nothing of Aravali's; and Priya, the principal, finds every house's total on her Home", async ({ cast }) => {
   walks("/[school]", "/[school]/admin/clubs", "/[school]/admin/clubs/houses", "/[school]/admin/clubs/points", "/[school]/clubs/[studentGroupId]", "/parent");
 
   const anita = await cast.as("anita");
@@ -502,11 +502,23 @@ test("44. The houses' points: Anita gives Shivalik 20 for the quiz and takes 5 o
     await expect(sunita.getByRole("main")).not.toContainText("Points");
   });
 
-  await step("Finish: Pooja reads on Aarav's side the 20 points of his house, Shivalik, and nothing of Aravali", async () => {
+  await step("Step 5: Pooja reads on Aarav's side the 20 points of his house, Shivalik, and nothing of Aravali", async () => {
     const pooja = await cast.as("pooja");
     await pooja.goto("/parent");
     const groups = pooja.getByRole("region", { name: "House, clubs and teams" });
     await expect(groups.getByRole("article", { name: "Shivalik" })).toContainText("Points this year: 20");
     await expect(pooja.getByRole("main")).not.toContainText("Aravali");
+  });
+
+  await step("Finish: Priya, the principal, finds both houses' points on her Home by name, Aravali before Shivalik though it has fewer, opens Aravali, and has nothing to change", async () => {
+    const priya = await cast.as("priya");
+    await priya.goto(SCHOOL);
+    const tile = priya.getByRole("region", { name: "Your school at a glance" }).getByRole("listitem").filter({ hasText: "House points" });
+    // The school's other houses, if it has any by now, stand there at 0.
+    await expect(tile.getByRole("listitem").filter({ hasText: /Aravali|Shivalik/ })).toHaveText([/Aravali\s*−5$/, /Shivalik\s*20$/]);
+    await tile.getByRole("link", { name: "Aravali" }).click();
+    await expect(priya.getByRole("heading", { level: 1, name: "Aravali" })).toBeVisible();
+    await expect(priya.getByText("Points this year: −5")).toBeVisible();
+    await expect(priya.getByRole("link", { name: "House points" })).toHaveCount(0);
   });
 });
