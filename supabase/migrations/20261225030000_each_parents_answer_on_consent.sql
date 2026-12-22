@@ -236,7 +236,9 @@ comment on function public.family_consent_speaks_for(uuid, uuid, uuid) is
 -- An answer counts only while that sign-in speaks for the parent who gave it.
 -- Once Vikram has a sign-in of his own, the yes he gave on Sunita's stops
 -- counting: each is asked for themselves, and his later "Don't agree" is not
--- hidden behind his own earlier yes.
+-- hidden behind his own earlier yes. The newest is picked before asking
+-- whether it counts, so an older answer never comes back: when Vikram's no
+-- replaced Sunita's yes and then stops counting, she is asked again.
 create or replace function public.family_consent_standing(p_student uuid)
 returns table (
   answer_id uuid,
@@ -248,16 +250,19 @@ returns table (
   answered_at timestamptz
 )
 language sql stable security definer set search_path = '' as $$
-  select distinct on (a.user_id) a.id, a.user_id, a.parent_name, a.relation, a.agreed, a.version, a.answered_at
-  from public.family_consent_answers a
-  where a.student_id = p_student
-    and public.family_word_counts(p_student, a.user_id)
-    and public.family_consent_speaks_for(p_student, a.guardian_id, a.user_id)
-  order by a.user_id, a.answered_at desc, a.id desc;
+  select newest.id, newest.user_id, newest.parent_name, newest.relation, newest.agreed, newest.version, newest.answered_at
+  from (
+    select distinct on (a.user_id) a.*
+    from public.family_consent_answers a
+    where a.student_id = p_student
+    order by a.user_id, a.answered_at desc, a.id desc
+  ) newest
+  where public.family_word_counts(p_student, newest.user_id)
+    and public.family_consent_speaks_for(p_student, newest.guardian_id, newest.user_id);
 $$;
 revoke execute on function public.family_consent_standing(uuid) from public, anon, authenticated, service_role;
 comment on function public.family_consent_standing(uuid) is
-  'The answer that stands of each sign-in still a child''s confirmed parent: its newest by a parent it still speaks for. Asks nothing of the caller, so for the consent functions only; 20261225030000.';
+  'The answer that stands of each sign-in still a child''s confirmed parent: its newest, while it still speaks for the parent who gave it; an older one never comes back. Asks nothing of the caller, so for the consent functions only; 20261225030000.';
 
 -- ─── §5 the parent's side ────────────────────────────────────────────────────
 create or replace function public.consent_words()
@@ -345,6 +350,18 @@ begin
     raise exception 'only a child''s own parent answers for him'
       using errcode = 'insufficient_privilege', hint = 'not_yours';
   end if;
+  -- One press of a sign-in at a time, and what it reads stays as it is until
+  -- its line is written: a second press of the same button waits here for the
+  -- first and writes no second line, and a name the office corrects in the
+  -- same second is either on the page's check below or after the line.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('family_consent:' || v_me::text, 0));
+  perform 1
+  from public.students s
+  join public.student_guardians sg on sg.student_id = s.id and sg.school_id = s.school_id and sg.guardian_id = p_who
+  join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+  where s.id = any (v_students)
+  order by s.id
+  for share of s, sg, g;
   -- array_agg keeps an empty value, whose school is none, so it is refused too.
   if exists (select 1 from unnest(v_students) as x(id) where public.family_consent_school(x.id) is null) then
     raise exception 'only a child''s own parent answers for him'
@@ -398,9 +415,7 @@ begin
       using errcode = 'invalid_parameter_value', hint = 'adult';
   end if;
 
-  -- A second press of the same button writes no second line, also when both
-  -- arrive at the same moment: the second waits here until the first is in.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('family_consent:' || v_me::text, 0));
+  -- The same answer to the same words writes no second line.
   v_at := clock_timestamp();
   insert into public.family_consent_answers
     (school_id, student_id, guardian_id, parent_name, relation, user_id, agreed, said_adult,
