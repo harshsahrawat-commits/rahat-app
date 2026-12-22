@@ -50,6 +50,15 @@ describe("the Rahat team's home: each school and its case file", () => {
 });
 
 describe("app/team: the Rahat team's area is the team's alone", () => {
+  it("the password alone opens nothing of the team's: the layout sends a member who has not typed the authenticator app's code to /sign-in/team/code, and the page shows nothing until they have (#1003)", () => {
+    expect(layout).toMatch(/if \(!\(await hasTypedTeamCode\(\)\)\) redirect\(TEAM_CODE_SIGN_IN\);/);
+    // Asked of a team member only: anyone else still sees the not-found view.
+    expect(layout.indexOf("isRahatTeam())) {")).toBeLessThan(layout.indexOf("hasTypedTeamCode()"));
+    expect(layout.indexOf("hasTypedTeamCode()")).toBeLessThan(layout.indexOf('rpc("team_member_name")'));
+    expect(page).toMatch(/if \(!\(await hasTypedTeamCode\(\)\)\) return null;/);
+    expect(page.indexOf("hasTypedTeamCode()")).toBeLessThan(page.indexOf('rpc("team_schools")'));
+  });
+
   it("the layout asks the database who is on the team, and shows anyone else the not-found view, returned and never thrown", () => {
     expect(layout).toMatch(/if \(!\(await isRahatTeam\(\)\)\) \{\s*return \(\s*<>\s*<NotFoundHeader \/>/);
     expect(layout).not.toMatch(/notFound\(\)/);

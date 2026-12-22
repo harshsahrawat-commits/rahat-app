@@ -6,7 +6,8 @@
 // loading day moves, and names each record a rule refuses; school:signin
 // gives a member of staff and a parent a sign-in; team:add and team:end put an
 // account on the Rahat team and take it off, and team:password gives a team
-// account a password and refuses any other. Runs on a database of its own
+// account a password and refuses any other, and team:reset-app takes a team
+// account's authenticator app away. Runs on a database of its own
 // on the RLS suite's disposable server, with the real migrations replayed.
 //
 // Self-skips when RLS_TEST_DATABASE_URL is unset, so `npm test` stays green
@@ -21,7 +22,7 @@ import { testLimit } from "@/lib/test-time";
 import { createSchool, parseCreateArgs } from "./school-create.mjs";
 import { importPackage } from "./school-import.mjs";
 import { readPeople, signIn } from "./school-signin.mjs";
-import { addTeamMember, endTeamMember, setTeamPassword } from "../team/team-member.mjs";
+import { addTeamMember, endTeamMember, resetTeamApp, setTeamPassword } from "../team/team-member.mjs";
 import { freshDatabase } from "./test-database";
 
 type Report = Awaited<ReturnType<typeof importPackage>>;
@@ -205,6 +206,43 @@ dbDescribe("school:create", () => {
     expect(await kept("pw@rahat.test")).toBe(true);
 
     await db.query("update auth.users set encrypted_password = null where email in ('admin@mini-school.test', 'pw@rahat.test')");
+  });
+
+  it("team:reset-app takes away a team member's authenticator app so the next sign-in shows a new QR code, and team:end takes it away too (#1003)", async () => {
+    const email = "app@rahat.test";
+    const { userId } = await addTeamMember(db, { email, name: "Anil App" });
+    /** Adds an authenticator app the way Supabase Auth stores one once its QR code is scanned. */
+    const scan = (id: string) =>
+      db.query(
+        `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+         values (gen_random_uuid(), $1, 'Rahat', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP')`,
+        [id],
+      );
+    const apps = async (id: string) =>
+      (await db.query("select count(*)::int as n from auth.mfa_factors where user_id = $1", [id])).rows[0].n;
+
+    await scan(userId);
+    expect(await resetTeamApp(db, { email: "APP@Rahat.Test" })).toEqual({ removed: 1 });
+    expect(await apps(userId)).toBe(0);
+    // Nothing left to take: it says so, and changes nothing.
+    expect(await resetTeamApp(db, { email })).toEqual({ removed: 0 });
+
+    await scan(userId);
+    expect(await endTeamMember(db, { email })).toEqual({ ended: true });
+    expect(await apps(userId)).toBe(0);
+  });
+
+  it("team:reset-app touches no app of anyone who is not on the team, or of an address with no account", async () => {
+    const admin = (await db.query("select id from auth.users where email = 'admin@mini-school.test'")).rows[0].id;
+    await db.query(
+      `insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+       values (gen_random_uuid(), $1, 'Admin', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP')`,
+      [admin],
+    );
+    await expect(resetTeamApp(db, { email: "admin@mini-school.test" })).rejects.toThrow(/admin@mini-school\.test is not on the Rahat team/);
+    await expect(resetTeamApp(db, { email: "nobody@rahat.test" })).rejects.toThrow(/there is no account for nobody@rahat\.test/);
+    expect((await db.query("select count(*)::int as n from auth.mfa_factors where user_id = $1", [admin])).rows[0].n).toBe(1);
+    await db.query("delete from auth.mfa_factors where user_id = $1", [admin]);
   });
 
   it("school:create refuses an admin who is on the Rahat team, and the database refuses it by any other way", async () => {

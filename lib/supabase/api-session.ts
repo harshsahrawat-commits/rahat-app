@@ -46,6 +46,9 @@ export type ApiSession = {
   user: User;
   /** How the caller proved who they are — useful for logs and rate-limit keys. */
   via: "cookie" | "bearer";
+  /** The bearer token itself, for a check of its claims (getClaims(token)): a
+   * client made for a token holds no stored sign-in to read them from. */
+  token?: string;
 };
 
 /** Pull a bearer token out of an Authorization header, or null. */
@@ -83,5 +86,5 @@ export async function resolveApiSession(req: Request): Promise<ApiSession | null
 
   if (error || !data.user) return null;
 
-  return { supabase, user: data.user, via: token ? "bearer" : "cookie" };
+  return token ? { supabase, user: data.user, via: "bearer", token } : { supabase, user: data.user, via: "cookie" };
 }

@@ -7,7 +7,7 @@
 import { SCHOOL, expect, step, test, walks } from "./kit";
 
 test("13. Feedback reaches the Rahat team: Tarun sends an idea, and Tara finds it in Dev School's case file but cannot open the school's Students page", async ({ cast }) => {
-  walks("/[school]/feedback", "/sign-in/team/password", "/team", "/team/[school]", "/team/[school]/feedback", "/[school]/students");
+  walks("/[school]/feedback", "/sign-in/team/password", "/sign-in/team/code", "/team", "/team/[school]", "/team/[school]/feedback", "/[school]/students");
   const idea = "The attendance register should open on my own Section first.";
 
   // Tarun (teacher; Class teacher of 4-A). Only the Rahat team reads it, nobody at his school.
@@ -19,7 +19,8 @@ test("13. Feedback reaches the Rahat team: Tarun sends an idea, and Tara finds i
     await expect(tarun.getByRole("main").getByText(idea)).toBeVisible();
   });
 
-  // Tara (Rahat team; on no school's staff) signs in with her password on the team's own sign-in page.
+  // Tara (Rahat team; on no school's staff) signs in with her password on the team's own sign-in page,
+  // then the code her authenticator app shows (#1003).
   const tara = await cast.asTeam("tara");
   await step("Step 2: Tara opens Dev School's case file from the team's list of schools", async () => {
     await tara.goto("/team");

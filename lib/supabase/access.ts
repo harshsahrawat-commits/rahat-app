@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
+import { teamCodeTyped } from "./team-code-step";
 
 /**
  * What a server action answers when it could not read who is asking (#33).
@@ -151,3 +152,16 @@ export const isRahatTeam = cache(async (): Promise<boolean> => {
   if (!user) return false;
   return readData(await supabase.rpc("is_rahat_team")) === true;
 });
+
+/**
+ * Whether this sign-in has passed the Rahat team's second step, the code from
+ * an authenticator app typed after the password (#1003, Harsh, 21 December
+ * 2026). Supabase marks such a sign-in `aal2`; one that stopped after the
+ * password is `aal1`. Read from the sign-in's claims through getClaims(),
+ * which checks the token's signature, so a cookie someone edited by hand
+ * never passes. The team's layout sends a member whose sign-in is not `aal2`
+ * to /sign-in/team/code, and each team page shows nothing until it is.
+ * False when nobody is signed in or the claims cannot be checked. Cached per
+ * request, so the layout and its page share one check.
+ */
+export const hasTypedTeamCode = cache(async (): Promise<boolean> => teamCodeTyped(await createClient()));

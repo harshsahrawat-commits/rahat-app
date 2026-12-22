@@ -23,4 +23,10 @@ describe("supabase/config.toml", () => {
     expect(hook).toMatch(/^enabled = true$/m);
     expect(hook).toMatch(/^uri = "pg-functions:\/\/postgres\/public\/check_sign_in"$/m);
   });
+
+  it("lets the Rahat team add and use an authenticator app, its second step after the password (#1003)", () => {
+    const totp = /^\[auth\.mfa\.totp\]\n([\s\S]*?)\n\n/m.exec(config)?.[1] ?? "";
+    expect(totp).toMatch(/^enroll_enabled = true$/m);
+    expect(totp).toMatch(/^verify_enabled = true$/m);
+  });
 });

@@ -22,6 +22,7 @@ import { attachmentHeader, DOWNLOAD_KINDS, downloadName } from "@/lib/documents/
 import { printPdf } from "@/lib/documents/print/pdf";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { resolveApiSession } from "@/lib/supabase/api-session";
+import { onTeamWithCode } from "@/lib/supabase/team-code-step";
 
 export const runtime = "nodejs";
 // A cold function unpacks Chromium (about three seconds) before the first print,
@@ -48,7 +49,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ planId: 
   let html: string;
   let title: string;
   try {
-    const onTeam = await session.supabase.rpc("is_rahat_team");
+    const onTeam = await onTeamWithCode(session.supabase, session.token);
     if (onTeam.error) throw onTeam.error;
     if (onTeam.data !== true) return problem(CASE_COPY.refusals.notFound, 404);
     const plans = await caseRows(session.supabase, "case_plans", caseId.toLowerCase());

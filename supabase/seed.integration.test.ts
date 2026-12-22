@@ -99,6 +99,17 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     expect(readFileSync(join(process.cwd(), "README.md"), "utf8")).toMatch(/team@rahat\.test[\s\S]{0,400}rahat-team-local/);
   });
 
+  it("sets up the team's authenticator app with the README's key, and nobody else's (#1003)", async () => {
+    const apps = await db.query(
+      `select u.email, f.factor_type, f.status, f.secret
+         from auth.mfa_factors f join auth.users u on u.id = f.user_id`,
+    );
+    expect(apps.rows).toEqual([
+      { email: "team@rahat.test", factor_type: "totp", status: "verified", secret: "RAHATTEAMLOCALAPPSECRETONLYTEST2" },
+    ]);
+    expect(readFileSync(join(process.cwd(), "README.md"), "utf8")).toContain("RAHATTEAMLOCALAPPSECRETONLYTEST2");
+  });
+
   it("keeps the teacher's Friday absences at version 2, used on the Fridays since, and the principal's PTM slips waiting for the admin", async () => {
     const skills = await db.query<{ name: string; scope: string; owner_user_id: string | null; proposed_by: string; status: string; current_version: number; versions: number[]; uses: number }>(
       `select k.name, k.scope, k.owner_user_id, k.proposed_by, k.status, k.current_version,
