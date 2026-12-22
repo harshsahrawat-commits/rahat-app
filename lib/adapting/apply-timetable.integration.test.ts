@@ -367,6 +367,20 @@ dbDescribe("applying a plan whose case holds the school's timetable", () => {
     expect(await inWeek()).toEqual([]);
   });
 
+  it("applies nothing when rows name the school's driver, who does not sign in, its admin and a teacher who has left", async () => {
+    await db.query(
+      "insert into public.staff (school_id, kind_id, role, full_name) select $1, k.id, k.base_role, 'Suresh Kumar' from public.staff_kinds k where k.school_id = $1 and k.built_in_key = 'support'",
+      [schoolId],
+    );
+    await asIfPassed(["update public.staff set left_on = $2 where school_id = $1 and full_name = 'Sara Khan'", [schoolId, addDays(TODAY, -1)]]);
+    await timetable([RAO, ["Monday", "2", "VIII-A", "English", "Suresh Kumar", ""], ["Monday", "1", "VIII-B", "English", "Harish Menon", ""], ["Monday", "2", "VIII-B", "English", "Sara Khan", ""]]);
+    const nobody = (name: string) => `Nobody on the staff who can teach is called "${name}".`;
+    expect(refused(await goAheadAndApply())).toBe([TIMETABLE_WORDS.rowsRefused, `Row 3: ${nobody("Suresh Kumar")}`, `Row 4: ${nobody("Harish Menon")}`, `Row 5: ${nobody("Sara Khan")}`].join("\n"));
+    expect(await inWeek()).toEqual([]);
+    await db.query("delete from public.staff where school_id = $1 and full_name = 'Suresh Kumar'", [schoolId]);
+    await asIfPassed(["update public.staff set left_on = null where school_id = $1", [schoolId]]);
+  });
+
   it("applies nothing when two teachers are in Room 12 at one time, and names the row", async () => {
     await timetable([RAO, ["Monday", "1", "VIII-B", "Mathematics", "Ravi Verma", "Room 12"]]);
     const why = refused(await goAheadAndApply({ bell: BELL.slice(0, 1) }));

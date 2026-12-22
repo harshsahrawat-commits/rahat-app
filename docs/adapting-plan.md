@@ -1249,6 +1249,12 @@ the loader's connection that refuses any database not on this machine.
     children of a Section split between two subjects at one time, and a
     subject only some Sections of a Class have. Each needs a teaching group
     the school makes. A Section with no lessons on the timetable is named too.
+  - *A row the reading left out* for an empty cell or its day, such as a
+    subject whose teacher is still to come, is no lesson, and still counts for
+    what each Section has: 8-A's Science goes in while 8-B's has no teacher
+    yet. A lesson beside a row that does not say its subject is left out and
+    named. The reading keeps what such a row says (`leftOut`); one kept
+    before that is refused until the sheet is read again.
   - *What the school already has stays:* a week it has set for the session, a
     period's times, and who teaches a subject.
   - *Put back* takes the whole week and its Who teaches what off, and lessons

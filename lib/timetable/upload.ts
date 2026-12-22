@@ -289,29 +289,44 @@ export function sectionFinder<S extends UploadLists["sections"][number]>(section
 }
 
 /**
+ * How a period is found by the words a sheet writes: by its name, or by the
+ * number only its name carries ("3" and "P3" are Period 3). Undefined when no
+ * period, or more than one, goes by them.
+ */
+export function periodFinder<P extends { name: string }>(periods: readonly P[]): (words: string) => P | undefined {
+  const byName = index(periods, (p) => [nameKey(p.name)]);
+  const byNumber = index(periods, (p) => {
+    const digits = p.name.match(/\d+/g);
+    return digits && digits.length === 1 ? [String(Number(digits[0]))] : [];
+  });
+  return (words) => {
+    const numbered = nameKey(words).match(/^(?:p|pd|period)?(\d+)$/);
+    const found = byName.get(nameKey(words)) ?? (numbered ? byNumber.get(String(Number(numbered[1]))) : undefined);
+    return found?.length === 1 ? found[0] : undefined;
+  };
+}
+
+/**
  * The rows of an uploaded sheet matched to the school's names. Rows before
  * the headings and empty rows are passed over; a row already in the week is
  * counted, not added again, and one that disagrees with the week is a problem.
+ * `maxRows` is the most rows one file may have.
  */
 export function readUploadedWeek(
   rows: readonly (readonly string[])[],
   lists: UploadLists,
   sectionWord = "Section",
   classWord = "Class",
+  maxRows = UPLOAD_MAX_ROWS,
 ): UploadReading {
   const headings = findHeadings(rows, sectionWord, classWord);
   if (!headings) return { ok: false, problem: "noHeader" };
   const body = rows.slice(headings.at + 1);
   const filled = body.filter((r) => r.some((c) => c.trim() !== "")).length;
   if (filled === 0) return { ok: false, problem: "empty" };
-  if (filled > UPLOAD_MAX_ROWS) return { ok: false, problem: "tooMany" };
+  if (filled > maxRows) return { ok: false, problem: "tooMany" };
 
-  const periods = index(lists.periods, (p) => [nameKey(p.name)]);
-  // "3" or "P3" names the one period whose name carries the number 3.
-  const periodsByNumber = index(lists.periods, (p) => {
-    const digits = p.name.match(/\d+/g);
-    return digits && digits.length === 1 ? [String(Number(digits[0]))] : [];
-  });
+  const periodOf = periodFinder(lists.periods);
   const sectionOf = sectionFinder(lists.sections);
   const teachers = index(lists.teachers, (t) => [nameKey(t.name), t.email ? t.email.trim().toLowerCase() : null]);
   const rooms = index(lists.rooms, (r) => [nameKey(r.name)]);
@@ -343,9 +358,8 @@ export function readUploadedWeek(
       problems.push({ row: at, kind: "unknown", column: "day", words: words.day });
       return;
     }
-    const numbered = nameKey(words.period).match(/^(?:p|pd|period)?(\d+)$/);
-    const period = periods.get(nameKey(words.period)) ?? (numbered ? periodsByNumber.get(String(Number(numbered[1]))) : undefined);
-    if (!period || period.length !== 1) {
+    const period = periodOf(words.period);
+    if (!period) {
       problems.push({ row: at, kind: "unknown", column: "period", words: words.period });
       return;
     }
@@ -415,7 +429,7 @@ export function readUploadedWeek(
     const lesson: UploadLesson = {
       row: at,
       groupId: group[0]!.id,
-      periodId: period[0]!.id,
+      periodId: period.id,
       weekday,
       staffId: teacher[0]!.id,
       roomId,

@@ -117,6 +117,16 @@ describe("a timetable with less, or more, than one sheet for every Section", () 
     expect(w.notes).toEqual([TIMETABLE_WORDS.noLessons(["8-B", "1-A", "1-B"])]);
   });
 
+  it("takes a large school's two sheets, each with fewer rows than one file may have and more together", () => {
+    const sections = Array.from({ length: 80 }, (_, i) => section(`${Math.floor(i / 8) + 1}-${"ABCDEFGH"[i % 8]}`, `Class ${Math.floor(i / 8) + 1}`));
+    const bell = Array.from({ length: 8 }, (_, i) => ({ period: `${i + 1}`, starts: `${String(8 + i).padStart(2, "0")}:00`, ends: `${String(8 + i).padStart(2, "0")}:40` }));
+    const held = { ...SCHOOL, sections, teachers: sections.map((s) => teacher(`Teacher of ${s.id}`)) };
+    const rowsOf = (some: typeof sections) => some.flatMap((s) => DAYS.slice(1, 6).flatMap((day) => bell.map((b) => [day, b.period, s.id, "English", `Teacher of ${s.id}`, ""])));
+    const sheets = [sheet(rowsOf(sections.slice(0, 40)), "Classes 1 to 5"), sheet(rowsOf(sections.slice(40)), "Classes 6 to 10")];
+    expect(sheets.map((s) => s.proposal.lessons.length)).toEqual([1600, 1600]);
+    expect(add(sheets, held, bell).lessons).toHaveLength(3200);
+  });
+
   it("stops at an old and a new timetable of one name, rather than put both in", () => {
     const old = sheet([["Friday", "1", "8-A", "English", "Meena Rao", ""]], "Timetable");
     const corrected = sheet([["Thursday", "1", "8-A", "English", "Meena Rao", ""]], "Timetable");
@@ -130,6 +140,20 @@ describe("the bell times, which a timetable sheet does not have", () => {
   it("asks for the time of every period the school does not have yet", () => {
     expect(refused([sheet(rows)], { bell: undefined })).toBe(TIMETABLE_WORDS.bellNeeded(["1", "2"]));
     expect(refused([sheet(rows)], { bell: BELL.slice(0, 1) })).toBe(TIMETABLE_WORDS.bellNeeded(["2"]));
+  });
+
+  it("takes the sheet's 1 as Period 1 beside an Activity 1, whether the bell times add both periods or the school has one", () => {
+    const sheets = [sheet([["Monday", "1", "8-A", "English", "Meena Rao", ""], ["Monday", "Activity 1", "8-B", "English", "Meena Rao", ""]])];
+    const bell = [BELL[0], { period: "Activity 1", starts: "08:40", ends: "09:20" }];
+    const inWeek = ["Monday, Period 1, 8-A: English, Meena Rao", "Monday, Activity 1, 8-B: English, Meena Rao"];
+    expect(week(add(sheets, SCHOOL, bell))).toEqual(inWeek);
+    const [one, activity] = [{ id: "p1", name: "Period 1", startsAt: "08:00", endsAt: "08:40" }, { id: "a1", name: "Activity 1", startsAt: "08:40", endsAt: "09:20" }];
+    for (const periods of [[one], [one, activity]]) {
+      const held = { ...SCHOOL, periods };
+      const w = add(sheets, held, bell);
+      expect(week(w, held)).toEqual(inWeek);
+      expect(w.periods).toHaveLength(2 - periods.length);
+    }
   });
 
   it("needs none where the school has every period already", () => {
@@ -241,6 +265,88 @@ describe("the lessons left for the school to set, named and never guessed", () =
     expect(told(w)).toEqual([TIMETABLE_WORDS.otherWay(["Music in 1-A and 1-B (2 rows)", "Craft in 1-A and 1-B (2 rows)"])]);
   });
 
+  const VACANT = "";
+
+  it("puts Mrs Rao's Science for 8-A in while 8-B's Science has no teacher yet, and names 8-B's row", () => {
+    const w = add([sheet([["Monday", "1", "8-A", "Science", "Meena Rao", ""], ["Monday", "2", "8-B", "Science", VACANT, ""], ["Tuesday", "1", "8-B", "Science", VACANT, ""]])]);
+    expect(week(w)).toEqual(["Monday, Period 1, 8-A: Science, Meena Rao"]);
+    expect(w.teaching.map((t) => t.staffId)).toEqual(["Meena Rao"]);
+    // 8-B is on the timetable, so it is not named among the Sections with no lessons.
+    expect(w.notes).toEqual([TIMETABLE_WORDS.noLessons(["1-A", "1-B"]), TIMETABLE_WORDS.rowsLeft(["Rows 3 and 4: Teacher is empty."])]);
+  });
+
+  it("puts Mrs Rao's Science for 8-A in while the day of 8-B's Science cannot be read", () => {
+    const w = add([sheet([["Monday", "1", "8-A", "Science", "Meena Rao", ""], ["Mnday", "2", "8-B", "Science", "Ravi Verma", ""]])]);
+    expect(week(w)).toEqual(["Monday, Period 1, 8-A: Science, Meena Rao"]);
+    expect(told(w)).toEqual([TIMETABLE_WORDS.rowsLeft(['Row 3: "Mnday" is not a day from Monday to Saturday.'])]);
+  });
+
+  it("leaves out Hindi, which 8-A has at one time as Sanskrit, while Sanskrit has no teacher yet", () => {
+    const rows = ["8-A", "8-B"].flatMap((s, i) => [["Monday", `${i + 1}`, s, "Hindi", "Sara Khan", ""], ["Monday", `${i + 1}`, s, "Sanskrit", VACANT, ""]]);
+    const w = add([sheet([...rows, ...english])]);
+    expect(week(w)).toHaveLength(2);
+    expect(w.subjects.map((s) => s.name)).toEqual(["English"]);
+    expect(told(w)).toEqual([TIMETABLE_WORDS.atOnce(["Hindi in 8-A and 8-B (2 rows)"]), TIMETABLE_WORDS.rowsLeft(["Rows 3 and 5: Teacher is empty."])]);
+  });
+
+  it("puts Hindi in where the school has a teaching group of it and of Sanskrit, which has no teacher yet", () => {
+    const held: TimetableHeld = {
+      ...SCHOOL,
+      subjects: [{ id: "h", name: "Hindi", archived: false }, { id: "s", name: "Sanskrit", archived: false }],
+      classSubjects: [{ classId: "Class VIII", subjectId: "h" }, { classId: "Class VIII", subjectId: "s" }],
+      groups: [
+        { id: "g-h", label: "Hindi", sectionIds: ["8-A", "8-B"], teacherIds: [], whole: false },
+        { id: "g-s", label: "Sanskrit", sectionIds: ["8-A", "8-B"], teacherIds: [], whole: false },
+      ],
+    };
+    // Hindi's group is all it needs: the same where the school has still to make Sanskrit's.
+    for (const school of [held, { ...held, groups: held.groups.slice(0, 1) }]) {
+      const w = add([sheet(["8-A", "8-B"].flatMap((s) => [["Monday", "1", s, "Hindi", "Sara Khan", ""], ["Monday", "1", s, "Sanskrit", VACANT, ""]]))], school);
+      expect(week(w, school)).toEqual(["Monday, Period 1, 8-A and 8-B: Hindi, Sara Khan"]);
+    }
+  });
+
+  it("leaves out Hindi while Mr Anand has a row for 8-A at the same time that does not say its subject", () => {
+    const hindi = [["Monday", "1", "8-A", "Hindi", "Sara Khan", ""], ["Monday", "2", "8-B", "Hindi", "Sara Khan", ""]];
+    const w = add([sheet([...hindi, ["Monday", "1", "8-A", "", "Dev Anand", ""], ...english])]);
+    expect(week(w)).toHaveLength(2);
+    expect(told(w)).toEqual([TIMETABLE_WORDS.noSubject(["Hindi in 8-A and 8-B (2 rows)"]), TIMETABLE_WORDS.rowsLeft(["Row 4: Subject is empty."])]);
+    // A row with neither subject nor teacher, such as a printed sheet's empty line, holds nothing back.
+    expect(week(add([sheet([...hindi, ["Monday", "1", "8-A", "", "", ""]])]))).toHaveLength(2);
+  });
+
+  it("puts Mrs Rao's English for 8-A in where no row of 8-B says its subject, and names 8-B among the Sections with no lessons", () => {
+    const w = add([sheet([["Monday", "1", "8-A", "English", "Meena Rao", ""], ["Monday", "2", "8-B", "", "Dev Anand", ""]])]);
+    expect(week(w)).toEqual(["Monday, Period 1, 8-A: English, Meena Rao"]);
+    expect(w.notes).toEqual([TIMETABLE_WORDS.noLessons(["8-B", "1-A", "1-B"]), TIMETABLE_WORDS.rowsLeft(["Row 3: Subject is empty."])]);
+  });
+
+  it("counts a row with no teacher when two sheets give the same Section, and when a bell time names its period", () => {
+    const rows = [["Monday", "1", "8-A", "English", "Meena Rao", ""], ["Monday", "2", "8-A", "Science", VACANT, ""]];
+    expect(refused([sheet(rows.slice(0, 1), "Old"), sheet([...english, rows[1]!], "New")])).toBe(TIMETABLE_WORDS.sameSection("8-A", "Old", "New"));
+    expect(week(add([sheet(rows)], SCHOOL, BELL))).toEqual(["Monday, Period 1, 8-A: English, Meena Rao"]);
+  });
+
+  it("stops at a reading kept before the rows it left out were, and asks for the sheet to be read again", () => {
+    const before = sheet([["Monday", "1", "8-A", "Science", "Meena Rao", ""], ["Monday", "2", "8-B", "Science", VACANT, ""]]);
+    delete before.proposal.leftOut;
+    expect(refused([before])).toBe(TIMETABLE_WORDS.readBefore("Timetable 2026-27"));
+    // One that left out nothing, or only a second copy of a row, is still good.
+    const science = ["Monday", "1", "8-A", "Science", "Meena Rao", ""];
+    for (const rows of [[science], [science, science]]) {
+      const good = sheet(rows);
+      delete good.proposal.leftOut;
+      expect(week(add([good]))).toHaveLength(1);
+    }
+  });
+
+  it.each(["1-A", "1-B"])("leaves out all of PE for 1-A and 1-B together where Mr Anand helps Mr Nair with %s", (helped) => {
+    const w = add([sheet([["Monday", "1", "1-A", "PE", "Arjun Nair", ""], ["Monday", "1", "1-B", "PE", "Arjun Nair", ""], ["Monday", "1", helped, "PE", "Dev Anand", ""], ...english])]);
+    expect(week(w)).toHaveLength(2);
+    expect(w.teaching.map((t) => t.staffId)).toEqual(["Meena Rao", "Meena Rao"]);
+    expect(told(w)).toEqual([TIMETABLE_WORDS.together(["PE in 1-A and 1-B (3 rows)"])]);
+  });
+
   it("names the rows the reading itself left out", () => {
     const w = add([sheet([...english, ["Sunday", "1", "1-A", "English", "Meena Rao", ""], ["Monday", "1", "1-A", "", "Meena Rao", ""]])]);
     expect(told(w)).toEqual([TIMETABLE_WORDS.rowsLeft(['Row 4: "Sunday" is not a day from Monday to Saturday.', "Row 5: Subject is empty."])]);
@@ -285,5 +391,16 @@ describe("the lessons left for the school to set, named and never guessed", () =
     const w = add([sheet([["Monday", "1", first, "Hindi", "Sara Khan", ""], ["Monday", "1", second, "Hindi", "Sara Khan", ""], ["Monday", "1", "8-A", "English", "Meena Rao", ""], ["Friday", "1", "8-A", "Hindi", "Sara Khan", ""], ["Friday", "1", "8-B", "Hindi", "Sara Khan", ""]])], hindi);
     expect(week(w, hindi)).toEqual(["Friday, Period 1, 8-A and 8-B: Hindi, Sara Khan"]);
     expect(told(w)).toEqual([TIMETABLE_WORDS.atOnce([`Hindi in ${first} and ${second} (2 rows)`, "English in 8-A (1 row)"])]);
+  });
+
+  it("leaves out both teachers of the school's Hindi for 8-A and 8-B when 8-B has English at the same time", () => {
+    const w = add([sheet([["Monday", "1", "8-A", "Hindi", "Sara Khan", ""], ["Monday", "1", "8-A", "Hindi", "Dev Anand", ""], ["Monday", "1", "8-B", "Hindi", "Sara Khan", ""], ["Monday", "1", "8-B", "English", "Meena Rao", ""]])], hindi);
+    expect(w.lessons).toEqual([]);
+    expect(told(w)).toEqual([TIMETABLE_WORDS.atOnce(["Hindi in 8-A and 8-B (3 rows)", "English in 8-B (1 row)"])]);
+  });
+
+  it("leaves out the school's Hindi for 8-A and 8-B when 8-B has English at the same time and its Hindi row has no teacher", () => {
+    const w = add([sheet([["Monday", "1", "8-A", "Hindi", "Sara Khan", ""], ["Monday", "1", "8-B", "Hindi", VACANT, ""], ["Monday", "1", "8-B", "English", "Meena Rao", ""]])], hindi);
+    expect(w.lessons).toEqual([]);
   });
 });

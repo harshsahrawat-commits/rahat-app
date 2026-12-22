@@ -169,6 +169,14 @@ export type TimetableProblem =
   | { row: number; kind: "twice"; other: number };
 
 /**
+ * What a row left out for an empty cell, or for its day, does say; null where
+ * it does not. A subject whose teacher is still to come is on the timetable
+ * all the same, and counts where a Class's subjects are decided
+ * (./apply-timetable.ts).
+ */
+export type LeftOutRow = { row: number; day: Weekday | null; period: string | null; section: string | null; subject: string | null; teacher: string | null };
+
+/**
  * A row taken into the proposal that a person should look at: the same
  * teacher as an earlier row in the same period of the same day, with another
  * subject. One subject in several Sections at once is one lesson taught to
@@ -188,6 +196,8 @@ export type TimetableProposal = {
   teaching: { section: string; subject: string; teachers: string[] }[];
   lessons: ProposedLesson[];
   problems: TimetableProblem[];
+  /** Absent from a reading kept before 22 December 2026. */
+  leftOut?: LeftOutRow[];
   notes: TimetableNote[];
 };
 
@@ -338,6 +348,7 @@ export function readTimetableNames(rows: readonly (readonly string[])[], staff: 
   const teaching = new Map<string, { section: string; subject: string; teachers: string[] }>();
   const lessons: ProposedLesson[] = [];
   const problems: TimetableProblem[] = [];
+  const leftOut: LeftOutRow[] = [];
   const notes: TimetableNote[] = [];
   const seenLesson = new Map<string, number>();
   const seenTeacher = new Map<string, { row: number; subject: string }>();
@@ -357,13 +368,10 @@ export function readTimetableNames(rows: readonly (readonly string[])[], staff: 
       words.section = klass;
     }
     const missing = NEEDED.find((c) => words[c] === "");
-    if (missing) {
-      problems.push({ row: at, kind: "missing", column: missing });
-      return;
-    }
     const day = dayFrom(words.day);
-    if (day === null) {
-      problems.push({ row: at, kind: "day", words: words.day });
+    if (missing || day === null) {
+      problems.push(missing ? { row: at, kind: "missing", column: missing } : { row: at, kind: "day", words: words.day });
+      leftOut.push({ row: at, day, period: words.period || null, section: words.section || null, subject: words.subject || null, teacher: words.teacher || null });
       return;
     }
 
@@ -449,6 +457,7 @@ export function readTimetableNames(rows: readonly (readonly string[])[], staff: 
       teaching: [...teaching.values()],
       lessons,
       problems,
+      leftOut,
       notes,
     },
   };
