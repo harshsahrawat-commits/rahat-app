@@ -64,6 +64,15 @@ export function uploadTypeOf(file: { name: string; type: string }): UploadType |
 }
 
 /**
+ * The same file under the kind worked out for it. The storage reads a chosen
+ * file's own type and ignores the one passed beside it, and it refuses a type
+ * it does not take, so a file the browser left untyped is retyped (#1693).
+ */
+export function fileAs(file: File, type: string): File {
+  return file.type === type ? file : new File([file], file.name, { type });
+}
+
+/**
  * Where a person's upload is stored, as record_upload() expects it:
  * <school>/uploads/<user>/<file>.<ending>. Only files under uploads/ are ever
  * erased, 30 days after nothing refers to them (Harsh, 1 November 2026).
