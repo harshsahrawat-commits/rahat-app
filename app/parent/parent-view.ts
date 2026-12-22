@@ -42,6 +42,8 @@ export type ChildRow = {
   readsUntil: string | null;
   /** Still at the school today: up to and including his last day. The Rahat bar follows it. */
   atSchool: boolean;
+  /** The child's school keeps fees in Rahat (fees_on()), so Fees shows in the side menu (docs/fees.md, part 6). */
+  fees?: boolean;
 };
 
 export type ChildRecord = {
@@ -258,6 +260,7 @@ export type ParentPlace =
   | { kind: "memory" }
   | { kind: "chats" }
   | { kind: "feedback" }
+  | { kind: "fees" }
   | { kind: "me" };
 
 /**
@@ -277,6 +280,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === MEMORY_PATH) return { kind: "memory" };
   if (path === CHATS_PATH) return { kind: "chats" };
   if (path === FEEDBACK_PATH) return { kind: "feedback" };
+  if (path === FEES_PATH) return { kind: "fees" };
   if (path === "/parent/me") return { kind: "me" };
   const child = /^\/parent\/children\/([^/]+)$/.exec(path);
   if (child) {
@@ -444,3 +448,5 @@ export const CHATS_PATH = "/parent/chats";
 /** Feedback and ideas, what the parent tells the Rahat team (docs/adapting-plan.md, section 5.8, F1). */
 export const FEEDBACK_PATH = "/parent/feedback";
 
+/** The family's Fees: each child's fees and Pay (docs/fees.md, part 6). */
+export const FEES_PATH = "/parent/fees";

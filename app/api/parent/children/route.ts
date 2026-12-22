@@ -102,6 +102,19 @@ export async function GET(req: Request) {
     .order("full_name", { ascending: true });
   if (error) return failed(session.user.id, error);
 
+  // Whether each child's school keeps fees in Rahat, so the side menu shows
+  // Fees only then (docs/fees.md, part 6; check 10). A failed read hides it.
+  const schools = [...new Set((data ?? []).map((row) => row.school_id))];
+  const feesOn = new Map(
+    await Promise.all(
+      schools.map(async (school) => {
+        const { data: on, error: feesError } = await session.supabase.rpc("fees_on", { s: school });
+        if (feesError) console.error("[parent/children] fees read failed:", feesError);
+        return [school, on === true] as const;
+      }),
+    ),
+  );
+
   return json({
     ok: true,
     staff,
@@ -122,6 +135,7 @@ export async function GET(req: Request) {
       lastDay: labels.get(row.id)?.lastDay ?? null,
       readsUntil: labels.get(row.id)?.readsUntil ?? null,
       atSchool: labels.get(row.id)?.atSchool ?? true,
+      fees: feesOn.get(row.school_id) ?? false,
     })),
   });
 }

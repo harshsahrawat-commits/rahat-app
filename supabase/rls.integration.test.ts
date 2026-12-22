@@ -48,6 +48,7 @@ import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
+import { claimLines, linesPaise } from "../lib/parent/fees";
 import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
@@ -53609,6 +53610,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(FEEACC);
         expect(await hintFrom("select * from fees_confirm_claim($1, null, $2)", [made.claim_id, sha("again")])).toBe("fees_claim_standing");
         expect(await hintFrom("select fees_claim_not_received($1, null)", [made.claim_id])).toBe("fees_claim_standing");
+      });
+    });
+
+    it("Sunita's Pay screen asks for exactly what the database takes: October part paid at the window, November waiting, so her October to December pays October's rest and all of December, and then nothing is left to pay", async () => {
+      await inTx(async (as) => {
+        const p = await kabirCanPay(as);
+        await claim(octToDec(p).slice(2, 4), { reference: "512345678901" });
+        await as(FEEACC);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 3000 }], { way: "cash", reference: null });
+        await as(GPAR);
+        // As the endpoint reads them: every column, numbers as numbers, days as text.
+        type Rows = Parameters<typeof claimLines>[0];
+        const rows = async (): Promise<Rows> => (await client.query(
+          "select month::text, head_id, head, choice, amount::float8, concession::float8, due::float8, due_on::text, paid::float8, waiting::float8 from fee_child_months($1, $2, $3)",
+          [S1, s.stuPriA, session1])).rows as Rows;
+        const chosen = ["2026-10-01", "2026-11-01", "2026-12-01"];
+        // The endpoint's own working-out (app/api/parent/children/[studentId]/fees/claim/route.ts).
+        const lines = claimLines(await rows(), chosen);
+        const byKey = (a: { head_id: string; month: string }, b: { head_id: string; month: string }) => `${a.month}${a.head_id}`.localeCompare(`${b.month}${b.head_id}`);
+        expect([...(lines ?? [])].sort(byKey)).toEqual([
+          { head_id: p.tuition, month: "2026-10-01", amount: "2000.00" },
+          { head_id: p.transport, month: "2026-10-01", amount: "2000.00" },
+          { head_id: p.tuition, month: "2026-12-01", amount: "5000.00" },
+          { head_id: p.transport, month: "2026-12-01", amount: "2000.00" },
+        ].sort(byKey));
+        expect(linesPaise(lines!)).toBe(1_100_000);
+        const made = one(await client.query<{ claim_id: string }>(CLAIM, [S1, s.stuPriA, session1, "upi", "612345678901", JSON.stringify(lines)]));
+        expect(one(await client.query<{ amount: string }>("select amount::text from fee_pay_claims where id = $1", [made.claim_id])).amount).toBe("11000.00");
+        // Nothing is left: the screen offers no line, and one more line is refused by the database too.
+        expect(claimLines(await rows(), chosen)).toBeNull();
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "712345678901", JSON.stringify([{ head_id: p.tuition, month: "2026-12-01", amount: "0.01" }])])).toBe("fees_pay_too_much");
       });
     });
 
