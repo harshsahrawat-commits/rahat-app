@@ -52,24 +52,6 @@ export type Person = keyof typeof PEOPLE;
 /** Dev School's address in Rahat: every school page starts with it. */
 export const SCHOOL = "/dev-school";
 
-/** Anita (admin) gives the school's numbers the prefix DEV: Rahat issues nothing until one is set, and the sample school has none. Already fixed at DEV, it is left as it is. */
-export async function setPrefix(anita: Page): Promise<void> {
-  await anita.goto(`${SCHOOL}/admin/documents`);
-  // The letterhead, font and prefix are one form, saved by its own Save (the page has another Save button).
-  const look = anita.locator("form").filter({ has: anita.getByRole("textbox", { name: /^Prefix/ }) });
-  const prefix = look.getByRole("textbox", { name: /^Prefix/ });
-  await expect(prefix).toBeVisible();
-  // Once the school has issued anything the prefix is fixed (an earlier journey of this run may have issued with DEV).
-  if (!(await prefix.isEditable())) {
-    await expect(prefix).toHaveValue("DEV");
-    await expect(anita.getByText("Fixed, because your school has issued documents with it.")).toBeVisible();
-    return;
-  }
-  await prefix.fill("DEV");
-  await look.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(anita.getByText("Saved. Documents show it the next time they are opened.")).toBeVisible();
-}
-
 /** Today in India, as the app counts it ("2026-12-09"). */
 export function today(): string {
   return todayInIndia();

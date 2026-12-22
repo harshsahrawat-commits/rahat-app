@@ -142,7 +142,6 @@ const SHORT = {
   "/[school]/your-time/messages/[requestId]": "A message after the last day",
   "/[school]/salaries": "Salaries",
   "/[school]/fees": "Fees",
-  "/[school]/fees/not-paid": "Fees not paid",
   "/[school]/fees/to-confirm": "Payments to confirm",
   "/[school]/fees/ways": "Online payments",
   "/[school]/fees/children/[studentId]": "A child's fees",

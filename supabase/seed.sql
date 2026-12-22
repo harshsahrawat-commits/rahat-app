@@ -73,9 +73,6 @@
 -- nobody is below the 40% pass mark (35, 37, 48 of 50) and one with a child
 -- below it, one exactly on it and one above (12, 20, 45 of 50). A sixth child,
 -- Ishaan Test, is admitted into Class IV but "Not placed in a Section" yet.
--- Dev School keeps fees in Rahat (step 11): tuition every month, due on the
--- 1st, ₹4,000 for Class IV and ₹5,000 for Class VIII, paid by UPI to the
--- made-up UPI ID devschool@okaxis; nothing is paid yet, so every child owes.
 -- Every person's name ends in "Test". None of it describes a real person or school.
 --
 -- What never belongs in this file: schema (that is a migration) or real data
@@ -791,33 +788,3 @@ begin
   end loop;
 end
 $$;
-
--- DIAG-OFF -- 11. Fees (docs/fees.md; the fees plan, 21 December 2026): Dev School keeps
--- DIAG-OFF --     fees in Rahat, so Accounts, the admin, the principal and Pooja Parent
--- DIAG-OFF --     Test have something to work with (journey 18). Tuition every month of
--- DIAG-OFF --     the session, due on the 1st: ₹4,000 a month for Class IV and ₹5,000
--- DIAG-OFF --     for Class VIII. Families may pay by UPI to devschool@okaxis, a made-up
--- DIAG-OFF --     UPI ID no bank holds. No payment is recorded, so every child owes from
--- DIAG-OFF --     April, and "Fees not paid" lists them (each child is a family of their
--- DIAG-OFF --     own: only Aarav Test has a parent on record). Every amount is made up.
--- DIAG-OFF do $$
--- DIAG-OFF declare
--- DIAG-OFF   s uuid;
--- DIAG-OFF   session uuid;
--- DIAG-OFF   plan uuid;
--- DIAG-OFF   tuition uuid;
--- DIAG-OFF begin
--- DIAG-OFF   select id, current_session_id into strict s, session from public.schools where slug = 'dev-school';
--- DIAG-OFF   insert into public.school_modules (school_id, module_key) values (s, 'fees');
--- DIAG-OFF   insert into public.fee_plans (school_id, session_id, concessions_combine) values (s, session, 'larger') returning id into plan;
--- DIAG-OFF   insert into public.fee_heads (school_id, plan_id, name, charged_by, months, due_day, sort_order)
--- DIAG-OFF   values (s, plan, 'Tuition', 'class', '{1,2,3,4,5,6,7,8,9,10,11,12}', 1, 1)
--- DIAG-OFF   returning id into tuition;
--- DIAG-OFF   insert into public.fee_rates (school_id, head_id, class_level_id, amount)
--- DIAG-OFF   select s, tuition, cl.id, v.amount
--- DIAG-OFF     from (values ('Class IV', 4000), ('Class VIII', 5000)) as v(class_name, amount)
--- DIAG-OFF     join public.class_levels cl on cl.school_id = s and cl.name = v.class_name;
--- DIAG-OFF   insert into public.fee_pay_settings (school_id, upi_on, upi_id, upi_name)
--- DIAG-OFF   values (s, true, 'devschool@okaxis', 'Dev School');
--- DIAG-OFF end
--- DIAG-OFF $$;

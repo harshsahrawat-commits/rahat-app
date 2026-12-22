@@ -1,8 +1,8 @@
 ---
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
-read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
+read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments or Payments to confirm, fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at e8baf77
+verified: 2026-12-22 at 01be058
 ---
 # Fees
 
@@ -60,8 +60,8 @@ amount (part 3), so a receipt never changes.
 | Piece | What it does |
 |---|---|
 | Fees in the side menu | A row after Salaries, for whoever keeps fees and the admin while the module is on (`schools_i_keep_fees()`, `app/[school]/menu-reach.ts`); it opens Fees. Migration `20261222030000_fees_in_the_menu.sql` adds `/fees` to the menu's places, so a nightly summary never suggests it as a Quick link. |
-| Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`), and "Paid so far" (part 8). |
-| A Section's fees | Its children today in roll order, each with the same amounts, each opening the child. |
+| Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`). "Paid" comes with part 3. |
+| A Section's fees | Its children today in roll order, each with the same three amounts, each opening the child. |
 | A child's fees | `fee_child_months()` month by month and head by head; the child's choices (a bus band from a month, until a month or open) and concessions, added and removed (`app/actions/fees-child.ts`). |
 | Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces (`app/actions/fees-plan.ts`). |
 
@@ -238,38 +238,10 @@ again, no receipt is made, and the family is told in For your information
 (`lib/waiting/fee-claim-items.ts`, read by GET /api/parent/waiting) and on
 Fees (check 7).
 
-## Part 8: Fees not paid and the principal's tile
-
-On 11 December Mr Arun opens "Not paid" on Fees and sees every family that
-still owes for a month whose due day has passed, the longest late first; the
-principal reads "₹38.2 lakh of ₹41 lakh paid of what has fallen due, 46
-families late" on the home page (the office and Accounts plan, B5; the plan's
-check 9). No database change of its own: it reads `fee_school_months()` and
-`fee_family_links()` (part 5).
-
-| Rule | Where |
-|---|---|
-| A month is late once its due day has passed (December, due on the 10th, is late on the 11th) and part of it is still owed. | `lib/fees/not-paid.ts` |
-| Brothers and sisters are one family: children who share a guardian, directly or through a brother or sister. A link the parent denied joins nobody (`fee_family_links()`). A child with no guardian on record is a family alone. | `lib/fees/not-paid.ts`, part 5 |
-| A family whose late months are all covered by an "I've paid" waiting for Accounts is shown apart under "Waiting for you to confirm", never as late; a family late for more shows what also waits. | `lib/fees/not-paid.ts` |
-| The tile adds up everything whose due day has come this session and what stands paid of it (confirmed payments only, never an "I've paid" still waiting, and never more of a month than was due), and counts the late families. Numbers only, never a family or a child. | `lib/fees/not-paid-read.ts` |
-| On the tile, lakh and crore are written to one decimal, what is paid rounded down and what has fallen due rounded up, so a school still owed never reads as paid in full (₹38,20,000 of ₹38,29,000 reads "₹38.2 lakh of ₹38.3 lakh"), and once everything due is paid both are written alike. | `tileRupees()` in `lib/fees/not-paid.ts` |
-| Each late child shows under the Section they are in today; a move recorded ahead counts from its first day, as on the Fees pages. | `lib/fees/not-paid-read.ts` |
-| The tile shows for the principal (the Principal kind, with the fees module on) and the admin (who keeps fees), once the session charges anything. A failed read says so on the tile. | `readFeesTile()` |
-| Fees by Class and a Section's children also show "Paid so far": what stands paid of the months up to this one. | `lib/fees/totals.ts` |
-
-| Screen | What it does |
-|---|---|
-| Fees not paid (`app/[school]/fees/not-paid/page.tsx`) | The late families, each child opening their own fees, with the months ("Oct to Dec 2026"), since when and how many days, and what is still owed; then the families waiting for Accounts to confirm, with "To confirm". For whoever keeps fees and the admin (`feesForPage()`). |
-| Home page, "Fees" tile (`app/[school]/page.tsx`) | For the principal and the admin. |
-
-Reminders to late families are not built yet (below).
-
 ## Not built yet
 
-The plan and its
+"Fees not paid" and the principal's tile, and "paid" in the Fees totals by Class and Section. The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
-files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
-(audit F-024), uploading the
+files. Later: reminders and Accounts' follow-up (audit F-024), uploading the
 bank's sheet, the income-tax fee certificate, and whether a transfer
 certificate waits for unpaid fees (each school's choice, audit F-021 b).

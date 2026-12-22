@@ -1134,7 +1134,6 @@
     "'Attendance today', the first tile: the children marked present across the school large ('412'), 'present, of 430 children marked so far (450 in school)' (or 'present, of all 450 children' once every register is in, with 'Every attendance register is in.'), and, once a Section's register is late, '2 attendance registers are late:' with one link each, such as '8-B: not taken (due by 8:40 am)' or '5-A: 12 of 35 marked (due by 10:00 am)', six named and 'and 3 more'. A register is late once the Section's first lesson of the day has ended, or at 10:00 am when it has no lesson that day; before then it is the Class teacher's alone, in their 'Waiting for you'. Before any register is taken, 'No attendance register is taken yet today.'; on a day no Section has school, 'No Section has school today.'; a count that could not be read, 'Couldn't count today's attendance just now. Reload the page to try again.' in red",
     "Then 'Substitutions this month': the month's substitutions large ('14'), 'substitutions in November 2026, by 6 teachers', '3 of them are still to come' while some are on a day after today, and 'By teacher'. A substitution on a day the school closed after it was confirmed is not counted. With none, 'No substitutions in November 2026 yet.'; a count that could not be read, 'Couldn't count this month's substitutions just now. Reload the page to try again.', with no link",
     "Then 'On leave today': how many members of staff are on approved leave today large ('3'), 'members of staff', and under it '1 of them for half a day' and '2 more in the next 7 days' when there are; with nobody away, 'Nobody is on leave today.' and, when some are coming, '2 in the next 7 days'; a read that failed, 'Couldn't read who is on leave. Try again in a moment.' in red. Numbers only, never the kind of leave",
-    "Then, once the school keeps fees in Rahat, 'Fees': what stands paid of everything fallen due this session large ('\u20b938.2 lakh of \u20b941 lakh'), 'paid of what has fallen due', and how many families are late ('46 families late.', 'No family late.'), brothers and sisters counted once; numbers only, never a family or a child (docs/fees.md, part 8; the fees plan's check 9). With nothing fallen due yet, 'Nothing has fallen due yet this session.'; a read that failed, 'Couldn't add up the fees just now. Try again in a minute.' in red.",
     "Then 'Departments': how many messages are open in all the departments large ('5 open'), 'messages to the school's departments', and one line for each switched-on department in the school's order, such as 'Office: 3 open, the oldest for 2 days', 'Finance: 1 open, since today' or 'Library: nothing open'; with nothing open, 'Nothing is open in any department.'; a read that failed, 'Couldn't count the departments' work. Reload the page to try again.' in red. Numbers only, never a name or a word of a message",
     "Then 'Attendance rules': how many children are below a Class's attendance line large ('4 below'), 'close to the line' with how many ('9 close to the line', 'None close to the line'), and one line for each Class with either, such as 'Class 10: 3 below, 5 close'; each child counted once, at the worst of their Class's rules. Nobody below: no number, '1 close to the line'; nobody below or close, 'No child is below the line or close to it so far.' ('Too few days are marked to say yet.' early in the year, 'No child is counted under them yet.' with nobody placed); a read that failed, 'Couldn't count the children under the attendance rules. Reload the page to try again.' in red. With 'See list'. No tile while no Class has a rule this school year",
     "Then, at a CBSE school, 'CBSE circulars' for the principal who receives the board's circulars, tagged 'From Rahat': the circulars new in the last seven days large ('2'), 'new circulars this week' (or 'No new circulars this week'), how many still ask the school to act after the person's Done, those with no last date included ('1 needs action by 15 Dec 2026', '2 need action, the first by 10 Dec 2026', '1 needs action, no last date given', or 'Nothing to act on'), 'Rahat couldn't check CBSE's site today.' when this morning's check failed, 'Rahat reads CBSE's site each morning and says which circulars ask your school to act.', and 'All circulars'. A read that failed: 'Couldn't read the CBSE circulars. Reload the page to try again.'",
@@ -1207,7 +1206,7 @@
      "label": "Another Section",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:477"
+     "at": "app/[school]/page.tsx:466"
     },
     {
      "label": "Class (Choose a class)",
@@ -1331,14 +1330,14 @@
      "label": "Change date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:521",
+     "at": "app/[school]/page.tsx:510",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:512",
+     "at": "app/[school]/page.tsx:501",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1512,7 +1511,7 @@
      "label": "Read notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:1007"
+     "at": "app/[school]/page.tsx:969"
     },
     {
      "label": "Open the register",
@@ -1524,38 +1523,38 @@
      "label": "[A family's message to the office] (The office today)",
      "to": "/[school]/messages/[requestId]",
      "when": "Someone in the Office department, for each family's open message to the office, with who is handling it beside it",
-     "at": "app/[school]/page.tsx:1040"
+     "at": "app/[school]/page.tsx:1002"
     },
     {
      "label": "[and N more messages] (The office today)",
      "to": "/[school]/messages",
      "when": "Someone in the Office department, when more than eight families' open messages wait, as the box's last message line",
-     "at": "app/[school]/page.tsx:1040"
+     "at": "app/[school]/page.tsx:1002"
     },
     {
      "label": "[N applications to decide] (The office today)",
      "to": "/[school]/admissions",
      "when": "Someone in the Office department who admits children, while new applications wait",
-     "at": "app/[school]/page.tsx:1040",
+     "at": "app/[school]/page.tsx:1002",
      "toNote": "/[school]/admissions?status=submitted"
     },
     {
      "label": "[A child joins a Section on a day] (The office today)",
      "to": "/[school]/students/[studentId]",
      "when": "Someone in the Office department, for each child whose first day at the school is in the next seven days",
-     "at": "app/[school]/page.tsx:1040"
+     "at": "app/[school]/page.tsx:1002"
     },
     {
      "label": "Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:678"
+     "at": "app/[school]/page.tsx:667"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:690"
+     "at": "app/[school]/page.tsx:679"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1621,14 +1620,14 @@
      "label": "Rahat's changes (N) (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:360",
+     "at": "app/[school]/page.tsx:350",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:672",
+     "at": "app/[school]/page.tsx:661",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1641,7 +1640,7 @@
      "label": "Arrange substitutions (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:565"
+     "at": "app/[school]/page.tsx:554"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1683,73 +1682,73 @@
      "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Once a Section's register is late: the principal, as the database counts them, while she takes that register today, and the admin, who takes every one",
-     "at": "app/[school]/page.tsx:900"
+     "at": "app/[school]/page.tsx:862"
     },
     {
      "label": "By teacher (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them, or the admin",
-     "at": "app/[school]/page.tsx:975"
+     "at": "app/[school]/page.tsx:937"
     },
     {
      "label": "See list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:868"
+     "at": "app/[school]/page.tsx:830"
     },
     {
      "label": "All circulars (the 'CBSE circulars' tile)",
      "to": "/[school]/circulars",
      "when": "The principal or the admin at a CBSE school, holding 'Receive the board's circulars'",
-     "at": "app/[school]/page.tsx:947"
+     "at": "app/[school]/page.tsx:909"
     },
     {
      "label": "Enter marks (a test of hers held and not yet published, in Before your last day)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:414"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "Write remarks (a class she teaches, for its next PTM)",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:414"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "Write remarks (her own Section as Class teacher, for its next PTM)",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:414"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "A document waiting for her signature",
      "to": "/[school]/signing/[signingId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:414"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "Open notice (one of hers still collecting answers)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:414"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "Leave to decide (one she can settle before she leaves)",
      "to": "/[school]/leave",
      "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
-     "at": "app/[school]/page.tsx:438"
+     "at": "app/[school]/page.tsx:427"
     },
     {
      "label": "A request that reached her (one she can settle before she leaves)",
      "to": "/[school]/messages/[requestId]",
      "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
-     "at": "app/[school]/page.tsx:438"
+     "at": "app/[school]/page.tsx:427"
     },
     {
      "label": "Ask (late work that reached her, one she can settle before she leaves)",
      "to": "/[school]/messages/new",
      "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
-     "at": "app/[school]/page.tsx:438"
+     "at": "app/[school]/page.tsx:427"
     },
     {
      "label": "Their page (the admin's day-after card in Waiting for you)",
@@ -1769,7 +1768,7 @@
      "label": "Open (Handed over to you)",
      "to": "/[school]/handover/[staffId]",
      "when": "Someone who took a part of a leaver's work, for their first 14 days with it",
-     "at": "app/[school]/page.tsx:492"
+     "at": "app/[school]/page.tsx:481"
     }
    ],
    "access": [
@@ -1806,7 +1805,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts for whoever takes a register today, as the database answers (lib/attendance/takers.ts, audit F-046, F-266; not the admin, who may take any register but is not asked to, #1051): today's register of each of their own classes in 'Waiting for you', a register named to them for the day or whose first lesson is theirs while nobody has taken it ('No one has taken 3-A's attendance yet'), and 'Another Section' listing the registers they take today",
-     "at": "app/[school]/page.tsx:181",
+     "at": "app/[school]/page.tsx:174",
      "text": "const takesToday = admin ? new Set<string>() : await registersITakeToday(supabase, today);"
     },
     {
@@ -1818,7 +1817,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link unless a register is open to them today (named for the day, a cover request taken on, or the day's first lesson), unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with 'Attendance today' (each late register a link to it when she takes that register today, else its words alone), the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
-     "at": "app/[school]/page.tsx:181",
+     "at": "app/[school]/page.tsx:174",
      "text": "const takesToday = admin ? new Set<string>() : await registersITakeToday(supabase, today);"
     },
     {
@@ -2959,10 +2958,10 @@
    "route": "/[school]/fees",
    "name": "Fees",
    "area": "Staff",
-   "purpose": "Every Class's fees for the current session, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B2, approved 30 November 2026). From the side menu's Fees row, which only they see. What stands paid so far comes with fees part 8.",
+   "purpose": "Every Class's fees for the current session, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B2, approved 30 November 2026). From the side menu's Fees row, which only they see. Paid comes with fees part 3.",
    "shows": [
-    "'\u2190 Home', the heading 'Fees', 'Not paid', 'To confirm', 'Online payments' and 'Fee plan'; with no current session 'This school has no current session yet. The admin sets one in School set-up first.', with no plan 'No fee plan for this session yet. Start it on the Fee plan page.'",
-    "'What each Class owes for 2026-27, worked out from the fee plan. \u2026', then a table: each Class with what its children owe 'Due in December 2026', 'Due so far', 'Paid so far' and for the 'Whole session' (the database's fee_school_months()), and under it each Section with '32 children' and the same four amounts; with no Sections 'This session has no Sections yet.'"
+    "'\u2190 Home', the heading 'Fees' and 'Fee plan'; with no current session 'This school has no current session yet. The admin sets one in School set-up first.', with no plan 'No fee plan for this session yet. Start it on the Fee plan page.'",
+    "'What each Class owes for 2026-27, worked out from the fee plan. \u2026', then a table: each Class with what its children owe 'Due in December 2026', 'Due so far' and for the 'Whole session' (the database's fee_school_months()), and under it each Section with '32 children' and the same three amounts; with no Sections 'This session has no Sections yet.'"
    ],
    "actions": [],
    "leadsTo": [
@@ -2976,31 +2975,25 @@
      "label": "Fee plan",
      "to": "/[school]/fees/plan",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:66"
-    },
-    {
-     "label": "Not paid",
-     "to": "/[school]/fees/not-paid",
-     "when": null,
-     "at": "app/[school]/fees/page.tsx:47"
+     "at": "app/[school]/fees/page.tsx:60"
     },
     {
      "label": "To confirm (with how many wait)",
      "to": "/[school]/fees/to-confirm",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:53"
+     "at": "app/[school]/fees/page.tsx:47"
     },
     {
      "label": "Online payments",
      "to": "/[school]/fees/ways",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:60"
+     "at": "app/[school]/fees/page.tsx:54"
     },
     {
      "label": "4-A (a Section)",
      "to": "/[school]/fees/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:120"
+     "at": "app/[school]/fees/page.tsx:110"
     }
    ],
    "access": [
@@ -3417,91 +3410,6 @@
    "asBuilt": "Nothing on production, which holds no school."
   },
   {
-   "route": "/[school]/fees/not-paid",
-   "name": "Fees not paid",
-   "area": "Staff",
-   "purpose": "Every family that still owes for a month whose due day has passed, the longest late first, brothers and sisters as one family (docs/fees.md, part 8; the office and Accounts plan's B5; the fees plan's check 9). Families whose late months all wait for Accounts to confirm an I've paid are shown apart. The principal sees only the numbers, on the home page's Fees tile.",
-   "shows": [
-    "'\u2190 Fees', the heading 'Fees not paid' and what it lists, as of today",
-    "A table: each late family's children (each opening the child's fees page) with Section and admission number, 'Months' such as 'Oct to Dec 2026', 'Late since' such as '10 October 2026' with '62 days', and 'Still owed', with any amount also waiting to confirm",
-    "With none: 'No family is late. Every month that has fallen due is paid or waiting for you to confirm.'",
-    "'Waiting for you to confirm': families whose late months are all covered by an I've paid, with the amount waiting, and 'To confirm'"
-   ],
-   "actions": [],
-   "leadsTo": [
-    {
-     "label": "\u2190 Fees",
-     "to": "/[school]/fees",
-     "when": null,
-     "at": "app/[school]/fees/not-paid/page.tsx:55"
-    },
-    {
-     "label": "A child's name",
-     "to": "/[school]/fees/children/[studentId]",
-     "when": null,
-     "at": "app/[school]/fees/not-paid/page.tsx:30"
-    },
-    {
-     "label": "To confirm",
-     "to": "/[school]/fees/to-confirm",
-     "when": "some families wait for you to confirm",
-     "at": "app/[school]/fees/not-paid/page.tsx:115"
-    }
-   ],
-   "access": [
-    {
-     "people": [
-      "visitor"
-     ],
-     "result": "redirect:/sign-in",
-     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:204",
-     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
-    },
-    {
-     "people": [
-      "admin",
-      "custom"
-     ],
-     "result": "opens",
-     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
-     "at": "app/[school]/fees/not-paid/page.tsx:46",
-     "text": "const actor = await feesForPage(school);"
-    },
-    {
-     "people": [
-      "principal",
-      "teacher",
-      "office",
-      "counselor",
-      "custom"
-     ],
-     "result": "not-found",
-     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/not-paid/page.tsx:47",
-     "text": "if (!actor) notFound();"
-    },
-    {
-     "people": [
-      "parent"
-     ],
-     "result": "refused",
-     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
-     "text": "if (await schoolExists(school)) {"
-    },
-    {
-     "people": [
-      "other-school-staff"
-     ],
-     "result": "refused",
-     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
-     "text": "if (await schoolExists(school)) {"
-    }
-   ]
-  },
-  {
    "route": "/[school]/fees/plan",
    "name": "Fee plan",
    "area": "Staff",
@@ -3628,7 +3536,7 @@
      "label": "Kabir Mehta (a child)",
      "to": "/[school]/fees/children/[studentId]",
      "when": null,
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:66"
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:63"
     }
    ],
    "access": [

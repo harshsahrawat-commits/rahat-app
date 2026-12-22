@@ -127,7 +127,6 @@ export const FEES_WORDS = {
   noSections: "This session has no Sections yet.",
   thisMonth: (month: string) => `Due in ${month}`,
   soFar: "Due so far",
-  paidSoFar: "Paid so far",
   session: "Whole session",
   children: (n: number) => (n === 1 ? "1 child" : `${n} children`),
   section: "Section",
@@ -402,36 +401,3 @@ export type FeesClaimsError = keyof typeof FEES_CLAIMS_ERRORS;
 export function feesClaimsError(raw: unknown): string | null {
   return typeof raw === "string" && raw in FEES_CLAIMS_ERRORS ? FEES_CLAIMS_ERRORS[raw as FeesClaimsError] : null;
 }
-
-// ─── Fees not paid and the principal's tile (docs/fees.md, part 8) ──────────
-
-export const FEES_NOT_PAID_WORDS = {
-  title: "Fees not paid",
-  link: "Not paid",
-  back: "Fees",
-  intro: (today: string) =>
-    `Every family that still owes for a month whose due day has passed, as of ${today}, the longest late first. Brothers and sisters are one family.`,
-  none: "No family is late. Every month that has fallen due is paid or waiting for you to confirm.",
-  family: "Family",
-  months: "Months",
-  lateSince: "Late since",
-  owed: "Still owed",
-  days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
-  waitingTitle: "Waiting for you to confirm",
-  waitingIntro: "These families said they paid every late month. Confirm or mark each payment under To confirm.",
-  waiting: "Waiting",
-  openChild: (name: string) => `Open ${name}'s fees`,
-  unnamed: "Unnamed child",
-  toConfirm: "To confirm",
-  alsoWaiting: (amount: string) => `${amount} more waiting for you to confirm.`,
-};
-
-/** The principal's and the admin's tile on the home page: numbers only, never a family. */
-export const FEES_TILE_WORDS = {
-  label: "Fees",
-  count: (paid: string, due: string) => `${paid} of ${due}`,
-  line: "paid of what has fallen due",
-  nothingDue: "Nothing has fallen due yet this session.",
-  late: (n: number) => (n === 0 ? "No family late." : n === 1 ? "1 family late." : `${n} families late.`),
-  failed: "Couldn't add up the fees just now. Try again in a minute.",
-};

@@ -1,11 +1,8 @@
-// User journeys of Accounts (docs/user-journeys.md, journeys 8 and 20):
-// salaries the accounts office records reach each person's own My pay, and
-// nobody else's; a family's UPI payment becomes a receipt only once Accounts
-// confirms it, and the families still late are listed for Accounts while the
-// principal sees only the numbers. What each expects comes from decisions
-// already recorded (docs/pay.md, docs/fees.md and the fees plan's checks of
-// 21 December 2026), never from what the code happens to do.
-import { PEOPLE, SCHOOL, expect, setPrefix, step, test, today, walks } from "./kit";
+// User journeys of Accounts (docs/user-journeys.md, journey 8): salaries the
+// accounts office records reach each person's own My pay, and nobody else's.
+// What each expects comes from decisions already recorded (docs/pay.md),
+// never from what the code happens to do.
+import { PEOPLE, SCHOOL, expect, step, test, today, walks } from "./kit";
 
 /** Last month, as Rahat writes it in an address ("2026-11") and in words ("November 2026"). */
 function lastMonth(): { slug: string; words: string } {
@@ -56,63 +53,5 @@ test("8. Salaries reach each person's own payslip: Arun ticks Sunita's salary fo
     await tarun.goto(sunitasPayslip);
     await expect(tarun.getByRole("heading", { level: 1, name: /^This page doesn.t exist\.$/ })).toBeVisible();
     await expect(tarun.getByRole("main")).not.toContainText(PEOPLE.sunita.name);
-  });
-});
-
-test.skip("20. A family pays its fees by UPI: Pooja pays Aarav's fees due so far and says I've paid, Arun confirms it and Rahat makes the receipt, Fees not paid lists Kabir but not Aarav, Priya sees only the numbers on her Fees tile, and Tarun cannot open the list", async ({ cast }) => {
-  walks("/parent/fees", "/[school]/fees/to-confirm", "/[school]/fees/not-paid", "/[school]");
-  // Each run pays with a reference of its own, so the To confirm row is this run's.
-  const reference = `J20${Date.now()}`;
-
-  // Anita (admin) gives the school's numbers their prefix: Rahat makes no receipt until it is set, and the sample school has none.
-  const anita = await cast.as("anita");
-  await step("Step 1: Anita sets the prefix of the school's document numbers to DEV", () => setPrefix(anita));
-
-  // Pooja (parent; mother of Aarav in 4-A): Dev School keeps fees and takes UPI (supabase/seed.sql, step 11).
-  const pooja = await cast.as("pooja");
-  await step("Step 2: Pooja pays Aarav's fees by the school's UPI QR and says I've paid", async () => {
-    await pooja.goto("/parent/fees");
-    await pooja.getByRole("button", { name: /^Pay/ }).first().click();
-    // The QR carries the school's UPI ID, the amount and the note (check 6).
-    await expect(pooja.getByRole("img", { name: /^To / })).toBeVisible();
-    await pooja.getByRole("textbox", { name: /^Bank reference/ }).fill(reference);
-    await pooja.getByRole("button", { name: "I've paid" }).click();
-    await expect(pooja.getByText(/^Thank you/)).toBeVisible();
-  });
-
-  // Arun (Accounts; keeps fees) finds the payment by its reference and confirms it (check 6: no receipt until Accounts confirms).
-  const arun = await cast.as("arun");
-  await step("Step 3: Arun confirms Pooja's payment under To confirm, and Rahat makes the receipt", async () => {
-    await arun.goto(`${SCHOOL}/fees/to-confirm`);
-    const claim = arun.getByRole("listitem").filter({ hasText: reference });
-    await expect(claim).toBeVisible();
-    await claim.getByRole("button", { name: "Confirm" }).click();
-    await expect(arun.getByRole("status").filter({ hasText: /^Confirmed\. Receipt DEV\/FR\// })).toBeVisible();
-  });
-
-  // Check 9: Fees not paid lists every family late, longest first. Aarav's months are paid; Kabir (4-A, no family linked) has paid nothing.
-  await step("Step 4: Arun's Fees not paid lists Kabir but not Aarav", async () => {
-    await arun.goto(`${SCHOOL}/fees/not-paid`);
-    await expect(arun.getByRole("heading", { level: 1, name: "Fees not paid" })).toBeVisible();
-    await expect(arun.getByRole("link", { name: "Open Aarav Test's fees" })).toHaveCount(0);
-    // On 1 April the session's first month falls due that day, so nothing is late yet.
-    if (today().endsWith("-04-01")) await expect(arun.getByText(/^No family is late\./)).toBeVisible();
-    else await expect(arun.getByRole("link", { name: "Open Kabir Test's fees" })).toBeVisible();
-  });
-
-  // Priya (principal) sees the whole school as a tile, never the list (check 9).
-  const priya = await cast.as("priya");
-  await step("Step 5: Priya's home shows the Fees tile with what is paid and how many families are late", async () => {
-    await priya.goto(SCHOOL);
-    await expect(priya.getByText("paid of what has fallen due")).toBeVisible();
-    await expect(priya.getByText(/^(No family late|1 family late|\d+ families late)\.$/)).toBeVisible();
-  });
-
-  // Tarun (teacher; Class teacher of 4-A) types the address of the list.
-  const tarun = await cast.as("tarun");
-  await step("Finish: Tarun cannot open Fees not paid", async () => {
-    await tarun.goto(`${SCHOOL}/fees/not-paid`);
-    await expect(tarun.getByRole("heading", { level: 1, name: /^This page doesn.t exist\.$/ })).toBeVisible();
-    await expect(tarun.getByRole("main")).not.toContainText("Kabir Test");
   });
 });
