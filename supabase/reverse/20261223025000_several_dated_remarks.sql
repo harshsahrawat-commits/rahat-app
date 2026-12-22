@@ -7,17 +7,35 @@
 -- It is not a migration: it lives outside supabase/migrations, so neither db
 -- reset nor db push runs it, and it has no checksum entry.
 --
--- WHAT IT DOES NOT DO. It deletes no remark. If a teacher already has two
+-- WHAT IT DOES NOT DO. It deletes no remark. If a teacher still has two
 -- open remarks about one child in one subject, the one-open-remark rule
 -- cannot come back over them, so this file stops before changing anything,
--- naming the first such child (hint several_open_remarks): the teacher, or the
--- admin with her, deletes or shares the extra ones, and this file is run
--- again. Shared remarks are never counted: the rule was only ever on open ones.
+-- naming the first such child (hint several_open_remarks). Shared remarks are
+-- never counted: the rule was only ever on open ones.
 --
--- HOW TO USE IT, only if the change has to come out: copy this file to a new
--- timestamped migration and promote it like any other, together with the app
--- that knew only one open remark (the one before the pull request that added
--- 20261223025000), which must not reach production before the schema.
+-- HOW TO USE IT, only if the change has to come out, in this order:
+-- 1. While the newer app is still live, the extra open remarks go. This
+--    lists them:
+--      select r.school_id, r.student_id, r.writer_staff_id, r.subject_id, count(*)
+--        from public.remarks r
+--       where r.shared_at is null
+--       group by 1, 2, 3, 4
+--      having count(*) > 1;
+--    For each, the teacher (or the admin with her) deletes or shares the
+--    extra ones on the child's remark page, until one open remark per teacher,
+--    child and subject is left. This comes first because the older app reads a
+--    subject's open remark as one row, so it cannot load the remark page of a
+--    child with two, where they would be deleted (review of #1614).
+-- 2. Put back the app that knew only one open remark (the one before the pull
+--    request that added 20261223025000), which works on either schema. It
+--    goes back before this file runs: the newer app reads and sorts
+--    parent_child_remarks() by written_at, which this file takes away, so
+--    the families' Remarks and the Rahat bar's answer about a child's remarks
+--    would fail until it is gone.
+-- 3. Copy this file to a new timestamped migration and promote it like any
+--    other. If it stops with several_open_remarks, a second open remark was
+--    written in the meantime: put the newer app back for the moment and start
+--    again from step 1.
 
 set lock_timeout = '10s';
 

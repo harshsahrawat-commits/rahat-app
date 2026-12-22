@@ -42,6 +42,9 @@ import SpeakMarks from "./SpeakMarks";
 import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
+/** Speak into a note: the school, and the sheet's children, against whom a heard name is written as the school writes it. */
+type NoteVoice = { schoolId: string; known: readonly string[] };
+
 const COPY = MARKS_COPY;
 
 type Props = {
@@ -90,6 +93,9 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
     );
   }, [initial, setRows]);
   const counts = countSheet(rows.map((r) => r.mark));
+  // The sheet's children, so a name spoken into a note is written as the school writes it (#1550).
+  const sheetNames = rows.map((r) => r.name).join("\n");
+  const noteVoice = useMemo(() => (voiceOn ? { schoolId, known: sheetNames.split("\n") } : null), [voiceOn, schoolId, sheetNames]);
   const editable = mine && state === "working";
   const [next, setNext] = useState<string | null>(null);
 
@@ -174,7 +180,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, testId, maxMarks, s
             <Row
               key={row.studentId}
               row={row}
-              voice={voiceOn ? { schoolId } : null}
+              voice={noteVoice}
               next={editable && row.studentId === next}
               slug={slug}
               testId={testId}
@@ -370,8 +376,8 @@ function Row({
   onHold,
 }: {
   row: SheetRow;
-  /** The school, where the server can hear: Speak into the note (voice V5). */
-  voice: { schoolId: string } | null;
+  /** The school, where the server can hear: Speak into the note (voice V5), and the sheet's children's names. */
+  voice: NoteVoice | null;
   /** Roll order fills this row next when a bare mark is spoken. */
   next: boolean;
   slug: string;
@@ -503,7 +509,7 @@ function Note({
   onChange,
 }: {
   row: SheetRow;
-  voice: { schoolId: string } | null;
+  voice: NoteVoice | null;
   slug: string;
   testId: string;
   editable: boolean;
@@ -614,7 +620,7 @@ function NoteForm({
   onCancel,
 }: {
   row: SheetRow;
-  voice: { schoolId: string } | null;
+  voice: NoteVoice | null;
   input: React.RefObject<HTMLInputElement | null>;
   draft: string;
   setDraft: React.Dispatch<React.SetStateAction<string>>;
@@ -627,7 +633,7 @@ function NoteForm({
   const fieldId = `mark-note-${row.studentId}`;
   // The child's name is sent so Sarvam spells it as the register spells it.
   const names = useMemo(() => [row.name], [row.name]);
-  const spoken = useSpeakIntoBox({ voice, names, max: FIELD_LIMITS.notes, value: draft, onChange: setDraft, busy: pending });
+  const spoken = useSpeakIntoBox({ voice, names, known: voice?.known, max: FIELD_LIMITS.notes, value: draft, onChange: setDraft, busy: pending });
 
   return (
     <form

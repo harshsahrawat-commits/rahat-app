@@ -121,6 +121,10 @@ export const REMARKS_COPY = {
     change: "Change",
     /** Leaves the remark being changed and opens an empty box for a new one. */
     fresh: "New remark",
+    /** Beside Change or New remark when that box holds words she typed and has not saved (review of #1614). */
+    waiting: "holds your unsaved words",
+    /** Under the box when it opens with the words she left in it unsaved. */
+    restored: "Your unsaved words are back in the box. Save to keep them.",
     save: "Save",
     saving: "Saving…",
     remove: "Delete",
@@ -151,6 +155,8 @@ export const REMARKS_COPY = {
     notes: "Your notes",
     notesHint: "Only you see these.",
     noNotes: (first: string) => `You haven't written any notes about ${first}.`,
+    /** "Written 10 Dec 2026": several in one subject through the term each keep their day (audit F-267). */
+    writtenOn: (iso: string) => `Written ${formatDate(istDayOf(iso))}`,
     /** The day as it was in India: a remark shared at 1 am belongs to that day, not the one before. */
     sharedOn: (iso: string) => `Shared ${formatDate(istDayOf(iso))}`,
     family: "Brothers and sisters",

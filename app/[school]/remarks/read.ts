@@ -232,10 +232,58 @@ export async function readSectionRemarkCounts(actor: StaffActor, studentIds: rea
   return { mine: new Set(mine.map((r) => r.student_id)).size, others: remarks.length - mine.length };
 }
 
+/**
+ * The names of the children placed in a Section today that the person may
+ * see, for writing a child's name spoken into a remark as the school writes
+ * it (#1550, the owner, 22 December 2026: only what that teacher can already
+ * open). The table rules decide who comes back, never this read; a child who
+ * has left the Section, or joins it later, is not among them.
+ */
+export async function readSectionNames(actor: StaffActor, sectionId: string, today = todayInIndia()): Promise<string[]> {
+  const { supabase, schoolId } = actor;
+  const placed =
+    readData(
+      await supabase
+        .from("enrollments")
+        .select("student_id")
+        .eq("school_id", schoolId)
+        .eq("section_id", sectionId)
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`),
+    ) ?? [];
+  const ids = [...new Set(placed.map((p) => p.student_id))];
+  if (ids.length === 0) return [];
+  const students = readData(await supabase.from("students").select("full_name").eq("school_id", schoolId).in("id", ids)) ?? [];
+  return students.map((s) => s.full_name);
+}
+
+/**
+ * The names a name spoken into a child's remark is written against: the
+ * child's own, and the classmates of the child's Section today (`readSectionNames`),
+ * so "Savik helped Aadya" becomes "Souvik helped Aadhya" when they are in it.
+ */
+export async function readKnownNames(actor: StaffActor, child: { name: string; sectionId: string | null }, today = todayInIndia()): Promise<string[]> {
+  if (child.sectionId === null) return [child.name];
+  return [child.name, ...(await readSectionNames(actor, child.sectionId, today))];
+}
+
 /** A remark the writer may write about the child: a subject they teach them, or the child as a whole. */
 export type RemarkChoice = { subjectId: string | null; label: string };
 
-export type EarlierRemark = { id: string; subject: string | null; body: string; sharedAt: string };
+/** One of the person's shared remarks about the child, with the day it was written and the day it was shared. */
+export type EarlierRemark = { id: string; subject: string | null; body: string; writtenAt: string; sharedAt: string };
+
+/**
+ * "What you wrote before": the latest meeting first, and within one meeting in
+ * the order they were written, so two English remarks of 10 and 17 December
+ * read as what changed between them (review of #1614, audit F-267).
+ */
+export function earlierInOrder(remarks: readonly EarlierRemark[]): EarlierRemark[] {
+  const at = (iso: string) => Date.parse(iso) || 0;
+  return [...remarks].sort(
+    (a, b) => at(b.sharedAt) - at(a.sharedAt) || at(a.writtenAt) - at(b.writtenAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
 
 /** One of the person's open remarks about the child in the chosen subject, with the day it was written. */
 export type OpenRemark = { id: string; body: string; writtenAt: string };
@@ -259,12 +307,16 @@ export type WritePage =
       name: string;
       firstName: string;
       section: string | null;
+      /** The child's Section today, null when the child has none. */
+      sectionId: string | null;
       choices: RemarkChoice[];
       chosen: RemarkChoice;
       /** The person's open remarks about the child in the chosen subject, oldest first: several through the term (audit F-267). */
       mine: OpenRemark[];
       /** The one of them being changed (?remark=), or null for the box that writes a new one. */
       remark: { id: string; body: string } | null;
+      /** Every remark of the person's about the child not shared yet, in any subject: unsaved words for any other are let go (./draft.ts). */
+      openIds: string[];
       about: AboutChild;
     };
 
@@ -279,8 +331,9 @@ export function firstName(fullName: string): string {
  * child as a whole for the child's Class teacher or someone who teaches the
  * child no subject), the one asked for, their open remarks in it, oldest
  * first, the one of them being changed if the address names it (?remark=),
- * and the "About the child" panel. Null when the address names no child of
- * the school.
+ * which of their remarks about the child in any subject are still open, and
+ * the "About the child" panel. Null when the address names no child of the
+ * school.
  */
 export async function readWritePage(
   actor: StaffActor,
@@ -349,17 +402,26 @@ export async function readWritePage(
     .order("id");
   const sees = { attendance: codes.includes("attendance.see") || codes.includes("attendance.mark") };
 
-  const [remarkRes, resultsRes, earlierRes, siblingsRes, schoolRes, subjectsRes, noteRows] = await Promise.all([
+  const [remarkRes, openRes, resultsRes, earlierRes, siblingsRes, schoolRes, subjectsRes, noteRows] = await Promise.all([
     remarkQuery,
+    supabase
+      .from("remarks")
+      .select("id")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .eq("writer_staff_id", actor.staffId)
+      .is("shared_at", null),
     supabase.rpc("remark_child_results", { p_student: studentId }),
     supabase
       .from("remarks")
-      .select("id, subject_id, body, shared_at")
+      .select("id, subject_id, body, written_at, shared_at")
       .eq("school_id", schoolId)
       .eq("student_id", studentId)
       .eq("writer_staff_id", actor.staffId)
       .not("shared_at", "is", null)
-      .order("shared_at", { ascending: false }),
+      .order("shared_at", { ascending: false })
+      .order("written_at")
+      .order("id"),
     supabase.rpc("remark_child_siblings", { p_student: studentId }),
     sees.attendance ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
@@ -388,22 +450,27 @@ export async function readWritePage(
     name: student.full_name,
     firstName: firstName(student.full_name),
     section,
+    sectionId: place?.section_id ?? null,
     choices,
     chosen,
     mine,
     remark: remark ? { id: remark.id, body: remark.body } : null,
+    openIds: (readData(openRes) ?? []).map((r) => r.id),
     about: {
       seesEverySubject: codes.includes("marks.see_published"),
       results: resultsByYear(readData(resultsRes) ?? []),
       attendance: sees.attendance
         ? summariseAttendance(days.flatMap((d) => (isAttendanceStatus(d.status) ? [{ day: d.day, status: d.status }] : [])))
         : null,
-      earlier: (readData(earlierRes) ?? []).map((r) => ({
-        id: r.id,
-        subject: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
-        body: r.body,
-        sharedAt: r.shared_at ?? "",
-      })),
+      earlier: earlierInOrder(
+        (readData(earlierRes) ?? []).map((r) => ({
+          id: r.id,
+          subject: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
+          body: r.body,
+          writtenAt: r.written_at,
+          sharedAt: r.shared_at ?? "",
+        })),
+      ),
       notes: ownNotes(noteRows),
       siblings: (readData(siblingsRes) ?? []).map(siblingFromRow),
     },
