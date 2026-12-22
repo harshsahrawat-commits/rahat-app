@@ -53,7 +53,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { sendRequest } from "@/app/actions/requests";
-import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type RequestKind } from "@/lib/requests/compose";
+import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type RequestKind, type RequestToJob } from "@/lib/requests/compose";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS } from "@/lib/requests/cover";
 import { MESSAGES_WORDS, personValue, pickerMatches } from "@/lib/requests/messages";
@@ -98,8 +98,12 @@ export default function NewMessageForm({
   cover?: Cover | null;
   /** Asking the admin: about the person's responsibilities, or (with its own title) about a staff member's page. */
   setup?: { back: string; title?: string } | null;
-  /** A fixed form to one person, with its title to begin with: a notice's reply, or asking about late work (its own words above To). */
-  reply?: { back: string; title: string; legend?: string; hint?: string } | null;
+  /**
+   * A fixed form to one person, with its title to begin with: a notice's reply, or asking about late work (its own
+   * words above To). `toJob`: asked of a department for Rahat's named job, as asking Finance about a late salary
+   * question is, so only those who look after salaries read it (lateAskRoute()).
+   */
+  reply?: { back: string; title: string; legend?: string; hint?: string; toJob?: RequestToJob | null } | null;
   /** Opened from "Ask in Messages" on a notice about `about`: take the words typed there. */
   fromNotice?: boolean;
 }) {
@@ -184,6 +188,7 @@ export default function NewMessageForm({
               toKind: chosen.kind,
               toStaffId: chosen.staffId,
               toDepartmentId: chosen.departmentId,
+              ...(reply?.toJob && chosen.kind === "department" ? { toJob: reply.toJob } : {}),
               title,
               body,
               aboutStudentId: about?.id ?? null,

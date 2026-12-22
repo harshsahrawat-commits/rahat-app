@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { isLateWork, LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, LATE_WORK_WORDS, lateWorkLine, withLateWork, type LateWorkRow } from "./late";
+import { isLateWork, LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, LATE_WORK_WORDS, lateAskRoute, lateWorkLine, withLateWork, type LateWorkRow } from "./late";
 import type { RequestRecipient } from "./read";
 
 const to = (kind: RequestRecipient["kind"]) => ({ kind }) as RequestRecipient;
@@ -54,6 +54,8 @@ describe("withLateWork", () => {
     late_from: "2026-11-23",
     school_days_late: 3,
     opens: false,
+    about_pay: false,
+    department_id: "d-finance",
     ...o,
   });
   const conversation = (id: string) =>
@@ -98,9 +100,22 @@ describe("withLateWork", () => {
   });
 
   it("asks a department in words that say its people read it, and starts a sentence with a capital", () => {
-    expect(LATE_COMPOSE_WORDS.intro("Bus pass", "2 school days late", true)).toContain("everyone who handles the department's messages");
-    expect(LATE_COMPOSE_WORDS.intro("Bus pass", "2 school days late", false)).toContain("only you and they read it");
+    expect(LATE_COMPOSE_WORDS.intro("Bus pass", "2 school days late", "department")).toContain("everyone who handles the department's messages");
+    expect(LATE_COMPOSE_WORDS.intro("Bus pass", "2 school days late", "person")).toContain("only you and they read it");
     expect(LATE_COMPOSE_WORDS.gone("the office")).toBe("The office can't be written to on Rahat now.");
+  });
+
+  it("the principal's Ask about Mrs Sharma's late salary question nobody in Finance has taken goes to Finance as a salary question, read only by those who look after salaries (audit F-034 b and F-129)", () => {
+    const salary = row({ about_pay: true, holder_staff_id: null, holder_name: null });
+    expect(lateAskRoute(salary)).toEqual({ to: "salaries", toJob: "payslips" });
+    expect(LATE_COMPOSE_WORDS.intro("October 2026 salary not received", "3 school days late", "salaries")).toContain(
+      "only those in the department who look after salaries",
+    );
+  });
+
+  it("the principal's Ask goes to Mr Arun alone once he has taken the salary question, and to the whole department for other late work nobody has taken", () => {
+    expect(lateAskRoute(row({ about_pay: true }))).toEqual({ to: "person", toJob: null });
+    expect(lateAskRoute(row({ holder_staff_id: null, holder_name: null }))).toEqual({ to: "department", toJob: null });
   });
 
   it("keeps the asking title within a title's length", () => {

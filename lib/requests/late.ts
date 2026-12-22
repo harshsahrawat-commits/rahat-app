@@ -16,7 +16,8 @@
  */
 
 import type { WaitingItem } from "@/lib/waiting/items";
-import { REQUEST_LIMITS } from "./compose";
+import { PAYSLIPS_JOB_KEY } from "@/lib/school/departments";
+import { REQUEST_LIMITS, type RequestToJob } from "./compose";
 import type { RequestSummary } from "./read";
 
 /** The words late work's screens use. */
@@ -79,6 +80,14 @@ export type LateWorkRow = {
   late_from: string;
   school_days_late: number;
   opens: boolean;
+  /**
+   * A salary question (audit F-129): inside Finance only those who look after
+   * salaries read it, so "Ask" writes to them alone (audit F-034 b, migration
+   * 20261222220000).
+   */
+  about_pay: boolean;
+  /** The department it went to, for work to a department; null for work to a person. */
+  department_id: string | null;
 };
 
 export const LATE_ITEM_WORDS = {
@@ -102,6 +111,21 @@ const departmentWords = (name: string | null) => (name === "The office" ? "the o
 /** Whom "Ask …" writes to: whoever has it, else the department nobody in which has taken it. */
 export function lateAskee(row: Pick<LateWorkRow, "holder_name" | "department_name">): string | null {
   return row.holder_name ?? departmentWords(row.department_name);
+}
+
+/**
+ * How "Ask …" writes: to the person who has it; to the department nobody in
+ * which has taken it; or, for a salary question nobody has taken, to the
+ * department for Finance's Payslips job, which makes the new conversation a
+ * salary question too, read inside Finance only by those who look after
+ * salaries (audit F-129; audit F-034 b, migration 20261222220000).
+ */
+export function lateAskRoute(row: Pick<LateWorkRow, "holder_staff_id" | "about_pay">): {
+  to: "person" | "department" | "salaries";
+  toJob: RequestToJob | null;
+} {
+  if (row.holder_staff_id !== null) return { to: "person", toJob: null };
+  return row.about_pay ? { to: "salaries", toJob: PAYSLIPS_JOB_KEY } : { to: "department", toJob: null };
 }
 
 /** New message to whoever has a piece of late work, from its item. */
@@ -169,10 +193,13 @@ export function withLateWork<T extends WaitingItem>(
 export const LATE_COMPOSE_WORDS = {
   back: "← Waiting for you",
   heading: (who: string) => `Ask ${who}`,
-  intro: (title: string, daysLate: string, toDepartment: boolean) =>
-    toDepartment
-      ? `About "${title}", ${daysLate}. Your message is a new conversation, read by you and everyone who handles the department's messages; the late work's own messages stay with its two sides.`
-      : `About "${title}", ${daysLate}. Your message is a new conversation: only you and they read it, and the late work's own messages stay with its two sides.`,
+  /** `to`: a person, a department, or a department's salary question, which only those who look after salaries read. */
+  intro: (title: string, daysLate: string, to: "person" | "department" | "salaries") =>
+    to === "salaries"
+      ? `About "${title}", ${daysLate}. Your message is a new conversation, read by you and only those in the department who look after salaries; the late work's own messages stay with its two sides.`
+      : to === "department"
+        ? `About "${title}", ${daysLate}. Your message is a new conversation, read by you and everyone who handles the department's messages; the late work's own messages stay with its two sides.`
+        : `About "${title}", ${daysLate}. Your message is a new conversation: only you and they read it, and the late work's own messages stay with its two sides.`,
   toLegend: "To",
   toHint: "Whoever has the late work.",
   gone: (who: string) => `${who.charAt(0).toUpperCase()}${who.slice(1)} can't be written to on Rahat now.`,

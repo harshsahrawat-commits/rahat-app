@@ -16,7 +16,7 @@ import { readSectionLabel } from "../names";
 import { staffNotices } from "../../notices/received";
 import { readLeaverCards } from "../../leaving-notice-reads";
 import { staffLateWork } from "../../requests-reads";
-import { LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, lateAskee } from "@/lib/requests/late";
+import { LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, lateAskee, lateAskRoute } from "@/lib/requests/late";
 import NewMessageForm from "./NewMessageForm";
 
 export const metadata = { title: "New message — Rahat" };
@@ -82,8 +82,10 @@ const words = MESSAGES_WORDS.compose;
  * (?late=<request>; lib/requests/late.ts), for the one above or the principal
  * who may not open the late conversation: the same form writes to whoever has
  * it (or the department nobody in which has taken it) only, a question titled
- * "About: <its title>". A request that is not late work waiting for the
- * person opens the ordinary form.
+ * "About: <its title>". A salary question nobody has taken is asked of Finance
+ * for its Payslips job, so only those who look after salaries read the new
+ * conversation (lateAskRoute(); audit F-034 b and F-129). A request that is
+ * not late work waiting for the person opens the ordinary form.
  */
 export default async function NewMessagePage({
   params,
@@ -305,14 +307,16 @@ export default async function NewMessagePage({
     const ask = LATE_COMPOSE_WORDS;
     const back = `/${school}`;
     const book = await readRequestPeople(actor.supabase, actor.schoolId, "staff", null);
-    // The department by its name, as late_work_i_see() gives it; the office is the address book's own entry.
+    // The department as late_work_i_see() gives it; the office is the address book's own entry.
     const departments = lateRow.holder_staff_id === null && lateRow.department_name !== "The office" ? await readRequestDepartments(actor.supabase, actor.schoolId) : [];
     const people =
       lateRow.holder_staff_id !== null
         ? book.filter((p) => p.kind === "staff" && p.staffId === lateRow.holder_staff_id)
         : lateRow.department_name === "The office"
           ? book.filter((p) => p.kind === "office")
-          : departments.filter((d) => d.name === lateRow.department_name);
+          : departments.filter((d) => d.departmentId === lateRow.department_id);
+    // A salary question nobody in Finance has taken: asked for its Payslips job, so only those who look after salaries read it (F-129).
+    const route = lateAskRoute(lateRow);
     return (
       <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
         <a href={back} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
@@ -322,7 +326,7 @@ export default async function NewMessagePage({
         {people.length === 1 ? (
           <>
             <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>
-              {ask.intro(lateRow.title, LATE_ITEM_WORDS.daysLate(lateRow.school_days_late), lateRow.holder_staff_id === null)}
+              {ask.intro(lateRow.title, LATE_ITEM_WORDS.daysLate(lateRow.school_days_late), route.to)}
             </p>
             <NewMessageForm
               school={school}
@@ -330,7 +334,7 @@ export default async function NewMessagePage({
               people={people}
               about={null}
               today={today}
-              reply={{ back, title: LATE_ITEM_WORDS.askTitle(lateRow.title), legend: ask.toLegend, hint: ask.toHint }}
+              reply={{ back, title: LATE_ITEM_WORDS.askTitle(lateRow.title), legend: ask.toLegend, hint: ask.toHint, toJob: route.toJob }}
             />
           </>
         ) : (
