@@ -53,11 +53,15 @@ function bring(id: string): void {
 function keepInView(id: string): () => void {
   // Where the part, the page and its height stood after the last time it was brought back.
   let was = { part: 0, page: 0, height: 0 };
-  const now = () => ({
-    part: (document.getElementById(id)?.getBoundingClientRect().top ?? 0) + window.scrollY,
-    page: window.scrollY,
-    height: document.body.offsetHeight,
-  });
+  // A part that has not arrived has no place in the page: 0, so that her moving the page does not read as the part moving.
+  const now = () => {
+    const part = document.getElementById(id);
+    return {
+      part: part ? part.getBoundingClientRect().top + window.scrollY : 0,
+      page: window.scrollY,
+      height: document.body.offsetHeight,
+    };
+  };
   const go = () => {
     bring(id);
     was = now();
