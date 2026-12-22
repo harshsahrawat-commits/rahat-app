@@ -487,6 +487,23 @@ const TWO_KABIRS: RosterChild[] = [
   { id: id(13), name: "Kabir Test", rollNo: "3", admissionNo: "DEV-003" },
   { id: id(14), name: "Kabeer Shah", rollNo: "4", admissionNo: "DEV-004" },
 ];
+// The cases of the review of #1544 at 8b0d173.
+const DEV_AND_KABIR: RosterChild[] = [
+  { id: id(13), name: "Kabir Test", rollNo: "3", admissionNo: "DEV-003" },
+  { id: id(15), name: "Dev Shah", rollNo: "5", admissionNo: "DEV-005" },
+];
+const LONGER_NAMES: RosterChild[] = [
+  { id: id(16), name: "Kabir Shah Rao", rollNo: "6", admissionNo: "DEV-006" },
+  { id: id(17), name: "Kabeer Shah Khan", rollNo: "7", admissionNo: "DEV-007" },
+];
+const KUMAR_AND_DSOUZA: RosterChild[] = [
+  { id: id(18), name: "Kabir Kumar Shah", rollNo: "8", admissionNo: "DEV-008" },
+  { id: id(19), name: "Joel D'Souza", rollNo: "9", admissionNo: "DEV-009" },
+];
+const VED_AND_RIYA: RosterChild[] = [
+  { id: id(20), name: "Ved Shah", rollNo: "10", admissionNo: "DEV-010" },
+  { id: id(21), name: "Riya Shah", rollNo: "11", admissionNo: "DEV-011" },
+];
 
 function registerReads(over: Partial<RegisterReads> = {}) {
   return {
@@ -529,6 +546,16 @@ describe("who a name on the register picks out", () => {
     expect(matchChild(TWO_KABIRS, "Kabir")).toEqual({ several: TWO_KABIRS });
     expect(matchChild(TWO_KABIRS, "Kabeer Shah")).toEqual({ found: TWO_KABIRS[1] });
   });
+
+  it("asks which child when two words of a longer name sound like two children's, and finds Kabir Kumar Shah when Kabeer Kumar is heard", () => {
+    expect(matchChild(LONGER_NAMES, "Kabir Shah")).toEqual({ several: LONGER_NAMES });
+    expect(matchChild(KUMAR_AND_DSOUZA, "Kabeer Kumar")).toEqual({ found: KUMAR_AND_DSOUZA[0] });
+    expect(matchChild(KUMAR_AND_DSOUZA, "Dsouza")).toEqual({ found: KUMAR_AND_DSOUZA[1] });
+  });
+
+  it("never takes an admission number said without its dash for a child's name", () => {
+    expect(matchChild(DEV_AND_KABIR, "DEV003")).toEqual({ none: true });
+  });
 });
 
 describe("a name spelt as the speech service heard it, on the register card (#1536)", () => {
@@ -551,6 +578,21 @@ describe("a name spelt as the speech service heard it, on the register card (#15
     expect(saidBy("Mark Diya and Kabeer absent today.", "Kabeer", HEARD[2]!, HEARD)).toBe(true);
     expect(saidBy("Mark Kabeer absent", "Kabeer Shah", TWO_KABIRS[1]!, TWO_KABIRS)).toBe(false);
     expect(saidBy("Mark Kabeer Shah absent", "Kabeer Shah", TWO_KABIRS[1]!, TWO_KABIRS)).toBe(true);
+  });
+
+  it("takes \"Mark Dsouza absent\" as naming Joel D'Souza, as finding him does", () => {
+    expect(saidBy("Mark Dsouza absent", "Dsouza", KUMAR_AND_DSOUZA[1]!, KUMAR_AND_DSOUZA)).toBe(true);
+    expect(saidBy("Mark D'Souza absent", "D'Souza", KUMAR_AND_DSOUZA[1]!, KUMAR_AND_DSOUZA)).toBe(true);
+    expect(saidBy("Mark Kabeer Kumar absent", "Kabeer Kumar", KUMAR_AND_DSOUZA[0]!, KUMAR_AND_DSOUZA)).toBe(true);
+  });
+
+  it("never takes an everyday word for a child's name: \"Wed\" does not name Ved", () => {
+    expect(saidBy("Mark Shah absent on Wed", "Ved Shah", VED_AND_RIYA[0]!, VED_AND_RIYA)).toBe(false);
+    expect(saidBy("Mark Ved Shah absent on Wed", "Ved Shah", VED_AND_RIYA[0]!, VED_AND_RIYA)).toBe(true);
+  });
+
+  it("never takes an admission number said without its dash for a child's name on the card", () => {
+    expect(saidBy("Mark DEV003 absent", "Dev Shah", DEV_AND_KABIR[1]!, DEV_AND_KABIR)).toBe(false);
   });
 });
 

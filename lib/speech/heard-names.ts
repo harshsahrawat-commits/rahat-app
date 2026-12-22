@@ -12,9 +12,15 @@
 
 import { nameKey } from "./spoken-marks";
 
-/** A name's words as they sound ("Kabeer Test" is kabir and test), or null when a word has letters the smoothing cannot read, such as Devanagari, so the name is compared only as written. */
+/**
+ * A name's words as they sound ("Kabeer Test" is kabir and test), or null
+ * when a word has letters the smoothing cannot read, such as Devanagari, or
+ * holds a digit, as an admission number does ("DEV003" is no name Dev), so
+ * it is compared only as written.
+ */
 export function soundWords(name: string): string[] | null {
   const words = name.normalize("NFC").split(/[\s\-‐‑–—]+/).filter(Boolean);
+  if (words.some((w) => /\p{N}/u.test(w))) return null;
   const keys = words.map(nameKey);
   return keys.length === 0 || keys.some((k) => k === "") ? null : keys;
 }
@@ -36,8 +42,8 @@ export function soundsLike(asked: string, name: string): boolean {
 // The spellings each sound of a smoothed word may have been written with.
 const WRITTEN: Record<string, string> = { i: "[ie]", u: "[uo]", x: "x|ksh", f: "f|ph", t: "t|th", v: "[vw]" };
 
-// A Latin letter the smoothing reads without its accent (ī as i), or an accent written on its own.
-const ACCENTED = "[\\u00c0-\\u024f\\u0300-\\u036f]";
+// A Latin letter the smoothing reads without its accent (ī as i, and the dotted letters of Indian names, ṛ, ṣ, ṇ, ṭ, ḍ, as r, s, n, t, d), or an accent written on its own.
+const ACCENTED = "[\\u00c0-\\u024f\\u1e00-\\u1eff\\u0300-\\u036f]";
 // What the smoothing leaves out between a word's letters: a digit, ASCII punctuation, a curly apostrophe.
 const BETWEEN = "[\\x21-\\x40\\x5b-\\x60\\x7b-\\x7e\\u2018\\u2019\\u00b4]*";
 
