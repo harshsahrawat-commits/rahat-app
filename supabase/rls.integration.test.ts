@@ -28011,11 +28011,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const fx = await sunrise();
         await client.query("delete from responsibility_assignments where section_id = $1", [fx.n4A]);
         await client.query("delete from sections where id = any($1::uuid[])", [[fx.n4A, fx.n4B]]);
-        await insSection(S1, s.sess1, fx.four, "A");
+        // Class IV and Class VIII run this year. Step 3's Class IV and Class VIII, when an earlier case left
+        // them, already have a Section this year, so one is made only where there is none.
+        const runsThisYear = (level: string) =>
+          client.query(
+            `insert into sections (school_id, session_id, class_level_id, name, capacity)
+             select $1, $2, $3, 'A', 40
+              where not exists (select 1 from sections where session_id = $2 and class_level_id = $3)`,
+            [S1, s.sess1, level],
+          );
+        await runsThisYear(fx.four);
         const five = await newClass(S1, "Class V", "5", 15, 5);
         await insSection(S1, fx.next, five, "A");
         const eight = await newClass(S1, "Class VIII", "8", 18, 8);
-        await insSection(S1, s.sess1, eight, "A");
+        await runsThisYear(eight);
         const waiting = async () =>
           (
             await client.query<{ student_id: string; waits: string }>(
