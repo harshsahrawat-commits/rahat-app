@@ -15331,6 +15331,63 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        it("Before the school has ever asked Kabir's family anything, a confirmation sent with a made-up later time answers neither Mrs Gupta's first check nor her first ask", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            await client.query("select family_confirm_details($1, $2, '2099-01-01')", [s.stuPriA, mother]);
+            // It still counts as confirming the details for this session.
+            expect((await stateOf(s.stuPriA))[0]).toMatchObject({ confirmed_by_name: "Sunita Mehta" });
+            await as(OFF);
+            await client.query("select ask_family_to_check($1, 'address', 'The pin code looks wrong')", [s.stuPriA]);
+            await as(GPAR);
+            expect((await checksOf(s.stuPriA)).map((c) => c.note)).toEqual(["The pin code looks wrong"]);
+            await as(OFF);
+            await client.query("select ask_families_to_confirm($1::uuid[], 'Trip to Jaipur on 10 Jan')", [[s.stuPriA]]);
+            expect((await stateOf(s.stuPriA))[0]).toMatchObject({ reason: "Trip to Jaipur on 10 Jan", confirmed_at: null });
+          });
+        });
+
+        it("The wrong family, linked by the office's mistake, confirms with a check on its page; once the office corrects the sign-in the check is open again for Kabir's own family", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(OFF);
+            await client.query("select ask_family_to_check($1, 'address', 'The pin code looks wrong')", [s.stuPriA]);
+            await as(GPAR);
+            await confirm(s.stuPriA, mother);
+            await as(OFF);
+            expect(await checksOf(s.stuPriA)).toEqual([]);
+            await as(null);
+            await client.query(
+              "update student_guardians sg set denied_at = now(), denied_by = $2, confirmed_at = null, confirmed_by = null from guardians g where g.id = sg.guardian_id and g.user_id = $2 and sg.student_id = $1",
+              [s.stuPriA, GPAR],
+            );
+            await as(OFF);
+            expect((await checksOf(s.stuPriA)).map((c) => c.note)).toEqual(["The pin code looks wrong"]);
+          });
+        });
+
+        it("A 'yes, my child' given by another sign-in does not make this one's confirmation count, nor the check it answered", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(OFF);
+            await client.query("select ask_family_to_check($1, 'address', null)", [s.stuPriA]);
+            await as(GPAR);
+            await confirm(s.stuPriA, mother);
+            await as(OFF);
+            expect(await waiting(S1)).not.toContain(s.stuPriA);
+            await as(null);
+            await client.query(
+              "update student_guardians sg set confirmed_by = $3 from guardians g where g.id = sg.guardian_id and g.user_id = $2 and sg.student_id = $1",
+              [s.stuPriA, GPAR, GPAR2],
+            );
+            await as(OFF);
+            expect((await stateOf(s.stuPriA))[0]).toMatchObject({ confirmed_at: null, confirmed_by_name: null });
+            expect(await waiting(S1)).toContain(s.stuPriA);
+            expect((await checksOf(s.stuPriA)).map((c) => c.field)).toEqual(["address"]);
+          });
+        });
+
         it("A teacher who reads Kabir's own details but not his family's sees the check of his address, never the one of his father's phone", async () => {
           await inTx(async (as) => {
             await family();

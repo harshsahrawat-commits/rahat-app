@@ -14664,7 +14664,7 @@ export type Database = {
         Returns: {
           children: string[]
           not_confirmed: string[]
-          section_id: string
+          section_id: string | null
         }[]
       }
       family_ask_name: {

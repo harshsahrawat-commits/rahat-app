@@ -262,6 +262,7 @@ declare
   v_school uuid;
   v_who_name text;
   v_who_relation text;
+  v_asked timestamptz := public.family_last_asked(p_student);
   v_at timestamptz;
 begin
   -- His confirmed parent, the child not archived and still at the school.
@@ -287,8 +288,9 @@ begin
   insert into public.family_confirmations
     (school_id, student_id, confirmed_by_guardian_id, confirmed_by_name, confirmed_by_relation, confirmed_by_user, asks_seen_until)
   values (v_school, p_student, p_who, v_who_name, v_who_relation, (select auth.uid()),
-          -- Never later than what the school has asked, whatever is sent.
-          case when p_asks_seen is not null then least(p_asks_seen, public.family_last_asked(p_student)) end)
+          -- Never later than what the school has asked, whatever is sent, and
+          -- nothing when it never asked: least() passes over an empty value.
+          case when p_asks_seen is not null and v_asked is not null then least(p_asks_seen, v_asked) end)
   returning confirmed_at into v_at;
   return v_at;
 end;
