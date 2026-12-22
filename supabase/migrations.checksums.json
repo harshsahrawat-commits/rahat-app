@@ -263,6 +263,7 @@
     "20261222175000_families_keep_a_contact_email.sql": "sha256:b69e6b772fe5a6675d7b6435da6aaaa237c621ce2e8bf1afe7c23efc27fca869",
     "20261222180000_a_leave_approver_for_departments.sql": "sha256:06b08aea75c715009829db469baa6da10b6222e7d9a8bdc87c1d92cc5de44524",
     "20261222185000_families_confirm_each_session.sql": "sha256:7affd02558b0f2988422e4da322c536e5c7f7d8c7f8483ea55c403888bf33f50",
-    "20261223110000_homework.sql": "sha256:f82c3936d87bb3071556391cbd652b3ac1ea18c08bea810e8b132eabd4ee31fc"
+    "20261223110000_homework.sql": "sha256:f82c3936d87bb3071556391cbd652b3ac1ea18c08bea810e8b132eabd4ee31fc",
+    "20261224180000_homework_handed_in_online.sql": "sha256:f0f896e16f8f7fe531a8ef4438d7fc9829d69bcfc478f0830d0b001774570670"
   }
 }
