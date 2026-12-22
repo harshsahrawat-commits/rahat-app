@@ -56592,6 +56592,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("an update released with one key at both schools is each school's own: Dev School's staff and Omar (principal at Other School) each read theirs (check 7)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        const key = randomUUID();
+        const dev = await release(S1, "Released at both schools", { key });
+        const other = await release(S2, "Released at both schools", { key });
+        expect(other).not.toBe(dev);
+        await as(TPRI);
+        expect((await mine(S1, "staff")).map((r) => r.id)).toEqual([dev]);
+        await as(P2);
+        expect((await mine(S2, "staff")).map((r) => r.id)).toEqual([other]);
+      });
+    });
+
+    it("the table itself refuses a blank title or blank words, whoever writes them", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const insert = "insert into rahat_updates (school_id, title, words, release, release_key) values ($1, $2, $3, 'full', gen_random_uuid())";
+        expect((await attempt(insert, [S1, "\n", "Words"]))?.code).toBe("23514");
+        expect((await attempt(insert, [S1, "Title", "\n"]))?.code).toBe("23514");
+        expect(await attempt(insert, [S1, "Title", "Words"])).toBeNull();
+      });
+    });
+
     it("someone who has left the school, whose child has left it, or who has not said yes reads no update (check 8)", async () => {
       await inTx(async (as) => {
         await makeTeam(as);
@@ -56613,6 +56638,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(GPAR2);
         expect(await mine(S1, "staff")).toEqual([]);
         expect((await mine(S1, "parent")).length).toBe(1);
+        // A parent who said yes and later says "This isn't my child" reads none from then on, though their yes is still kept on the link.
+        expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+        expect(await mine(S1, "parent")).toEqual([]);
       });
     });
 
@@ -56654,6 +56682,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const key = () => randomUUID();
         expect(await hintFrom(RELEASE, [S1, "   ", "Words", "full", "everyone", key()])).toBe("rahat_update_empty");
         expect(await hintFrom(RELEASE, [S1, "Title", "", "full", "everyone", key()])).toBe("rahat_update_empty");
+        // Line breaks, tabs and other blank characters are not words: a blank update could never be taken back.
+        for (const blank of ["\n\n", "\r\n", "\t \n", "\u00a0", "\f\v"]) {
+          expect(await hintFrom(RELEASE, [S1, blank, "Words", "full", "everyone", key()]), JSON.stringify(blank)).toBe("rahat_update_empty");
+          expect(await hintFrom(RELEASE, [S1, "Title", blank, "full", "everyone", key()]), JSON.stringify(blank)).toBe("rahat_update_empty");
+        }
         expect(await hintFrom(RELEASE, [S1, "x".repeat(121), "Words", "full", "everyone", key()])).toBe("rahat_update_too_long");
         expect(await hintFrom(RELEASE, [S1, "Title", "x".repeat(2001), "full", "everyone", key()])).toBe("rahat_update_too_long");
         expect(await hintFrom(RELEASE, [S1, "Title", "Words", "alpha", "everyone", key()])).toBe("rahat_update_release");

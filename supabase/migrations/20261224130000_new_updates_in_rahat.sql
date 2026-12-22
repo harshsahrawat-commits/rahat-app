@@ -51,8 +51,10 @@ create table public.rahat_updates (
   released_at timestamptz not null default now(),
   unique (id, school_id),
   unique (school_id, release_key),
-  constraint rahat_updates_title_check check (title = btrim(title) and char_length(title) between 1 and 120),
-  constraint rahat_updates_words_check check (words = btrim(words) and char_length(words) between 1 and 2000),
+  -- Line breaks and tabs are taken off both ends as spaces are: an update made
+  -- only of them would be blank, and a released one can never be taken back.
+  constraint rahat_updates_title_check check (title = btrim(title, E' \t\r\n\f\u000b\u00a0') and char_length(title) between 1 and 120),
+  constraint rahat_updates_words_check check (words = btrim(words, E' \t\r\n\f\u000b\u00a0') and char_length(words) between 1 and 2000),
   constraint rahat_updates_release_check check (release in ('beta', 'full')),
   constraint rahat_updates_for_check check (for_whom in ('everyone', 'staff', 'families'))
 );
@@ -93,8 +95,8 @@ create or replace function public.team_release_update(
 ) returns uuid
 language plpgsql volatile security definer set search_path = '' as $$
 declare
-  v_title text := btrim(coalesce(p_title, ''));
-  v_words text := btrim(coalesce(p_words, ''));
+  v_title text := btrim(coalesce(p_title, ''), E' \t\r\n\f\u000b\u00a0');
+  v_words text := btrim(coalesce(p_words, ''), E' \t\r\n\f\u000b\u00a0');
   v_id uuid;
 begin
   if not public.is_rahat_team() then
@@ -139,7 +141,7 @@ $$;
 revoke execute on function public.team_release_update(uuid, text, text, text, text, uuid) from public, anon, service_role;
 grant execute on function public.team_release_update(uuid, text, text, text, text, uuid) to authenticated;
 comment on function public.team_release_update(uuid, text, text, text, text, uuid) is
-  'For the Rahat team: releases one update in Rahat for one school (a title, its words, beta or full, for everyone, the staff or the families) and answers its id. A repeated call with the same key for the same school answers the first row''s id and writes nothing. Refuses anyone else (42501, hint rahat_update_not_team), no school or no key (rahat_update_no_school), an empty title or words (rahat_update_empty), more than 120 or 2,000 characters (rahat_update_too_long), and an unknown release (rahat_update_release) or audience (rahat_update_for).';
+  'For the Rahat team: releases one update in Rahat for one school (a title, its words, beta or full, for everyone, the staff or the families) and answers its id. A repeated call with the same key for the same school answers the first row''s id and writes nothing. Refuses anyone else (42501, hint rahat_update_not_team), no school or no key (rahat_update_no_school), an empty title or words, line breaks and tabs counted as empty (rahat_update_empty), more than 120 or 2,000 characters (rahat_update_too_long), and an unknown release (rahat_update_release) or audience (rahat_update_for).';
 
 -- §3 ─────────────────────────────────────────────────────────────────────────
 
