@@ -50,12 +50,13 @@ export type FamilySignState = "open" | "finishing" | "complete" | "closed";
 /**
  * open: a signature is still to give; finishing: every signature is in but the
  * copy wasn't finished (a failed last step, which Finish tries again);
- * complete: the signed copy is finished; closed: the notice was withdrawn.
+ * complete: the signed copy is finished; closed: the notice was withdrawn,
+ * or its sender closed it after its deadline (should-have a46).
  */
-export function signState(c: Pick<FamilyCarry, "sign">, withdrawn: boolean): FamilySignState | null {
+export function signState(c: Pick<FamilyCarry, "sign">, shut: boolean): FamilySignState | null {
   if (!c.sign) return null;
   if (c.sign.completedAt) return "complete";
-  if (withdrawn) return "closed";
+  if (shut) return "closed";
   return c.sign.done >= c.sign.needed ? "finishing" : "open";
 }
 

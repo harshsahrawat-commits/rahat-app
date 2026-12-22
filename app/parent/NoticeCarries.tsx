@@ -149,9 +149,11 @@ function FileCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const given = carry.fileGivenAt;
-  // A withdrawn notice takes no file; one the family already answered keeps its upload to download.
-  if (notice.withdrawnAt !== null && !given) return null;
-  const open = notice.withdrawnAt === null;
+  // A withdrawn notice, or one its sender closed after its deadline, takes no
+  // file; one the family already answered keeps its upload to download.
+  const shut = notice.withdrawnAt !== null || notice.closedAt !== null;
+  if (shut && !given) return null;
+  const open = !shut;
 
   async function send(file: File) {
     const type = familyFileTypeOf(file);
@@ -253,7 +255,7 @@ function SignCard({
   // One family account gives both signatures of a two-signature form, so the
   // photo starts unticked there: it belongs on the signed-in parent's own only.
   const photoFirst = sign.needed === 1;
-  const state = signState(carry, notice.withdrawnAt !== null);
+  const state = signState(carry, notice.withdrawnAt !== null || notice.closedAt !== null);
   const headingId = `sign-${carry.studentId}`;
   const [answer, setAnswer] = useState<"" | "consent" | "no_consent">("");
   const [typedName, setTypedName] = useState("");

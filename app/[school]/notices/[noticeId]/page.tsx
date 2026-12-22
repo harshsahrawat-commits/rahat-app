@@ -6,6 +6,7 @@ import { readNoticeFamilyFiles } from "@/lib/documents/signing/family-file-reads
 import { readNoticeConsents } from "@/lib/documents/signing/notice-forms";
 import { readData } from "@/lib/supabase/read-guard";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
+import { CLOSE_WORDS, offersClose } from "@/lib/notices/closing";
 import { REMINDER_WORDS, remindableCount } from "@/lib/notices/reminder";
 import { onRahatCount, WAITING_FAMILIES_WORDS, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -27,6 +28,7 @@ import NoticeFamilyFiles from "./NoticeFamilyFiles";
 import NoticeCopy from "./NoticeCopy";
 import NoticeSubmissions from "./NoticeSubmissions";
 import NoticeDone from "./NoticeDone";
+import CloseNotice from "./CloseNotice";
 import RemindNotice from "./RemindNotice";
 import WithdrawNotice from "./WithdrawNotice";
 
@@ -87,7 +89,10 @@ export const maxDuration = 300;
  * asks something by a day names, for its sender, the principal and the
  * admin, the families who haven't done it, by Section
  * (lib/notices/waiting-families.ts), and its sender has one "Remind the 4
- * families who haven't", which reaches those with a parent on Rahat.
+ * families who haven't", which reaches those with a parent on Rahat. Once its
+ * deadline has passed, its sender has Close (should-have a46;
+ * lib/notices/closing.ts): the families still waiting are no longer asked,
+ * and the page says who closed it and when, its words and answers kept.
  *
  * Anyone else is shown "This page doesn't exist": the notice's own rules hide
  * it from them, so Rahat cannot tell whether it exists (#228). The school is
@@ -120,6 +125,7 @@ export default async function NoticePage({
   const when = sentInWords(n.sentAt);
   const due = n.dueOn ? (dayInWords(n.dueOn) ?? n.dueOn) : null;
   const withdrawnDay = n.withdrawnAt ? sentInWords(n.withdrawnAt).replace(/ at .*$/, "") : null;
+  const closedDay = n.closedAt ? sentInWords(n.closedAt).replace(/ at .*$/, "") : null;
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
   // A family's deadline item: the families not done, as far as this person may read them.
   const familyItem = n.toParents && n.dueOn !== null && n.level !== "information" && !n.withdrawnAt;
@@ -166,6 +172,11 @@ export default async function NoticePage({
       {withdrawnDay ? (
         <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
           {n.withdrawnByMe ? copy.page.withdrawnByYou(withdrawnDay) : copy.page.withdrawn(n.withdrawnByName ?? n.senderName, withdrawnDay)}
+        </p>
+      ) : null}
+      {closedDay ? (
+        <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
+          {n.closedByMe ? CLOSE_WORDS.closedByYou(closedDay) : CLOSE_WORDS.closed(n.closedByName ?? n.senderName, closedDay)}
         </p>
       ) : null}
 
@@ -215,6 +226,7 @@ export default async function NoticePage({
           {remindable > 0 ? (
             <RemindNotice school={school} noticeId={n.id} left={remindable} toParents={n.toParents} offRahat={waiting.length - reachable} />
           ) : null}
+          {offersClose(n.mayClose, waiting.length) ? <CloseNotice school={school} noticeId={n.id} left={waiting.length} /> : null}
           {reached?.for_me ? <DoneOrCopy school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
           {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
           {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} /> : null}

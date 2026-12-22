@@ -59,6 +59,7 @@ import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
+import { familyNotices, needsFamily, type ParentNoticeRow } from "../lib/notices/parent-items";
 import { CBSE_BANDS } from "../lib/documents/card-marks";
 import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
@@ -17318,6 +17319,233 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select withdraw_notice($1)", [trip.notice_id]);
         expect(await waiting(P1)).toEqual([]);
         expect(await classNotices(NCT, s.secPriB)).toEqual([]);
+      });
+    });
+
+    // Should-have a46 (20261223050000): decision 11's "Overdue until done or
+    // closed by the sender". Mrs Rao (here the principal, P1) sent the trip
+    // consent; the families of Class III's two Sections were asked for it by
+    // a day, and once that day has passed she closes it without withdrawing
+    // it.
+    describe("an overdue family deadline item closed by its sender (should-have a46; 20261223050000)", () => {
+      const CLOSE = "select close_notice($1)";
+      const mayClose = async (notice: string) =>
+        one(await client.query<{ ok: boolean }>("select notice_may_close($1) as ok", [notice])).ok;
+      /** On the owner connection: send a notice five days earlier and move its deadline, past the guard. */
+      const dueOn = async (notice: string, daysFromToday: number) => {
+        await client.query("alter table notices disable trigger notices_guard");
+        await client.query(
+          `update notices set sent_at = sent_at - interval '5 days', sent_on = sent_on - 5, due_on = ${TODAY} + $2::integer where id = $1`,
+          [notice, daysFromToday],
+        );
+        await client.query("alter table notices enable trigger notices_guard");
+      };
+
+      it("Mrs Rao closes the trip consent the day after its deadline: the families still waiting are no longer asked, the Class teacher's list drops it, and the families who answered keep their Done", async () => {
+        await inTx(async (as) => {
+          await people();
+          await as(P1);
+          const tomorrow = one(await client.query<{ d: string }>(`select (${TODAY} + 1)::text as d`)).d;
+          const trip = (await send("school", [], { title: "Trip consent", due: tomorrow })).notice_id;
+          await as(GPAR);
+          await client.query("select mark_notice_done($1, null)", [trip]);
+
+          // Before its deadline has passed there is nothing to close.
+          await as(P1);
+          expect(await mayClose(trip)).toBe(false);
+          expect(await hintFrom(CLOSE, [trip])).toBe("notice_not_overdue");
+
+          await as(null);
+          await dueOn(trip, -1);
+          await as(NCT);
+          expect(
+            (await client.query<{ notice_id: string }>("select notice_id from class_family_notices($1)", [s.secPriB])).rows.map((r) => r.notice_id),
+          ).toEqual([trip]);
+
+          // Riya's family's page works out "Waiting for you" again from
+          // parent_notices(), as the app reads it (lib/notices/parent-items.ts):
+          // overdue, it waits for them; once closed it does not, as the
+          // database then refuses their Done (below).
+          const today = one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+          const waitsOnTheirPage = async () => {
+            await as(GPAR2);
+            const rows = (await client.query<{ r: ParentNoticeRow }>("select to_jsonb(p) as r from parent_notices() p where p.notice_id = $1", [trip])).rows;
+            return familyNotices(rows.map((x) => x.r), new Map([[s.stuPriB, "Riya"]])).some((n) => needsFamily(n, today));
+          };
+          expect(await waitsOnTheirPage()).toBe(true);
+
+          // Only its sender closes it: not the admin while Mrs Rao is still
+          // on the staff, not the Class teacher, a parent or another school.
+          for (const uid of [ADM, NCT, TPRI, GPAR2, P2]) {
+            await as(uid);
+            expect(await mayClose(trip), uid).toBe(false);
+            expect(await hintFrom(CLOSE, [trip]), uid).toBe("notice_not_yours");
+          }
+          await as(P1);
+          expect(await mayClose(trip)).toBe(true);
+          expect(await hintFrom(CLOSE, [trip])).toBe("no error");
+          expect(await hintFrom(CLOSE, [trip])).toBe("notice_closed");
+          expect(await mayClose(trip)).toBe(false);
+
+          // It keeps its words, and says who closed it, by name that day.
+          const name = one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [P1, S1])).n;
+          expect(
+            one(await client.query("select body is not null as words, withdrawn_at is null as open, closed_at is not null as closed, closed_by_user_id = $2 as by_her, closed_by_name from notices where id = $1", [trip, P1])),
+          ).toEqual({ words: true, open: true, closed: true, by_her: true, closed_by_name: name });
+          // The sender still reads who never did it; she reminds no more.
+          expect(
+            (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [trip])).rows.map((r) => r.student_id),
+          ).toContain(s.stuPriB);
+          expect(await hintFrom("select remind_notice($1)", [trip])).toBe("notice_closed");
+
+          // The Class teacher of 3-B no longer has it among the notices waiting on families.
+          await as(NCT);
+          expect((await client.query("select 1 from class_family_notices($1)", [s.secPriB])).rowCount).toBe(0);
+
+          // Aarav's family, who answered, keep their Done; Riya's family, still
+          // waiting, read that it was closed and by whom, with its words.
+          type Row = { done: boolean; closed: boolean; closed_by_name: string | null; words: boolean };
+          const row = async (uid: string, child: string) => {
+            await as(uid);
+            return one(
+              await client.query<Row>(
+                "select done_at is not null as done, closed_at is not null as closed, closed_by_name, body is not null as words from parent_notices() where notice_id = $1 and student_id = $2",
+                [trip, child],
+              ),
+            );
+          };
+          expect(await row(GPAR, s.stuPriA)).toEqual({ done: true, closed: true, closed_by_name: name, words: true });
+          expect(await row(GPAR2, s.stuPriB)).toEqual({ done: false, closed: true, closed_by_name: name, words: true });
+          // Riya's family can no longer press Done on it, and their page no longer asks them to.
+          expect(await hintFrom("select mark_notice_done($1, null)", [trip])).toBe("notice_closed");
+          expect(await waitsOnTheirPage()).toBe(false);
+          expect(await row(GPAR2, s.stuPriB)).toMatchObject({ done: false });
+
+          // The ledger keeps that she closed it, with how many were still waiting.
+          await as(null);
+          expect(
+            one(await client.query("select payload from events where entity_id = $1 and action = 'notice.closed'", [trip])),
+          ).toEqual({ payload: { waiting: expect.any(Number) } });
+        });
+      });
+
+      it("only a notice to families asking something by a day is closed, and a withdrawn one is not", async () => {
+        await inTx(async (as) => {
+          await as(P1);
+          const tomorrow = one(await client.query<{ d: string }>(`select (${TODAY} + 1)::text as d`)).d;
+          const undated = (await send("school", [], { title: "Sports day" })).notice_id;
+          const toStaff = (await send("staff", [], { due: tomorrow })).notice_id;
+          const withdrawn = (await send("school", [], { title: "Fee form", due: tomorrow })).notice_id;
+          await client.query("select withdraw_notice($1)", [withdrawn]);
+          await as(null);
+          await dueOn(toStaff, -1);
+          await dueOn(withdrawn, -1);
+          await as(P1);
+          for (const [notice, hint] of [[undated, "notice_no_deadline"], [toStaff, "notice_no_deadline"], [withdrawn, "notice_withdrawn"]] as const) {
+            expect(await mayClose(notice), hint).toBe(false);
+            expect(await hintFrom(CLOSE, [notice])).toBe(hint);
+          }
+        });
+      });
+
+      it("once Mr Verma's last day has passed, the admin closes his overdue bus form to 3-A, not Mr Rao who took 3-A's Class after him; while Mr Verma is on the staff she cannot", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          // Mr Verma (TPRI), Class teacher of 3-A, sent 3-A's families a bus
+          // form five days ago; its deadline was yesterday.
+          const verma = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [TPRI, S1])).id;
+          const rao = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [TSEC, S1])).id;
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')",
+            [S1, verma, s.secPriA],
+          );
+          const form = await insId(
+            `insert into notices (school_id, sender_staff_id, sender_name, request_key, audience, section_id, audience_label,
+                                  title, sent_on, due_on, level, recipient_count)
+             values ($1, $2, 'tpri', gen_random_uuid(), 'section', $3, '3-A', 'Bus form', ${TODAY} - 5, ${TODAY} - 1, 'waiting', 1)
+             returning id`,
+            [S1, verma, s.secPriA],
+          );
+          await as(ADM);
+          expect(await mayClose(form)).toBe(false);
+          expect(await hintFrom(CLOSE, [form])).toBe("notice_not_yours");
+
+          // His last day was the day before yesterday; Mr Rao (TSEC) is 3-A's
+          // Class teacher from the day after, so 3-A's work passes to him.
+          await as(null);
+          const leftOn = one(await client.query<{ d: string }>(`select (${TODAY} - 2)::text as d`)).d;
+          await client.query("update responsibility_assignments set valid_to = $2::date where staff_id = $1 and code = 'class_teacher'", [verma, leftOn]);
+          await client.query("update staff set left_on = $2::date where id = $1", [verma, leftOn]);
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4::date + 1)",
+            [S1, rao, s.secPriA, leftOn],
+          );
+          expect(one(await client.query<{ next: boolean }>(`select $2::uuid = any(notice_next_holders($1, ${TODAY})) as next`, [form, rao])).next).toBe(true);
+
+          // Neither Mr Verma, gone, nor Mr Rao, who holds a leaver's notice
+          // only while it still collects answers and cannot open this one.
+          for (const uid of [TPRI, TSEC]) {
+            await as(uid);
+            expect(await mayClose(form), uid).toBe(false);
+            expect(await hintFrom(CLOSE, [form]), uid).toBe("notice_not_yours");
+          }
+          await as(ADM);
+          expect(await mayClose(form)).toBe(true);
+          expect(await hintFrom(CLOSE, [form])).toBe("no error");
+          const name = one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [ADM, S1])).n;
+          await as(null);
+          expect(one(await client.query("select closed_by_name, sender_name from notices where id = $1", [form]))).toEqual({ closed_by_name: name, sender_name: "tpri" });
+        });
+      });
+
+      it("a closed notice takes no new reply, upload, signed copy or signature, while one still open does", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const yesterday = one(await client.query<{ d: string }>(`select (${TODAY} - 1)::text as d`)).d;
+          // Two notices to Aarav's family asking for a reply, sent two days
+          // ago, their deadline yesterday: replies stay open a week after
+          // sending. A signed copy was begun on each before either closed.
+          const open = await rawNotice(s.stuPriA, 2, { due: yesterday });
+          const closed = await rawNotice(s.stuPriA, 2, { due: yesterday });
+          const copyOf = async (notice: string) => {
+            await client.query("set local session_replication_role = replica");
+            const id = await insId(
+              "insert into signed_copies (school_id, issue_id, notice_id, student_id, signatures_needed) values ($1, gen_random_uuid(), $2, $3, 1) returning id",
+              [S1, notice, s.stuPriA],
+            );
+            await client.query("set local session_replication_role = origin");
+            return id;
+          };
+          const copies = { open: await copyOf(open), closed: await copyOf(closed) };
+          await as(TPRI);
+          expect(await hintFrom(CLOSE, [closed])).toBe("no error");
+
+          await as(GPAR);
+          const REPLY = "select reply_to_notice($1, $2, 'We will send it on Monday.')";
+          expect(await hintFrom(REPLY, [closed, s.stuPriA])).toBe("notice_closed");
+          expect(await hintFrom(REPLY, [open, s.stuPriA])).toBe("no error");
+
+          // Wherever an upload, a signed copy or a signature would come from,
+          // the closed notice refuses it first; the open one goes on to the
+          // usual checks (here, a file that does not exist: 23503).
+          await as(null);
+          const writes = (notice: string, copy: string) => [
+            ["insert into notice_files (notice_id, school_id, student_id, file_id) values ($1, $2, $3, gen_random_uuid())", [notice, S1, s.stuPriA]],
+            ["insert into signed_copies (school_id, issue_id, notice_id, student_id, signatures_needed) values ($1, gen_random_uuid(), $2, $3, 1)", [S1, notice, s.stuSec]],
+            ["update signed_copies set latest_file_id = gen_random_uuid(), completed_at = now() where id = $1", [copy]],
+            [
+              "insert into document_signatures (school_id, copy_id, copy_slot, typed_name, role_label, agreed_words, file_id, sha256) values ($1, $2, 1, 'Sunita Sharma', 'Mother', 'I agree.', gen_random_uuid(), repeat('a', 64))",
+              [S1, copy],
+            ],
+          ] as const;
+          for (const [sql, params] of writes(closed, copies.closed)) {
+            expect(await hintFrom(sql, [...params]), sql).toBe("notice_closed");
+          }
+          for (const [sql, params] of writes(open, copies.open)) {
+            expect((await attempt(sql, [...params]))?.code, sql).toBe("23503");
+          }
+        });
       });
     });
 

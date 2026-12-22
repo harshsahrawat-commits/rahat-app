@@ -79,6 +79,9 @@ const tripRow = (o: { withdrawn_at?: string | null; withdrawn_by_user_id?: strin
   department_id: null,
   asks_reply: false,
   reminded_at: null,
+  closed_at: null,
+  closed_by_user_id: null,
+  closed_by_name: null,
 });
 
 describe("one notice a colleague who left passed on", () => {
@@ -136,5 +139,38 @@ describe("one notice a colleague who left passed on", () => {
     const supabase = createMockSupabase({ user: { id: "sharma" }, responses: { "notices.select": { data: old }, "rpc.notice_done_count": { data: 30 } } });
     const her = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
     expect(await readNotice(her, "n1", "sharma")).toEqual(expect.objectContaining({ withdrawnByName: null, withdrawnByMe: true }));
+  });
+});
+
+// Decision 11: "Overdue until done or closed by the sender" (should-have a46).
+describe("an overdue family deadline item its sender may close", () => {
+  const sharma = (responses: MockResponses) => {
+    const supabase = createMockSupabase({ user: { id: "sharma" }, responses: { "rpc.notice_done_count": { data: 30 }, ...responses } });
+    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
+    return { me, supabase };
+  };
+
+  it("Mrs Sharma's Trip money page offers Close only when the database says she may today, and asks it about this notice", async () => {
+    const may = sharma({ "notices.select": { data: tripRow() }, "rpc.notice_may_close": { data: true } });
+    expect(await readNotice(may.me, "n1", "sharma")).toEqual(expect.objectContaining({ mayClose: true, closedAt: null, closedByName: null, closedByMe: false }));
+    expect(may.supabase.callsFor("rpc.notice_may_close")[0].args).toEqual([{ p_notice: "n1" }]);
+
+    const mayNot = sharma({ "notices.select": { data: tripRow() }, "rpc.notice_may_close": { data: false } });
+    expect(await readNotice(mayNot.me, "n1", "sharma")).toEqual(expect.objectContaining({ mayClose: false }));
+  });
+
+  it("once closed, her page says she closed it, and the admin's names her", async () => {
+    const closed = { ...tripRow(), closed_at: "2026-12-11T05:00:00+00:00", closed_by_user_id: "sharma", closed_by_name: "Meena Sharma" };
+    const her = sharma({ "notices.select": { data: closed } });
+    expect(await readNotice(her.me, "n1", "sharma")).toEqual(
+      expect.objectContaining({ closedAt: "2026-12-11T05:00:00+00:00", closedByName: "Meena Sharma", closedByMe: true, mayClose: false }),
+    );
+
+    const supabase = createMockSupabase({
+      user: { id: "adm" },
+      responses: { "notices.select": { data: closed }, "rpc.notice_done_count": { data: 30 }, "rpc.notice_held_by_me": { data: false } },
+    });
+    const admin = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-adm", userId: "adm", role: "admin", fullName: "Office Admin", codes: [] } as unknown as StaffActor;
+    expect(await readNotice(admin, "n1", "adm")).toEqual(expect.objectContaining({ closedByName: "Meena Sharma", closedByMe: false }));
   });
 });

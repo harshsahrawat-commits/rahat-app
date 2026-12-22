@@ -119,6 +119,14 @@ export type OneNotice = SentNotice & {
   withdrawnByName: string | null;
   /** The signed-in person withdrew it themselves. */
   withdrawnByMe: boolean;
+  /** When it was closed past its deadline without being withdrawn (should-have a46), or null. */
+  closedAt: string | null;
+  /** Who closed it, by name that day. */
+  closedByName: string | null;
+  /** The signed-in person closed it themselves. */
+  closedByMe: boolean;
+  /** The database says the signed-in person may close it today (notice_may_close(), migration 20261223050000). */
+  mayClose: boolean;
 };
 
 /**
@@ -131,7 +139,7 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     await actor.supabase
       .from("notices")
       .select(
-        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, withdrawn_by_user_id, withdrawn_by_name, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, department_id, asks_reply, reminded_at",
+        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, withdrawn_by_user_id, withdrawn_by_name, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, department_id, asks_reply, reminded_at, closed_at, closed_by_user_id, closed_by_name",
       )
       .eq("school_id", actor.schoolId)
       .eq("id", id)
@@ -157,6 +165,9 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
   const sent = n.sender_user_id === userId || (n.sender_staff_id !== null && n.sender_staff_id === actor.staffId);
   const held = !sent && (readData(await actor.supabase.rpc("notice_held_by_me", { p_notice: id })) ?? false);
   const audience = n.audience as NoticeAudience;
+  // Whether this person may close it today (should-have a46) is the
+  // database's alone to say, so the page never works the rule out again.
+  const mayClose = readData(await actor.supabase.rpc("notice_may_close", { p_notice: id })) ?? false;
   const one = (v: string | null) => (v ? [v] : []);
   const targets =
     audience === "classes" || audience === "staff_classes"
@@ -201,6 +212,10 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     withdrawnByName: n.withdrawn_at ? n.withdrawn_by_name : null,
     // A notice withdrawn before Rahat kept who did was withdrawn by its sender, as it then could only be.
     withdrawnByMe: n.withdrawn_at !== null && (n.withdrawn_by_user_id !== null ? n.withdrawn_by_user_id === userId : sent),
+    closedAt: n.closed_at,
+    closedByName: n.closed_at ? n.closed_by_name : null,
+    closedByMe: n.closed_at !== null && n.closed_by_user_id === userId,
+    mayClose,
   };
 }
 
