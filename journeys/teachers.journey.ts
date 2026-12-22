@@ -1,4 +1,4 @@
-// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15, 16, 24, 32 and 36). Each
+// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15, 16, 24, 32, 36 and 37). Each
 // test is one scene of a school's day with the made-up people of Dev School;
 // what it expects comes from decisions already recorded, never from what the
 // code happens to do.
@@ -645,5 +645,62 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
     await tarun.getByRole("button", { name: "Done" }).click();
     await expect(tarun.getByText(notKept)).toHaveCount(0);
     await expect(tarun.getByText(laterEdit, { exact: true })).toHaveCount(0);
+  });
+});
+
+test("37. A test before and after Publish: Tarun deletes Unit test 6, never published, with its mark, then publishes Unit test 7 after Rahat asks, Diya marked while it asks and Kabir left to read No mark yet", async ({ cast }) => {
+  walks("/[school]/marks", "/[school]/marks/groups/[groupId]", "/[school]/marks/tests/[testId]");
+  // Harsh, 22 December 2026 (audit F-268): a test is deleted "any time before it's published", its marks with it (pick c);
+  // Publish with gaps "with the warning", those children left blank (pick b).
+  const tarun = await cast.as("tarun");
+  const addTest = async (name: string) => {
+    await tarun.goto(`${SCHOOL}/marks`);
+    await expect(tarun.getByRole("heading", { level: 1, name: "Mathematics, 4-A" })).toBeVisible();
+    await tarun.getByRole("textbox", { name: "Name" }).fill(name);
+    await tarun.getByRole("textbox", { name: "Out of" }).fill("20");
+    await tarun.getByRole("button", { name: "Add test" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name })).toBeVisible();
+    await tarun.getByRole("textbox", { name: "Mark for Aarav Test, out of 20" }).fill("15");
+    await tarun.getByRole("textbox", { name: "Mark for Aarav Test, out of 20" }).blur();
+    await expect(tarun.getByRole("status").filter({ hasText: "2 still to do" })).toBeVisible();
+  };
+
+  await step("Step 1: Tarun adds Unit test 6 and gives Aarav 15, then deletes it: Rahat says its 1 mark goes with it", async () => {
+    await addTest("Unit test 6");
+    await tarun.getByRole("button", { name: "Delete Unit test 6" }).click();
+    // Every delete in Rahat opens the one box that asks first (Harsh, 22 December 2026).
+    const asking = tarun.getByRole("dialog", { name: "You are about to delete Unit test 6." });
+    await expect(asking).toBeVisible();
+    await expect(asking).toContainText("Its 1 mark goes with it, for good.");
+    await expect(asking).toContainText("Do you still want to delete it?");
+    await asking.getByRole("button", { name: "Delete forever" }).click();
+  });
+
+  await step("Step 2: Tarun is back on 4-A Mathematics's tests, and Unit test 6 is gone", async () => {
+    await expect(tarun).toHaveURL(/\/marks\/groups\//);
+    await expect(tarun.getByRole("heading", { level: 1, name: "Mathematics, 4-A" })).toBeVisible();
+    await expect(tarun.getByRole("link", { name: "Unit test 6" })).toHaveCount(0);
+  });
+
+  await step("Step 3: Tarun adds Unit test 7, gives only Aarav a mark, and presses Publish: Rahat asks first", async () => {
+    await addTest("Unit test 7");
+    await tarun.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(tarun.getByText("2 children have no mark. Publish anyway?")).toBeVisible();
+  });
+
+  // The question's number follows the sheet, so it never names a child who now has a mark (part 55's review of #1740).
+  await step("Step 4: While Rahat asks, Tarun gives Diya 14: the question now says 1 child, and he publishes anyway", async () => {
+    await tarun.getByRole("textbox", { name: "Mark for Diya Test, out of 20" }).fill("14");
+    await tarun.getByRole("textbox", { name: "Mark for Diya Test, out of 20" }).blur();
+    await expect(tarun.getByText("1 child has no mark. Publish anyway?")).toBeVisible();
+    await tarun.getByRole("button", { name: "Publish anyway" }).click();
+  });
+
+  await step("Finish: Unit test 7 is published, Kabir reads No mark yet, never 0, Diya has her 14, and it can no longer be deleted", async () => {
+    await expect(tarun.getByRole("button", { name: "Unpublish" })).toBeVisible();
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Kabir Test" })).toContainText("No mark yet");
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Diya Test" })).toContainText("14 / 20");
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Aarav Test" })).toContainText("15 / 20");
+    await expect(tarun.getByRole("button", { name: "Delete Unit test 7" })).toHaveCount(0);
   });
 });

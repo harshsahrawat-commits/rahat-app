@@ -2,7 +2,7 @@
 purpose: How a child comes into a school through Rahat, from the parent's first visit to the child's first day, with the owner's decisions, the rules it follows, the design and what is built
 read_when: Building or changing anything about applying, admitting, waiting lists, entry-level admissions, a parent's first sign-in or a teacher hearing of a new child
 kind: living
-verified: 2026-12-22 at e1f0637
+verified: 2026-12-22 at 7b57f67
 ---
 # Admissions
 
@@ -92,7 +92,7 @@ From the owner's list and the forms of well-known Delhi schools (2026-27: DPS R.
 - **Schooling so far:** the current or last school (name, board, last Class, result, whether the Transfer Certificate is issued or will come later), or "first time in school" for a child starting at Balvatika or Nursery.
 - **No identity numbers** (22 December 2026, to keep the form simple): no APAAR ID, PEN or Aadhaar. The office types APAAR ID and PEN on the child's record, and a parent adds Aadhaar after signing in. Applications sent before this keep theirs, and the office's page shows them. Aadhaar and PAN stay optional (Harsh, 5 December 2026, audit F-008). Not built: the form has no PAN.
 - **Class XI:** the Class X board and roll number, marks, and the stream wanted. **Classes X and XII:** only when a parent has been transferred (the reason and the transfer letter).
-- **Two ticks:** that what is written is true, and that the parent or guardian agrees the school, and Rahat for it, may use the details and papers for this admission and the child's school record (the data law asks for the parent's clear yes). "How we use them" under it says what is kept, why, who sees it, how to take the yes back and how to complain. The form is refused without both. On an entry-level form "How we use them" also says what goes on the public lists: name, reference number, seats applied for, any points and what each is for, a twin applying too, and the child's place on the list. A tick on an open form does not prove who ticked it, so consent at a parent's first sign-in is a separate piece of work, not yet built. Not built yet: the time of the yes and its wording are not saved.
+- **Two ticks:** that what is written is true, and that the parent or guardian agrees the school, and Rahat for it, may use the details and papers for this admission and the child's school record (the data law asks for the parent's clear yes). "How we use them" under it says what is kept, why, who sees it, how to take the yes back and how to complain. The form is refused without both. On an entry-level form "How we use them" also says what goes on the public lists: name, reference number, seats applied for, any points and what each claim for points is for (even a claim the school does not accept, which the list shows as 0), a twin applying too, the child's place on the list, and where the child came in any draw of lots held on screen (#1719). A tick on an open form does not prove who ticked it, so consent at a parent's first sign-in is a separate piece of work, not yet built. Not built yet: the time of the yes and its wording are not saved.
 - **Not asked:** household income, parents' occupation or education, anything that screens the child or the parents.
 
 ## 4. The rules it follows

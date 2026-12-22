@@ -70,6 +70,21 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("Shri-Harsha led.", ["Sriharsha Reddy", "Harsh Verma"])).toBe("Shri-Harsha led.");
   });
 
+  it("leaves both words as heard also when the school writes that child with an initial, or the two are a letter or two from the name: Sriharsha R, Vijayalakshmi K, Jai Laxmi, Jay Deep", () => {
+    // Each of these wrote the other child's name after the review of #1586 (part 45, 22 December 2026): Shri Harsh,
+    // Vijay Lakshmi, Jai Lakshmi, Jay Dip, Raama Krishna as Rama. Some schools write every child with an initial.
+    expect(spell("Shri Harsha led.", ["Sriharsha R", "Harsh Verma"])).toBe("Shri Harsha led.");
+    expect(spell("Vijay Laxmi led.", ["Vijayalakshmi K", "Lakshmi Rao"])).toBe("Vijay Laxmi led.");
+    expect(spell("Jai Laxmi sang.", ["Jayalakshmi Rao", "Lakshmi Sen"])).toBe("Jai Laxmi sang.");
+    expect(spell("Jay Deep sang.", ["Jaideep Rao", "Dip Sen"])).toBe("Jay Deep sang.");
+    expect(spell("Raama Krishna led.", ["Ramakrishnan Rao", "Rama Das"])).toBe("Raama Krishna led.");
+  });
+
+  it("writes a name as the school does also when the school writes that child with an initial: Kabeer for Kabir R", () => {
+    expect(spell("Kabeer read well.", ["Kabir R"])).toBe("Kabir read well.");
+    expect(spell("Kabeer read well.", ["R Kabir"])).toBe("Kabir read well.");
+  });
+
   it("never joins two heard words into one name, so no word is dropped: 'In Class VI Raaj', 'Hi Maani', 'In Class II Shaan'", () => {
     // Joined, these named the other child and lost the teacher's word: Viraj, Himani, Ishaan (review of #1586, round 5).
     expect(spell("In Class VI Raaj led the team.", ["Kavin Raj", "Viraj Singh"])).toBe("In Class VI Raaj led the team.");
@@ -139,6 +154,17 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("Tanya helped Tanvi.", [...SECTION, "Tanya Roy"])).toBe("Tanya helped Tanvi.");
     // Divya is no child of the Section, and too short to be taken for Diya.
     expect(spell("Divya helped.")).toBe("Divya helped.");
+  });
+
+  it("leaves a heard name that is itself another name as it was heard, though only one child is a slip from it (Tarun with only a Varun)", () => {
+    expect(spell("Tarun spoke well.")).toBe("Tarun spoke well.");
+    expect(spell("Vijay helped.", [...SECTION, "Vinay Kumar"])).toBe("Vijay helped.");
+    // Round 2 of the review of #1586, and a comparison of about 400 common names: each is a name of its own.
+    expect(spell("Deepak from 8-A helped her.", ["Deepika Rao"])).toBe("Deepak from 8-A helped her.");
+    expect(spell("Harsha helped her.", ["Harsh Verma"])).toBe("Harsha helped her.");
+    expect(spell("She read about Indira Gandhi.", ["Indra Sen"])).toBe("She read about Indira Gandhi.");
+    expect(spell("Rehan helped her.", ["Rohan Das"])).toBe("Rehan helped her.");
+    expect(spell("Rekha Ma'am praised her.", ["Rakhi Jain"])).toBe("Rekha Ma'am praised her.");
   });
 
   it("leaves ordinary words alone, also at the start of a sentence", () => {

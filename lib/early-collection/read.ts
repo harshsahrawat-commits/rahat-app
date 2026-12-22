@@ -15,6 +15,7 @@
 
 import type { ServerSupabase } from "@/lib/agent/tools/context";
 import { EARLY_COLLECTION, type EarlyCollection } from "@/lib/settings/registry";
+import type { CollectionNews } from "@/lib/waiting/early-collection-item";
 import { isIdCheck, type Collection, type CollectParent, type CollectPerson, type CollectRule } from "./collect";
 
 type Read<T> = { data: T; error: null } | { data: null; error: unknown };
@@ -95,6 +96,29 @@ export async function readChildCollect(db: ServerSupabase, at: { schoolId: strin
           : [],
       ),
     },
+    error: null,
+  };
+}
+
+/**
+ * The collections the signed-in member of staff is told of since a time, at
+ * the school in the address: her own Sections' children, as their Class
+ * teacher (early_collections_to_tell_me(), which answers every school she
+ * teaches at).
+ */
+export async function readCollectionsToTellMe(db: ServerSupabase, schoolId: string, since: string): Promise<Read<CollectionNews[]>> {
+  const { data, error } = await db.rpc("early_collections_to_tell_me", { p_since: since });
+  if (error) return { data: null, error };
+  return {
+    data: (data ?? []).filter((r) => r.school_id === schoolId).map((r) => ({
+      id: r.id,
+      studentId: r.student_id,
+      studentName: r.student_name,
+      collectedAt: r.collected_at,
+      collectorName: r.collector_name,
+      collectorRelation: r.collector_relation,
+      inErrorAt: r.in_error_at,
+    })),
     error: null,
   };
 }

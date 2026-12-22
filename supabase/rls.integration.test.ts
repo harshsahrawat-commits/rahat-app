@@ -90,7 +90,7 @@ import { isCbse } from "../lib/attendance-rules/setup";
 import { reviewView } from "../app/team/review-view";
 import { ANSWERS } from "../app/team/review-copy";
 import { forSaving } from "../lib/feedback/clock";
-import { needsReading, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
+import { needsReading, teamMayAnswer, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
 import { FIT_STATES } from "../lib/fit/words";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
@@ -17894,27 +17894,342 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Publish needs every child of the group on the test's day to have a mark or absent; Rahat's own writes are not held to it", async () => {
+    // Publish used to wait for every child's mark (publish_needs_every_mark); Harsh chose on 22 December
+    // 2026 (audit F-268, pick b) to let it go ahead after a warning on the screen, the gaps left blank.
+    it("Publish goes ahead while children of the group have no mark yet: they stay blank, out of the class average (Harsh, 22 December 2026, audit F-268, pick b)", async () => {
       await inTx(async (as) => {
         await as(null);
         await fillThreeA();
         const children = await childrenOfGroup();
         expect(children.length).toBeGreaterThanOrEqual(5);
         await as(TPRI);
-        const test = await newTest("Every mark");
+        const test = await newTest("With gaps");
         const publish = "update assessments set published_at = now() where id = $1";
-        expect(await hintFrom(publish, [test.id])).toBe("publish_needs_every_mark");
-        const [first, ...rest] = children;
+        const [first, second, ...rest] = children;
         for (const child of rest) await giveMark(test.id, child, 12);
-        // A mark row with neither a number nor absent is still a gap.
-        await client.query("insert into marks (school_id, assessment_id, student_id) values ($1, $2, $3)", [S1, test.id, first]);
-        expect(await hintFrom(publish, [test.id])).toBe("publish_needs_every_mark");
-        await client.query("update marks set status = 'absent' where assessment_id = $1 and student_id = $2", [test.id, first]);
+        // One child has only a note beside the mark, another nothing at all: both are gaps.
+        await client.query("insert into marks (school_id, assessment_id, student_id, notes) values ($1, $2, $3, 'Was at the dentist')", [S1, test.id, first]);
         expect(await hintFrom(publish, [test.id])).toBe("no error");
-        // Rahat's own write of a past test with gaps goes through.
-        const loaded = await newTest("Loaded");
+        expect((await rowOf<{ published: boolean }>("select published_at is not null as published from assessments where id = $1", [test.id])).published).toBe(true);
+        // The gaps stay blank: no number, nothing for the second child, and the average counts only the marks given.
+        expect(
+          (await client.query("select student_id, obtained_marks from marks where assessment_id = $1 and student_id = any($2)", [test.id, [first, second]])).rows,
+        ).toEqual([{ student_id: first, obtained_marks: null }]);
+        const average = await rowOf<{ marks_entered: number; class_average: string | null }>(
+          "select marks_entered, class_average::text from test_average($1)",
+          [test.id],
+        );
+        expect(average.marks_entered).toBe(rest.length);
+        expect(average.class_average).toBe(rest.length >= 5 ? "12.0" : null);
+      });
+    });
+
+    it("staff read No mark yet for the children of a published test left blank, one with only a note and one with nothing, never for the absent, the marked or a child who joined the group after the test, and only those who see the children's marks (Harsh, 22 December 2026, audit F-268; blank_marks_i_see)", async () => {
+      await inTx(async (as) => {
         await as(null);
-        expect(await hintFrom(publish, [loaded.id])).toBe("no error");
+        await fillThreeA();
+        const [noted, empty, away, marked, ...rest] = await childrenOfGroup();
+        expect(marked).toBeDefined();
+        // Joins 3-A, and so English for 3-A, after the test's day.
+        const late = await insStudent(S1, "Mark child late");
+        await client.query("select public.admit_student($1, null, '2026-06-01', $2, '15')", [late, s.secPriA]);
+        expect(
+          (await client.query("select valid_from::text from subject_enrollments where teaching_group_id = $1 and student_id = $2", [s.grpPriA, late])).rows,
+        ).toEqual([{ valid_from: "2026-06-01" }]);
+        const everyone = [noted, empty, away, marked, ...rest, late];
+        await as(TPRI);
+        const test = await newTest("Blanks");
+        await client.query("insert into marks (school_id, assessment_id, student_id, notes) values ($1, $2, $3, 'Was at the dentist')", [S1, test.id, noted]);
+        await giveMark(test.id, away, "absent");
+        for (const child of [marked, ...rest]) await giveMark(test.id, child, 14);
+        const blanks = async () =>
+          (
+            await client.query<{ student_id: string }>(
+              "select student_id from blank_marks_i_see($1) where test_id = $2 order by student_id",
+              [everyone, test.id],
+            )
+          ).rows.map((r) => r.student_id);
+        // Not published yet: no blank to show anyone.
+        expect(await blanks()).toEqual([]);
+        await client.query("update assessments set published_at = now() where id = $1", [test.id]);
+        const expected = [noted, empty].sort();
+        // Its teacher, the principal and the admin see both blanks.
+        for (const uid of [TPRI, P1, ADM]) {
+          await as(uid);
+          expect(await blanks(), uid).toEqual(expected);
+        }
+        // A teacher of another Class, a parent and another school's principal see none.
+        for (const uid of [TSEC, GPAR, P2]) {
+          await as(uid);
+          expect(await blanks(), uid).toEqual([]);
+        }
+      });
+    });
+
+    /** Inside inTx: the children blank_marks_i_see names on one test for whoever is signed in. */
+    const blanksOn = async (test: string, children: string[]) =>
+      (
+        await client.query<{ student_id: string }>(
+          "select student_id from blank_marks_i_see($1) where test_id = $2 order by student_id",
+          [children, test],
+        )
+      ).rows.map((r) => r.student_id);
+
+    it("No mark yet leaves out a child whose place in English for 3-A ended before the test's day, as Publish's count does (part 55's review of #1740; blank_marks_i_see, test_blanks)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await fillThreeA();
+        const [gone, stays, ...rest] = await childrenOfGroup();
+        expect(rest.length).toBeGreaterThan(0);
+        // The child left the group on 1 May, before the test of 12 May; nobody gave either child a mark.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update subject_enrollments set valid_to = '2026-05-01' where teaching_group_id = $1 and student_id = $2", [s.grpPriA, gone]);
+        await client.query("set local session_replication_role = origin");
+        await as(TPRI);
+        const test = await newTest("Left before");
+        for (const child of rest) await giveMark(test.id, child, 11);
+        expect((await rowOf<{ n: number }>("select test_blanks($1) as n", [test.id])).n).toBe(1);
+        await client.query("update assessments set published_at = now() where id = $1", [test.id]);
+        for (const uid of [TPRI, ADM]) {
+          await as(uid);
+          expect(await blanksOn(test.id, [gone, stays]), uid).toEqual([stays]);
+        }
+      });
+    });
+
+    // Aarav (stuPriA) was in 3-A, and so in English for 3-A, on the test's day, and moved to 3-B on 1 June.
+    // A blank is shown only to someone who reads both the test and that child's marks in it (marks_read).
+    const movedBlank = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await fillThreeA();
+      const children = await childrenOfGroup();
+      expect(children).toContain(s.stuPriA);
+      await as(TPRI);
+      const test = await newTest("Before the move");
+      for (const child of children.filter((c) => c !== s.stuPriA)) await giveMark(test.id, child, 13);
+      await client.query("update assessments set published_at = now() where id = $1", [test.id]);
+      await as(null);
+      await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secPriB]);
+      return test.id;
+    };
+
+    it("No mark yet is not shown to the Class teacher of 3-A, who sees English for 3-A's test but no longer Aarav, moved to 3-B after it (part 55's review of #1740; blank_marks_i_see)", async () => {
+      await inTx(async (as) => {
+        const test = await movedBlank(as);
+        await makeClassTeacher(TSEC, s.secPriA);
+        await as(TSEC);
+        // She reads the test ...
+        expect((await client.query("select 1 from assessments where id = $1", [test])).rowCount).toBe(1);
+        // ... but not Aarav's mark in it, so no blank either.
+        expect(await blanksOn(test, [s.stuPriA])).toEqual([]);
+        // The test's own teacher and the admin still see him left blank.
+        for (const uid of [TPRI, ADM]) {
+          await as(uid);
+          expect(await blanksOn(test, [s.stuPriA]), uid).toEqual([s.stuPriA]);
+        }
+      });
+    });
+
+    it("No mark yet is not shown to the Class teacher of 3-B, who sees Aarav since his move but not English for 3-A's test (part 55's review of #1740; blank_marks_i_see)", async () => {
+      await inTx(async (as) => {
+        const test = await movedBlank(as);
+        await makeClassTeacher(TSEC, s.secPriB);
+        await as(TSEC);
+        // She sees Aarav, now in her Section ...
+        expect((await client.query("select 1 from children_in_scope('marks.see_published') c where c = $1", [s.stuPriA])).rowCount).toBe(1);
+        // ... but not the test of the group he left, so no blank either.
+        expect((await client.query("select 1 from assessments where id = $1", [test])).rowCount).toBe(0);
+        expect(await blanksOn(test, [s.stuPriA])).toEqual([]);
+      });
+    });
+
+    it("Publish asks the database how many children have no mark: a child with only a note and a child with nothing count, the absent, the marked and a child who joined the group after the test's day do not, and only its teacher, who may publish it, is told (part 55's review of #1740; test_blanks)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await fillThreeA();
+        const [late, noted, empty, away, ...rest] = await childrenOfGroup();
+        expect(rest.length).toBeGreaterThan(0);
+        // This child joined the group on 20 May, after the test of 12 May.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update subject_enrollments set valid_from = '2026-05-20' where teaching_group_id = $1 and student_id = $2", [s.grpPriA, late]);
+        await client.query("set local session_replication_role = origin");
+        await as(TPRI);
+        const test = await newTest("Counted");
+        await client.query("insert into marks (school_id, assessment_id, student_id, notes) values ($1, $2, $3, 'Was at the dentist')", [S1, test.id, noted]);
+        await giveMark(test.id, away, "absent");
+        for (const child of rest) await giveMark(test.id, child, 9);
+        const count = async (uid: string) => {
+          await as(uid);
+          return (await rowOf<{ n: number }>("select test_blanks($1) as n", [test.id])).n;
+        };
+        // Its teacher, who may publish it, is told two.
+        expect(await count(TPRI)).toBe(2);
+        // The admin and the principal, who enter no marks and so publish none (audit F-028, F-073), a teacher of
+        // another Class, a parent and another school's principal are told nothing.
+        for (const uid of [ADM, P1, TSEC, GPAR, P2]) expect(await count(uid), uid).toBe(0);
+        // The same two children No mark yet names once it is published.
+        await as(TPRI);
+        await client.query("update assessments set published_at = now() where id = $1", [test.id]);
+        expect(await blanksOn(test.id, [noted, empty, away, ...rest])).toEqual([noted, empty].sort());
+      });
+    });
+
+    it("parent_child_results: Aarav, left blank when the test went to parents, gets his first mark later: his parent reads it as a first mark from the day it was shared, never as corrected; a later change to that mark is a correction, also after a clear (part 55's review of #1740; marks.mark_first_given_at)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await fillThreeA();
+        const children = await childrenOfGroup();
+        expect(children).toContain(s.stuPriA);
+        await as(TPRI);
+        const test = await newTest("Filled in later");
+        for (const child of children.filter((c) => c !== s.stuPriA)) await giveMark(test.id, child, 16);
+        await client.query("update assessments set published_at = now(), shared_with_parents_at = now() where id = $1", [test.id]);
+        type Line = { obtained_marks: string; first_at: string; corrected: boolean };
+        const lines = async () => {
+          await as(GPAR);
+          return (
+            await client.query<Line>(
+              `select obtained_marks::text, extract(epoch from now() - first_shared_at)::int::text as first_at,
+                      corrected_at is not null as corrected
+                 from parent_child_results($1) where test_id = $2`,
+              [s.stuPriA, test.id],
+            )
+          ).rows;
+        };
+        // Left blank: no line.
+        expect(await lines()).toEqual([]);
+        // That share was an hour ago (one transaction has one now()).
+        await as(null);
+        await client.query("update assessment_releases set at = now() - interval '1 hour' where assessment_id = $1 and step = 'shared'", [test.id]);
+        // Unpublished, his mark filled in, published and shared again.
+        await as(TPRI);
+        await client.query("update assessments set published_at = null where id = $1", [test.id]);
+        await giveMark(test.id, s.stuPriA, 17);
+        await client.query("update assessments set published_at = now(), shared_with_parents_at = now() where id = $1", [test.id]);
+        // His first mark, first seen now: not an hour ago, and not corrected.
+        expect(await lines()).toEqual([{ obtained_marks: "17.00", first_at: "0", corrected: false }]);
+        // That was half an hour ago, and the mark given three quarters of an hour ago.
+        await as(null);
+        await client.query("update assessment_releases set at = now() - interval '30 minutes' where assessment_id = $1 and step = 'shared' and at = now()", [test.id]);
+        await client.query("set local session_replication_role = replica");
+        await client.query(
+          "update marks set mark_changed_at = now() - interval '45 minutes', mark_first_given_at = now() - interval '45 minutes' where assessment_id = $1 and student_id = $2",
+          [test.id, s.stuPriA],
+        );
+        await client.query("set local session_replication_role = origin");
+        // The parent saw 17; the teacher clears it, then gives 18: a correction, still first seen half an hour ago.
+        await as(TPRI);
+        await client.query("update assessments set published_at = null where id = $1", [test.id]);
+        await client.query("update marks set obtained_marks = null where assessment_id = $1 and student_id = $2", [test.id, s.stuPriA]);
+        await client.query("update marks set obtained_marks = 18 where assessment_id = $1 and student_id = $2", [test.id, s.stuPriA]);
+        await client.query("update assessments set published_at = now(), shared_with_parents_at = now() where id = $1", [test.id]);
+        expect(await lines()).toEqual([{ obtained_marks: "18.00", first_at: "1800", corrected: true }]);
+      });
+    });
+
+    it("a mark cleared before any parent saw it starts afresh when it is given again; the request never sets when it was first given, neither for a new mark nor for one that stands (part 55's review of #1740; marks_note_change)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await fillThreeA();
+        const [child] = await childrenOfGroup();
+        await as(TPRI);
+        const test = await newTest("Cleared early");
+        const firstGiven = async () =>
+          (await rowOf<{ at: string | null }>("select mark_first_given_at::text as at from marks where assessment_id = $1 and student_id = $2", [test.id, child])).at;
+        // A note alone is no mark: nothing first given.
+        await client.query("insert into marks (school_id, assessment_id, student_id, notes, mark_first_given_at) values ($1, $2, $3, 'Unwell', '2020-01-01')", [S1, test.id, child]);
+        expect(await firstGiven()).toBeNull();
+        await client.query("update marks set obtained_marks = 12, mark_first_given_at = '2020-01-01' where assessment_id = $1 and student_id = $2", [test.id, child]);
+        const given = await firstGiven();
+        expect(given).not.toBeNull();
+        expect(given).not.toContain("2020");
+        // ... nor when a mark that stands is changed.
+        await client.query("update marks set obtained_marks = 13, mark_first_given_at = '2020-01-01' where assessment_id = $1 and student_id = $2", [test.id, child]);
+        expect(await firstGiven()).toBe(given);
+        // Never shared: clearing it forgets the moment.
+        await client.query("update marks set obtained_marks = null where assessment_id = $1 and student_id = $2", [test.id, child]);
+        expect(await firstGiven()).toBeNull();
+        await client.query("update marks set status = 'absent' where assessment_id = $1 and student_id = $2", [test.id, child]);
+        expect(await firstGiven()).not.toBeNull();
+      });
+    });
+
+    describe("a test is deleted only before it was ever published, its marks with it (Harsh, 22 December 2026, audit F-268, pick c; 20261223045000)", () => {
+      const del = "select delete_test($1) as n";
+      const left = async (test: string) => {
+        const row = await rowOf<{ tests: number; marks: number }>(
+          "select (select count(*)::int from assessments where id = $1) as tests, (select count(*)::int from marks where assessment_id = $1) as marks",
+          [test],
+        );
+        return row;
+      };
+
+      it("Mrs Rao deletes Unit Test 2, never published: its two marks, one absent and one note go with it, and Rahat says three marks went", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await fillThreeA();
+          const all = await childrenOfGroup();
+          expect(all.length).toBeGreaterThanOrEqual(4);
+          await as(TPRI);
+          const test = await newTest("Unit Test 2");
+          await giveMark(test.id, all[0]!, 14);
+          await giveMark(test.id, all[1]!, 9);
+          await giveMark(test.id, all[2]!, "absent");
+          await client.query("insert into marks (school_id, assessment_id, student_id, notes) values ($1, $2, $3, 'Left early')", [S1, test.id, all[3]]);
+          expect((await rowOf<{ n: number }>(del, [test.id])).n).toBe(3);
+          await as(null);
+          expect(await left(test.id)).toEqual({ tests: 0, marks: 0 });
+        });
+      });
+
+      it("Unit Test 1, published and then unpublished to correct a mark, is never deleted, nor while it is published (hint test_was_published)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const children = await childrenOfGroup();
+          await as(TPRI);
+          const test = await newTest("Unit Test 1");
+          await giveMark(test.id, children[0]!, 15);
+          await client.query("update assessments set published_at = now() where id = $1", [test.id]);
+          expect(await hintFrom(del, [test.id])).toBe("test_was_published");
+          await client.query("update assessments set published_at = null where id = $1", [test.id]);
+          expect(await hintFrom(del, [test.id])).toBe("test_was_published");
+          await as(null);
+          expect(await left(test.id)).toEqual({ tests: 1, marks: 1 });
+        });
+      });
+
+      it("only the test's own teacher deletes it: another teacher, the principal, the admin, a parent and another school's principal are refused, and the test stays", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const children = await childrenOfGroup();
+          await as(TPRI);
+          const test = await newTest("Unit Test 5");
+          await giveMark(test.id, children[0]!, 11);
+          for (const uid of [TSEC, P1, ADM, GPAR, P2]) {
+            await as(uid);
+            expect((await attempt(del, [test.id]))?.code, uid).toBe("42501");
+          }
+          await as(null);
+          expect(await left(test.id)).toEqual({ tests: 1, marks: 1 });
+        });
+      });
+
+      it("a parent reads no line for a shared test their child has no mark in, even with the teacher's note beside it", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await fillThreeA();
+          const children = await childrenOfGroup();
+          expect(children).toContain(s.stuPriA);
+          await as(TPRI);
+          const test = await newTest("Gap for Pri A");
+          for (const child of children.filter((c) => c !== s.stuPriA)) await giveMark(test.id, child, 13);
+          await client.query("insert into marks (school_id, assessment_id, student_id, notes) values ($1, $2, $3, 'Will sit it next week')", [S1, test.id, s.stuPriA]);
+          await client.query("update assessments set published_at = now(), shared_with_parents_at = now() where id = $1", [test.id]);
+          await as(GPAR);
+          expect(
+            (await client.query("select test_id from parent_child_results($1) where test_id = $2", [s.stuPriA, test.id])).rows,
+          ).toEqual([]);
+        });
       });
     });
 
@@ -18063,7 +18378,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [test.id],
         );
         await client.query("set local session_replication_role = replica");
-        await client.query("update marks set mark_changed_at = now() - interval '2 hours' where assessment_id = $1", [test.id]);
+        await client.query(
+          "update marks set mark_changed_at = now() - interval '2 hours', mark_first_given_at = now() - interval '2 hours' where assessment_id = $1",
+          [test.id],
+        );
         await client.query("set local session_replication_role = origin");
         // A correction to another child's mark: shared again, and nothing says this child's changed.
         await as(TPRI);
@@ -39386,6 +39704,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
 
     it("Mrs Sharma (teacher; Class teacher of 3-A) already has Casual leave approved in the next leave year: Mrs Rao's (admin) change waits until the year after it, so that leave keeps the full year and the 12 days it was counted in", async () => {
+      // Its session as seeded (1 April to 31 March): one stretched past 31 March overlaps the next leave year (#1686).
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
@@ -49499,9 +49819,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const herUid = randomUUID();
       const hisUid = randomUUID();
       const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
-      const made: { her?: string; him?: string; period?: string } = {};
+      const made: { her?: string; him?: string; period?: string; endsOn?: string } = {};
       try {
         const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        // Her lesson must still run after the last day saved (today and 40 days), so the year is stretched as inTx
+        // stretches it (#1686): committed, because the other connection reads it, and put back below.
+        const endsOn = one(await client.query<{ d: string }>("select ends_on::text as d from academic_sessions where id = $1", [s.sess1])).d;
+        if (endsOn < addDays(today, 120)) {
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, addDays(today, 120)]);
+          await client.query("commit");
+          made.endsOn = endsOn;
+        }
         await addStaff(herUid, S1, "teacher", `np-race-her-${tag}`);
         await addStaff(hisUid, S1, "teacher", `np-race-him-${tag}`);
         made.her = await staffOf(herUid);
@@ -49553,6 +49883,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("delete from lessons where period_id = $1", [made.period]);
           await client.query("delete from timetable_periods where id = $1", [made.period]);
         }
+        if (made.endsOn) await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, made.endsOn]);
         await client.query("delete from events where id > $1", [lastEvent]);
         await client.query("delete from staff where user_id = any($1::uuid[])", [[herUid, hisUid]]);
         await client.query("delete from auth.users where id = any($1::uuid[])", [[herUid, hisUid]]);
@@ -58151,6 +58482,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the Rahat team's list offers its answer on exactly the requests the database lets the team answer", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        await makeTeam(as);
+        for (const state of FIT_STATES) {
+          await client.query("savepoint fit_state");
+          try {
+            await as(null);
+            await client.query("update fit_requests set state = $2 where id = $1", [id, state]);
+            await as(TEAM);
+            const answered = await hintFrom("select team_answer_fit_request($1, 'planned', 'We will build it in January.')", [id]);
+            expect(answered, `the team's answer when ${state}`).toBe(teamMayAnswer(state) ? "no error" : "fit_not_open");
+          } finally {
+            await client.query("rollback to savepoint fit_state");
+          }
+        }
+      });
+    });
+
     it("the Rahat team reads every school's requests with their answers and answers them, and its answer never changes a setting (check 7)", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -58900,6 +59251,71 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+  });
+
+  describe("A parent's late-night line names the school's own quiet hours (#707, should-have a48; 20261223040000)", () => {
+    const hours = (school: string) => client.query<{ v: unknown }>("select family_quiet_hours($1) as v", [school]).then((r) => one(r).v);
+    const setHours = (school: string, from: string, to: string) =>
+      client.query(
+        `insert into school_settings (school_id, key, value) values ($1, 'quiet_hours', jsonb_build_object('from', $2::text, 'to', $3::text))
+         on conflict (school_id, key) do update set value = excluded.value`,
+        [school, from, to],
+      );
+
+    it("Sunita, a parent of a child in 3-A, reads the 8 pm to 7 am her school chose, and a parent at the other school reads that school's own", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await setHours(S2, "22:00", "05:30");
+        await as(GPAR);
+        expect(await hours(S1)).toEqual({ from: "20:00", to: "07:00" });
+        // A parent with a child at each school reads each school's hours.
+        await as(GPAR2);
+        expect(await hours(S1)).toEqual({ from: "20:00", to: "07:00" });
+        expect(await hours(S2)).toEqual({ from: "22:00", to: "05:30" });
+      });
+    });
+
+    it("a school that kept Rahat's 9 pm to 6 am gives no value, so the line keeps the default", async () => {
+      await inTx(async (as) => {
+        await client.query("delete from school_settings where school_id = $1 and key = 'quiet_hours'", [S1]);
+        await as(GPAR);
+        expect(await hours(S1)).toBeNull();
+      });
+    });
+
+    it("only a parent with a confirmed child at the school reads its hours: another school's parent, an unconfirmed link and a leaver's family past its 90 days read nothing", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await setHours(S2, "22:00", "05:30");
+        // Sunita's only child is at school 1.
+        await as(GPAR);
+        expect(await hours(S2)).toBeNull();
+        // A parent whose link to a child in 7-A was never confirmed.
+        await as(GPAR3);
+        expect(await hours(S1)).toBeNull();
+        // A family whose only child at school 1 left on 30 June, more than
+        // 90 days ago (the family window, 20261202200000), still reads its
+        // other school's hours.
+        await as(ADM);
+        await client.query("select public.withdraw_student($1, '2026-06-30', 'Moved to Pune')", [s.stuPriB]);
+        await as(GPAR2);
+        expect(await hours(S1)).toBeNull();
+        expect(await hours(S2)).toEqual({ from: "22:00", to: "05:30" });
+      });
+    });
+
+    it("a parent still reads no other setting of the school, and nobody signed out may ask", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await as(GPAR);
+        expect((await client.query("select key from school_settings where school_id = $1", [S1])).rows).toEqual([]);
+        await as(null);
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.family_quiet_hours(uuid)', 'execute') as ok", [role])).ok;
+        expect(await can("authenticated")).toBe(true);
+        expect(await can("anon")).toBe(false);
+      });
     });
   });
 
