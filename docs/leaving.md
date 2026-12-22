@@ -521,10 +521,17 @@ A family's "90 days" in the rows below are the school's own number of days after
 | entry_twins | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
 | events | actor_id | staff | kept | The ledger is append-only: every line keeps who acted. |  |
 | events | entity_id | several | kept | The ledger is append-only: a line about Aarav or Mrs Sharma keeps naming them. |  |
+| family_confirm_asks | student_id | child | kept | The school's asks to confirm his details again stay with his record; once he has left nobody asks again (`ask_families_to_confirm()`). | 20261222185000 |
+| family_confirm_asks | asked_by | account | kept | A record of who asked, kept with their name. | 20261222185000 |
+| family_confirmations | student_id | child | kept | When his family confirmed his details, kept with his record; once he has left his family confirms nothing more (`family_confirm_details()`). | 20261222185000 |
+| family_confirmations | confirmed_by_guardian_id | family | kept | A record of who confirmed, kept with their name. | 20261222185000 |
+| family_confirmations | confirmed_by_user | account | kept | A record of who confirmed, kept with their name. | 20261222185000 |
 | family_detail_changes | student_id | child | kept | What his family changed in his details, kept with his record; his family reads it for 90 days after his last day, as his other pages (`child_detail_changes()`). | 20261222110000 |
 | family_detail_changes | guardian_id | family | kept | Whose detail it was, kept with the change. | 20261222110000 |
 | family_detail_changes | changed_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261222110000 |
 | family_detail_changes | changed_by_user | account | kept | A record of who did it, kept with their name. | 20261222110000 |
+| family_detail_checks | student_id | child | kept | The details the school asked his family to check stay with his record; once he has left nobody asks again (`ask_family_to_check()`). | 20261222185000 |
+| family_detail_checks | asked_by | account | kept | A record of who asked, kept with their name. | 20261222185000 |
 | family_email_codes | guardian_id | family | kept | The codes sent to a contact email stay as a record; once a child has left, his family can neither ask for one nor use one from his record (`family_own_row()`). | 20261222175000 |
 | family_email_codes | user_id | account | kept | A record of who asked for the code, kept with it. | 20261222175000 |
 | family_links_ended | user_id | account | kept | The day a parent's last counted link at a school ended (he said no, or the office removed his link or took his login off his parent record), counted as his last day there (never later than his children's own last day) so his diary and Rahat records go 97 days later (`family_last_day()`, 20261216140000, #1182); cleared when he is linked again and says yes. | 20261216140000 |
