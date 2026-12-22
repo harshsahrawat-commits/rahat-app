@@ -3,18 +3,38 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { formatRupees, monthSlug, monthWords } from "@/lib/pay/payslip";
-import { feesForPage, readChildFees, readCurrentSession, readFeePlan, type FeeLine } from "@/lib/fees/reads";
+import {
+  feesForPage,
+  mayPrintAgain,
+  readChildFees,
+  readChildPayments,
+  readCurrentSession,
+  readFeePlan,
+  type FeeIssue,
+  type FeeLine,
+  type FeePayment,
+} from "@/lib/fees/reads";
+import { paidBy } from "@/lib/fees/receipt-page";
+import { FEES_PAY_WORDS as pay, FEES_WORDS as words, feesChildError, feesPayError } from "@/lib/fees/words";
+import { todayInIndia } from "@/lib/attendance/register";
+import { dayInWords } from "@/lib/school/dates";
 import { onlyThisPlan } from "@/lib/fees/this-plan";
-import { FEES_WORDS as words, feesChildError } from "@/lib/fees/words";
 import { isUuid } from "@/lib/school/sessions";
 import { addChildChoice, addChildConcession, removeChildChoice, removeChildConcession } from "@/app/actions/fees-child";
+import { cancelFeePayment, printFeeReceiptAgain, recordFeePayment } from "@/app/actions/fees-payment";
+import Outcome from "./Outcome";
+import RecordPayment, { type OwedMonth } from "./RecordPayment";
 
-// One child's fees (docs/fees.md, part 2; the office and Accounts plan's B2):
-// what Kabir owes month by month and head by head, as the database works it
-// out (fee_child_months()), and the two things Mr Arun sets for him: his
-// choices of heads charged by choice (transport's Band 2 from April) and his
-// concessions (Meera's staff-child concession from June). Plain forms; each
-// comes back with ?saved or ?error.
+// One child's fees (docs/fees.md, parts 2 and 4; the office and Accounts
+// plan's B2): what Kabir owes month by month and head by head and what stands
+// paid of it, as the database works it out (fee_child_months()), the two
+// things Mr Arun sets for him (his choices of heads charged by choice, such
+// as transport's Band 2 from April, and his concessions, such as Meera's
+// staff-child concession from June), recording a payment with its receipt,
+// and the session's payments, each with its receipt and any cancellation.
+// Each form is a SaveForm, which opens the page again as a full page load
+// (#252) with ?saved or ?error, a payment's with ?recorded, ?cancelled,
+// ?printed or ?pay_error.
 //
 // For whoever keeps fees and the admin only (feesForPage()); a child of
 // another school is not found. The family, the Class teacher and the
@@ -28,19 +48,72 @@ const BUTTON =
 const LABEL = "text-[15px] font-medium text-text";
 const REMOVE = "min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error";
 
-/** The lines grouped by month, in the order the database gives them. */
-function byMonth(lines: readonly FeeLine[]): { month: string; lines: FeeLine[]; total: number }[] {
-  const months: { month: string; lines: FeeLine[]; total: number }[] = [];
+/** The lines grouped by month, in the order the database gives them, with what each month is due and has paid. */
+function byMonth(lines: readonly FeeLine[]): { month: string; lines: FeeLine[]; total: number; paid: number }[] {
+  const months: { month: string; lines: FeeLine[]; total: number; paid: number }[] = [];
   for (const line of lines) {
     let m = months.find((x) => x.month === line.month);
     if (!m) {
-      m = { month: line.month, lines: [], total: 0 };
+      m = { month: line.month, lines: [], total: 0, paid: 0 };
       months.push(m);
     }
     m.lines.push(line);
     m.total = Math.round(m.total * 100 + line.due * 100) / 100;
+    m.paid = Math.round(m.paid * 100 + line.paid * 100) / 100;
   }
   return months.sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/**
+ * What can still be paid, month by month: each line's due less what stands
+ * paid of it. The database refuses a payment over this (fees_pay_too_much);
+ * this only starts each amount box at it.
+ */
+function owedMonths(lines: readonly FeeLine[]): OwedMonth[] {
+  return byMonth(lines)
+    .map((m) => ({
+      month: m.month,
+      label: monthWords(m.month),
+      lines: m.lines
+        .map((l) => ({ headId: l.headId, head: l.choice ? `${l.head} · ${l.choice}` : l.head, owed: Math.round((l.due - l.paid) * 100) / 100 }))
+        .filter((l) => l.owed > 0),
+    }))
+    .filter((m) => m.lines.length > 0);
+}
+
+const day = (iso: string | null) => (iso ? (dayInWords(iso) ?? iso) : "");
+
+/** A receipt or cancellation: its number, to download once printed, or not printed yet. */
+function Issue({ issue, schoolId }: { issue: FeeIssue | null; schoolId: string }) {
+  if (!issue) return null;
+  if (!issue.printed) {
+    return (
+      <span className="text-muted">
+        {issue.number} · {pay.notPrinted}
+      </span>
+    );
+  }
+  return (
+    <a href={`/api/issued/${issue.id}/pdf?school=${schoolId}`} className="text-text underline underline-offset-4">
+      {issue.number}
+    </a>
+  );
+}
+
+function Standing({ p, schoolId }: { p: FeePayment; schoolId: string }) {
+  if (p.status === "received") return <span className="text-text">{pay.standsWords.received}</span>;
+  const said = p.status === "returned" ? pay.returnedOn(day(p.statusOn)) : pay.cancelledOn(day(p.statusOn), p.statusNote);
+  return (
+    <span className="text-text">
+      {said}
+      {p.cancellation ? (
+        <>
+          {" · "}
+          <Issue issue={p.cancellation} schoolId={schoolId} />
+        </>
+      ) : null}
+    </span>
+  );
 }
 
 function Months({ student }: { student: string }) {
@@ -66,7 +139,7 @@ export default async function ChildFeesPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; pay_error?: string; recorded?: string; cancelled?: string; printed?: string; shown?: string }>;
 }) {
   const { school, studentId } = await params;
   if (!isUuid(studentId)) notFound();
@@ -77,8 +150,27 @@ export default async function ChildFeesPage({
   const [found, plan] = await Promise.all([readChildFees(actor, session.id, studentId), readFeePlan(actor, session.id)]);
   if (!found) notFound();
   const child = onlyThisPlan(found, plan);
+  const payments = await readChildPayments(actor, session.id, studentId);
   const asked = await searchParams;
   const error = feesChildError(asked.error);
+  const payError = feesPayError(asked.pay_error);
+  const notShown = asked.shown === "no";
+  const payDone = asked.recorded
+    ? notShown
+      ? pay.recordedNotShown(asked.recorded)
+      : pay.recorded(asked.recorded)
+    : asked.cancelled
+      ? notShown
+        ? pay.cancelledNotShown(asked.cancelled)
+        : pay.cancelled(asked.cancelled)
+      : asked.printed
+        ? notShown
+          ? pay.printedNotShown(asked.printed)
+          : pay.printed(asked.printed)
+        : null;
+  const today = todayInIndia();
+  const now = new Date();
+  const owed = owedMonths(child.lines);
   const choiceHeads = (plan?.heads ?? []).filter((h) => h.chargedBy === "choice");
   const headName = new Map((plan?.heads ?? []).map((h) => [h.id, h.name]));
   const concessionName = new Map((plan?.concessions ?? []).map((c) => [c.id, `${c.name} (${c.percent}%)`]));
@@ -97,11 +189,34 @@ export default async function ChildFeesPage({
         <p role="alert" className="mt-4 text-[16px] text-error">
           {error}
         </p>
+      ) : payError ? (
+        <Outcome text={payError} problem />
+      ) : payDone ? (
+        <Outcome text={payDone} problem={false} />
       ) : asked.saved ? (
         <p role="status" className="mt-4 text-[16px] text-text">
           {words.saved}
         </p>
       ) : null}
+
+      <section id="pay" className="mt-8 rounded-xl border border-border bg-surface p-5">
+        <h2 className="text-[22px] font-semibold text-text">{pay.recordTitle}</h2>
+        {owed.length === 0 ? (
+          <p className="mt-2 text-[16px] text-muted">{pay.nothingOwed}</p>
+        ) : (
+          <>
+            <p className={`mt-1 text-[14px] text-muted ${PROSE}`}>{pay.recordHint}</p>
+            {/* Keyed by what is still owed, so after a payment the ticks and amounts start afresh. */}
+            <RecordPayment
+              key={owed.map((m) => m.lines.map((l) => `${m.month}|${l.headId}|${l.owed}`).join(",")).join(";")}
+              action={recordFeePayment.bind(null, school)}
+              studentId={studentId}
+              months={owed}
+              today={today}
+            />
+          </>
+        )}
+      </section>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
         <section className="rounded-xl border border-border bg-surface p-5">
@@ -234,6 +349,9 @@ export default async function ChildFeesPage({
                   <th scope="col" className="px-4 py-3 text-right font-medium">
                     {words.due}
                   </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {words.paid}
+                  </th>
                   <th scope="col" className="px-4 py-3 font-medium">
                     {words.dueBy}
                   </th>
@@ -246,6 +364,7 @@ export default async function ChildFeesPage({
                       {monthWords(m.month)}
                     </th>
                     <td className="px-4 py-2 text-right font-semibold tabular-nums text-text">{formatRupees(m.total)}</td>
+                    <td className="px-4 py-2 text-right font-semibold tabular-nums text-text">{m.paid > 0 ? formatRupees(m.paid) : ""}</td>
                     <td />
                   </tr>
                   {m.lines.map((l) => (
@@ -257,6 +376,7 @@ export default async function ChildFeesPage({
                       <td className="px-4 py-2 text-right tabular-nums text-text">{formatRupees(l.amount)}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-muted">{l.concession > 0 ? `− ${formatRupees(l.concession)}` : ""}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-text">{formatRupees(l.due)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums text-text">{l.paid > 0 ? formatRupees(l.paid) : ""}</td>
                       <td className="px-4 py-2 text-muted">{l.dueOn}</td>
                     </tr>
                   ))}
@@ -264,6 +384,96 @@ export default async function ChildFeesPage({
               ))}
             </table>
           </div>
+        )}
+      </section>
+
+      <section id="payments" className="mt-10">
+        <h2 className="font-heading text-[26px] font-semibold text-text">{pay.paymentsTitle}</h2>
+        {payments.length === 0 ? (
+          <p className={`mt-2 text-[16px] text-muted ${PROSE}`}>{pay.noPayments}</p>
+        ) : (
+          <ul className="mt-4 flex flex-col gap-4">
+            {payments.map((p) => {
+              const again = p.status === "received" ? (mayPrintAgain(p.receipt, now) ? p.receipt : null) : mayPrintAgain(p.cancellation, now) ? p.cancellation : null;
+              return (
+                <li key={p.id} className="rounded-xl border border-border bg-surface p-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                    <p className="text-[20px] font-semibold tabular-nums text-text">{formatRupees(p.amount)}</p>
+                    <p className="text-[16px] text-text">
+                      {day(p.receivedOn)} · {paidBy(p.way, p.reference)}
+                      {p.payer ? <span className="text-muted"> · {p.payer}</span> : null}
+                    </p>
+                  </div>
+                  <dl className="mt-3 grid gap-x-6 gap-y-1 text-[16px] sm:grid-cols-[auto_1fr]">
+                    <dt className="text-muted">{pay.receipt}</dt>
+                    <dd>
+                      <Issue issue={p.receipt} schoolId={actor.schoolId} />
+                    </dd>
+                    <dt className="text-muted">{pay.standing}</dt>
+                    <dd>
+                      <Standing p={p} schoolId={actor.schoolId} />
+                    </dd>
+                  </dl>
+                  {again ? (
+                    <SaveForm action={printFeeReceiptAgain.bind(null, school)} className="mt-3 flex flex-wrap items-center gap-3">
+                      <input type="hidden" name="student" value={studentId} />
+                      <input type="hidden" name="payment" value={p.id} />
+                      <button type="submit" className={BUTTON}>
+                        {pay.printAgain}
+                      </button>
+                      <span className="text-[14px] text-muted">{pay.printAgainHint}</span>
+                    </SaveForm>
+                  ) : null}
+                  {p.status === "received" ? (
+                    <div className="mt-3 flex flex-wrap gap-6">
+                      {p.way !== "cash" ? (
+                        <details>
+                          <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] text-muted underline underline-offset-4 hover:text-text">
+                            {pay.returned}
+                          </summary>
+                          <SaveForm action={cancelFeePayment.bind(null, school)} className="mt-2 flex flex-wrap items-end gap-3">
+                            <input type="hidden" name="student" value={studentId} />
+                            <input type="hidden" name="payment" value={p.id} />
+                            <input type="hidden" name="status" value="returned" />
+                            <p className="w-full text-[14px] text-muted">{pay.returnedHint}</p>
+                            <label className="flex flex-col gap-1">
+                              <span className={LABEL}>{pay.on}</span>
+                              <input type="date" name="on" required min={p.receivedOn} max={today} defaultValue={today} className={BOX} />
+                            </label>
+                            <button type="submit" className={BUTTON}>
+                              {pay.confirm}
+                            </button>
+                          </SaveForm>
+                        </details>
+                      ) : null}
+                      <details>
+                        <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] text-muted underline underline-offset-4 hover:text-text">
+                          {pay.cancel}
+                        </summary>
+                        <SaveForm action={cancelFeePayment.bind(null, school)} className="mt-2 flex flex-wrap items-end gap-3">
+                          <input type="hidden" name="student" value={studentId} />
+                          <input type="hidden" name="payment" value={p.id} />
+                          <input type="hidden" name="status" value="cancelled" />
+                          <p className="w-full text-[14px] text-muted">{pay.cancelHint}</p>
+                          <label className="flex flex-col gap-1">
+                            <span className={LABEL}>{pay.on}</span>
+                            <input type="date" name="on" required min={p.receivedOn} max={today} defaultValue={today} className={BOX} />
+                          </label>
+                          <label className="flex min-w-[280px] flex-col gap-1">
+                            <span className={LABEL}>{pay.why}</span>
+                            <input name="note" required maxLength={300} className={BOX} />
+                          </label>
+                          <button type="submit" className={BUTTON}>
+                            {pay.confirm}
+                          </button>
+                        </SaveForm>
+                      </details>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
     </div>

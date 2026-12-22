@@ -1,8 +1,8 @@
 ---
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
-read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt, fee_child_months() or fee_school_months(), the tick fees.manage, or any fees screen
+read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, fee_child_months() or fee_school_months(), the tick fees.manage, or any fees screen
 kind: living
-verified: 2026-12-22 at b5baeb8
+verified: 2026-12-22 at ac5a13b
 ---
 # Fees
 
@@ -105,12 +105,40 @@ report card is: the office and Kabir's English teacher see neither. The
 family reads them in Documents (`parent_child_documents()`) and keeps them
 there even if the school switches fees off, as a paper receipt stays theirs.
 
+## Part 4: recording a payment and its printed receipt
+
+On Kabir's fees page (`/<school>/fees/children/<child>`) Mr Arun sees each
+month's lines with what is due and what stands paid, and Record payment
+lists what is still owed, month by month: he ticks October to December (a
+month's tick ticks its heads), each amount starting at what is still owed,
+watches the total reach ₹21,000, and gives the day, the way, the cheque's
+number and who paid. The database decides everything
+(`fees_record_payment()`); the form (`lib/fees/payment-form.ts`) only says a
+mistake in plain words first, and the button ignores a second press.
+
+Then Rahat's server prints the receipt (`lib/fees/receipts.ts`): it reads
+what the receipt holds (`fees_receipt_data()`), lays it out
+(`lib/fees/receipt-page.ts`: the lines month by month, the total in figures
+and in words the Indian way, the way and reference, who received it), prints
+it in the school's look with the check strip (`printIssue()`), files it
+(`finish_issue()`) and shows it to the family (`fees_issue_shown()`), as the
+transfer package's clock does. A receipt whose printing fails stays numbered
+and unprinted, the payment stands, and Payments offers Print again ten
+minutes on, under a new number.
+
+Payments lists the session's payments, the newest first, each with its
+receipt to download, its standing, and, while it stands, Returned (not for
+cash: the bank returned it) and Cancel (recorded in error, with the reason),
+which print the cancellation the same way. Removing a fee head something was
+paid against is refused on the Fee plan page in words (`fees_head_paid`).
+The tick "Keep fees" no longer says payments are not built.
+
 ## Not built yet
 
-The Record payment page and printing the receipt (and so "paid" on the
-Fees page), paying by UPI QR or bank transfer with "I've paid" and Accounts' confirmation,
-the parent's Fees page, "Fees not paid" and the principal's tile. The plan and
-its checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
+Paying by UPI QR or bank transfer with "I've paid" and Accounts'
+confirmation, the parent's Fees page, "Fees not paid" and the principal's
+tile, and "paid" in the Fees totals by Class and Section. The plan and its
+checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up (audit F-024), uploading the
 bank's sheet, the income-tax fee certificate, and whether a transfer
 certificate waits for unpaid fees (each school's choice, audit F-021 b).
