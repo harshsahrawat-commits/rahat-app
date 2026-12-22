@@ -1,6 +1,6 @@
-// User journeys of a teacher's absence (docs/user-journeys.md, journeys 2 and
-// 3): leave and its substitution, and naming a teacher to take a Section's
-// attendance register for a day. What each expects comes from decisions
+// User journeys of a teacher's absence (docs/user-journeys.md, journeys 2,
+// 3 and 21): leave and its substitution, naming a teacher to take a Section's
+// attendance register for a day, and a Leave approver for a department. What each expects comes from decisions
 // already recorded, never from what the code happens to do.
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, today, walks } from "./kit";
 
@@ -116,5 +116,58 @@ test("3. Naming a teacher for a day: Sunita names Tarun to take 8-A's attendance
     await anita.goto(`${SCHOOL}/sections/${SECTION_8A}/attendance`);
     await expect(anita.getByRole("heading", { level: 1, name: "Attendance, 8-A" })).toBeVisible();
     await expect(anita.getByRole("status").filter({ hasText: "1 present · 1 absent" })).toBeVisible();
+  });
+});
+
+// Harsh, 5 December 2026 (audit F-059): approving leave is an add-on
+// responsibility any employee can hold, and a school may name one approver for
+// the teachers and another for a department. It runs after journey 2, which
+// needs nobody to be Leave approver.
+test("21. A Leave approver for the Office: Anita gives Arun Leave approver for the Office, Omkar applies for a day of Casual leave, and Arun, not Priya, decides it", async ({ cast }) => {
+  walks("/[school]/admin/staff/people", "/[school]/admin/staff/[staffId]", "/[school]/leave", "/[school]");
+  const day = nextSchoolDay();
+  const said = spoken(day);
+
+  // Anita (admin) gives the responsibility on the person's page, ticking the department.
+  const anita = await cast.as("anita");
+  await step("Step 1: on Arun's page Anita gives him Leave approver for the Office", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff/people`);
+    await anita.getByRole("link", { name: PEOPLE.arun.name, exact: true }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: PEOPLE.arun.name })).toBeVisible();
+    const duties = anita.getByRole("region", { name: "Responsibilities", exact: true });
+    await duties.getByRole("combobox", { name: "Responsibility" }).selectOption({ label: "Leave approver" });
+    await duties.getByRole("group", { name: "Choose the departments." }).getByRole("checkbox", { name: "Office" }).check();
+    await duties.getByRole("button", { name: "Assign" }).click();
+    await expect(anita.getByText(`${PEOPLE.arun.name} holds Leave approver.`)).toBeVisible();
+    await expect(duties.getByText("Leave approver: Office")).toBeVisible();
+  });
+
+  // Omkar (office; admits children) is in the Office (supabase/seed.sql) and applies a day ahead.
+  const omkar = await cast.as("omkar");
+  await step(`Step 2: Omkar applies for one day of Casual leave on ${said}`, async () => {
+    await omkar.goto(`${SCHOOL}/leave`);
+    const apply = omkar.getByRole("region", { name: "Apply for leave" });
+    await apply.getByLabel("Leave kind").selectOption({ label: "Casual leave" });
+    await apply.getByLabel("From", { exact: true }).fill(day);
+    await apply.getByLabel("To", { exact: true }).fill(day);
+    await apply.getByRole("button", { name: "Apply" }).click();
+    await expect(apply.getByRole("status").filter({ hasText: "Sent." })).toBeVisible();
+  });
+
+  // Someone an approver holds no longer goes to the principal (docs/leave.md, "Who approves").
+  const priya = await cast.as("priya");
+  await step("Step 3: Priya's Waiting for you does not ask her to decide Omkar's leave", async () => {
+    await priya.goto(SCHOOL);
+    const waiting = priya.getByRole("region", { name: "Waiting for you" });
+    await expect(waiting).toBeVisible();
+    await expect(waiting.getByRole("link", { name: `Decide: ${PEOPLE.omkar.name} asks for leave` })).toHaveCount(0);
+  });
+
+  const arun = await cast.as("arun");
+  await step("Finish: Arun finds Omkar's request under Waiting for you and approves it", async () => {
+    await arun.goto(SCHOOL);
+    await arun.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Decide: ${PEOPLE.omkar.name} asks for leave` }).click();
+    await arun.getByRole("button", { name: `Approve ${PEOPLE.omkar.name}'s leave for ${said}` }).click();
+    await expect(arun.getByRole("status").filter({ hasText: "Approved." })).toBeVisible();
   });
 });

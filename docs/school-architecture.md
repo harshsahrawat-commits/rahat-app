@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at 01be058
+verified: 2026-12-22 at 4c28c1f
 ---
 
 # How Rahat understands a school
@@ -693,8 +693,8 @@ Rahat's presets (#225, migration `20261003120000`): In charge of a part of the
 school, Examination in-charge, Admissions in-charge, Discipline in-charge and
 Substitution in Charge (who arranges cover for absent teachers, since
 `20261115060000`; `docs/timetable.md`), Leave approver (who approves the
-leave of the staff working in its Classes, since `20261117060000`;
-`docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
+leave of the staff working in its Classes, since `20261117060000`, or in its
+departments, since `20261222180000`; `docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
 since `20261213100000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
 or mistress, Club or activity in-charge, Examination duty and Section allotment
 for teachers (Section allotment, the start-of-year reshuffle of children into
@@ -707,8 +707,8 @@ in-charge, and a head of department or subject coordinator for their subject,
 see published marks; Section allotment brings putting children into Sections;
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
-leave of the staff who work in those Classes, which the principal does for
-anyone nobody holds it for; Timetable in Charge brings entering the week of
+leave of the staff who work in those Classes, or are in the departments it
+also holds (audit F-059), which the principal does for anyone nobody holds it for; Timetable in Charge brings entering the week of
 those Classes, which the admin does for every Class. Rahat only builds in the responsibility it needs to understand
 itself: Class teacher (the co-class teacher went with #198).
 

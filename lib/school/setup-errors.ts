@@ -65,6 +65,8 @@ export const TRIGGER_HINTS = [
   "responsibility_preset_kept",
   "responsibility_retired",
   "responsibility_class_unknown",
+  // 20261222180000: a Leave approver's departments (audit F-059).
+  "responsibility_department_unknown",
   "ability_not_for_admin",
   "ability_no_sign_in",
   "ability_class_unknown",

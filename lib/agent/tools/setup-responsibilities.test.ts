@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
 import type { SetupClass, SetupSession } from "./setup";
-import { setupDutyTools, type DutyHeld, type DutyKind, type SetupDutyReads } from "./setup-responsibilities";
+import { setupDutyTools, type DutyDepartment, type DutyHeld, type DutyKind, type SetupDutyReads } from "./setup-responsibilities";
 import type { TeachPerson, TeachSection, TeachSubject } from "./setup-teaching";
 import type { AnyRahatTool } from "./shape";
 
@@ -36,7 +36,12 @@ const KINDS: DutyKind[] = [
   { code: "sports_in_charge", label: "Sports in-charge", builtIn: false, preset: false, archived: false, scope: "none" },
   { code: "quiz_club", label: "Quiz club", builtIn: false, preset: false, archived: false, scope: "none" },
 ];
-const at = (n: number, staff: number, code: string, over: Partial<DutyHeld> = {}): DutyHeld => ({ id: uid(n), staffId: uid(staff), code, sectionId: null, classId: null, subjectId: null, classIds: null, from: "2026-04-01", to: null, ...over });
+const at = (n: number, staff: number, code: string, over: Partial<DutyHeld> = {}): DutyHeld => ({ id: uid(n), staffId: uid(staff), code, sectionId: null, classId: null, subjectId: null, classIds: null, departmentIds: null, from: "2026-04-01", to: null, ...over });
+const DEPARTMENTS: DutyDepartment[] = [
+  { id: uid(91), name: "Finance", on: true },
+  { id: uid(92), name: "Office", on: true },
+  { id: uid(93), name: "Library", on: false },
+];
 const HELD: DutyHeld[] = [
   at(81, 61, "class_teacher", { sectionId: uid(41) }),
   at(82, 62, "class_teacher", { sectionId: uid(43), to: "2026-11-30" }),
@@ -53,6 +58,7 @@ function reads(over: Partial<SetupDutyReads> = {}): SetupDutyReads {
     subjects: vi.fn(async () => SUBJECTS),
     kinds: vi.fn(async () => KINDS),
     held: vi.fn(async () => HELD),
+    departments: vi.fn(async () => DEPARTMENTS),
     ...over,
   };
 }
@@ -63,7 +69,7 @@ const asAdmin = (r: SetupDutyReads = reads()) => setupDutyTools(ctxFor(ADMIN), r
 
 const READ = { session: null, section: null, person: null };
 const CT = { do: "set", session: null, section: null, person: null, on: null };
-const DUTY = { do: "give", session: null, responsibility: null, person: null, section: null, className: null, subject: null, classes: null, on: null };
+const DUTY = { do: "give", session: null, responsibility: null, person: null, section: null, className: null, subject: null, classes: null, departments: null, on: null };
 const LIST = { do: "add", responsibility: null };
 
 describe("Rahat's School set-up, Class teachers and responsibilities", () => {
@@ -149,6 +155,34 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Head of department", person: "Sunita" })).output).toMatchObject({ notProposed: expect.stringContaining("already holds") });
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Class teacher", person: "Sunita" })).card).toBeUndefined();
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Librarian", person: "Sunita" })).output).toMatchObject({ notFound: expect.any(String), responsibilities: expect.arrayContaining(["Quiz club"]) });
+  });
+
+  // Harsh, 5 December 2026 (audit F-059): one Leave approver for the teachers, one for Finance.
+  it("gives Sunita (teacher) Leave approver for Finance, or for Class I and Finance; refuses a department that is switched off, and departments for any other responsibility", async () => {
+    const LEAVE: DutyKind = { code: "leave_approver", label: "Leave approver", builtIn: false, preset: true, archived: false, scope: "classes" };
+    const tools = asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]) }));
+    const finance = await run(tools, "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita", departments: ["finance"] });
+    expect(finance.card).toMatchObject({
+      tool: "give_responsibility",
+      title: "Sunita Teacher Test holds Leave approver (Finance)",
+      proposal: { code: "leave_approver", forClasses: true, classIds: [], departmentIds: [uid(91)], departmentNames: ["Finance"] },
+    });
+    const both = await run(tools, "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita", classes: ["Class I"], departments: ["Finance"] });
+    expect(both.card?.title).toBe("Sunita Teacher Test holds Leave approver (Class I and Finance)");
+    const whole = await run(tools, "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita" });
+    expect(whole.card).toMatchObject({ title: "Sunita Teacher Test holds Leave approver (the whole school)", proposal: { classIds: [], departmentIds: [] } });
+    expect((await run(tools, "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita", departments: ["Library"] })).output).toMatchObject({
+      notFound: expect.stringContaining("Library"),
+      departments: ["Finance", "Office"],
+    });
+    expect((await run(tools, "change_responsibility", { ...DUTY, responsibility: "In charge of a part of the school", person: "Sunita", departments: ["Finance"] })).output).toMatchObject({
+      notProposed: expect.stringContaining("only Leave approver"),
+    });
+    // What someone holds reads its departments too.
+    const holder = reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]), held: vi.fn(async () => [...HELD, at(86, 61, "leave_approver", { departmentIds: [uid(91)] })]) });
+    expect((await run(asAdmin(holder), "school_responsibilities", { ...READ, person: "Tarun" })).output).toMatchObject({
+      holdsNow: expect.arrayContaining([expect.stringContaining("Leave approver (Finance)")]),
+    });
   });
 
   it("ends a responsibility a person holds, on its last day", async () => {
