@@ -46,7 +46,8 @@ describe("recordAbility", () => {
   it("checks the form before asking anything: a real, non-admin ability, and where it applies", async () => {
     setup();
     expect(await recordAbility("sunrise", { ...health, code: "setup.manage" })).toMatchObject({ ok: false, field: "codes" });
-    expect(await recordAbility("sunrise", { ...health, code: "fees.manage" })).toMatchObject({ ok: false, field: "codes" });
+    // A feature not built is not an ability (fees.manage became one once payments were built, docs/fees.md part 4).
+    expect(await recordAbility("sunrise", { ...health, code: "transport.manage" })).toMatchObject({ ok: false, field: "codes" });
     expect(await recordAbility("sunrise", { ...health, scope: "classes", classLevelIds: [] })).toMatchObject({ ok: false, field: "classLevel" });
     expect(await recordAbility("sunrise", { ...health, scope: "section", sectionId: null })).toMatchObject({ ok: false, field: "section" });
     expect(await recordAbility("sunrise", { ...health, from: "3/10/2026" })).toMatchObject({ ok: false, field: "from" });

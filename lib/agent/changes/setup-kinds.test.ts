@@ -103,11 +103,13 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(KIND_CODES).not.toContain("setup.manage");
     expect(KIND_CODES).not.toContain("staff.manage");
     expect(KIND_CODES).toContain("fees.manage");
-    expect(ABILITY_CODES).not.toContain("fees.manage");
+    // Built since payments (docs/fees.md part 4), "Keep fees" is given to one person for the whole school only (staff_abilities_fees_whole_school).
+    expect(ABILITY_CODES).toContain("fees.manage");
+    expect(ABILITY_CODES).not.toContain("transport.manage");
     expect(ABILITY_CODES).toContain("health.see");
     expect(makeKindChange.schema.safeParse({ ...MAKE, ticks: [...MAKE.ticks, { code: "setup.manage", on: true }] }).success).toBe(false);
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "staff.manage" }).success).toBe(false);
-    expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "fees.manage" }).success).toBe(false);
+    expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "transport.manage" }).success).toBe(false);
     // Where it applies is whole: Classes for classes, a Section for section.
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, scope: "classes" }).success).toBe(false);
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, scope: "section" }).success).toBe(false);
@@ -172,8 +174,8 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     const fields = fieldsOf(changeKindChange, CHANGE);
     expect(fields.slice(0, 3).map((f) => f.key)).toEqual(["name", "description", "reach"]);
     expect(fields.filter((f) => f.kind === "check")).toHaveLength(KIND_CODES.length);
-    // The fees tick opens the Fee plan (fees part 2) while payments are still to come (docs/fees.md).
-    expect(fields.find((f) => f.key === `ticks.${KIND_CODES.indexOf("fees.manage")}.on`)?.label).toBe("Keep fee schedules, charges and payments (payments are not in Rahat yet)");
+    // The fees tick keeps the fee plan and records payments (docs/fees.md, parts 2 and 4), so it no longer says payments are not built.
+    expect(fields.find((f) => f.key === `ticks.${KIND_CODES.indexOf("fees.manage")}.on`)?.label).toBe("Keep fee schedules, charges and payments");
 
     const draft = draftFrom(changeKindChange, CHANGE);
     const health = `ticks.${KIND_CODES.indexOf("health.see")}.on`;

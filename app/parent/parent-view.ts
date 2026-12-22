@@ -161,31 +161,6 @@ export function groupChildren(rows: ChildRow[]): ChildGroup[] {
   return [...groups.values()];
 }
 
-/**
- * The identity card's rows, in order.
- *
- * Everything the single-child endpoint returns is here, birth date included —
- * one parent's confirmation covers all of that child's personal details
- * (ruling, 2026-08-03). The name is the card's heading, so it is not a row.
- *
- * The school name comes from the LIST endpoint rather than this one: the
- * single-child response carries a school id and no name, and resolving an id to
- * a name is exactly the read a parent has no policy for. The family list
- * (useFamily in FamilyGate.tsx) already holds the name, so it is passed in.
- */
-export function identityFields(
-  child: ChildRecord,
-  schoolName: string | null,
-): Array<{ label: string; value: string }> {
-  return [
-    { label: "Date of birth", value: child.dateOfBirth ? formatDate(child.dateOfBirth) : MISSING_VALUE },
-    { label: "Father's name", value: child.fatherName || MISSING_VALUE },
-    { label: "Mother's name", value: child.motherName || MISSING_VALUE },
-    { label: "Admission number", value: child.admissionNo || MISSING_VALUE },
-    { label: "School", value: schoolName || MISSING_VALUE },
-  ];
-}
-
 // ── The home state machine ───────────────────────────────────────────────────
 
 export type HomeModel =

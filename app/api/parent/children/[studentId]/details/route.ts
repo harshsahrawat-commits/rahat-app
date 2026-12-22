@@ -1,0 +1,178 @@
+import { todayInIndia } from "@/lib/attendance/register";
+import { DETAIL_REFUSALS, isChildField, isDetailHint, isParentField, toChildDetails } from "@/lib/parent/details";
+import { createRateLimiter } from "@/lib/rate-limit";
+import { isId } from "@/lib/requests/compose";
+import { parentJson as json, readBody } from "@/lib/requests/family";
+import { resolveApiSession } from "@/lib/supabase/api-session";
+
+export const runtime = "nodejs";
+
+// Their own limiters, as every section of a child's page has: reading the
+// details, and changing one, which a family does a few times a year.
+const reads = createRateLimiter({ windowMs: 60_000, max: 60 });
+const changes = createRateLimiter({ windowMs: 60_000, max: 20 });
+
+const NOT_YOURS = "That child isn't on your list.";
+const FAILED = "Couldn't load right now. Try again in a moment.";
+const NOT_NOW = "These details can't be changed any more.";
+/** Longer than any detail the database keeps (an address is at most 300 letters), so a giant body is refused before it travels. */
+const LONGEST = 400;
+
+type Params = { params: Promise<{ studentId: string }> };
+
+/**
+ * GET /api/parent/children/[studentId]/details — the details the family
+ * holds the pen on for one of their children (lib/parent/details.ts): the
+ * child's name, date of birth, parents' names, Aadhaar and the family's
+ * address (child_record()), each parent's name, phone, PAN and blood group
+ * (child_family_contacts()), the emergency contacts, and every change saved,
+ * newest first (child_detail_changes()). Answers `{ ok, today, details }`.
+ *
+ * Only for the caller's OWN child: the id must be one
+ * `parent_children_display()` names, as the child's own endpoint checks,
+ * because a member of staff reads these functions for children the access
+ * rule reaches and must not get a family's page for them. 404, never 403,
+ * for any other id.
+ */
+export async function GET(req: Request, { params }: Params) {
+  const session = await resolveApiSession(req);
+  if (!session) return json({ ok: false, error: "Sign in again." }, 401);
+  const limit = reads.check(session.user.id);
+  if (!limit.ok) return tooMany(limit.retryAfterMs);
+
+  const { studentId } = await params;
+  if (!isId(studentId)) return json({ ok: false, error: NOT_YOURS }, 404);
+
+  const [own, child, record, contacts, emergency, history] = await Promise.all([
+    session.supabase.rpc("parent_children_display"),
+    session.supabase.from("students").select("id, full_name").eq("id", studentId).is("archived_at", null).maybeSingle(),
+    session.supabase.rpc("child_record", { p_student: studentId }),
+    session.supabase.rpc("child_family_contacts", { p_student: studentId }),
+    session.supabase.from("student_emergency_contacts").select("position, full_name, relation, phone").eq("student_id", studentId).order("position"),
+    session.supabase.rpc("child_detail_changes", { p_student: studentId }),
+  ]);
+  const error = own.error ?? child.error ?? record.error ?? contacts.error ?? emergency.error ?? history.error;
+  if (error) return failedRead(session.user.id, error);
+  const mine = (own.data ?? []).find((row) => row.student_id === studentId);
+  if (!child.data || !mine) return json({ ok: false, error: NOT_YOURS }, 404);
+
+  // The signed-in parent's own record at the child's school, so the page knows
+  // which parent holding a sign-in is the one using it now.
+  const me = await session.supabase.from("guardians").select("id").eq("user_id", session.user.id).eq("school_id", mine.school_id).maybeSingle();
+  if (me.error) return failedRead(session.user.id, me.error);
+
+  return json({
+    ok: true,
+    today: todayInIndia(),
+    // Who is signed in, so the page keeps "Who is this?" for this sign-in only.
+    signedIn: session.user.id,
+    details: toChildDetails(child.data.full_name, record.data?.[0] ?? null, contacts.data ?? [], emergency.data ?? [], history.data ?? [], me.data?.id ?? null),
+  });
+}
+
+/**
+ * POST /api/parent/children/[studentId]/details — the family changes one
+ * detail. It applies at once, nobody approves it, and the record keeps the
+ * old value, who changed it and when (audit F-004, F-010). Body, one of:
+ *
+ *   `{ kind: "detail", field, value, who, parent? }` — `field` is the child's
+ *   full_name, date_of_birth, father_name, mother_name, aadhaar or the
+ *   family's address, or a parent's parent_name, parent_phone, parent_pan or
+ *   parent_blood_group, which names the parent in `parent`; a blank value
+ *   takes away a detail that may be left empty.
+ *
+ *   `{ kind: "emergency", position, name, relation, phone, who }` — emergency
+ *   contact 1 or 2; a blank name takes it away.
+ *
+ * `who` is the parent making the change, from the page's "Who is this?". The
+ * database checks everything (family_change_detail(),
+ * family_set_emergency_contact()): that the child is the caller's and still
+ * at the school, that `who` and `parent` may be named from this sign-in, and
+ * every value. Its refusals come back in words, with the detail they concern.
+ */
+export async function POST(req: Request, { params }: Params) {
+  const session = await resolveApiSession(req);
+  if (!session) return json({ ok: false, error: "Sign in again." }, 401);
+  const limit = changes.check(session.user.id);
+  if (!limit.ok) return tooMany(limit.retryAfterMs);
+
+  const { studentId } = await params;
+  if (!isId(studentId)) return json({ ok: false, error: NOT_YOURS }, 404);
+  const body = await readBody(req);
+  if (!isId(body.who)) return refused("who");
+
+  const text = (value: unknown): string | null | false =>
+    value === null || value === undefined ? null : typeof value === "string" && value.length <= LONGEST ? value : false;
+
+  let call;
+  if (body.kind === "detail") {
+    const value = text(body.value);
+    if (value === false) return refused(isChildField(body.field) || isParentField(body.field) ? body.field : "field");
+    if (isChildField(body.field)) {
+      call = session.supabase.rpc("family_change_detail", { p_student: studentId, p_field: body.field, p_value: value, p_who: body.who });
+    } else if (isParentField(body.field)) {
+      if (!isId(body.parent)) return refused("guardian");
+      call = session.supabase.rpc("family_change_detail", { p_student: studentId, p_field: body.field, p_value: value, p_who: body.who, p_guardian: body.parent });
+    } else {
+      return refused("field");
+    }
+  } else if (body.kind === "emergency") {
+    if (body.position !== 1 && body.position !== 2) return refused("position");
+    const name = text(body.name);
+    const relation = text(body.relation);
+    const phone = text(body.phone);
+    if (name === false) return refused("emergency_name");
+    if (relation === false) return refused("emergency_relation");
+    if (phone === false) return refused("emergency_phone");
+    call = session.supabase.rpc("family_set_emergency_contact", {
+      p_student: studentId,
+      p_position: body.position,
+      p_full_name: name,
+      p_relation: relation,
+      p_phone: phone,
+      p_who: body.who,
+    });
+  } else {
+    return refused("field");
+  }
+
+  const { error } = await call;
+  if (error) {
+    // 42501: not the caller's child, or no longer at the school. A stranger's
+    // child and a made-up id stay one 404; the family's own child after the
+    // last day is told the details are closed.
+    if (error.code === "42501") {
+      const own = await session.supabase.rpc("parent_children_display");
+      if (own.error) return failedChange(session.user.id, own.error);
+      return (own.data ?? []).some((row) => row.student_id === studentId)
+        ? json({ ok: false, error: NOT_NOW }, 409)
+        : json({ ok: false, error: NOT_YOURS }, 404);
+    }
+    if (isDetailHint(error.hint)) return refused(error.hint);
+    return failedChange(session.user.id, error);
+  }
+  return json({ ok: true });
+}
+
+/** A change the database or this endpoint refused, in words, naming the detail it concerns. */
+function refused(hint: string) {
+  return json({ ok: false, error: DETAIL_REFUSALS[hint] ?? DETAIL_REFUSALS.field, field: hint }, 400);
+}
+
+function tooMany(retryAfterMs: number) {
+  const retryAfterSec = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  return json({ ok: false, error: "Too many at once. Wait a moment." }, 429, { "Retry-After": String(retryAfterSec) });
+}
+
+/** A read failed: never the family's fault, so the rate slot goes back, and never an empty page. */
+function failedRead(userId: string, error: unknown) {
+  reads.forget(userId);
+  console.error("[parent/children/:id/details] read failed:", error);
+  return json({ ok: false, error: FAILED }, 502);
+}
+
+function failedChange(userId: string, error: unknown) {
+  changes.forget(userId);
+  console.error("[parent/children/:id/details] change failed:", error);
+  return json({ ok: false, error: "Couldn't save right now. Try again in a moment." }, 502);
+}
