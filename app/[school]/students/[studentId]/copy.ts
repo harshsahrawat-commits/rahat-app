@@ -83,8 +83,13 @@ export const SIGN_IN_COPY = {
  */
 export const LEAVING_COPY = {
   heading: "Leaving the school",
-  intro: (child: string) =>
-    `When ${child} leaves, record the last day and why. ${child}'s place ends that day; nothing is deleted, and the family still sees ${child} on Rahat.`,
+  /** familyDays: the school's days after a last day that a family still reads their child (90 unless it chose another number, #1187). */
+  intro: (child: string, familyDays: number) =>
+    `When ${child} leaves, record the last day and why. ${child}'s place ends that day; nothing is deleted, and ${
+      familyDays > 0
+        ? `the family still sees ${child} on Rahat for ${familyDays === 1 ? "1 day" : `${familyDays} days`} after it.`
+        : `the family sees ${child} on Rahat up to that day only.`
+    }`,
   record: "Record leaving",
   lastDay: "Last day",
   reason: "Reason",
