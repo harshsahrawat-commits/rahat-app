@@ -28941,7 +28941,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("set local session_replication_role = origin");
       };
 
-      it("Aarav's parents tell the school his last day: from then the office and his family see his package, with nothing ready yet, and no character certificate at a school with none (checks 6 and 3)", async () => {
+      it("Aarav's parents tell the school his last day: from then the office and his family see his package of four parts, the cover page, TC, report cards and progress record, with nothing ready yet (checks 6 and 3; Harsh, 5 December 2026, audit F-097)", async () => {
         await inTx(async (as) => {
           await as(null);
           await prefix();
@@ -28955,7 +28955,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               transfer_certificate: [true, false],
               report_cards: [false, false],
               progress_record: [true, false],
-              character_certificate: [false, false],
               cover_page: [true, false],
             });
             expect(rows.every((r) => r.last_day === last && !r.recorded), uid).toBe(true);
@@ -28963,24 +28962,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("the signed transfer certificate and a character certificate count as ready, and the character certificate then applies (4 of 5)", async () => {
+      it("the signed transfer certificate counts as ready; a character certificate issued for Aarav, even at a school with a character certificate format, is given separately and is no part of his package (Harsh, 5 December 2026, audit F-097)", async () => {
         await inTx(async (as) => {
           await as(null);
           await prefix();
+          await client.query(
+            "insert into document_layouts (school_id, kind, name, status, body, source, activated_at) values ($1, 'certificate', 'Character certificate', 'active', $2::jsonb, 'blank', now())",
+            [S1, JSON.stringify({ type: "doc", content: [] })],
+          );
           await recordLeaving(as, await dayIs(10));
           const tc = await certificate(as, "Transfer certificate");
           await certificate(as, "Character certificate");
+          for (const uid of [OFF, GPAR]) {
+            await as(uid);
+            const rows = await pkg();
+            expect(rows.map((r) => r.part), uid).toEqual(["transfer_certificate", "report_cards", "progress_record", "cover_page"]);
+          }
           await as(OFF);
           const rows = await pkg();
           expect(marks(rows)).toEqual({
             transfer_certificate: [true, true],
             report_cards: [false, false],
             progress_record: [true, false],
-            character_certificate: [true, true],
             cover_page: [true, false],
           });
           expect(rows.find((r) => r.part === "transfer_certificate")?.number).toBe(tc.number);
-          expect(rows.filter((r) => r.applies && r.ready)).toHaveLength(2);
+          expect(rows.filter((r) => r.applies && r.ready)).toHaveLength(1);
         });
       });
 
@@ -29335,7 +29342,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a report card and a character certificate printed but not yet shown to his family apply for them too, not ready, so the office and the family count out of the same five", async () => {
+      it("a report card printed but not yet shown to his family applies for them too, not ready, so the office and the family count out of the same four; a character certificate printed for him is a part for neither (audit F-097)", async () => {
         await inTx(async (as) => {
           await as(null);
           await prefix();
@@ -29349,8 +29356,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const office = marks(await pkg());
           await as(GPAR);
           const family = marks(await pkg());
-          expect([office.report_cards, office.character_certificate]).toEqual([[true, true], [true, true]]);
-          expect([family.report_cards, family.character_certificate]).toEqual([[true, false], [true, false]]);
+          expect([office.report_cards, office.character_certificate]).toEqual([[true, true], undefined]);
+          expect([family.report_cards, family.character_certificate]).toEqual([[true, false], undefined]);
         });
       });
 
@@ -29539,7 +29546,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("with a character certificate from August for a scholarship and another for leaving, Aarav's cover page lists only the newer, as his family's download carries it (#1163)", async () => {
+      it("with a character certificate from August for a scholarship and another for leaving, both shown to his family, Aarav's cover page and his family's download carry neither, only his TC: a character certificate is given separately (Harsh, 5 December 2026, audit F-097, in place of #1163's newer one)", async () => {
         await inTx(async (as) => {
           await as(null);
           await prefix();
@@ -29547,25 +29554,47 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const tc = await certificate(as, "Transfer certificate", true);
           const august = await certificate(as, "Character certificate", true);
           await backdate(august.id, "issued_at = issued_at - interval '1 hour'");
-          const newer = await certificate(as, "Character certificate", true);
-          expect(await downloadAndCover(as)).toEqual([[tc.id, newer.id].sort(), [tc.id, newer.id].sort()]);
+          await certificate(as, "Character certificate", true);
+          expect(await downloadAndCover(as)).toEqual([[tc.id], [tc.id]]);
+          // What "Email school" sends is what the cover page prints: his TC alone.
+          const emailed = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d.documents.map((x) => x.number);
+          expect(emailed).toEqual([tc.number]);
         });
       });
 
-      it("with two character certificates for Aarav printed at the same moment, his cover page lists the same one his family's download carries (#1163)", async () => {
+      it("a character certificate shown to Aarav's family the day after his cover page was made does not bring a new cover page, since it is given separately (Harsh, 5 December 2026, audit F-097)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          const tc = await certificate(as, "Transfer certificate", true);
+          const progress = await rahatIssues("progress_record");
+          const first = await rahatIssues("transfer_cover");
+          // The cover was made yesterday, after his TC and progress record reached his family;
+          // the character certificate reaches them today.
+          for (const id of [tc.id, progress.id]) await backdate(id, "family_visible_from = family_visible_from - interval '2 days'");
+          await backdate(first.id, "issued_at = issued_at - interval '1 day'");
+          await certificate(as, "Character certificate", true);
+          await asServer();
+          expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+          await client.query("reset role");
+          expect(one(await client.query<{ wanted: boolean }>("select wanted from transfer_cover_wanted($1, $2)", [S1, s.stuPriA])).wanted).toBe(false);
+        });
+      });
+
+      it("with two transfer certificates for Aarav printed at the same moment, his cover page lists the same one his family's download carries (#1163; shown with TCs since a character certificate is no part, audit F-097)", async () => {
         await inTx(async (as) => {
           await as(null);
           await prefix();
           await recordLeaving(as, await dayIs(10));
-          const tc = await certificate(as, "Transfer certificate", true);
-          const one1 = await certificate(as, "Character certificate", true);
-          const one2 = await certificate(as, "Character certificate", true);
+          const one1 = await certificate(as, "Transfer certificate", true);
+          const one2 = await certificate(as, "Transfer certificate", true);
           await as(null);
           const at = (await client.query<{ n: string }>("select count(distinct issued_at)::text as n from issued_documents where id = any($1)", [[one1.id, one2.id]])).rows[0]!.n;
           expect(at).toBe("1");
           const [download, listed] = await downloadAndCover(as);
-          expect(listed).toHaveLength(2);
-          expect(listed).toContain(tc.id);
+          expect(listed).toHaveLength(1);
+          expect([one1.id, one2.id]).toContain(listed[0]);
           expect(download).toEqual(listed);
         });
       });
@@ -29621,7 +29650,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Aarav's mother, who works in the office, reads his combined TC cum character certificate as ready for both parts while a separate character certificate is printed but not shown, as an ordinary parent does (#1166)", async () => {
+      it("Aarav's mother, who works in the office, reads his combined TC cum character certificate as his ready TC while a separate character certificate is printed but not shown, as an ordinary parent does: one part of three, since a character certificate is no part (#1166; audit F-097)", async () => {
         await inTx(async (as) => {
           await as(null);
           await prefix();
@@ -29631,7 +29660,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await backdate(both.id, "issued_at = issued_at - interval '1 hour'");
           await certificate(as, "Character certificate");
           const ordinary = await familyView(as);
-          expect(ordinary).toEqual({ line: "Aarav's school transfer package: 2 of 4 ready", ids: [both.id] });
+          expect(ordinary).toEqual({ line: "Aarav's school transfer package: 1 of 3 ready", ids: [both.id] });
           await motherWorksInOffice();
           expect(await familyView(as, OFF)).toEqual(ordinary);
           expect(await downloadAndCover(as, OFF)).toEqual([[both.id], [both.id]]);

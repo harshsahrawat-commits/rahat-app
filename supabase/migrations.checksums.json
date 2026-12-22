@@ -259,6 +259,7 @@
     "20261222130000_families_and_the_medical_room_record_health.sql": "sha256:b6c65cacfe69fb5d78c66f82a82eeb43f247f480091f7b8e824771e6ccd88aad",
     "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4",
     "20261223140000_each_school_sets_how_long_a_family_keeps_rahat.sql": "sha256:0cf6394914539745eba4d56d9b495a1b77c2caf3f45530aa87e84d71c7c14344",
-    "20261223160000_whoever_issues_relieving_letters_makes_them.sql": "sha256:bec32c88cf7ac600e83e6f3a158d9879dda1282548889b9f74a6e61930b28514"
+    "20261223160000_whoever_issues_relieving_letters_makes_them.sql": "sha256:bec32c88cf7ac600e83e6f3a158d9879dda1282548889b9f74a6e61930b28514",
+    "20261223170000_a_character_certificate_is_given_apart_from_the_transfer_package.sql": "sha256:f91cf838d84928c0d385739758f4304ded2765c3c1ad6c24e3d3e23af831c393"
   }
 }

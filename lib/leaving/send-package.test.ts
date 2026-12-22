@@ -22,7 +22,7 @@ const row = (part: string, issue_id: string | null, applies = true): PackageRow 
 
 const issue = (id: string, kind: string, issuedAt: string, title = id): SendIssue => ({ id, kind, number: `NGPS/${id}`, title, issued_at: issuedAt });
 
-const ROWS = [row("transfer_certificate", "tc"), row("report_cards", null), row("progress_record", "pr"), row("character_certificate", "cc"), row("cover_page", "tp")];
+const ROWS = [row("transfer_certificate", "tc"), row("report_cards", null), row("progress_record", "pr"), row("cover_page", "tp")];
 const ISSUES = [
   issue("cc", "certificate", "2026-12-14T11:00:00Z", "Character Certificate"),
   issue("tc", "certificate", "2026-12-14T10:00:00Z", "Transfer Certificate"),
@@ -31,16 +31,16 @@ const ISSUES = [
   issue("pr", "progress_record", "2026-12-15T13:00:00Z"),
   issue("tp", "transfer_cover", "2026-12-15T14:00:00Z"),
 ];
-const ALL_LISTED = ["NGPS/tc", "NGPS/cc", "NGPS/rc1", "NGPS/rc2", "NGPS/pr"];
+const ALL_LISTED = ["NGPS/tc", "NGPS/rc1", "NGPS/rc2", "NGPS/pr"];
 
 describe("the documents the office sends to Aarav's new school", () => {
-  it("sends the cover page first, then exactly what it lists: the TC, the character certificate, each report card and the progress record", () => {
-    expect(packageToSend(ROWS, ISSUES, ALL_LISTED)).toEqual(["tp", "tc", "cc", "rc1", "rc2", "pr"]);
+  it("sends the cover page first, then exactly what it lists: the TC, each report card and the progress record; a character certificate printed for Aarav is given separately and stays behind (audit F-097)", () => {
+    expect(packageToSend(ROWS, ISSUES, ALL_LISTED)).toEqual(["tp", "tc", "rc1", "rc2", "pr"]);
   });
 
   it("sends only what the cover page lists, so a corrected report card or TC the family has not been shown yet stays behind", () => {
     const issues = [...ISSUES, issue("rc2b", "report_card", "2026-11-05T10:00:00Z"), issue("tc2", "certificate", "2026-12-15T09:00:00Z", "Transfer Certificate")];
-    expect(packageToSend(ROWS, issues, ALL_LISTED)).toEqual(["tp", "tc", "cc", "rc1", "rc2", "pr"]);
+    expect(packageToSend(ROWS, issues, ALL_LISTED)).toEqual(["tp", "tc", "rc1", "rc2", "pr"]);
   });
 
   it("before the cover page is made, sends what it would list", () => {
@@ -68,7 +68,7 @@ describe("the office never sends a package that disagrees with its own cover pag
   it("when a corrected TC was shown to his family after the cover page was printed, nothing goes until the cover page lists it", () => {
     const tc2 = shown(issue("tc2", "certificate", "2026-12-16T09:00:00Z", "Transfer Certificate"), "2026-12-16T09:00:00Z");
     const issues = [...ISSUES.filter((i) => i.id !== "tc").map((i) => shown(i, "2026-12-15T09:00:00Z")), tc2];
-    expect(packageProblem(ROWS, issues, ["NGPS/tc2", "NGPS/cc", "NGPS/rc1", "NGPS/rc2", "NGPS/pr"])).toBe("cover_behind");
+    expect(packageProblem(ROWS, issues, ["NGPS/tc2", "NGPS/rc1", "NGPS/rc2", "NGPS/pr"])).toBe("cover_behind");
   });
 
   it("when the office cannot open a document the cover page lists, such as a report card outside its reach, nothing goes, even before the cover page is printed", () => {
