@@ -83,10 +83,22 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
     expect(endResponsibilityChange.lines(END)).toEqual(["Tarun Teacher Test stops as Class teacher of 4-A", "Their last day is 5 Nov 2026; they have held it since 1 Apr 2026.", ENDED_STAYS_LINE]);
     // A last day still ahead, such as the session's last day an import gives, moves earlier (#647).
     expect(endResponsibilityChange.lines({ ...END, until: "2027-03-31" })[2]).toBe("It was set to end on 31 Mar 2027.");
+    // What else of the job they hold goes on, so the admin does not think it is all over (#1611's review).
+    expect(endResponsibilityChange.lines({ ...END, keeps: ["Quiz club (Class I)", "Quiz club from 1 Jan 2027"] })[2]).toBe("They keep Quiz club (Class I) and Quiz club from 1 Jan 2027.");
     expect(addResponsibilityKindChange.lines({ schoolId: SCHOOL, label: "Sports in-charge" })[0]).toBe("Sports in-charge joins the school's list of responsibilities");
     expect(removeResponsibilityKindChange.lines(KIND).at(-1)).toBe(REMOVAL_LINE);
     expect(responsibilityInUseChange.lines({ ...KIND, inUse: false })[0]).toBe("Stop using Sports in-charge");
     expect(responsibilityInUseChange.lines({ ...KIND, inUse: true })[0]).toBe("Sports in-charge is in use again");
+  });
+
+  it("refuses a card for a job given for Classes that carries one Class outside its list, which would reach the whole school", async () => {
+    const a = actions();
+    const run = setupDutyRuntimes(a, now());
+    for (const beside of [{ classId: uid(14), className: "Class IV" }, { sectionId: uid(41), section: "4-A" }, { subjectId: uid(71), subject: "Mathematics" }]) {
+      const lost = { ...IN_CHARGE, classIds: [], classNames: [], ...beside };
+      expect(await run.give_responsibility!.carryOut(lost, CTX), JSON.stringify(beside)).toMatchObject({ ok: false });
+    }
+    expect(a.assignResponsibility).not.toHaveBeenCalled();
   });
 
   it("works out the day before and where a responsibility applies", () => {

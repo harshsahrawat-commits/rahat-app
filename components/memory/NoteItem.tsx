@@ -42,6 +42,7 @@ import { showsShouldntHaveGone } from "@/lib/memory/shouldnt-have-gone";
 import { NOTES_COPY } from "./copy";
 import { toldLine, wrongLine, type NoteTold, type NoteView } from "./note-views";
 import RelatedNotes from "./RelatedNotes";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 const COPY = NOTES_COPY;
 
@@ -197,25 +198,24 @@ export default function NoteItem({ slug, note, isAdmin, today, heading, readers,
             </TextButton>
           ) : null}
           {note.mine && !note.onRecord ? (
-            <ConfirmRemove
+            <ConfirmDelete
               label={COPY.delete}
               ariaLabel={COPY.deleteAria}
-              question={COPY.deleteQuestion}
+              what={COPY.deleteWhat}
+              note={COPY.deleteNote}
               confirmLabel={COPY.deleteConfirm}
               pendingLabel={COPY.deleting}
-              cancelLabel={COPY.cancel}
               pending={pending}
               onConfirm={() => run(() => forgetMemoryEntry(slug, note.entryId))}
             />
           ) : null}
           {isAdmin && note.onRecord ? (
-            <ConfirmRemove
+            <ConfirmDelete
               label={COPY.remove}
               ariaLabel={COPY.removeAria}
-              question={COPY.removeQuestion}
+              what={COPY.removeWhat}
+              note={COPY.removeNote}
               confirmLabel={COPY.removeConfirm}
-              pendingLabel={COPY.removing}
-              cancelLabel={COPY.cancel}
               pending={pending}
               onConfirm={() => run(() => removeNoteOnRecord(slug, note.entryId))}
             />

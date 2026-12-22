@@ -3,9 +3,12 @@
  * them (docs/school-architecture.md, part 9; step 1's marks flow).
  *
  * A mark is a number out of the test's maximum, half marks and quarter marks
- * allowed (the database keeps two decimals), or "absent". A test is published
- * once every child of its group has one or the other: the database refuses a
- * gap too (assessments_publish_complete, migration 20261030120000). The day a
+ * allowed (the database keeps two decimals), or "absent". A test is ready to
+ * publish once every child of its group has one or the other; it may be
+ * published with gaps after "N children have no mark. Publish anyway?", the
+ * database counting them just before (test_blanks), and those children stay
+ * blank, never a zero (Harsh, 22 December 2026, audit F-268, pick b;
+ * migration 20261223045000). The day a
  * test's marks are due is the one the principal or another authority gave the
  * teacher, or a week after the test when none was given (the owner, 29 October
  * 2026). Once the school has a calendar, a test held in an exam week with a
@@ -115,6 +118,20 @@ export function countSheet(values: readonly MarkValue[]): SheetCounts {
 /** Whether the sheet is complete enough to publish: every child has a mark or absent. */
 export function readyToPublish(counts: SheetCounts): boolean {
   return counts.total > 0 && counts.missing === 0;
+}
+
+/**
+ * The question "N children have no mark. Publish anyway?" while the teacher keeps typing (Harsh, 22 December 2026,
+ * audit F-268, pick b; part 55's review of #1740): the number asked about follows the sheet, so it never names
+ * children who now have a mark, and the question closes once no child is blank. `seen` is the sheet's count when the
+ * number was taken, so a number the database gave (Publish found blanks the page did not count) stays until the
+ * sheet's own count moves.
+ */
+export type PublishQuestion<Action> = { action: Action; blanks: number; seen: number };
+
+export function followSheet<Action>(question: PublishQuestion<Action> | null, missing: number): PublishQuestion<Action> | null {
+  if (!question || question.seen === missing) return question;
+  return missing === 0 ? null : { ...question, blanks: missing, seen: missing };
 }
 
 /** Where a test stands, from its own columns. */

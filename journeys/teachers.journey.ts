@@ -1,8 +1,10 @@
-// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15, 16 and 21). Each
+// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15, 16, 24, 32, 36 and 37). Each
 // test is one scene of a school's day with the made-up people of Dev School;
 // what it expects comes from decisions already recorded, never from what the
 // code happens to do.
-import { PEOPLE, SCHOOL, expect, step, test, walks } from "./kit";
+import { readFile } from "node:fs/promises";
+import { colour, sportsDayCircular } from "../lib/test-utils/pdf-file";
+import { PEOPLE, SCHOOL, expect, step, test, today, walks } from "./kit";
 
 test("1. A child's sick day reaches the attendance register: Pooja tells the school Aarav is unwell, and Tarun saves 4-A's attendance register", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/sections/[sectionId]/attendance", "/[school]/classes", "/[school]/classes/[classId]");
@@ -91,10 +93,28 @@ test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 
     await expect(tarun.getByText(/Shared with parents/).first()).toBeVisible();
   });
 
-  await step("Step 5: Pooja sees Aarav's mark for Unit test 3 on his page", async () => {
+  await step("Step 5: Pooja reads that Unit test 3 is shared, presses See results on a slow connection, and is brought to Aarav's results, with his mark", async () => {
+    // She presses before any section of his page has come, and the attendance, above the results, comes last and pushes
+    // them down the page.
+    const sections = /\/api\/parent\/children\/[^/]+\/.+/;
+    await pooja.route(sections, async (route) => {
+      const wait = route.request().url().includes("/attendance") ? 5000 : 3000;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      await route.continue();
+    });
     await pooja.goto("/parent");
-    await expect(pooja.getByRole("main").getByText(/Unit test 3/).first()).toBeVisible();
-    await expect(pooja.getByRole("main").getByText(/21 out of 25/).first()).toBeVisible();
+    await pooja
+      .getByRole("region", { name: "For your information" })
+      .getByRole("listitem")
+      .filter({ hasText: "Unit test 3" })
+      .getByRole("link", { name: /^See results/ })
+      .click();
+    const results = pooja.getByRole("region", { name: "Results" });
+    await expect(results.getByText(/Unit test 3/).first()).toBeVisible();
+    await expect(results.getByText(/21 out of 25/).first()).toBeVisible();
+    await expect(pooja.getByRole("region", { name: "Attendance" }).getByRole("status")).toHaveCount(0);
+    await expect(results.getByRole("heading", { name: "Results" })).toBeInViewport();
+    await pooja.unroute(sections);
   });
 
   // Priya (principal) reads how 4-A is doing on its Section page.
@@ -350,10 +370,280 @@ test("24. A lesson plan reaches a colleague only when its owner shares it: Tarun
     await expect(tarun.getByRole("status").filter({ hasText: /^Saved at / })).toBeVisible();
   });
 
+  await step("Step 6: Tarun types one more line, presses Calendar at once, comes back, and the line is there", async () => {
+    // Pressed before the page has saved, well within its three seconds (#1633).
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    await page.click();
+    await page.press("Control+End");
+    await page.pressSequentially(" Bring the chart paper.");
+    await tarun.getByRole("navigation").getByRole("link", { name: "Calendar", exact: true }).first().click();
+    await expect(tarun).toHaveURL(/\/calendar$/);
+    // Back to the plan by the Workspace; the browser's Back button is the next step's.
+    await tarun.getByRole("navigation").getByRole("link", { name: "Workspace", exact: true }).first().click();
+    await tarun.locator(`a[href="${address}"]`).first().click();
+    await expect(tarun.getByRole("textbox", { name: "Untitled document" })).toContainText("Bring the chart paper.");
+  });
+
+  await step("Step 7: Tarun presses Messages and then Back before it has loaded, and the plan stays", async () => {
+    // Messages, not yet opened in this journey, is made slow, so that Back is pressed while it is still on its way (#1657).
+    const messages = new RegExp(`${SCHOOL}/messages`);
+    // Settles once the slow answer has been handed to the page, all of it. Waiting on the request to "finish" never
+    // settles when the page stops reading an answer it has left.
+    let handedOver!: () => void;
+    const answered = new Promise<void>((done) => (handedOver = done));
+    await tarun.route(messages, async (route) => {
+      const asked = route.request().headers();
+      if (!asked["rsc"] || asked["next-router-prefetch"]) return route.continue();
+      const response = await route.fetch();
+      await new Promise((done) => setTimeout(done, 2000));
+      await route.fulfill({ response }).catch(() => undefined);
+      handedOver();
+    });
+    await tarun.getByRole("navigation").getByRole("link", { name: /^Messages/ }).first().click();
+    await expect(tarun).toHaveURL(/\/messages$/);
+    await tarun.goBack();
+    // Given a moment to be drawn, before what is on screen says anything.
+    await answered;
+    await tarun.waitForTimeout(1500);
+    await expect(tarun.getByRole("textbox", { name: "Untitled document" })).toContainText("Bring the chart paper.");
+    await expect(tarun.getByRole("heading", { level: 1, name: "Messages" })).toHaveCount(0);
+    await tarun.unroute(messages);
+  });
+
   await step("Finish: Sunita finds Tarun's plan under Shared with me, opens it and reads her name in it", async () => {
     await sunita.goto(`${SCHOOL}/workspace`);
     await sunita.getByRole("link", { name: /^Shared with me/ }).click();
     await sunita.getByRole("row").filter({ hasText: PEOPLE.tarun.name }).getByRole("link", { name: "Untitled document" }).first().click();
     await expect(sunita.getByRole("main")).toContainText(`@${PEOPLE.sunita.name}`);
+  });
+});
+
+test("32. A PDF becomes a document: Tarun makes the Sports Day circular a document he can edit, its scanned page stays a picture, and Sunita, only shared the PDF, cannot", async ({ cast }) => {
+  walks("/[school]/workspace", "/[school]/workspace/[documentId]");
+  const name = `Sports Day circular ${Date.now()}`;
+  // The circular's second page is a photo of a signed slip, as a scanner makes it: no words, only a picture.
+  const scan = { picture: colour(30, 42, [214, 208, 196]), pixels: [30, 42] as [number, number], x: 0, y: 0, w: 595, h: 842 };
+  const circular = Buffer.from(sportsDayCircular([[scan]]));
+
+  // Tarun (teacher; Class teacher of 4-A). Harsh's decision of 5 December 2026 (audit F-271): Rahat lets people edit a PDF.
+  const tarun = await cast.as("tarun");
+  let pdfPage = "";
+  await step("Step 1: Tarun uploads the circular's PDF to his Workspace and opens it", async () => {
+    await tarun.goto(`${SCHOOL}/workspace`);
+    await tarun.locator('input[type="file"]').setInputFiles({ name: `${name}.pdf`, mimeType: "application/pdf", buffer: circular });
+    await tarun.getByRole("link", { name, exact: true }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: new RegExp(name) })).toBeVisible();
+    pdfPage = tarun.url();
+  });
+  await step("Step 2: before he makes a document, Rahat says that fonts, colours and drawn shapes don't come across", async () => {
+    await expect(tarun.getByText("Fonts, colours and drawn shapes don't come across.")).toBeVisible();
+  });
+  await step("Step 3: he presses Make document, and Rahat names page 2 as a picture before the document opens", async () => {
+    await tarun.getByRole("button", { name: "Make document", exact: true }).click();
+    await expect(tarun.getByText("Page 2 is a photo or a scan, so its words can't be edited. It is in the document as a picture.")).toBeVisible();
+    expect(tarun.url()).toBe(pdfPage);
+  });
+  const paper = tarun.getByRole("textbox", { name: new RegExp(name) });
+  await step("Step 4: the document has the circular's heading, whole paragraph, bold words, numbered list, table and logo", async () => {
+    await tarun.getByRole("link", { name: "Open document", exact: true }).click();
+    await expect(tarun.getByText(`Made from the PDF file "${name}.pdf", kept beside it.`)).toBeVisible();
+    await expect(paper.getByRole("heading", { name: "Annual Sports Day" })).toBeVisible();
+    await expect(paper.getByRole("paragraph").filter({ hasText: /^The school will hold its Annual Sports Day on Saturday, .* from the parents' stand\.$/ })).toBeVisible();
+    await expect(paper.locator("p strong", { hasText: "Annual Sports Day" })).toBeVisible();
+    await expect(paper.locator("ol > li")).toHaveCount(3);
+    await expect(paper.locator("table tr")).toHaveCount(3);
+    // The logo, and page 2 as a picture.
+    await expect(paper.locator("img")).toHaveCount(2);
+  });
+  await step("Step 5: Tarun changes the document and it is saved", async () => {
+    await expect(paper).toHaveAttribute("contenteditable", "true");
+    await paper.getByText("Dear Parents,").click();
+    await tarun.keyboard.press("End");
+    await tarun.keyboard.type(" and Guardians,");
+    await expect(tarun.getByRole("status").filter({ hasText: /^(Not saved yet|Saving…)$/ })).toHaveCount(0);
+    await tarun.reload();
+    await expect(paper).toContainText("Dear Parents, and Guardians,");
+  });
+  await step("Step 6: Open original goes to the PDF, which is still the file he uploaded", async () => {
+    await tarun.getByRole("link", { name: "Open original" }).click();
+    await expect(tarun).toHaveURL(pdfPage);
+    const saved = tarun.waitForEvent("download");
+    await tarun.getByRole("button", { name: "Save copy" }).click();
+    expect((await readFile(await (await saved).path())).equals(circular)).toBe(true);
+  });
+
+  // Sunita (teacher; Class teacher of 8-A) may read the PDF, but only the person who uploaded a file makes a document from it.
+  await step("Step 7: Tarun shares the PDF with Sunita", async () => {
+    await tarun.getByRole("button", { name: "Share", exact: true }).click();
+    const share = tarun.getByRole("dialog");
+    await share.getByRole("combobox", { name: "Add colleague" }).fill("Sunita");
+    await share.getByRole("option", { name: /Sunita/ }).click();
+    await share.getByRole("button", { name: "Share", exact: true }).click();
+    await expect(share.getByRole("listitem").filter({ hasText: "Sunita" })).toBeVisible();
+  });
+  const sunita = await cast.as("sunita");
+  await step("Finish: Sunita reads the PDF and has no Make document", async () => {
+    await sunita.goto(pdfPage);
+    await expect(sunita.getByRole("button", { name: "Save copy" })).toBeVisible();
+    await expect(sunita.getByText("Page 1 of 2")).toBeAttached();
+    await expect(sunita.getByRole("button", { name: "Make document" })).toHaveCount(0);
+  });
+});
+
+test("36. Several dated remarks through the term: Tarun writes two remarks about Aarav's Mathematics, both stay, and Pooja reads both with their day once he shares them", async ({ cast }) => {
+  walks("/[school]/remarks", "/[school]/remarks/groups/[groupId]", "/[school]/remarks/children/[studentId]", "/[school]/remarks/sections/[sectionId]", "/parent", "/parent/children/[studentId]");
+  // Harsh, 5 December 2026 (audit F-267, pick b): "Allow several remarks per subject: Mrs Rao can add dated remarks through the term."
+  // Both are written today, so both carry today's day, as Rahat writes a day ("22 Dec 2026").
+  const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${today()}T00:00:00Z`));
+  const first = "Aarav lines up the digits carefully when he adds.";
+  const second = "Aarav now checks his working before he hands it in.";
+  const unsaved = "Aarav explains his steps aloud to his partner.";
+  const edit = "Aarav now checks his working and puts it right himself.";
+
+  // Tarun (teacher; Class teacher of 4-A) teaches 4-A Mathematics.
+  const tarun = await cast.as("tarun");
+  const aaravRow = () => tarun.getByRole("row").filter({ hasText: "Aarav Test" });
+  await step("Step 1: Tarun opens his 4-A Mathematics remarks and writes a remark about Aarav", async () => {
+    await tarun.goto(`${SCHOOL}/remarks`);
+    await tarun.getByRole("link", { name: /^Mathematics, 4-A/ }).click();
+    await expect(aaravRow()).toContainText("Not written yet");
+    await aaravRow().getByRole("link", { name: "Write: Aarav Test" }).click();
+    await tarun.getByLabel("Your Mathematics remark about Aarav").fill(first);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await expect(aaravRow()).toContainText("1 written");
+  });
+  await step("Step 2: Tarun adds a second remark about Aarav's Mathematics; the first is still there, with its day", async () => {
+    await aaravRow().getByRole("link", { name: "Add: Aarav Test" }).click();
+    const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+    await expect(mine.getByRole("listitem").filter({ hasText: first })).toContainText(`Written ${day}`);
+    await tarun.getByLabel("Your Mathematics remark about Aarav").fill(second);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await expect(aaravRow()).toContainText("2 written");
+  });
+  await step("Step 3: both remarks stay, each with its day, and Change opens the first in the box", async () => {
+    await aaravRow().getByRole("link", { name: "Add: Aarav Test" }).click();
+    const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+    await expect(mine.getByRole("listitem")).toHaveCount(2);
+    for (const words of [first, second]) await expect(mine.getByRole("listitem").filter({ hasText: words })).toContainText(`Written ${day}`);
+    await mine.getByRole("listitem").filter({ hasText: first }).getByRole("link", { name: "Change" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(first);
+  });
+  // The review of #1614 (22 December 2026): Change and New remark had thrown away words not saved yet.
+  await step("Step 4: words Tarun has not saved wait with their box while he looks at another remark, and are back when he returns", async () => {
+    const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+    await mine.getByRole("link", { name: "New remark" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue("");
+    await tarun.getByLabel("Your Mathematics remark about Aarav").fill(unsaved);
+    await mine.getByRole("listitem").filter({ hasText: second }).getByRole("link", { name: "Change" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(second);
+    await expect(mine).toContainText("New remark · holds your unsaved words");
+    await mine.getByRole("link", { name: "New remark" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(unsaved);
+    await expect(tarun.getByText("Your unsaved words are back in the box. Save to keep them.")).toBeVisible();
+  });
+  await step("Step 5: Tarun starts changing his second remark and leaves it unsaved, then, after the parent-teacher meeting, goes back through Remarks to 4-A and shares its remarks (neither of the unsaved words is among them)", async () => {
+    const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+    await mine.getByRole("listitem").filter({ hasText: second }).getByRole("link", { name: "Change" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(second);
+    await tarun.getByLabel("Your Mathematics remark about Aarav").fill(edit);
+    // Links all the way, so the unsaved words stay in the page's memory.
+    await tarun.getByRole("main").getByRole("link", { name: "List", exact: true }).click();
+    await tarun.getByRole("main").getByRole("link", { name: "Remarks", exact: true }).click();
+    await tarun.getByRole("link", { name: /^4-A \(your Class\)/ }).click();
+    await tarun.getByRole("button", { name: /^Share remarks( & cards)?$/ }).click();
+    await tarun.getByRole("button", { name: "Share them" }).click();
+    await expect(tarun.getByText(/remarks? (and .+ )?(for .+ )?shared\./)).toBeVisible();
+  });
+  // The review of #1614 (22 December 2026, second reading): Save had led to the box of the remark shared since, and the next edit there was lost.
+  await step("Step 6: back on Aarav's page the unsaved new remark is still there, the change to the shared remark is not, and Save goes back to the list", async () => {
+    await tarun.getByRole("main").getByRole("link", { name: "Remarks", exact: true }).click();
+    await tarun.getByRole("link", { name: /^Mathematics, 4-A/ }).click();
+    await aaravRow().getByRole("link", { name: "Write: Aarav Test" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(unsaved);
+    await expect(tarun.getByRole("region", { name: "Not shared yet", exact: true })).toHaveCount(0);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await expect(aaravRow()).toContainText("1 written");
+  });
+  await step("Step 7: on Aarav's page, What you wrote before shows both shared remarks, each with the day written, in the order he wrote them", async () => {
+    await tarun.goto(`${SCHOOL}/remarks`);
+    await tarun.getByRole("link", { name: /^Mathematics, 4-A/ }).click();
+    await aaravRow().getByRole("link", { name: "Add: Aarav Test" }).click();
+    const before = tarun.getByRole("region", { name: "What you wrote before", exact: true });
+    for (const words of [first, second]) await expect(before.getByRole("listitem").filter({ hasText: words })).toContainText(`Written ${day}, Mathematics · Shared ${day}`);
+    const texts = await before.getByRole("listitem").allInnerTexts();
+    expect(texts.findIndex((t) => t.includes(first))).toBeLessThan(texts.findIndex((t) => t.includes(second)));
+    await expect(before).not.toContainText(unsaved);
+    await expect(before).not.toContainText(edit);
+  });
+
+  // Pooja (parent; mother of Aarav in 4-A) reads what was shared.
+  const pooja = await cast.as("pooja");
+  await step("Finish: Pooja reads both remarks about Aarav's Mathematics on his page, each with its day, in the order Tarun wrote them", async () => {
+    await pooja.goto("/parent");
+    const remarks = pooja.getByRole("region", { name: "Remarks", exact: true });
+    for (const words of [first, second]) {
+      await expect(remarks.getByRole("article").filter({ hasText: words })).toContainText(`Written by ${PEOPLE.tarun.name} on ${day}`);
+    }
+    const texts = await remarks.getByRole("article").allInnerTexts();
+    expect(texts.findIndex((t) => t.includes(first))).toBeLessThan(texts.findIndex((t) => t.includes(second)));
+    await expect(remarks).not.toContainText(unsaved);
+    await expect(remarks).not.toContainText(edit);
+  });
+});
+
+test("37. A test before and after Publish: Tarun deletes Unit test 6, never published, with its mark, then publishes Unit test 7 after Rahat asks, Diya marked while it asks and Kabir left to read No mark yet", async ({ cast }) => {
+  walks("/[school]/marks", "/[school]/marks/groups/[groupId]", "/[school]/marks/tests/[testId]");
+  // Harsh, 22 December 2026 (audit F-268): a test is deleted "any time before it's published", its marks with it (pick c);
+  // Publish with gaps "with the warning", those children left blank (pick b).
+  const tarun = await cast.as("tarun");
+  const addTest = async (name: string) => {
+    await tarun.goto(`${SCHOOL}/marks`);
+    await expect(tarun.getByRole("heading", { level: 1, name: "Mathematics, 4-A" })).toBeVisible();
+    await tarun.getByRole("textbox", { name: "Name" }).fill(name);
+    await tarun.getByRole("textbox", { name: "Out of" }).fill("20");
+    await tarun.getByRole("button", { name: "Add test" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name })).toBeVisible();
+    await tarun.getByRole("textbox", { name: "Mark for Aarav Test, out of 20" }).fill("15");
+    await tarun.getByRole("textbox", { name: "Mark for Aarav Test, out of 20" }).blur();
+    await expect(tarun.getByRole("status").filter({ hasText: "2 still to do" })).toBeVisible();
+  };
+
+  await step("Step 1: Tarun adds Unit test 6 and gives Aarav 15, then deletes it: Rahat says its 1 mark goes with it", async () => {
+    await addTest("Unit test 6");
+    await tarun.getByRole("button", { name: "Delete Unit test 6" }).click();
+    // Every delete in Rahat opens the one box that asks first (Harsh, 22 December 2026).
+    const asking = tarun.getByRole("dialog", { name: "You are about to delete Unit test 6." });
+    await expect(asking).toBeVisible();
+    await expect(asking).toContainText("Its 1 mark goes with it, for good.");
+    await expect(asking).toContainText("Do you still want to delete it?");
+    await asking.getByRole("button", { name: "Delete forever" }).click();
+  });
+
+  await step("Step 2: Tarun is back on 4-A Mathematics's tests, and Unit test 6 is gone", async () => {
+    await expect(tarun).toHaveURL(/\/marks\/groups\//);
+    await expect(tarun.getByRole("heading", { level: 1, name: "Mathematics, 4-A" })).toBeVisible();
+    await expect(tarun.getByRole("link", { name: "Unit test 6" })).toHaveCount(0);
+  });
+
+  await step("Step 3: Tarun adds Unit test 7, gives only Aarav a mark, and presses Publish: Rahat asks first", async () => {
+    await addTest("Unit test 7");
+    await tarun.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(tarun.getByText("2 children have no mark. Publish anyway?")).toBeVisible();
+  });
+
+  // The question's number follows the sheet, so it never names a child who now has a mark (part 55's review of #1740).
+  await step("Step 4: While Rahat asks, Tarun gives Diya 14: the question now says 1 child, and he publishes anyway", async () => {
+    await tarun.getByRole("textbox", { name: "Mark for Diya Test, out of 20" }).fill("14");
+    await tarun.getByRole("textbox", { name: "Mark for Diya Test, out of 20" }).blur();
+    await expect(tarun.getByText("1 child has no mark. Publish anyway?")).toBeVisible();
+    await tarun.getByRole("button", { name: "Publish anyway" }).click();
+  });
+
+  await step("Finish: Unit test 7 is published, Kabir reads No mark yet, never 0, Diya has her 14, and it can no longer be deleted", async () => {
+    await expect(tarun.getByRole("button", { name: "Unpublish" })).toBeVisible();
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Kabir Test" })).toContainText("No mark yet");
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Diya Test" })).toContainText("14 / 20");
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Aarav Test" })).toContainText("15 / 20");
+    await expect(tarun.getByRole("button", { name: "Delete Unit test 7" })).toHaveCount(0);
   });
 });

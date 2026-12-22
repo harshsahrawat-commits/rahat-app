@@ -17,7 +17,7 @@
 
 import { addDays } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
-import { idBatches, readRequests, type RequestSummary } from "@/lib/requests/read";
+import { idBatches, readRequests, staffMe, type RequestSummary } from "@/lib/requests/read";
 import { sectionLabel } from "@/lib/school/labels";
 import { familiesWritingToOffice, JOINING_DAYS, joiningPlaces, messagesShown, officeMessages, type OfficeToday } from "@/lib/school/office-today";
 import { ownCodes, type StaffActor } from "@/lib/school/staff-actor";
@@ -61,7 +61,7 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
   try {
     const admits = can({ codes: await ownCodes(actor) }, "pupils.admit");
     const [requests, applications, joining] = await Promise.all([
-      readRequests(supabase, [schoolId], { staffId: actor.staffId, childIds: new Set() }, { openOnly: true }),
+      staffMe(supabase, actor.staffId).then((me) => readRequests(supabase, [schoolId], me, { openOnly: true })),
       admits
         ? supabase
             .from("admission_applications")

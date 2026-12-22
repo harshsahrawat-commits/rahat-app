@@ -1,12 +1,11 @@
-import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
 import { CASE_COPY } from "@/app/team/[school]/case-view";
 import { READ_COPY } from "@/app/team/[school]/reading-copy";
 import { caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
-import { keptProposal, proposeRequest, type FetchedFile } from "@/lib/adapting/case-reading";
+import { keptProposal } from "@/lib/adapting/case-reading";
+import { readStudentListAgain } from "@/lib/adapting/list-again";
 import { staffListFiles, type StaffListProposal, type StudentListProposal } from "@/lib/adapting/list-proposals";
-import { readList } from "@/lib/adapting/propose";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -105,20 +104,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ proposal
       console.error("[team/readings] fetching the list failed:", error);
       return problem(words.failed, 502);
     }
-    if (createHash("sha256").update(bytes).digest("hex") !== page.sha256) {
-      console.error("[team/readings] a stored list no longer carries the fingerprint the case recorded:", proposalId);
-      return problem(words.fileChanged, 409);
+    const again = await readStudentListAgain(proposal, page, bytes);
+    if (!again.ok) {
+      console.error("[team/readings] a kept student list could not be read again:", proposalId, again.reason);
+      return again.why === "failed" ? problem(words.failed, 502) : problem(words[again.why], 409);
     }
-    const file: FetchedFile = { contentType: page.content_type, bytes };
-    const request = proposeRequest({ reader: "student_list", session: proposal.session, answers: proposal.answers }, [file]);
-    if (request.reader !== "student_list") return problem(words.failed, 502);
-    const read = await readList(request);
-    if (!read.ok || read.proposal.kind !== "student_list") {
-      console.error("[team/readings] reading the list again failed:", read.ok ? "not a student list" : read.reason);
-      return problem(words.changed, 409);
-    }
-    if (read.proposal.fingerprint !== proposal.fingerprint) return problem(words.changed, 409);
-    files = read.files;
+    files = again.files;
   }
 
   const zipped = zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])));

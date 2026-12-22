@@ -17,10 +17,16 @@
  *     gives a new teacher everything nobody has taken yet (giveTheRest()).
  *
  * The words are lib/leaving/notice-plan-view.ts.
+ *
+ * Apply and Give save outside a transition and then read the page again, and
+ * that redraw can get stuck in Next.js 15.5 (#252): "Given to Neha Kapoor."
+ * shows while the list of what was handed over stays as it was. So once a
+ * save has answered, the page is nudged (useRedrawNudge) until the list
+ * arrives, as NameATeacher.tsx does. Remove it with the move to Next.js 16.
  */
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { applyNoticePlan, giveTheRest } from "@/app/actions/notice-plan";
 import type { NoticePlan } from "@/lib/leaving/notice-plan";
 import { NOTICE_VIEW_WORDS as W, noticePlanView, theRest } from "@/lib/leaving/notice-plan-view";
@@ -28,6 +34,7 @@ import { NOTICE_PLAN_WORDS } from "@/lib/leaving/notice-plan-refusals";
 import { addDays } from "@/lib/calendar/days";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { PrimaryButton, SecondaryButton } from "../../ui/buttons";
+import { useRedrawNudge } from "../../ui/useRedrawNudge";
 import { FormMessage, SelectField, WIDTH } from "../../ui/fields";
 import type { NoticeHandedOver } from "./notice-plan-read";
 
@@ -72,6 +79,10 @@ export default function NoticePlanSection({
   const [done, setDone] = useState<string | null>(null);
   const [to, setTo] = useState("");
   const [copied, setCopied] = useState(false);
+  // A save has answered and the handed-over list it changed has not arrived yet (#252).
+  const [awaitingList, setAwaitingList] = useState(false);
+  useEffect(() => setAwaitingList(false), [handedOver]);
+  useRedrawNudge(awaitingList, awaitingList);
 
   function toggle(groupId: string) {
     if (busy) return;
@@ -91,6 +102,8 @@ export default function NoticePlanSection({
     setBusy(true);
     setError(null);
     setDone(null);
+    // Drawn before the save answers, so each save starts a nudge of its own.
+    setAwaitingList(false);
     const result = await applyNoticePlan(school, { staffId, swaps: [...approved], items: view.items }).catch(() => null);
     setBusy(false);
     setAsking(null);
@@ -98,6 +111,7 @@ export default function NoticePlanSection({
     if (!result.ok) return setError(result.error);
     setApproved(new Set());
     setDone(W.applied(result.applied));
+    setAwaitingList(true);
     router.refresh();
   }
 
@@ -106,6 +120,7 @@ export default function NoticePlanSection({
     setBusy(true);
     setError(null);
     setDone(null);
+    setAwaitingList(false);
     const result = await giveTheRest(school, { staffId, to, swaps: [...approved], rest }).catch(() => null);
     setBusy(false);
     setAsking(null);
@@ -113,6 +128,7 @@ export default function NoticePlanSection({
     if (!result.ok) return setError(result.error);
     setDone(W.restDone(candidates.find((c) => c.id === to)?.name ?? ""));
     setTo("");
+    setAwaitingList(true);
     router.refresh();
   }
 

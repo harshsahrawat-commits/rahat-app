@@ -10,7 +10,8 @@
  * THE SIGNING CARD, the DocuSign way: the parent chooses "I give consent" or
  * "I do not give consent" (an answer, never a decline: either signs the
  * form), sees the exact words they agree to, types their name, asks Rahat to
- * email a six-digit code to the address they sign in with, and signs with it.
+ * email a six-digit code (to the family's contact email when set, else the
+ * address they sign in with; the families plan, reading 5), and signs with it.
  * A form that asks for two signatures is signed twice from the family's one
  * account, one parent after the other. A parent who keeps a photo of their
  * signature under My details (S6) can place it, with the time printed under
@@ -148,9 +149,11 @@ function FileCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const given = carry.fileGivenAt;
-  // A withdrawn notice takes no file; one the family already answered keeps its upload to download.
-  if (notice.withdrawnAt !== null && !given) return null;
-  const open = notice.withdrawnAt === null;
+  // A withdrawn notice, or one its sender closed after its deadline, takes no
+  // file; one the family already answered keeps its upload to download.
+  const shut = notice.withdrawnAt !== null || notice.closedAt !== null;
+  if (shut && !given) return null;
+  const open = !shut;
 
   async function send(file: File) {
     const type = familyFileTypeOf(file);
@@ -252,7 +255,7 @@ function SignCard({
   // One family account gives both signatures of a two-signature form, so the
   // photo starts unticked there: it belongs on the signed-in parent's own only.
   const photoFirst = sign.needed === 1;
-  const state = signState(carry, notice.withdrawnAt !== null);
+  const state = signState(carry, notice.withdrawnAt !== null, notice.closedAt !== null);
   const headingId = `sign-${carry.studentId}`;
   const [answer, setAnswer] = useState<"" | "consent" | "no_consent">("");
   const [typedName, setTypedName] = useState("");

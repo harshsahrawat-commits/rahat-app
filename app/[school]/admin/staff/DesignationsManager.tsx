@@ -27,10 +27,12 @@ import {
   restoreDesignation,
 } from "@/app/actions/setup-staff";
 import type { Terms } from "@/lib/terms";
-import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
+import { PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
 import { FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { staffCopy, type StaffCopy } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type DesignationView = {
   id: string;
@@ -82,7 +84,7 @@ export default function DesignationsManager({
 
   function left(message: string) {
     setAnnounce(message);
-    heading.current?.focus();
+    focusAfterDelete(heading.current);
   }
 
   return (
@@ -292,13 +294,11 @@ function DesignationRow({
             </TextButton>
             {/* Rahat's usual titles are stopped, never removed (#225). */}
             {designation.preset ? null : (
-            <ConfirmRemove
+            <ConfirmDelete
               label={copy.designations.remove}
               ariaLabel={copy.designations.removeAria(designation.name)}
-              question={copy.designations.removeQuestion(designation.name)}
-              confirmLabel={copy.designations.removeConfirm}
-              pendingLabel={copy.designations.removing}
-              cancelLabel={copy.list.cancel}
+              what={copy.designations.removeWhat(designation.name)}
+              note={copy.designations.removeNote}
               pending={remove.pending}
               error={remove.error}
               onConfirm={() =>
@@ -433,13 +433,11 @@ function ArchivedRow({
           {restore.pending ? copy.designations.restoring : copy.designations.restore}
         </SecondaryButton>
         {designation.preset ? null : (
-          <ConfirmRemove
+          <ConfirmDelete
             label={copy.designations.remove}
             ariaLabel={copy.designations.removeAria(designation.name)}
-            question={copy.designations.removeQuestion(designation.name)}
-            confirmLabel={copy.designations.removeConfirm}
-            pendingLabel={copy.designations.removing}
-            cancelLabel={copy.list.cancel}
+            what={copy.designations.removeWhat(designation.name)}
+            note={copy.designations.removeNote}
             pending={remove.pending}
             error={remove.error}
             onConfirm={() =>
