@@ -39322,6 +39322,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
 
     it("Mrs Sharma (teacher; Class teacher of 3-A) already has Casual leave approved in the next leave year: Mrs Rao's (admin) change waits until the year after it, so that leave keeps the full year and the 12 days it was counted in", async () => {
+      // Its session as seeded (1 April to 31 March): one stretched past 31 March overlaps the next leave year (#1686).
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
@@ -49435,9 +49437,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const herUid = randomUUID();
       const hisUid = randomUUID();
       const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
-      const made: { her?: string; him?: string; period?: string } = {};
+      const made: { her?: string; him?: string; period?: string; endsOn?: string } = {};
       try {
         const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        // Her lesson must still run after the last day saved (today and 40 days), so the year is stretched as inTx
+        // stretches it (#1686): committed, because the other connection reads it, and put back below.
+        const endsOn = one(await client.query<{ d: string }>("select ends_on::text as d from academic_sessions where id = $1", [s.sess1])).d;
+        if (endsOn < addDays(today, 120)) {
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, addDays(today, 120)]);
+          await client.query("commit");
+          made.endsOn = endsOn;
+        }
         await addStaff(herUid, S1, "teacher", `np-race-her-${tag}`);
         await addStaff(hisUid, S1, "teacher", `np-race-him-${tag}`);
         made.her = await staffOf(herUid);
@@ -49489,6 +49501,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("delete from lessons where period_id = $1", [made.period]);
           await client.query("delete from timetable_periods where id = $1", [made.period]);
         }
+        if (made.endsOn) await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, made.endsOn]);
         await client.query("delete from events where id > $1", [lastEvent]);
         await client.query("delete from staff where user_id = any($1::uuid[])", [[herUid, hisUid]]);
         await client.query("delete from auth.users where id = any($1::uuid[])", [[herUid, hisUid]]);
