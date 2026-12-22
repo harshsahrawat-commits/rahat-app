@@ -55,6 +55,7 @@ import { confirmationBox, sessionBegun } from "../app/[school]/students/confirma
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver } from "../lib/leaving/leaver-days";
+import { NOTHING_NEW_AFTER, readStaysOrGoes } from "../lib/leaving/stays-or-goes";
 import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
@@ -58863,18 +58864,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const rowOf = async <T extends QueryResultRow>(sql: string, params: unknown[] = []) => one(await client.query<T>(sql, params));
     /**
      * On the owner connection: the child left on this day, with the place that ended with it. A child due today left a
-     * year ago, before the made-up year 2026-27 began, so his admission and place are moved back with it, and what this
-     * suite wrote about him minutes ago was written while he was at the school; triggers are off for these writes only,
-     * as in yearReachesAhead().
+     * year ago, before the made-up year 2026-27 began, so his admission and place are moved back with it; triggers are
+     * off for these writes only, as in yearReachesAhead().
      */
     const leaves = async (day: string, student = s.stuPriA) => {
       await client.query("update students set full_name = 'Aarav Mehta' where id = $1", [s.stuPriA]);
       await client.query("set local session_replication_role = replica");
       await client.query("update student_admissions set admitted_on = least(admitted_on, $2::date - 200), left_on = $2::date, leaving_reason = 'Moved to Pune' where student_id = $1", [student, day]);
       await client.query("update enrollments set valid_from = least(valid_from, $2::date - 200), valid_to = $2::date, status = 'withdrawn' where student_id = $1", [student, day]);
+      await client.query("set local session_replication_role = origin");
+      await writtenWhileHere(student);
+    };
+    /** On the owner connection: what this suite wrote about him minutes ago was written on 1 June 2025, while he was at the school. */
+    const writtenWhileHere = async (student: string) => {
+      await client.query("set local session_replication_role = replica");
       await client.query("update attendance set marked_at = '2025-06-01', updated_at = '2025-06-01' where student_id = $1", [student]);
-      for (const table of ["student_health", "student_claims", "identity_claims", "verification_tasks"]) {
-        await client.query(`update ${table} set updated_at = '2025-06-01' where student_id = $1`, [student]);
+      await client.query("update student_health set updated_at = '2025-06-01' where student_id = $1", [student]);
+      for (const table of ["student_claims", "identity_claims", "verification_tasks"]) {
+        await client.query(`update ${table} set created_at = '2025-06-01', updated_at = '2025-06-01' where student_id = $1`, [student]);
       }
       await client.query("update document_links set created_at = '2025-06-01' where entity_type = 'student' and entity_id = $1", [student]);
       await client.query("set local session_replication_role = origin");
@@ -58964,11 +58971,89 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await familyMessages(at);
     };
 
+    /**
+     * Every kind of thing Rahat holds about a child that goes, one row of each: who wrote it, the table it is in, and
+     * the row, written about $2 of school $1 at $3. Whatever it hangs on (a question, a notice, a document) was there
+     * long before. Written with triggers off, because the guards keep a made-up past out.
+     */
+    const LONG_BEFORE = "timestamptz '2025-06-01 10:00+05:30'";
+    const DAY = "($3::timestamptz at time zone 'Asia/Kolkata')::date";
+    const question = (columns: Record<string, string>) => {
+      const row: Record<string, string> = {
+        school_id: "$1", request_key: "gen_random_uuid()", asker_kind: "'staff'", asker_name: "'Mrs Iyer'", kind: "'question'", title: "'Swimming on Friday'",
+        sent_at: LONG_BEFORE, sent_on: "'2025-06-01'", last_message_at: LONG_BEFORE, last_message_side: "'asker'", expires_on: "'2025-07-01'", ...columns,
+      };
+      return `insert into requests (${Object.keys(row).join(", ")}) values (${Object.values(row).join(", ")}) returning id`;
+    };
+    const HIS_FAMILY = { asker_kind: "'family'", asker_name: "'Rajesh Mehta'", asker_student_id: "$2", about_student_id: "$2" };
+    const message = (side: string, name: string) =>
+      `insert into request_messages (request_id, school_id, side, author_name, body, sent_at, message_key) select q.id, $1, '${side}', '${name}', 'Yes, a blue one.', $3, gen_random_uuid() from q`;
+    const notice = (sentAt: string) =>
+      `insert into notices (school_id, request_key, audience, audience_label, student_id, title, asks_reply, level, sent_at, sent_on, sender_name, recipient_count)
+       values ($1, gen_random_uuid(), 'child', 'Aarav Mehta', $2, 'Library books', true, 'waiting', ${sentAt}, (${sentAt} at time zone 'Asia/Kolkata')::date, 'Mrs Iyer', 1) returning id`;
+    const meeting = (changedAt: string) =>
+      `insert into meetings (school_id, organiser_staff_id, request_key, title, starts_on, starts_at, minutes, created_at, changed_at)
+       select $1, st.id, gen_random_uuid(), 'Before he goes', '2027-06-30', '10:00', 30, ${LONG_BEFORE}, ${changedAt} from staff st where st.school_id = $1 and st.user_id = '${TPRI}' returning id`;
+    const invited = (at: string) => `insert into meeting_invites (meeting_id, school_id, audience, targets, label, created_at) select m.id, $1, 'child', array[$2::uuid], 'Aarav Mehta''s family', ${at} from m`;
+    const document = (createdAt: string) =>
+      `insert into workspace_documents (school_id, owner_id, kind, title, student_id, created_at, updated_at) values ($1, '${TPRI}', 'document', 'How Aarav is settling', $2, ${createdAt}, ${createdAt}) returning id`;
+    const WRITES: readonly [what: string, table: string, sql: string][] = [
+      ["his father asks a question", "requests", question({ ...HIS_FAMILY, sent_at: "$3", sent_on: DAY, expires_on: `${DAY} + 30` })],
+      ["Mrs Iyer (teacher) answers his father", "requests", `with q as (${question(HIS_FAMILY)}) ${message("recipient", "Mrs Iyer")}`],
+      ["Mrs Iyer declines his father's question and writes why", "requests", question({ ...HIS_FAMILY, state: "'declined'", closed_at: "$3", closed_side: "'recipient'", decline_reason: "'other'", decline_words: "'Please ask the office, he has left my Section.'" })],
+      ["the school asks his family", "request_recipients", `with q as (${question({ sent_at: "$3", sent_on: DAY, expires_on: `${DAY} + 30` })}) insert into request_recipients (request_id, school_id, kind, student_id, via, name) select q.id, $1, 'family', $2, 'family', 'Aarav''s family' from q`],
+      ["two teachers write to each other about him", "requests", `with q as (${question({ about_student_id: "$2" })}) ${message("recipient", "Mrs Sharma")}`],
+      ["a notice to his family", "notices", `with n as (${notice("$3::timestamptz")}) insert into notice_recipients (notice_id, school_id, student_id, on_rahat) select n.id, $1, $2, true from n`],
+      ["his father presses Done on a notice", "notice_recipients", `with n as (${notice(LONG_BEFORE)}) insert into notice_recipients (notice_id, school_id, student_id, on_rahat, done_at) select n.id, $1, $2, true, $3 from n`],
+      ["his father answers a notice", "notice_recipients", `with n as (${notice(LONG_BEFORE)}) insert into notice_recipients (notice_id, school_id, student_id, on_rahat, reply_text, replied_at) select n.id, $1, $2, true, 'Returned today.', $3 from n`],
+      ["his father sends a file for a notice", "notice_files", `with n as (${notice(LONG_BEFORE)}) insert into notice_files (notice_id, school_id, student_id, file_id, given_at) select n.id, $1, $2, gen_random_uuid(), $3 from n`],
+      ["his family is invited to a meeting by name", "meeting_invites", `with m as (${meeting(LONG_BEFORE)}) ${invited("$3")}`],
+      ["the meeting his family is invited to by name is changed", "meeting_invites", `with m as (${meeting("$3")}) ${invited(LONG_BEFORE)}`],
+      ["his father can't come to a meeting", "meeting_cant_come", `with m as (${meeting(LONG_BEFORE)}) insert into meeting_cant_come (meeting_id, school_id, on_date, student_id, answered_at) select m.id, $1, '2027-06-30', $2, $3 from m`],
+      ["a staff note for the record", "record_notes", `insert into record_notes (school_id, chain_id, student_id, writer_name, body, about_on, request_key, noted_at) values ($1, gen_random_uuid(), $2, 'Mrs Iyer', 'His books are still with us', ${DAY}, gen_random_uuid(), $3)`],
+      ["his family is told of a note", "note_tellings", `insert into note_tellings (school_id, chain_id, student_id, verdict, checked_by, words, state, sent_as, judged_at, sent_at, decided_at) values ($1, gen_random_uuid(), $2, 'direct', 'jev', 'Aarav read aloud today.', 'sent', 'rahat', ${LONG_BEFORE}, $3, $3)`],
+      ["his family is told of a pattern", "pattern_tellings", `insert into pattern_tellings (school_id, student_id, kind, key, route, words, attendance_ids, state, sent_as, made_at, sent_at, decided_at) values ($1, $2, 'long_absence', 'long_absence', 'direct', 'Aarav has been away for five days.', array[gen_random_uuid()], 'sent', 'rahat', ${LONG_BEFORE}, $3, $3)`],
+      ["a remark", "remarks", "insert into remarks (school_id, student_id, writer_name, request_key, body, written_at) values ($1, $2, 'Mrs Iyer', gen_random_uuid(), 'Reads with expression.', $3)"],
+      ["a remark its writer changes", "remarks", `insert into remarks (school_id, student_id, writer_name, request_key, body, written_at, changed_at) values ($1, $2, 'Mrs Iyer', gen_random_uuid(), 'Reads with great expression.', ${LONG_BEFORE}, $3)`],
+      ["a line in a teacher's own diary", "personal_memory", `insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, due_on, student_id, request_key, noted_at) values ($1, '${TPRI}', 'staff', gen_random_uuid(), 'commitment', 'Send his drawings', ${DAY}, ${DAY}, $2, gen_random_uuid(), $3)`],
+      ["a reminder a teacher asks for", "rahat_reminders", `insert into rahat_reminders (school_id, user_id, words, student_id, first_at, repeats, due_at, request_key, created_at, changed_at) values ($1, '${TPRI}', 'Ask for his library book', $2, $3, 'weekly', $3, gen_random_uuid(), $3, $3)`],
+      ["a health detail", "student_health", "insert into student_health (school_id, student_id, allergies, updated_at) values ($1, $2, 'None', $3) on conflict (student_id) do update set allergies = excluded.allergies, updated_at = excluded.updated_at"],
+      ["a health note", "student_health_notes", "insert into student_health_notes (school_id, student_id, body, written_by_name, noted_at) values ($1, $2, 'Inhaler returned', 'Nurse Mary', $3)"],
+      ["an emergency contact", "student_emergency_contacts", "insert into student_emergency_contacts (school_id, student_id, position, full_name, relation, phone, updated_at) values ($1, $2, 1, 'Meera Mehta', 'aunt', '9822233344', $3) on conflict (student_id, position) do update set updated_at = excluded.updated_at"],
+      ["a day of attendance", "attendance", `insert into attendance (school_id, student_id, section_id, session_id, day, status, marked_at, updated_at) select $1, $2, e.section_id, e.session_id, ${DAY}, 'absent', $3, $3 from enrollments e where e.student_id = $2 limit 1`],
+      ["a letter about his attendance", "attendance_warnings", "insert into attendance_warnings (school_id, rule_id, student_id, band, present_days, marked_days, told_another_way, sent_by_name, sent_at) values ($1, gen_random_uuid(), $2, 'below', 100, 200, 'By phone', 'Mr Rao', $3)"],
+      ["a leave", "student_leaves", `insert into student_leaves (school_id, student_id, starts_on, ends_on, reason, source, told_by_name, told_at, request_key) values ($1, $2, ${DAY}, ${DAY}, 'unwell', 'family', 'Rajesh Mehta', $3, gen_random_uuid())`],
+      ["the reason for a leave, given later", "student_leaves", `insert into student_leaves (school_id, student_id, starts_on, ends_on, reason, source, told_by_name, told_at, reason_given_at, reason_given_source, reason_given_by_name, request_key) values ($1, $2, '2025-06-01', '2025-06-01', 'unwell', 'family', 'Rajesh Mehta', ${LONG_BEFORE}, $3, 'family', 'Rajesh Mehta', gen_random_uuid())`],
+      ["a leave he came back early from", "student_leaves", `insert into student_leaves (school_id, student_id, starts_on, ends_on, ends_on_was, reason, source, told_by_name, told_at, shortened_at, taken_back_source, taken_back_by_name, request_key) values ($1, $2, '2025-06-01', '2025-06-02', '2025-06-05', 'unwell', 'family', 'Rajesh Mehta', ${LONG_BEFORE}, $3, 'family', 'Rajesh Mehta', gen_random_uuid())`],
+      ["someone who may collect him early", "early_collection_people", "insert into early_collection_people (school_id, student_id, full_name, relation, phone, added_by_name, added_by_side, added_at) values ($1, $2, 'Vikram Rao', 'driver', '9822233344', 'Rajesh Mehta', 'family', $3)"],
+      ["an early collection", "early_collections", `insert into early_collections (school_id, student_id, collected_on, collected_at, collector_name, id_checked, recorded_by_name) values ($1, $2, ${DAY}, $3, 'Vikram Rao', 'photo_id', 'Mrs Das')`],
+      ["his family's notice that he would leave", "child_leaving_notices", `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, told_at, request_key) values ($1, $2, ${DAY} + 30, 'Moving to Pune', 'Rajesh Mehta', $3, gen_random_uuid())`],
+      ["a detail his family changes", "family_detail_changes", "insert into family_detail_changes (school_id, student_id, field, old_value, new_value, changed_by_name, changed_at) values ($1, $2, 'address', 'Lucknow', 'Pune', 'Rajesh Mehta', $3)"],
+      ["a detail the office asks about", "family_detail_checks", "insert into family_detail_checks (school_id, student_id, field, note, asked_by_name, asked_at) values ($1, $2, 'address', 'Is this the new flat?', 'Mrs Das', $3)"],
+      ["his family is asked to check his details", "family_confirm_asks", "insert into family_confirm_asks (school_id, student_id, asked_by_name, asked_at) values ($1, $2, 'Mrs Das', $3)"],
+      ["his family says his details are right", "family_confirmations", "insert into family_confirmations (school_id, student_id, confirmed_by_name, confirmed_at) values ($1, $2, 'Rajesh Mehta', $3)"],
+      ["a value read from a form", "student_claims", "insert into student_claims (school_id, student_id, field, value, created_at, updated_at) values ($1, $2, 'full_name', 'Aarav Mehta', $3, $3)"],
+      ["a number typed for him", "identity_claims", "insert into identity_claims (school_id, student_id, claim_type, value, created_at, updated_at) values ($1, $2, 'board_registration', 'R-' || gen_random_uuid(), $3, $3)"],
+      ["a doubt about a detail", "verification_tasks", "insert into verification_tasks (school_id, student_id, reason, created_at, updated_at) values ($1, $2, 'Two dates of birth', $3, $3)"],
+      ["a working document filed under him", "workspace_documents", document("$3")],
+      ["the words of a working document", "workspace_documents", `with d as (${document(LONG_BEFORE)}) insert into document_versions (document_id, school_id, version_no, body, fingerprint, saved_at) select d.id, $1, 1, '{}', repeat('a', 64), $3 from d`],
+      ["a comment on a working document", "workspace_documents", `with d as (${document(LONG_BEFORE)}) insert into document_comments (document_id, school_id, author_id, body, created_at) select d.id, $1, '${TPRI}', 'Add what his father said.', $3 from d`],
+      ["a scan filed under him", "document_links", "insert into document_links (school_id, document_id, entity_type, entity_id, created_at) values ($1, gen_random_uuid(), 'student', $2, $3)"],
+    ];
+    /** On the owner connection: one of these, about Aarav, at a moment. */
+    const write = async (sql: string, at: string) => {
+      await client.query("set local session_replication_role = replica");
+      const casts = `with given as (select $1::uuid, $2::uuid, $3::timestamptz)`;
+      await client.query(sql.startsWith("with ") ? sql.replace("with ", `${casts}, `) : `${casts} ${sql}`, [S1, s.stuPriA, at]);
+      await client.query("set local session_replication_role = origin");
+    };
+
     it("Check 1: Aarav Mehta left on 31 March 2027; on 1 March 2028 he is on the list, due on 31 March 2028, and the day before he is not", async () => {
       await inTx(async () => {
         await months(null);
         await client.query("update students set full_name = 'Aarav Mehta' where id = $1", [s.stuPriA]);
         await client.query("select withdraw_student($1, '2027-03-31', 'Moved to Pune')", [s.stuPriA]);
+        await writtenWhileHere(s.stuPriA);
         expect(await listOn("2028-02-29")).toEqual([]);
         expect(await listOn("2028-03-01")).toEqual([
           {
@@ -58993,6 +59078,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         await months(FOUR_YEARS);
         await details();
+        // Mrs Iyer corrects her note, which stays one note, and Rahat adds a line of its own to his father's question.
+        await client.query("set local session_replication_role = replica");
+        await client.query(
+          `insert into record_notes (school_id, chain_id, replaces_id, student_id, writer_name, body, about_on, request_key, noted_at)
+           select school_id, chain_id, id, student_id, writer_name, 'Settles faster near the door', about_on, gen_random_uuid(), noted_at from record_notes where student_id = $1`,
+          [s.stuPriA],
+        );
+        await client.query(
+          "insert into request_messages (request_id, school_id, side, body, line, sent_at) select id, school_id, 'rahat', 'Mrs Sharma answers now.', 'moved', sent_at from requests where asker_student_id = $1",
+          [s.stuPriA],
+        );
+        await client.query("set local session_replication_role = origin");
         const before = await heldAboutAarav();
         const days = Number((await rowOf<{ n: string }>("select count(distinct day) as n from attendance where student_id = $1", [s.stuPriA])).n);
         expect(days).toBeGreaterThan(0);
@@ -59304,8 +59401,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // His father and Mrs Iyer wrote at 23:00 on 20 May 2027 in India, still the 20th there.
         await familyMessages("2027-05-20 23:00+05:30");
         expect(await due()).toBe("2028-05-20");
+        // At 2 in the morning on 21 May in India it is still the 20th in London.
+        await familyMessages("2027-05-21 02:00+05:30");
+        expect(await due()).toBe("2028-05-21");
         await staffNote("2027-06-02 10:00+05:30");
         expect(await due()).toBe("2028-06-02");
+        // He comes on the list 30 days before that day, as every other child does.
+        expect(await listOn("2028-05-02")).toEqual([]);
+        expect((await listOn("2028-05-03")).map((r) => [r.student_name, r.due_on])).toEqual([["Aarav Mehta", "2028-06-02"]]);
         await healthNote("2027-06-09 10:00+05:30");
         expect(await due()).toBe("2028-06-09");
         // The medical room corrects his allergies on 15 June.
@@ -59328,6 +59431,92 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await rowOf<{ d: string | null }>("select child_details_due_on($1, $2)::text as d", [S1, s.stuPriB])).d).toBe("2028-04-06");
         // A child still at the school has no due day.
         expect((await rowOf<{ d: string | null }>("select child_details_due_on($1, $2)::text as d", [S1, s.stuSec])).d).toBeNull();
+      });
+    });
+
+    it("Whatever is written about Aarav after he left, and whoever writes it, is kept for a year: each kind of record that goes moves his due day to a year after it", async () => {
+      await inTx(async () => {
+        await months(null);
+        await leaves("2027-03-31");
+        await details("2027-03-30 10:00+05:30");
+        const due = async () => (await rowOf<{ d: string | null }>("select child_details_due_on($1, $2)::text as d", [S1, s.stuPriA])).d;
+        const moved: string[] = [];
+        for (const [what, , sql] of WRITES) {
+          await client.query("savepoint written");
+          await write(sql, "2027-06-09 10:00+05:30");
+          moved.push(`${what}: ${await due()}`);
+          await client.query("rollback to savepoint written");
+          expect(await due(), `before ${what}`).toBe("2028-03-31");
+        }
+        expect(moved).toEqual(WRITES.map(([what]) => `${what}: 2028-06-09`));
+      });
+      // The list above has every table that goes, in full or in part, but those the reason is given for.
+      const goes = readStaysOrGoes(readFileSync(join(process.cwd(), "docs", "leavers-details.md"), "utf8")).filter((r) => r.rule === "goes" || r.rule === "part");
+      expect([...new Set(WRITES.map(([, table]) => table))].sort()).toEqual(goes.map((r) => r.table).filter((t) => !(t in NOTHING_NEW_AFTER)).sort());
+    });
+
+    it("Nobody writes anything, so Mrs Kapoor's Confirm stands: Tarun opens an old document about Aarav, marks a weekly reminder done, closes a question, and none of it moves his due day", async () => {
+      await inTx(async (as) => {
+        await months(FOUR_YEARS);
+        await details();
+        for (const [, , sql] of WRITES) await write(sql, "2025-06-01 10:00+05:30");
+        await write(question(HIS_FAMILY), "2025-06-01 10:00+05:30");
+        await write(question({ ...HIS_FAMILY, title: "'His cap'" }), "2025-06-01 10:00+05:30");
+        for (const table of ["note_tellings", "pattern_tellings"]) {
+          await write(`update ${table} set state = 'offered', sent_as = null, sent_at = null, decided_at = null where $1 = school_id and student_id = $2 and $3::timestamptz is not null`, "2025-06-01");
+        }
+        await leaves(await lastDayDueIn(26));
+        await as(ADM);
+        expect(await confirm([s.stuPriA])).toBe(1);
+        const [shown] = await listed();
+        const HIS_DOCUMENT = "from workspace_documents d where d.student_id = $1 and not exists (select 1 from document_versions v where v.document_id = d.id) and not exists (select 1 from document_comments c where c.document_id = d.id)";
+        const presses: readonly [what: string, who: string | null, sql: string][] = [
+          ["Tarun opens the document", TPRI, `select lock_document(d.id) ${HIS_DOCUMENT}`],
+          ["Tarun closes it", TPRI, `select unlock_document(d.id) ${HIS_DOCUMENT}`],
+          ["Tarun deletes it", TPRI, `select delete_document(d.id) ${HIS_DOCUMENT}`],
+          ["Tarun takes it out of the Deleted list", TPRI, `select restore_document(d.id) ${HIS_DOCUMENT}`],
+          ["it passes to another teacher", null, `update workspace_documents set owner_id = '${P1}' where student_id = $1`],
+          ["a comment is marked settled", null, `update document_comments set resolved_at = now(), resolved_by = '${TPRI}' where document_id in (select d.id from workspace_documents d where d.student_id = $1)`],
+          ["Tarun marks the weekly reminder done", TPRI, "select rahat_reminder_done(r.id) from rahat_reminders r where r.student_id = $1"],
+          ["and stops it", TPRI, "select rahat_stop_reminder(r.id) from rahat_reminders r where r.student_id = $1"],
+          ["a line in his own diary is done", null, "update personal_memory set done_at = now() where student_id = $1"],
+          ["his father's question is closed with no words", null, "update requests set state = 'done', closed_at = now(), closed_side = 'recipient' where asker_student_id = $1 and state = 'open' and title = 'His cap'"],
+          ["another is declined with no words", null, "update requests set state = 'declined', closed_at = now(), closed_side = 'recipient', decline_reason = 'not_mine' where asker_student_id = $1 and state = 'open'"],
+          ["Rahat notes that a question ran out", null, "insert into request_messages (request_id, school_id, side, body, line, sent_at) select id, school_id, 'rahat', 'Nobody answered in time.', 'expired', now() from requests where asker_student_id = $1"],
+          ["a remark is shared", null, "update remarks set shared_at = now() where student_id = $1"],
+          ["his family is not told of a note after all", null, "update note_tellings set state = 'dropped', decided_at = now() where student_id = $1"],
+          ["a pattern ended by itself", null, "update pattern_tellings set state = 'lapsed', decided_at = now() where student_id = $1"],
+          ["the school no longer keeps a list of who may collect a child", null, "update early_collection_people set removed_at = now(), removed_by_name = 'the school' where student_id = $1"],
+          ["an early collection was entered by mistake", null, "update early_collections set in_error_at = now(), in_error_by_name = 'Mrs Das' where student_id = $1"],
+          ["a leave is taken back", null, "update student_leaves set withdrawn_at = now(), taken_back_source = 'family', taken_back_by_name = 'Rajesh Mehta' where student_id = $1"],
+          ["his family's notice is settled by his last day", null, "update child_leaving_notices set settled_at = now(), settled_last_day = last_day where student_id = $1"],
+          ["an earlier number is closed", null, "update identity_claims set valid_to = current_date where student_id = $1"],
+          ["a value read from a form is set aside", null, "update student_claims set status = 'superseded' where student_id = $1"],
+          ["a doubt is settled", null, "update verification_tasks set status = 'resolved', resolved_at = now() where student_id = $1"],
+        ];
+        for (const [what, who, sql] of presses) {
+          await as(who);
+          expect((await client.query(sql, [s.stuPriA])).rowCount, what).toBeGreaterThan(0);
+          await as(ADM);
+          expect((await listed()).map((r) => [r.due_on, r.status]), what).toEqual([[shown!.due_on, "confirmed"]]);
+        }
+      });
+    });
+
+    it("The office corrects Aarav's last day after Mrs Kapoor confirmed him: his Confirm stops counting even where his due day, set by a note written later, stays the same", async () => {
+      await inTx(async (as) => {
+        await months(FOUR_YEARS);
+        await leaves(await lastDayDueIn(-100));
+        await staffNote(`${await day(`${TODAY} + 10 - interval '12 months'`)} 10:00+05:30`);
+        await as(ADM);
+        expect(await confirm([s.stuPriA])).toBe(1);
+        const [before] = await listed();
+        await as(null);
+        await leaves(await lastDayDueIn(-90));
+        await as(ADM);
+        const [after] = await listed();
+        expect(after!.last_day).not.toBe(before!.last_day);
+        expect([after!.due_on, after!.status]).toEqual([before!.due_on, "waiting"]);
       });
     });
 

@@ -20,6 +20,8 @@
  * (child_details_last_written(), migration 20261225150000), and a table whose
  * line says it goes must be read there, or be named in NOTHING_NEW_AFTER with
  * the reason it cannot hold anything new once he has left.
+ * hangingTablesNotDated() asks the same of a table that only points at such a
+ * row: a comment on a working document is written about him too.
  *
  * Pure: the caller reads the files.
  */
@@ -85,19 +87,68 @@ export const NOTHING_NEW_AFTER: Readonly<Record<string, string>> = {
   child_patterns: "Rahat's own patterns, drawn from notes that are read",
   habit_visits: "someone opening his page writes nothing about him, and the visit goes after 90 days",
   leaver_details_asked: "the clock's own row, which goes once the admin has answered",
-  meeting_invites: "a family that has left is invited to no meeting",
   students: "his Aadhaar number is taken when he is admitted",
+};
+
+/** Tables that hang from one that goes, and that child_details_last_written() does not read, with the reason. */
+export const HANGS_WITHOUT_WORDS: Readonly<Record<string, string>> = {
+  child_note_line_wrongs: "a press that says one of Rahat's own lines is wrong",
+  child_note_reads: "Rahat's own nightly look at notes that are read",
+  child_pattern_hides: "a press that hides one of Rahat's own patterns",
+  deck_pictures: "a picture is in the presentation's own words, which are read when saved",
+  document_settings: "the school's letterhead and layouts, about no child",
+  document_shares: "whom a document is shared with, a press that writes nothing",
+  leaver_file_pieces: "passages Rahat copied from a teacher's own files when she left",
+  leaver_file_sorts: "where Rahat sorted a teacher's files when she left",
+  notice_attachments: "sent with its notice, whose day is read",
+  notice_copies: "each member of staff's copy, sent with its notice, whose day is read",
+  request_escalations: "Rahat passing an unanswered question up",
+  request_standing_answers: "a copy of an answer whose own day is read",
 };
 
 const LAST_WRITTEN = /create (?:or replace )?function public\.child_details_last_written\(/g;
 
-/** The tables whose line says they go, in full or in part, and whose rows the due day does not wait a year for. */
-export function tablesNotDated(list: readonly StaysOrGoesRow[], migrations: string, leftOut: Readonly<Record<string, string>> = NOTHING_NEW_AFTER): string[] {
+/** The tables child_details_last_written() reads, in its newest version. */
+function tablesDated(migrations: string): Set<string> {
   const start = [...migrations.matchAll(LAST_WRITTEN)].at(-1)?.index;
   if (start === undefined) throw new Error("supabase/migrations has no child_details_last_written()");
   const body = migrations.slice(start, migrations.indexOf("$$;", start));
-  const read = new Set([...body.matchAll(/\b(?:from|join) public\.([a-z_]+)/g)].map((m) => m[1]!));
-  return list.filter((r) => (r.rule === "goes" || r.rule === "part") && !read.has(r.table) && !(r.table in leftOut)).map((r) => r.table);
+  return new Set([...body.matchAll(/\b(?:from|join) public\.([a-z_]+)/g)].map((m) => m[1]!));
+}
+
+const goes = (r: StaysOrGoesRow) => r.rule === "goes" || r.rule === "part";
+
+/** The tables whose line says they go, in full or in part, and whose rows the due day does not wait a year for. */
+export function tablesNotDated(list: readonly StaysOrGoesRow[], migrations: string, leftOut: Readonly<Record<string, string>> = NOTHING_NEW_AFTER): string[] {
+  const read = tablesDated(migrations);
+  return list.filter((r) => goes(r) && !read.has(r.table) && !(r.table in leftOut)).map((r) => r.table);
+}
+
+/**
+ * The tables with no line of their own that hang from one that goes, however far down, and whose rows the due day does
+ * not wait a year for, in name order. Whatever names the child himself has a line, so `students` is not followed.
+ */
+export function hangingTablesNotDated(
+  tables: Tables,
+  list: readonly StaysOrGoesRow[],
+  migrations: string,
+  leftOut: Readonly<Record<string, string>> = HANGS_WITHOUT_WORDS,
+): string[] {
+  const read = tablesDated(migrations);
+  const listed = new Set(list.map((r) => r.table));
+  const going = new Set(list.filter((r) => goes(r) && !THEMSELVES.includes(r.table)).map((r) => `public.${r.table}`));
+  const hanging = new Set<string>();
+  for (let more = true; more; ) {
+    more = false;
+    for (const [name, columns] of tables) {
+      if (going.has(name) || listed.has(name.replace(/^public\./, ""))) continue;
+      if (![...columns.values()].some((c) => c.refs.some((ref) => going.has(ref.table)))) continue;
+      going.add(name);
+      hanging.add(name.replace(/^public\./, ""));
+      more = true;
+    }
+  }
+  return [...hanging].filter((t) => !read.has(t) && !(t in leftOut)).sort();
 }
 
 /** What is wrong with the list's lines, in their order; an empty list means every line is sound. */

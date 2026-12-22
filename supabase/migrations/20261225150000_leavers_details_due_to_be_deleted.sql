@@ -45,8 +45,10 @@
 --      family stops reading his pages; and twelve months after the last thing
 --      written about him (child_details_last_written(): a message, a staff
 --      note, his father's reply to a notice, a correction of his allergies),
---      so that nothing written after he left goes inside its own year. Null
---      while he is at the school, so a child who comes back is on no list.
+--      so that nothing written after he left goes inside its own year. A press
+--      that writes nothing, such as opening an old document, does not move the
+--      day. Null while he is at the school, so a child who comes back is on no
+--      list.
 --      leaver_details_on(): a school's list on a day: every child due within
 --      30 days or already due, whether he is waiting, confirmed or kept, and
 --      the day he counts as late from.
@@ -67,11 +69,12 @@
 --      with a number and no child's name). And note_leaver_details_asked(),
 --      which Rahat's clock will call each hour once the reminders are on the
 --      screens; nothing calls it yet.
---   §6 Two indexes, so that a child's working documents and doubts are found
---      by the child and not by reading the whole school's.
+--   §6 Three indexes, so that a child's working documents, his doubts and his
+--      family's own invitations are found by the child and not by reading the
+--      whole school's.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. It widens a check, and adds two tables,
--- two indexes and functions that the deployed app never reads. Nothing a screen
+-- three indexes and functions that the deployed app never reads. Nothing a screen
 -- uses today changes.
 --
 -- Its reverse, supabase/reverse/20261225150000_leavers_details_due_to_be_deleted.sql,
@@ -242,21 +245,28 @@ alter table public.leaver_details_asked enable row level security;
 
 -- ─── §3 when a child is due, and what is held ────────────────────────────────
 
--- The last moment anyone wrote something about him that goes with him. Rahat's
--- own workings (its lines and patterns drawn from the notes) are not counted:
--- they follow what a person wrote. Each table is found by the child, so a
--- school's other rows are never read. A new table whose line in
--- docs/leavers-details.md says it goes, in full or in part, is added here, or
--- npm test fails (lib/leaving/stays-or-goes.test.ts). plpgsql, as the two that
--- follow it are, because the list asks it once for each leaver and only plpgsql
--- keeps the plan: 400 leavers in half a second, against 18 seconds.
+-- The last moment anyone wrote something about him that goes with him. A row
+-- counts from the day it was written, and a later day of its own counts only
+-- when someone wrote or answered something on that day: a remark changed, a
+-- question declined with words, his father's Done on a notice. A press that
+-- writes nothing (opening, passing on, sharing, marking done, taking back,
+-- closing) does not, nor does anything Rahat does by itself, or his health
+-- details would stay a year longer each time a teacher opened an old document.
+-- So no line here reads an updated_at that moves with such a press. Each table
+-- is found by the child, so a school's other rows are never read. A new table
+-- whose line in docs/leavers-details.md says it goes, in full or in part, is
+-- added here, and so is one that hangs from such a table, or npm test fails
+-- (lib/leaving/stays-or-goes.test.ts). plpgsql, as the two that follow it are,
+-- because the list asks it once for each leaver and only plpgsql keeps the
+-- plan: 400 leavers in half a second, against 18 seconds.
 create function public.child_details_last_written(s uuid, stu uuid) returns timestamptz
 language plpgsql stable security definer set search_path = '' as $$
 begin
   return (select max(written.at)
     from (
-      -- Messages with his family, and between staff about him.
-      select max(greatest(r.sent_at, said.at)) as at
+      -- Messages with his family, and between staff about him; the words of
+      -- one declined are kept on the request itself.
+      select max(greatest(r.sent_at, said.at, case when r.decline_words is not null then r.closed_at end)) as at
       from (
         select q.id from public.requests q where q.asker_student_id = stu and q.school_id = s
         union
@@ -277,18 +287,23 @@ begin
       union all
       select max(c.answered_at) from public.meeting_cant_come c where c.student_id = stu and c.school_id = s
       union all
+      -- A meeting that invites his family by name, as its organiser last wrote it.
+      select max(greatest(i.created_at, m.changed_at))
+      from public.meeting_invites i join public.meetings m on m.id = i.meeting_id
+      where i.audience = 'child' and i.targets = array[stu] and i.school_id = s
+      union all
       -- Notes about him, and what his family was told of them.
       select max(n.noted_at) from public.record_notes n where n.student_id = stu and n.school_id = s
       union all
-      select max(greatest(t.sent_at, t.decided_at, t.wrong_at)) from public.note_tellings t where t.student_id = stu and t.school_id = s
+      select max(t.sent_at) from public.note_tellings t where t.student_id = stu and t.school_id = s
       union all
-      select max(greatest(t.sent_at, t.decided_at, t.wrong_at)) from public.pattern_tellings t where t.student_id = stu and t.school_id = s
+      select max(t.sent_at) from public.pattern_tellings t where t.student_id = stu and t.school_id = s
       union all
-      select max(greatest(r.written_at, r.changed_at, r.shared_at)) from public.remarks r where r.student_id = stu and r.school_id = s
+      select max(greatest(r.written_at, r.changed_at)) from public.remarks r where r.student_id = stu and r.school_id = s
       union all
-      select max(greatest(p.noted_at, p.done_at)) from public.personal_memory p where p.student_id = stu and p.school_id = s
+      select max(p.noted_at) from public.personal_memory p where p.student_id = stu and p.school_id = s
       union all
-      select max(greatest(r.created_at, r.changed_at)) from public.rahat_reminders r where r.student_id = stu and r.school_id = s
+      select max(r.created_at) from public.rahat_reminders r where r.student_id = stu and r.school_id = s
       union all
       -- His health details.
       select max(h.updated_at) from public.student_health h where h.student_id = stu and h.school_id = s
@@ -302,14 +317,14 @@ begin
       union all
       select max(w.sent_at) from public.attendance_warnings w where w.student_id = stu and w.school_id = s
       union all
-      select max(greatest(l.told_at, l.shortened_at, l.withdrawn_at, l.reason_given_at)) from public.student_leaves l where l.student_id = stu and l.school_id = s
+      select max(greatest(l.told_at, l.shortened_at, l.reason_given_at)) from public.student_leaves l where l.student_id = stu and l.school_id = s
       union all
-      select max(greatest(e.added_at, e.removed_at)) from public.early_collection_people e where e.student_id = stu and e.school_id = s
+      select max(e.added_at) from public.early_collection_people e where e.student_id = stu and e.school_id = s
       union all
-      select max(greatest(e.collected_at, e.in_error_at)) from public.early_collections e where e.student_id = stu and e.school_id = s
+      select max(e.collected_at) from public.early_collections e where e.student_id = stu and e.school_id = s
       union all
       -- What his family and the office said about his details and his leaving.
-      select max(greatest(l.told_at, l.settled_at, l.taken_back_at)) from public.child_leaving_notices l where l.student_id = stu and l.school_id = s
+      select max(l.told_at) from public.child_leaving_notices l where l.student_id = stu and l.school_id = s
       union all
       select max(c.changed_at) from public.family_detail_changes c where c.student_id = stu and c.school_id = s
       union all
@@ -319,14 +334,19 @@ begin
       union all
       select max(c.asked_at) from public.family_confirm_asks c where c.student_id = stu and c.school_id = s
       union all
-      select max(c.updated_at) from public.student_claims c where c.student_id = stu and c.school_id = s
+      select max(c.created_at) from public.student_claims c where c.student_id = stu and c.school_id = s
       union all
-      select max(c.updated_at) from public.identity_claims c where c.student_id = stu and c.school_id = s
+      select max(c.created_at) from public.identity_claims c where c.student_id = stu and c.school_id = s
       union all
-      select max(v.updated_at) from public.verification_tasks v where v.student_id = stu and v.school_id = s
+      select max(v.created_at) from public.verification_tasks v where v.student_id = stu and v.school_id = s
       union all
-      -- Working documents filed under him.
-      select max(w.updated_at) from public.workspace_documents w where w.student_id = stu and w.school_id = s
+      -- Working documents filed under him: the day each was made, its words
+      -- were last saved, and anyone last commented on it.
+      select max(greatest(w.created_at, saved.at, said.at))
+      from public.workspace_documents w
+      left join lateral (select max(v.saved_at) as at from public.document_versions v where v.document_id = w.id) saved on true
+      left join lateral (select max(c.created_at) as at from public.document_comments c where c.document_id = w.id) said on true
+      where w.student_id = stu and w.school_id = s
       union all
       select max(l.created_at) from public.document_links l where l.school_id = s and l.entity_type = 'student' and l.entity_id = stu
     ) written
@@ -335,7 +355,7 @@ end;
 $$;
 revoke execute on function public.child_details_last_written(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.child_details_last_written(uuid, uuid) is
-  'The last moment anyone wrote something about a child that is deleted with his details: a message, a notice''s reply, a staff note, a health detail, a day of attendance, a leave, a detail his family changed, a working document filed under him. For child_details_due_on(), so nothing goes inside a year of being written; 20261225150000.';
+  'The last moment anyone wrote something about a child that is deleted with his details: a message, a notice''s reply, a staff note, a health detail, a day of attendance, a leave, a detail his family changed, the words of a working document filed under him. A press that writes nothing (opening a document, marking a reminder done, sharing, closing) does not count. For child_details_due_on(), so nothing goes inside a year of being written; 20261225150000.';
 
 -- Kept through this day; they go the night after it, once confirmed.
 create function public.child_details_due_on(s uuid, stu uuid) returns date
@@ -707,3 +727,4 @@ comment on function public.note_leaver_details_asked(date) is
 -- ─── §6 found by the child ───────────────────────────────────────────────────
 create index workspace_documents_student_idx on public.workspace_documents (student_id, school_id) where student_id is not null;
 create index verification_tasks_student_idx on public.verification_tasks (student_id, school_id) where student_id is not null;
+create index meeting_invites_child_idx on public.meeting_invites (targets) where audience = 'child';

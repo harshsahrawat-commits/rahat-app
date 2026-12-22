@@ -60,10 +60,27 @@ answers a parent who has not agreed yet.
 3. twelve months after the last thing written about him
    (`child_details_last_written()`), so nothing written after he left goes
    inside its own year. His father answers a notice on 20 June 2027, so
-   Aarav's day becomes 20 June 2028. It reads every table below that goes, in
-   full or in part; `npm test` fails when a new one is neither read there nor
-   named in `NOTHING_NEW_AFTER` (`lib/leaving/stays-or-goes.ts`) with the
-   reason nothing new can be written in it.
+   Aarav's day becomes 20 June 2028.
+
+What counts as written: every word, answer and value someone gives, from the
+day they give it. That includes a question declined with words, an invitation
+to a meeting for his family by name, the words of a working document filed
+under him and a comment on it, and his family's own Done on a notice. A press
+that writes nothing does not count, and neither does anything Rahat does by
+itself: opening an old document, passing a teacher's files on when she leaves,
+marking a reminder done, sharing, taking back or closing. Otherwise a weekly
+reminder about Aarav would keep his health details for as long as someone
+pressed Done, and Mrs Kapoor's Confirm would stop counting each time. A new
+title on an old document does not count either, because Rahat keeps no day for
+it.
+
+`npm test` fails when a new table that goes, in full or in part, is neither
+read there nor named in `NOTHING_NEW_AFTER` (`lib/leaving/stays-or-goes.ts`)
+with the reason nothing new can be written in it. It asks the same of a table
+that hangs from one that goes, as a comment hangs from its document
+(`HANGS_WITHOUT_WORDS`). The database test "Whatever is written about Aarav
+after he left" writes one row of each kind and sees the day move, so a new
+table is added there too.
 
 The details are kept through that day. A child who is at the school has no
 such day: one who comes back leaves the list. So does one the office admitted
@@ -76,7 +93,10 @@ school changes its months, the day moves with it.
 `leaver_details_due()` gives the school's admin, and nobody else, every child
 due within 30 days or already due: his name, last Section, last day, the day
 he is due, and how many of each kind would go (`health`, `staff_notes`,
-`messages`, `attendance_days`), never the words. Each child is one of three:
+`messages`, `attendance_days`), never the words. The number of messages is
+those with his family; what staff wrote to each other about him, and the lines
+in their own diaries, are not counted yet and join the numbers with the
+deletion's own migration. Each child is one of three:
 
 - **waiting** for the admin;
 - **confirmed**: `confirm_leaver_details()` takes every child ticked, or none.
@@ -127,7 +147,8 @@ is kept only because nobody thought of it. In the second column:
 - **waits**: the owner has not said yet, and the last column names the issue.
 
 A table that points only at another table's row, such as a message at its
-conversation, goes or stays with that row and has no line. Nothing goes today,
+conversation, goes or stays with that row and has no line; what is written in
+one that goes still counts for the day a child is due (above). Nothing goes today,
 whatever a line says: the deletion is built from this list.
 
 Three things a deletion cannot reach, which no page may promise: his name
@@ -178,7 +199,7 @@ emailed or downloaded, and papers sent to his new school.
 | notice_recipients | goes | His family's own line and reply on a notice. | with messages |
 | notices | part | A notice written to his family alone goes; one to a Section or a Class stays, without his family's line. | with messages |
 | pattern_tellings | goes | What his family was told of a pattern. | with staff notes |
-| personal_memory | goes | A line about him in a member of staff's own diary. The admin sees only how many, never whose. | our reading |
+| personal_memory | goes | A line about him in a member of staff's own diary. Once the deletion is built the admin sees only how many, never whose. | our reading |
 | rahat_reminders | goes | A reminder about him that a member of staff asked Rahat for. | our reading |
 | record_notes | goes | Every staff note for the record about him. | the owner, 22 December 2026 |
 | remarks | part | A remark printed on a report card stays; the others go. | our reading |

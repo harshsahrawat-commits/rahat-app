@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { liveTables, migrationsSql } from "./schema-people";
-import { NOTHING_NEW_AFTER, readStaysOrGoes, staysOrGoesProblems, tablesNotDated, tablesNotSaid } from "./stays-or-goes";
+import { HANGS_WITHOUT_WORDS, NOTHING_NEW_AFTER, hangingTablesNotDated, readStaysOrGoes, staysOrGoesProblems, tablesNotDated, tablesNotSaid } from "./stays-or-goes";
 
 /** A document with the rows given, in the list's own layout. */
 function doc(rows: string[]): string {
@@ -103,6 +103,19 @@ describe("nothing is deleted within a year of being written", () => {
     expect(tablesNotDated(list, reads(["notes", "remarks", "visits"]) + reads(["remarks", "visits"]), {})).toEqual(["notes"]);
     expect(() => tablesNotDated(list, "create table public.notes (id uuid);", {})).toThrow(/child_details_last_written/);
   });
+
+  it("names a table that hangs from one that goes, such as the comments on a working document, however far down it hangs, and leaves alone one that hangs from what stays", () => {
+    const tables = liveTables(
+      PEOPLE +
+        "create table public.notes (id uuid, student_id uuid references public.students (id));\n" +
+        "create table public.marks (id uuid, student_id uuid references public.students (id));\n" +
+        "create table public.note_comments (id uuid, note_id uuid references public.notes (id), body text);\n" +
+        "create table public.note_comment_answers (id uuid, comment_id uuid references public.note_comments (id), body text);\n" +
+        "create table public.mark_checks (id uuid, mark_id uuid references public.marks (id));\n",
+    );
+    expect(hangingTablesNotDated(tables, list, reads(["notes"]), {})).toEqual(["note_comment_answers", "note_comments"]);
+    expect(hangingTablesNotDated(tables, list, reads(["notes", "note_comments"]), { note_comment_answers: "Rahat's own" })).toEqual([]);
+  });
 });
 
 describe("Rahat's own database and its list of what stays and what goes", () => {
@@ -122,6 +135,12 @@ describe("Rahat's own database and its list of what stays and what goes", () => 
   it("waits a year after the last thing written about a child in every table that goes, or says why nothing new can be written there", () => {
     expect(tablesNotDated(list, migrations)).toEqual([]);
     for (const table of Object.keys(NOTHING_NEW_AFTER)) expect(["goes", "part"], table).toContain(rule(table));
+  });
+
+  it("waits a year after what is written in a table that hangs from one that goes too, such as a comment on a working document, or says why no words of anyone's are there", () => {
+    expect(hangingTablesNotDated(tables, list, migrations)).toEqual([]);
+    // Each reason is about a table that still hangs from one that goes.
+    expect(hangingTablesNotDated(tables, list, migrations, {})).toEqual(Object.keys(HANGS_WITHOUT_WORDS).sort());
   });
 
   it("keeps report cards and marks, the transfer certificate and other issued documents, and fee receipts, as the owner chose", () => {
