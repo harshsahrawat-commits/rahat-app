@@ -14368,6 +14368,30 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("The father, who has said Kabir is his while his link to Riya still waits for his yes, changes his phone: Riya's record shows the line to the admin and the office, and Riya's own family sees neither the line nor him", async () => {
+        await inTx(async (as) => {
+          await family();
+          await client.query("update student_guardians set confirmed_at = null, confirmed_by = null where student_id = $1 and guardian_id = $2", [s.stuPriB, s.gdnS1]);
+          const riyas = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Riya Parent', $2) returning id", [S1, GPAR4]);
+          await client.query(
+            "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'guardian', now(), $4)",
+            [S1, s.stuPriB, riyas, GPAR4],
+          );
+          await as(GPAR);
+          await change(s.stuPriA, "parent_phone", "9811111111", s.gdnS1, s.gdnS1);
+          expect((await linesOf(s.stuPriA)).map((l) => [l.field, l.new_value])).toContainEqual(["parent_phone", "9811111111"]);
+          // The school sees the father on Riya's record, so it sees who changed his phone there too.
+          for (const uid of [ADM, OFF]) {
+            await as(uid);
+            expect((await client.query<{ guardian_id: string }>("select guardian_id from child_family_contacts($1)", [s.stuPriB])).rows.map((r) => r.guardian_id), uid).toContain(s.gdnS1);
+            expect((await linesOf(s.stuPriB)).map((l) => [l.field, l.new_value]), uid).toContainEqual(["parent_phone", "9811111111"]);
+          }
+          await as(GPAR4);
+          expect((await client.query<{ guardian_id: string }>("select guardian_id from child_family_contacts($1)", [s.stuPriB])).rows.map((r) => r.guardian_id)).not.toContain(s.gdnS1);
+          expect((await linesOf(s.stuPriB)).map((l) => l.field)).not.toContain("parent_phone");
+        });
+      });
+
       it("When the office moves the family's sign-in from the father's record to Sunita's, Kabir's address stays; a new one shows once she changes it, and one taken away shows none, never an older one", async () => {
         await inTx(async (as) => {
           const mother = await family();

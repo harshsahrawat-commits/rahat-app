@@ -57,6 +57,22 @@ language sql stable security definer set search_path = '' as $$
       -- The rest is the family's record.
       else who.admin or who.parent or who.family
     end
+    -- A line about a parent: the admin and pupils.family reach see it for
+    -- every link not denied, as child_family_contacts() shows them; the
+    -- family only for a parent whose link to the child is its own, so a
+    -- link the office made by mistake, or one still waiting for the parent's
+    -- yes, shows the family nothing of that parent.
+    and (
+      f.guardian_id is null
+      or who.admin or who.family
+      or exists (
+        select 1
+        from public.student_guardians sg
+        join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+        where sg.student_id = p_student and sg.guardian_id = f.guardian_id
+          and public.family_link_is_theirs(sg.denied_at, sg.confirmed_at, sg.confirmed_by, g.user_id)
+      )
+    )
   order by f.changed_at desc, f.id;
 $$;
 revoke execute on function public.child_detail_changes(uuid) from public, anon, service_role;

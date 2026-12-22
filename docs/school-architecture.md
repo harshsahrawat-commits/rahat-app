@@ -1745,9 +1745,10 @@ The owner's decisions:
   date of birth, and a parent's PAN and blood group with the family's
   record, each only through `child_record()` and `child_family_contacts()`.
   A parent with a sign-in of their own whom the office linked to a child by
-  mistake, and who has not said the child is theirs, shows the child's family
-  nothing of them, and their own changes reach no other child's list
-  (`family_link_is_theirs()`). Who hears of a family's change
+  mistake, or whose yes is still awaited, shows the child's family nothing
+  of them, neither their details nor the lines of their changes
+  (`family_link_is_theirs()`); the school still sees that link and those
+  lines, to put it right. Who hears of a family's change
   was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a line
   in "For your information" for the child's Class teacher and the medical
   room, a change of name or date of birth one in the office's, and a phone,
