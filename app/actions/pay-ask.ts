@@ -28,10 +28,22 @@
  * pay_contact() gives for the month, whoever recorded the payslip in
  * force, if they still look after salaries; else whoever recorded the
  * school's latest save; else anyone who does. Never the person themselves;
- * nobody when no one on Rahat looks after salaries.
+ * nobody when no one on Rahat looks after salaries. It goes to that person
+ * for the Payslips job too, so it is a salary question there as well
+ * (send_request(), migration 20261222220000).
+ *
+ * It is needed by the first school day on or after the day it is sent
+ * (salary_question_needed_by(), migration 20261222220000), a day Rahat sets
+ * and the person does not choose, so a salary question nobody deals with
+ * turns late like any other work: whoever has it is reminded, then the one
+ * above them who looks after salaries (else the admin), then the principal,
+ * who sees one item, the person's name and its title, and never its words
+ * (audit F-034 b, read with F-128 a: it goes to Finance and never to the
+ * principal, who only sees it once late). Late work stays open until it is
+ * done, so it no longer closes itself after seven quiet days.
  *
  * Two steps, so the person sees where it goes before anything is sent:
- *   - whomToAskAboutPay names Finance, or that person.
+ *   - whomToAskAboutPay names Finance, or that person, and the day.
  *   - sayPayNotReceived works it out again and sends there, through
  *     send_request(). What the screen showed is never trusted as the
  *     recipient: it only says where the person saw it would go, and when
@@ -71,7 +83,8 @@ const NOTE_MOST = 1500;
  */
 export type PayContact = { kind: "department" | "staff"; id: string; name: string };
 
-export type WhomResult = { ok: true; contact: PayContact | null } | { ok: false; error: string };
+/** `neededBy`: the day it is needed by, for the screen to say, whenever there is somewhere for it to go. */
+export type WhomResult = { ok: true; contact: PayContact | null; neededBy: string | null } | { ok: false; error: string };
 
 export type NotReceivedResult =
   | { ok: true; requestId: string }
@@ -136,13 +149,30 @@ async function contactFor(
   return { ok: true, contact: { kind: "staff", id: row.staff_id, name: row.full_name?.trim() || words.someone } };
 }
 
-/** Whom "Not received" would reach for this month, before anything is sent. */
+/**
+ * The day "Not received" is needed by: the first school day on or after today
+ * (salary_question_needed_by()); null on a failure, or for someone who may
+ * not send a request at the school (send_request()'s own staff check).
+ */
+async function neededByFor(actor: StaffActor): Promise<string | null> {
+  const { data, error } = await actor.supabase.rpc("salary_question_needed_by", { s: actor.schoolId });
+  if (error) {
+    console.error("[pay-ask] salary_question_needed_by failed:", error);
+    return null;
+  }
+  return typeof data === "string" && data ? data : null;
+}
+
+/** Whom "Not received" would reach for this month, and by when, before anything is sent. */
 export async function whomToAskAboutPay(slug: string, monthSlugWord: string): Promise<WhomResult> {
   const own = await ownMonth(slug, monthSlugWord);
   if (!own.ok) return own;
   const found = await contactFor(own.actor, own.month);
   if (!found.ok) return { ok: false, error: words.loadFailed };
-  return { ok: true, contact: found.contact };
+  if (!found.contact) return { ok: true, contact: null, neededBy: null };
+  const neededBy = await neededByFor(own.actor);
+  if (!neededBy) return { ok: false, error: words.loadFailed };
+  return { ok: true, contact: found.contact, neededBy };
 }
 
 /**
@@ -182,6 +212,9 @@ export async function sayPayNotReceived(
   if (!found.contact) return { ok: false, error: words.nobody };
   const to = found.contact;
   if (to.kind !== shown.kind || to.id !== shown.id) return { ok: false, error: words.changed(to.name), contact: to };
+  // Rahat's day, worked out again here: the screen's is only shown.
+  const neededBy = await neededByFor(actor);
+  if (!neededBy) return { ok: false, error: words.tryAgain };
 
   const label = monthWords(month);
   const opening = paidOn ? words.bodyPaid(label, dayWords(paidOn)) : words.bodyNotPaid(label);
@@ -189,12 +222,15 @@ export async function sayPayNotReceived(
     {
       kind: "task",
       // To Finance for its Payslips job, which makes it a salary question only those who look after salaries
-      // read there (audit F-129); the database gives it to that job's holder first when they do. Else to the one person.
+      // read there (audit F-129); the database gives it to that job's holder first when they do. Else to the one
+      // person, for the same job, so it is a salary question there too and climbs only to those who may see it.
       ...(to.kind === "department"
         ? { toKind: "department", toStaffId: null, toDepartmentId: to.id, toJob: PAYSLIPS_JOB_KEY }
-        : { toKind: "staff", toStaffId: to.id }),
+        : { toKind: "staff", toStaffId: to.id, toJob: PAYSLIPS_JOB_KEY }),
       title: words.title(label),
       body: added ? `${opening}\n\n${added}` : opening,
+      // Needed by a day, so it turns late and climbs, as far as the principal, when nobody deals with it (F-034 b).
+      neededBy,
     },
     "staff",
     todayInIndia(),
