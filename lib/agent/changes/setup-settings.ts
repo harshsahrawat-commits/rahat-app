@@ -113,6 +113,7 @@ export const passMarkChange: ChangeSpec<PassMarkSet> = {
       ? [`Remove the pass mark${c.from === null ? "" : ` (it is ${c.from}% now)`}`, `No pass line is shown on a Section's "How it is doing" pages until one is set again.`]
       : [`The pass mark becomes ${c.to}%${c.from === null ? "" : ` (it is ${c.from}% now)`}`, `The principal and the admin see it as the pass line on each Section's "How it is doing" page in Classes.`],
   fields: [{ key: "to", label: "Pass mark (%)", kind: "number", optional: true, hint: "A whole number from 1 to 100. Empty removes the pass mark." }],
+  deletes: (c) => (c.to === null ? { what: c.from === null ? "the pass mark" : `the pass mark (${c.from}%)` } : null),
 };
 
 // ── The school's details ─────────────────────────────────────────────────────

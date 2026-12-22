@@ -219,8 +219,7 @@ export function classesCopy(t: Terms) {
       cannotRemove: (counts: string) => `Remove its ${t.Sections} first: ${counts}.`,
       sectionCount: (session: string, n: number) => `${session} (${n})`,
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (name: string) =>
-        `This removes ${name}, and the subjects set for it in every session. It has no ${t.Sections}.`,
+      removeNote: `The subjects set for it in every session go with it. It has no ${t.Sections}.`,
     },
 
     sections: {
@@ -235,10 +234,9 @@ export function classesCopy(t: Terms) {
       editUnnamedAria: (name: string) => `Edit the ${t.Section} of ${name}`,
       removeAria: (label: string) => `Remove ${label}`,
       removeUnnamedAria: (name: string) => `Remove the ${t.Section} of ${name}`,
-      removeQuestion: (label: string, session: string) =>
-        `This removes ${label} from ${session}. Nothing is recorded in it.`,
-      removeUnnamedQuestion: (name: string, session: string) =>
-        `This removes the ${t.Section} of ${name} from ${session}. Nothing is recorded in it.`,
+      removeWhat: (label: string, session: string) => `${label} from ${session}`,
+      removeUnnamedWhat: (name: string, session: string) => `the ${t.Section} of ${name} from ${session}`,
+      removeNote: "Nothing is recorded in it.",
       removed: (label: string) => `${label} removed.`,
       removedUnnamed: (name: string) => `The ${t.Section} of ${name} is removed.`,
       saved: (label: string) => `${label} saved.`,

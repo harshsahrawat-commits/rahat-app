@@ -46,6 +46,8 @@ export const SIGN_IN_COPY = {
     take: "Remove sign-in",
     cancel: "Cancel",
   },
+  // What the box before taking a sign-in away names (components/app/ConfirmDelete.tsx).
+  takeWhat: (parent: string) => `${parent} from the parent sign-in`,
   // What a screen reader says for each button, since two parents on one child show the same visible words.
   actionsAria: {
     change: (parent: string) => `Change email for ${parent}`,
@@ -58,7 +60,6 @@ export const SIGN_IN_COPY = {
     emailHint: "Rahat sends it a welcome email saying how to sign in. There is no link in it.",
     saveChange: "Save & email",
     saveGive: "Give & email",
-    saveTake: "Remove sign-in",
     saving: "Saving…",
   },
   notes: {
@@ -367,3 +368,36 @@ export function familyChangeLines(
     };
   });
 }
+
+/**
+ * Whether the family has confirmed the child's details this session, and the
+ * office's ask to check one detail (the families plan, P5, reading 4; audit
+ * F-009 a, F-005 a). Unconfirmed blocks nothing: it only asks the family.
+ */
+export const CONFIRM_COPY = {
+  heading: "Confirmation",
+  hint: "The family confirms these details each session, and again when the school asks.",
+  askedFor: "The school asked for: ",
+  openChecks: "Asked to check",
+  /** "Address, asked by Mrs Gupta" */
+  checkLine: (label: string, by: string) => `${label}, asked by ${by}`,
+  ask: "Ask family",
+  askHint: "The family finds it in their Waiting for you until they confirm the details. Changing the child's own detail answers it too; a parent's or an emergency contact's waits for them to confirm.",
+  field: "Detail",
+  note: "Note",
+  noteHint: "What looks wrong, if you know. At most 200 letters.",
+  /** Every detail at once, before a trip, say: the family confirms them all again. */
+  every: "Every detail",
+  reason: "Reason",
+  reasonHint: "Why you ask, such as \"Trip to Jaipur on 10 Jan\". At most 120 letters. The family sees it.",
+  send: "Send",
+  cancel: "Cancel",
+  errors: {
+    field: "Pick the detail to check.",
+    note: "A note is at most 200 letters.",
+    reason: "A reason is at most 120 letters.",
+    notAllowed: "You can't ask this family to check a detail.",
+    tryAgain: "Couldn't send right now. Try again in a moment.",
+    signIn: "Sign in again.",
+  },
+} as const;

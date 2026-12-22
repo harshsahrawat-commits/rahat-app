@@ -890,7 +890,7 @@ export type Database = {
         Row: {
           archived_at: string | null
           component: string | null
-          conducted_on: string | null
+          conducted_on: string
           created_at: string
           grading: string
           id: string
@@ -910,7 +910,7 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           component?: string | null
-          conducted_on?: string | null
+          conducted_on: string
           created_at?: string
           grading?: string
           id?: string
@@ -930,7 +930,7 @@ export type Database = {
         Update: {
           archived_at?: string | null
           component?: string | null
-          conducted_on?: string | null
+          conducted_on?: string
           created_at?: string
           grading?: string
           id?: string

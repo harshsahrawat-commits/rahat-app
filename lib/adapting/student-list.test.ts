@@ -5,6 +5,7 @@ import {
   classKey,
   findHeadings,
   guessColumn,
+  plainClass,
   readColumns,
   readStudentList,
   STUDENT_LIST_MAX_ROWS,
@@ -1176,6 +1177,17 @@ describe("readStudentList, Classes it does not join", () => {
   });
 });
 
+describe("a Class named in plain words", () => {
+  it("is one Class however it is written, and none where the words say more", () => {
+    for (const same of [["Class VIII", "8th", "Std. 8", "VIII", "Grade 8"], ["LKG", "Junior KG", "Lower KG", "L.K.G."], ["Nursery", "NURSERY"]]) {
+      expect(new Set(same.map(plainClass)).size).toBe(1);
+      expect(plainClass(same[0]!)).not.toBeNull();
+    }
+    expect(plainClass("Class XI")).not.toBe(plainClass("Class XII"));
+    for (const more of ["XI Science", "XI Commerce", "VIII Rose", "Day care", ""]) expect([more, plainClass(more)]).toEqual([more, null]);
+  });
+});
+
 describe("readStudentList, families it does not join and parents it does not call", () => {
   const H = ["Name", "Class", "Date of Admission", "Father's Name", "Mother's Name", "Mobile No.", "Email"];
 
@@ -1223,6 +1235,22 @@ describe("readStudentList, families it does not join and parents it does not cal
       ["Dev Sharma", "2-A", "06/04/2026", "Mohan Sharma", "9810000001", "Neha Sharma", "9810000001"],
     ]);
     expect(shared.records.guardians.map((g) => g.id)).toEqual(["father/row-2", "mother/row-2"]);
+  });
+
+  it("says which phones and emails on the list are nobody's in particular, a row that does not fit included", () => {
+    const reading = read([
+      H,
+      ["Veer Jain", "8-A", "06/04/2026", "Rakesh Jain", "", "9810000000", "office@school.test"],
+      // No Class, so she does not fit; her father's number is still on the list.
+      ["Tara Nair", "", "06/04/2026", "Vijay Nair", "", "98100 00000", ""],
+      ["Kabir Shah", "3-B", "06/04/2026", "Amit Shah", "", "9810000003", "Office@School.test"],
+      // One father of two children, and a father and a mother with one number.
+      ["Diya Sharma", "5-A", "06/04/2026", "Mohan Sharma", "", "9810000001", ""],
+      ["Dev Sharma", "2-A", "06/04/2026", "Mohan Sharma", "", "9810000001", ""],
+      ["Mala Roy", "3-B", "06/04/2026", "Bimal Roy", "Rina Roy", "9810000004", ""],
+    ]);
+    expect(reading.records.children.map((c) => c.full_name)).not.toContain("Tara Nair");
+    expect(reading.sharedContacts.toSorted()).toEqual(["9810000000", "office@school.test"]);
   });
 
   it("gives a parent the list marks as having died no record, no phone and no place as the one the school calls first", () => {

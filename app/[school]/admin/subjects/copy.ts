@@ -67,7 +67,7 @@ export function subjectsCopy(t: Terms) {
       },
       remove: "Remove",
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (name: string) => `This removes ${name} from your list. It is not taught in any ${t.Class}.`,
+      removeNote: `It goes from your list. It is not taught in any ${t.Class}.`,
       removed: (name: string) => `${name} removed.`,
       archive: "Stop offering",
       archiveAria: (name: string) => `Stop offering ${name}`,

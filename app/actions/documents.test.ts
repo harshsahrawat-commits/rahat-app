@@ -46,6 +46,7 @@ import {
   createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
   createWorkspaceDeckFromSchoolTemplate,
+  makeDocumentFromPdf,
   makeDocumentFromUpload,
   makeDeckFromUpload,
   makeSheetFromUpload,
@@ -708,6 +709,87 @@ describe("makeDocumentFromUpload", () => {
     const supabase = upload();
     storage({ download: vi.fn(async () => ({ data: new Blob(["not a Word file"]), error: null })) });
     expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+});
+
+describe("makeDocumentFromPdf: an uploaded PDF, read in the person's own browser, becomes a document (audit F-271)", () => {
+  const upload = (over: Record<string, unknown> = {}, access = "own", contentType = "application/pdf") =>
+    setup({
+      "workspace_documents.select": {
+        data: {
+          id: DOC,
+          school_id: SCHOOL,
+          title: "Sports Day circular",
+          kind: "upload",
+          is_template: false,
+          owner_id: USER,
+          version_no: 0,
+          locked_by: null,
+          locked_until: null,
+          deleted_at: null,
+          file_id: id(20),
+          ...over,
+        },
+      },
+      "rpc.document_access": { data: access },
+      "document_shares.select": { data: [] },
+      "document_comments.select": { data: [] },
+      "files.select": { data: { id: id(20), original_name: "Sports Day circular.pdf", content_type: contentType, size_bytes: 9000, storage_path: `${SCHOOL}/uploads/${USER}/${id(20)}.pdf` } },
+      "staff.select": { data: [] },
+      "rpc.create_document": { data: id(31) },
+    });
+  const paragraph = (text: string, marks?: unknown[]) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text, ...(marks ? { marks } : {}) }] }] });
+
+  it("Mrs Sharma's PDF becomes a new document with the PDF kept beside it, and the PDF itself is never touched", async () => {
+    const supabase = upload();
+    const { bucket } = storage();
+    expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body: paragraph("Sports Day is on 14 November.") })).toEqual({ ok: true, value: { documentId: id(31) } });
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as Record<string, unknown>;
+    expect(made).toMatchObject({ p_school_id: SCHOOL, p_kind: "document", p_title: "Sports Day circular", p_file_id: id(20), p_is_template: false });
+    expect(JSON.stringify(made.p_body)).toContain("Sports Day is on 14 November.");
+    expect(bucket.download).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(1);
+  });
+
+  it("Mrs Iyer, who was only shared the PDF, cannot make a document from it, whether she may view or edit", async () => {
+    for (const access of ["view", "edit"]) {
+      const supabase = upload({}, access);
+      expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body: paragraph("Sports Day") })).toEqual({ ok: false, error: FILE_WORDS.notYourUpload });
+      expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+    }
+  });
+
+  it("refuses a file that is not a PDF, a deleted one, or one the person cannot open", async () => {
+    const input = { documentId: DOC, body: paragraph("Sports Day") };
+    upload({}, "own", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    expect(await makeDocumentFromPdf("sunrise", input)).toEqual({ ok: false, error: FILE_WORDS.notPdf });
+    upload({ deleted_at: "2026-11-01T10:00:00Z" });
+    expect(await makeDocumentFromPdf("sunrise", input)).toEqual({ ok: false, error: words.refusals.deleted, reason: "deleted" });
+    upload({}, "none");
+    expect(await makeDocumentFromPdf("sunrise", input)).toEqual({ ok: false, error: words.gone });
+    expect(await makeDocumentFromPdf("sunrise", { ...input, documentId: "../x" })).toEqual({ ok: false, error: words.gone });
+  });
+
+  it("saves nothing that carries a script, a dangerous link or a picture kept on another site", async () => {
+    const bad: unknown[] = [
+      paragraph("Pay here", [{ type: "link", attrs: { href: "javascript:alert(1)" } }]),
+      { type: "doc", content: [{ type: "script", content: [{ type: "text", text: "alert(1)" }] }] },
+      { type: "doc", content: [{ type: "image", attrs: { src: "https://example.com/track.png" } }] },
+      null,
+      "Sports Day",
+    ];
+    for (const body of bad) {
+      const supabase = upload();
+      expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
+      expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+    }
+  });
+
+  it("says a PDF is too large when its words and pictures pass what one document holds", async () => {
+    const supabase = upload();
+    const body = { type: "doc", content: Array.from({ length: 3 }, () => ({ type: "paragraph", content: [{ type: "text", text: "a".repeat(800_000) }] })) };
+    expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body })).toEqual({ ok: false, error: FILE_WORDS.pdfProblems.too_large });
     expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
   });
 });
