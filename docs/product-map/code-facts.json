@@ -73304,7 +73304,7 @@
      "kind": "link",
      "written": "/${school}/marks/tests/${t.id}?section=${results.sectionId}",
      "pattern": "/*/marks/tests/*",
-     "at": "app/[school]/marks/SectionResultsView.tsx:46",
+     "at": "app/[school]/marks/SectionResultsView.tsx:49",
      "from": "screen",
      "targets": [
       "/[school]/marks/tests/[testId]"
@@ -73314,7 +73314,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/marks/SectionResultsView.tsx:60",
+     "at": "app/[school]/marks/SectionResultsView.tsx:63",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -74182,6 +74182,12 @@
      ]
     },
     {
+     "kind": "assign",
+     "computed": "afterDelete",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:287",
+     "from": "screen"
+    },
+    {
      "kind": "link",
      "computed": "back.href",
      "at": "app/[school]/marks/tests/[testId]/page.tsx:87",
@@ -74971,23 +74977,28 @@
      "from": "screen"
     },
     {
+     "action": "marks.deleteTest",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:35",
+     "from": "screen"
+    },
+    {
      "action": "marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:32",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:35",
      "from": "screen"
     },
     {
      "action": "marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:32",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:35",
      "from": "screen"
     },
     {
      "action": "marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:32",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:35",
      "from": "screen"
     },
     {
      "action": "marks.ReleaseAction",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:32",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:35",
      "from": "screen"
     },
     {
@@ -101834,7 +101845,7 @@
      "kind": "link",
      "written": "/${school}/marks/tests/${r.id}",
      "pattern": "/*/marks/tests/*",
-     "at": "app/[school]/marks/ChildMarks.tsx:46",
+     "at": "app/[school]/marks/ChildMarks.tsx:47",
      "from": "screen",
      "targets": [
       "/[school]/marks/tests/[testId]"
@@ -108856,7 +108867,7 @@
      "kind": "link",
      "written": "/${school}/marks/tests/${t.id}?section=${results.sectionId}",
      "pattern": "/*/marks/tests/*",
-     "at": "app/[school]/marks/SectionResultsView.tsx:46",
+     "at": "app/[school]/marks/SectionResultsView.tsx:49",
      "from": "screen",
      "targets": [
       "/[school]/marks/tests/[testId]"
@@ -108866,7 +108877,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/marks/SectionResultsView.tsx:60",
+     "at": "app/[school]/marks/SectionResultsView.tsx:63",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
