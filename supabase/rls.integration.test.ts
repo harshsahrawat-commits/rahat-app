@@ -55593,6 +55593,60 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mr Khan's move of a stop, begun a moment before Kavita (marshal) saved its place, is saved after hers, and the record reads in that order", async () => {
+        // Committed for real, on two connections, then removed: in one transaction every moment is the same.
+        const other = new Client({ connectionString: DB_URL });
+        assertLocalDatabase(other);
+        await other.connect();
+        const signIn = async (c: Client, uid: string) => {
+          await c.query("begin");
+          await c.query("set local role authenticated");
+          await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+        };
+        const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+        try {
+          await transportOn();
+          const p = await busPeople();
+          await signIn(client, KHAN);
+          const four = await bus4();
+          await client.query(CREW, [four.bus, "marshal", p.kavita, day(-10)]);
+          await client.query("commit");
+          await signIn(client, KHAN);
+          await signIn(other, KAVITA);
+          await other.query(STOP_AT, [four.stops[0], ...MARKET]);
+          await other.query("commit");
+          await client.query(STOP_AT, [four.stops[0], ...ACROSS]);
+          await client.query("commit");
+          expect(
+            (
+              await client.query(
+                `select st.full_name as placed, m.taken_off_at is null as "inUse", m.taken_off_at >= m.placed_at as "offAfterOn"
+                   from bus_map_points m join staff st on st.id = m.placed_by order by m.placed_at`,
+              )
+            ).rows,
+          ).toEqual([
+            { placed: "Kavita", inUse: false, offAfterOn: true },
+            { placed: "Mr Khan", inUse: true, offAfterOn: null },
+          ]);
+        } finally {
+          await other.query("rollback").catch(() => undefined);
+          await client.query("rollback").catch(() => undefined);
+          await client.query("reset role");
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          for (const table of ["bus_map_points", "bus_changes", "bus_crew", "bus_stop_times", "bus_stops", "bus_route_buses", "bus_routes", "buses"]) {
+            await client.query(`delete from ${table}`);
+          }
+          await client.query("delete from school_modules where module_key = 'transport'");
+          await client.query("delete from events where id > $1", [lastEvent]);
+          await client.query("delete from staff where school_id = $1 and full_name in ('Mr Khan', 'Ramesh', 'Suresh', 'Kavita', 'Lata')", [S1]);
+          await client.query("delete from staff_kinds where school_id = $1 and name = 'Bus staff'", [S1]);
+          await client.query("delete from auth.users where id = any($1::uuid[])", [[KHAN, KAVITA, LATA]]);
+          await client.query("commit");
+          await other.end();
+        }
+      });
+
       it("another school's Transport in-charge reads and moves none of this school's points, and a school that does not use Transport in Rahat has none to read", async () => {
         await inTx(async (as) => {
           const { four } = await mapPeople(as);

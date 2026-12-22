@@ -43,7 +43,7 @@ create table public.bus_map_points (
   latitude numeric(8, 6) not null,
   longitude numeric(9, 6) not null,
   placed_by uuid,
-  placed_at timestamptz not null default now(),
+  placed_at timestamptz not null default clock_timestamp(),
   taken_off_by uuid,
   taken_off_at timestamptz,
   foreign key (stop_id, school_id) references public.bus_stops(id, school_id) on delete cascade,
@@ -70,7 +70,9 @@ comment on table public.bus_map_points is
 -- The point given takes the place of the one in use, or nothing does when both
 -- numbers are empty. The point it already has, given again, writes nothing, so
 -- the first to place it stays on record. Six decimals are about 10 cm. The
--- caller has checked access and waited its turn. Callable by no one.
+-- moments are the clock's, not the transaction's: one that began first may have
+-- waited for its turn behind the other. The caller has checked access and
+-- waited its turn. Callable by no one.
 create or replace function public.bus_map_point_put(p_school uuid, p_stop uuid, p_latitude numeric, p_longitude numeric) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -84,7 +86,7 @@ begin
       using errcode = 'check_violation', hint = 'bus_map_point';
   end if;
   update public.bus_map_points
-     set taken_off_at = now(), taken_off_by = v_me
+     set taken_off_at = greatest(clock_timestamp(), placed_at), taken_off_by = v_me
    where school_id = p_school and stop_id is not distinct from p_stop and taken_off_at is null
      and (latitude, longitude) is distinct from (v_latitude, v_longitude);
   if v_latitude is not null and not exists (
