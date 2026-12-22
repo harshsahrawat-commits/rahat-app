@@ -77,11 +77,12 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
     if (!answer.ok && answer.field === "who") {
       // The parents this sign-in may speak for changed since the page read them (one was given a sign-in of their own):
       // read them again, as the child's details do, so the page stops offering that parent (#1663). A read that fails
-      // keeps what is on screen, list and refusal included, as the child's details do.
+      // keeps what is on screen, list and refusal included, as the child's details do. It is waited for, so the panel
+      // stays busy until the parents shown are the current ones: an Add pressed meanwhile would be saved, then put back
+      // off the screen by this older read.
       setWho(null);
-      void read().then((next) => {
-        if (next.ok && shown.current === read) setResult(next);
-      });
+      const next = await read();
+      if (next.ok && shown.current === read) setResult(next);
     }
     return answer.ok ? answer : { ok: false, error: answer.error, present: answer.present };
   }
@@ -110,8 +111,9 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
 
   return (
     <CollectPanel
-      // A new read (another child, or the page read again) starts the panel afresh.
-      key={`${studentId}:${today}`}
+      // Another child starts the panel afresh. A new read of this child (the parents read again after a refusal, perhaps
+      // on the next day) keeps the refusal and what was typed: the panel takes the new list and day as they come.
+      key={studentId}
       reader="family"
       className=""
       child={childName}

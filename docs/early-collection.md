@@ -155,7 +155,11 @@ recorded it, and, if it was recorded in error, who said so and when.
   with nobody ticked. A "who" refusal (a parent this sign-in
   spoke for was given a sign-in of their own since the page was read) asks
   again and reads the parents anew, as the child's details do (#1663); if
-  that read fails, the list, the form and the refusal stay as they were. Where
+  that read fails, the list, the form and the refusal stay as they were. The
+  panel waits for that read before it gives the refusal back, so an Add
+  pressed meanwhile is not saved and then put back off the screen by the
+  older list, and a read that brings the next day keeps the refusal and the
+  words typed (the panel starts afresh only for another child). Where
   early collection is off and nothing is on record, the
   section does not show. A person someone else in the family took off since
   the page was read is told as such ("Ramesh Kumar is already off the list.")
