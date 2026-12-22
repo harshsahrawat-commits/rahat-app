@@ -13,7 +13,12 @@
  *
  * "Shared with" is the list the Share box shows (the document's shares), so
  * the question follows exactly what that box would offer; the database
- * checks again when the share is made (share_document()).
+ * checks again when the share is made (share_document()). It is not who may
+ * open the document, which the database alone decides (document_access()):
+ * whoever may issue a document sent to be issued views it with no share of
+ * their own, and is still asked, because Share would add one. So the card
+ * says only that the document is not shared with them yet, which the rows
+ * show, never that they cannot open it.
  */
 
 export type AfterMention = "ask" | "owner_only" | "none";

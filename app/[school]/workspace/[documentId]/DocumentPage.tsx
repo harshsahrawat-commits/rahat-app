@@ -1269,7 +1269,8 @@ export default function DocumentPage({
       </div>
 
       {mentionAsk && mode === "editing" ? (
-        <MentionShareAsk school={school} documentId={documentId} ownerName={view.ownerName} ask={mentionAsk} onClose={closeMentionAsk} />
+        // Keyed by the person, so a card for a second colleague starts afresh at Can view, never with the last one's choice.
+        <MentionShareAsk key={mentionAsk.userId} school={school} documentId={documentId} ownerName={view.ownerName} ask={mentionAsk} onClose={closeMentionAsk} />
       ) : mentionShared ? (
         <p
           role="status"

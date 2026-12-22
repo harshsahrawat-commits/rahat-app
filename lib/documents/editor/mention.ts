@@ -13,13 +13,14 @@
  *
  * MentionWatch keeps the "@" being typed in the editor's state and lends the
  * keyboard to the list while it is open (the arrows, Enter or Tab to pick,
- * Escape to close it until the "@" is typed again); the list itself is drawn
- * by components/documents/editor/RahatEditor.tsx.
+ * Escape to close it until the "@" is typed again); a pick (pickMention)
+ * closes it the same way. The list itself is drawn by
+ * components/documents/editor/RahatEditor.tsx.
  */
 
 import { Extension } from "@tiptap/core";
 import type { Node as PmNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 
 /** The "@" being typed: from the "@" to the cursor, and the words after the "@". */
 export type MentionAt = { from: number; to: number; query: string };
@@ -95,10 +96,41 @@ export function openMention(state: EditorState): MentionAt | null {
 }
 
 /**
- * The editor's part. `onKey` is the list's: it answers true for a key it
- * took (the arrows, Enter, Tab, Escape while names are offered). The
- * extension runs before the editor's own keys, so Enter picks a name rather
- * than starting a new line.
+ * A pick: the "@" and the words typed after it become "@Ritu Sharma ", and the
+ * list stays shut for that "@" (as Escape shuts it), so Enter or Tab after a
+ * pick starts a line or moves on instead of picking the same name again.
+ */
+export function pickMention(state: EditorState, at: MentionAt, name: string): Transaction {
+  return state.tr.insertText(mentionText(name), at.from, at.to).setMeta(mentionKey, MENTION_DISMISS);
+}
+
+/**
+ * The plugin that keeps the "@" being typed in the editor's state and lends
+ * the keyboard to the list while it is open. `onKey` is the list's: it
+ * answers true for a key it took (the arrows, Enter, Tab, Escape while names
+ * are offered).
+ */
+export function mentionPlugin(onKey: (event: KeyboardEvent) => boolean): Plugin<State> {
+  return new Plugin<State>({
+    key: mentionKey,
+    state: {
+      init: (_config, state) => ({ at: mentionAt(state), dismissed: null }),
+      apply(tr, old, _before, state) {
+        const at = mentionAt(state);
+        if (!at) return { at, dismissed: null };
+        if (tr.getMeta(mentionKey) === MENTION_DISMISS) return { at, dismissed: at.from };
+        return { at, dismissed: old.dismissed === at.from ? old.dismissed : null };
+      },
+    },
+    props: {
+      handleKeyDown: (view, event) => (view.editable && openMention(view.state) ? onKey(event) : false),
+    },
+  });
+}
+
+/**
+ * The editor's part (mentionPlugin). The extension runs before the editor's
+ * own keys, so Enter picks a name rather than starting a new line.
  */
 export const MentionWatch = Extension.create<{ onKey: (event: KeyboardEvent) => boolean }>({
   name: "mentionWatch",
@@ -107,23 +139,6 @@ export const MentionWatch = Extension.create<{ onKey: (event: KeyboardEvent) => 
     return { onKey: () => false };
   },
   addProseMirrorPlugins() {
-    const onKey = this.options.onKey;
-    return [
-      new Plugin<State>({
-        key: mentionKey,
-        state: {
-          init: (_config, state) => ({ at: mentionAt(state), dismissed: null }),
-          apply(tr, old, _before, state) {
-            const at = mentionAt(state);
-            if (!at) return { at, dismissed: null };
-            if (tr.getMeta(mentionKey) === MENTION_DISMISS) return { at, dismissed: at.from };
-            return { at, dismissed: old.dismissed === at.from ? old.dismissed : null };
-          },
-        },
-        props: {
-          handleKeyDown: (view, event) => (view.editable && openMention(view.state) ? onKey(event) : false),
-        },
-      }),
-    ];
+    return [mentionPlugin(this.options.onKey)];
   },
 });

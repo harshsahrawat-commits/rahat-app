@@ -38,7 +38,7 @@ import {
   colleaguesMatching,
   MENTION_DISMISS,
   mentionKey,
-  mentionText,
+  pickMention,
   MentionWatch,
   openMention,
   type MentionAt,
@@ -267,7 +267,9 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
 
   function pick(person: MentionPerson) {
     if (!editor || !typing) return;
-    editor.chain().focus().insertContentAt({ from: typing.at.from, to: typing.at.to }, { type: "text", text: mentionText(person.name) }).run();
+    // The name goes on the page and the list stays shut for this "@" (pickMention).
+    editor.view.dispatch(pickMention(editor.state, typing.at, person.name));
+    editor.commands.focus();
     setTyping(null);
     mention?.onPick(person);
   }

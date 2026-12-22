@@ -255,7 +255,7 @@ export const WORKSPACE_WORDS = {
    */
   mentionList: "Colleagues",
   mentionAsk: (name: string) => `Share with ${name}?`,
-  mentionAskNote: (name: string) => `${name} can't open this document until you share it. They then find it under Shared with me.`,
+  mentionAskNote: (name: string) => `It isn't shared with ${name} yet. Once you share it, they find it under Shared with me.`,
   mentionNotNow: "Not now",
   mentionShared: (name: string) => `Shared with ${name}. They find it under Shared with me.`,
   mentionOwnerOnly: (owner: string, name: string) => `Only ${owner}, who owns this document, can share it with ${name}.`,

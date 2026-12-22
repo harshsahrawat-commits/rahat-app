@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Node as PmNode } from "@tiptap/pm/model";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { documentSchema } from "./schema";
-import { colleaguesMatching, mentionAt, mentionText } from "./mention";
+import { colleaguesMatching, MENTION_DISMISS, mentionAt, mentionKey, mentionPlugin, mentionText, openMention, pickMention } from "./mention";
 
 /**
  * Typing "@" and a colleague's name in a Rahat document picks the person
@@ -98,5 +98,39 @@ describe("Whom the list offers", () => {
 describe("What a pick leaves on the page", () => {
   it("is '@Ritu Sharma' and a space, so typing carries on after the name", () => {
     expect(mentionText("Ritu Sharma")).toBe("@Ritu Sharma ");
+  });
+});
+
+/** A page with the list's plugin on it, the cursor at the end of the first paragraph's words. */
+function watched(paragraph: ReturnType<typeof p>) {
+  const doc = PmNode.fromJSON(documentSchema(), { type: "doc", content: [paragraph] });
+  return EditorState.create({ doc, selection: TextSelection.create(doc, 1 + doc.firstChild!.content.size), plugins: [mentionPlugin(() => false)] });
+}
+
+describe("After Mrs Sharma picks Ritu Sharma, the list stays shut", () => {
+  it("leaves 'Please check, @Ritu Sharma ' and no list, though the name still stands after the @ (so Enter then starts a new line)", () => {
+    const state = watched(p(t("Please check, @Ri")));
+    const at = openMention(state)!;
+    expect(at.query).toBe("Ri");
+    const picked = state.apply(pickMention(state, at, "Ritu Sharma"));
+    expect(picked.doc.textContent).toBe("Please check, @Ritu Sharma ");
+    expect(mentionAt(picked)?.query).toBe("Ritu Sharma ");
+    expect(openMention(picked)).toBeNull();
+  });
+
+  it("stays shut while she types on after the name, and opens again for her next @", () => {
+    const state = watched(p(t("@Ri")));
+    let page = state.apply(pickMention(state, openMention(state)!, "Ritu Sharma"));
+    page = page.apply(page.tr.insertText("to"));
+    expect(openMention(page)).toBeNull();
+    page = page.apply(page.tr.insertText(" and @Ar"));
+    expect(openMention(page)?.query).toBe("Ar");
+  });
+
+  it("is shut by Escape the same way, until a new @ is typed", () => {
+    const state = watched(p(t("@Ri")));
+    const shut = state.apply(state.tr.setMeta(mentionKey, MENTION_DISMISS));
+    expect(openMention(shut)).toBeNull();
+    expect(openMention(shut.apply(shut.tr.insertText("t")))).toBeNull();
   });
 });
