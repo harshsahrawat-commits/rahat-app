@@ -8,25 +8,21 @@
  * admin"). The account stays the same account with the same work; only the
  * person and their address change.
  *
- * The database decides first, as the signed-in person
- * (hand_on_admin_account(), migration 20261223150000): who may, which account,
- * that its sign-in opens nothing else and that the address signs in nowhere;
- * in one transaction it puts the next person's name and address on the
- * account, erases the person before's diary, chats with Rahat and the rest of
- * what is erased when someone leaves, and writes the ledger line. Only then
- * does Rahat's server finish it (lib/staff-page/hand-on-finish.ts): it moves
- * the sign-in, which the admin API alone can do, ending every session before
- * and after so nobody who was signed in, or who signed in with a code to the
- * old address in between, stays in; it tells both addresses; and, after
- * answering, it removes the old diary's Supermemory copies.
+ * The database does it all, as the signed-in person, in one transaction
+ * (hand_on_admin_account(), migration 20261223150000): it checks who may,
+ * which account, that its sign-in opens nothing else and that the address
+ * signs in nowhere; then it puts the next person's name and address on the
+ * account, moves its sign-in to that address and ends every session, erases
+ * the person before's diary, chats with Rahat and the rest of what is erased
+ * when someone leaves, and writes the ledger line. A stop before it commits
+ * changes nothing; once it commits, nobody signed in before is still in.
  *
- * NOT ONE TRANSACTION. Each finished step is a line in the ledger. If the
- * sign-in could not move, the person is told to press Hand on again: the
- * address still differs from the sign-in's, so the database lets the same
- * hand-over through a second time. If it moved but the server stopped before
- * the rest, a press again with the same address answers the unfinished
- * hand-over once more and the rest runs; Rahat's clock finishes one nobody
- * presses again (lib/staff-page/hand-on-clock.ts). The admin client is made
+ * What is left is Rahat's server's (lib/staff-page/hand-on-finish.ts): it
+ * tells both addresses before answering, and removes the old diary's
+ * Supermemory copies after. Each step is written in the ledger once done, and
+ * Rahat's clock does, fifteen minutes later, any step not written
+ * (lib/staff-page/hand-on-clock.ts), so a stop after the database leaves a
+ * note late, never lost. The admin client, which writes those steps, is made
  * before anything changes, so a copy of Rahat without it refuses at once.
  */
 
@@ -36,7 +32,7 @@ import { memoryCopy } from "@/lib/memory/operations";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import { checkHandOn, handedOn, handOnRefusal, type HandOnRefusal } from "@/lib/staff-page/hand-on";
-import { finishSignIn, removeCopies } from "@/lib/staff-page/hand-on-finish";
+import { removeCopies, tellAddresses } from "@/lib/staff-page/hand-on-finish";
 import { HAND_ON_WORDS as W } from "@/lib/staff-page/hand-on-words";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COULDNT_REACH } from "@/lib/supabase/access";
@@ -86,39 +82,40 @@ export async function handOnAdminAccount(
   const account = handedOn(handed.data);
   if (!account) return failed("hand_on_admin_account answer", handed.data);
 
-  // On a press again, the records keep the name typed the first time.
-  const nextName = account.nextName;
-
-  // The person before's diary copies go after answering, as for a leaver,
-  // whether or not the sign-in moves now: what they held is already erased.
+  // The person before's diary copies go after answering, as for a leaver: what they held is already erased.
+  // Not written as done here: the clock removes them again after fifteen minutes, in case a copy was on its way.
   after(async () => {
-    const copies = await removeCopies(admin, memoryCopy(), {
-      handOver: account.handOver,
-      schoolId: actor.schoolId,
-      userId: account.userId,
-      copies: account.copies,
-    });
+    const copies = await removeCopies(
+      admin,
+      memoryCopy(),
+      { handOver: account.handOver, schoolId: actor.schoolId, userId: account.userId, copies: account.copies },
+      { record: false },
+    );
     if (copies === "left") console.error("[admin-hand-on] the diary's Supermemory copies were not removed yet; Rahat's clock removes them");
   });
 
-  // The sign-in moves: sessions end, the address changes, sessions end again, and both addresses are told.
-  const signIn = await finishSignIn(admin, {
-    handOver: account.handOver,
-    userId: account.userId,
-    school: school.data.name,
-    by: actor.fullName ?? "Your school",
-    previousName: account.previousName,
-    previousEmail: account.previousEmail,
-    nextName,
-    nextEmail: email,
-  });
-  if (!signIn.ok) {
-    // Another sign-in took the address since the database checked it. The records already carry the next
-    // person's name, so another address, pressed again, finishes the hand-over and still names the person before.
-    if (signIn.reason === "taken") return { ok: false, error: W.refusals.takenAfter(nextName), field: "email" };
-    return { ok: false, error: W.refusals.notMoved(nextName) };
-  }
+  // Both addresses are told; a note that did not go is said on the screen, and Rahat's clock tries it again.
+  const told = await tellAddresses(
+    admin,
+    {
+      handOver: account.handOver,
+      schoolId: actor.schoolId,
+      school: school.data.name,
+      by: actor.fullName ?? "Your school",
+      previousName: account.previousName,
+      previousEmail: account.previousEmail,
+      nextName: account.nextName,
+      nextEmail: email,
+    },
+    { next: true, before: true },
+  );
 
   revalidatePath("/[school]", "layout");
-  return { ok: true, name: nextName, email, told: signIn.told };
+  return {
+    ok: true,
+    name: account.nextName,
+    email,
+    // An account with no address before had nobody to tell.
+    told: { next: told.next === "told", before: told.before === "told" || told.before === "none" },
+  };
 }

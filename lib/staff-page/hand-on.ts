@@ -72,13 +72,13 @@ export function handOnRefusal(error: { code?: string | null; hint?: string | nul
 export type HandedOn = {
   /** The hand-over's ledger line, which its finishing lines name (admin_hand_on_finished()). */
   handOver: number;
-  /** The sign-in to move. */
+  /** The account's sign-in, already moved; its diary's Supermemory space is named by it. */
   userId: string;
   previousName: string;
   previousEmail: string | null;
-  /** The next person as the records carry them: on a press again, the name typed the first time. */
+  /** The next person as the records carry them. */
   nextName: string;
-  /** The person before's diary copies to remove from Supermemory; none once removed. */
+  /** The person before's diary copies to remove from Supermemory. */
   copies: string[];
 };
 

@@ -1,36 +1,40 @@
 /**
- * Finishing a hand-over of a school's admin account (audit F-039; review of
- * #1571, finding 5). hand_on_admin_account() changes the records in one
- * transaction (migration 20261223150000); what follows is Rahat's server's,
- * because only the admin API can move a sign-in and only the server holds the
- * Supermemory key. It comes in two steps, each written in the ledger once done
+ * Finishing a hand-over of a school's admin account (audit F-039; reviews of
+ * #1571). hand_on_admin_account() does the whole database side in one
+ * transaction (migration 20261223150000): the records, the erasing, and the
+ * sign-in itself, which moves to the next person's address with every session
+ * ended. What is left needs what only Rahat's server holds, the email and
+ * Supermemory keys, and each step done is written in the ledger
  * (admin_hand_on_finished()):
  *
- * - the sign-in (finishSignIn): the account's sessions end, its address moves
- *   to the next person's unless it already has, sessions end again, and both
- *   addresses are told;
+ * - the notes (tellAddresses): the next person's address is told where to sign
+ *   in (step 'told_next'), and the address before why it no longer opens the
+ *   account (step 'told_before'). A step is written only once its email has
+ *   gone, so a note that did not go is tried again by Rahat's clock. Each note
+ *   carries a key of its own (Resend's idempotency key), so one sent whose step
+ *   was never written is not sent a second time within a day;
  * - the copies (removeCopies): the person before's diary copies are removed
- *   from Supermemory by their ids. Never the whole space: the account keeps
- *   its sign-in, so the next person's own diary is written to the same space.
+ *   from Supermemory by their ids. Never the whole space: the account keeps its
+ *   sign-in, so the next person's own diary is written to the same space.
  *
- * The action (app/actions/admin-hand-on.ts) runs both straight after the
- * database; a press of Hand on again with the same address runs what is left;
- * Rahat's clock (./hand-on-clock.ts) runs what nobody finished. Each step may
- * run twice: the address moves only when it differs, and a copy already gone
- * counts as removed.
+ * The action (app/actions/admin-hand-on.ts) sends the notes before answering
+ * and removes the copies after; Rahat's clock (./hand-on-clock.ts) runs, after
+ * fifteen minutes, every step not yet written. Each step may run twice: a note
+ * by its key, a copy already gone counts as removed.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { sendAdminHandOn } from "@/lib/email/admin-hand-on";
+import { sendHandedOnFrom, sendHandedOnTo } from "@/lib/email/admin-hand-on";
+import type { SendEmailResult } from "@/lib/email/resend";
 import { diaryNamespace, type MemoryCopy } from "@/lib/memory/copy.mjs";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Db = SupabaseClient<Database>;
 
-export type SignInToFinish = {
+export type HandOverNotes = {
   handOver: number;
-  /** The account's sign-in, which stays the same account. */
-  userId: string;
+  schoolId: string;
+  /** The school's name, as the notes say it. */
   school: string;
   /** Who handed it on, as the notes name them. */
   by: string;
@@ -40,75 +44,68 @@ export type SignInToFinish = {
   nextEmail: string;
 };
 
-export type SignInFinished =
-  | { ok: true; told: { before: boolean; next: boolean } }
-  /** taken: another sign-in holds the next person's address; not_moved: try again later. */
-  | { ok: false; reason: "taken" | "not_moved" };
+/** told: the email went and its step is written (or the step failed to write and the clock sends it again under its key); failed: it did not go, try again; skipped: this copy of Rahat sends no email; none: nobody to tell. */
+export type Told = "told" | "failed" | "skipped" | "none";
 
-/** Moves the sign-in to the next person, ends every session before and after, tells both addresses, and writes the step as done. */
-export async function finishSignIn(admin: Db, h: SignInToFinish, send = sendAdminHandOn): Promise<SignInFinished> {
-  const ended = await admin.rpc("auth_end_sessions", { target: h.userId });
-  if (ended.error) {
-    console.error("[admin-hand-on] auth_end_sessions failed:", ended.error.code, ended.error.message);
-    return { ok: false, reason: "not_moved" };
-  }
-  // A press again, or the clock, after the address already moved: it is not
-  // moved a second time, and the rest still runs. The admin API answers its
-  // own refusals and throws on anything else (a lost connection).
-  try {
-    const held = await admin.auth.admin.getUserById(h.userId);
-    if (held.error || !held.data.user) {
-      console.error("[admin-hand-on] reading the sign-in failed:", held.error?.code ?? "no user");
-      return { ok: false, reason: "not_moved" };
-    }
-    if ((held.data.user.email ?? "").toLowerCase() !== h.nextEmail) {
-      // Applied at once, with no confirmation email.
-      const moved = await admin.auth.admin.updateUserById(h.userId, { email: h.nextEmail, email_confirm: true });
-      if (moved.error) {
-        // Another sign-in took the address since the database checked it.
-        if (moved.error.code === "email_exists") return { ok: false, reason: "taken" };
-        console.error("[admin-hand-on] moving the sign-in failed:", moved.error.code, moved.error.message);
-        return { ok: false, reason: "not_moved" };
-      }
-    }
-  } catch (e) {
-    console.error("[admin-hand-on] the admin API failed:", e instanceof Error ? e.message : "unknown");
-    return { ok: false, reason: "not_moved" };
-  }
-  // Every session ended a moment ago, and the old address no longer signs in,
-  // so a failure here is only logged.
-  const endedAgain = await admin.rpc("auth_end_sessions", { target: h.userId });
-  if (endedAgain.error) console.error("[admin-hand-on] ending sessions after the move failed:", endedAgain.error.code, endedAgain.error.message);
+export type Senders = { to: typeof sendHandedOnTo; from: typeof sendHandedOnFrom };
+const SENDERS: Senders = { to: sendHandedOnTo, from: sendHandedOnFrom };
 
-  const sent = await send({
-    school: h.school,
-    by: h.by,
-    previousName: h.previousName,
-    previousEmail: h.previousEmail,
-    nextName: h.nextName,
-    nextEmail: h.nextEmail,
-  });
-  // Written after the notes were tried, so a stop before it sends them again
-  // rather than never; a note that did not go is reported, not retried.
-  const recorded = await admin.rpc("admin_hand_on_finished", { p_hand_over: h.handOver, p_step: "signed_in" });
-  if (recorded.error) console.error("[admin-hand-on] recording the sign-in as finished failed:", recorded.error.code, recorded.error.message);
-  // An account with no address before had nobody to tell.
-  return { ok: true, told: { before: sent.before === null || sent.before.ok, next: sent.next.ok } };
+/** The key of one note of one hand-over: the same note tried again is the same email. */
+export function noteKey(h: Pick<HandOverNotes, "schoolId" | "handOver">, which: "next" | "before"): string {
+  return `rahat-admin-hand-on-${h.schoolId}-${h.handOver}-${which}`;
+}
+
+async function record(admin: Db, handOver: number, step: "told_next" | "told_before" | "copies"): Promise<void> {
+  const recorded = await admin.rpc("admin_hand_on_finished", { p_hand_over: handOver, p_step: step });
+  // Not written: the clock does the step again, a note under the same key.
+  if (recorded.error) console.error(`[admin-hand-on] recording ${step} failed:`, recorded.error.code, recorded.error.message);
+}
+
+function toldBy(sent: SendEmailResult): Told {
+  if (sent.ok) return "told";
+  return sent.skipped ? "skipped" : "failed";
+}
+
+/** Sends the notes asked for and writes each step once its email has gone. */
+export async function tellAddresses(
+  admin: Db,
+  h: HandOverNotes,
+  which: { next: boolean; before: boolean },
+  send: Senders = SENDERS,
+): Promise<{ next: Told; before: Told }> {
+  const note = { school: h.school, by: h.by, previousName: h.previousName, nextName: h.nextName, nextEmail: h.nextEmail };
+  let next: Told = "none";
+  if (which.next) {
+    next = toldBy(await send.to(note, noteKey(h, "next")));
+    if (next === "told") await record(admin, h.handOver, "told_next");
+  }
+  let before: Told = "none";
+  if (which.before && h.previousEmail) {
+    before = toldBy(await send.from({ ...note, previousEmail: h.previousEmail }, noteKey(h, "before")));
+    if (before === "told") await record(admin, h.handOver, "told_before");
+  }
+  return { next, before };
 }
 
 export type CopiesToRemove = { handOver: number; schoolId: string; userId: string; copies: readonly string[] };
 
 /**
- * Removes the person before's diary copies from Supermemory and writes the
- * step as done: "removed", "none" when there were none, or "left" when they
- * stay for the clock's next run (no Supermemory key here, or it refused).
+ * Removes the person before's diary copies from Supermemory: "removed", "none"
+ * when there were none, or "left" when they stay for the clock's next run (no
+ * Supermemory key here, or it refused). With `record`, a removal is written as
+ * the step done; the action removes without writing it, because a copy whose
+ * sending was under way when the account was handed on may still land in the
+ * space, and the clock removes them again fifteen minutes later and writes it.
  */
-export async function removeCopies(admin: Db, copy: MemoryCopy | null, h: CopiesToRemove): Promise<"removed" | "none" | "left"> {
+export async function removeCopies(
+  admin: Db,
+  copy: MemoryCopy | null,
+  h: CopiesToRemove,
+  options: { record: boolean },
+): Promise<"removed" | "none" | "left"> {
   if (h.copies.length === 0) return "none";
   if (!copy) return "left";
   if (!(await copy.remove(diaryNamespace(h.schoolId, "staff", h.userId), [...h.copies]))) return "left";
-  const recorded = await admin.rpc("admin_hand_on_finished", { p_hand_over: h.handOver, p_step: "copies" });
-  // Not written: the clock removes them again, and copies already gone count as removed.
-  if (recorded.error) console.error("[admin-hand-on] recording the copies as removed failed:", recorded.error.code, recorded.error.message);
+  if (options.record) await record(admin, h.handOver, "copies");
   return "removed";
 }

@@ -24,7 +24,7 @@ export const HAND_ON_WORDS = {
   back: "Back",
   pending: "Handing on…",
   done: (name: string, email: string) => `Handed on to ${name}, who now signs in with ${email}. The account is signed out on every device.`,
-  notTold: (who: string) => `Rahat could not email ${who}, so tell them yourself.`,
+  notTold: (who: string) => `Rahat could not email ${who} just now. It tries again every hour.`,
   refusals: {
     nameRequired: "Type the next person's name.",
     nameTooLong: "A name can be at most 80 characters.",
@@ -37,11 +37,6 @@ export const HAND_ON_WORDS = {
     same: "The account already signs in with this address. Type the next person's own address.",
     taken: "This address already signs in to Rahat. Type an address of theirs that signs in to nothing else.",
     signInsUnavailable: "Rahat can't change sign-ins just now. Try again in a moment.",
-    /** The records changed, but another sign-in took the address before the sign-in moved: another address finishes it. */
-    takenAfter: (name: string) =>
-      `The account now carries ${name}'s name, but this address already signs in to Rahat, so its sign-in has not moved. Type another address of theirs and press Hand on again.`,
-    /** The records changed but the sign-in did not move: pressing again finishes it. */
-    notMoved: (name: string) => `The account now carries ${name}'s name, but its sign-in has not moved yet. Press Hand on again to finish.`,
     tryAgain: "Couldn't hand the account on. Try again in a moment.",
   },
 } as const;

@@ -176,7 +176,7 @@ const BOARD_READING = { read: 0, failed: 0, waiting: 0 };
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
 const LEAVERS = { failed: false, passed: 1, moved: 0 };
-const HAND_ONS_IDLE = { signedIn: 0, copiesRemoved: 0, waiting: 0, failed: 0, listFailed: false };
+const HAND_ONS_IDLE = { told: 0, copiesRemoved: 0, waiting: 0, failed: 0, listFailed: false };
 const FILE_SORT = { listFailed: false, sorted: 2, notSure: 1, failed: 0, callsFailed: 0, waiting: 0, inputTokens: 3000, outputTokens: 200 };
 const NO_FILES = { ...FILE_SORT, sorted: 0, notSure: 0 };
 const TRANSFER = { issued: 2, failed: 0 };
@@ -557,16 +557,16 @@ describe("POST /api/clock", () => {
     expect(deps.endBy - deps.stopBy).toBe(20_000);
   });
 
-  it("finishes hand-overs of an admin account nobody finished, before the moment to stop, and counts them only in an hour that had one", async () => {
+  it("does the steps of hand-overs of an admin account nobody finished, before the moment to stop, and counts them only in an hour that had one", async () => {
     wireRuns();
     await call(`Bearer ${SECRET}`);
     const deps = vi.mocked(runHandOnClock).mock.calls[0]![1]!;
     expect(deps.stopBy).toBe(vi.mocked(runHabitsClock).mock.calls[0]![1]!.stopBy);
-    // A sign-in that could not move makes the run partial; an idle hour, as above, leaves it ok.
-    vi.mocked(runHandOnClock).mockResolvedValueOnce({ ...HAND_ONS_IDLE, signedIn: 1, failed: 1 });
-    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", handOns: { signedIn: 1, failed: 1 } });
-    vi.mocked(runHandOnClock).mockResolvedValueOnce({ ...HAND_ONS_IDLE, signedIn: 1 });
-    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "ok", handOns: { signedIn: 1 } });
+    // A note that did not go makes the run partial; an idle hour, as above, leaves it ok.
+    vi.mocked(runHandOnClock).mockResolvedValueOnce({ ...HAND_ONS_IDLE, told: 1, failed: 1 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", handOns: { told: 1, failed: 1 } });
+    vi.mocked(runHandOnClock).mockResolvedValueOnce({ ...HAND_ONS_IDLE, told: 2 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "ok", handOns: { told: 2 } });
   });
 
   it("calls a run partial when a file could not be copied to the second copy, and leaves the copy out while it is off", async () => {

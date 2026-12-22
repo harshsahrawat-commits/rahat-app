@@ -44,6 +44,12 @@ export type SendEmailInput = {
   text: string;
   html?: string;
   attachments?: readonly EmailAttachment[];
+  /**
+   * Makes a send tried again the same email: Resend sends one email for a key
+   * within 24 hours and answers a retry with the first answer (its
+   * Idempotency-Key header, read through Context7). At most 256 characters.
+   */
+  idempotencyKey?: string;
 };
 /** An email whose replies come back to an address of its own (an email of questions, A9). */
 export type SendTrackedEmailInput = SendEmailInput & { replyTo: string };
@@ -154,7 +160,11 @@ async function deliver(input: SendEmailInput & { replyTo?: string }): Promise<Se
   try {
     const res = await fetch(RESEND_ENDPOINT, {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         from,
         to: [input.to],

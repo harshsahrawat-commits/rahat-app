@@ -4,7 +4,7 @@
  * the account signed in with until now, so the person before knows why it no
  * longer opens, and one to the next person's address, saying where to sign in.
  * Like the staff welcome (staff-welcome.ts), they carry no link: a six-digit
- * code is emailed at sign-in. Pure builders plus a best-effort sender.
+ * code is emailed at sign-in. Pure builders plus a sender for each note.
  */
 
 import { appUrl } from "@/lib/app-url";
@@ -59,14 +59,19 @@ Rahat`;
   return { subject, text };
 }
 
-/** Sends both notes; each answer says whether that address was told. */
-export async function sendAdminHandOn(
-  note: Omit<AdminHandOnNote, "appUrl"> & { previousEmail: string | null },
-): Promise<{ before: SendEmailResult | null; next: SendEmailResult }> {
-  const full = { ...note, appUrl: appUrl() };
-  const before = note.previousEmail
-    ? await sendEmail({ to: note.previousEmail, ...buildHandedOnFrom({ ...full, previousEmail: note.previousEmail }) })
-    : null;
-  const next = await sendEmail({ to: note.nextEmail, ...buildHandedOnTo(full) });
-  return { before, next };
+/**
+ * Sends the note to the next person. `key` names this note of this hand-over,
+ * so a send tried again within a day (Rahat's clock after a stop) is the same
+ * email, not a second one.
+ */
+export async function sendHandedOnTo(note: Omit<AdminHandOnNote, "appUrl">, key: string): Promise<SendEmailResult> {
+  return sendEmail({ to: note.nextEmail, ...buildHandedOnTo({ ...note, appUrl: appUrl() }), idempotencyKey: key });
+}
+
+/** Sends the note to the address the account signed in with before; `key` as for sendHandedOnTo. */
+export async function sendHandedOnFrom(
+  note: Omit<AdminHandOnNote, "appUrl"> & { previousEmail: string },
+  key: string,
+): Promise<SendEmailResult> {
+  return sendEmail({ to: note.previousEmail, ...buildHandedOnFrom({ ...note, appUrl: appUrl() }), idempotencyKey: key });
 }

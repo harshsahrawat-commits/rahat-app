@@ -4,19 +4,20 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 /**
  * "Hand on" with Supabase, the admin client, the emails and the memory copy
  * mocked. Who may hand which account on, and what is erased, is the
- * database's (the RLS suite's "the admin account handed on", checks 1 to 10);
- * here: the checks that come first, that nothing changes before the database
- * says yes, that the sign-in then moves with every session ended before and
- * after, what each refusal says, that a half-finished hand-over asks to be
- * pressed again, that a press again finishes one whose sign-in already moved,
- * that each finished step is written down, and who is told.
+ * database's, and so is moving the sign-in and ending its sessions, in the
+ * same transaction (the RLS suite's "the admin account handed on", checks 1
+ * to 22); here: the checks that come first, that nothing is asked of the
+ * admin client before the database says yes, what each refusal says, who is
+ * told and under which key, that only a note that went is written down, and
+ * that the diary's copies go after answering.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockSend, mockAdmin, mockAfter, mockCopy } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockTo, mockFrom, mockAdmin, mockAfter, mockCopy } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
-  mockSend: vi.fn(),
-  mockAdmin: { rpc: vi.fn(), auth: { admin: { getUserById: vi.fn(), updateUserById: vi.fn() } } },
+  mockTo: vi.fn(),
+  mockFrom: vi.fn(),
+  mockAdmin: { rpc: vi.fn() },
   mockAfter: vi.fn(),
   mockCopy: { remove: vi.fn() },
 }));
@@ -24,7 +25,7 @@ let adminUnavailable = false;
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("next/server", () => ({ after: mockAfter }));
-vi.mock("@/lib/email/admin-hand-on", () => ({ sendAdminHandOn: mockSend }));
+vi.mock("@/lib/email/admin-hand-on", () => ({ sendHandedOnTo: mockTo, sendHandedOnFrom: mockFrom }));
 vi.mock("@/lib/memory/operations", () => ({ memoryCopy: () => mockCopy }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => {
@@ -38,6 +39,7 @@ import { handOnAdminAccount } from "./admin-hand-on";
 const SCHOOL = "school-1";
 const ANITAS_ACCOUNT = "00000000-0000-4000-8000-0000000000a1";
 const ANITAS_SIGN_IN = "user-anita";
+const NOTE = { school: "Sunrise Public School", by: "Meera Kapoor", previousName: "Anita Desai", nextName: "Kavita Rao", nextEmail: "kavita.rao@example.test" };
 const KAVITA = { name: "  Kavita   Rao ", email: " Kavita.Rao@Example.test " };
 const HANDED = {
   hand_over: 41,
@@ -68,86 +70,44 @@ beforeEach(() => {
   vi.clearAllMocks();
   adminUnavailable = false;
   vi.spyOn(console, "error").mockImplementation(() => {});
-  mockAdmin.rpc.mockResolvedValue({ data: 2, error: null });
-  mockAdmin.auth.admin.getUserById.mockResolvedValue({ data: { user: { email: "anita@example.test" } }, error: null });
-  mockAdmin.auth.admin.updateUserById.mockResolvedValue({ data: { user: {} }, error: null });
-  mockSend.mockResolvedValue({ before: { ok: true }, next: { ok: true } });
+  mockAdmin.rpc.mockResolvedValue({ data: null, error: null });
+  mockTo.mockResolvedValue({ ok: true });
+  mockFrom.mockResolvedValue({ ok: true });
   mockCopy.remove.mockResolvedValue(true);
 });
 
 describe("handOnAdminAccount", () => {
-  it("Mrs Kapoor hands Anita's admin account to Kavita: the database is asked first, then the sign-in moves to Kavita's address with every session ended before and after, and both addresses are told", async () => {
+  it("Mrs Kapoor hands Anita's admin account to Kavita: the database is asked once, and then both addresses are told, each note under its own key, and each written down once it went", async () => {
     const supabase = setup();
     const result = await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA);
     expect(result).toEqual({ ok: true, name: "Kavita Rao", email: "kavita.rao@example.test", told: { before: true, next: true } });
 
+    expect(supabase.callsFor("rpc.hand_on_admin_account")).toHaveLength(1);
     expect(supabase.callsFor("rpc.hand_on_admin_account")[0]!.args[0]).toEqual({
       p_school: SCHOOL,
       p_staff: ANITAS_ACCOUNT,
       p_name: "Kavita Rao",
       p_email: "kavita.rao@example.test",
     });
-    // Sessions end, the address changes at once (no confirmation email), sessions end again, and the step is written down.
+    expect(mockTo).toHaveBeenCalledWith(NOTE, `rahat-admin-hand-on-${SCHOOL}-41-next`);
+    expect(mockFrom).toHaveBeenCalledWith({ ...NOTE, previousEmail: "anita@example.test" }, `rahat-admin-hand-on-${SCHOOL}-41-before`);
+    // The sign-in moved inside the database's answer: the server only writes down the notes that went.
     expect(mockAdmin.rpc.mock.calls).toEqual([
-      ["auth_end_sessions", { target: ANITAS_SIGN_IN }],
-      ["auth_end_sessions", { target: ANITAS_SIGN_IN }],
-      ["admin_hand_on_finished", { p_hand_over: 41, p_step: "signed_in" }],
+      ["admin_hand_on_finished", { p_hand_over: 41, p_step: "told_next" }],
+      ["admin_hand_on_finished", { p_hand_over: 41, p_step: "told_before" }],
     ]);
-    expect(mockAdmin.auth.admin.updateUserById).toHaveBeenCalledWith(ANITAS_SIGN_IN, { email: "kavita.rao@example.test", email_confirm: true });
-    const order = [
-      mockAdmin.rpc.mock.invocationCallOrder[0]!,
-      mockAdmin.auth.admin.updateUserById.mock.invocationCallOrder[0]!,
-      mockAdmin.rpc.mock.invocationCallOrder[1]!,
-    ];
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-
-    expect(mockSend).toHaveBeenCalledWith({
-      school: "Sunrise Public School",
-      by: "Meera Kapoor",
-      previousName: "Anita Desai",
-      previousEmail: "anita@example.test",
-      nextName: "Kavita Rao",
-      nextEmail: "kavita.rao@example.test",
-    });
+    expect(mockTo.mock.invocationCallOrder[0]!).toBeLessThan(mockAdmin.rpc.mock.invocationCallOrder[0]!);
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
-    // The step is written once both addresses were tried.
-    expect(mockSend.mock.invocationCallOrder[0]!).toBeLessThan(mockAdmin.rpc.mock.invocationCallOrder[2]!);
   });
 
-  it("removes the copies of Anita's diary from Supermemory by their ids after answering, never the whole space Kavita's own diary now shares, and writes the step down", async () => {
+  it("removes the copies of Anita's diary from Supermemory by their ids after answering, never the whole space Kavita's own diary now shares, and leaves the step for Rahat's clock to write after it removes them again", async () => {
     setup();
     await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA);
     expect(mockAfter).toHaveBeenCalledTimes(1);
     mockAdmin.rpc.mockClear();
     await mockAfter.mock.calls[0]![0]();
     expect(mockCopy.remove).toHaveBeenCalledWith(`school-${SCHOOL}-staff-${ANITAS_SIGN_IN}`, ["doc-a1", "doc-a2"]);
-    expect(mockAdmin.rpc.mock.calls).toEqual([["admin_hand_on_finished", { p_hand_over: 41, p_step: "copies" }]]);
-  });
-
-  it("leaves the copies for Rahat's clock, unwritten, when Supermemory did not remove them", async () => {
-    setup();
-    mockCopy.remove.mockResolvedValue(false);
-    await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA);
-    mockAdmin.rpc.mockClear();
-    await mockAfter.mock.calls[0]![0]();
     expect(mockAdmin.rpc).not.toHaveBeenCalled();
-  });
-
-  it("pressed again after Kavita's sign-in already moved, finishes the same hand-over without moving it again: sessions end, both addresses are told, Kavita keeps the name typed the first time", async () => {
-    // The database answers the unfinished hand-over again (the RLS suite's check 21), with the copies still to remove.
-    setup({ "rpc.hand_on_admin_account": { data: { ...HANDED, copies: ["doc-a2"] } } });
-    mockAdmin.auth.admin.getUserById.mockResolvedValue({ data: { user: { email: "kavita.rao@example.test" } }, error: null });
-    const result = await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, { name: "Kavita R.", email: KAVITA.email });
-    expect(result).toEqual({ ok: true, name: "Kavita Rao", email: "kavita.rao@example.test", told: { before: true, next: true } });
-    expect(mockAdmin.auth.admin.updateUserById).not.toHaveBeenCalled();
-    expect(mockAdmin.rpc.mock.calls).toEqual([
-      ["auth_end_sessions", { target: ANITAS_SIGN_IN }],
-      ["auth_end_sessions", { target: ANITAS_SIGN_IN }],
-      ["admin_hand_on_finished", { p_hand_over: 41, p_step: "signed_in" }],
-    ]);
-    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ nextName: "Kavita Rao", nextEmail: "kavita.rao@example.test" }));
-    await mockAfter.mock.calls[0]![0]();
-    expect(mockCopy.remove).toHaveBeenCalledWith(`school-${SCHOOL}-staff-${ANITAS_SIGN_IN}`, ["doc-a2"]);
   });
 
   it("refuses a missing name, a name over 80 characters, an address that is not one, or a page that is not a person's, before asking anyone", async () => {
@@ -172,7 +132,7 @@ describe("handOnAdminAccount", () => {
     expect(mockAdmin.rpc).not.toHaveBeenCalled();
   });
 
-  it("puts each of the database's refusals into words and moves no sign-in", async () => {
+  it("puts each of the database's refusals into words, and tells nobody and writes nothing", async () => {
     const cases: [string, object][] = [
       ["admin_hand_on_who", { ok: false, error: "Only the principal or another admin can hand on this account." }],
       ["admin_hand_on_account", { ok: false, error: "This is no longer an admin account in use. Reload the page." }],
@@ -192,18 +152,20 @@ describe("handOnAdminAccount", () => {
       expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA), hint).toEqual(words);
     }
     expect(mockAdmin.rpc).not.toHaveBeenCalled();
-    expect(mockAdmin.auth.admin.updateUserById).not.toHaveBeenCalled();
-    expect(mockSend).not.toHaveBeenCalled();
+    expect(mockTo).not.toHaveBeenCalled();
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect(mockAfter).not.toHaveBeenCalled();
   });
 
-  it("says try again, and moves nothing, when the database cannot be reached or a copy of Rahat cannot change sign-ins", async () => {
+  it("says try again, and tells nobody, when the database cannot be reached, which changes nothing, or when a copy of Rahat cannot write the steps, before the database is asked", async () => {
     setup({ "rpc.hand_on_admin_account": { error: { code: "08006", message: "connection lost" } } });
     expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toEqual({ ok: false, error: "Couldn't hand the account on. Try again in a moment." });
+    expect(mockTo).not.toHaveBeenCalled();
     adminUnavailable = true;
     const supabase = setup();
     expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toEqual({ ok: false, error: "Rahat can't change sign-ins just now. Try again in a moment." });
     expect(supabase.callsFor("rpc.hand_on_admin_account")).toEqual([]);
-    expect(mockAdmin.auth.admin.updateUserById).not.toHaveBeenCalled();
+    expect(mockTo).not.toHaveBeenCalled();
   });
 
   it("someone not signed in, or not at this school, is refused before anything is asked", async () => {
@@ -212,54 +174,25 @@ describe("handOnAdminAccount", () => {
     expect(mockAdmin.rpc).not.toHaveBeenCalled();
   });
 
-  it("when the sign-in could not move after the records changed, asks to press Hand on again, tells nobody yet, and leaves the sign-in unwritten for the clock", async () => {
+  it("says which address could not be emailed, still hands the account on, and writes down only the note that went, so Rahat's clock tries the other again (part 45's second review of #1571)", async () => {
     setup();
-    mockAdmin.auth.admin.updateUserById.mockResolvedValue({ data: { user: null }, error: { code: "unexpected_failure", message: "boom" } });
-    expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toEqual({
-      ok: false,
-      error: "The account now carries Kavita Rao's name, but its sign-in has not moved yet. Press Hand on again to finish.",
-    });
-    expect(mockAdmin.rpc).not.toHaveBeenCalledWith("admin_hand_on_finished", expect.anything());
-    expect(mockSend).not.toHaveBeenCalled();
-    // Reading the sign-in failed, or the admin API threw: the same words, and the address is not touched.
-    for (const fail of [
-      () => mockAdmin.auth.admin.getUserById.mockResolvedValue({ data: { user: null }, error: { code: "unexpected_failure", message: "boom" } }),
-      () => mockAdmin.auth.admin.getUserById.mockRejectedValue(new Error("connection reset")),
-    ]) {
-      vi.clearAllMocks();
-      setup();
-      mockAdmin.rpc.mockResolvedValue({ data: 2, error: null });
-      fail();
-      expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: false, error: expect.stringMatching(/Press Hand on again/) });
-      expect(mockAdmin.auth.admin.updateUserById).not.toHaveBeenCalled();
-    }
-    // Sessions ending first failed: the same words, and the address is not touched.
-    vi.clearAllMocks();
-    setup();
-    mockAdmin.rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
-    expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: false, error: expect.stringMatching(/Press Hand on again/) });
-    expect(mockAdmin.auth.admin.updateUserById).not.toHaveBeenCalled();
-    expect(mockSend).not.toHaveBeenCalled();
-  });
-
-  it("an address another sign-in took after the database checked it is refused under Email, saying the account carries Kavita's name but its sign-in has not moved", async () => {
-    setup();
-    mockAdmin.auth.admin.updateUserById.mockResolvedValue({ data: { user: null }, error: { code: "email_exists", message: "already registered" } });
-    expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toEqual({
-      ok: false,
-      error:
-        "The account now carries Kavita Rao's name, but this address already signs in to Rahat, so its sign-in has not moved. Type another address of theirs and press Hand on again.",
-      field: "email",
-    });
-  });
-
-  it("says which address could not be emailed, and still hands the account on", async () => {
-    setup();
-    mockSend.mockResolvedValue({ before: { ok: false, skipped: false, error: "bounced" }, next: { ok: true } });
+    mockFrom.mockResolvedValue({ ok: false, skipped: false, error: "bounced" });
     expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: true, told: { before: false, next: true } });
-    // An account with no address before had nobody to tell.
+    expect(mockAdmin.rpc.mock.calls).toEqual([["admin_hand_on_finished", { p_hand_over: 41, p_step: "told_next" }]]);
+    // An account with no address before had nobody to tell; a copy of Rahat that sends no email told nobody.
+    vi.clearAllMocks();
     setup({ "rpc.hand_on_admin_account": { data: { ...HANDED, previous_email: null } } });
-    mockSend.mockResolvedValue({ before: null, next: { ok: false, skipped: true } });
+    mockAdmin.rpc.mockResolvedValue({ data: null, error: null });
+    mockTo.mockResolvedValue({ ok: false, skipped: true });
     expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: true, told: { before: true, next: false } });
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect(mockAdmin.rpc).not.toHaveBeenCalled();
+  });
+
+  it("a note that went but whose step could not be written still answers done; Rahat's clock sends it again under the same key, which Resend sends only once", async () => {
+    setup();
+    mockAdmin.rpc.mockResolvedValue({ data: null, error: { code: "08006", message: "connection lost" } });
+    expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: true, told: { before: true, next: true } });
+    expect(mockTo).toHaveBeenCalledWith(NOTE, `rahat-admin-hand-on-${SCHOOL}-41-next`);
   });
 });

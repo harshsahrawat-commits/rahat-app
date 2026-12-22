@@ -1282,10 +1282,12 @@ children yet.
   closed with a Rahat line naming both people, and the next holder sees none
   of the one-to-one messages from before. The next holder's own pay starts
   with the first month that begins on or after the hand-over
-  (`my_own_pay_from()`). Rahat then moves the sign-in to the new address,
-  clears anything pending on it, signs the account out on every device and
-  emails both addresses; a hand-over its server did not finish is finished by
-  pressing Hand on again or by Rahat's clock (`admin_hand_ons_to_finish()`).
+  (`my_own_pay_from()`). In the same database step the sign-in moves to the
+  new address, anything pending on it is cleared and the account is signed
+  out on every device, so nothing is left half done. Rahat then emails both
+  addresses and removes the old diary's Supermemory copies; a note or a
+  removal its server did not finish is done by Rahat's clock
+  (`admin_hand_ons_to_finish()`).
   An account whose sign-in also opens another account (staff at another
   school, or a family's) is not handed on.
 
