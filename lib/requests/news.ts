@@ -166,8 +166,9 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   }
   const closedAt = r.closedAt;
   const key = `request:${r.id}:${r.state}`;
-  // A reason the person's own family sent them as the child's Class teacher: the register note is still theirs to add.
-  if (r.side === "asker" && !(toOwnClassTeacher(r, opts) && isAbsenceReason(r))) {
+  // A note the person's own family sent them by name as the child's Class teacher, a reason or a correction, is told
+  // as any Class teacher is told it; its asker's lines reach them on their parent side, once (#934).
+  if (r.side === "asker" && !toOwnClassTeacher(r, opts)) {
     if (r.state === "declined") {
       const reason = r.declineReason ? DECLINE_WORDS[r.declineReason] : null;
       const detail = r.declineWords ? (reason && r.declineReason !== "other" ? `${reason}: ${r.declineWords}` : r.declineWords) : reason;

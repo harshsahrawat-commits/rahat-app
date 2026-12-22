@@ -429,7 +429,8 @@ and to the admin:
   does. A question a person's own family wrote from the parent side reads
   as theirs on the staff side, as `request_side_of_me()` says (#934): no
   admin's line, no claim, no Decline and no reply as the office, only who is
-  handling it once someone is.
+  handling it once someone is; their Messages, Waiting for you, bell and
+  late work leave it out.
 - **Waiting for you and the bell** (`lib/requests/news.ts`): one nobody is
   handling waits for everyone in the department today, and only for them,
   so the admin's bell rings for a department's message only in a department

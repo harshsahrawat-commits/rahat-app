@@ -40,7 +40,7 @@ import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
-import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, receivesNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
+import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
 import { readData } from "@/lib/supabase/read-guard";
 import { childOf, readNames, readSectionLabel } from "../names";
 import ClaimOnOpen from "./ClaimOnOpen";
@@ -355,11 +355,11 @@ function Message({ m, r, userId, kept, now }: { m: RequestMessage; r: RequestSum
 }
 
 /**
- * What a family's absence note offers its recipient about the day's register,
- * from the mark as it stands; null for any other conversation, for its asker,
- * and for someone who doesn't take the child's register on that day
- * (may_take_register(); audit F-046). A failed read throws, as every page
- * read does.
+ * What a family's absence note offers about the day's register, from the
+ * mark as it stands, to whoever takes the child's register on that day
+ * (may_take_register(); audit F-046), whomever the note was sent to, their
+ * own family's note included (#934); null for any other conversation and
+ * for anyone else. A failed read throws, as every page read does.
  */
 async function registerFor(
   actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>,
@@ -367,8 +367,9 @@ async function registerFor(
   child: string | null,
   messages: readonly RequestMessage[],
 ): Promise<{ offer: RegisterOffer; where: { sectionId: string; studentId: string; day: string } | null; dayLabel: string } | null> {
-  // Its Class teacher keeps the offer on a note their own family sent them (#934).
-  if (!isAbsenceNote(r) || !receivesNote(r, actor.staffId) || !child) return null;
+  // Whoever takes the child's register that day has the offer, below, whomever the note was sent to: a Class
+  // teacher keeps it on a note their own family sent, which Rahat sends to the office or a co-Class teacher (#934).
+  if (!isAbsenceNote(r) || !child) return null;
   const today = todayInIndia();
   const mark = readData(
     await actor.supabase

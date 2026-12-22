@@ -297,11 +297,11 @@ describe("for your information", () => {
 
 describe("a Class teacher whose own family sent the reason (#934)", () => {
   it("tells Ms Rao, as Kabir's Class teacher, the reason her family sent her, with Add to note while the day can change", () => {
-    // Her family wrote it from the parent side, so it is read with her as its asker; it reached her by name.
+    // Kabir's father wrote it to her by name from the parent side, so it is read with her as its asker.
     const reason = request({
       side: "asker",
       askerKind: "family",
-      askerName: "Meera Rao",
+      askerName: "Vikram Rao",
       askerStaffId: null,
       askerStudentId: "kabir",
       aboutStudentId: "kabir",
@@ -312,18 +312,19 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
       title: "Kabir was unwell on 9 November",
     });
     expect(info(reason)).toEqual([
-      expect.objectContaining({ what: ABSENCE_WORDS.staff.says("Meera Rao", "Kabir was unwell on 9 November"), action: ABSENCE_WORDS.staff.addToNote }),
+      expect.objectContaining({ what: ABSENCE_WORDS.staff.says("Vikram Rao", "Kabir was unwell on 9 November"), action: ABSENCE_WORDS.staff.addToNote }),
     ]);
-    // On her parent side the same reason tells her nothing new: she sent it.
+    // On her parent side the same reason tells her nothing new: her family sent it.
     expect(info(reason, { ...opts, staffId: null })).toEqual([]);
   });
 
   it("waits for Ms Rao, as Kabir's Class teacher, on the correction her family sent, by its needed-by day", () => {
-    // "Kabir was at school on 8 November": open until she marks him present or answers, read with her as its asker.
+    // "Kabir was at school on 8 November", from Kabir's father to her by name: open until she marks him present or
+    // answers, read with her as its asker.
     const fix = request({
       side: "asker",
       askerKind: "family",
-      askerName: "Meera Rao",
+      askerName: "Vikram Rao",
       askerStaffId: null,
       askerStudentId: "kabir",
       aboutStudentId: "kabir",
@@ -337,8 +338,9 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
   });
 
   it("tells Ms Rao no 'Rahat passed it to' line on her staff side when her family's reason moved to her as Kabir's new Class teacher", () => {
-    // Rahat never offers a parent themselves, so her family's reason reaches her by name only when she takes over
-    // as Class teacher after it was sent; the line about the move is the family's, on her parent side.
+    // Rahat never offers a parent themselves, so a reason she sends goes to the office or a co-Class teacher and
+    // reaches her by name when she takes over as Class teacher after it was sent; the line about the move is the
+    // family's, on her parent side.
     const reason = request({
       side: "asker",
       askerKind: "family",
@@ -358,5 +360,33 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
       expect.objectContaining({ what: "Rahat passed it to Meera Rao: Kabir was unwell on 9 November", fromRahat: true }),
     ]);
   });
-});
 
+  const correction = (over: Partial<RequestSummary> = {}) =>
+    request({
+      side: "asker",
+      askerKind: "family",
+      askerName: "Vikram Rao",
+      askerStaffId: null,
+      askerStudentId: "kabir",
+      aboutStudentId: "kabir",
+      aboutOn: "2026-11-08",
+      neededBy: "2026-11-12",
+      title: "Kabir was at school on 8 November",
+      ...over,
+    });
+
+  it("tells Ms Rao, as Kabir's Class teacher, that Kabir's father took back the correction he sent her, as any Class teacher is told", () => {
+    const back = correction({ state: "withdrawn", closedSide: "asker", closedAt: "2026-11-09T05:00:00Z" });
+    expect(info(back)).toEqual([expect.objectContaining({ what: "Vikram Rao took it back: Kabir was at school on 8 November" })]);
+    // Her family took it back: her parent side has nothing to tell her.
+    expect(info(back, { ...opts, staffId: null })).toEqual([]);
+  });
+
+  it("tells Ms Rao once, on her parent side, that the correction her family sent her closed when nobody wrote for seven days", () => {
+    const quiet = correction({ state: "expired", closedSide: "rahat", closedAt: "2026-11-09T05:00:00Z" });
+    expect(info(quiet)).toEqual([]);
+    expect(info(quiet, { ...opts, staffId: null })).toEqual([
+      expect.objectContaining({ what: "Nobody wrote for seven days: Kabir was at school on 8 November", fromRahat: true }),
+    ]);
+  });
+});
