@@ -69,8 +69,9 @@ export default function MoveSection({
   const suggested = move.targets.find((t) => t.id === move.suggested) ?? null;
   // A later first day saves a plan for Rahat to make on that day.
   const later = isValidISODate(firstDay) && firstDay > today;
-  // What the move would do to the child's groups, for the Section and day now chosen.
-  const previewKey = asking && to && isValidISODate(firstDay) && firstDay >= move.earliest && firstDay <= move.latest ? `${to.id}|${firstDay}` : null;
+  // What the move would do to the child's groups, for the Section and day now chosen. Any real day is asked about,
+  // one typed outside the box's limits too, so the page says why it can't be taken.
+  const previewKey = asking && to && isValidISODate(firstDay) ? `${to.id}|${firstDay}` : null;
   const [preview, setPreview] = useState<Preview | null>(null);
   // Counts the person's "Try again" presses after a check that failed.
   const [attempt, setAttempt] = useState(0);
@@ -210,7 +211,7 @@ export default function MoveSection({
               )}
             </div>
           ) : null}
-          {to ? (
+          {to && !(shown && !shown.ok) ? (
             <p className="text-[15px] leading-[1.5] text-text">
               {later ? w.sureLater(first, move.fromLabel, to.label, dayWithWeekday(firstDay) ?? firstDay) : w.sure(first, move.fromLabel, to.label)}
             </p>
