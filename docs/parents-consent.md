@@ -92,9 +92,39 @@ Migration `20261225030000`. Three tables nobody signed in writes directly:
 The older table `consents` (`20260629130000`) has no writer and is not used
 here.
 
+## The screens
+
+- **The parent's page** (`app/parent/ConsentPage.tsx`) opens by itself on Home
+  after the parent has confirmed a child as theirs, before anything else of the
+  family's, once for each school, for every child of theirs there at once. It
+  draws whatever the words in force say, so its text is never in the code:
+  `lib/parent/consent.ts` lists the parts a row of words must have. In a line,
+  `{name}` is the child's full name, `{child}` the first name, `{one|many}`
+  takes its second form for two children or more, `**words**` are bold and
+  `[words](https://…)` is a link. Two parents on one sign-in say who is
+  answering. "Agree" and "Don't agree" are the same size, and nothing is ticked
+  beforehand.
+- **The answer** stands on the child's page under Consent, with Change, which
+  opens the same page (`/parent/consent?child=`). It sits outside the family's
+  gate, so a "Don't agree" that closes the family's pages never closes the way
+  back.
+- **A copy** of every answer, with the words as they were read, goes to the
+  family's email (`lib/email/consent-copy.ts`).
+- **What a "Don't agree" closes** is read, not assumed: a child who has an
+  answer and is not among the children the family may read shows as closed on
+  Home (`ConsentClosed.tsx`). Today nothing is closed.
+- **The office** sees under Consent on Students, for the children it admits,
+  each Section's families who have not agreed or not answered, with their names
+  (`app/[school]/students/Consents.tsx`), and on a child's record who answered
+  and when, the earlier answers below (`ChildConsent.tsx`).
+- **The admin** chooses whom families ask under Settings, "Families' data
+  questions" (`FamilyContactCard.tsx`), and may do so before the words start.
+
 ## Not built yet
 
 - What a "Don't agree" closes: a migration of its own, so the choice can change
   without touching the record.
-- The page itself, the office's and the admin's screens, and the words.
+- The words themselves. Once they are in force every parent of the test stack's
+  sample school is asked too, so that change gives the journeys' parents an
+  answer first.
 - The signed paper form of a parent who never signs in.

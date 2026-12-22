@@ -18,6 +18,8 @@
  *     choices, and how many hours a teacher's typed answer may be given again
  *     to the other parents of that Section or subject, where an empty box
  *     goes back to Rahat's 36.
+ *   - Families' data questions (docs/parents-consent.md): the member of staff
+ *     the consent page names, in a file of its own (FamilyContactCard.tsx).
  *   - The notice period (docs/leaving-plan.md, Part 1): how many days'
  *     notice a member of staff and a family give, where an empty box goes
  *     back to Rahat's 30.
@@ -59,14 +61,11 @@ import { PrimaryButton, SecondaryButton } from "../ui/buttons";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { choiceHeading, settingsCopy, type SettingsCopy } from "./copy";
+import FamilyContactCard, { type SavedFamilyContact } from "./FamilyContactCard";
 import { AFFILIATION_MAX, BOARD_SUGGESTIONS, checkSchoolDetails, type DetailsInput } from "./details";
 import { classRenames } from "./rename";
+import { CARD, H2, NOTE } from "./styles";
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
-// A card is a column, so each Save sits at the foot of its card and the
-// buttons of cards side by side line up.
-const CARD = "flex min-w-0 flex-col rounded-md border border-border bg-surface p-5 sm:p-6";
-const NOTE = "text-[15px] leading-[1.5] text-muted";
 const COMMON = ADMIN_COPY.common;
 
 function isClassWord(value: string): value is ClassWord {
@@ -89,6 +88,8 @@ export default function SettingsManager({
   classes,
   exampleLabel,
   answersGivenAgain,
+  familyContact,
+  people,
 }: {
   school: string;
   /** The school's name, board, UDISE code and affiliation number as saved; "" for none. */
@@ -101,6 +102,10 @@ export default function SettingsManager({
   exampleLabel: string | null;
   /** Whether Rahat gives a teacher's kept answer again yet (a checker is switched on). */
   answersGivenAgain: boolean;
+  /** Whom families ask about their child's data, as saved; null while nobody is chosen. */
+  familyContact: SavedFamilyContact | null;
+  /** Everyone who works at the school today, for that choice. */
+  people: { id: string; name: string }[];
 }) {
   const copy = settingsCopy(terms);
   return (
@@ -117,6 +122,7 @@ export default function SettingsManager({
       <ParentsMayMessageCard school={school} saved={settings.parentsMayMessage} copy={copy} />
       <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
       <LateWorkCard school={school} days={settings.lateWorkStepDays} copy={copy} />
+      <FamilyContactCard school={school} saved={familyContact} people={people} copy={copy} />
       <NoticePeriodCard school={school} staff={settings.staffNoticeDays} family={settings.familyNoticeDays} leaver={settings.leaverAccessDays} copy={copy} />
     </div>
   );

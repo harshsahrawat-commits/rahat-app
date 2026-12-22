@@ -182,6 +182,28 @@ export function settingsCopy(t: Terms) {
         leaverOutOfRange: "The days after a last day must be from 0 to 14.",
       },
     },
+    // Whom families ask about their child's data (docs/parents-consent.md): the
+    // consent page must name someone they can reach.
+    familyContact: {
+      heading: "Families' data questions",
+      /** `who`: the person chosen, while they work here; null when families see the admin's name instead. */
+      current: (who: string | null) => (who === null ? "Families see the admin's name" : `Families ask ${who}`),
+      left: (who: string) => `${who} has left the school. Choose someone else.`,
+      person: "Person",
+      choose: "Choose",
+      phone: "Phone",
+      phoneHint: "A number families may call. Give this, an email, or both.",
+      email: "Email",
+      emailHint: "An address families may write to.",
+      note: "The page that asks each parent for consent names this person, for questions about what the school keeps about their child. Families see the phone and email you write here, and nothing from the person's own record.",
+      errors: {
+        staffMissing: "Choose a person.",
+        staffWrong: "Choose someone who works at the school today.",
+        noReach: "Give a phone or an email families can use.",
+        phoneWrong: "Check the phone: 6 to 20 digits, spaces and hyphens, such as 98765 43210.",
+        emailWrong: "Check the email. It reads like office@school.in.",
+      },
+    },
     errors: {
       notAnOption: "Choose one of the words offered.",
       notWholeNumber: "Write the pass mark as a whole number, such as 33.",

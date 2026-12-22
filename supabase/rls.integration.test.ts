@@ -51,6 +51,7 @@ import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
 import { dueByAsk } from "../lib/parent/confirmation";
+import { checkFamilyContact } from "../app/[school]/admin/settings/family-contact";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
@@ -57823,6 +57824,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The answer keeps whom the page named when she gave it.
         await as(null);
         expect((await rowOf<{ n: string }>("select shown #>> '{contact,name}' as n from family_consent_answers where student_id = $1", [s.stuPriA])).n).toBe("Mrs Gupta");
+      });
+    });
+
+    it("The Settings page and the database accept the same phones and emails for whom families ask", async () => {
+      await inTx(async (as) => {
+        const gupta = (await rowOf<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+        await client.query("update staff set full_name = 'Mrs Gupta' where id = $1", [gupta]);
+        await as(ADM);
+        const long = (n: number) => `${"a".repeat(n - "@school.example".length)}@school.example`;
+        const cases: [string, string, boolean][] = [
+          ["98765 43210", "", true],
+          [" +91 98765-43210 ", "", true],
+          ["", "office@school.example", true],
+          ["0141 2701234", "office@school.example", true],
+          ["", "", false],
+          ["  ", "  ", false],
+          ["12345", "", false],
+          ["123456", "", true],
+          ["9".repeat(20), "", true],
+          ["9".repeat(21), "", false],
+          ["(0141) 2701234", "", false],
+          ["call the office", "", false],
+          ["98765 43210", "office@school", false],
+          ["", "office school@x.in", false],
+          ["", "a@b@school.example", false],
+          ["", long(254), true],
+          ["", long(255), false],
+        ];
+        for (const [phone, email, right] of cases) {
+          const says = `${phone} | ${email.slice(0, 30)}`;
+          const page = checkFamilyContact({ staffId: gupta, phone, email });
+          expect(page.ok, says).toBe(right);
+          expect((await attempt("select set_family_consent_contact($1, $2, $3, $4)", [S1, gupta, phone, email])) === null, says).toBe(right);
+        }
       });
     });
 

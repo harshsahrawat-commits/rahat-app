@@ -53,7 +53,9 @@ export type SetupField =
   | "prefix"
   // School set-up › Timetable (docs/timetable.md)
   | "times"
-  | "room";
+  | "room"
+  // School set-up › Settings, whom families ask about their data (docs/parents-consent.md)
+  | "phone";
 
 export type SetupResult =
   | { ok: true; id?: string }
