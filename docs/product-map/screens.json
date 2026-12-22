@@ -10821,7 +10821,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Built with the records of migration 20261223080000 (docs/school-architecture.md, 'Houses, clubs and teams'), as the owner asked on 22 December 2026. Putting children in a club or a team follows."
+   "asBuilt": "Built with the records of migration 20261223080000 (docs/school-architecture.md, 'Houses, clubs and teams'), as the owner asked on 22 December 2026."
   },
   {
    "route": "/[school]/admin/clubs/houses",
@@ -10843,19 +10843,19 @@
      "label": "Share evenly",
      "does": "Chooses a house for every child of the Section who has none: the house with the fewest of the Section's children, then the fewest in the school. A child who has a house is never moved, and nothing is saved",
      "calls": null,
-     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:101"
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:99"
     },
     {
      "label": "Undo",
      "does": "Puts every choice not saved back to what is saved",
      "calls": null,
-     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:154"
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:152"
     },
     {
      "label": "Save",
      "does": "Saves the Section's choices from today, all of them or none; a child given another house leaves the one they were in",
      "calls": "app/actions/setup-clubs.saveHouses",
-     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:163"
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:161"
     }
    ],
    "leadsTo": [
@@ -10971,19 +10971,19 @@
      "label": "A Section in the list",
      "to": "/[school]/admin/clubs/houses",
      "when": null,
-     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:199"
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:85"
     },
     {
      "label": "Save",
      "to": "/[school]/admin/clubs/houses",
      "when": "the save was kept: the same Section again, with what was saved",
-     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:166"
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:164"
     },
     {
      "label": "Next Section",
      "to": "/[school]/admin/clubs/houses",
      "when": "every child of this Section has a house, everything is saved, and another Section has a child with none",
-     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:108"
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:106"
     },
     {
      "label": "(moved in the browser)",
@@ -15469,7 +15469,7 @@
    "shows": [
     "Its name as the heading, with a spot in the house's colour, then 'Club \u00b7 Fridays, last period \u00b7 24 children' and 'In charge: Mrs Sharma' ('Nobody is in charge yet.')",
     "'Captains', once it has a child: a card for Captain and one for Vice-captain, side by side, each with its children, their Section and roll number ('Meera Iyer \u00b7 8-A \u00b7 Roll no. 12') or 'Nobody yet'. Someone who may not change them sees this part only once there is one",
-    "'Children': each Class in the school's order with its number of children, and under it their names by Section with 'Captain' beside one, 'from 5 January 2027' beside one who joins later; with up to 60 children every Class stands open, with more each opens with a press. A child with no place today stands under 'Not in a Section today'. 'No children yet.' before there is one",
+    "'Children': each Class in the school's order with its number of children, and under it their names by Section with 'Captain' beside one, 'from 5 January 2027' beside one who joins later; with up to 60 children every Class stands open, with more each opens with a press. A child with no place today stands under 'Not in a Section today'. 'No children yet.' before there is one. Beside the heading, 'Choose children' for the admin and whoever is in charge of a club or a team, and 'Give houses' on a house for the admin",
     "A closed one: 'Closed on 22 December 2026.' in place of who is in charge, and no children",
     "While it loads: 'One moment\u2026'; if Rahat can't read it: 'Couldn't load this.' with 'Try again'"
    ],
@@ -15492,13 +15492,25 @@
      "label": "\u2190 Clubs, houses and teams",
      "to": "/[school]/admin/clubs",
      "when": "the admin",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:67"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:68"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:114"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:129"
+    },
+    {
+     "label": "Choose children",
+     "to": "/[school]/clubs/[studentGroupId]/children",
+     "when": "a club or a team that runs, for the admin and whoever is in charge of it",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:100"
+    },
+    {
+     "label": "Give houses",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "a house, for the admin",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:95"
     }
    ],
    "access": [
@@ -15522,7 +15534,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it, as they may see who is in which Section. Only the admin and whoever is in charge today have Add and Remove. An address that is not one of this school's groups is 'not found'.",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:55",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:56",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -15536,7 +15548,7 @@
      ],
      "result": "not-found",
      "note": "When the address is not one of this school's houses, clubs or teams: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:58",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:59",
      "text": "if (!group) notFound();"
     },
     {
@@ -15559,7 +15571,159 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The teacher in charge names the captains (docs/school-architecture.md, 'Houses, clubs and teams'; the owner, 22 December 2026). Adding and taking away a club's or a team's children follows."
+   "asBuilt": "The teacher in charge names the captains and chooses a club's or a team's children (docs/school-architecture.md, 'Houses, clubs and teams'; the owner, 22 December 2026)."
+  },
+  {
+   "route": "/[school]/clubs/[studentGroupId]/children",
+   "name": "Children of <the name of the club or team>",
+   "area": "Staff",
+   "purpose": "Choose who is in a club or a team: a tick for each child, one Section at a time, saved together.",
+   "shows": [
+    "Heading 'Children of Chess Club', the way back to its own page, and 'Choose a Section, then tick its children who are in it. Nothing changes until you save.'",
+    "The current session's Sections in the school's order, each with '3 in it' or 'Nobody'; the page opens on the first Section with a child in it, or else on the first, and keeps to it: when its address names no Section, the page sends the person on to the address that does, while 'One moment\u2026' shows, so a tick not saved yet stays while the open page reads itself again. 'Not in a Section today' stands last while a child with no place in a Section is in it",
+    "The children of the Section shown by roll number, each with a tick, and 'Captain' or 'Vice-captain' beside one who holds it",
+    "At the foot of the screen, kept there while the list scrolls: '12 of 35 in Chess Club', and 'Not saved yet: 2 added, 1 taken out' with Undo and Save. Pressing another Section meanwhile answers 'Save 8-A first, or undo its changes.' Once saved, '8-A saved: 3 children changed.'",
+    "'No children in 8-C yet.' for an empty Section; 'Your school has no session running yet.' or 'This session has no Sections yet.' before there is anything to choose",
+    "Refusals in plain words, such as 'It is closed now. Reload the page.' or 'One of these children has left the school. Reload the page.'",
+    "While it loads: 'One moment\u2026'; if Rahat can't read it: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Undo",
+     "does": "Puts every tick not saved back to what is saved",
+     "calls": null,
+     "at": "app/[school]/clubs/[studentGroupId]/children/ChildrenManager.tsx:124"
+    },
+    {
+     "label": "Save",
+     "does": "Saves the Section's ticks from today, all of them or none; a child taken out loses a captaincy with it, and gets it back when put back the same day",
+     "calls": "app/actions/clubs.saveGroupChildren",
+     "at": "app/[school]/clubs/[studentGroupId]/children/ChildrenManager.tsx:133"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A Section in the list",
+     "to": "/[school]/clubs/[studentGroupId]/children",
+     "when": null,
+     "at": "app/[school]/clubs/[studentGroupId]/children/ChildrenManager.tsx:65"
+    },
+    {
+     "label": "Save",
+     "to": "/[school]/clubs/[studentGroupId]/children",
+     "when": "the save was kept: the same Section again, with what was saved",
+     "at": "app/[school]/clubs/[studentGroupId]/children/ChildrenManager.tsx:136"
+    },
+    {
+     "label": "\u2190 Chess Club",
+     "to": "/[school]/clubs/[studentGroupId]",
+     "when": null,
+     "at": "app/[school]/clubs/[studentGroupId]/children/page.tsx:60"
+    },
+    {
+     "label": "(straight to the group's own page)",
+     "to": "/[school]/clubs/[studentGroupId]",
+     "when": "a house, a closed club or team, and anyone who may not choose its children",
+     "at": "app/[school]/clubs/[studentGroupId]/children/page.tsx:49"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/clubs/[studentGroupId]",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/clubs/[studentGroupId]/children",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674): its address names no Section of this session",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/clubs/[studentGroupId]",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/clubs/[studentGroupId]",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "For the admin, and whoever is in charge of that club or team today",
+     "at": "app/[school]/clubs/[studentGroupId]/children/page.tsx:47",
+     "text": "const { actor, group } = await changeable(school, studentGroupId);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "redirect:/[school]/clubs/[studentGroupId]",
+     "note": "Anyone else on the staff, a house (the admin gives houses) and a closed club or team: to the group's own page",
+     "at": "app/[school]/clubs/[studentGroupId]/children/page.tsx:49",
+     "text": "if (group.kind === \"house\" || !group.mayChange) return <MoveOn href={`/${school}/clubs/${group.id}`} />;"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "When the address is not one of this school's clubs or teams: 'This page doesn't exist.' beside the side menu",
+     "at": "app/[school]/clubs/[studentGroupId]/children/page.tsx:48",
+     "text": "if (!actor || !group) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "docs/school-architecture.md, 'Houses, clubs and teams'; the owner, 22 December 2026."
   },
   {
    "route": "/[school]/students",

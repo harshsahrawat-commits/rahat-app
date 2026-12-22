@@ -2,25 +2,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { groupCopy } from "@/app/[school]/clubs/copy";
 
 /**
- * Naming a captain, with the sign-in and Supabase mocked. Who may, and that a
- * child holds one post at a time, are the database's own rules
- * (set_student_group_post(), proven in supabase/rls.integration.test.ts);
- * here: what is sent, and how each refusal is worded.
+ * Naming a captain and choosing a club's children, with the sign-in and
+ * Supabase mocked. Who may, and that a child holds one post at a time, are
+ * the database's own rules (set_student_group_post() and
+ * change_student_group_children(), proven in
+ * supabase/rls.integration.test.ts); here: what is sent, and how each refusal
+ * is worded.
  */
 
 const { mockStaff, mockRevalidatePath, mockRpc, mockPlace } = vi.hoisted(() => ({ mockStaff: vi.fn(), mockRevalidatePath: vi.fn(), mockRpc: vi.fn(), mockPlace: vi.fn() }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaff }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
-import { setStudentGroupPost } from "./clubs";
+import { saveGroupChildren, setStudentGroupPost } from "./clubs";
 
 const E = groupCopy().errors;
 const ROHAN = "00000000-0000-4000-8000-000000000001";
+const AARAV = "00000000-0000-4000-8000-000000000002";
+const CHESS = "00000000-0000-4000-8000-000000000003";
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  mockStaff.mockResolvedValue({ ok: true, actor: { supabase: { rpc: mockRpc, from: (table: string) => ({ select: () => ({ eq: (_: string, id: string) => ({ maybeSingle: () => mockPlace(table, id) }) }) }) } } });
+  mockStaff.mockResolvedValue({ ok: true, actor: { schoolId: "school-1", supabase: { rpc: mockRpc, from: (table: string) => ({ select: () => ({ eq: (_: string, id: string) => ({ maybeSingle: () => mockPlace(table, id) }) }) }) } } });
   mockPlace.mockResolvedValue({ data: { id: ROHAN }, error: null });
   mockRpc.mockResolvedValue({ error: null });
 });
@@ -68,5 +72,44 @@ describe("the captains of a house, a club or a team", () => {
     // A look that failed proves nothing about the place.
     mockPlace.mockResolvedValue({ data: null, error: { message: "down" } });
     expect(await setStudentGroupPost("sunrise", ROHAN, "captain")).toEqual({ ok: false, error: E.notYours });
+  });
+});
+
+describe("the children of a club or a team", () => {
+  const change = [{ student: AARAV, joins: true }, { student: ROHAN, joins: false }];
+
+  it("Sunita adds Aarav to the Chess Club and takes Rohan out, in one save", async () => {
+    expect(await saveGroupChildren("sunrise", CHESS, change)).toEqual({ ok: true, changed: 2 });
+    expect(mockRpc.mock.calls).toEqual([
+      ["change_student_group_children", { p_school: "school-1", p_changes: [{ group: CHESS, student: AARAV, joins: true }, { group: CHESS, student: ROHAN, joins: false }] }],
+    ]);
+  });
+
+  it("sends nothing for a save with no child, one child twice, more children than one save takes, or a name that is not one", async () => {
+    const many = Array.from({ length: 501 }, (_, i) => ({ student: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, joins: true }));
+    for (const bad of [[], [change[0]!, change[0]!], many, [{ student: "aarav", joins: true }], [{ student: AARAV } as never], null as never]) {
+      expect(await saveGroupChildren("sunrise", CHESS, bad)).toEqual({ ok: false, error: E.tryAgain });
+    }
+    expect(await saveGroupChildren("sunrise", "chess", change)).toEqual({ ok: false, error: E.tryAgain });
+    expect(mockStaff).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing for someone signed out", async () => {
+    mockStaff.mockResolvedValue({ ok: false, refusal: "sign_in" });
+    expect(await saveGroupChildren("sunrise", CHESS, change)).toEqual({ ok: false, error: E.signIn });
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("puts the database's refusals into words: not hers to change, a closed club, a child who has left, and anything else", async () => {
+    for (const [hint, code, error] of [
+      ["student_group_not_yours", "42501", E.childrenNotYours],
+      ["student_group_closed", "23514", E.closed],
+      ["student_group_child_gone", "23514", E.childLeft],
+      [undefined, "08006", E.tryAgain],
+    ] as const) {
+      mockRpc.mockResolvedValue({ error: { code, message: "refused", hint } });
+      expect(await saveGroupChildren("sunrise", CHESS, change)).toEqual({ ok: false, error });
+    }
   });
 });
