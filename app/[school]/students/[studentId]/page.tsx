@@ -45,7 +45,9 @@ import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leavin
 import EnteredInError from "./EnteredInError";
 import ChildLeaves from "./ChildLeaves";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
-import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines } from "./copy";
+import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines, moveCopy } from "./copy";
+import MoveSection from "./MoveSection";
+import { readSectionMove } from "@/lib/school/section-move";
 import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
@@ -138,6 +140,12 @@ export const metadata = { title: "Student — Rahat" };
  * transfer package shows the office and the admin which documents stand and
  * which still wait, and from the last day takes "UDISE+ done"
  * (TransferPackage.tsx, L8b).
+ *
+ * Moving to another Section (docs/build-plan.md, 4.1): whoever places
+ * children in the child's Section and another of the Class this school year
+ * (the Section allotment teacher for the Class, or the admin; never the
+ * office by default) moves the child from a day (MoveSection.tsx). A move
+ * recorded ahead shows under the child's Section for everyone.
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -206,7 +214,7 @@ export default async function StudentRecordPage({
     supabase.rpc("child_record", { p_student: studentId }),
     supabase
       .from("enrollments")
-      .select("roll_no, sections(name, class_levels(name, short_name))")
+      .select("id, admission_id, section_id, session_id, valid_from, valid_to, status, roll_no, sections(name, class_level_id, class_levels(name, short_name))")
       .eq("school_id", schoolId)
       .eq("student_id", studentId)
       .lte("valid_from", today)
@@ -440,6 +448,25 @@ export default async function StudentRecordPage({
   const leaves = childLeaves ?? [];
   const recordsLeave = mayRecordLeave === true && !student.archived_at;
   const leaveShown = recordsLeave || leaves.length > 0;
+  // Moving the child to another Section of the Class (lib/school/section-move.ts): a move recorded ahead for
+  // everyone, and the form for whoever places children in both Sections (the Section allotment teacher, the admin).
+  const { pending: movePending, move } = await readSectionMove(supabase, {
+    schoolId,
+    place: placeNow
+      ? {
+          id: placeNow.id,
+          admission_id: placeNow.admission_id,
+          section_id: placeNow.section_id,
+          session_id: placeNow.session_id,
+          valid_from: placeNow.valid_from,
+          valid_to: placeNow.valid_to,
+          status: placeNow.status,
+          class_level_id: placeNow.sections?.class_level_id ?? null,
+        }
+      : null,
+    today,
+    mayPlace: can(actor, "pupils.place") && !student.archived_at && !entry.error,
+  });
 
   // Memory (the memory plan, pull request 6). Whoever the details rule
   // reaches writes notes about the child, reads the notes on record and the
@@ -516,6 +543,11 @@ export default async function StudentRecordPage({
           <div>
             <dt className="text-muted text-[15px]">{`${terms.Class} and ${terms.Section}`}</dt>
             <dd className="mt-0.5 text-text text-[18px]">{section ?? `Not in a ${terms.Section} today`}</dd>
+            {movePending ? (
+              <dd className="mt-0.5 text-muted text-[15px]">
+                {moveCopy(terms).pending(movePending.toLabel, dayWithWeekday(movePending.firstDay) ?? movePending.firstDay)}
+              </dd>
+            ) : null}
           </div>
           {placeNow?.roll_no ? (
             <div>
@@ -689,6 +721,8 @@ export default async function StudentRecordPage({
         {leaveShown ? (
           <ChildLeaves school={school} studentId={studentId} first={first} today={today} leaves={leaves} mayRecord={recordsLeave} ownChild={ownChild === true} />
         ) : null}
+
+        {move ? <MoveSection school={school} studentId={studentId} first={first} move={move} terms={terms} /> : null}
 
         {!takenBack && (mayRecordLeaving || leaving?.leftOn) ? (
           <Leaving

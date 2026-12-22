@@ -33,6 +33,10 @@ export default defineConfig({
     globals: false,
     reporters: ["default"],
   },
+  // tsconfig.json leaves JSX to Next.js ("preserve"); a test that draws a
+  // screen's part (app/parent/details-section.test.ts) needs it turned into
+  // plain calls here.
+  oxc: { jsx: { runtime: "automatic" } },
   resolve: {
     alias: {
       "@": ROOT,
