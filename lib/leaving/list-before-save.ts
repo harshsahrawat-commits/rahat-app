@@ -60,6 +60,7 @@ export const CHILD_LIST_COVERS: Readonly<Record<string, readonly ChildStandItem[
   "student_admissions.student_id": { noLine: "His admission ends with the save itself." },
   "student_guardians.student_id": { noLine: "His family stays linked to him (L10)." },
   "student_guardians.guardian_id": { noLine: "His family stays linked to him (L10)." },
+  "student_group_members.student_id": ["studentGroup"],
   "student_leaves.student_id": { noLine: "His leave stays as his family reported it (L14)." },
   "subject_enrollments.student_id": ["group", "test"],
 };

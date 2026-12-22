@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-21 at 1992cc4
+verified: 2026-12-22 at 0326f11
 ---
 
 # The school import format
@@ -399,9 +399,9 @@ How the converter reads NextGen, where a choice had to be made:
   basic, dearness allowance, HRA and other allowances with provident fund taken off, recorded by
   the Accounts Officer of the day and paid on the 1st of the next month (the owner, 21 December
   2026). This pay is made up, stays on the Mac and is never a real school's.
-- **Left out, for now:** clubs, their members and their periods (Rahat has no clubs yet), houses
-  (noted on their house masters' responsibilities), Balvatika's lessons (above), staff
-  attendance, board exams and
+- **Left out, for now:** clubs and their members, and houses (noted on their house masters'
+  responsibilities): Rahat has a place for both since `20261223080000`, which the loader does not
+  fill yet; the clubs' periods, Balvatika's lessons (above), staff attendance, board exams and
   supplementary exams (Rahat records the school's own tests), retests held in April after the
   session closed, and the few marks NextGen holds as "exempt" or with no source.
 
