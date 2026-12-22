@@ -62271,12 +62271,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:85",
+     "at": "lib/fees/not-paid-read.ts:90",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:89",
+     "at": "lib/fees/not-paid-read.ts:94",
      "from": "screen"
     },
     {
@@ -82769,7 +82769,7 @@
      "kind": "link",
      "written": "/${school}/classes/attendance-rules",
      "pattern": "/*/classes/attendance-rules",
-     "at": "app/[school]/page.tsx:867",
+     "at": "app/[school]/page.tsx:868",
      "from": "screen",
      "targets": [
       "/[school]/classes/attendance-rules"
@@ -82779,7 +82779,7 @@
      "kind": "link",
      "written": "/${school}/sections/${r.sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/page.tsx:899",
+     "at": "app/[school]/page.tsx:900",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -82789,7 +82789,7 @@
      "kind": "link",
      "written": "/${school}/circulars",
      "pattern": "/*/circulars",
-     "at": "app/[school]/page.tsx:946",
+     "at": "app/[school]/page.tsx:947",
      "from": "screen",
      "targets": [
       "/[school]/circulars"
@@ -82799,7 +82799,7 @@
      "kind": "link",
      "written": "/${school}/cover/month",
      "pattern": "/*/cover/month",
-     "at": "app/[school]/page.tsx:974",
+     "at": "app/[school]/page.tsx:975",
      "from": "screen",
      "targets": [
       "/[school]/cover/month"
@@ -82832,13 +82832,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:1006",
+     "at": "app/[school]/page.tsx:1007",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "l.href",
-     "at": "app/[school]/page.tsx:1039",
+     "at": "app/[school]/page.tsx:1040",
      "from": "screen"
     },
     {
@@ -83589,12 +83589,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:85",
+     "at": "lib/fees/not-paid-read.ts:90",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:89",
+     "at": "lib/fees/not-paid-read.ts:94",
      "from": "screen"
     },
     {
