@@ -197,6 +197,8 @@ export const LEAVE_COPY = {
       failed: "Rahat couldn't write its plan just now, so this is the plan by the school's rules.",
       byRules: "Until it is written again, this is the plan by the school's rules.",
       noMoreToday: "Rahat has written this plan as often as it may today. It can write it again tomorrow.",
+      /** Worked out by the code beside Rahat's summary, which may say that nobody is free. */
+      partlyFree: (classes: string) => `For ${classes}, nobody is free for every period, but colleagues are free for some. The school decides who takes them.`,
       again: "Write again",
       changed: (what: string) => `Rahat's plan can't be used any more: ${what} changed after it was written.`,
       since: (what: string) => `Since this plan was written, ${what} changed. Who takes each class still holds.`,
@@ -236,6 +238,7 @@ export const LEAVE_COPY = {
         section: (sections: string) => `Already teaches in ${sections}`,
       },
       nobody: "Nobody",
+      partlyFreeWhy: (n: number) => `Nobody is free for all ${n} periods, but colleagues are free for some of them. The school decides who takes them.`,
       nobodyWhy: "Nobody who teaches its subject or its Section is free in all its periods. The school decides who takes it.",
     },
     classTeacher: {
@@ -249,6 +252,7 @@ export const LEAVE_COPY = {
     left: {
       heading: "Nobody free",
       periods: (n: number) => `${n} ${n === 1 ? "period" : "periods"} a week. The school decides who takes ${n === 1 ? "it" : "them"}.`,
+      partly: "Colleagues are free for some of these periods, but nobody for all the periods of a class.",
       none: "Every class has someone.",
     },
     nothing: "They teach no lessons during their leave and are Class teacher of no Section, so there is nothing to plan.",

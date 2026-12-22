@@ -25,7 +25,7 @@ const LINE = `mt-2 text-[16px] leading-[1.55] text-text ${PROSE}`;
 const inWords = (changes: readonly PlanChange[]) => andList(changes.map((c) => R.what[c]));
 
 /** Whose plan the page shows, and why; with the way to have it written or written again. */
-export function RahatNotice({ slug, staffId, startsOn, rahat }: { slug: string; staffId: string; startsOn: string; rahat: RahatPlanView }) {
+export function RahatNotice({ slug, staffId, startsOn, rahat, partlyFree }: { slug: string; staffId: string; startsOn: string; rahat: RahatPlanView; /** The classes, in words, that a colleague is free for in part. */ partlyFree: string[] }) {
   const { state } = rahat;
   const changed = state === "outdated" || rahat.since.length > 0;
   return (
@@ -34,6 +34,7 @@ export function RahatNotice({ slug, staffId, startsOn, rahat }: { slug: string; 
         {R.heading}
       </h2>
       {state === "written" ? <p className={LINE}>{rahat.summary}</p> : null}
+      {state === "written" && partlyFree.length > 0 ? <p className={LINE}>{R.partlyFree(andList(partlyFree))}</p> : null}
       {state === "written" && rahat.writtenAt ? <p className={NOTE}>{R.written(dayInWords(todayInIndia(new Date(rahat.writtenAt))))}</p> : null}
       {state === "written" && rahat.since.length > 0 ? <p className={LINE}>{R.since(inWords(rahat.since))}</p> : null}
       {state === "outdated" ? (
@@ -44,7 +45,7 @@ export function RahatNotice({ slug, staffId, startsOn, rahat }: { slug: string; 
       {state === "failed" ? <p className={LINE}>{R.failed}</p> : null}
       {state === "writing" ? <p className={LINE}>{R.writing}</p> : null}
       {(changed || state === "failed") && !rahat.canWrite && !rahat.writing ? <p className={NOTE}>{R.noMoreToday}</p> : null}
-      <WritePlan key={rahat.writtenAt ?? "none"} slug={slug} staffId={staffId} startsOn={startsOn} atOnce={state === "none" && rahat.canWrite} again={rahat.canWrite && (changed || state === "failed")} saidFailed={state === "failed"} saidWriting={state === "writing"} />
+      <WritePlan key={rahat.writtenAt ?? "none"} slug={slug} staffId={staffId} startsOn={startsOn} atOnce={state === "none" && rahat.canWrite} again={rahat.canWrite && (changed || state === "failed")} saidFailed={state === "failed"} saidWriting={state === "writing"} beingWritten={rahat.writing} />
     </section>
   );
 }

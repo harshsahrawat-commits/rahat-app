@@ -116,7 +116,7 @@ export function groupsWithPapers(facts: Pick<PlanFacts, "groups" | "handed" | "e
 }
 
 /** The extra periods a day each colleague has from her classes handed over already, by staff id and weekday. */
-function handedPerDay(handed: readonly HandedGroup[]): Map<string, Map<number, number>> {
+export function handedPerDay(handed: readonly HandedGroup[]): Map<string, Map<number, number>> {
   const out = new Map<string, Map<number, number>>();
   for (const g of handed) {
     const days = out.get(g.staffId) ?? new Map<number, number>();
@@ -187,9 +187,26 @@ function guessesWhy(words: readonly string[], facts: PlanFacts): boolean {
   return words.some((w) => GUESSES_WHY.test(names.reduce((left, name) => left.replace(name, "·"), w)));
 }
 
+/** What makes a word of GUESSES_WHY one about her, whatever is on the calendar: "medical leave", "away for medical treatment". */
+const SAID_OF_HER = new RegExp(
+  `${GUESSES_WHY.source}\\s+(?:leaves?|reasons?|grounds?|treatment|absence|condition|problems?|emergency|procedure)\\b|\\b(?:away|leave|absen(?:t|ce)|off)\\s+(?:for|due|because|on|with|as)\\b[^.;]{0,40}?${GUESSES_WHY.source}`,
+  "i",
+);
+
+/**
+ * What is said of one event, paper or responsibility, without the words its
+ * own name holds: "collects the medical forms" describes "Medical check-up
+ * day". Left whole when it speaks of her being away ("medical leave").
+ */
+function withoutOwnWords(said: string, ownNames: readonly string[]): string {
+  if (SAID_OF_HER.test(said)) return said;
+  const own = new Set(ownNames.flatMap((n) => n.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []));
+  return said.replace(/[\p{L}\p{N}]+/gu, (w) => (own.has(w.toLowerCase()) && GUESSES_WHY.test(w) ? "·" : w));
+}
+
 /** Ways to fill a class nobody is free for: someone from outside, or one class between two people. Those are the school's to think of (the owner, 22 December 2026). */
 const WAY_OUT =
-  /\b(?:temporary|temp|guest|outside|external|contract|ad[- ]hoc) (?:\w+ )?(?:teachers?|staff|faculty)\b|\b(?:hire[sd]?|hiring|recruit\w*)\b|\b(?:share[sd]?|sharing|split(?:s|ting)?|divid(?:e|es|ed|ing)) (?:the |this |that |a |one |its )?(?:class|periods|lessons)\b(?! teacher)|\bclass (?:is|(?:can|could|may|might|should) be) (?:shared|split|divided)\b/i;
+  /\b(?:temporary|temp|guest|outside|external|contract|ad[- ]hoc) (?:(?!class )\w+ )?(?:teachers?|staff|faculty)\b|\b(?:hire[sd]?|hiring|recruit\w*)\b|\b(?:share[sd]?|sharing|split(?:s|ting)?|divid(?:e|es|ed|ing)) (?:the |this |that |a |one |its )?(?:class|periods|lessons)\b(?! teacher)|\bclass (?:is|(?:can|could|may|might|should) be) (?:shared|split|divided)\b/i;
 
 /** Whether words suggest one of those. The school's own names are taken out first (an event called "Guest teachers' day"). */
 function suggestsAWayOut(words: readonly string[], facts: PlanFacts): boolean {
@@ -304,9 +321,15 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan, { kept = false }:
     if (staff !== null && !colleague.has(staff)) out.push(`${quoted(staff)} is not on the list of colleagues, yet is named for a responsibility or an event.`);
   }
 
-  const words = [plan.summary, ...plan.groups.map((g) => g.reason), ...plan.posts.map((p) => p.reason), ...plan.papers.map((p) => p.reason), ...plan.duties.map((d) => d.reason), ...plan.events.map((e) => e.what)];
+  const ofClasses = [plan.summary, ...plan.groups.map((g) => g.reason), ...plan.posts.map((p) => p.reason)];
+  const words = [...ofClasses, ...plan.papers.map((p) => p.reason), ...plan.duties.map((d) => d.reason), ...plan.events.map((e) => e.what)];
+  const ofTheirOwn = [
+    ...plan.papers.map((p) => withoutOwnWords(p.reason, [...facts.events.filter((e) => e.groupIds.includes(p.group)), ...facts.tests.filter((t) => t.groupId === p.group)].map((x) => x.name))),
+    ...plan.duties.map((d) => withoutOwnWords(d.reason, facts.duties.filter((x) => x.id === d.duty).map((x) => x.label))),
+    ...plan.events.map((e) => withoutOwnWords(e.what, facts.events.filter((x) => x.id === e.event).map((x) => x.name))),
+  ];
   if (suggestsAWayOut(words, facts)) out.push("The plan suggests a temporary or outside teacher, or sharing one class between people. When nobody is free for a class, say only that; the school decides.");
-  if (guessesWhy(words, facts)) out.push("The plan says or guesses why the teacher is away. Leave that out.");
+  if (guessesWhy([...ofClasses, ...ofTheirOwn], facts)) out.push("The plan says or guesses why the teacher is away. Leave that out.");
   return [...new Set(out)];
 }
 

@@ -108,6 +108,7 @@ describe("a plan nobody could follow is refused", () => {
     for (const said of [
       "Nobody is free for English, 3-B, so the school decides what happens to its lessons.",
       "The new Class teacher shares the news with parents.",
+      "Amit Verma is the best temporary Class teacher of 3-A because they see it most.",
       "The two classes go to different colleagues, so the work is shared.",
     ])
       expect(planProblems(SCHOOL, { ...GOOD, summary: said }), said).toEqual([]);
@@ -158,6 +159,17 @@ describe("a plan nobody could follow is refused", () => {
     // A name that holds "sick leave" itself may be written, and "on sick leave" may still not.
     expect(says("Sick leave policy meeting", "Baby Thomas looks after the sick room.", "Goes to the Sick leave policy meeting in the teacher's place.")).toEqual([]);
     expect(says("Sick leave policy meeting", "The teacher is on sick leave.")).toEqual(why);
+  });
+
+  it("check 6: what is said of the Medical check-up day itself may speak of medical forms, and never of the teacher", () => {
+    const why = ["The plan says or guesses why the teacher is away. Leave that out."];
+    const day = { id: "e1", kind: "event" as const, name: "Medical check-up day", startsOn: "2027-02-01", endsOn: "2027-02-01", marksDueOn: null, forLabels: [], groupIds: [] };
+    const says = (what: string, reason = "") => planProblems({ ...SCHOOL, events: [EXAMS, day] }, { ...GOOD, duties: [{ duty: "d1", staff: null, reason }], events: [{ event: "e1", staff: "Amit Verma", what }] });
+    expect(says("Takes 3-A to the Medical check-up day and collects the medical forms.")).toEqual([]);
+    expect(says("Collects the medical forms while Asha Sharma is away.")).toEqual([]);
+    for (const guess of ["Goes in place of the teacher, who is on medical leave.", "Asha Sharma is away for medical treatment.", "Asha Sharma is away for a long medical treatment.", "Asha Sharma is unwell."]) expect(says(guess), guess).toEqual(why);
+    // The event's words belong to its own line alone.
+    expect(says("Takes 3-A there.", "Collects the medical forms.")).toEqual(why);
   });
 
   it("three Monday periods handed over before the school lowered its limit to two stop nobody from taking a class on Tuesday", () => {

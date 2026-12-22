@@ -232,8 +232,8 @@ export const LETTERHEAD_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude
  * whoever arranges substitutions. The owner chose Opus 5.5 on 22 December
  * 2026 from the results on the made-up schools (`npm run leave-plan:bank`):
  * on the harder leaves it got every line right, where Sonnet 5.5 missed three
- * of 32 and once gave no plan, for about the same cost. LONG_LEAVE_PLAN stays
- * off (lib/feature-flags.ts) until the owner says to switch it on.
+ * of 32 and once gave no plan, for about the same cost. It is
+ * switched on; LONG_LEAVE_PLAN=off stops it (lib/feature-flags.ts).
  */
 export const LONG_LEAVE_PLAN_MODEL: string = "claude-opus-5-5";
 

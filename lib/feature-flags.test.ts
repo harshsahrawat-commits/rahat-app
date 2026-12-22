@@ -53,9 +53,9 @@ describe("phoneSignInEnabled", () => {
 });
 
 describe("longLeavePlanEnabled", () => {
-  it("is off until LONG_LEAVE_PLAN is exactly on, so no school's plan reaches a model the owner has not picked", () => {
-    for (const value of [undefined, "", "off", "true", "1"]) expect(longLeavePlanEnabled({ LONG_LEAVE_PLAN: value }), String(value)).toBe(false);
-    expect(longLeavePlanEnabled({ LONG_LEAVE_PLAN: " On " })).toBe(true);
+  it("is on, as the owner asked on 22 December 2026, and LONG_LEAVE_PLAN=off switches it off", () => {
+    for (const value of [undefined, "", "on"]) expect(longLeavePlanEnabled({ LONG_LEAVE_PLAN: value }), String(value)).toBe(true);
+    expect(longLeavePlanEnabled({ LONG_LEAVE_PLAN: " Off " })).toBe(false);
   });
 });
 

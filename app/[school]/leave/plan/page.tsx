@@ -3,7 +3,7 @@
  * for one long leave (the school's length), Rahat's suggestion by the school's
  * rules of who takes each of her classes, who stands in as Class teacher of
  * her Section, and how many periods a week nobody is free for
- * (lib/leave/long-leave-plan.ts). Once LONG_LEAVE_PLAN is on, the plan is the
+ * (lib/leave/long-leave-plan.ts). Unless LONG_LEAVE_PLAN is off, the plan is the
  * one Rahat's model wrote, with who sets each paper, what each event needs and
  * who could hold their other duties (./RahatPart.tsx); the rules' plan shows
  * until it is written, when it failed and when it is out of date, and the page
@@ -106,7 +106,7 @@ export default async function LongLeavePlanPage({
         <p className="mt-8 text-[18px] text-text">{P.nothing}</p>
       ) : (
         <CoverVoice>
-          {rahat ? <RahatNotice slug={school} staffId={leave.staffId} startsOn={leave.startsOn} rahat={rahat} /> : null}
+          {rahat ? <RahatNotice slug={school} staffId={leave.staffId} startsOn={leave.startsOn} rahat={rahat} partlyFree={page.plan.groups.filter((g) => page.partlyFree.includes(g.groupId)).map((g) => g.label)} /> : null}
           {byRahat ? null : (
             <p className={`mt-3 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{P.rules(page.rules.maxADay, page.rules.principal, page.rules.order)}</p>
           )}
@@ -169,7 +169,10 @@ export default async function LongLeavePlanPage({
                       <tbody className="divide-y divide-border">
                         {page.plan.groups.map((g) => {
                           const words = page.groupWords[g.groupId] ?? { subject: "", sections: "" };
-                          const why = g.reason
+                          // Rahat's own words for a class nobody takes may say that nobody is free, which is untrue of some of its periods.
+                          const why = page.partlyFree.includes(g.groupId)
+                            ? P.classes.partlyFreeWhy(g.periodsAWeek)
+                            : g.reason
                             ? g.reason
                             : !g.takenBy
                             ? P.classes.nobodyWhy
@@ -225,6 +228,7 @@ export default async function LongLeavePlanPage({
                     {P.left.heading}
                   </h2>
                   <p className="mt-3 text-[18px] text-text">{page.plan.periodsLeft > 0 ? P.left.periods(page.plan.periodsLeft) : P.left.none}</p>
+                  {page.partlyFree.length > 0 ? <p className="mt-2 text-[16px] leading-[1.45] text-muted">{P.left.partly}</p> : null}
                 </section>
               </div>
             </>
