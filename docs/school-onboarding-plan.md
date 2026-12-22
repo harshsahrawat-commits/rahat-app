@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-22 at 97bb1b3
+verified: 2026-12-22 at af9dd0c
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -371,7 +371,7 @@ detail) wait for them.
 | 9 | Which children can each kind of staff reach? (A bus driver sees only his bus; a teacher, the children in their care.) | F-042, 5 Dec. Starts from "the children in their care" and grows per kind. Every teacher can look a child up by name and admission number. | Care only. |
 | 10 | Do you hold parent-teacher meetings, how many a year and when? | F-286, 28 Sep. A setting each school chooses. NextGen's count is a sample. | No calendar. |
 | 11 | Do you want staff meetings inside Rahat? | F-287, 27 Nov (his answer b): out of the base model, switched on only if the school wants them. | Off. |
-| 12 | Which staff may collect a child early, and who may add a name? | F-012, F-100. No early collection by anyone but the parents until the school names who may collect. | Parents only. |
+| 12 | Who may collect a child early at reception: only the parents, or also the people on a list? If a list, does the family or the office keep it? | F-012 c, F-100 c, 5 Dec. Built: the admin's setting `early_collection` (`docs/early-collection.md`). | Off: no child is recorded as collected early until the school names who may collect. |
 
 #### Guide 2: Office, HR and Accounts
 
