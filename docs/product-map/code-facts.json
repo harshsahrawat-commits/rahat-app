@@ -108801,7 +108801,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -109188,7 +109188,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -109560,7 +109560,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -109923,7 +109923,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -110286,7 +110286,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -110649,7 +110649,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -111012,7 +111012,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -111387,7 +111387,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -111744,7 +111744,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -112111,7 +112111,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -112474,7 +112474,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -112854,7 +112854,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
@@ -113231,7 +113231,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:566",
+     "at": "app/parent/parent-api.ts:567",
      "from": "screen"
     },
     {
