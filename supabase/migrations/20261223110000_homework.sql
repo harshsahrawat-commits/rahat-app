@@ -356,14 +356,16 @@ end;
 $$;
 revoke execute on function public.homework_to_change(uuid) from public, anon, authenticated, service_role;
 
-create or replace function public.change_homework(p_homework uuid, p_body text, p_due_on date, p_files uuid[] default '{}')
+-- Left out, the worksheets stay as they are: only a list, an empty one too,
+-- replaces them.
+create or replace function public.change_homework(p_homework uuid, p_body text, p_due_on date, p_files uuid[] default null)
 returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
   h public.homework := public.homework_to_change(p_homework);
   -- Blank lines and tabs alone are no words.
   v_body text := btrim(coalesce(p_body, ''), E' \t\r\n');
-  v_files_moved boolean;
+  v_files_moved boolean := false;
   v_marks_off integer := 0;
 begin
   if char_length(v_body) not between 1 and 2000 then
@@ -382,7 +384,9 @@ begin
     raise exception 'that class has no children on that day, so no family would read its homework'
       using errcode = 'check_violation', hint = 'homework_no_children';
   end if;
-  v_files_moved := public.homework_keep_files(h.id, h.school_id, p_files);
+  if p_files is not null then
+    v_files_moved := public.homework_keep_files(h.id, h.school_id, p_files);
+  end if;
   if v_body = h.body and p_due_on = h.due_on and not v_files_moved then
     return false;
   end if;
@@ -403,7 +407,7 @@ $$;
 revoke execute on function public.change_homework(uuid, text, date, uuid[]) from public, anon, service_role;
 grant execute on function public.change_homework(uuid, text, date, uuid[]) to authenticated;
 comment on function public.change_homework(uuid, text, date, uuid[]) is
-  'Changes a piece of homework''s words, due day and worksheets (the whole new list), by a current teacher of its class, its substitute today or the admin. What it said before is kept in the events ledger. Moved to a later day, it loses its Not done marks. Returns whether anything changed, so an unchanged piece is never marked changed. 20261223110000.';
+  'Changes a piece of homework''s words, due day and worksheets (the whole new list; left out, they stay as they are), by a current teacher of its class, its substitute today or the admin. What it said before is kept in the events ledger. Moved to a later day, it loses its Not done marks. Returns whether anything changed, so an unchanged piece is never marked changed. 20261223110000.';
 
 create or replace function public.delete_homework(p_homework uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -484,11 +488,13 @@ language sql stable security definer set search_path = '' as $$
      and s.id in (select se.student_id from public.subject_enrollments se
                    where se.teaching_group_id = h.teaching_group_id and se.school_id = h.school_id)
      and public.homework_is_childs(h.school_id, h.teaching_group_id, h.due_on, s.id)
-    left join lateral (
-      select e.roll_no from public.enrollments e
-       where e.student_id = s.id and e.school_id = h.school_id and e.session_id = h.session_id
-       order by e.valid_from desc limit 1
-    ) place on true
+    -- His place on the day the piece counts him by, as homework_is_childs()
+    -- does, so a later move never shows another Section's roll number. A place
+    -- entered in error ends before it starts, so no day finds it.
+    left join public.enrollments place
+      on place.student_id = s.id and place.school_id = h.school_id and place.session_id = h.session_id
+     and place.valid_from <= least(h.due_on, (now() at time zone 'Asia/Kolkata')::date)
+     and (place.valid_to is null or place.valid_to >= least(h.due_on, (now() at time zone 'Asia/Kolkata')::date))
     left join public.homework_not_done n on n.homework_id = h.id and n.student_id = s.id
    where h.id = p_homework and h.deleted_at is null
      and (h.teaching_group_id in (select public.groups_i_set_homework())
@@ -498,7 +504,7 @@ $$;
 revoke execute on function public.homework_class(uuid) from public, anon, service_role;
 grant execute on function public.homework_class(uuid) to authenticated;
 comment on function public.homework_class(uuid) is
-  'The children a piece of homework is for, with their roll numbers and when each was marked Not done, for whoever may change the piece: a current teacher of its class, its substitute today or the admin. Nobody else gets a list of who did not do their homework. 20261223110000.';
+  'The children a piece of homework is for, with the roll number each had on the day it was due (today, while that is ahead) and when each was marked Not done, for whoever may change the piece: a current teacher of its class, its substitute today or the admin. Nobody else gets a list of who did not do their homework. 20261223110000.';
 
 -- Which pieces are on a child's page: not deleted, his by the rule above, from
 -- 30 days back (counted from his last day once he has left) onwards. Called

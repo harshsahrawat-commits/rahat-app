@@ -58093,6 +58093,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await staffOf(uid),
         group,
       ]);
+    /** A file a member of staff uploaded to a school, signed in as that person when it returns. */
+    const upload = async (as: As, uid: string, ext: string, type: string, size = 1000, school = S1) => {
+      const id = randomUUID();
+      await as(null);
+      await client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2)", [
+        `${school}/uploads/${uid}/${id}.${ext}`,
+        JSON.stringify({ size, mimetype: type }),
+      ]);
+      await as(uid);
+      await client.query("select record_upload($1, $2, $3, $4)", [school, id, `sheet.${ext}`, "a".repeat(64)]);
+      return id;
+    };
+    /**
+     * Signed in as the admin when it returns: a day the calendar opens, or closes, for the whole
+     * school, in place of an earlier entry when one is named. Returns the entry.
+     */
+    const calendarDay = async (as: As, kind: "open" | "closed", day: string, replaces: string | null = null) => {
+      await as(ADM);
+      // The calendar takes days once the school has its Saturdays.
+      if (replaces === null) await client.query("select save_calendar_week($1, null, 'all')", [s.sess1]);
+      const saved = await client.query<{ ids: string[] }>("select save_calendar_days($1, $2::jsonb, null) as ids", [
+        s.sess1,
+        JSON.stringify([{ kind, name: `The day is ${kind}`, starts_on: day, ends_on: day, whole_school: true, class_level_ids: [], replaces }]),
+      ]);
+      await client.query("set constraints all immediate");
+      await client.query("set constraints all deferred");
+      return saved.rows[0].ids[0];
+    };
+    const FILE = "select storage_path, content_type, original_name from homework_file($1, $2)";
 
     it("check 1: Mrs Rao, who teaches Hindi to 4-A, sets \"Write page 12 again\" due on Thursday, and Aarav's mother reads it under Hindi with that day", async () => {
       await inTx(async (as) => {
@@ -58429,14 +58458,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const due = await openDay(3);
         const now = await today();
         // Open today whatever day it is: a lesson on a closed day has no substitute.
-        await as(ADM);
-        await client.query("select save_calendar_week($1, null, 'all')", [s.sess1]);
-        await client.query("select save_calendar_days($1, $2::jsonb, null) as ids", [
-          s.sess1,
-          JSON.stringify([{ kind: "open", name: "Today", starts_on: now, ends_on: now, whole_school: true, class_level_ids: [], replaces: null }]),
-        ]);
-        await client.query("set constraints all immediate");
-        await client.query("set constraints all deferred");
+        const openToday = await calendarDay(as, "open", now);
         await as(null);
         const period = await insId(
           "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
@@ -58458,6 +58480,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           return hint;
         };
         expect(await may()).toBe("no error");
+        // The admin closes today after the substitution was confirmed: its lesson is not taught, so she sets nothing.
+        await client.query("savepoint closed_since");
+        await calendarDay(as, "closed", now, openToday);
+        expect(await may()).toBe("homework_not_yours");
+        await client.query("rollback to savepoint closed_since");
+        await as(null);
         await client.query("update substitutions set kind = 'supervision' where id = $1", [substitution]);
         expect(await may()).toBe("homework_not_yours");
         await client.query(`update substitutions set kind = 'substitute', on_date = ${TODAY} - 7 where id = $1`, [substitution]);
@@ -58542,18 +58570,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("a worksheet Mrs Rao adds opens for 4-A's families and the staff who read the piece, and for nobody else; the clock keeps it until 30 days after the piece is deleted", async () => {
       await inTx(async (as) => {
         const due = await openDay(2);
-        const sha = "a".repeat(64);
-        const arrived = async (uid: string, ext: string, type: string, size = 1000) => {
-          const id = randomUUID();
-          await as(null);
-          await client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2)", [
-            `${S1}/uploads/${uid}/${id}.${ext}`,
-            JSON.stringify({ size, mimetype: type }),
-          ]);
-          await as(uid);
-          await client.query("select record_upload($1, $2, $3, $4)", [S1, id, `sheet.${ext}`, sha]);
-          return id;
-        };
+        const arrived = (uid: string, ext: string, type: string, size?: number) => upload(as, uid, ext, type, size);
         // One of exactly 10 MB still goes on; one byte more does not.
         const pdf = await arrived(TPRI, "pdf", "application/pdf", 10 * 1024 * 1024);
         const large = await arrived(TPRI, "pdf", "application/pdf", 10 * 1024 * 1024 + 1);
@@ -58565,7 +58582,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom(SET, [[s.grpPriA], "Fill the worksheet", due, files])).toBe("homework_file");
         }
         const [piece] = await set([s.grpPriA], "Fill the worksheet", due, [photo, pdf]);
-        const FILE = "select storage_path, content_type, original_name from homework_file($1, $2)";
         await as(GPAR);
         const files = (await familyReads(s.stuPriA))[0]!.files;
         expect(files.map((f) => [f.name, f.type])).toEqual([["sheet.jpg", "image/jpeg"], ["sheet.pdf", "application/pdf"]]);
@@ -58605,6 +58621,206 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update homework set deleted_at = now() - interval '31 days' where id = $1", [piece]);
         expect(await claimed()).toEqual([true, true]);
       });
+    });
+
+    it("check 10: on 4-A's homework Dev keeps his 4-A roll number 7, also once he has moved to 4-B as roll number 12 and while that move is still ahead", async () => {
+      for (const [when, first] of [["moved today", "0"], ["moves tomorrow", "1"]] as const) {
+        await inTx(async (as) => {
+          const now = await today();
+          const yesterday = one(await client.query<{ d: string }>(`select (${TODAY} - 1)::text as d`)).d;
+          const friday = await openDay(4);
+          await teaches(TPRI, s.grpPriB);
+          await client.query("update enrollments set roll_no = '7' where id = $1", [s.enrPriA]);
+          const due = [await older(s.grpPriA, "4-A, due yesterday", yesterday), await older(s.grpPriA, "4-A, due today", now), await older(s.grpPriA, "4-A, due Friday", friday)];
+          const in4B = await older(s.grpPriB, "4-B, due today", now);
+          // On the owner connection, which may date a move ahead.
+          await client.query(`select move_student($1, $2, ${TODAY} + $3::int, '12')`, [s.enrPriA, s.secPriB, first]);
+          await as(TPRI);
+          const rollOf = async (piece: string) =>
+            (await client.query<{ student_id: string; roll_no: string | null }>(CLASS, [piece])).rows.filter((r) => r.student_id === s.stuPriA).map((r) => r.roll_no);
+          const rolls = [];
+          for (const piece of [...due, in4B]) rolls.push(await rollOf(piece));
+          // Once he has moved, only what was due before that day is his in 4-A, and 4-B's pieces show his number there.
+          expect(rolls, when).toEqual(when === "moved today" ? [["7"], [], [], ["12"]] : [["7"], ["7"], ["7"], []]);
+        });
+      }
+    });
+
+    it("correcting the words without naming the worksheets leaves both on the piece; an empty list takes them off", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const [first, second] = [await upload(as, TPRI, "pdf", "application/pdf"), await upload(as, TPRI, "jpg", "image/jpeg")];
+        const [piece] = await set([s.grpPriA], "Write page 12 again", due, [first, second]);
+        const names = async () => {
+          await as(GPAR);
+          const files = (await familyReads(s.stuPriA)).flatMap((r) => r.files.map((f) => f.name));
+          await as(TPRI);
+          return files;
+        };
+        await client.query("select change_homework($1, $2, $3::date)", [piece, "Write page 21 again", due]);
+        expect(await names()).toEqual(["sheet.pdf", "sheet.jpg"]);
+        await client.query(CHANGE, [piece, "Write page 22 again", due, null]);
+        expect(await names()).toEqual(["sheet.pdf", "sheet.jpg"]);
+        // Nothing changed at all is still nothing changed.
+        expect(one(await client.query<{ changed: boolean }>(CHANGE, [piece, "Write page 22 again", due, null])).changed).toBe(false);
+        await client.query(CHANGE, [piece, "Write page 22 again", due, []]);
+        expect(await names()).toEqual([]);
+      });
+    });
+
+    it("the worksheets are read in the teacher's order, also once she puts them in another one", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const [pdf, photo, scan] = [await upload(as, TPRI, "pdf", "application/pdf"), await upload(as, TPRI, "jpg", "image/jpeg"), await upload(as, TPRI, "png", "image/png")];
+        const [piece] = await set([s.grpPriA], "Fill the worksheets", due, [pdf, photo, scan]);
+        expect(one(await client.query<{ changed: boolean }>(CHANGE, [piece, "Fill the worksheets", due, [scan, pdf, photo]])).changed).toBe(true);
+        await as(GPAR);
+        expect((await familyReads(s.stuPriA))[0]!.files.map((f) => f.name)).toEqual(["sheet.png", "sheet.pdf", "sheet.jpg"]);
+      });
+    });
+
+    it("a sixth worksheet, an upload Rahat is already erasing and an upload Mrs Rao made at another school are each refused, and nothing is set", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const mine: string[] = [];
+        for (let n = 0; n < 6; n++) mine.push(await upload(as, TPRI, "pdf", "application/pdf"));
+        const erasing = await upload(as, TPRI, "pdf", "application/pdf");
+        await as(null);
+        await client.query("update files set erasing_since = now() where id = $1", [erasing]);
+        // Mrs Rao also teaches at a second school.
+        await client.query("insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'teacher', 'Mrs Rao', 'mrs-rao@example.test')", [S2, TPRI]);
+        const elsewhere = await upload(as, TPRI, "pdf", "application/pdf", 1000, S2);
+        for (const [what, files] of [["six", mine], ["erasing", [erasing]], ["another school's", [elsewhere]]] as const) {
+          expect(await hintFrom(SET, [[s.grpPriA], "Fill the worksheets", due, files]), what).toBe("homework_file");
+        }
+        expect((await client.query("select id from homework")).rowCount).toBe(0);
+        expect(await hintFrom(SET, [[s.grpPriA], "Fill the worksheets", due, mine.slice(0, 5)])).toBe("no error");
+      });
+    });
+
+    it("once a piece is deleted, its worksheet opens for no member of staff and its list of children answers nobody", async () => {
+      await inTx(async (as) => {
+        const piece = await older(s.grpPriA, "Fill the worksheet", await today());
+        const pdf = await upload(as, TPRI, "pdf", "application/pdf");
+        await client.query(CHANGE, [piece, "Fill the worksheet", await today(), [pdf]]);
+        const sheet = one(await client.query<{ id: string }>("select id from homework_files")).id;
+        const answers = async () => {
+          const found: number[] = [];
+          for (const uid of [TPRI, ADM]) {
+            await as(uid);
+            found.push((await client.query(FILE, [sheet, null])).rowCount!, (await client.query(CLASS, [piece])).rowCount!);
+          }
+          return found;
+        };
+        expect(await answers()).toEqual([1, 1, 1, 1]);
+        await as(TPRI);
+        await client.query(DELETE, [piece]);
+        expect(await answers()).toEqual([0, 0, 0, 0]);
+      });
+    });
+
+    it("an archived child's family reads none of his homework, and he is on no list of his class", async () => {
+      await inTx(async (as) => {
+        const piece = await older(s.grpPriA, "Write page 12 again", await today());
+        await as(GPAR);
+        expect(bodies(await familyReads(s.stuPriA))).toEqual(["Write page 12 again"]);
+        await as(null);
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await as(GPAR);
+        expect(await familyReads(s.stuPriA)).toEqual([]);
+        await as(TPRI);
+        expect((await client.query(CLASS, [piece])).rowCount).toBe(0);
+      });
+    });
+
+    it("check 4: homework is neither set for today nor moved to today, also when the school is open today", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const now = await today();
+        await calendarDay(as, "open", now);
+        await as(TPRI);
+        expect(await hintFrom(SET, [[s.grpPriA], "Write page 12 again", now, []])).toBe("homework_due_day");
+        const [piece] = await set([s.grpPriA], "Write page 12 again", due);
+        expect(await hintFrom(CHANGE, [piece, "Write page 12 again", now, []])).toBe("homework_due_day");
+      });
+    });
+
+    it("check 4: a class drawn from no Section takes no homework due on a day the whole school is closed", async () => {
+      await inTx(async (as) => {
+        const group = await insId(
+          `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+           values ($1, $2, (select subject_id from teaching_groups where id = $3), 'custom', 'Reading club') returning id`,
+          [S1, s.sess1, s.grpPriA],
+        );
+        await teaches(TPRI, group);
+        const [closed, open] = [await openDay(2), await openDay(3)];
+        await calendarDay(as, "closed", closed);
+        await calendarDay(as, "open", open);
+        await as(TPRI);
+        expect(await hintFrom(SET, [[group], "Read a story", closed, []])).toBe("homework_due_day");
+        // On an open day only its having no children yet stands in the way.
+        expect(await hintFrom(SET, [[group], "Read a story", open, []])).toBe("homework_no_children");
+      });
+    });
+
+    it("homework is set for at most 20 classes at once", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const classes = Array.from({ length: 21 }, () => randomUUID());
+        await as(TPRI);
+        expect(await hintFrom(SET, [classes, "Read page 40", due, []])).toBe("homework_classes");
+        // Twenty pass that check, and are refused only because none is hers.
+        expect(await hintFrom(SET, [classes.slice(1), "Read page 40", due, []])).toBe("homework_not_yours");
+      });
+    });
+
+    it("two presses at the very same moment set the piece once: the second waits for the first and answers with the same piece", async () => {
+      // Committed for real, on two connections, then removed: inTx cannot show one call waiting for another.
+      const other = new Client({ connectionString: DB_URL });
+      const watch = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      assertLocalDatabase(watch);
+      await other.connect();
+      await watch.connect();
+      const key = randomUUID();
+      const due = await openDay(2);
+      const press = async (c: Client) => {
+        await c.query("begin");
+        await c.query("set local role authenticated");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: TPRI, role: "authenticated" })]);
+        return c.query<{ ids: string[] }>("select set_homework($1, $2::uuid[], 'Read page 40', $3::date) as ids", [key, [s.grpPriA], due]);
+      };
+      const pid = one(await other.query<{ pid: number }>("select pg_backend_pid() as pid")).pid;
+      try {
+        const first = one(await press(client)).ids;
+        expect(first).toHaveLength(1);
+        let done = false;
+        const second = press(other).finally(() => {
+          done = true;
+        });
+        second.catch(() => undefined);
+        let waited = false;
+        while (!done && !waited) {
+          waited = one(await watch.query<{ held: boolean }>("select coalesce(wait_event_type = 'Lock', false) as held from pg_stat_activity where pid = $1", [pid])).held;
+          if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect(waited).toBe(true);
+        await client.query("commit");
+        expect(one(await second).ids).toEqual(first);
+        await other.query("commit");
+        expect((await client.query("select id from homework where request_key = $1", [key])).rows).toEqual([{ id: first[0] }]);
+      } finally {
+        await other.query("rollback").catch(() => undefined);
+        await client.query("rollback").catch(() => undefined);
+        await client.query("reset role");
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from events where entity_type = 'homework' and entity_id in (select id from homework where request_key = $1)", [key]);
+        await client.query("delete from homework where request_key = $1", [key]);
+        await client.query("commit");
+        await other.end();
+        await watch.end();
+      }
     });
 
     it("the functions the screens call are for signed-in people only, and the ones behind them are no one's", async () => {

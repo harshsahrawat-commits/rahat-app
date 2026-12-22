@@ -36,7 +36,7 @@ The database holds every one of them (`20261223110000_homework.sql`).
 | **The due day** is a school day after today, inside the class's year, that the school's calendar has open for that Class. A changed piece may keep the day it has. | `homework_due_day_open()` |
 | **A class with no children on the due day** is refused, since no family would read it: also a class the admin closed today, whose children are in it until tonight. A piece's day can't move past them either. | `homework_has_children()` |
 | **Who changes or deletes it:** any teacher of the class today, its substitute today, and the admin. So homework stays with the class when a teacher leaves, and the next teacher takes it over. | `homework_to_change()` |
-| **A change is marked,** and families read the new words at once. | `changed_at` |
+| **A change is marked,** and families read the new words at once. The worksheets stay as they are unless the change names a new list of them; an empty list takes them all off. | `change_homework()` |
 | **Delete** takes the piece off every page. Its row stays, read by nobody signed in. | `delete_homework()` |
 | **"Not done"** is the teacher's own tap beside a child, from the due day on, by whoever could change the piece. Rahat never marks a child by itself. A second tap takes it back. Moving the due day to a later one takes every mark off, since the homework is no longer due. | `mark_homework_not_done()` |
 | **Worksheets and photos:** up to five, each a PDF, JPEG or PNG of up to 10 MB, uploaded by the person who puts it on. | `homework_keep_files()` |
@@ -51,7 +51,8 @@ The database holds every one of them (`20261223110000_homework.sql`).
 
 **A "Not done" mark** is read by that child's own family and by the staff who
 read the child's homework, never by another family. The teacher reads the
-whole class beside the piece (`homework_class()`).
+whole class beside the piece, each child with the roll number they had on the
+day it was due, also after a move to another Section (`homework_class()`).
 
 A child's homework goes back 30 days from today, or from the last day of a
 child who has left.
