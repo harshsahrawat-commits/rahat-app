@@ -1,0 +1,69 @@
+---
+purpose: How Fit my school works, the admin's page for asking Rahat in her own words to change how Rahat works for her school, and where each part is kept
+read_when: Changing Fit my school, its requests or the Rahat team's answers to them, or anything that lets Rahat propose a change to a school from free words
+kind: living
+verified: 2026-12-22 at af9dd0c
+---
+# Fit my school
+
+**Decided by the owner on 8 December 2026** (decision cards D-0010 to D-0012). Rahat should fit each school like a glove over time, through four ways together: the admin's own settings in School set-up, the onboarding week, Feedback and ideas, and **Fit my school**, where the admin asks for any change inside Rahat for her school, in her own words ("the change requests feature is for basically allowing the admin to ask for changes inside rahat for a school directly and free worded"; named "Fit my school sounds good").
+
+| Decision | What it says |
+| --- | --- |
+| D-0010 | Its own row in the admin's side menu, right after School set-up. Only the admin account has it. |
+| D-0011 | A request against one of Rahat's current rules goes to the Rahat team, and the owner may allow it for that school alone. The rules that protect people stay the same at every school. |
+| D-0012 | Rahat shows at once how it understood the request, and the admin herself presses Approve. Nothing changes before. |
+
+The people in the examples are made up: **Mrs Rao (admin; runs the school's admin account)** and **Mr Amit Kumar (teacher; teaches Science to Class 8)**.
+
+## What the admin sees
+
+`/[school]/fit` (`app/[school]/fit/page.tsx`), two columns across a wide screen: the box on the left, her requests on the right, newest first.
+
+1. Mrs Rao writes "Mr Amit Kumar should see 5-A's marks" and presses **Send**.
+2. Rahat reads it at once ("Rahat is reading your request…") and the request shows one of three outcomes:
+   - **Ready**: "How Rahat understood it", Rahat's own words, and the change as one of Rahat's cards, such as "Let Mr Amit Kumar see 5-A's published marks". **Approve** makes it (the request becomes **Done**); **Not now** leaves everything as it is (the request shows **Not now**). Edit works as on any card.
+   - **Not possible**, with the one line of the protective rule it goes against and what is allowed instead (below).
+   - **Sent**: Rahat could not make it with what it can change today, so it is with the Rahat team. "With the Rahat team. You'll have an answer by 8 AM on 10 December." for a request sent at 2 PM on 9 December.
+3. The Rahat team answers a Sent request with a **Question** (she answers with **Answer**, and the request goes back to the team, due the morning after her answer), **Planned** (it will be built, for her school or every school), **Not possible**, or by preparing it, which has Rahat read the request again with the team's words beside hers and show her cards as above. The team never changes a setting itself.
+4. While a request is with the team, **Withdraw** takes it back; it stays in the list as **Withdrawn**.
+
+The buttons are the owner's words: Send, Approve, Not now, Answer, Withdraw. The states are Sent, Question, Ready, Done, Not now, Planned, Not possible and Withdrawn.
+
+### The rules that protect people at every school
+
+Rahat answers these at once with Not possible, never sends them to the team, and nothing changes (`lib/fit/words.ts`, `FIT_WORDS.rules`; the database names them in `fit_requests.not_possible`):
+
+| Rule | Example | Allowed instead |
+| --- | --- | --- |
+| `unpublished_marks` | Mr Amit sees 5-A's unpublished marks | 5-A's published marks |
+| `child_details` | He records 6-A's health, or corrects a child's blood group | Put him in the Medical department, or let him see health notes |
+| `private_items` | He reads a colleague's diary, one-to-one messages, chats with Rahat or unshared Workspace documents | Nothing |
+
+Any other rule can be changed for one school: asking that Mr Amit take 5-A's attendance register every morning goes to the Rahat team, not Not possible.
+
+## How Rahat reads a request
+
+`readFitRequest` (`app/actions/fit.ts`) runs straight after Send, under the admin's own sign-in, through the same Rahat bar agent as a question in the bar (`lib/fit/reading.ts`, `runReading`), as a chat of its own titled "Fit my school: …". It is not a new use of a model: it is the bar's agent and its default model (the coordinator, 22 December 2026, for the owner's rule that each new use is decided by him).
+
+- **What it may use:** only the reading tools and the school set-up tools she holds (`schoolSetUpTools`, `lib/agent/tools/index.ts`), plus one tool of its own, `fit_not_possible`, which names a protective rule. No pages, no skills, nothing set at once: every change is a card she approves.
+- **What it records:** `fit_request_read()` keeps Rahat's words, the run, and the run's waiting cards that are hers (at most five), or the rule. A request whose reading fails stays Sent for the Rahat team, so nothing is lost.
+- **Once per request as it stands:** a reading is keyed by the request and when it last changed, so a second press reads nothing twice, and a request the team prepares is read again.
+- **Cards decide the request:** a trigger on `rahat_cards` (`fit_requests_follow_their_cards`) moves a Ready request to Done once one of its cards is approved and done, keeps it Ready while one still waits, and otherwise to Not now (declined, expired or failed). A change undone after Approve leaves the request Done.
+
+## Where it is kept
+
+| What | Where |
+| --- | --- |
+| Requests and answers | `fit_requests` and `fit_request_answers`, migration `20261223010000_fit_my_school.sql`; only the school's admin reads them (`is_admin`), and nobody writes them except through the functions below |
+| The admin's functions | `send_fit_request` (twenty a day in India's day, the same Send key writes nothing new), `withdraw_fit_request`, `answer_fit_question`, `fit_request_read` |
+| The Rahat team's | `team_fit_requests()` and `team_answer_fit_request()`; the team's screen on `/team` comes next |
+| The side menu's row | `components/app/SideMenu.tsx`, `MENU_COPY.fit`; `habits_suggest_links()` and `MENU_PLACES` hold `/fit` so Rahat never suggests it as a Quick link |
+| The page's words and rules | `lib/fit/words.ts`, `lib/fit/rules.ts` (the 8 AM answer time), `lib/fit/read.ts` |
+| Tests | `supabase/rls.integration.test.ts` ("Fit my school: …"), `lib/fit/*.test.ts`, `app/actions/fit.test.ts` |
+
+## Not built yet
+
+- The Rahat team's list and answers on `/team` (the database half is built).
+- One line in "For your information" for the person a change is about, such as Mr Amit, when it comes into force.
+- Rahat's own nightly first pass over the team's list, once its model is agreed with the owner.
