@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
+import { DELETE_WORDS } from "@/components/app/delete-words";
 import {
   BLOOD_GROUPS,
   DETAIL_REFUSALS,
@@ -571,18 +572,20 @@ function EmergencyContacts({
             <p className="text-text">{parentLabel(contact.name, contact.relation)}</p>
             <p className="text-muted text-[15px]">{contact.phone}</p>
             {editing === removing(contact.position) ? (
+              // delete-confirm-allow: this is the asking itself.
               <SaveForm
                 {...form}
                 submit={W.remove}
                 onSave={(by) => save({ kind: "emergency", position: contact.position, name: "", relation: null, phone: null, who: by })}
               >
-                {() => <p className="text-[15px] text-text">{`${W.remove} ${contact.name}?`}</p>}
+                {() => <p className="text-[15px] text-text">{`${DELETE_WORDS.remove.heading(contact.name)} ${DELETE_WORDS.remove.ask}`}</p>}
               </SaveForm>
             ) : mayChange ? (
               <div className="mt-1 flex gap-3">
                 <TextButton type="button" onClick={() => setEditing(key)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
                   {W.change}
                 </TextButton>
+                {/* delete-confirm-allow: asks in place above, in the box's own words, where the parent also says which of them is changing it. */}
                 <TextButton type="button" onClick={() => setEditing(removing(contact.position))} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
                   {W.remove}
                 </TextButton>

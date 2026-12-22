@@ -11,13 +11,14 @@
  */
 
 import { useId, useState } from "react";
-import { ConfirmRemove, PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { NOTES_COPY } from "@/components/memory/copy";
 import { MEMORY_MAX } from "@/lib/memory/limits";
 import { closeMemory, correctMemory, forgetMemory } from "./parent-api";
 import type { ParentNote } from "./memory-view";
 import type { Loaded } from "./parent-view";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 const COPY = NOTES_COPY;
 
@@ -120,13 +121,13 @@ export default function MemoryNote({ note, today, onChanged }: Props) {
           <TextButton type="button" busy={pending} onClick={() => void run(() => closeMemory(v.entryId, v.closed ? null : today))}>
             {v.closed ? COPY.reopen : COPY.close}
           </TextButton>
-          <ConfirmRemove
+          <ConfirmDelete
             label={COPY.delete}
             ariaLabel={COPY.deleteAria}
-            question={COPY.deleteQuestion}
+            what={COPY.deleteWhat}
+            note={COPY.deleteNote}
             confirmLabel={COPY.deleteConfirm}
             pendingLabel={COPY.deleting}
-            cancelLabel={COPY.cancel}
             pending={pending}
             onConfirm={() => void run(() => forgetMemory(v.entryId))}
           />

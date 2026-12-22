@@ -116,6 +116,7 @@ import {
 import { presentKey, showStart, type ShowAt } from "@/lib/slides/show";
 import { addColumn, addRow, deleteColumn, deleteRow, setCell, setHeader } from "@/lib/slides/table";
 import { slideTitle, textFromLines } from "@/lib/slides/text";
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import { SLIDES_WORDS as w } from "@/lib/slides/words";
 import SheetChart from "@/components/documents/sheet/SheetChart";
 import { drawnChart, filledChart, sameChartSource, type SheetChartChoice } from "@/lib/slides/chart";
@@ -236,6 +237,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const [dropAt, setDropAt] = useState<number | null>(null);
   /** Where Present started the show, while it is on. */
   const [showing, setShowing] = useState<ShowAt | null>(null);
+  const { askDelete, deleteDialog } = useDeleteConfirm();
   const draggedSlide = useRef<string | null>(null);
   const changed = useRef(onChange);
   changed.current = onChange;
@@ -1185,7 +1187,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
               disabled={!canChange || at === deck.slides.length - 1}
               onClick={() => move(slide.id, 1)}
             />
-            <ToolButton icon={<Trash {...ICON} />} label={w.deleteSlide} disabled={!canChange || deck.slides.length <= 1} onClick={() => removeSlide(slide.id)} />
+            <ToolButton icon={<Trash {...ICON} />} label={w.deleteSlide} disabled={!canChange || deck.slides.length <= 1} onClick={() => askDelete({ what: w.deleteSlideWhat(at + 1), note: w.undoNote, onConfirm: () => removeSlide(slide.id) })} />
             <Divider />
             <ToolButton icon={<Undo2 {...ICON} />} label={w.undo} disabled={!canChange || past.current.length === 0} onClick={undo} />
             <ToolButton icon={<Redo2 {...ICON} />} label={w.redo} disabled={!canChange || future.current.length === 0} onClick={redo} />
@@ -1259,7 +1261,11 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                   disabled={!tableCell || tableRows <= 1}
                   onClick={() => {
                     if (!tableCell) return;
-                    reshape(tableBox.id, (b) => deleteRow(b, tableCell.r), (b) => ({ r: Math.min(tableCell.r, b.cells.length - 1), c: tableCell.c }));
+                    askDelete({
+                      what: w.deleteRowWhat(tableCell.r + 1),
+                      note: w.undoNote,
+                      onConfirm: () => reshape(tableBox.id, (b) => deleteRow(b, tableCell.r), (b) => ({ r: Math.min(tableCell.r, b.cells.length - 1), c: tableCell.c })),
+                    });
                   }}
                 />
                 <ToolButton
@@ -1268,7 +1274,11 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                   disabled={!tableCell || tableCols <= 1}
                   onClick={() => {
                     if (!tableCell) return;
-                    reshape(tableBox.id, (b) => deleteColumn(b, tableCell.c), (b) => ({ r: tableCell.r, c: Math.min(tableCell.c, (b.cells[0]?.length ?? 1) - 1) }));
+                    askDelete({
+                      what: w.deleteColumnWhat(tableCell.c + 1),
+                      note: w.undoNote,
+                      onConfirm: () => reshape(tableBox.id, (b) => deleteColumn(b, tableCell.c), (b) => ({ r: tableCell.r, c: Math.min(tableCell.c, (b.cells[0]?.length ?? 1) - 1) })),
+                    });
                   }}
                 />
                 <ToolButton
@@ -1331,7 +1341,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                 ) : null}
                 <ToolButton icon={<BringToFront {...ICON} />} label={w.front} onClick={() => restack("front")} />
                 <ToolButton icon={<SendToBack {...ICON} />} label={w.back} onClick={() => restack("back")} />
-                <ToolButton icon={<Trash {...ICON} />} label={w.deleteBox} onClick={removeBox} />
+                <ToolButton icon={<Trash {...ICON} />} label={w.deleteBox} onClick={() => askDelete({ what: w.deleteBoxWhat, note: w.undoNote, onConfirm: removeBox })} />
               </>
             ) : null}
             {pictureBusy ? (
@@ -1564,6 +1574,8 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
         </div>
       </div>
     </div>
+    {/* Not drawn once editing has ended, so nothing is deleted after it. */}
+    {canChange ? deleteDialog : null}
     {showing ? (
       <SlideShow
         deck={deck}

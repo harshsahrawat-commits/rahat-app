@@ -30,13 +30,14 @@ import type { ClassWord } from "@/lib/settings/registry";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
 import { ADMIN_COPY } from "../../copy";
-import { ConfirmRemove, PrimaryButton, TextButton } from "../../ui/buttons";
+import { PrimaryButton, TextButton } from "../../ui/buttons";
 import { FormMessage, TextField, WIDTH } from "../../ui/fields";
 import { useSetupAction } from "../../ui/useSetupAction";
 import ClassForm, { type ClassView } from "../ClassForm";
 import { classesCopy, type ClassesCopy } from "../copy";
 import { checkSectionFields, parseCapacity } from "../helpers";
 import SessionSwitcher, { type SessionPill } from "../../ui/SessionSwitcher";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 export type SectionView = { id: string; name: string | null; capacity: number | null };
 
@@ -218,13 +219,11 @@ function AboutClass({
               )}
             </p>
           ) : (
-            <ConfirmRemove
+            <ConfirmDelete
               label={COMMON.remove}
               ariaLabel={copy.detail.removeAria(klass.name)}
-              question={copy.detail.removeQuestion(klass.name)}
-              confirmLabel={COMMON.remove}
-              pendingLabel={COMMON.removing}
-              cancelLabel={COMMON.cancel}
+              what={klass.name}
+              note={copy.detail.removeNote}
               pending={remove.pending}
               error={remove.error}
               onConfirm={() =>
@@ -397,17 +396,11 @@ function SectionRow({
         >
           {copy.sections.edit}
         </TextButton>
-        <ConfirmRemove
+        <ConfirmDelete
           label={COMMON.remove}
           ariaLabel={unnamed ? copy.sections.removeUnnamedAria(klass.name) : copy.sections.removeAria(label)}
-          question={
-            unnamed
-              ? copy.sections.removeUnnamedQuestion(klass.name, session.name)
-              : copy.sections.removeQuestion(label, session.name)
-          }
-          confirmLabel={COMMON.remove}
-          pendingLabel={COMMON.removing}
-          cancelLabel={COMMON.cancel}
+          what={unnamed ? copy.sections.removeUnnamedWhat(klass.name, session.name) : copy.sections.removeWhat(label, session.name)}
+          note={copy.sections.removeNote}
           pending={remove.pending}
           error={remove.error}
           onConfirm={() =>

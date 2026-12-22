@@ -204,7 +204,6 @@ export const ADMIN_COPY = {
     cancel: "Cancel",
     edit: "Edit",
     remove: "Remove",
-    removing: "Removing…",
     optional: "Optional",
   },
 } as const;

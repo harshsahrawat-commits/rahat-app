@@ -53,14 +53,15 @@ export const NOTES_COPY = {
   reopen: "True again",
   delete: "Delete",
   deleteAria: "Delete this note",
-  deleteQuestion: "Delete this note for good? Rahat keeps no copy, and it cannot be brought back.",
+  deleteWhat: "this note",
+  deleteNote: "Rahat keeps no copy, and it cannot be brought back.",
   deleteConfirm: "Delete forever",
   deleting: "Deleting…",
   remove: "Remove",
   removeAria: "Remove this note from the record",
-  removeQuestion: "Remove this note from the record for everyone? It cannot be brought back.",
+  removeWhat: "this note from the record",
+  removeNote: "It goes for everyone and cannot be brought back.",
   removeConfirm: "Remove forever",
-  removing: "Removing…",
   /** Under a note the child's family was told about (memory's idea B): who told them and when. */
   toldByWriter: (who: string, when: string) => `${who} told the family on ${when}.`,
   toldByRahat: (section: string | null, when: string) =>

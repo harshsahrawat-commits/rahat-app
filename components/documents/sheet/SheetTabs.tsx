@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MoreHorizontal, Plus } from "lucide-react";
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import { MAX_TAB_NAME, MAX_TABS, type Tab } from "@/lib/sheets/model";
 import { SHEET_WORDS as sw } from "@/lib/sheets/words";
 
@@ -38,7 +39,7 @@ export default function SheetTabs({
 }) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
+  const { askDelete, deleteDialog } = useDeleteConfirm();
   const [problem, setProblem] = useState<string | null>(null);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -57,7 +58,6 @@ export default function SheetTabs({
     if (canEdit) return;
     setMenuFor(null);
     setRenaming(null);
-    setAsking(null);
     setProblem(null);
   }, [canEdit]);
 
@@ -72,8 +72,6 @@ export default function SheetTabs({
     setProblem(null);
     setRenaming(null);
   }
-
-  const asked = asking ? tabs.find((t) => t.id === asking) : undefined;
 
   return (
     <div className="flex flex-col gap-2">
@@ -172,7 +170,7 @@ export default function SheetTabs({
                     onClick={() => {
                       setMenuFor(null);
                       if (tabs.length <= 1) setProblem(sw.problems.lastTab);
-                      else setAsking(t.id);
+                      else askDelete({ what: sw.deleteTabWhat(t.name), note: sw.undoNote, onConfirm: () => onDelete(t.id) });
                     }}
                   >
                     {sw.deleteTab}
@@ -195,24 +193,7 @@ export default function SheetTabs({
           </button>
         ) : null}
       </div>
-      {asked ? (
-        <div role="alertdialog" aria-label={sw.deleteTabSure(asked.name)} className="flex flex-wrap items-center gap-2 rounded-md bg-surface px-4 py-2 text-[15px] text-text">
-          <p className="min-w-0 flex-1">{sw.deleteTabSure(asked.name)}</p>
-          <button
-            type="button"
-            className="inline-flex min-h-[40px] items-center rounded-md bg-primary px-4 text-[15px] font-medium text-on-primary hover:bg-primary-hover focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer"
-            onClick={() => {
-              onDelete(asked.id);
-              setAsking(null);
-            }}
-          >
-            {sw.deleteTabYes}
-          </button>
-          <button type="button" className={SMALL} onClick={() => setAsking(null)}>
-            {sw.cancel}
-          </button>
-        </div>
-      ) : null}
+      {canEdit ? deleteDialog : null}
       {problem ? (
         <p role="alert" className="text-[15px] text-error">
           {problem}

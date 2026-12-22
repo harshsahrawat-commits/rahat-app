@@ -139,6 +139,7 @@ export default function SlidesLook({
             <SecondaryButton
               type="button"
               busy={stopping.pending}
+              // delete-confirm-allow: stops using the deck as the template; the deck stays.
               onClick={() => stopping.run(() => clearSchoolSlidesTemplate(school, template.documentId), { doneMessage: words.templateStopped })}
             >
               {words.templateStop}

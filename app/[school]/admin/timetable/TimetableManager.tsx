@@ -32,10 +32,11 @@ import type { SetupResult } from "@/lib/school/setup-result";
 import { clockInWords, lengthInMinutes } from "@/lib/timetable/times";
 import { ADMIN_COPY } from "../copy";
 import Parts from "../ui/Parts";
-import { ConfirmRemove, PrimaryButton, TextButton } from "../ui/buttons";
+import { PrimaryButton, TextButton } from "../ui/buttons";
 import { FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { timetableCopy } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 export type PeriodView = { id: string; name: string; startsAt: string; endsAt: string };
 export type RoomView = { id: string; name: string };
@@ -215,13 +216,10 @@ function PeriodRow({
         <TextButton ref={editButton} type="button" aria-label={p.editAria(period.name)} onClick={() => setEditing(true)}>
           {COMMON.edit}
         </TextButton>
-        <ConfirmRemove
+        <ConfirmDelete
           label={COMMON.remove}
           ariaLabel={p.removeAria(period.name)}
-          question={p.removeQuestion(period.name, session.name)}
-          confirmLabel={COMMON.remove}
-          pendingLabel={COMMON.removing}
-          cancelLabel={COMMON.cancel}
+          what={p.removeWhat(period.name, session.name)}
           pending={remove.pending}
           error={removeTurn === turns.latest ? remove.error : null}
           onConfirm={() => {
@@ -461,13 +459,10 @@ function RoomRow({ school, room, turns, onRemoved }: { school: string; room: Roo
         <TextButton ref={editButton} type="button" aria-label={r.editAria(room.name)} onClick={() => setEditing(true)}>
           {COMMON.edit}
         </TextButton>
-        <ConfirmRemove
+        <ConfirmDelete
           label={COMMON.remove}
           ariaLabel={r.removeAria(room.name)}
-          question={r.removeQuestion(room.name)}
-          confirmLabel={COMMON.remove}
-          pendingLabel={COMMON.removing}
-          cancelLabel={COMMON.cancel}
+          what={room.name}
           pending={remove.pending}
           error={removeTurn === turns.latest ? remove.error : null}
           onConfirm={() => {

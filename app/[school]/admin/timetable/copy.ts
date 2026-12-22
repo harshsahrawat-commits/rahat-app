@@ -62,7 +62,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       removed: (name: string) => `${name} removed.`,
       editAria: (name: string) => `Edit ${name}`,
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (name: string, session: string) => `Remove ${name} from the bell times of ${session}?`,
+      removeWhat: (name: string, session: string) => `${name} from the bell times of ${session}`,
       errors: {
         nameRequired: "Give the period a name, such as Period 1 or Zero period.",
         nameTooLong: `Keep the name to ${FIELD_LIMITS.periodName} letters or fewer.`,
@@ -94,7 +94,6 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       removed: (name: string) => `${name} removed.`,
       editAria: (name: string) => `Rename ${name}`,
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (name: string) => `Remove ${name}?`,
       errors: {
         nameRequired: "Give the room a name, such as Room 12 or Physics lab.",
         nameTooLong: `Keep the name to ${FIELD_LIMITS.roomName} letters or fewer.`,
@@ -231,7 +230,7 @@ export function timetableCopy(t: Terms = DEFAULT_TERMS) {
       added: (what: string) => `${what} added.`,
       changeAria: (what: string) => `Change ${what}`,
       removeAria: (what: string) => `Take ${what} off this period`,
-      removeQuestion: (what: string, day: string, period: string) => `Take ${what} off ${day}, ${period}?`,
+      removeWhat: (what: string, day: string, period: string) => `${what} from ${day}, ${period}`,
       removed: (what: string) => `${what} taken off.`,
       errors: {
         groupRequired: "Choose a subject.",

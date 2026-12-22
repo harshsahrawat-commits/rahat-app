@@ -33,6 +33,7 @@ import {
   deleteWorkspaceDocument,
   restoreWorkspaceDocument,
 } from "@/app/actions/documents";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import Button from "@/components/ui/Button";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { SchoolFormat } from "@/lib/documents/layouts";
@@ -79,7 +80,6 @@ export default function WorkspaceList({
   const [choosing, setChoosing] = useState(false);
   const [choosingDeck, setChoosingDeck] = useState(false);
   const [format, setFormat] = useState<SchoolFormat | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -147,7 +147,6 @@ export default function WorkspaceList({
     setError(null);
     const done = await action(school, { documentId: id });
     setBusy(null);
-    setAsking(null);
     if (!done.ok) setError(done.error);
   }
 
@@ -438,41 +437,35 @@ export default function WorkspaceList({
                   <td className={`px-5 py-3 text-[15px] leading-[1.5] ${r.peopleMuted ? "text-muted" : "text-text"}`}>{r.people}</td>
                   <td className="px-5 py-2">
                     <div className="flex flex-wrap items-center justify-end gap-1">
-                      {asking === r.id ? (
-                        <>
-                          <span className="px-2 text-[15px] font-medium text-text">{w.deleteSure}</span>
-                          <Button type="button" busy={busy === r.id} onClick={() => act(r.id, deleteWorkspaceDocument)}>
-                            {w.deleteYes}
-                          </Button>
-                          <button type="button" className={SMALL_BUTTON} onClick={() => setAsking(null)}>
-                            {w.keep}
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          {r.canShare ? (
-                            <Link href={`/${school}/workspace/${r.id}?share=1`} className={SMALL_BUTTON} aria-label={`${w.share} ${r.title}`}>
-                              {w.share}
-                            </Link>
-                          ) : null}
-                          {r.canDelete ? (
-                            <button type="button" className={SMALL_BUTTON} aria-label={`${w.delete} ${r.title}`} onClick={() => setAsking(r.id)}>
-                              {w.delete}
-                            </button>
-                          ) : null}
-                          {r.canRestore ? (
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              busy={busy === r.id}
-                              aria-label={`${w.restore}: ${r.title}`}
-                              onClick={() => act(r.id, restoreWorkspaceDocument)}
-                            >
-                              {w.restore}
-                            </Button>
-                          ) : null}
-                        </>
-                      )}
+                      {r.canShare ? (
+                        <Link href={`/${school}/workspace/${r.id}?share=1`} className={SMALL_BUTTON} aria-label={`${w.share} ${r.title}`}>
+                          {w.share}
+                        </Link>
+                      ) : null}
+                      {r.canDelete ? (
+                        <ConfirmDelete
+                          label={w.delete}
+                          ariaLabel={`${w.delete} ${r.title}`}
+                          className={SMALL_BUTTON}
+                          what={r.title}
+                          note={w.deleteNote}
+                          pending={busy === r.id}
+                          error={error}
+                          onConfirm={() => void act(r.id, deleteWorkspaceDocument)}
+                          onCancel={() => setError(null)}
+                        />
+                      ) : null}
+                      {r.canRestore ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          busy={busy === r.id}
+                          aria-label={`${w.restore}: ${r.title}`}
+                          onClick={() => act(r.id, restoreWorkspaceDocument)}
+                        >
+                          {w.restore}
+                        </Button>
+                      ) : null}
                     </div>
                   </td>
                 </tr>

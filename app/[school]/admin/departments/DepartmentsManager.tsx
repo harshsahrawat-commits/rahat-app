@@ -51,6 +51,7 @@ import Parts from "../ui/Parts";
 import { useSetupAction } from "../ui/useSetupAction";
 import { departmentsCopy, type DepartmentsCopy } from "./copy";
 import type { DepartmentJobView, DepartmentMemberView, DepartmentView, StaffChoice } from "./read";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const H3 = "font-heading font-semibold text-text text-[22px] leading-[1.25]";
@@ -357,13 +358,12 @@ function MemberRow({
           onDone={(on) => onDone((on < todayInIndia() ? words.ended : words.ends)(m.name, d.name, day(on)))}
         />
         {m.from >= today ? (
-          <ConfirmRemove
+          <ConfirmDelete
+            verb="remove"
             label={words.remove}
             ariaLabel={words.removeAria(m.name, d.name)}
-            question={words.removeQuestion(m.name, d.name)}
-            confirmLabel={words.removeConfirm}
-            pendingLabel={words.removing}
-            cancelLabel={ADMIN_COPY.common.cancel}
+            what={words.removeWhat(m.name, d.name)}
+            note={words.removeNote}
             pending={remove.pending}
             error={remove.error}
             onConfirm={() =>

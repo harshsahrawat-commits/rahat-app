@@ -205,6 +205,7 @@ export const removeResponsibilityKindChange: ChangeSpec<ResponsibilityKindRef> =
   schema: ResponsibilityKindRef,
   lines: (k) => [`${k.label} leaves the school's list of responsibilities`, "Nobody holds it or has held it.", REMOVAL_LINE],
   fields: [],
+  deletes: (k) => ({ what: k.label }),
 };
 
 export const ResponsibilityInUse = ResponsibilityKindRef.extend({ inUse: z.boolean() });

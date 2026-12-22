@@ -28,10 +28,11 @@ import {
 import { dayWithWeekday, rangeInWords } from "@/lib/school/dates";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { ADMIN_COPY } from "../copy";
-import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
+import { PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
 import { FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { sessionCopy, type SessionCopy } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 export type TermView = { id: string; name: string; startsOn: string; endsOn: string };
 export type SessionView = {
@@ -265,13 +266,11 @@ function SessionCard({
             ) : session.hasSections ? (
               <p className="text-[15px] text-muted">{copy.list.cannotRemoveSections}</p>
             ) : (
-              <ConfirmRemove
+              <ConfirmDelete
                 label={COMMON.remove}
                 ariaLabel={copy.list.removeAria(session.name)}
-                question={copy.list.removeQuestion(session.name, session.hasSubjects)}
-                confirmLabel={COMMON.remove}
-                pendingLabel={COMMON.removing}
-                cancelLabel={COMMON.cancel}
+                what={session.name}
+                note={copy.list.removeNote(session.hasSubjects)}
                 pending={remove.pending}
                 error={remove.error}
                 onConfirm={() => remove.run(() => removeSession(school, session.id), { onDone: onRemoved })}
@@ -398,13 +397,10 @@ function TermRow({
         <TextButton ref={editButton} type="button" aria-label={copy.terms.editAria(term.name)} onClick={() => setEditing(true)}>
           {COMMON.edit}
         </TextButton>
-        <ConfirmRemove
+        <ConfirmDelete
           label={COMMON.remove}
           ariaLabel={copy.terms.removeAria(term.name)}
-          question={copy.terms.removeQuestion(term.name, session.name)}
-          confirmLabel={COMMON.remove}
-          pendingLabel={COMMON.removing}
-          cancelLabel={COMMON.cancel}
+          what={copy.terms.removeWhat(term.name, session.name)}
           pending={remove.pending}
           error={remove.error}
           onConfirm={() => remove.run(() => removeTerm(school, term.id), { onDone: onRemoved })}

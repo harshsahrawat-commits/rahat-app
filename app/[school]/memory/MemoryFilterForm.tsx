@@ -33,6 +33,7 @@ export default function MemoryFilterForm({ action, filter, filtered }: Props) {
         <PrimaryButton type="submit">{COPY.find}</PrimaryButton>
         {filtered ? (
           // A plain link, not next/link: on a long page Next.js 15.5 can stall an in-app move (#252).
+          // delete-confirm-allow: empties the search; nothing is deleted.
           <a href={action} className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline-offset-4 hover:text-primary-hover hover:underline">
             {COPY.clear}
           </a>

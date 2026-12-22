@@ -15,6 +15,7 @@
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ChartBar, ChartColumn, ChartLine, ChartPie, Trash2 } from "lucide-react";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import { CHART_MAX_H, CHART_MAX_W, CHART_MIN_H, CHART_MIN_W, CHART_TYPES, MAX_CHART_TITLE, type Chart, type ChartData, type ChartType } from "@/lib/sheets/chart";
 import { SHEET_WORDS as sw } from "@/lib/sheets/words";
 import SheetChart from "./SheetChart";
@@ -288,9 +289,15 @@ function ChartBarOf({
           className="h-10 w-[7.5rem] rounded-md border border-edge bg-sheet px-2 font-mono text-[15px] uppercase text-text outline-none focus:border-primary aria-[invalid=true]:border-primary"
         />
       </label>
-      <button type="button" aria-label={sw.chartDelete} title={sw.chartDelete} onClick={() => onRemove(chart.id)} className={ICON_BUTTON}>
-        <Trash2 aria-hidden="true" className="size-5" />
-      </button>
+      <ConfirmDelete
+        label={<Trash2 aria-hidden="true" className="size-5" />}
+        ariaLabel={sw.chartDelete}
+        title={sw.chartDelete}
+        className={ICON_BUTTON}
+        what={sw.chartWhat}
+        note={sw.undoNote}
+        onConfirm={() => onRemove(chart.id)}
+      />
       <button
         type="button"
         onClick={onDone}
