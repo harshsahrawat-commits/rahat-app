@@ -50,6 +50,8 @@ import { familyPackage, transferClockState, type PackageRow } from "../lib/leavi
 import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
+import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
+import { CBSE_BANDS } from "../lib/documents/card-marks";
 import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
@@ -24960,6 +24962,185 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const is = async (body: unknown) => one(await client.query<{ b: boolean }>("select documents_is_slides_body($1::jsonb) as b", [json(body)])).b;
       expect(await is(deck())).toBe(true);
       for (const other of [DOC, SHEET, null, [1, 2], "slides", { type: "Slides" }, { kind: "slides" }]) expect(await is(other), JSON.stringify(other)).toBe(false);
+    });
+  });
+
+  describe("a school's own grades on its report cards, one set for each stage (20261222090000)", () => {
+    // Mrs Kapoor (admin; NextGen's school set-up) gives Classes 3 to 5 the grades A+ to C and Classes 6 to 8 four
+    // of their own; the Secondary card keeps CBSE's eight.
+    const SET = "select set_grade_bands($1, $2, $3::jsonb)";
+    const json = (v: unknown) => (v === null ? null : JSON.stringify(v));
+    const PREP = [
+      { grade: "A+", from: 90 },
+      { grade: "A", from: 75 },
+      { grade: "B", from: 50 },
+      { grade: "C", from: 0 },
+    ];
+    const MIDDLE = [
+      { grade: "Outstanding", from: 85 },
+      { grade: "Very good", from: 70 },
+      { grade: "Good", from: 50 },
+      { grade: "Keep going", from: 0 },
+    ];
+    const stored = async () =>
+      (await client.query<{ g: unknown }>("select grade_bands as g from document_settings where school_id = $1", [S1])).rows[0]?.g;
+
+    it("the admin sets each stage's grades or puts CBSE's back; nobody else can; the school's staff read them", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        await client.query("select set_document_settings($1, 'NGPS', 'carlito', null, '{}'::jsonb)", [S1]);
+        expect(await hintFrom(SET, [S1, "preparatory", json(PREP)])).toBe("no error");
+        expect(await hintFrom(SET, [S1, "middle", json(MIDDLE)])).toBe("no error");
+        expect(await stored()).toEqual({ preparatory: PREP, middle: MIDDLE });
+        // The rest of the school's look is left as it was, and the change is the admin's.
+        expect(
+          one(
+            await client.query<{ font: string; number_prefix: string; by: boolean }>(
+              "select font, number_prefix, updated_by = $2 as by from document_settings where school_id = $1",
+              [S1, ADM],
+            ),
+          ),
+        ).toEqual({ font: "carlito", number_prefix: "NGPS", by: true });
+
+        // A list that leaves a mark with no grade or two, and a stage that isn't one, are refused.
+        expect(await hintFrom(SET, [S1, "middle", json([{ grade: "A", from: 50 }, { grade: "B", from: 10 }])])).toBe("documents_grades");
+        expect(await hintFrom(SET, [S1, "middle", json([{ grade: "A", from: 50 }, { grade: "B", from: 60 }, { grade: "C", from: 0 }])])).toBe("documents_grades");
+        expect(await hintFrom(SET, [S1, "middle", json([{ grade: "A", from: 50 }, { grade: "a", from: 0 }])])).toBe("documents_grades");
+        expect(await hintFrom(SET, [S1, "class 6", json(PREP)])).toBe("documents_grades");
+        expect(await hintFrom(SET, [S1, null, json(PREP)])).toBe("documents_grades");
+        expect(await stored()).toEqual({ preparatory: PREP, middle: MIDDLE });
+
+        // Only the admin, and only in their own school: not the principal, a teacher, a parent or another school's admin.
+        expect(await hintFrom(SET, [S2, "middle", json(PREP)])).toBe("documents_not_admin");
+        for (const uid of [P1, TPRI, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom(SET, [S1, "middle", null]), uid).toBe("documents_not_admin");
+          expect((await attempt("update document_settings set grade_bands = '{}'::jsonb where school_id = $1", [S1]))?.code, uid).toBe("42501");
+        }
+
+        // The school's staff read them, as the card prints them; another school and a parent read nothing.
+        for (const uid of [TPRI, TSEC, P1]) {
+          await as(uid);
+          const g = gradesFromSettings(await stored());
+          expect(g.preparatory, uid).toEqual({ bands: PREP, own: true });
+          expect(g.middle, uid).toEqual({ bands: MIDDLE, own: true });
+          expect(g.secondary, uid).toEqual({ bands: CBSE_BANDS, own: false });
+        }
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect(await stored(), uid).toBeUndefined();
+        }
+
+        // Null puts CBSE's eight back for that stage alone.
+        await as(ADM);
+        expect(await hintFrom(SET, [S1, "middle", null])).toBe("no error");
+        expect(await stored()).toEqual({ preparatory: PREP });
+      });
+    });
+
+    it("a school with no settings yet gets them with its first stage's grades, the rest of its look as Rahat's", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query("delete from document_settings where school_id = $1", [S1]);
+        await as(ADM);
+        expect(await hintFrom(SET, [S1, "foundational", json(PREP)])).toBe("no error");
+        expect(await stored()).toEqual({ foundational: PREP });
+        await as(null);
+        await client.query("delete from document_settings where school_id = $1", [S1]);
+        await as(ADM);
+        // Putting CBSE's back where nothing was set leaves an empty set.
+        expect(await hintFrom(SET, [S1, "foundational", null])).toBe("no error");
+        expect(await stored()).toEqual({});
+      });
+    });
+
+    it("the column keeps every school's grades sound, whoever writes the row", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        await client.query("select set_document_settings($1, 'NGPS', 'carlito', null, '{}'::jsonb)", [S1]);
+        await as(null);
+        const write = (v: unknown) => attempt("update document_settings set grade_bands = $2::jsonb where school_id = $1", [S1, json(v)]);
+        expect(await write({ middle: MIDDLE, secondary: CBSE_BANDS })).toBeNull();
+        expect(await write({})).toBeNull();
+        for (const bad of [
+          { middle: [{ grade: "A", from: 50 }] },
+          { "class 6": PREP },
+          { middle: [{ grade: "A", from: 50 }, { grade: "B", from: 10 }] },
+          { middle: [{ grade: "A", from: "50" }, { grade: "B", from: 0 }] },
+          { middle: [{ grade: "A", from: 50, colour: "red" }, { grade: "B", from: 0 }] },
+          [PREP],
+          "middle",
+        ]) {
+          expect((await write(bad))?.constraint, JSON.stringify(bad)).toBe("document_settings_grade_bands_check");
+        }
+      });
+    });
+
+    it("the report card page's own check agrees with the database's on every list (lib/documents/grade-bands.ts)", async () => {
+      const bands = (...pairs: [unknown, unknown][]) => pairs.map(([grade, from]) => ({ grade, from }));
+      const twelve = Array.from({ length: 12 }, (_, i) => ({ grade: `G${i + 1}`, from: i === 11 ? 0 : 99 - i * 9 }));
+      const candidates: unknown[] = [
+        CBSE_BANDS,
+        PREP,
+        MIDDLE,
+        twelve,
+        [...twelve.slice(0, 11), { grade: "G12", from: 1 }, { grade: "G13", from: 0 }],
+        bands(["A", 0]),
+        [],
+        { grade: "A", from: 0 },
+        "A",
+        5,
+        null,
+        bands(["A", 100], ["B", 0]),
+        bands(["A", 101], ["B", 0]),
+        bands(["A", 50.5], ["B", 0]),
+        bands(["A", -1], ["B", 0]),
+        bands(["A", 50], ["B", 10]),
+        bands(["A", 50], ["B", 60], ["C", 0]),
+        bands(["A", 70], ["B", 70], ["C", 0]),
+        bands(["A", 50], ["a", 0]),
+        bands(["Good", 50], ["GOOD", 0]),
+        bands(["", 50], ["B", 0]),
+        bands(["  ", 50], ["B", 0]),
+        bands([" A ", 50], ["B", 0]),
+        bands(["A\u00a0", 50], ["B", 0]),
+        bands(["x".repeat(24), 50], ["B", 0]),
+        bands(["x".repeat(25), 50], ["B", 0]),
+        bands(["उत्कृष्ट".repeat(3), 50], ["B", 0]),
+        bands(["उत्कृष्ट".repeat(3) + "!", 50], ["B", 0]),
+        bands(["🌟".repeat(24), 50], ["B", 0]),
+        bands(["🌟".repeat(25), 50], ["B", 0]),
+        bands(["A\n", 50], ["B", 0]),
+        bands(["A\u0007", 50], ["B", 0]),
+        bands(["A\u007f", 50], ["B", 0]),
+        bands([5, 50], ["B", 0]),
+        bands(["A", null], ["B", 0]),
+        bands(["A", "50"], ["B", "0"]),
+        [{ grade: "A", from: 50, colour: "red" }, { grade: "B", from: 0 }],
+        [null, { grade: "B", from: 0 }],
+      ];
+      const ok = async (v: unknown) => one(await client.query<{ b: boolean | null }>("select grade_bands_ok($1::jsonb) as b", [json(v)])).b === true;
+      for (const c of candidates) {
+        const checked = checkGradeBands(c);
+        // What the page would send (its own cleaned list) the database takes; what the page refuses, the database refuses too.
+        expect(await ok(checked.ok ? checked.bands : c), JSON.stringify(c)).toBe(checked.ok);
+        // A list the database holds, the page reads back the same, never throwing on a card.
+        if (await ok(c)) expect(gradesFromSettings({ middle: c }).middle, JSON.stringify(c)).toEqual({ bands: c, own: true });
+      }
+    });
+
+    it("the admin's function is signed-in only, and its helpers no one's", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      expect(await can("authenticated", "set_grade_bands(uuid,text,jsonb)")).toBe(true);
+      for (const role of ["anon", "service_role"]) expect(await can(role, "set_grade_bands(uuid,text,jsonb)"), role).toBe(false);
+      for (const fn of ["grade_bands_ok(jsonb)", "school_grade_bands_ok(jsonb)"]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+      // The clock prints no report card, so the service role is not given the grades.
+      expect(
+        one(await client.query<{ ok: boolean }>("select has_column_privilege('service_role', 'public.document_settings', 'grade_bands', 'select') as ok")).ok,
+      ).toBe(false);
     });
   });
 

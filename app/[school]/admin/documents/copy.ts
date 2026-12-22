@@ -5,6 +5,7 @@
  * area's words.
  */
 
+import type { GradeBandsProblem } from "@/lib/documents/grade-bands";
 import type { LetterheadPreset } from "@/lib/documents/look";
 import { SCHOOL_DOCUMENT_KIND_NAMES } from "@/lib/documents/school-documents";
 
@@ -153,6 +154,51 @@ export function documentsCopy() {
       maybe: (label: string) => `It might be ${label}.`,
       done: "Done",
       waiting: "Settle each place under For you to place first.",
+    },
+    // The grades this stage's card prints beside each subject's marks (#512; the owner's answer 4a, audit F-122).
+    grades: {
+      heading: "Grades",
+      cbse: "This card prints CBSE's grades until you change them.",
+      own: "This card prints your school's grades.",
+      noPlace: "This card has no Grade place. Add one with Add record to print these.",
+      grade: "Grade",
+      marks: "Marks",
+      range: (from: number, to: number) => (from === to ? `${from}%` : `${from} to ${to}%`),
+      kept: "A card already issued keeps the grades it was printed with.",
+      change: "Change",
+      from: "From %",
+      hint: "Highest first. Each grade starts at the lowest whole percentage that earns it, and the last starts at 0.",
+      rowGrade: (row: number) => `Grade, row ${row}`,
+      rowFrom: (row: number) => `From %, row ${row}`,
+      remove: "Remove",
+      add: "Add grade",
+      cbseFill: "CBSE grades",
+      cbseFillHint: "CBSE grades fills in CBSE's eight. Press Save to use them.",
+      save: "Save",
+      saving: "Saving…",
+      cancel: "Cancel",
+      saved: "Saved. Cards filled from now on print these grades.",
+      errors: {
+        stage: "Rahat couldn't tell which card this is. Reload the page and try again.",
+        problem: (problem: GradeBandsProblem, row: number | null) => {
+          const at = row === null ? "" : `Row ${row + 1}: `;
+          switch (problem) {
+            case "count":
+              return "Give between 2 and 12 grades.";
+            case "grade":
+              return `${at}give the grade a name of up to 24 characters.`;
+            case "repeated":
+              return `${at}that grade is already used above.`;
+            case "from":
+              return `${at}give a whole percentage from 0 to 100.`;
+            case "order":
+              return `${at}start this grade below the one above it.`;
+            case "last":
+              return "Start the last grade at 0, so every mark has a grade.";
+          }
+        },
+        refused: "Rahat couldn't save those grades. Check each row and try again.",
+      },
     },
   };
 

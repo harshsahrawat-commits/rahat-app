@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-21 at c05f76bb
+verified: 2026-12-22 at 97bb1b3
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -395,7 +395,7 @@ detail) wait for them.
 | --- | --- | --- | --- |
 | 24 | What do you call each kind of attendance, and how many do you offer (present, absent, leave, any "exempt" day)? | F-047, 5 Dec (his answer c). He had not heard of an exempt day; each school says how it labels attendance. | Rahat's standard marks. |
 | 25 | What is your attendance rule per Class: the cutoff, and how strict are you? | `docs/attendance-rules.md`, 22 Nov. Rahat proposes the Board's rule; the admin saves it. | Nothing saved until the admin saves a rule. |
-| 26 | How are marks and results categorised: a pass mark, grades, bands? | F-122, 5 Dec. Some schools categorise performance differently. | Rahat sets no pass mark. |
+| 26 | How are marks and results categorised: a pass mark, grades, bands? | F-122, 5 Dec. Some schools categorise performance differently. | Rahat sets no pass mark. Each stage's report card prints CBSE's eight grades until the admin sets the school's own under Grades on that stage's page in School set-up › Documents (#512). |
 | 27 | Does a child away for a test get a retest? | `docs/children-leave.md`. The school's own rule, in its rulebook. | Not decided by Rahat. |
 | 28 | Is there a limit on how far ahead or how long a child's leave may be? | F-053, 22 Nov. Rahat has no limit of its own; a school may have one. Not built. | No limit. |
 | 29 | How does your school make its timetable? Tell us the rules you follow. | F-251, 5 Dec. Harsh wants to automate it from the school's rules. | Entered by hand. |

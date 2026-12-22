@@ -97,6 +97,16 @@ describe("cardRecordsFor", () => {
     expect(supabase.calls).toEqual([]);
   });
 
+  it("fills a stage's card on that stage's grades, and ignores a stage that isn't one (#512)", async () => {
+    setup();
+    mockRecords.mockResolvedValue(RECORDS);
+    await cardRecordsFor("sunrise", { studentId: CHILD, termId: TERM, stage: "preparatory" });
+    expect(mockRecords.mock.calls[0]![2]).toMatchObject({ studentId: CHILD, termId: TERM, stage: "preparatory" });
+    mockRecords.mockClear();
+    await cardRecordsFor("sunrise", { studentId: CHILD, termId: TERM, stage: "class 6" });
+    expect(mockRecords.mock.calls[0]![2]).not.toHaveProperty("stage");
+  });
+
   it("says so for a child with no place that term, or ids that aren't ones", async () => {
     setup();
     mockRecords.mockResolvedValue(null);
