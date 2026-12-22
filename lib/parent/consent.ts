@@ -15,6 +15,7 @@
  * (parent_consents(), answer_consent()).
  */
 
+import { firstNameOf } from "@/lib/requests/absence";
 import { dayInWords } from "@/lib/school/dates";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { Database } from "@/lib/supabase/database.types";
@@ -33,8 +34,11 @@ type Relation = (typeof RELATIONS)[number] | "other";
 export type ConsentPart = { heading: string; lines: string[]; more?: { label: string; lines: string[] } };
 
 /**
- * One language of one version of the page. A line may hold {school}, {child},
- * {parent} and {contact}, **bold** words and [a link](https://…).
+ * One language of one version of the page. A line may hold {school}, {name} (a
+ * child's full name, for the question and the line the parent ticks), {child}
+ * (the first name), {parent} and {contact}, **bold** words and [a link](https://…). A word that
+ * changes with the number of children asked about holds both forms, one child
+ * first: "{child} {stays|stay} in the same Class."
  */
 export type ConsentWords = {
   /** The language in its own name, on the language switch. */
@@ -48,7 +52,7 @@ export type ConsentWords = {
   answer: {
     /** Asked when one sign-in speaks for more than one parent. */
     which: string;
-    /** The line the parent ticks, for the relation the school recorded: "I am {child}'s mother and I am 18 or older." */
+    /** The line the parent ticks, for the relation the school recorded: "I am {name}'s mother and I am 18 or older." */
     adult: Record<Relation, string>;
     agree: string;
     refuse: string;
@@ -195,7 +199,7 @@ function relationOf(person: Pick<ConsentPerson, "relation">): Relation {
 
 // ── The page, filled in ──────────────────────────────────────────────────────
 
-export type ConsentFill = { school: string; child: string; parent: string; contact: string };
+export type ConsentFill = { school: string; name: string; child: string; parent: string; contact: string; /** More than one child: {one|many} takes its second form. */ many: boolean };
 
 /** "Mr Verma: 98100 00000, office@sunrise.example", the name alone, or the school when it has neither. */
 export function contactLine(contact: ConsentContact | null, school: string): string {
@@ -208,17 +212,25 @@ export function contactLine(contact: ConsentContact | null, school: string): str
 export function consentFill(group: Pick<ConsentGroup, "schoolName" | "contact" | "people" | "children">, language: string, who: string | null): ConsentFill {
   const list = new Intl.ListFormat([language, "en"], { style: "long", type: "conjunction" });
   const parents = group.people.filter((p) => who === null || p.id === who);
+  const full = group.children.map((c) => c.studentName);
+  const first = full.map(firstNameOf);
   return {
     school: group.schoolName,
-    child: list.format(group.children.map((c) => c.studentName)),
+    name: list.format(full),
+    child: list.format(new Set(first).size === first.length ? first : full),
     parent: list.format(parents.map((p) => p.name)),
     contact: contactLine(group.contact, group.schoolName),
+    many: group.children.length > 1,
   };
 }
 
-/** The names put into a line. In one pass, so a name that itself holds "{school}" stays as it is. */
-export function fill(line: string, names: Readonly<Record<string, string>>): string {
-  return line.replace(/\{([a-z]+)\}/g, (whole, key: string) => (Object.hasOwn(names, key) ? names[key]! : whole));
+/** The names put into a line, and each {one|many} as the number of children asks. In one pass, so a name that itself holds "{school}" stays as it is. */
+export function fill(line: string, names: Readonly<Record<string, string | boolean>>): string {
+  return line.replace(/\{([a-z]+)\}|\{([^{}|]+)\|([^{}|]+)\}/g, (whole, key?: string, one?: string, many?: string) => {
+    if (key === undefined) return names.many === true ? many! : one!;
+    const name = Object.hasOwn(names, key) ? names[key] : null;
+    return typeof name === "string" ? name : whole;
+  });
 }
 
 /** The line the parent ticks, for the parent answering; none until one is picked. */

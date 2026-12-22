@@ -51,7 +51,7 @@ describe("whom the consent page asks about", () => {
   it("Sunita Mehta is asked once for Kabir and Riya, at one school", () => {
     const group = consentToAsk(asked(child(), RIYA));
     expect(group?.children.map((c) => c.studentName)).toEqual(["Kabir Mehta", "Riya Mehta"]);
-    expect(consentFill(group!, "en", null).child).toBe("Kabir Mehta and Riya Mehta");
+    expect(consentFill(group!, "en", null)).toMatchObject({ name: "Kabir Mehta and Riya Mehta", child: "Kabir and Riya", many: true });
   });
 
   it("a child at a second school is a page of its own, asked after the first", () => {
@@ -106,7 +106,9 @@ describe("the page's words, from the database", () => {
   });
 
   it("the names join as the page's own language joins them", () => {
-    expect(consentFill(consentGroups([child(), RIYA])[0]!, "hi", null).child).toBe("Kabir Mehta और Riya Mehta");
+    expect(consentFill(consentGroups([child(), RIYA])[0]!, "hi", null).child).toBe("Kabir और Riya");
+    // Two children with one first name go by their full names all through.
+    expect(consentFill(consentGroups([child(), { ...RIYA, studentName: "Kabir Rao" }])[0]!, "en", null).child).toBe("Kabir Mehta and Kabir Rao");
   });
 
   it("whom to ask is the chosen person with phone and email, the admin's name alone, or the school", () => {
@@ -116,7 +118,7 @@ describe("the page's words, from the database", () => {
   });
 
   it("a name is only ever a name: it never becomes a link, bold words or another name's place", () => {
-    const names = { school: "**Sunrise** {child}", child: "[Kabir](https://bad.example)", parent: "", contact: "" };
+    const names = { school: "**Sunrise** {child}", name: "", child: "[Kabir](https://bad.example)", parent: "", contact: "", many: false };
     expect(pieces("**{school}** keeps {child}. [Board](https://dpb.example) [no](http://plain.example)", names)).toEqual([
       { kind: "bold", text: "**Sunrise** {child}" },
       { kind: "text", text: " keeps [Kabir](https://bad.example). " },
@@ -124,13 +126,17 @@ describe("the page's words, from the database", () => {
       { kind: "text", text: " [no](http://plain.example)" },
     ]);
     expect(fill("{school} {constructor}", { school: "Sunrise" })).toBe("Sunrise {constructor}");
+    // A verb follows the number of children asked about: "Aarav stays", "Aarav and Diya stay".
+    expect(fill("{child} {stays|stay} here.", { child: "Aarav", many: false })).toBe("Aarav stays here.");
+    expect(fill("{child} {stays|stay} here.", { child: "Aarav and Diya", many: true })).toBe("Aarav and Diya stay here.");
+    expect(fill("{day} {many}", { day: "Monday" })).toBe("Monday {many}");
   });
 
   it("the emailed copy holds every word the parent read, with the names in", () => {
     const names = consentFill(consentGroups([child()])[0]!, "en", SUNITA.id);
     const copy = consentAsText(TEST_WORDS_EN, names);
     expect(copy).toContain("May Sunrise Public School keep Kabir Mehta's record in Rahat?");
-    expect(copy).toContain("Kabir Mehta's details: Name, date of birth, address\n  Why: To admit Kabir Mehta\n  Who can see it: The office and the principal");
+    expect(copy).toContain("Kabir's details: Name, date of birth, address\n  Why: To admit Kabir\n  Who can see it: The office and the principal");
     expect(copy).toContain("See the list:\n- Resend, for emails");
     expect(copy).toContain("Data Protection Board of India (https://www.dpb.example)");
     expect(copy).not.toMatch(/\{|\*\*/);

@@ -7,7 +7,7 @@ import type { ConsentWords } from "@/lib/parent/consent";
  */
 export const TEST_WORDS_EN: ConsentWords = {
   name: "English",
-  title: "May {school} keep {child}'s record in Rahat?",
+  title: "May {school} keep {name}'s record in Rahat?",
   intro: "{parent}, please read this page, then choose.",
   columns: { what: "What the school keeps", why: "Why", who: "Who can see it" },
   rows: [
@@ -22,10 +22,10 @@ export const TEST_WORDS_EN: ConsentWords = {
   answer: {
     which: "Who is answering?",
     adult: {
-      mother: "I am {child}'s mother and I am 18 or older.",
-      father: "I am {child}'s father and I am 18 or older.",
-      guardian: "I am {child}'s guardian and I am 18 or older.",
-      other: "I am {child}'s parent or guardian and I am 18 or older.",
+      mother: "I am {name}'s mother and I am 18 or older.",
+      father: "I am {name}'s father and I am 18 or older.",
+      guardian: "I am {name}'s guardian and I am 18 or older.",
+      other: "I am {name}'s parent or guardian and I am 18 or older.",
     },
     agree: "Agree",
     refuse: "Don't agree",
@@ -41,6 +41,6 @@ export const TEST_WORDS_EN: ConsentWords = {
 export const TEST_WORDS_HI: ConsentWords = {
   ...TEST_WORDS_EN,
   name: "हिन्दी",
-  title: "क्या {school} {child} का रिकॉर्ड Rahat में रख सकता है?",
+  title: "क्या {school} {name} का रिकॉर्ड Rahat में रख सकता है?",
   answer: { ...TEST_WORDS_EN.answer, agree: "सहमत", refuse: "असहमत" },
 };
