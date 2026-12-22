@@ -236,8 +236,9 @@ export function matchChild(
     // One of the names ("Aarav", "Mehta"), or words of the name as they sound ("Kabeer Kumar" for Kabir Kumar Shah).
     (c) => squash(c.name).split(" ").includes(key) || soundsLike(asked, c.name),
     // How the name begins ("Aarav M"): after a whole name said, so "Ankit" is Ankit, not also Ankita, as on the marks
-    // sheet, where the name said exactly wins (#1550).
-    (c) => squash(c.name).startsWith(key),
+    // sheet, where the name said exactly wins (#1550); and never when the word cut short is itself another name than
+    // the child's ("Ankit" with only an Ankita, asked about below as the marks sheet asks; the review of #1636).
+    (c) => squash(c.name).startsWith(key) && !beginsAnotherName(key, c.name),
   ];
   for (const t of byNumber) {
     const hits = roster.filter(t);
@@ -263,6 +264,16 @@ export function matchChild(
   if (near.length === 1) return nameFit(asked, near[0]!.name) === "another" ? { several: near } : { found: near[0]!, slip: true };
   if (near.length > 1) return { several: near };
   return { none: true };
+}
+
+/** Whether the last word of what was asked only begins the child's word there and is itself another name ("ankit" in Ankita). */
+function beginsAnotherName(key: string, name: string): boolean {
+  const asked = key.split(" ");
+  const theirs = squash(name).split(" ");
+  const at = asked.length - 1;
+  const word = asked[at]!;
+  const their = theirs[at];
+  return their !== undefined && their !== word && anotherName(nameKey(word), nameKey(their));
 }
 
 const named = (c: RosterChild) => (c.rollNo ? `${c.name} (roll ${c.rollNo})` : c.name);
@@ -293,7 +304,10 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   }
   // A name the person typed counts as they spelled it (#1550): the words of this child's name they typed pick the
   // child out unless another child's name has those very words ("Puja" typed names Puja Mehta beside Pooja Mehta).
-  if (typed !== null && typedAsWritten(asked, typed)) {
+  // Only when every word Rahat asked by is this child's own as the school writes it: "Puja Mehta" typed for Pooja
+  // Mehta is heard by its sound below, not by "Mehta" alone, which Riya Mehta has too (the review of #1636).
+  const ownWords = new Set(namingWords(child.name));
+  if (typed !== null && typedAsWritten(asked, typed) && namingWords(asked).every((w) => ownWords.has(w))) {
     const typedWords = new Set(tokens(typed));
     const written = nameChunks(child.name)
       .map((part) => namingWords(part).filter((w) => typedWords.has(w)))

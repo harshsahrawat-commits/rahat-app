@@ -31,6 +31,9 @@ const ROHIT = kid(9, "Rohit Sen", "10");
 const SUMIT = kid(10, "Sumit Rao", "11");
 const RIYA = kid(11, "Riya Kaur", "12");
 const RIA = kid(12, "Ria Das", "13");
+const POOJA_MEHTA = kid(14, "Pooja Mehta", "14");
+const RIYA_MEHTA = kid(15, "Riya Mehta", "15");
+const ANKITA = kid(16, "Ankita Sharma", "16");
 
 const context = (place: string | null = null): StaffToolContext => ({
   db: {} as ServerSupabase,
@@ -171,6 +174,26 @@ describe("a child's name on the Rahat bar's attendance card, under the marks she
     expect(JSON.stringify(typedIn.output)).toContain("Riya Kaur");
     const said = await attendance.run({ section: "4-A", from: TODAY, to: TODAY, child: "Riya" }, undefined, spoken("How was Riya's attendance in 4-A today?"));
     expect(said.output).toEqual({ askWhich: 'More than one child in 4-A matches "Riya".', children: ["Riya Kaur (roll 12)", "Ria Das (roll 13)"] });
+  });
+
+  it("takes Pooja Mehta when the teacher typed \"Mark Puja Mehta absent in 4-A today\" and Riya Mehta is in 4-A too, as when they said it", async () => {
+    // Found in the review of #1636: only "Mehta" was typed as the school writes it, and Riya has it too, so the typed
+    // name was refused as never named.
+    const reads = registerReads({ [SEC_4A.id]: [POOJA_MEHTA, RIYA_MEHTA], [SEC_4B.id]: [KABIR] });
+    const typedIn = await markAbsent(reads, "Puja Mehta", typed("Mark Puja Mehta absent in 4-A today"));
+    expect(typedIn.card?.proposal).toMatchObject({ marks: [{ studentId: POOJA_MEHTA.id, name: "Pooja Mehta" }] });
+    const said = await markAbsent(reads, "Puja Mehta", spoken("Mark Puja Mehta absent in 4-A today"));
+    expect(said.card?.proposal).toMatchObject({ marks: [{ studentId: POOJA_MEHTA.id, name: "Pooja Mehta" }] });
+  });
+
+  it("asks whether the teacher means Ankita Sharma when they say \"Ankit\", another name, and no Ankit is in 4-A, on the card and for her attendance", async () => {
+    // Found in the review of #1636: how a name begins was tried before the check that the word is itself another name.
+    const reads = registerReads({ [SEC_4A.id]: [ANKITA, ZUBIN], [SEC_4B.id]: [KABIR] });
+    const asked = await markAbsent(reads, "Ankit", spoken("Mark Ankit absent in 4-A today"));
+    expect(asked.card).toBeUndefined();
+    expect(asked.output).toMatchObject({ unclear: [{ asked: "Ankit", children: ["Ankita Sharma (roll 16)"] }] });
+    const read = await tool(registerTools(context(), reads), "section_attendance").run({ section: "4-A", from: TODAY, to: TODAY, child: "Ankit" }, undefined, spoken("Was Ankit in 4-A today?"));
+    expect(read.output).toEqual({ askWhich: 'No child in 4-A is called "Ankit"; this child\'s name is close to it but another name.', children: ["Ankita Sharma (roll 16)"] });
   });
 
   it("asks whether the person means Vinay Kumar when they ask for Vijay's attendance in 4-A, and does not say more than one child matches", async () => {
