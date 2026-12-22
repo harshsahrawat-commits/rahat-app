@@ -294,6 +294,7 @@
     "20261223230000_club_choices.sql": "sha256:dd040304d3fc41d9835befd34470869bfaddc5fde981c13e2fb64a15323444f3",
     "20261224020000_house_points.sql": "sha256:4cf6a9f6fc1a69f612a2bce7ef3a86772932394d174ea2087e9efdb3516bf536",
     "20261224110000_a_procedures_steps_become_a_school_skill.sql": "sha256:a2af05ee5f054205d98f764ad963330683f18b1f2654f1926e5299e52f6956d9",
+    "20261224120000_why_a_put_back_plan_left_a_record.sql": "sha256:5503c12db82d0aeba9b1869195d290be94ebc2501700be36210dec7befff01fe",
     "20261224130000_new_updates_in_rahat.sql": "sha256:0eab18976f5f0d112cde5288d6a7e12841309105ab6a3b8c72b15c9c9621fa14",
     "20261224150000_rahat_keeps_its_plan_for_a_long_leave.sql": "sha256:8da30cc8c7471d8d6aac9d495fa25f8551b99b921f6c2bd1fc5d71a3533a51ee",
     "20261224170000_there_is_no_co_class_teacher.sql": "sha256:7f08f886f89079657bcdc5f3354a61fc3d1b847cda330c13806d4dc5967579d5",
