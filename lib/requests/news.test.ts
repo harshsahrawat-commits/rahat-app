@@ -335,5 +335,28 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
     // On her parent side it waits for nobody until the school answers.
     expect(waiting(fix, { ...opts, staffId: null })).toEqual([]);
   });
+
+  it("tells Ms Rao no 'Rahat passed it to' line on her staff side when her family's reason moved to her as Kabir's new Class teacher", () => {
+    // Rahat never offers a parent themselves, so her family's reason reaches her by name only when she takes over
+    // as Class teacher after it was sent; the line about the move is the family's, on her parent side.
+    const reason = request({
+      side: "asker",
+      askerKind: "family",
+      askerName: "Meera Rao",
+      askerStaffId: null,
+      askerStudentId: "kabir",
+      aboutStudentId: "kabir",
+      aboutOn: TODAY,
+      state: "done",
+      closedSide: "asker",
+      closedAt: "2026-11-09T03:00:00Z",
+      title: "Kabir was unwell on 9 November",
+      recipient: { ...request().recipient!, name: "Meera Rao", label: "Class teacher of 3-A", reachedAt: "2026-11-09T04:00:00Z" },
+    });
+    expect(info(reason)).toEqual([expect.objectContaining({ what: ABSENCE_WORDS.staff.says("Meera Rao", "Kabir was unwell on 9 November") })]);
+    expect(info(reason, { ...opts, staffId: null })).toEqual([
+      expect.objectContaining({ what: "Rahat passed it to Meera Rao: Kabir was unwell on 9 November", fromRahat: true }),
+    ]);
+  });
 });
 

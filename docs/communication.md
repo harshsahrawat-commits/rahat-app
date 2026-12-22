@@ -202,8 +202,12 @@ it once someone is, and nothing while nobody is. On the staff side it reads
 as hers, as `request_side_of_me()` says, with no Decline, no reply as the
 office and no claim, and her Messages list, Waiting for you, bell and Rahat
 bar there leave it out: it lives on her parent side (#934, the coordinator's
-choice of 22 December 2026). A Class teacher whose own family sends them a
-reason for an absence still adds it to the attendance register's note. The head or the admin hands it to
+choice of 22 December 2026). Rahat never offers a parent themselves to write
+to, so a Class teacher's own family sends a reason for an absence to the
+office or a co-Class teacher; one that reaches them by name, because they
+took over as Class teacher after it was sent, they still add to the
+attendance register's note, and the line that Rahat passed it on stays on
+their parent side. The head or the admin hands it to
 someone else in it, never its asker (`hand_request()`), and whoever is
 handling it, the head or the admin lets it go back to the others
 (`release_request()`). The principal and the admin read the counts only:

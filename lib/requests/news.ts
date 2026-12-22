@@ -147,7 +147,9 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   const items: RequestInfoItem[] = [];
   const recent = (at: string | null): at is string => at !== null && istDayOf(at) >= first;
 
-  if (r.side === "asker" && moved(r) && recent(r.recipient!.reachedAt)) {
+  // The line about a move is the asker's; a note that moved to the person as their child's new Class teacher tells
+  // it on their parent side, where they sent it, and reaches their staff side only as the Class teacher's (#934).
+  if (r.side === "asker" && !toOwnClassTeacher(r, opts) && moved(r) && recent(r.recipient!.reachedAt)) {
     const to = r.recipient!;
     items.push({ ...base, key: `request:${r.id}:moved:${to.reachedAt}`, what: words.moved(to.name, r.title), detail: to.label, arrivedAt: to.reachedAt, fromRahat: true });
   }
