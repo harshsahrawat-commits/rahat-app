@@ -18,6 +18,7 @@ import { LEAVING_LIST_WORDS, type BackItem, type StandItem } from "@/lib/school/
 import type { createClient } from "@/lib/supabase/server";
 import { sectionLabel } from "@/lib/school/labels";
 import { readData } from "@/lib/supabase/read-guard";
+import { coverTitleFromWords } from "@/lib/requests/cover";
 import { readGroupLabels } from "../../../cover/read";
 import type { ResponsibilityRow } from "../read";
 import type { AssignmentRow } from "../../teaching/read";
@@ -82,6 +83,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
   const files = rows.filter((r) => r.item === "files");
   const who = (ids: readonly string[]) => ids.map((id) => names.get(id) ?? SOMEONE);
   const dept = (id: string | null) => (id ? (depts.get(id) ?? "a department") : "a department");
+  const today = todayInIndia();
   const items: StandItem[] = [];
   for (const r of rows) {
     switch (r.item) {
@@ -100,10 +102,11 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         }
         break;
       case "request":
-        items.push({ kind: "request", title: r.title ?? "A request", takers: who(r.takers) });
+        // A substitution request left open reads by its day once that day has passed, as on every screen (#753).
+        items.push({ kind: "request", title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request", takers: who(r.takers) });
         break;
       case "handling":
-        items.push({ kind: "handling", title: r.title ?? "A request", dept: dept(r.dept_id) });
+        items.push({ kind: "handling", title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request", dept: dept(r.dept_id) });
         break;
       case "job":
         items.push({ kind: "job", title: r.title ?? "A named job", dept: dept(r.dept_id), takers: who(r.takers) });
@@ -113,7 +116,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         break;
       case "lesson":
         // On her page once her day is saved, a class whose hand-over has begun no longer stands on her.
-        if (day === null && r.person_id && r.on_day && r.on_day <= todayInIndia()) break;
+        if (day === null && r.person_id && r.on_day && r.on_day <= today) break;
         items.push({
           kind: "lesson",
           lesson: (r.group_id && groups?.labels.get(r.group_id)) || "a class",

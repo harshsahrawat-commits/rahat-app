@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-21 at 2596e14
+verified: 2026-12-22 at b90bc54
 ---
 # Requests: people reach each other through Rahat
 
@@ -380,7 +380,17 @@ colleague", which opens New message as a cover request
 (`?register=<Section>&day=<day>`, today or within two weeks;
 `lib/requests/cover.ts`): only colleagues are offered, and the title and
 message start as "Take 4-A's attendance today" and "Could you take 4-A's
-attendance today?", which the person may change. It is something to do, needed
+attendance today?", which the person may change. The title is kept as it was
+sent, but once its day has passed every screen reads it by its day instead,
+"Take 4-A's attendance on Monday, 9 November 2026", the colleague's Messages,
+Waiting for you, the bell, Rahat's bar, a handover's contents (a Class's, a
+Class teacher's or a department's, which can hold one moved on from a colleague
+who left) and the admin's list of what stands on a leaver alike, so one nobody took is never mistaken
+for today's (#753, `coverTitleOn()`, read in `toSummary()`). Only a request
+sent for its own day changes: a "today" its sender wrote into a request for a
+later day means the day it was sent. The leaver's list, which may not open the
+request, goes by its words, as the form writes them for its own day
+(`coverTitleFromWords()`). It is something to do, needed
 by that day, about that Section and day, and it closes by the register
 (`closes_by = 'register'`): Rahat's clock marks it done within the hour once
 every child placed in the Section that day has a mark, and either side may
@@ -1342,7 +1352,9 @@ build.
 17. The cost of checking a teacher's kept answer is worked out but never
     recorded (#751); open.
 18. A cover request nobody took still reads "Take 4-A's attendance today" the
-    next day, marked Overdue (#753); open.
+    next day, marked Overdue (#753); its words fixed, it now reads by its day
+    once that day has passed; whether Rahat closes it at the end of its day is
+    still open.
 19. The gate's check that a teacher reads only her own line of a staff
     instruction sometimes tried the admin and turned CI red at random (#755);
     fixed by #757.
