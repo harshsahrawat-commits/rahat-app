@@ -165,6 +165,12 @@ describe("asking for a code", () => {
     expect((mockSend.mock.calls[0]![0] as Row).to).toBe("priya.work@mail.test");
   });
 
+  it("the contact email can't be read for a moment: the code still goes to the email she signs in with", async () => {
+    adminAnswers.family_contact_email = { data: null, error: { message: "down" } };
+    expect(await requestFamilyCode(parentDb() as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT, email: "priya@example.test" }, COULDNT)).toEqual({ ok: true, email: "priya@example.test" });
+    expect((mockSend.mock.calls[0]![0] as Row).to).toBe("priya@example.test");
+  });
+
   it("reuses the copy already started, for the second signature", async () => {
     itemRow = item({ families_sign: 2, copy_id: COPY, signatures_done: 1, copy_path: `${SCHOOL}/signing/${COPY}/one.pdf` });
     const db = parentDb();

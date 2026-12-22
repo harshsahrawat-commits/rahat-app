@@ -20233,35 +20233,35 @@
      "label": "Change (a detail under Details, or a health fact under Health)",
      "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day (a health fact the medical room changed shows 'Updated by Ms Joseph (medical room), 3 December'); a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:404"
+     "at": "app/parent/DetailsSection.tsx:407"
     },
     {
      "label": "Add, Change or Remove (an emergency contact)",
      "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'Remove Ramesh Mehta?' with Save and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:806"
+     "at": "app/parent/DetailsSection.tsx:809"
     },
     {
      "label": "Send code, then Confirm (the contact email under Parents)",
-     "does": "Rahat emails a six-digit code to the new address; once it is typed back the address is the parent's contact email, where Rahat emails the family from then on, and Changes shows it. It is kept on the parent whose sign-in is in use, and Changes names who of the family did it ('Who is this?', as for any other detail); the office keeps the email they sign in with (the families plan, reading 5; audit F-011 b)",
+     "does": "Rahat emails a six-digit code to the new address; once it is typed back the address is the parent's contact email, where Rahat emails the family from then on, Changes shows it, and the address they sign in with is told by email, as is the earlier contact email. It is kept on the parent whose sign-in is in use, and Changes names who of the family did it ('Who is this?', as for any other detail); the office keeps the email they sign in with (the families plan, reading 5; audit F-011 b)",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:713"
+     "at": "app/parent/DetailsSection.tsx:716"
     },
     {
      "label": "Remove (the contact email)",
-     "does": "No contact email any more: Rahat emails the address they sign in with again. Asked once more first; needs no code",
+     "does": "No contact email any more: Rahat emails the address they sign in with again, and tells both addresses. Asked once more first; needs no code",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:731"
+     "at": "app/parent/DetailsSection.tsx:734"
     },
     {
      "label": "Switch",
      "does": "Forgets which parent this visit speaks as, so the next change asks 'Who is this?' again",
-     "at": "app/parent/DetailsSection.tsx:262"
+     "at": "app/parent/DetailsSection.tsx:265"
     },
     {
      "label": "Show all",
      "does": "Shows every change, not only the newest five",
-     "at": "app/parent/DetailsSection.tsx:333"
+     "at": "app/parent/DetailsSection.tsx:336"
     }
    ],
    "leadsTo": [

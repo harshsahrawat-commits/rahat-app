@@ -129,7 +129,7 @@ export const PARENT_COPY = {
     contactEmail: "Contact email",
     contactEmailHint: "Rahat emails you here. The school's office keeps the email you sign in with.",
     newEmail: "New email",
-    newEmailHint: "Rahat emails a six-digit code to it. It becomes your contact email once you type the code here.",
+    newEmailHint: "Rahat emails a six-digit code to it. It becomes your contact email once you type the code here, and Rahat tells the address you sign in with.",
     sendCode: "Send code",
     sending: "Sending",
     codeSent: (email: string) => `Rahat emailed a six-digit code to ${email}. It works for 10 minutes.`,

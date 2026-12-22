@@ -2,14 +2,16 @@ import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
-const { mockResolveApiSession, mockAdminRpc, mockSend } = vi.hoisted(() => ({
+const { mockResolveApiSession, mockAdminRpc, mockSend, mockTell } = vi.hoisted(() => ({
   mockResolveApiSession: vi.fn(),
   mockAdminRpc: vi.fn(),
   mockSend: vi.fn(),
+  mockTell: vi.fn(),
 }));
 vi.mock("@/lib/supabase/api-session", () => ({ resolveApiSession: mockResolveApiSession }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: mockAdminRpc }) }));
 vi.mock("@/lib/email/contact-email-code", () => ({ sendContactEmailCode: mockSend }));
+vi.mock("@/lib/email/resend", () => ({ sendEmail: mockTell }));
 
 import { CONTACT_EMAIL_REFUSALS as R } from "@/lib/parent/contact-email";
 import { POST } from "./route";
@@ -31,15 +33,18 @@ const AARAV = "11111111-2222-4333-8444-555555555555";
 const PRIYA = "22222222-2222-4333-8444-555555555555";
 const RAJESH = "22222222-2222-4333-8444-666666666666";
 const STRANGER = "11111111-2222-4333-8444-999999999999";
+/** The email Priya signs in with, which the office keeps. */
+const SIGN_IN = "priya@mail.test";
 
 const responses = (over: MockResponses = {}): MockResponses => ({
   "rpc.parent_children_display": { data: [{ student_id: AARAV, school_id: SCHOOL, school_name: "Dev School", class_label: "3-A" }] },
   "rpc.child_family_contacts": {
     data: [
-      { guardian_id: PRIYA, full_name: "Priya Test", relation: "mother" },
-      { guardian_id: RAJESH, full_name: "Rajesh Test", relation: "father" },
+      { guardian_id: PRIYA, full_name: "Priya Test", relation: "mother", contact_email: null },
+      { guardian_id: RAJESH, full_name: "Rajesh Test", relation: "father", contact_email: null },
     ],
   },
+  "guardians.select": { data: { id: PRIYA } },
   "rpc.family_clear_contact_email": { data: null },
   ...over,
 });
@@ -49,7 +54,7 @@ let adminAnswers: Record<string, { data: unknown; error: unknown }>;
 function signedIn(over: MockResponses = {}) {
   const userId = `p-${Math.random()}`;
   const supabase = createMockSupabase({ user: { id: userId }, responses: responses(over) });
-  mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "cookie" });
+  mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId, email: SIGN_IN }, via: "cookie" });
   return { supabase, userId };
 }
 
@@ -68,7 +73,14 @@ beforeEach(() => {
   };
   mockAdminRpc.mockImplementation(async (name: string) => adminAnswers[name] ?? { data: null, error: { message: `unexpected ${name}` } });
   mockSend.mockResolvedValue({ ok: true });
+  mockTell.mockResolvedValue({ ok: true });
 });
+
+/** Priya's contact email before the change. */
+const had = (contact: string | null): MockResponses => ({
+  "rpc.child_family_contacts": { data: [{ guardian_id: PRIYA, full_name: "Priya Test", relation: "mother", contact_email: contact }] },
+});
+const told = () => mockTell.mock.calls.map((c) => c[0] as { to: string; subject: string; text: string });
 
 describe("POST /api/parent/children/[studentId]/details/email", () => {
   it("401s when signed out", async () => {
@@ -188,6 +200,65 @@ describe("POST /api/parent/children/[studentId]/details/email", () => {
     adminAnswers.family_email_code_check = { data: [{ outcome: "who", email: null }], error: null };
     expect(await (await POST(post({ step: "check", code: "123456" }), at())).json()).toEqual(refused);
     expect(await (await POST(post({ step: "remove" }), at())).json()).toEqual(refused);
+  });
+
+  it("Priya's first contact email: the address she signs in with is told what changed and what to do if it wasn't her", async () => {
+    signedIn();
+    expect((await POST(post({ step: "check", code: "042917" }), at())).status).toBe(200);
+    expect(told().map((m) => m.to)).toEqual([SIGN_IN]);
+    expect(told()[0]!.text).toContain("changed to priya.work@mail.test");
+    expect(told()[0]!.text).toContain("If this wasn't you or your family");
+  });
+
+  it("someone at Priya's open sign-in sets an address that is somebody else's: the address she signs in with is told all the same", async () => {
+    signedIn();
+    adminAnswers.family_email_code_check = { data: [{ outcome: "ok", email: "sunita@mail.test" }], error: null };
+    await POST(post({ step: "check", code: "042917" }), at());
+    expect(told().map((m) => m.to)).toEqual([SIGN_IN]);
+    expect(told()[0]!.text).toContain("changed to sunita@mail.test");
+  });
+
+  it("she changes it: the earlier contact email is told it stopped, without the new address", async () => {
+    signedIn(had("priya.old@mail.test"));
+    await POST(post({ step: "check", code: "042917" }), at());
+    expect(told().map((m) => m.to).sort()).toEqual(["priya.old@mail.test", SIGN_IN]);
+    const earlier = told().find((m) => m.to === "priya.old@mail.test")!;
+    expect(`${earlier.subject} ${earlier.text}`).not.toContain("priya.work@mail.test");
+  });
+
+  it("she removes it: both addresses are told; with none to remove, nobody is", async () => {
+    signedIn(had("priya.old@mail.test"));
+    await POST(post({ step: "remove" }), at());
+    expect(told().map((m) => m.to).sort()).toEqual(["priya.old@mail.test", SIGN_IN]);
+    expect(told().find((m) => m.to === SIGN_IN)!.subject).toBe("Your contact email at Dev School was removed");
+    mockTell.mockClear();
+    signedIn();
+    expect((await POST(post({ step: "remove" }), at())).status).toBe(200);
+    expect(mockTell).not.toHaveBeenCalled();
+  });
+
+  it("when the address she signs in with can't be told, the new contact email is taken away again, so no form's code goes there unannounced", async () => {
+    const { supabase } = signedIn();
+    mockTell.mockResolvedValue({ ok: false, skipped: false, error: "resend_500" });
+    const res = await POST(post({ step: "check", code: "042917" }), at());
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ ok: false, error: R.untold, field: null });
+    expect(supabase.callsFor("rpc.family_clear_contact_email").map((c) => c.args[0])).toEqual([{ p_student: AARAV, p_who: PRIYA }]);
+  });
+
+  it("the earlier address couldn't be read: the address she signs in with is still told", async () => {
+    signedIn({ "guardians.select": { data: null, error: { message: "down", code: "08006" } } });
+    await POST(post({ step: "check", code: "042917" }), at());
+    await POST(post({ step: "remove" }), at());
+    expect(told().map((m) => m.to)).toEqual([SIGN_IN, SIGN_IN]);
+  });
+
+  it("a code that isn't right, or one only asked for, tells nobody of a change", async () => {
+    signedIn();
+    await POST(post({ step: "send", email: "priya.work@mail.test" }), at());
+    adminAnswers.family_email_code_check = { data: [{ outcome: "wrong", email: null }], error: null };
+    await POST(post({ step: "check", code: "123456" }), at());
+    expect(mockTell).not.toHaveBeenCalled();
   });
 
   it("refuses any other step", async () => {

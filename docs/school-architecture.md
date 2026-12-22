@@ -1781,7 +1781,12 @@ The owner's decisions:
   `family_contact_email()` gives the address for everything else Rahat emails
   the family (reading 5 of the families plan): today the code to sign a form
   a notice carries. The parent sets it under Parents on the child's page
-  (`app/api/parent/children/[studentId]/details/email`), and My details shows
+  (`app/api/parent/children/[studentId]/details/email`). Because the codes to
+  sign a form go there, every time it is set, changed or removed Rahat emails
+  the address the parent signs in with, saying what changed and what to do if
+  it wasn't them, and tells the earlier contact email that it stopped; a new
+  contact email the sign-in address couldn't be told of is taken away again
+  (`tellContactEmailChanged()`, `lib/parent/contact-email.ts`). My details shows
   a parent the email they sign in with and no "Change email". Not built yet:
   confirming again each session.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the

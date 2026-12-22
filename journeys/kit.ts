@@ -123,6 +123,18 @@ export async function codeFor(email: string, since: number): Promise<string> {
   throw new Error(`No sign-in code reached the test mailbox for ${email}.`);
 }
 
+/** The words of the email with this subject that reached `email` since `since` (ms), from the test mailbox. */
+export async function mailTo(email: string, subject: string, since: number): Promise<string> {
+  for (let i = 0; i < 60; i++) {
+    const res = await fetch(`${MAILBOX}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
+    const list = (await res.json()) as { messages?: (MailSummary & { Subject: string })[] };
+    const mail = (list.messages ?? []).find((m) => m.Subject === subject && new Date(m.Created).getTime() >= since);
+    if (mail) return ((await (await fetch(`${MAILBOX}/api/v1/message/${mail.ID}`)).json()) as { Text?: string }).Text ?? "";
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`No email "${subject}" reached the test mailbox for ${email}.`);
+}
+
 /** Signs a person in on the sign-in page with the code from the test mailbox. */
 export async function signIn(page: Page, who: Person): Promise<void> {
   await signInByEmail(page, PEOPLE[who].email);

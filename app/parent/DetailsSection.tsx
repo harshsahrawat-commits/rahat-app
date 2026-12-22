@@ -155,6 +155,9 @@ export default function DetailsSection({
               // As for a refused save above: ask again, offering only those who may still be named.
               setWho(null);
               readAgain();
+            } else if (asked.step === "check" && answer.field === null) {
+              // Not kept, and the earlier one may have gone with it: show what holds now.
+              readAgain();
             }
             return answer;
           }}
@@ -583,8 +586,8 @@ function SaveForm({
   );
 }
 
-/** One parent: name, phone, PAN and blood group, each with "Change" when this sign-in speaks for them. */
-function ParentBlock({
+/** One parent: name, phone, PAN and blood group, each with "Change" when this sign-in speaks for them. Exported for its test. */
+export function ParentBlock({
   parent,
   mayChange,
   editing,

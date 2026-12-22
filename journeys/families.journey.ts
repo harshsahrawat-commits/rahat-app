@@ -4,7 +4,7 @@
 // child's details and health right, and a family's own contact email. What
 // each expects comes from decisions already recorded, never from what the
 // code happens to do.
-import { PEOPLE, SCHOOL, codeFor, expect, nextSchoolDay, signIn, step, test, walks } from "./kit";
+import { PEOPLE, SCHOOL, codeFor, expect, mailTo, nextSchoolDay, signIn, step, test, walks } from "./kit";
 
 /** 8-A, the Section whose families must not get 4-A's notice (supabase/seed.sql). */
 const SECTION_8A = "de000000-0000-4000-8000-000000000a81";
@@ -201,6 +201,10 @@ test("23. A family keeps its own contact email: Pooja sets her work email on Aar
     await contact.getByRole("textbox", { name: "Six-digit code" }).fill(await codeFor(work, since));
     await contact.getByRole("button", { name: "Confirm" }).click();
     await expect(contact.getByText(work, { exact: true })).toBeVisible();
+    // The address she signs in with hears of it, in case it wasn't her.
+    const told = await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was changed", since);
+    expect(told).toContain(`was changed to ${work}.`);
+    expect(told).toContain("If this wasn't you or your family");
   });
 
   await step("Step 2: Changes shows it, updated by Pooja; a phone, address or email change tells nobody at the school", async () => {
@@ -226,7 +230,10 @@ test("23. A family keeps its own contact email: Pooja sets her work email on Aar
     await contact.getByRole("button", { name: "Remove" }).click();
     // Every removal asks once more first (Harsh, 22 December 2026).
     await expect(contact.getByText(`Remove ${work}? Rahat will email the address you sign in with instead.`)).toBeVisible();
+    const since = Date.now() - 2_000;
     await contact.getByRole("button", { name: "Remove" }).click();
     await expect(contact.getByText("None: Rahat emails the address you sign in with.")).toBeVisible();
+    await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was removed", since);
+    await mailTo(work, "This is no longer your contact email at Dev School (local only)", since);
   });
 });

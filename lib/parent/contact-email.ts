@@ -17,7 +17,11 @@
  */
 
 import { hashSigningCode, makeSigningCode, normalizeSigningCode } from "@/lib/documents/signing/codes";
+import { todayInIndia } from "@/lib/attendance/register";
+import { dayInWords } from "@/lib/school/dates";
+import { contactEmailChangedMail, contactEmailEndedMail } from "@/lib/email/contact-email-changed";
 import { sendContactEmailCode } from "@/lib/email/contact-email-code";
+import { sendEmail } from "@/lib/email/resend";
 import { DETAIL_REFUSALS } from "@/lib/parent/details";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -39,6 +43,7 @@ export const CONTACT_EMAIL_REFUSALS = {
   wrong: "That isn't the code Rahat emailed. Check it and type it again.",
   badCode: "A code is six digits.",
   who: DETAIL_REFUSALS.who,
+  untold: "Rahat couldn't tell the address you sign in with about this change, so you have no contact email now. Try again in a moment.",
   failed: "Couldn't save right now. Try again in a moment.",
 } as const;
 
@@ -109,6 +114,26 @@ export async function checkContactEmailCode(input: { userId: string; studentId: 
       console.error("[parent/contact-email] a check answered nothing it knows:", row?.outcome);
       return { ok: false, error: R.failed, status: 502, field: null };
   }
+}
+
+/**
+ * Tells the family its contact email was set, changed or removed: the address
+ * the parent signs in with, whoever the new address belongs to, and the
+ * earlier contact email when there was one. Answers whether the sign-in
+ * address was told; a new contact email nobody could be told of is not kept
+ * (the review of #1560), because the codes to sign a form go there.
+ */
+export async function tellContactEmailChanged(input: { signInEmail: string | null; earlier: string | null | undefined; now: string | null; school: string }): Promise<boolean> {
+  const { signInEmail, earlier, now, school } = input;
+  const today = todayInIndia();
+  const day = dayInWords(today) ?? today;
+  const [told, ended] = await Promise.all([
+    signInEmail ? sendEmail({ to: signInEmail, ...contactEmailChangedMail({ now, school, day }) }) : null,
+    earlier && earlier !== now && earlier !== signInEmail?.toLowerCase() ? sendEmail({ to: earlier, ...contactEmailEndedMail({ school, day }) }) : null,
+  ]);
+  if (!told?.ok) console.error("[parent/contact-email] the sign-in address was not told of a change");
+  if (ended && !ended.ok) console.error("[parent/contact-email] the earlier contact email was not told of a change");
+  return told?.ok === true;
 }
 
 /**

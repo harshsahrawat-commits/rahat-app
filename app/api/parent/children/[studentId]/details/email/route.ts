@@ -1,8 +1,8 @@
-import { askContactEmailCode, checkContactEmailCode, CONTACT_EMAIL_REFUSALS as R, type ContactEmailOutcome } from "@/lib/parent/contact-email";
+import { askContactEmailCode, checkContactEmailCode, CONTACT_EMAIL_REFUSALS as R, tellContactEmailChanged, type ContactEmailOutcome } from "@/lib/parent/contact-email";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isId } from "@/lib/requests/compose";
 import { parentJson as json, readBody } from "@/lib/requests/family";
-import { resolveApiSession } from "@/lib/supabase/api-session";
+import { resolveApiSession, type ApiSession } from "@/lib/supabase/api-session";
 
 export const runtime = "nodejs";
 
@@ -37,6 +37,11 @@ type Params = { params: Promise<{ studentId: string }> };
  *
  *   `{ step: "remove", who }` — no contact email any more; the family's emails go
  *   to the sign-in email again. Needs no code.
+ *
+ * Every change is told to the address the parent signs in with, and to the
+ * earlier contact email, before this answers. When the sign-in address can't
+ * be told, a new contact email is taken away again: the codes to sign a form
+ * would go there, and she would not hear of it.
  *
  * Only for the caller's OWN child, as the details endpoint: 404 for any other
  * id. The database decides the rest: that this sign-in's own parent is
@@ -80,10 +85,21 @@ export async function POST(req: Request, { params }: Params) {
       school: mine.school_name,
     });
   } else if (body.step === "check") {
+    const earlier = await earlierContactEmail(session, studentId, mine.school_id);
     outcome = await checkContactEmailCode({ userId: session.user.id, studentId, who, code: body.code });
+    if (outcome.ok && !(await tellContactEmailChanged({ signInEmail: session.user.email ?? null, earlier, now: outcome.email, school: mine.school_name }))) {
+      const undone = await session.supabase.rpc("family_clear_contact_email", { p_student: studentId, p_who: who });
+      if (undone.error) console.error("[parent/children/:id/details/email] taking back a change nobody was told of failed:", undone.error.code, undone.error.message);
+      outcome = { ok: false, error: undone.error ? R.failed : R.untold, status: 502, field: null };
+    }
   } else {
+    const earlier = await earlierContactEmail(session, studentId, mine.school_id);
     const { error } = await session.supabase.rpc("family_clear_contact_email", { p_student: studentId, p_who: who });
-    if (!error) outcome = { ok: true, email: null };
+    if (!error) {
+      outcome = { ok: true, email: null };
+      // Nothing to remove, nothing to tell. One that couldn't be told stays removed: Rahat's emails go to the sign-in address.
+      if (earlier !== null) await tellContactEmailChanged({ signInEmail: session.user.email ?? null, earlier, now: null, school: mine.school_name });
+    }
     else if (error.hint === "who") outcome = NO_WHO;
     else if (error.code === "42501") outcome = { ok: false, error: R.notFamily, status: 409, field: null };
     else {
@@ -93,6 +109,24 @@ export async function POST(req: Request, { params }: Params) {
   }
   if (!outcome.ok && outcome.status === 502) limiter.forget(session.user.id);
   return answer(outcome);
+}
+
+/**
+ * The caller's contact email before a change, read as their own page reads it;
+ * null when there is none, undefined when it couldn't be read, which only
+ * means the earlier address isn't told.
+ */
+async function earlierContactEmail({ supabase, user }: ApiSession, studentId: string, schoolId: string): Promise<string | null | undefined> {
+  const [me, parents] = await Promise.all([
+    supabase.from("guardians").select("id").eq("user_id", user.id).eq("school_id", schoolId).maybeSingle(),
+    supabase.rpc("child_family_contacts", { p_student: studentId }),
+  ]);
+  const row = (parents.data ?? []).find((p) => p.guardian_id === me.data?.id);
+  if (me.error || parents.error || !row) {
+    console.error("[parent/children/:id/details/email] reading the earlier contact email failed:", me.error?.code ?? parents.error?.code ?? "no row");
+    return undefined;
+  }
+  return row.contact_email;
 }
 
 function answer(outcome: ContactEmailOutcome) {
