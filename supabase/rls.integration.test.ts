@@ -41191,6 +41191,50 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(ARR7);
         expect(await listed(), "someone else's now").toEqual([]);
         await as(null);
+        await client.query("rollback to savepoint moved");
+        // Each lesson counts on its own days (#1601). The class goes to someone else after the leave has begun: a test after that day is not listed.
+        await client.query("savepoint moved");
+        await client.query("insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'On the last day', 20, $3), ($1, $2, 'After it moves on', 20, $4)", [S1, s.grpSec, addDays(from, 25), addDays(from, 26)]);
+        await byHand("update lessons set valid_to = $3 where teaching_group_id = $1 and staff_id = $2", [s.grpSec, p.rel, addDays(from, 25)]);
+        await again(p.sub, addDays(from, 26), null);
+        await as(ARR7);
+        expect(await listed(), "someone else's from day 26").toEqual(["Hers by then", "On the last day"]);
+        await as(null);
+        // Taken away that day and given again to the same colleague, it is.
+        await byHand("update lessons set staff_id = $3 where teaching_group_id = $1 and staff_id = $2", [s.grpSec, p.sub, p.rel]);
+        await as(ARR7);
+        expect(await listed(), "the colleague's again from day 26").toEqual(["Hers by then", "On the last day", "After it moves on"]);
+        await as(null);
+        await client.query("rollback to savepoint moved");
+        // The colleague had a lesson of the class before Apply, and Apply's own goes to someone else: the older one brings nothing of hers.
+        await client.query("savepoint moved");
+        await byHand("update lessons set staff_id = $3 where teaching_group_id = $1 and staff_id = $2", [s.grpSec, p.rel, p.sub]);
+        for (const [starts, names] of [[-1, []], [0, ["Before she takes it", "Hers by then"]]] as const) {
+          await client.query("savepoint older");
+          await again(p.rel, (await client.query<{ d: string }>(`select ((now() at time zone 'Asia/Kolkata')::date + $1::int)::text as d`, [starts])).rows[0]!.d, null);
+          await as(ARR7);
+          expect(await listed(), `the colleague's own since day ${starts} of Apply`).toEqual(names);
+          await as(null);
+          await client.query("rollback to savepoint older");
+        }
+        await client.query("rollback to savepoint before_apply");
+        // Two lessons handed over, one from the leave's first day and one from later: the first, removed and given again, still counts from the first day.
+        await byHand(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from) values ($1, $2, $3, 3, $4, $5, $6)`,
+          [S1, s.sess1, period, s.grpSec, p.tpri, from],
+        );
+        await as(ARR7);
+        await applyPlan(absence, [{ group: s.grpSec, staff: p.rel }], []);
+        expect(await listed(), "both handed over").toEqual(["Before she takes it", "Hers by then"]);
+        await as(null);
+        await byHand("delete from lessons where teaching_group_id = $1 and staff_id = $2 and weekday = 3", [s.grpSec, p.rel]);
+        await as(ARR7);
+        expect(await listed(), "the first one removed").toEqual(["Hers by then"]);
+        await as(null);
+        await again(p.rel, addDays(from, -10), null);
+        await as(ARR7);
+        expect(await listed(), "and given again").toEqual(["Before she takes it", "Hers by then"]);
+        await as(null);
         await client.query("rollback to savepoint before_apply");
         // Were that timetable's school year over before her leave, a lesson with no end day would have ended with it.
         await as(null);
