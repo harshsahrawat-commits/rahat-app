@@ -17106,50 +17106,95 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("an old test with no day takes the day it was made in Rahat, in India time, once; inside its session, never after its marks were due; published or not, its marks stay", async () => {
-      // §1 of the migration, run as it stands, on tests made undated the way they could be before it.
+    // §1 of the migration, run as it stands, on tests made undated the way they could be before it.
+    const fixOnce = (() => {
       const sql = readFileSync("supabase/migrations/20261222190000_every_test_has_its_day.sql", "utf8");
-      const fixOnce = /-- ─── §1[^\n]*\n\n([\s\S]*?enable trigger assessments_guard;)/.exec(sql)?.[1];
-      expect(fixOnce).toBeTruthy();
+      return /-- ─── §1[^\n]*\n\n([\s\S]*?enable trigger assessments_guard;)/.exec(sql)?.[1] ?? "";
+    })();
+    /** On the owner connection inside inTx, with the day no longer required: an undated test of English 3-A. */
+    const undated = (name: string, made: string, due: string | null) =>
+      insId(
+        "insert into assessments (school_id, teaching_group_id, name, max_marks, created_at, marks_due_on) values ($1, $2, $3, 20, $4, $5) returning id",
+        [S1, s.grpPriA, name, made, due],
+      );
+    /** On the owner connection inside inTx: a mark as an undated test could hold one, past the rules a dated test keeps. */
+    const markAsBefore = async (test: string, child: string, mark: number) => {
+      await client.query("set local session_replication_role = replica");
+      await client.query("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, $4)", [S1, test, child, mark]);
+      await client.query("set local session_replication_role = origin");
+    };
+    const dayOf = async (id: string) =>
+      one(
+        await client.query<{ day: string; due: string | null; published: boolean }>(
+          "select conducted_on::text as day, marks_due_on::text as due, published_at is not null as published from assessments where id = $1",
+          [id],
+        ),
+      );
+
+    it("an old test with no day takes the day it was made in Rahat, in India time, once; inside its session, never after its marks were due; published or not, its marks stay", async () => {
+      expect(fixOnce).toContain("assessments_publish_complete");
       await inTx(async (as) => {
         await as(null);
         await client.query("alter table assessments alter column conducted_on drop not null");
-        const undated = async (name: string, made: string, due: string | null) =>
-          insId(
-            "insert into assessments (school_id, teaching_group_id, name, max_marks, created_at, marks_due_on) values ($1, $2, $3, 20, $4, $5) returning id",
-            [S1, s.grpPriA, name, made, due],
-          );
         // Made at 8 PM on 14 July in UTC, which is already 15 July in India.
         const evening = await undated("Unit Test 1", "2026-07-14T20:00:00Z", null);
         // Made before the session began: the session's first day.
         const early = await undated("Diagnostic", "2026-03-20T05:00:00Z", null);
         // Made after its marks were due: the day they were due.
         const late = await undated("Unit Test 2", "2026-09-10T05:00:00Z", "2026-09-01");
+        // Its marks were due before the session began, which no day of the session fits: the due day is cleared.
+        const dueEarly = await undated("Revision quiz", "2026-05-10T05:00:00Z", "2026-03-28");
         // A published test with a mark keeps its mark and stays published.
-        const child = (await client.query<{ student_id: string }>(
-          "select student_id from subject_enrollments where teaching_group_id = $1 and status = 'active' order by student_id limit 1",
-          [s.grpPriA],
-        )).rows[0]!.student_id;
-        await client.query("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 17)", [S1, evening, child]);
+        await markAsBefore(evening, s.stuPriA, 17);
         await client.query("update assessments set published_at = '2026-07-20T06:00:00Z' where id = $1", [evening]);
 
-        await client.query(fixOnce!);
+        expect(await hintFrom(fixOnce)).toBe("no error");
 
-        const days = async (id: string) =>
-          one(await client.query<{ day: string; published: boolean }>(
-            "select conducted_on::text as day, published_at is not null as published from assessments where id = $1",
-            [id],
-          ));
-        expect(await days(evening)).toEqual({ day: "2026-07-15", published: true });
-        expect(await days(early)).toEqual({ day: "2026-04-01", published: false });
-        expect(await days(late)).toEqual({ day: "2026-09-01", published: false });
+        expect(await dayOf(evening)).toEqual({ day: "2026-07-15", due: null, published: true });
+        expect(await dayOf(early)).toEqual({ day: "2026-04-01", due: null, published: false });
+        expect(await dayOf(late)).toEqual({ day: "2026-09-01", due: "2026-09-01", published: false });
+        expect(await dayOf(dueEarly)).toEqual({ day: "2026-05-10", due: null, published: false });
         expect(
-          (await client.query("select obtained_marks::text as m from marks where assessment_id = $1 and student_id = $2", [evening, child])).rows,
+          (await client.query("select obtained_marks::text as m from marks where assessment_id = $1 and student_id = $2", [evening, s.stuPriA])).rows,
         ).toEqual([{ m: "17.00" }]);
         // A test that already had its day keeps it (the fixture was held on 1 May 2026).
-        expect(one(await client.query<{ day: string }>("select conducted_on::text as day from assessments where id = $1", [s.asmPubPriA])).day).toBe("2026-05-01");
-        // The guard is back on: the published test's day no longer changes.
+        expect((await dayOf(s.asmPubPriA)).day).toBe("2026-05-01");
+        // Both triggers are back on: the published test's day and due day no longer change.
         expect(await hintFrom("update assessments set conducted_on = '2026-07-16' where id = $1", [evening])).toBe("test_published");
+        expect(await hintFrom("update assessments set marks_due_on = '2026-07-30' where id = $1", [evening])).toBe("test_published");
+      });
+    });
+
+    it("an old test with no day, made before Meera joined English 3-A on 1 August and holding her mark, takes 1 August, the nearest day every child with a mark was in the group", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query("alter table assessments alter column conducted_on drop not null");
+        const meera = await insStudent(S1, "Meera");
+        await client.query("select public.admit_student($1, null, '2026-08-01', $2, '9')", [meera, s.secPriA]);
+        const test = await undated("Unit Test 3", "2026-07-14T05:00:00Z", null);
+        await markAsBefore(test, s.stuPriA, 15);
+        await markAsBefore(test, meera, 18);
+
+        expect(await hintFrom(fixOnce)).toBe("no error");
+
+        expect(await dayOf(test)).toEqual({ day: "2026-08-01", due: null, published: false });
+        expect(
+          (await client.query("select count(*)::int as n from marks where assessment_id = $1", [test])).rows,
+        ).toEqual([{ n: 2 }]);
+      });
+    });
+
+    it("an old test with no day whose marked children were never in the group on one same day stops the fix, naming the test, to be given its day by hand", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query("alter table assessments alter column conducted_on drop not null");
+        const test = await undated("Unit Test 4", "2026-07-14T05:00:00Z", null);
+        await markAsBefore(test, s.stuPriA, 15);
+        // Pri B is in 3-B and was never in English 3-A.
+        await markAsBefore(test, s.stuPriB, 12);
+        const err = await attempt(fixOnce);
+        expect(err).toMatchObject({ hint: "test_date_strands_marks", message: expect.stringContaining("Unit Test 4") });
+        expect(await dayOf(test)).toEqual({ day: null, due: null, published: false });
       });
     });
   });

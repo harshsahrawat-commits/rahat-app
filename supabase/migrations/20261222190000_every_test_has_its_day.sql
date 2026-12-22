@@ -13,32 +13,95 @@
 -- WHAT IT DOES.
 --   §1 Each test with no day takes, once, the day it was made in Rahat, in
 --      India time, kept inside its group's session and no later than the day
---      its marks are due. Its marks stay as they are: the guard, which would
---      refuse a published test's new day or a day a marked child was not in
---      the group, is switched off for this one update, which writes nothing
---      but the day (and updated_at).
+--      its marks are due. Where a child with a mark in it was not in the
+--      group that day, it takes instead the nearest day on which every child
+--      with a mark was, as assessments_guard asks of any test's day (#87);
+--      where no such day exists, the migration stops and names the test, to
+--      be given its day by hand. A day the marks were due that falls before
+--      the session began fits no day of it, and is cleared: the screens then
+--      count a week after the test, as for a test given none. The marks stay
+--      as they are. The two triggers that would refuse a published test's new
+--      day or due day (assessments_guard, assessments_publish_complete) are
+--      switched off for this one pass, which writes nothing but those two
+--      columns (and updated_at).
 --   §2 conducted_on is never empty from now on, for everyone, the owner
 --      connection included.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. No deployed writer sends a test
 -- without a day: addTest() and changeTest() refuse an empty date before they
 -- write (words.noDate), the school loader requires held_on, and no Rahat bar
--- tool adds a test. Production held no tests on 22 December 2026, so §1
--- changes no row there; it fixes practice data on local stacks.
+-- tool adds a test. The build plan records that production holds no tests
+-- (/mnt/project-files/audit/phase-4/build-plan-second-set.md, note 10), so
+-- §1 is there for practice data on local stacks.
 
 set lock_timeout = '10s';
 
 -- ─── §1 an undated test takes the day it was made, once ─────────────────────
 
 alter table public.assessments disable trigger assessments_guard;
-update public.assessments a
-   set conducted_on = least(
-         greatest((a.created_at at time zone 'Asia/Kolkata')::date, ses.starts_on),
-         ses.ends_on,
-         coalesce(a.marks_due_on, ses.ends_on))
-  from public.academic_sessions ses
- where a.conducted_on is null
-   and ses.id = a.session_id and ses.school_id = a.school_id;
+alter table public.assessments disable trigger assessments_publish_complete;
+do $$
+declare
+  t record;
+  v_hi date;
+  v_made date;
+  v_day date;
+begin
+  for t in
+    select a.id, a.name, a.teaching_group_id, a.marks_due_on,
+           (a.created_at at time zone 'Asia/Kolkata')::date as made_on,
+           ses.starts_on, ses.ends_on
+      from public.assessments a
+      join public.academic_sessions ses on ses.id = a.session_id and ses.school_id = a.school_id
+     where a.conducted_on is null
+     for update of a
+  loop
+    -- Never after its marks were due, when that day is inside the session.
+    v_hi := case when t.marks_due_on between t.starts_on and t.ends_on then t.marks_due_on else t.ends_on end;
+    v_made := least(greatest(t.made_on, t.starts_on), v_hi);
+    -- The day nearest the one it was made on, on which every child with a
+    -- mark in it was in its group. The days where that changes are the days a
+    -- membership of the group begins or ends, so the nearest is the made-on
+    -- day itself or one of those.
+    select c.d into v_day
+      from (
+        select v_made as d
+        union select t.starts_on
+        union select v_hi
+        union select se.valid_from
+          from public.subject_enrollments se
+         where se.teaching_group_id = t.teaching_group_id and se.status = 'active'
+           and se.student_id in (select mk.student_id from public.marks mk where mk.assessment_id = t.id)
+        union select se.valid_to
+          from public.subject_enrollments se
+         where se.teaching_group_id = t.teaching_group_id and se.status = 'active' and se.valid_to is not null
+           and se.student_id in (select mk.student_id from public.marks mk where mk.assessment_id = t.id)
+      ) c
+     where c.d between t.starts_on and v_hi
+       and not exists (
+         select 1 from public.marks mk
+          where mk.assessment_id = t.id
+            and not exists (
+              select 1 from public.subject_enrollments se
+               where se.student_id = mk.student_id and se.teaching_group_id = t.teaching_group_id
+                 and se.status = 'active'
+                 and c.d between se.valid_from and coalesce(se.valid_to, c.d)
+            )
+       )
+     order by abs(c.d - v_made), c.d
+     limit 1;
+    if v_day is null then
+      raise exception 'test % (%) has marks of children who were never in its group on one same day: give it its day by hand, then run this migration again', t.id, t.name
+        using errcode = 'check_violation', hint = 'test_date_strands_marks';
+    end if;
+    update public.assessments
+       set conducted_on = v_day,
+           marks_due_on = case when t.marks_due_on < v_day then null else t.marks_due_on end
+     where id = t.id;
+  end loop;
+end;
+$$;
+alter table public.assessments enable trigger assessments_publish_complete;
 alter table public.assessments enable trigger assessments_guard;
 
 -- ─── §2 a test is never undated ─────────────────────────────────────────────
