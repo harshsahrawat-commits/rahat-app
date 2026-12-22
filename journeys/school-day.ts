@@ -1,6 +1,5 @@
-// Runs once before the journeys (journeys/playwright.config.ts, globalSetup).
-// Near midnight in India it first waits for the new day (waitForNewDay), so
-// that "today" stays one day for the whole walk. Then it makes today a school day for every Class of the made-up Dev School, so a
+// Runs once before the journeys (journeys/playwright.config.ts, globalSetup):
+// makes today a school day for every Class of the made-up Dev School, so a
 // run on a Sunday, a Saturday off or a holiday does not fail for the wrong
 // reason. It adds what an admin would add in the school calendar: the
 // school's week ("every Saturday open", the old rule's own week) when the
@@ -11,16 +10,12 @@
 // school day after today and hands it to the journeys in
 // JOURNEY_NEXT_SCHOOL_DAY (the kit's nextSchoolDay()). The rules are in
 // school-day-rule.ts.
-import type { FullConfig } from "@playwright/test";
 import pg from "pg";
 import { todayInIndia } from "../lib/attendance/register";
 import { isDayKind, isSaturdays, type CalendarDay, type SessionCalendar, type Saturdays } from "../lib/calendar/days";
-import { WORKING_DAY_NAME, closedClasses, isLocalDatabase, needsWeek, nextOpenDay, waitForNewDay } from "./school-day-rule";
+import { WORKING_DAY_NAME, closedClasses, isLocalDatabase, needsWeek, nextOpenDay } from "./school-day-rule";
 
 const DATABASE_URL = process.env.JOURNEY_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-
-// Longer than either half of the check has taken to walk (9 minutes at most).
-const MINUTES_A_HALF_NEEDS = 12;
 
 type Ids = { school: string; session: string };
 
@@ -62,16 +57,10 @@ async function addWorkingDay(client: pg.Client, ids: Ids, today: string, classes
   }
 }
 
-export default async function makeTodayASchoolDay(config: FullConfig): Promise<void> {
+export default async function makeTodayASchoolDay(): Promise<void> {
   if (!isLocalDatabase(DATABASE_URL)) {
     // Prints no part of the address: it may carry a password.
     throw new Error("JOURNEY_DATABASE_URL must point at the local test stack (127.0.0.1 or localhost); the journeys never write anywhere else.");
-  }
-  // Only the check's halves (--shard) wait: a run by hand may be one short journey.
-  const wait = config.shard ? waitForNewDay(new Date(), MINUTES_A_HALF_NEEDS) : 0;
-  if (wait > 0) {
-    console.log(`Midnight in India is near: waiting ${Math.ceil(wait / 60_000)} minutes for the new day, so the walk does not cross it (#1677).`);
-    await new Promise((resolve) => setTimeout(resolve, wait));
   }
   const today = todayInIndia();
   const client = new pg.Client({ connectionString: DATABASE_URL });

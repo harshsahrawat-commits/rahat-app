@@ -113,12 +113,12 @@ on Add test's move to the new test, fixed in #1309.
 ## Today is a school day
 
 The check never walks across midnight in India: Rahat's "today" comes from
-the real clock of its server and database, so in each of the check's two
-halves `journeys/school-day.ts` first waits for the new day when less than 12
-minutes of it are left, and only then works out today and the next school
-day. A run by hand, without `--shard`, does not wait. A wait that crosses
-into 1 April still fails, because the stack was seeded for the session that
-ended.
+the real clock of its server and database, so each of the check's two halves
+runs `journeys/wait-for-new-day.ts` before it makes the test stack, and waits
+for the new day when less than 25 minutes of it are left. A run by hand on
+your own machine does not wait. A walk on 1 April before 5:30 AM still fails,
+because `supabase/seed.sql` takes the school's session from the database's
+UTC date.
 
 Journeys take the attendance register today, so a run on a Sunday, a
 Saturday the school takes off or a holiday would fail for the wrong reason.
