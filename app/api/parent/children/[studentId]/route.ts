@@ -52,8 +52,10 @@ export async function GET(
 
   // The date of birth and the parents' names come through child_record, which
   // gives them to the child's confirmed parent; the child's own row no longer
-  // hands them to anyone signed in (#64).
-  const [{ data: own, error: ownError }, { data, error }, { data: record, error: recordError }] = await Promise.all([
+  // hands them to anyone signed in (#64). His APAAR ID and PEN come through
+  // child_ids, which the office types and his confirmed family only reads (the
+  // families-own-details plan, P6). Both answer a parent only for her own child.
+  const [{ data: own, error: ownError }, { data, error }, { data: record, error: recordError }, { data: ids, error: idsError }] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase
     .from("students")
@@ -70,11 +72,12 @@ export async function GET(
     .is("archived_at", null)
     .maybeSingle(),
     session.supabase.rpc("child_record", { p_student: studentId }),
+    session.supabase.rpc("child_ids", { p_student: studentId }),
   ]);
 
-  if (error || ownError || recordError) {
+  if (error || ownError || recordError || idsError) {
     limiter.forget(session.user.id);
-    console.error("[parent/children/:id] read failed:", error ?? ownError ?? recordError);
+    console.error("[parent/children/:id] read failed:", error ?? ownError ?? recordError ?? idsError);
     return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
   }
 
@@ -92,6 +95,8 @@ export async function GET(
       fatherName: record?.[0]?.father_name ?? null,
       motherName: record?.[0]?.mother_name ?? null,
       admissionNo: data.admission_no,
+      apaarId: ids?.[0]?.apaar_id ?? null,
+      pen: ids?.[0]?.pen ?? null,
       identityConfirmed: data.verified_at !== null,
       identityConfirmedAt: data.verified_at,
     },
