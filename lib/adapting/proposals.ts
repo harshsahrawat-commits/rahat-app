@@ -259,7 +259,7 @@ function tidy(words: string): string {
 }
 
 /** "3", "P3" and "Period 3" are one period, as the timetable upload reads them; any other name is itself. */
-function periodKey(words: string): string {
+export function periodKey(words: string): string {
   const numbered = nameKey(words).match(/^(?:p|pd|period)?(\d+)$/);
   return numbered ? `#${Number(numbered[1])}` : nameKey(words);
 }

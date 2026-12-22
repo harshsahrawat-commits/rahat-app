@@ -276,6 +276,19 @@ function index<T>(items: readonly T[], keys: (item: T) => (string | null | undef
 }
 
 /**
+ * How a Section is found by the words a sheet writes: by its label ("4-A") or
+ * its Class's name and its own ("Class 4 A"). Undefined when no Section, or
+ * more than one, goes by them.
+ */
+export function sectionFinder<S extends UploadLists["sections"][number]>(sections: readonly S[]): (words: string) => S | undefined {
+  const byKey = index(sections, (s) => [sectionKey(s.label), s.name === null ? sectionKey(s.className) : sectionKey(`${s.className} ${s.name}`)]);
+  return (words) => {
+    const found = byKey.get(sectionKey(words));
+    return found?.length === 1 ? found[0] : undefined;
+  };
+}
+
+/**
  * The rows of an uploaded sheet matched to the school's names. Rows before
  * the headings and empty rows are passed over; a row already in the week is
  * counted, not added again, and one that disagrees with the week is a problem.
@@ -299,10 +312,7 @@ export function readUploadedWeek(
     const digits = p.name.match(/\d+/g);
     return digits && digits.length === 1 ? [String(Number(digits[0]))] : [];
   });
-  const sections = index(lists.sections, (s) => [
-    sectionKey(s.label),
-    s.name === null ? sectionKey(s.className) : sectionKey(`${s.className} ${s.name}`),
-  ]);
+  const sectionOf = sectionFinder(lists.sections);
   const teachers = index(lists.teachers, (t) => [nameKey(t.name), t.email ? t.email.trim().toLowerCase() : null]);
   const rooms = index(lists.rooms, (r) => [nameKey(r.name)]);
 
@@ -339,21 +349,20 @@ export function readUploadedWeek(
       problems.push({ row: at, kind: "unknown", column: "period", words: words.period });
       return;
     }
-    const one = (found: UploadLists["sections"][number][] | undefined) => (found?.length === 1 ? found : undefined);
-    const section = one(sections.get(sectionKey(sectionWords))) ?? one(sections.get(sectionKey(words.section)));
+    const section = sectionOf(sectionWords) ?? sectionOf(words.section);
     if (!section) {
       problems.push({ row: at, kind: "unknown", column: "section", words: sectionWords });
       return;
     }
-    if (lists.mine && !lists.mine.has(section[0]!.id)) {
-      problems.push({ row: at, kind: "notYours", section: section[0]!.label });
+    if (lists.mine && !lists.mine.has(section.id)) {
+      problems.push({ row: at, kind: "notYours", section: section.label });
       return;
     }
     // The Timetable in Charge sets only the groups every Section of which is theirs: a subject shared with another Class is the admin's.
     const taught = (subject: string, shared = false) =>
       lists.groups.filter(
         (g) =>
-          g.sectionIds.includes(section[0]!.id) &&
+          g.sectionIds.includes(section.id) &&
           nameKey(g.label) === nameKey(subject) &&
           (!lists.mine || groupIsMine(g.sectionIds, lists.mine) !== shared),
       );
@@ -365,8 +374,8 @@ export function readUploadedWeek(
       const shared = lists.mine && (taught(words.subject, true).length > 0 || taught(unbracketed, true).length > 0);
       problems.push(
         shared
-          ? { row: at, kind: "sharedSubject", words: words.subject, section: section[0]!.label }
-          : { row: at, kind: "unknown", column: "subject", words: words.subject, section: section[0]!.label },
+          ? { row: at, kind: "sharedSubject", words: words.subject, section: section.label }
+          : { row: at, kind: "unknown", column: "subject", words: words.subject, section: section.label },
       );
       return;
     }
@@ -388,7 +397,7 @@ export function readUploadedWeek(
       // Two subjects of the Section by this name: the one this teacher teaches.
       const theirs = group.filter((g) => g.teacherIds.includes(teacher[0]!.id));
       if (theirs.length !== 1) {
-        problems.push({ row: at, kind: "sameSubject", words: group[0]!.label, section: section[0]!.label });
+        problems.push({ row: at, kind: "sameSubject", words: group[0]!.label, section: section.label });
         return;
       }
       group = theirs;
@@ -416,11 +425,11 @@ export function readUploadedWeek(
     if (before !== undefined) {
       // A group drawn from several Sections is one lesson, which a sheet laid
       // out Section by Section writes under each of them: taken once.
-      if (before.sectionId !== section[0]!.id && before.roomId === roomId) return;
+      if (before.sectionId !== section.id && before.roomId === roomId) return;
       problems.push({ row: at, kind: "twice", other: before.row });
       return;
     }
-    seenLesson.set(lessonKey, { row: at, sectionId: section[0]!.id, roomId });
+    seenLesson.set(lessonKey, { row: at, sectionId: section.id, roomId });
     // One teacher in two rows of the same period and day; one group's two
     // teachers in one box (taught together) are two rows and stay.
     const teacherKey = `${lesson.staffId}|${lesson.periodId}|${lesson.weekday}`;
