@@ -43,6 +43,11 @@ export default async function TransportPage({
       </p>
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.title}</h1>
       <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{words.intro}</p>
+      <p className="mt-2">
+        <a href={`/${school}/transport/changes`} className="text-[16px] font-medium text-primary underline underline-offset-4">
+          {words.changes}
+        </a>
+      </p>
       <Notice asked={asked} />
 
       {all.buses.length === 0 ? <p className="mt-8 text-[18px] text-text">{words.noBuses}</p> : null}

@@ -60,6 +60,7 @@ import { daysOver } from "../lib/leaving/leaver-days";
 import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY, standingSlips, type SlipRow } from "../lib/documents/signing/notice-forms";
+import { changesInWords, idsNamed, type ChangeRow } from "../lib/transport/changes";
 import { ahead, jobOn, type Ahead, type CrewTurn, type Span } from "../lib/transport/view";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
 import { familyNotices, needsFamily, type ParentNoticeRow } from "../lib/notices/parent-items";
@@ -58407,6 +58408,49 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           }
         }
         expect((await attempt(TIMES, [b.stops[0], { to_school: "06:50" }, day(3), null, "x".repeat(201)]))?.code).toBe("23514");
+      });
+    });
+
+    it("check 13: the list of every change says in words what Mr Khan did: another driver, another time for some days, Aarav's stop, and Aarav off the bus home", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        await as(KHAN);
+        const b = await bus4();
+        await client.query(CREW, [b.bus, "driver", p.ramesh, day(-30)]);
+        await client.query(CREW_FOR, [b.bus, "driver", p.suresh, day(3), day(9), "Ramesh is on leave"]);
+        await client.query(TIMES, [b.stops[0], { to_school: "06:55" }, day(3), day(9), "The road is dug up"]);
+        await client.query(PLACE, [s.stuPriA, b.stops[0], BOTH, day(1)]);
+        await client.query(OFF_BUS, [s.stuPriA, ["to_home"], day(4)]);
+        await client.query("update buses set number_plate = 'DL 1PC 4821' where id = $1", [b.bus]);
+        const rows = (await client.query<ChangeRow>("select id, changed_at::text, changed_by, what, bus_id, route_id, stop_id, student_id, valid_from::text, valid_to::text, reason, was, becomes from bus_changes")).rows;
+        const ids = idsNamed(rows);
+        const names = async (table: string, column: string, of: string[]) =>
+          new Map((await client.query<{ id: string; name: string }>(`select id, ${column} as name from ${table} where id = any($1)`, [of])).rows.map((r) => [r.id, r.name]));
+        const said = changesInWords(rows, {
+          buses: await names("buses", "name", ids.buses),
+          routes: await names("bus_routes", "name", ids.routes),
+          stops: await names("bus_stops", "name", ids.stops),
+          staff: await names("staff", "full_name", ids.staff),
+          children: new Map([[s.stuPriA, "Aarav"]]),
+        });
+        expect(new Set(said.map((step) => step.by))).toEqual(new Set(["Mr Khan"]));
+        const lines = said.flatMap((step) => step.lines.map((l) => [l.what, l.thing, step.reason, ...l.was, "then", ...l.becomes].join(" | ")));
+        const stop = "Sector 21 market";
+        expect(lines.sort()).toEqual(
+          [
+            "Bus added | Bus 4 |  | then | Bus 4 | 48 seats",
+            "Bus changed | Bus 4 |  | No number plate | then | DL 1PC 4821",
+            "Route added | Rohini Sector 21 |  | then | Bus 4",
+            `Stop added | ${stop} |  | then | Pick-up: 7:05 am | Drop: 2:35 pm`,
+            "Stop added | Rohini West metro |  | then | Pick-up: 7:15 am | Drop: 2:25 pm",
+            "Driver | Bus 4 |  | Nobody | then | Ramesh",
+            "Driver | Bus 4 | Ramesh is on leave | Ramesh | then | Suresh",
+            `Stop times | ${stop} | The road is dug up | Pick-up: 7:05 am | then | Pick-up: 6:55 am`,
+            `Child's stop | Aarav |  | To school: No bus | To home: No bus | then | To school: ${stop} | To home: ${stop}`,
+            `Child taken off | Aarav |  | To home: ${stop} | then | To home: No bus`,
+          ].sort(),
+        );
       });
     });
 

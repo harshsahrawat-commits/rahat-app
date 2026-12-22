@@ -68,6 +68,12 @@ export default async function RoutePage({ params, searchParams }: { params: Prom
         </div>
       </details>
 
+      <p className="mt-2">
+        <a href={`/${school}/transport/changes?route=${route.id}`} className="text-[16px] font-medium text-primary underline underline-offset-4">
+          {words.changes}
+        </a>
+      </p>
+
       <section id="bus" className="mt-10">
         <h2 className="font-heading text-[26px] font-semibold text-text">{words.bus}</h2>
         <Notice asked={asked} at="bus" />

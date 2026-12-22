@@ -152,6 +152,7 @@ only, and a kind that reaches only its own children cannot hold it.
 | Transport (`/transport`) | Sees every bus, Bus 4 before Bus 10, with its number plate, its seats, who drives it today, who its marshal is and who has either job next. A bus with nobody on a job today says so in red. Below them, every route with the bus that runs it today, the bus planned after it, and how many stops it has. Adds a bus, or a route with its bus. |
 | One bus (`/transport/buses/[busId]`) | Changes its name, number plate and seats, removes it, and names its driver and marshal: from a day, until a day or for good, with an optional reason. Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself. The routes the bus runs are listed there. |
 | One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). |
+| Changes (`/transport/changes`) | Reads the log (`bus_changes`), newest first, fifty lines a page: who changed what, when, why, for which days, what it was and what it became. What one person saved in one step stands together. Opened from a bus or a route it holds only that one's changes, without the children's own moves. |
 
 - **Who opens them:** whoever `schools_i_keep_transport()` names, the admin
   included (`transportForPage()`). Everyone else, and everyone at a school
@@ -179,9 +180,8 @@ only, and a kind that reaches only its own children cannot hold it.
 
 ## Not built yet
 
-The list of every change, and Transport in the side menu; the children
-on a bus with the seats left and the printed Bus list; the bus in the family's
-app and on the child's page; the late-bus notice to one bus's families; a
+Transport in the side menu; the children on a bus with the seats left and the
+printed Bus list; the bus in the family's app and on the child's page; the late-bus notice to one bus's families; a
 family asking for a stop. Until those pages come, the list shown before a
 member of staff's last day is saved does not say that a bus is left without
 its driver or marshal. After those: Driver and Marshal as user types with a

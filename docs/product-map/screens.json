@@ -3913,6 +3913,7 @@
    "purpose": "Mr Khan (Transport in-charge) sees every bus of the school with its seats, who drives it today and who its marshal is, and every route with the bus that runs it, and adds a bus or a route (docs/transport.md, part 2). A bus with nobody on a job today, and a route with no bus today, say so in red.",
    "shows": [
     "'\u2190 Home', the heading 'Transport' and what the page is for",
+    "'Changes', the list of every change",
     "A card for each bus, Bus 4 before Bus 10: its number plate and seats, 'Driver' and 'Marshal' with who has each today ('No driver today', 'No marshal today' in red), and who has it next and from which day; with none, 'No buses yet. Add the first one below.'",
     "The boxes 'Bus', 'Number plate' and 'Seats' for a new bus",
     "'Routes': a card for each route with the bus that runs it today ('No bus today' in red), the bus planned after it and from which day, and how many stops it has; with none, 'No routes yet.'",
@@ -3924,13 +3925,13 @@
      "label": "Add bus",
      "does": "Adds the bus and opens its page",
      "calls": "addBus",
-     "at": "app/[school]/transport/page.tsx:61"
+     "at": "app/[school]/transport/page.tsx:66"
     },
     {
      "label": "Add route",
      "does": "Adds the route with the bus that runs it from that day, and opens its page for the stops",
      "calls": "addRoute",
-     "at": "app/[school]/transport/page.tsx:89"
+     "at": "app/[school]/transport/page.tsx:94"
     }
    ],
    "leadsTo": [
@@ -3941,16 +3942,22 @@
      "at": "app/[school]/transport/page.tsx:40"
     },
     {
+     "label": "Changes",
+     "to": "/[school]/transport/changes",
+     "when": null,
+     "at": "app/[school]/transport/page.tsx:47"
+    },
+    {
      "label": "a bus",
      "to": "/[school]/transport/buses/[busId]",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:71"
+     "at": "app/[school]/transport/page.tsx:76"
     },
     {
      "label": "a route",
      "to": "/[school]/transport/routes/[routeId]",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:106"
+     "at": "app/[school]/transport/page.tsx:111"
     },
     {
      "label": "Opens the new bus's own page",
@@ -4033,6 +4040,7 @@
    "purpose": "Mr Khan (Transport in-charge) changes a bus's name, number plate and seats, and names its driver and marshal, for good or for some days: Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself (docs/transport.md, part 2).",
    "shows": [
     "'\u2190 Transport', the bus's name, its number plate and seats",
+    "'Changes', the list of every change to this bus",
     "'Change': the boxes 'Bus', 'Number plate' and 'Seats', and 'Remove'",
     "'Driver and marshal': a card for each job with who has it today and since when or up to which day, who has it next, and the boxes to change it: the person ('Bus staff' first, then 'Other staff', each with their post title and the bus they are on, or 'Nobody'), 'From', 'Until' (empty when it is for good) and 'Reason'",
     "'Routes': the routes it runs, today or from a coming day; with none, 'This bus runs no route. Add one on the Transport page.'",
@@ -4055,7 +4063,7 @@
      "label": "Save (Driver, Marshal)",
      "does": "Gives the job to that person, or to nobody, from a day, until a day or for good; the change and its reason go in the log",
      "calls": "setBusCrew",
-     "at": "app/[school]/transport/buses/[busId]/page.tsx:158"
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:164"
     }
    ],
    "leadsTo": [
@@ -4066,10 +4074,16 @@
      "at": "app/[school]/transport/buses/[busId]/page.tsx:46"
     },
     {
+     "label": "Changes",
+     "to": "/[school]/transport/changes",
+     "when": null,
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:80"
+    },
+    {
      "label": "a route",
      "to": "/[school]/transport/routes/[routeId]",
      "when": null,
-     "at": "app/[school]/transport/buses/[busId]/page.tsx:99"
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:105"
     },
     {
      "label": "Remove",
@@ -4146,6 +4160,7 @@
    "purpose": "Mr Khan (Transport in-charge) says which bus runs a route, and adds its stops with the time children are picked up and dropped at each, for good or for some days: Bus 9 runs Rohini Sector 21 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 runs it again on the 16th by itself (docs/transport.md, part 2). The families a change reaches are told by the database.",
    "shows": [
     "'\u2190 Transport' and the route's name",
+    "'Changes', the list of every change to this route",
     "'Change' beside the name: the box 'Route', and 'Remove'",
     "'Bus': the bus that runs it today ('No bus today' in red) and up to which day, each planned change with its days, and 'Change bus' with the bus or 'No bus', 'From', 'Until' (empty when it is for good) and 'Reason', which the families it reaches read",
     "'Stops': a row for each stop in the order the bus reaches it on the way to school, with its 'Pick-up' and 'Drop' times today ('Not used' when the bus does not stop there one way) and each planned change with its days; with none, 'No stops yet. Add the first one below.'",
@@ -4170,25 +4185,25 @@
      "label": "Save (Change bus)",
      "does": "Gives the route to that bus, or to none, from a day, until a day or for good; refused when the bus has fewer seats than the children who ride it, or when none would run it while children ride it",
      "calls": "setRouteBus",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:97"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:103"
     },
     {
      "label": "Add stop",
      "does": "Adds a stop with its pick-up time, its drop time, or both",
      "calls": "addStop",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:133"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:139"
     },
     {
      "label": "Save (a stop's times)",
      "does": "Changes the times that were touched, from a day, until a day or for good; refused when a child would be left at a stop with no time",
      "calls": "setStopTimes",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:180"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:186"
     },
     {
      "label": "Save (a stop's name)",
      "does": "Saves the stop's name",
      "calls": "changeStop",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:186"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:192"
     },
     {
      "label": "Remove (stop)",
@@ -4205,10 +4220,16 @@
      "at": "app/[school]/transport/routes/[routeId]/page.tsx:44"
     },
     {
+     "label": "Changes",
+     "to": "/[school]/transport/changes",
+     "when": null,
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:72"
+    },
+    {
      "label": "the bus",
      "to": "/[school]/transport/buses/[busId]",
      "when": null,
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:76"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:82"
     },
     {
      "label": "Remove (route)",
@@ -4261,6 +4282,105 @@
      "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
      "at": "app/[school]/transport/routes/[routeId]/page.tsx:32",
      "text": "if (!actor || !isUuid(routeId)) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps fees and the admin.",
+   "asBuilt": ""
+  },
+  {
+   "route": "/[school]/transport/changes",
+   "name": "Changes",
+   "area": "Staff",
+   "purpose": "Mr Khan (Transport in-charge) reads every change to the school's buses, their drivers and marshals, the routes, the stops and the children's places, newest first: who made it, when, why, for which days, what it was and what it became (docs/transport.md, part 2). The owner asked that each change to a route is in the log, for some days or for good. Only the database writes a line, and nobody can alter one.",
+   "shows": [
+    "'\u2190 Transport', or the bus's or route's name when it shows only that one's changes",
+    "The heading 'Changes' and what it holds; for one bus or route, 'All changes'",
+    "A table with 'Change', 'Days', 'Before' and 'After': what one person saved in one step stands together under their name, the day and time, and the reason, such as 'Bus for the route, Rohini Sector 21, 11 January 2027 to 15 January 2027, Bus 4, Bus 9'",
+    "Fifty lines a page, with 'Older' and 'Newer'; with none, 'Nothing was changed yet.'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "\u2190 Transport",
+     "to": "/[school]/transport",
+     "when": null,
+     "at": "app/[school]/transport/changes/page.tsx:54"
+    },
+    {
+     "label": "\u2190 the bus",
+     "to": "/[school]/transport/buses/[busId]",
+     "when": "when it shows one bus's changes",
+     "at": "app/[school]/transport/changes/page.tsx:54"
+    },
+    {
+     "label": "\u2190 the route",
+     "to": "/[school]/transport/routes/[routeId]",
+     "when": "when it shows one route's changes",
+     "at": "app/[school]/transport/changes/page.tsx:54"
+    },
+    {
+     "label": "All changes",
+     "to": "/[school]/transport/changes",
+     "when": "when it shows one bus or route",
+     "at": "app/[school]/transport/changes/page.tsx:62"
+    },
+    {
+     "label": "Newer, Older",
+     "to": "/[school]/transport/changes",
+     "when": "when there are more than fifty",
+     "at": "app/[school]/transport/changes/page.tsx:97"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep routes, vehicles and which children ride which service.' at this school today, the Transport kind by default, and the admin, while the school uses Rahat's transport. The page asks the database's own schools_i_keep_transport() before it reads anything.",
+     "at": "app/[school]/transport/changes/page.tsx:31",
+     "text": "const actor = await transportForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/transport/changes/page.tsx:32",
+     "text": "if (!actor) notFound();"
     },
     {
      "people": [

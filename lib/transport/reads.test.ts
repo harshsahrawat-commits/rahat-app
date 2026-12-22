@@ -9,7 +9,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 const { mockStaffForPage } = vi.hoisted(() => ({ mockStaffForPage: vi.fn() }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockStaffForPage }));
 
-import { keepsTransportAt, readBuses, readBusStaff, readRoutes, readStops, transportForPage } from "./reads";
+import { keepsTransportAt, readBuses, readBusStaff, readChanges, readChildNames, readRoutes, readStops, transportForPage } from "./reads";
 
 const SCHOOL = "11111111-1111-1111-1111-111111111111";
 const OTHER = "22222222-2222-2222-2222-222222222222";
@@ -141,5 +141,64 @@ describe("the school's routes and their stops", () => {
     const actor = actorWith({ "bus_routes.select": routes, "bus_route_buses.select": once(runs), "bus_stops.select": once(stops) });
     await readRoutes(actor, TODAY);
     for (const table of ["bus_routes", "bus_stops"]) expect(actor.mock.callsFor(table), table).toContainEqual({ table, method: "is", args: ["removed_at", null] });
+  });
+});
+
+describe("the log of every change", () => {
+  const down = { error: { message: "down" } };
+  const line = (n: number) => ({
+    id: `line${n}`, changed_at: "2026-12-22T10:42:10+00:00", changed_by: "khan", what: "route_bus", bus_id: null, route_id: "rohini", stop_id: null, student_id: null,
+    valid_from: "2027-01-11", valid_to: null, reason: null,
+    was: { bus: [{ bus_id: "bus4", from: "2027-01-11", to: null }] }, becomes: { bus: [{ bus_id: "bus9", from: "2027-01-11", to: null }] },
+  });
+  const named = {
+    "buses.select": { data: [{ id: "bus4", name: "Bus 4" }, { id: "bus9", name: "Bus 9" }] },
+    "bus_routes.select": { data: [{ id: "rohini", name: "Rohini Sector 21" }] },
+    "staff.select": { data: [{ id: "khan", full_name: "Mr Khan" }] },
+  };
+
+  it("a page holds fifty lines with every name in words, and says when there are older ones", async () => {
+    const lines = (n: number) => ({ data: Array.from({ length: n }, (_, i) => line(i)) });
+    const full = await readChanges(actorWith({ ...named, "bus_changes.select": lines(51) }), null, 1, TODAY);
+    expect([full.steps[0]!.lines.length, full.older]).toEqual([50, true]);
+    expect(full.steps[0]!.lines[0]).toMatchObject({ thing: "Rohini Sector 21", was: ["Bus 4"], becomes: ["Bus 9"] });
+    expect(full.steps[0]!.by).toBe("Mr Khan");
+    expect((await readChanges(actorWith({ ...named, "bus_changes.select": lines(50) }), null, 1, TODAY)).older).toBe(false);
+  });
+
+  it("the second page begins after the first fifty, newest first", async () => {
+    const actor = actorWith({ "bus_changes.select": { data: [] } });
+    await readChanges(actor, null, 2, TODAY);
+    const calls = actor.mock.callsFor("bus_changes");
+    expect(calls.find((c) => c.method === "range")?.args).toEqual([50, 100]);
+    expect(calls.find((c) => c.method === "order")?.args).toEqual(["changed_at", { ascending: false }]);
+  });
+
+  it("the changes to one bus or one route leave the children's own moves out, and a removed stop's lines stay with its route", async () => {
+    const bus = actorWith({ "bus_changes.select": { data: [] } });
+    await readChanges(bus, { bus: "bus4" }, 1, TODAY);
+    const inside = '"{\\"bus\\":[{\\"bus_id\\":\\"bus4\\"}]}"';
+    expect(bus.mock.callsFor("bus_changes")).toContainEqual({ table: "bus_changes", method: "is", args: ["student_id", null] });
+    expect(bus.mock.callsFor("bus_changes")).toContainEqual({ table: "bus_changes", method: "or", args: [`bus_id.eq.bus4,was.cs.${inside},becomes.cs.${inside}`] });
+    const route = actorWith({ "bus_changes.select": { data: [] }, "bus_stops.select": { data: [{ id: "market" }, { id: "gone" }] } });
+    await readChanges(route, { route: "rohini" }, 1, TODAY);
+    expect(route.mock.callsFor("bus_changes")).toContainEqual({ table: "bus_changes", method: "is", args: ["student_id", null] });
+    expect(route.mock.callsFor("bus_changes")).toContainEqual({ table: "bus_changes", method: "or", args: ["route_id.eq.rohini,stop_id.in.(market,gone)"] });
+    expect(route.mock.callsFor("bus_stops").some((c) => c.method === "is")).toBe(false);
+  });
+
+  it("a log or a name that could not be read is an error, never a page with nothing on it", async () => {
+    const all = { ...named, "bus_changes.select": { data: [line(1)] } };
+    for (const table of ["bus_changes.select", "buses.select", "bus_routes.select", "staff.select"]) {
+      await expect(readChanges(actorWith({ ...all, [table]: down }), null, 1, TODAY), table).rejects.toThrow();
+    }
+    await expect(readChanges(actorWith({ "bus_stops.select": down }), { route: "rohini" }, 1, TODAY)).rejects.toThrow();
+  });
+
+  it("a child is named with the Section they are in today, so two Aarav Sharmas are told apart", async () => {
+    const students = { data: [{ id: "a", full_name: "Aarav Sharma" }, { id: "b", full_name: "Aarav Sharma" }, { id: "c", full_name: "Diya Nair" }] };
+    const place = (id: string, name: string, level: string) => ({ student_id: id, sections: { name, class_levels: { name: `Class ${level}`, short_name: level } } });
+    const got = await readChildNames(actorWith({ "students.select": students, "enrollments.select": { data: [place("a", "B", "6"), place("b", "A", "4")] } }), ["a", "b", "c"], TODAY);
+    expect([...got.values()]).toEqual(["Aarav Sharma (6-B)", "Aarav Sharma (4-A)", "Diya Nair"]);
   });
 });

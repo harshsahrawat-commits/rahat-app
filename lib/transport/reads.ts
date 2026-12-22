@@ -1,7 +1,7 @@
 /**
  * The reads behind the Transport pages (docs/transport.md): who may open them,
- * the school's buses with their driver and marshal, and its routes with their
- * bus, stops and times.
+ * the school's buses with their driver and marshal, its routes with their bus,
+ * stops and times, and the log of every change to them.
  *
  * Every page asks transportForPage() first: the signed-in person's staff row
  * in the school of the address (staffForPage), and the database's own answer
@@ -16,9 +16,11 @@
 
 import { cache } from "react";
 import { everyRow } from "@/lib/fees/reads";
+import { sectionLabel } from "@/lib/school/labels";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { shortTime } from "@/lib/timetable/times";
+import { CHANGES_A_PAGE, changesInWords, idsNamed, type ChangeNames, type ChangeStep } from "./changes";
 import { isCrewJob, type Trip } from "./form";
 import { ahead, byBusName, staffToChoose, stopsInOrder, type BusStaff, type CrewTurn, type Route, type Stop } from "./view";
 
@@ -139,4 +141,79 @@ export async function readStops(actor: Reader, routeId: string, today: string): 
       today,
     );
   return stopsInOrder(stops.map((s) => ({ id: s.id, name: s.name, times: { to_school: on(s.id, "to_school"), to_home: on(s.id, "to_home") } })));
+}
+
+/**
+ * The names of these children, each with the Section they are in on `today`,
+ * "Aarav Sharma (6-B)", so two of one name are told apart; one with no Section
+ * that day has the name alone.
+ */
+export async function readChildNames(actor: Reader, studentIds: readonly string[], today: string): Promise<Map<string, string>> {
+  if (studentIds.length === 0) return new Map();
+  const { supabase, schoolId } = actor;
+  const [children, places] = await Promise.all([
+    supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", studentIds),
+    supabase
+      .from("enrollments")
+      .select("student_id, sections(name, class_levels(name, short_name))")
+      .eq("school_id", schoolId)
+      .in("student_id", studentIds)
+      .neq("status", "entered_in_error")
+      .lte("valid_from", today)
+      .or(fromTodayOn(today)),
+  ]);
+  const section = new Map(
+    (readData(places) ?? []).flatMap((p) => {
+      const of = p.sections?.class_levels;
+      return of ? [[p.student_id, sectionLabel({ name: of.name, shortName: of.short_name }, p.sections!.name)] as const] : [];
+    }),
+  );
+  return new Map((readData(children) ?? []).map((c) => [c.id, section.has(c.id) ? `${c.full_name} (${section.get(c.id)})` : c.full_name]));
+}
+
+/** Which lines of the log to read: every one, or those about one bus or one route, without the children's own moves. */
+export type ChangesOf = { bus: string } | { route: string } | null;
+
+/** One page of the log of every change, newest first, and whether there are older ones. */
+export async function readChanges(actor: Reader, of: ChangesOf, page: number, today: string): Promise<{ steps: ChangeStep[]; older: boolean }> {
+  const { supabase, schoolId } = actor;
+  let lines = supabase
+    .from("bus_changes")
+    .select("id, changed_at, changed_by, what, bus_id, route_id, stop_id, student_id, valid_from, valid_to, reason, was, becomes")
+    .eq("school_id", schoolId);
+  if (of && "bus" in of) {
+    // A route's line names the buses it had and has only inside them.
+    const names = JSON.stringify(JSON.stringify({ bus: [{ bus_id: of.bus }] }));
+    lines = lines.is("student_id", null).or(`bus_id.eq.${of.bus},was.cs.${names},becomes.cs.${names}`);
+  } else if (of) {
+    // A stop renamed or removed names the stop alone. A removed stop's lines stay the route's.
+    const stops = readData(await supabase.from("bus_stops").select("id").eq("school_id", schoolId).eq("route_id", of.route)) ?? [];
+    lines = lines.is("student_id", null).or([`route_id.eq.${of.route}`, ...(stops.length ? [`stop_id.in.(${stops.map((s) => s.id).join(",")})`] : [])].join(","));
+  }
+  const first = (page - 1) * CHANGES_A_PAGE;
+  // One more than a page holds, to know whether there are older ones. Lines of one moment keep one order (what, id).
+  const rows =
+    readData(await lines.order("changed_at", { ascending: false }).order("what").order("id").range(first, first + CHANGES_A_PAGE)) ?? [];
+  const shown = rows.slice(0, CHANGES_A_PAGE);
+  return { steps: changesInWords(shown, await readNames(actor, idsNamed(shown), today)), older: rows.length > CHANGES_A_PAGE };
+}
+
+async function readNames(actor: Reader, ids: ReturnType<typeof idsNamed>, today: string): Promise<ChangeNames> {
+  const { supabase, schoolId } = actor;
+  const none = Promise.resolve({ data: [], error: null });
+  const [buses, routes, stops, staff, children] = await Promise.all([
+    ids.buses.length ? supabase.from("buses").select("id, name").eq("school_id", schoolId).in("id", ids.buses) : none,
+    ids.routes.length ? supabase.from("bus_routes").select("id, name").eq("school_id", schoolId).in("id", ids.routes) : none,
+    ids.stops.length ? supabase.from("bus_stops").select("id, name, bus_routes(name)").eq("school_id", schoolId).in("id", ids.stops) : none,
+    ids.staff.length ? supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", ids.staff) : none,
+    readChildNames(actor, ids.children, today),
+  ]);
+  const byId = (rows: { id: string; name: string }[] | null) => new Map((rows ?? []).map((r) => [r.id, r.name]));
+  return {
+    buses: byId(readData(buses)),
+    routes: byId(readData(routes)),
+    stops: new Map((readData(stops) ?? []).map((s) => [s.id, s.bus_routes ? `${s.name}, ${s.bus_routes.name}` : s.name])),
+    staff: new Map((readData(staff) ?? []).map((p) => [p.id, p.full_name ?? ""])),
+    children,
+  };
 }

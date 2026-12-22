@@ -20,12 +20,16 @@ const src = (file: string) => stripComments(readFileSync(path.join(here, file), 
 const LIST = "page.tsx";
 const BUS = path.join("buses", "[busId]", "page.tsx");
 const ROUTE = path.join("routes", "[routeId]", "page.tsx");
-const PAGES = [LIST, BUS, ROUTE];
+const CHANGES = path.join("changes", "page.tsx");
+/** The pages something is saved on; Changes is only read. */
+const SAVED = [LIST, BUS, ROUTE];
+const PAGES = [...SAVED, CHANGES];
 
 describe("the Transport pages", () => {
   it("open only for whoever keeps transport, and are not found for anyone else", () => {
     expect(src(LIST)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
     expect(src(BUS)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(busId\)\) notFound\(\);/);
+    expect(src(CHANGES)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
     expect(src(ROUTE)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(routeId\)\) notFound\(\);/);
     for (const file of PAGES) expect(src(file), file).not.toMatch(/createAdminClient|service_role/);
   });
@@ -40,7 +44,7 @@ describe("the Transport pages", () => {
     const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", "transport.ts"), "utf8"));
     expect(action).not.toMatch(/\bredirect\(/);
     expect(action).toMatch(/&n=\$\{saveMark\(\)\}/);
-    for (const file of PAGES) {
+    for (const file of SAVED) {
       expect(src(file), file).not.toMatch(/<form\b/);
       expect(src(file), file).toMatch(/<SaveForm\b/);
     }
@@ -63,7 +67,14 @@ describe("the Transport pages", () => {
       expect(src(page[at]!), at).toMatch(new RegExp(`<section id="${at}"`));
       expect(src(page[at]!), at).toContain(`<Notice asked={asked} at="${at}" />`);
     }
-    for (const file of PAGES) expect(src(file), file).toContain("<Notice asked={asked} />");
+    for (const file of SAVED) expect(src(file), file).toContain("<Notice asked={asked} />");
+  });
+
+  it("the list of every change is only read, and opens from the Transport page, a bus and a route, each showing its own", () => {
+    expect(src(CHANGES)).not.toMatch(/<SaveForm|<button|app\/actions/);
+    expect(src(LIST)).toContain("href={`/${school}/transport/changes`}");
+    expect(src(BUS)).toContain("href={`/${school}/transport/changes?bus=${bus.id}`}");
+    expect(src(ROUTE)).toContain("href={`/${school}/transport/changes?route=${route.id}`}");
   });
 
   it("a mistake is said in words, and an address nobody sent says nothing", () => {

@@ -76,6 +76,12 @@ export default async function BusPage({
         </div>
       </details>
 
+      <p className="mt-2">
+        <a href={`/${school}/transport/changes?bus=${bus.id}`} className="text-[16px] font-medium text-primary underline underline-offset-4">
+          {words.changes}
+        </a>
+      </p>
+
       <section id="crew" className="mt-10">
         <h2 className="font-heading text-[26px] font-semibold text-text">{words.crewTitle}</h2>
         <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{words.crewIntro}</p>

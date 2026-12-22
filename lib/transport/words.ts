@@ -90,6 +90,41 @@ export const TRANSPORT_WORDS = {
   crewReasonHint: "the school's staff can read it, so leave out anything private.",
   familyReasonHint: "the families it reaches read it, so leave out anything private.",
 
+  // The list of every change.
+  changes: "Changes",
+  changesIntro: "Every change to the buses, their drivers and marshals, the routes, the stops and the children's places, newest first. Nobody can alter a line.",
+  changesOf: (thing: string) => `The changes to ${thing}. A child's own moves are under All changes.`,
+  allChanges: "All changes",
+  noChanges: "Nothing was changed yet.",
+  noMoreChanges: "No changes before these.",
+  older: "Older",
+  newer: "Newer",
+  changeHeads: { what: "Change", days: "Days", was: "Before", becomes: "After" },
+  /** Who made a change and when: "Mr Khan, 22 December 2026 at 4:12 pm". */
+  madeBy: (who: string | null, on: string, at: string) => `${who ? `${who}, ` : ""}${day(on)} at ${at}`,
+  /** Nothing to say on that side: a bus had nothing before it was added. */
+  nothing: "–",
+  /** A name the reader no longer finds. */
+  unknown: "No longer listed",
+  noPlate: "No number plate",
+  way: { to_school: "To school", to_home: "To home" } satisfies Record<Trip, string>,
+  changed: {
+    bus_added: "Bus added",
+    bus_changed: "Bus changed",
+    bus_removed: "Bus removed",
+    route_added: "Route added",
+    route_changed: "Route renamed",
+    route_removed: "Route removed",
+    route_bus: "Bus for the route",
+    stop_added: "Stop added",
+    stop_changed: "Stop renamed",
+    stop_removed: "Stop removed",
+    stop_times: "Stop times",
+    child_placed: "Child's stop",
+    child_taken_off: "Child taken off",
+  } as Readonly<Record<string, string>>,
+  changedOther: "Changed",
+
   // Removing. What was past stays written down; nothing of it is erased.
   removeRouteNote: "The route goes with its stops. What is past stays written down.",
   removeStopNote: "The stop leaves the route. What is past stays written down.",
