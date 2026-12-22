@@ -310,7 +310,7 @@ function PayPanel({
 
   async function send() {
     setError(null);
-    if (chosen.length === 0) return setError(copy.chooseMonths);
+    if (chosen.length === 0) return setError(copy.noMonths);
     if (tooMany) return setError(copy.tooMany);
     setBusy(true);
     // The amount the QR or the note showed, so the server refuses rather than

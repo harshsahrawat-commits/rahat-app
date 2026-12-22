@@ -1,4 +1,5 @@
 import { FEES_ROUTE_WORDS as words, monthsFrom } from "@/lib/parent/fees";
+import { readOwnChild } from "@/lib/parent/fees-read";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isId } from "@/lib/requests/compose";
 import { parentJson as json } from "@/lib/requests/family";
@@ -31,10 +32,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
   const months = monthsFrom(new URL(req.url).searchParams.get("months"));
   if (!months) return json({ ok: false, error: words.months }, 400);
 
-  const child = await session.supabase.from("students").select("id, school_id").eq("id", studentId).is("archived_at", null).maybeSingle();
-  if (child.error) return failed(session.user.id, child.error);
-  if (!child.data) return json({ ok: false, error: words.notYours }, 404);
-  const { data, error } = await session.supabase.rpc("fees_pay_note", { s: child.data.school_id, stu: studentId, p_months: months });
+  const child = await readOwnChild(session.supabase, studentId);
+  if (child.kind === "failed") return failed(session.user.id, child.error);
+  if (child.kind === "not_yours") return json({ ok: false, error: words.notYours }, 404);
+  const { data, error } = await session.supabase.rpc("fees_pay_note", { s: child.schoolId, stu: studentId, p_months: months });
   if (error) {
     if (error.hint === "fees_not_yours") return json({ ok: false, error: words.notYours }, 404);
     return failed(session.user.id, error);

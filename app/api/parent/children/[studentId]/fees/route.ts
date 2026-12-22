@@ -21,7 +21,8 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
  *
  * `fees: null` when the school keeps fees off: the family then pays at the
  * office and the page says so (check 10). 404 for a child who is not the
- * caller's, as every child endpoint answers.
+ * caller's own (parent_children_display()), as every child endpoint answers,
+ * staff who can see the child included.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ studentId: string }> }) {
   const session = await resolveApiSession(req);

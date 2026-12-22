@@ -178,6 +178,8 @@ export const PARENT_COPY = {
     payAhead: "Pay ahead",
     payTitle: (name: string) => `Pay ${name}'s fees`,
     chooseMonths: "Months",
+    /** Said under the form when I've paid is tapped with no month ticked. */
+    noMonths: "Choose a month to pay.",
     tooMany: "That is too many months for one payment. Choose fewer.",
     total: (amount: string) => `Total ${amount}`,
     ways: { label: "Way to pay", upi: "UPI", bank: "Bank transfer" },

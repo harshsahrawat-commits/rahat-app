@@ -2,8 +2,11 @@
  * Reading a child's fees for the parent endpoints (docs/fees.md, part 6):
  * GET /api/parent/children/[studentId]/fees, its note and its "I've paid".
  *
- * The child is read as the parent may read them (a stranger's child and a
- * made-up id are the same "not yours"). The school's current session comes
+ * The child must be the caller's own: one parent_children_display() names,
+ * as every per-child parent endpoint checks (#202, gap 5), because the
+ * students table and fee_child_readable() also let in Accounts, the
+ * principal and the child's Class teacher. A child not on the list and a
+ * made-up id are the same "not yours". The school's current session comes
  * from fees_child_session(), which refuses with fees_not_yours when the
  * school has fees switched off: then the family has no fees to see, and the
  * page says the school keeps fees at the office. Everything else is the
@@ -24,12 +27,26 @@ export type ChildFeesRead =
   | { kind: "failed"; error: unknown }
   | { kind: "ok"; schoolId: string; sessionId: string; sessionName: string; rows: MonthRow[] };
 
+/**
+ * The caller's own child and their school, or "not yours": a member of staff
+ * who reads the child through the students table is not their family.
+ */
+export async function readOwnChild(db: Db, studentId: string): Promise<{ kind: "ok"; schoolId: string } | { kind: "not_yours" } | { kind: "failed"; error: unknown }> {
+  const [own, child] = await Promise.all([
+    db.rpc("parent_children_display"),
+    db.from("students").select("id, school_id").eq("id", studentId).is("archived_at", null).maybeSingle(),
+  ]);
+  if (own.error) return { kind: "failed", error: own.error };
+  if (child.error) return { kind: "failed", error: child.error };
+  if (!(own.data ?? []).some((row) => row.student_id === studentId) || !child.data) return { kind: "not_yours" };
+  return { kind: "ok", schoolId: child.data.school_id };
+}
+
 /** The child, their school and session, and their month-by-month lines. */
 export async function readChildMonths(db: Db, studentId: string): Promise<ChildFeesRead> {
-  const child = await db.from("students").select("id, school_id").eq("id", studentId).is("archived_at", null).maybeSingle();
-  if (child.error) return { kind: "failed", error: child.error };
-  if (!child.data) return { kind: "not_yours" };
-  const schoolId = child.data.school_id;
+  const child = await readOwnChild(db, studentId);
+  if (child.kind !== "ok") return child;
+  const schoolId = child.schoolId;
   const session = await db.rpc("fees_child_session", { s: schoolId, stu: studentId });
   if (session.error) return session.error.hint === "fees_not_yours" ? { kind: "off" } : { kind: "failed", error: session.error };
   const current = (session.data ?? [])[0];

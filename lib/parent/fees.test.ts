@@ -36,6 +36,12 @@ describe("a child's fees as the family sees them (docs/fees.md, part 6)", () => 
     expect(owedFor(months, ["2026-12-01", "2027-01-01"])).toBe(14000);
   });
 
+  it("on 10 December, December's due day itself, Pay already starts with December; on 9 December it starts with nothing", () => {
+    const months = feeMonths(kabir);
+    expect(owedByNow(months, "2026-12-10")).toEqual(["2026-12-01"]);
+    expect(owedByNow(months, "2026-12-09")).toEqual([]);
+  });
+
   it("I've paid pays what is still owed of each head of the chosen months, and nothing for a month paid or waiting", () => {
     const part = [line("2026-12-01", "Tuition", 5000, 1500.1), line("2026-12-01", "Transport", 2000)];
     expect(claimLines(part, ["2026-12-01"])).toEqual([

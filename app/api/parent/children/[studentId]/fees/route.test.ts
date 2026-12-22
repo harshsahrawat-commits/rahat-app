@@ -23,6 +23,7 @@ const line = (month: string, head: string, due: number, paid = 0, waiting = 0) =
   month, head_id: `h-${head}`, head, choice: null, amount: due, concession: 0, due, due_on: `${month.slice(0, 8)}10`, paid, waiting,
 });
 const OWN: MockResponses = {
+  "rpc.parent_children_display": { data: [{ student_id: KABIR, school_id: SCHOOL, school_name: "NextGen Public School", class_label: "4-A" }] },
   "students.select": { data: { id: KABIR, school_id: SCHOOL } },
   "rpc.fees_child_session": { data: [{ session_id: SESSION, name: "2026-27" }] },
   "rpc.fee_child_months": {
@@ -61,6 +62,27 @@ describe("GET /api/parent/children/[studentId]/fees", () => {
     expect(await bad.json()).toEqual(await res.json());
   });
 
+  it("Mr Arun (Accounts), who can read Kabir through the school, is not his family: the stranger's 404, on the fees, the note and I've paid, before any fees are read", async () => {
+    signedIn({ "students.select": { data: null } });
+    const stranger = await (await read()).json();
+    const supabase = signedIn({ "rpc.parent_children_display": { data: [] } });
+    const res = await read();
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual(stranger);
+    const note = await NOTE(new Request(`http://localhost/api/parent/children/${KABIR}/fees/note?months=2026-12-01`), params(KABIR));
+    expect(note.status).toBe(404);
+    const paid = await claim({ way: "upi", reference: "412345678901", paidOn: "2026-12-21", months: ["2026-12-01"], amount: "7000.00" });
+    expect(paid.status).toBe(404);
+    for (const call of ["rpc.fees_child_session", "rpc.fee_child_months", "rpc.fees_pay_ways", "fee_pay_claims.select", "rpc.fees_pay_note", "rpc.fees_claim_payment"]) {
+      expect(supabase.callsFor(call), call).toHaveLength(0);
+    }
+  });
+
+  it("a failed read of the family's own list is a 502, not a 404", async () => {
+    signedIn({ "rpc.parent_children_display": { error: { message: "boom" } } });
+    expect((await read()).status).toBe(502);
+  });
+
   it("check 10: a school with fees off answers no fees, so the page says the family pays at the office", async () => {
     signedIn({ "rpc.fees_child_session": { error: { message: "not yours to see", hint: "fees_not_yours" } } });
     const res = await read();
@@ -87,6 +109,19 @@ describe("GET /api/parent/children/[studentId]/fees", () => {
 
   it("a failed read is a 502, never an empty page", async () => {
     signedIn({ "rpc.fee_child_months": { error: { message: "boom" } } });
+    expect((await read()).status).toBe(502);
+  });
+
+  it("a failed read of what the family said it paid is a 502, never an empty Your payments", async () => {
+    signedIn({
+      "rpc.fees_pay_ways": { data: [] },
+      "fee_pay_claims.select": { error: { message: "boom" } },
+    });
+    expect((await read()).status).toBe(502);
+  });
+
+  it("a failed read of the school's ways to pay is a 502", async () => {
+    signedIn({ "rpc.fees_pay_ways": { error: { message: "boom" } }, "fee_pay_claims.select": { data: [] } });
     expect((await read()).status).toBe(502);
   });
 });

@@ -209,7 +209,11 @@ not received with the school's note.
 
 They follow the other parent endpoints (`resolveApiSession`, a rate limit, a
 child that isn't the caller's is a 404) and read through RLS only, so Android
-and iOS can use them as they are.
+and iOS can use them as they are. The child must be one
+`parent_children_display()` names (`readOwnChild()` in
+`lib/parent/fees-read.ts`): Accounts, the principal and the Class teacher
+also read the child's fees through RLS, but they are not the family, so they
+get the same 404 as a stranger.
 
 ## Not built yet
 
