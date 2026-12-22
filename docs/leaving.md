@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 0d5cfc7
+verified: 2026-12-22 at 0326f11
 ---
 # When someone leaves the school
 
@@ -523,6 +523,8 @@ whose access has closed.
 | feedback_to_rahat | staff_id | staff | kept | A member of staff's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |
 | feedback_to_rahat | written_by | account | kept | Who sent a piece of feedback, kept with it; they read back only their own. |  |
 | files | uploaded_by | account | kept | A record of who did it, kept with their name. |  |
+| forms_signed_on_paper | recorded_by | account | kept | A record of who did it, kept with their name. |  |
+| forms_signed_on_paper | student_id | child | kept | His family's form signed on paper and its photo are write-once and kept with his signed forms (20261223060000). | `docs/documents.md` |
 | guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | guardians | user_id | family | closes | A family's sign-in reads each child for 90 days after his last day, and has the Rahat bar only while a child of theirs is still at the school (`family_window_open()`, `memory_side_open()`, 20261202200000). Seven days after the 90 days their diary, chats, cards, scheduled tasks and own skills at the school are erased (`family_leaver_due()`, 20261202210000); the guardian row stays. A parent with no counted link left has the day that last link ended counted as their last day (`family_links_ended`, 20261216140000, #1182). | `family_window_open()`, `family_leaver_due()` |
 | handover_notes | leaver_id | staff | kept | Her handover note for each part of her work, written up to the end of her last day and kept: whoever takes each part reads its note from the day they take it, and the admin reads every one (`handover_parts_on()`, 20261211230000). | `write_handover_note_on()` |

@@ -7343,7 +7343,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, fee payments and a family's I've paid, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, forms signed on paper, fee payments and a family's I've paid, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -7363,6 +7363,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "fee_pay_claims",
           // A fee payment recorded for the child (20261222100000).
           "fee_payments",
+          // A family's form signed on paper (20261223060000).
+          "forms_signed_on_paper",
           "issued_documents",
           "marks",
           // What a family was told about a note on the child (20261111040000).
@@ -28409,6 +28411,256 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(one(await client.query<{ notice_id: string }>(SEND_C, again)).notice_id).toBe(firstPress);
       });
     });
+
+    // A family's form signed on paper (should-have a80; Harsh, 22 December
+    // 2026, option a): recorded on the notice by whoever follows the family,
+    // with a photo of the slip and the answer ticked in ink; the family is then
+    // done, and the photo is kept with the child's signed forms.
+    describe("a family's form signed on paper (20261223060000)", () => {
+      const RECORD_PAPER = "select record_signed_on_paper($1, $2, $3, $4) as id";
+      type As = (uid: string | null) => Promise<void>;
+      /** Inside inTx: the trip consent form, issued and printed, and a notice from the principal to 3-A's families asking each to sign it once; signed in as the principal after. */
+      async function tripForm(as: As, extra: Partial<Carry> = {}): Promise<{ form: string; notice: string }> {
+        await as(null);
+        await prefix();
+        await as(P1);
+        const form = await startIssue({ kind: "form", student: null, title: "Trip consent form" });
+        await asServer();
+        await client.query("select finish_issue($1, $2)", [form.id, await serverFile("issued")]);
+        await as(P1);
+        return { form: form.id, notice: await carry({ issue: form.id, sign: 1, ...extra }) };
+      }
+      /** Inside inTx: a photo of the slip that arrived in a member of staff's upload folder, recorded as theirs; signed in as them after. */
+      async function slip(as: As, uid: string, ext = "jpg", mimetype = "image/jpeg", size = 40000): Promise<string> {
+        await as(null);
+        const id = randomUUID();
+        await client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2::jsonb)", [
+          `${S1}/uploads/${uid}/${id}.${ext}`,
+          JSON.stringify({ mimetype, size }),
+        ]);
+        await as(uid);
+        await client.query("select record_upload($1, $2, $3, $4)", [S1, id, `slip.${ext}`, sha(id)]);
+        return id;
+      }
+      /** Inside inTx: whether Aarav's family is done on the notice, and who marked it. */
+      const done = async (as: As, notice: string) => {
+        await as(null);
+        return one(
+          await client.query<{ d: boolean; by: string | null }>(
+            "select done_at is not null as d, done_by as by from notice_recipients where notice_id = $1 and student_id = $2",
+            [notice, s.stuPriA],
+          ),
+        );
+      };
+      it("Aarav's Class teacher records his family's trip form signed in ink, with a photo of the slip and Gave consent, and the family is done; his parents then start no signing on Rahat", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await makeClassTeacher(TPRI, s.secPriA);
+          const { notice } = await tripForm(as);
+          // Before the paper, the family's Done waits for a signature.
+          await as(GPAR);
+          expect(await hintFrom("select mark_notice_done($1, $2)", [notice, s.stuPriA])).toBe("notice_needs_signing");
+          // Aarav's parents had opened the form on Rahat but not signed: the paper still counts.
+          const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [notice, s.stuPriA])).id;
+          expect(copy).toEqual(expect.any(String));
+          const photo = await slip(as, TPRI);
+          await as(TPRI);
+          const paper = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).id;
+          expect(paper).toEqual(expect.any(String));
+          expect(await done(as, notice)).toEqual({ d: true, by: TPRI });
+          // His parents see it was signed on paper, and start no copy on Rahat, even the one they had opened.
+          await as(GPAR);
+          expect(
+            one(
+              await client.query<{ paper: boolean; answer: string; done: boolean }>(
+                "select paper_at is not null as paper, paper_answer as answer, done_at is not null as done from family_notice_items() where notice_id = $1",
+                [notice],
+              ),
+            ),
+          ).toEqual({ paper: true, answer: "consent", done: true });
+          expect(await hintFrom("select start_signed_copy($1, $2)", [notice, s.stuPriA])).toBe("signing_copy");
+          // On "Your Class", the notice offers "Signed on paper" to his Class teacher.
+          await as(TPRI);
+          expect((await client.query<{ id: string }>("select id from paper_form_notices($1::uuid[]) as id", [[notice]])).rows.map((r) => r.id)).toEqual([notice]);
+        });
+      });
+
+      it("the sender, the principal and the admin record a family's paper too; a teacher of Aarav who is not his Class teacher, another Section's Class teacher, the office, a parent and another school do not", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          // TSEC is the Class teacher of 3-B, not of Aarav's 3-A; TPRI only teaches Aarav, and 3-A has no Class teacher here.
+          await makeClassTeacher(TSEC, s.secPriB);
+          await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [s.secPriA]);
+          const { notice } = await tripForm(as);
+          for (const uid of [TPRI, TSEC, OFF, CNS, P2]) {
+            const photo = uid === P2 ? await slip(as, TPRI) : await slip(as, uid);
+            await as(uid);
+            expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"]), uid).toBe("paper_not_yours");
+            expect((await client.query<{ id: string }>("select id from paper_form_notices($1::uuid[]) as id", [[notice]])).rowCount, uid).toBe(0);
+          }
+          await as(GPAR);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, randomUUID(), "consent"])).toBe("paper_not_yours");
+          // A child the notice did not reach takes no paper, from the principal either.
+          const principal = await slip(as, P1);
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriB, principal, "consent"])).toBe("paper_not_yours");
+          // The admin, then the principal (who sent it) again: the newest record counts.
+          const admin = await slip(as, ADM);
+          await as(ADM);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, admin, "no_consent"])).toBe("no error");
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, principal, "maybe"])).toBe("paper_answer");
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, principal, "consent"])).toBe("no error");
+          expect(await done(as, notice)).toEqual({ d: true, by: ADM });
+          await as(GPAR);
+          expect(one(await client.query<{ answer: string }>("select paper_answer as answer from family_notice_items() where notice_id = $1", [notice])).answer).toBe(
+            "consent",
+          );
+        });
+      });
+
+      it("no paper on a notice with no form to sign, on a withdrawn one, or for a family that finished signing on Rahat", async () => {
+        await inTx(async (as) => {
+          const { form, notice } = await tripForm(as);
+          const photo = await slip(as, P1);
+          // A notice that only asks for a file carries no form to sign.
+          await as(P1);
+          const fileOnly = await carry({ file: "A photo of the Aadhaar card" });
+          expect(await hintFrom(RECORD_PAPER, [fileOnly, s.stuPriA, photo, "consent"])).toBe("paper_no_form");
+          expect((await client.query<{ id: string }>("select id from paper_form_notices($1::uuid[]) as id", [[fileOnly, notice]])).rows.map((r) => r.id)).toEqual([notice]);
+          // A form families only read is not signed either.
+          const readOnly = await carry({ issue: form });
+          expect(await hintFrom(RECORD_PAPER, [readOnly, s.stuPriA, photo, "consent"])).toBe("paper_no_form");
+          // Aarav's parents sign on Rahat; the school records no paper after.
+          await as(GPAR);
+          const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [notice, s.stuPriA])).id;
+          await as(null);
+          await earlier(GPAR);
+          await asServer();
+          const k = await codeFor(GPAR, null, copy);
+          expect(one(await client.query<{ all_in: boolean }>(RECORD, [k, "Meera Sharma", "I have read the trip consent form for Aarav.", "consent", null, await serverFile()])).all_in).toBe(true);
+          await client.query("select complete_signed_copy($1, $2)", [copy, await serverFile()]);
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).toBe("paper_signed_on_rahat");
+          // Once withdrawn, a notice takes no paper.
+          const later = (await tripForm(as)).notice;
+          await as(P1);
+          expect(await hintFrom("select withdraw_notice($1)", [later])).toBe("no error");
+          expect(await hintFrom(RECORD_PAPER, [later, s.stuPriA, photo, "consent"])).toBe("paper_no_form");
+          expect((await client.query<{ id: string }>("select id from paper_form_notices($1::uuid[]) as id", [[later]])).rowCount).toBe(0);
+        });
+      });
+
+      it("the photo is a JPEG, PNG or PDF of up to 10 MB the recorder uploaded, that nothing else holds; the clock never erases it, and the record never changes", async () => {
+        await inTx(async (as) => {
+          const { notice } = await tripForm(as);
+          const theirs = await slip(as, ADM);
+          const words = await slip(as, P1, "txt", "text/plain");
+          const huge = await slip(as, P1, "jpg", "image/jpeg", 11 * 1024 * 1024);
+          const pdf = await slip(as, P1, "pdf", "application/pdf");
+          await as(P1);
+          for (const file of [theirs, words, huge, randomUUID()]) {
+            expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, file, "consent"]), file).toBe("paper_file");
+          }
+          // A photo already kept as a signature image is not a slip.
+          const signature = await slip(as, P1, "png", "image/png");
+          await client.query("select save_signature_image($1, $2)", [S1, signature]);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, signature, "consent"])).toBe("paper_file");
+          const paper = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, pdf, "consent"])).id;
+          // Nor does one slip serve twice.
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, pdf, "no_consent"])).toBe("paper_file");
+          // Thirty days on, the clock does not claim the slip.
+          await as(null);
+          await client.query("update files set uploaded_at = now() - interval '31 days' where id = any($1::uuid[])", [[pdf, words]]);
+          await asServer();
+          const claimed = (await client.query<{ file_id: string }>("select file_id from documents_claim_unused_uploads(500)")).rows.map((r) => r.file_id);
+          expect(claimed).toContain(words);
+          expect(claimed).not.toContain(pdf);
+          // Kept as it was recorded: not even the owner connection changes or deletes it.
+          await as(null);
+          expect(await hintFrom("update forms_signed_on_paper set answer = 'no_consent' where id = $1", [paper])).toBe("paper_record");
+          expect(await hintFrom("delete from forms_signed_on_paper where id = $1", [paper])).toBe("paper_record");
+          // Nobody signed in writes it but through record_signed_on_paper().
+          await as(P1);
+          const direct = await attempt("insert into forms_signed_on_paper (school_id, notice_id, issue_id, student_id, answer, file_id) select school_id, notice_id, issue_id, student_id, answer, file_id from forms_signed_on_paper where id = $1", [paper]);
+          expect(direct?.message).toMatch(/permission denied for table forms_signed_on_paper/);
+        });
+      });
+
+      it("Aarav's parents, whoever recorded the paper, the sender, the principal, the admin and his teachers read it on his page, the newest answer for each notice; another family, another teacher and another school do not", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await makeClassTeacher(TPRI, s.secPriA);
+          const { notice } = await tripForm(as);
+          const first = await slip(as, TPRI);
+          const second = await slip(as, TPRI, "pdf", "application/pdf");
+          await as(TPRI);
+          await client.query(RECORD_PAPER, [notice, s.stuPriA, first, "consent"]);
+          await client.query(RECORD_PAPER, [notice, s.stuPriA, second, "no_consent"]);
+          for (const uid of [GPAR, TPRI, P1, ADM]) {
+            await as(uid);
+            const rows = (
+              await client.query<{ notice_title: string; issue_title: string; answer: string; content_type: string; storage_path: string }>(
+                "select notice_title, issue_title, answer, content_type, storage_path from child_forms_signed_on_paper($1)",
+                [s.stuPriA],
+              )
+            ).rows;
+            expect(rows, uid).toEqual([
+              {
+                notice_title: "Trip to the science centre",
+                issue_title: "Trip consent form",
+                answer: "no_consent",
+                content_type: "application/pdf",
+                storage_path: `${S1}/uploads/${TPRI}/${second}.pdf`,
+              },
+            ]);
+            expect((await client.query("select 1 from forms_signed_on_paper where notice_id = $1", [notice])).rowCount, uid).toBe(2);
+          }
+          for (const uid of [GPAR2, TSEC, P2]) {
+            await as(uid);
+            expect((await client.query("select 1 from child_forms_signed_on_paper($1)", [s.stuPriA])).rowCount, uid).toBe(0);
+            expect((await client.query("select 1 from forms_signed_on_paper")).rowCount, uid).toBe(0);
+          }
+        });
+      });
+
+      it("a notice that asks Aarav's family to sign and to upload is done once the paper and the upload are both in, in either order", async () => {
+        await inTx(async (as) => {
+          const both = { file: "A photo of the Aadhaar card" };
+          const upload = async (notice: string) => {
+            await as(null);
+            const id = randomUUID();
+            await client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2::jsonb)", [
+              `${S1}/uploads/${GPAR}/${id}.jpg`,
+              JSON.stringify({ mimetype: "image/jpeg", size: 40000 }),
+            ]);
+            await as(GPAR);
+            await client.query("select record_family_upload($1, $2, 'aadhaar.jpg', $3)", [S1, id, sha(id)]);
+            expect(await hintFrom("select give_notice_file($1, $2, $3)", [notice, s.stuPriA, id])).toBe("no error");
+          };
+          const paper = async (notice: string) => {
+            const photo = await slip(as, P1);
+            await as(P1);
+            expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).toBe("no error");
+          };
+          // The paper first: Done waits for the upload.
+          const first = (await tripForm(as, both)).notice;
+          await paper(first);
+          expect((await done(as, first)).d).toBe(false);
+          await as(GPAR);
+          expect(await hintFrom("select mark_notice_done($1, $2)", [first, s.stuPriA])).toBe("notice_needs_file");
+          await upload(first);
+          expect(await done(as, first)).toEqual({ d: true, by: GPAR });
+          // The upload first: Done follows the paper.
+          const second = (await tripForm(as, both)).notice;
+          await upload(second);
+          expect((await done(as, second)).d).toBe(false);
+          await paper(second);
+          expect(await done(as, second)).toEqual({ d: true, by: P1 });
+        });
+      });
+    });
+
 
     describe("a leaver's signatures pass to her post's next holder (20261201140000)", () => {
       const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
