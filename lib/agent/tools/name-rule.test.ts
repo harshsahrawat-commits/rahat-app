@@ -10,7 +10,7 @@ import { registerChange, type RegisterMarks } from "../changes/register";
 import type { SheetMarks } from "../changes/marks";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import { marksTools, type MarksReads } from "./marks";
-import { registerTools, saidBy, type RegisterReads, type RosterChild } from "./register";
+import { answerTo, registerTools, saidBy, type RegisterReads, type RosterChild } from "./register";
 import type { AnyRahatTool, ToolTurn } from "./shape";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -1112,8 +1112,16 @@ describe("a request to see or send, Rahat's offer to show something, a \"yes\" t
       const done = await markIn(reads, "4-B", passed, chat([say("Mark Sweta absent today"), say("roll 4")], asked));
       expect(done.card?.proposal, passed).toMatchObject({ section: "4-B", marks: [{ studentId: SWETA_RAO.id }] });
     }
-    const turnedDown = await markIn(reads, "4-B", "Sweta Rao", chat([say("Mark Sweta absent today"), say("Not roll 4, the other one")], asked));
-    expect(turnedDown.card).toBeUndefined();
+    for (const words of ["Not roll 4, the other one", "except roll 4"]) {
+      const turnedDown = await markIn(reads, "4-B", "Sweta Rao", chat([say("Mark Sweta absent today"), say(words)], asked));
+      expect(turnedDown.card, words).toBeUndefined();
+    }
+    // Both cards also check that the name passed fits the child, so the reading itself is tested here: "roll 4" stands
+    // for Sweta Rao only when the name Rahat passes is hers or a slip of it, never Kabir Shah's or Shweta Mehta's.
+    const rollAnswer = chat([say("Mark Sweta absent today"), say("roll 4")], asked);
+    const offer = { children: [SHWETA, SWETA_RAO], others: false };
+    for (const passed of ["Sweta Rao", "Sweta", "Swetha"]) expect(answerTo(rollAnswer, passed, offer), passed).toBe(SWETA_RAO);
+    for (const passed of ["Kabir Shah", "Shweta Mehta", "Sweta Mehta"]) expect(answerTo(rollAnswer, passed, offer), passed).toBeNull();
     const otherName = await markIn(reads, "4-A", "Shweta Mehta", chat([say("Mark Sweta absent today"), say("roll 4")], asked));
     expect(otherName.card?.proposal).not.toMatchObject({ marks: [{ studentId: SWETA_RAO.id }] });
     const vinay = await markAbsent(
@@ -1174,9 +1182,16 @@ describe("a request to see or send, Rahat's offer to show something, a \"yes\" t
     const onlyRahat = await markAbsent(reads, "Sweta", chat([say("Take the attendance"), say("Sweta is absent")], "Who is absent in 4-A?"));
     expect(onlyRahat.card).toBeUndefined();
     expect(onlyRahat.output).toMatchObject({ unclear: [{ asked: "Sweta" }] });
-    const between = await markIn(reads, "4-A", "roll 4", chat([say("Mark 4-A's attendance today"), say("Remind me about the picnic"), say("roll 4 is absent")]));
-    expect(between.card).toBeUndefined();
-    expect(between.output).toMatchObject({ unclear: [{ asked: "roll 4" }] });
+    for (const request of ["Remind me about the picnic", "मम्मी को बुलाओ"]) {
+      const between = await markIn(reads, "4-A", "roll 4", chat([say("Mark 4-A's attendance today"), say(request), say("roll 4 is absent")]));
+      expect(between.card, request).toBeUndefined();
+      expect(between.output, request).toMatchObject({ unclear: [{ asked: "roll 4" }] });
+    }
+    // "Mark" goes on with a sheet the teacher asked to enter, never in an answer to Rahat's question about 4-A after a
+    // request only to see it (the third reading of #1636).
+    const markAfterSee = await markAbsent(reads, "Sweta", chat([say("Show 4-A's attendance this week"), say("Mark Sweta absent today")], "Who is absent in 4-A?"));
+    expect(markAfterSee.card).toBeUndefined();
+    expect(markAfterSee.output).toMatchObject({ unclear: [{ asked: "Sweta" }] });
     const vinayReads = registerReads({ [SEC_4A.id]: [VINAY, ZUBIN], [SEC_4B.id]: [VINAY_RAO, KABIR] });
     const list = await markAbsent(vinayReads, VINAY.name, chat([say("Take 4-A's attendance"), say("yes")], "Would you like to see the list?\nAbsent yesterday:\n- Vinay Kumar (roll 8)"));
     expect(list.card).toBeUndefined();
