@@ -13921,7 +13921,7 @@
     "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone, email, and 'PAN ABCDE1234F' and 'Blood group B+' when the family gave them) or 'None recorded yet.', for those it reaches",
     "'Changes by the family', for whoever reads the child's personal details or family: 'The family keeps these details and changes them from their own page. Newest first.', then each change in the family's own words ('Address: 14 Civil Lines, Jaipur 302006', 'Was: \u2026', 'Updated by Pooja Parent Test (mother), 21 December'), each line only to whoever reads that detail (child_detail_changes()), or 'The family hasn't changed anything yet.'; nothing there can be changed",
     "'Confirmation', for whoever reads the child's personal details or family, whoever admits children and the admin, while the child is at the school (child_details_confirmation(), child_detail_checks(); the families plan, P5, check 6 and 7): 'The family confirms these details each session, and again when the school asks.', then 'Confirmed by Sunita Mehta (mother), 2 April 2027' or 'Unconfirmed', 'The school asked for: Trip to Jaipur on 10 Jan' while it waits, and 'Asked to check' with each open ask ('Address, asked by Mrs Gupta' and her note). Whoever admits children for this child has 'Ask family': a Detail to pick (Every detail, Full name, Date of birth, Address, A parent's phone, Emergency contact and the rest the family keeps), a Note and Send",
-    "'Consent', for whoever reads the child's family or admits children, and for the admin, once words are in force: 'Agreed by Sunita Mehta (mother), 14 May 2027', 'Not agreed by \u2026' or 'Not answered', with 'Earlier' answers below. Only a parent changes an answer",
+    "'Consent', for whoever reads the child's family or admits children, and for the admin, once words are in force: 'Agreed by Sunita Mehta (mother), 14 May 2027', 'Not agreed by \u2026' or 'Not answered' (also of a child who left, while his family is still asked), with 'Earlier' answers below. Only a parent changes an answer",
     "'Parent's sign-in', for whoever admits children and for the admin: 'One parent signs in to Rahat for Anika, and sees Anika only after confirming that Anika is their child.', then 'No parent signs in to Rahat for Anika yet.' when none does, and each parent on the record with their relation ('Pooja Parent Test (Mother, main contact)') and 'Signs in to Rahat with parent@dev-school.test.' (the sign-in's own address) or 'Doesn't sign in to Rahat.', and what they have answered: 'Hasn't confirmed that Anika is their child yet.', 'Confirmed Anika on 6 Oct, 9:10 am.' or 'Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.'",
     "Arriving from 'Admit a child' (?signIn=), the part first says what admitting did: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.', 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', or 'Rahat couldn't give the sign-in when the child was admitted. Give it below.'",
     "Asked once more in place, under the parent: an email field ('Sign-in email', with 'Rahat sends it a welcome email saying how to sign in. There is no link in it.') and what it will change, brothers and sisters included: 'The old address then no longer sees Anika or Aarav Test (4-A). The new one confirms Anika first.', 'Pooja Parent Test then no longer signs in for Anika.', 'The sign-in also covers Aarav Test (4-A), once Vikram confirms them.' or 'Pooja Parent Test then no longer signs in for Anika. Their name, phone and email stay on the record.'",
@@ -14100,7 +14100,7 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:529"
+     "at": "app/[school]/students/[studentId]/page.tsx:538"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
@@ -19862,7 +19862,7 @@
     "When a school is waiting for an answer, one school at a time: 'You've been invited as a parent at [school name].' and 'Is this your child's school?' with 'Correct' and 'Not right'",
     "Then 'Confirm children' and 'The school linked these children to your email address. Confirm each one that belongs to your family.' Each child gets a card with name and class only (never date of birth) and a 'My child' button ('Saving\u2026' while saving). An error line appears if a save fails, and 'Not mine' sits at the bottom.",
     "After the last yes: 'One moment.' while Rahat looks at the school's welcome guide, then the guide itself when there is something in it for those children, or the child's page as before",
-    "The consent page, once a child is confirmed and before anything else of the family's, while a parent has not answered the words in force (docs/parents-consent.md): what the school keeps about their children, why and who can see it, 'I am 18 or older', 'Agree' and 'Don't agree'; one page for each school. No words are in force yet, so nobody sees it",
+    "The consent page, once a child is confirmed and before anything else of the family's, while a parent has not answered the words in force (docs/parents-consent.md): what the school keeps about their children, why and who can see it, 'I am 18 or older', 'Agree' and 'Don't agree'; one page for each school, each opened at its top. When the words or a name changed while it was open, the page is drawn afresh and says so under its title. No words are in force yet, so nobody sees it",
     "Pop-up 'This isn't your family?' with 'You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.' and 'Go back' / 'Not mine'. An error line appears if the answer can't be saved.",
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
@@ -19878,7 +19878,7 @@
      "label": "(page opens)",
      "does": "Loads the schools waiting for an answer and the confirmed children",
      "calls": "app/api/parent/pending and app/api/parent/children",
-     "at": "app/parent/ParentHome.tsx:34"
+     "at": "app/parent/ParentHome.tsx:35"
     },
     {
      "label": "(page opens, the lists)",
@@ -19914,7 +19914,7 @@
      "label": "Try again",
      "does": "Loads both lists again after a failure",
      "calls": "app/api/parent/pending and app/api/parent/children",
-     "at": "app/parent/ParentHome.tsx:60"
+     "at": "app/parent/ParentHome.tsx:65"
     },
     {
      "label": "Correct",
@@ -19986,7 +19986,7 @@
      "label": "Agree / Don't agree (the consent page)",
      "does": "Records the answer for every child of that school on the page, with the parent's name and the date, and emails the family a copy",
      "calls": "app/api/parent/consent",
-     "at": "app/parent/ConsentPage.tsx:68"
+     "at": "app/parent/ConsentPage.tsx:81"
     }
    ],
    "leadsTo": [
@@ -20000,7 +20000,7 @@
      "label": "automatic redirect",
      "to": "/parent/guide",
      "when": "right after the parent says yes to the last child waiting, when the school has written its guide or the child's Class has a book list (once: the yes is given once per child)",
-     "at": "app/parent/ParentHome.tsx:68"
+     "at": "app/parent/ParentHome.tsx:73"
     },
     {
      "label": "automatic redirect",
@@ -20030,7 +20030,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "a member of staff with no family here (on to their own home)",
-     "at": "app/parent/ParentHome.tsx:56"
+     "at": "app/parent/ParentHome.tsx:61"
     },
     {
      "label": "Read notice (a card in Waiting for you)",
@@ -20167,7 +20167,7 @@
      ],
      "result": "redirect:/[school]/admin",
      "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
-     "at": "app/parent/ParentHome.tsx:56",
+     "at": "app/parent/ParentHome.tsx:61",
      "text": "if (isStaff) router.replace(\"/app\");"
     },
     {
@@ -20181,7 +20181,7 @@
      ],
      "result": "redirect:/[school]",
      "note": "A member of staff with no family here lands on their own school's home, by way of /app. The owner's decision, 2 October 2026 (#202). A member of staff who is also a parent sees only their own children instead.",
-     "at": "app/parent/ParentHome.tsx:56",
+     "at": "app/parent/ParentHome.tsx:61",
      "text": "if (isStaff) router.replace(\"/app\");"
     }
    ],
@@ -20272,13 +20272,13 @@
      "label": "(page opens)",
      "does": "Reads the parent's children, the answers that stand and the words in force",
      "calls": "app/api/parent/consent",
-     "at": "app/parent/ConsentChange.tsx:22"
+     "at": "app/parent/ConsentChange.tsx:24"
     },
     {
      "label": "Agree / Don't agree",
      "does": "Records the answer with the parent's name and the date, emails the family a copy, and opens the child's page after a yes, Home after a no",
      "calls": "app/api/parent/consent",
-     "at": "app/parent/ConsentPage.tsx:68"
+     "at": "app/parent/ConsentPage.tsx:81"
     }
    ],
    "leadsTo": [
@@ -20292,19 +20292,19 @@
      "label": "Agree",
      "to": "/parent/children/[studentId]",
      "when": "Once the yes is recorded",
-     "at": "app/parent/ConsentChange.tsx:54"
+     "at": "app/parent/ConsentChange.tsx:57"
     },
     {
      "label": "Don't agree",
      "to": "/parent",
      "when": "Once the no is recorded",
-     "at": "app/parent/ConsentChange.tsx:54"
+     "at": "app/parent/ConsentChange.tsx:57"
     },
     {
      "label": "Your children",
      "to": "/parent",
      "when": "Only when there is no answer to change, or the read fails",
-     "at": "app/parent/ConsentChange.tsx:41"
+     "at": "app/parent/ConsentChange.tsx:43"
     }
    ],
    "access": [

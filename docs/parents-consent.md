@@ -103,27 +103,34 @@ here.
   takes its second form for two children or more, `**words**` are bold and
   `[words](https://…)` is a link. Two parents on one sign-in say who is
   answering. "Agree" and "Don't agree" are the same size, and nothing is ticked
-  beforehand.
+  beforehand. It always opens at its top, and a page whose words or names
+  changed while the parent read it is drawn afresh and says so there.
 - **The answer** stands on the child's page under Consent, with Change, which
   opens the same page (`/parent/consent?child=`). It sits outside the family's
   gate, so a "Don't agree" that closes the family's pages never closes the way
   back.
-- **A copy** of every answer, with the words as they were read, goes to the
-  family's email (`lib/email/consent-copy.ts`).
+- **A copy** of every answer the record gains, with the words as they were
+  read, goes to the family's email (`lib/email/consent-copy.ts`): the same
+  answer on the Hindi page is a new one, the same button pressed twice is not.
 - **What a "Don't agree" closes** is read, not assumed: a child who has an
   answer and is not among the children the family may read shows as closed on
   Home (`ConsentClosed.tsx`). Today nothing is closed.
 - **The office** sees under Consent on Students, for the children it admits,
   each Section's families who have not agreed or not answered, with their names
   (`app/[school]/students/Consents.tsx`), and on a child's record who answered
-  and when, the earlier answers below (`ChildConsent.tsx`).
+  and when, the earlier answers below (`ChildConsent.tsx`). A child who left
+  shows "Not answered" for as long as his family is asked, 90 days
+  (`familyAsked()`, compared with the database in
+  `supabase/rls.integration.test.ts`).
 - **The admin** chooses whom families ask under Settings, "Families' data
   questions" (`FamilyContactCard.tsx`), and may do so before the words start.
 
 ## Not built yet
 
 - What a "Don't agree" closes: a migration of its own, so the choice can change
-  without touching the record.
+  without touching the record. It has to close the same things for a parent who
+  has not answered yet, because the bell, the meeting bar and the Ask Rahat box
+  are drawn around the consent page and read the child's day by themselves.
 - The words themselves. Once they are in force every parent of the test stack's
   sample school is asked too, so that change gives the journeys' parents an
   answer first.

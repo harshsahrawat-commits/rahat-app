@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { termsFor } from "@/lib/terms";
 import { UNPLACED } from "./confirmation";
-import { consentLines, officeConsent } from "./consent";
+import { consentLines, familyAsked, officeConsent } from "./consent";
 import { studentsCopy } from "./copy";
 import type { ClassRow } from "./read";
 
@@ -61,5 +61,22 @@ describe("Kabir's record, for Mrs Gupta (office)", () => {
   it("once the page changes what is kept, the old answers stand but he reads Not answered until a parent answers the new page", () => {
     expect(officeConsent([VIKRAM_YES], 2)).toMatchObject({ waiting: true, standing: ["Agreed by Vikram Mehta (father), 20 May 2027"] });
     expect(officeConsent([answer("4", "Sunita Mehta", "mother", true, "2028-04-03T05:00:00Z", 2, true), VIKRAM_YES], 2)).toMatchObject({ waiting: false });
+  });
+});
+
+describe("whether Kabir's parents are still asked, for the office's page (parent_consents() decides the same)", () => {
+  const kabir = { archived: false, leftOn: null as string | null, readsLastDay: true, placedToday: true, familyDays: 90, today: "2027-05-14" };
+
+  it("while he is at the school, and for the 90 days after his last day, when his family still opens Rahat", () => {
+    expect(familyAsked(kabir)).toBe(true);
+    expect(familyAsked({ ...kabir, leftOn: "2027-05-07", placedToday: false })).toBe(true);
+    expect(familyAsked({ ...kabir, leftOn: "2027-02-13", placedToday: false })).toBe(true);
+    expect(familyAsked({ ...kabir, leftOn: "2027-02-12", placedToday: false })).toBe(false);
+  });
+
+  it("not once his record is archived, and by his Section where the person may not read his last day", () => {
+    expect(familyAsked({ ...kabir, archived: true })).toBe(false);
+    expect(familyAsked({ ...kabir, readsLastDay: false })).toBe(true);
+    expect(familyAsked({ ...kabir, readsLastDay: false, placedToday: false })).toBe(false);
   });
 });

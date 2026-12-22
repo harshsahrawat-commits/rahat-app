@@ -115360,7 +115360,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ConsentChange.tsx:41",
+     "at": "app/parent/ConsentChange.tsx:43",
      "from": "screen",
      "targets": [
       "/parent"
@@ -116170,7 +116170,7 @@
      "kind": "push",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentHome.tsx:56",
+     "at": "app/parent/ParentHome.tsx:61",
      "from": "screen",
      "targets": [
       "/app"
@@ -116179,7 +116179,7 @@
     {
      "kind": "push",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentHome.tsx:68",
+     "at": "app/parent/ParentHome.tsx:73",
      "from": "screen"
     },
     {

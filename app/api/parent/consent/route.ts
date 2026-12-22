@@ -104,8 +104,8 @@ export async function POST(req: Request) {
 
   const asked = toConsentChildren(before.data ?? []).filter((c) => students.includes(c.studentId));
   const group = consentGroups(asked)[0];
-  const person = group?.people.find((p) => p.id === who);
-  const changed = asked.some((c) => c.needsAnswer || c.answer?.agreed !== agree || c.answer.byName !== person?.name);
+  // A press that wrote no new line comes back with the time of an answer already there.
+  const changed = !asked.some((c) => c.answer?.at === saved.data);
   if (group && changed) {
     const { id, email } = session.user;
     after(async () => {

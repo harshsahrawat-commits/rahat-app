@@ -56,7 +56,7 @@ import ChildHealth from "./ChildHealth";
 import { confirmationBox } from "../confirmation";
 import FamilyConfirmation from "./FamilyConfirmation";
 import ChildConsent from "./ChildConsent";
-import { officeConsent } from "../consent";
+import { FAMILY_DAYS, familyAsked, officeConsent } from "../consent";
 import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
@@ -320,10 +320,11 @@ export default async function StudentRecordPage({
   // Whether the family confirmed his details this session, and the office's open asks to check one (the families
   // plan, P5): for whoever reads his details or family, and whoever admits children (family_confirm_reader()).
   // Only while he is at the school, and "Ask family" only for whoever admits children for him, not for others only.
+  const readsLastDay = isAdmin || canChange || codes.includes("pupils.details");
   const box = confirmationBox({
     archived: Boolean(student.archived_at),
     leftOn: leaving?.leftOn ?? null,
-    readsLastDay: isAdmin || canChange || codes.includes("pupils.details"),
+    readsLastDay,
     placedToday: placeNow !== null,
     admits: isAdmin || codes.includes("pupils.admit"),
     today,
@@ -336,13 +337,21 @@ export default async function StudentRecordPage({
       ])
     : [null, null];
   const confirmation = toConfirmation((confirmationRow ?? [])[0] ?? null);
-  // Whether the family agreed that the school keeps this record in Rahat: for whoever child_consents() answers. After
-  // the last day nobody is asked any more, so only the answers given show.
+  // Whether the family agreed that the school keeps this record in Rahat: for whoever child_consents() answers. "Not
+  // answered" shows for as long as the family is asked, some days past the child's last one (familyAsked()).
   const readsConsent = isAdmin || codes.includes("pupils.family") || codes.includes("pupils.admit");
+  const stillAsked = familyAsked({
+    archived: Boolean(student.archived_at),
+    leftOn: leaving?.leftOn ?? null,
+    readsLastDay,
+    placedToday: placeNow !== null,
+    familyDays: FAMILY_DAYS,
+    today,
+  });
   const [consentRows, wordsInForce] = readsConsent
     ? await Promise.all([
         supabase.rpc("child_consents", { p_student: studentId }).then(readData),
-        box.shown ? supabase.rpc("consent_words").select("version").limit(1).then(readData) : null,
+        stillAsked ? supabase.rpc("consent_words").select("version").limit(1).then(readData) : null,
       ])
     : [null, null];
   const consent = officeConsent(consentRows ?? [], wordsInForce?.[0]?.version ?? null);

@@ -26,7 +26,8 @@ import FamilyHome from "./FamilyHome";
  *
  * THE CONSENT PAGE COMES AFTER THE CHILD IS CONFIRMED and before anything
  * else of the family's (the owner, 22 December 2026; docs/parents-consent.md):
- * one page for the children of one school, then the next school's.
+ * one page for the children of one school, then the next school's. A page the
+ * words or a name changed under is drawn afresh, from its top, saying so.
  *
  * THE WELCOME GUIDE OPENS BY ITSELF ONCE (docs/admissions.md, step 11): when
  * the last question is answered, the children the parent has just said yes to
@@ -40,9 +41,13 @@ export default function ParentHome() {
   // The children confirmed in this visit, until the guide has been checked for them.
   const [justConfirmed, setJustConfirmed] = useState<string[]>([]);
 
-  const refresh = useCallback(async () => {
+  // How many times in a row the consent page has changed under the parent.
+  const [changed, setChanged] = useState(0);
+
+  const refresh = useCallback(async (consentChanged = false) => {
     const [pending, children, consent] = await Promise.all([fetchPending(), fetchChildren(), fetchConsent()]);
     setModel(homeModel(pending, children, consent, children.staff));
+    setChanged((n) => (consentChanged ? n + 1 : 0));
   }, []);
 
   useEffect(() => {
@@ -124,7 +129,14 @@ export default function ParentHome() {
     // A page to read, not a one-line question, so it uses the whole screen.
     return (
       <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
-        <ConsentPage key={model.group.key} group={model.group} languages={model.languages} onAnswered={refresh} onWordsChanged={refresh} />
+        <ConsentPage
+          key={`${model.group.key}#${changed}`}
+          group={model.group}
+          languages={model.languages}
+          changed={changed > 0}
+          onAnswered={() => refresh()}
+          onWordsChanged={() => refresh(true)}
+        />
       </section>
     );
   }

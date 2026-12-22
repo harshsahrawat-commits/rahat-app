@@ -27,6 +27,7 @@ const KABIR = "22222222-2222-4222-8222-222222222222";
 const RIYA = "33333333-3333-4333-8333-333333333333";
 const SUNITA = "44444444-4444-4444-8444-444444444444";
 const AT = "2027-05-14T05:00:00Z";
+const LATER = "2027-06-03T05:00:00Z";
 
 const row = (over: Record<string, unknown> = {}) => ({
   school_id: SCHOOL, school_name: "Sunrise Public School", student_id: KABIR, student_name: "Kabir Mehta",
@@ -162,8 +163,24 @@ describe("POST /api/parent/consent", () => {
     signedIn({ "rpc.parent_consents": { data: [row(answered(true))] } });
     await post({ ...asked, children: [KABIR] });
     expect(afterWork).toHaveLength(0);
+    signedIn({ "rpc.parent_consents": { data: [row(answered(true))] }, "rpc.answer_consent": { data: LATER } });
     await post({ ...asked, children: [KABIR], agree: false });
     expect(afterWork).toHaveLength(1);
+  });
+
+  it("Sunita agreed on the English page and agrees again on the Hindi one: that is a new answer on the record, so a copy of the Hindi page goes to her", async () => {
+    const hindi = { ...WORDS, language: "hi", revision: 1 };
+    signedIn({ "rpc.parent_consents": { data: [row(answered(true))] }, "rpc.consent_words": { data: [WORDS, hindi] }, "rpc.answer_consent": { data: LATER } });
+    expect((await post({ ...asked, children: [KABIR], language: "hi", revision: 1 })).status).toBe(200);
+    expect(afterWork).toHaveLength(1);
+    await afterWork[0]!();
+    expect(sendConsentCopy.mock.calls[0]![1]).toMatchObject({ at: LATER, language: { language: "hi", revision: 1 } });
+  });
+
+  it("the same answer pressed again for two children she answered for on different days sends no second copy", async () => {
+    signedIn({ "rpc.parent_consents": { data: [row({ ...answered(true), answered_at: "2027-05-10T05:00:00Z" }), riya(answered(true))] } });
+    await post(asked);
+    expect(afterWork).toHaveLength(0);
   });
 
   it("a save that fails says it was not saved, and an email that fails leaves the answer standing", async () => {

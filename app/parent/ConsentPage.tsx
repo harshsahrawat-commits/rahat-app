@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChoiceGroup, FormMessage } from "@/app/[school]/admin/ui/fields";
 import { SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { adultLine, answeredLine, answerStops, consentFill, consentShown, type ConsentChild, type ConsentGroup, type ConsentLanguage } from "@/lib/parent/consent";
@@ -24,11 +24,17 @@ import { useConsentLanguage } from "./useConsentLanguage";
  * Supreme Court, 20 July 2026), so neither button is the coloured one and
  * nothing is ticked beforehand. "Don't agree" asks nothing more and opens no
  * box, because it takes nothing away for good: the same page changes it back.
+ *
+ * IT ALWAYS OPENS AT ITS TOP, so a parent with children at two schools does
+ * not land on the second school's buttons with the first one's page behind
+ * them, and a page that changed while it was open says so where it is read
+ * again. Whoever draws it gives a new key each time.
  */
 export default function ConsentPage({
   group,
   languages,
   standing = null,
+  changed = false,
   onAnswered,
   onWordsChanged,
 }: {
@@ -36,8 +42,10 @@ export default function ConsentPage({
   languages: ConsentLanguage[];
   /** The answer that stands, when the parent opened the page to change it. */
   standing?: ConsentChild["answer"];
+  /** The last press was refused because the page had changed, and this is the page as it now stands. */
+  changed?: boolean;
   onAnswered: (agreed: boolean) => Promise<void> | void;
-  /** The words or a name on the page changed while it was open: read them again. */
+  /** The words or a name on the page changed while it was open: read them again and draw the page afresh, with `changed`. */
   onWordsChanged: () => Promise<void> | void;
 }) {
   const id = useId();
@@ -48,6 +56,11 @@ export default function ConsentPage({
   const [saving, setSaving] = useState<"agree" | "refuse" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const errorRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    topRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const names = consentFill(group, language, null);
   const person = group.people.find((p) => p.id === who) ?? null;
@@ -80,11 +93,8 @@ export default function ConsentPage({
       setSaving(null);
       return;
     }
-    if (answer.field === "changed") {
-      // What was ticked was for the words that are gone.
-      setAdult(false);
-      await onWordsChanged();
-    }
+    // What was ticked was for a page that is gone, so nothing of it is kept.
+    if (answer.field === "changed") return onWordsChanged();
     setSaving(null);
     fail(answer.field ? words.errors[answer.field] : answer.error);
   }
@@ -92,7 +102,7 @@ export default function ConsentPage({
   return (
     <div lang={language}>
       <div className="flex flex-col-reverse gap-6 lg:flex-row lg:items-start lg:justify-between">
-        <h1 className="max-w-[34ch] font-heading font-semibold text-text text-[32px] leading-[1.2] tracking-tight">
+        <h1 ref={topRef} tabIndex={-1} className="max-w-[34ch] font-heading font-semibold text-text text-[32px] leading-[1.2] tracking-tight focus:outline-none">
           <ConsentLine line={words.title} names={names} />
         </h1>
         {languages.length > 1 ? (
@@ -114,6 +124,11 @@ export default function ConsentPage({
           </div>
         ) : null}
       </div>
+      {changed ? (
+        <p role="alert" className="mt-4 text-primary-hover text-[18px] font-medium">
+          {words.errors.changed}
+        </p>
+      ) : null}
       {standing ? <p className="mt-4 text-text text-[18px] font-medium">{answeredLine(words, standing, language)}</p> : null}
       <p className="mt-4 max-w-[70ch] text-muted text-[18px] leading-[1.6]">
         <ConsentLine line={words.intro} names={names} />

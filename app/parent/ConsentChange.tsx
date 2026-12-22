@@ -19,6 +19,8 @@ import ConsentPage from "./ConsentPage";
 export default function ConsentChange({ studentId }: { studentId: string | null }) {
   const router = useRouter();
   const [consent, setConsent] = useState<Loaded<Consent> | null>(null);
+  // How many times the page has changed under the parent: each time it is drawn afresh and says so.
+  const [changed, setChanged] = useState(0);
   const read = useCallback(async () => setConsent(await fetchConsent(true)), []);
   useEffect(() => {
     void read();
@@ -46,13 +48,18 @@ export default function ConsentChange({ studentId }: { studentId: string | null 
         </div>
       ) : (
         <ConsentPage
-          key={group.key}
+          key={`${group.key}#${changed}`}
           group={group}
           languages={consent.ok ? consent.value.languages : []}
           standing={group.children[0]!.answer}
+          changed={changed > 0}
           // A yes opens the child's page; after a no the home says what is closed, if anything is.
           onAnswered={(agreed) => router.push(agreed ? childPath(group.children[0]!.studentId) : "/parent")}
-          onWordsChanged={read}
+          onWordsChanged={async () => {
+            const now = await fetchConsent(true);
+            setConsent(now);
+            setChanged((n) => n + 1);
+          }}
         />
       )}
     </section>

@@ -54,6 +54,7 @@ import { dueByAsk } from "../lib/parent/confirmation";
 import { checkFamilyContact } from "../app/[school]/admin/settings/family-contact";
 import { consentGroups, consentShown, toConsentChildren } from "../lib/parent/consent";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
+import { FAMILY_DAYS, familyAsked } from "../app/[school]/students/consent";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver } from "../lib/leaving/leaver-days";
@@ -58542,6 +58543,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await refusal(s.gdnS1, true))?.hint).toBe("not_yours");
         await as(ADM);
         expect(await answersOf(s.stuPriA)).toHaveLength(1);
+      });
+    });
+
+    it("The office's page says Kabir's family is still asked on exactly the days the database asks them: at the school, up to 90 days after his last day, and never once his record is archived", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        const today = (await rowOf<{ day: string }>(`select ${TODAY}::text as day`, [])).day;
+        for (const [days, archived] of [[null, false], [0, false], [1, false], [89, false], [90, false], [91, false], [1, true]] as const) {
+          await as(null);
+          await client.query("set local session_replication_role = replica");
+          const { left_on } = await rowOf<{ left_on: string | null }>(`update student_admissions set left_on = ${TODAY} - $2::int, leaving_reason = case when $2::int is not null then 'Moved to Pune' end where id = $1 returning left_on::text`, [s.admPriA, days]);
+          await client.query("update students set archived_at = case when $2 then now() end where id = $1", [s.stuPriA, archived]);
+          await client.query("set local session_replication_role = origin");
+          await as(GPAR);
+          const page = familyAsked({ archived, leftOn: left_on, readsLastDay: true, placedToday: days === null, familyDays: FAMILY_DAYS, today });
+          expect((await mineOf(s.stuPriA))?.needs_answer ?? false, `${days} ${archived}`).toBe(page);
+          expect(page, `${days} ${archived}`).toBe(!archived && (days ?? 0) <= 90);
+        }
       });
     });
 

@@ -9,6 +9,7 @@
  * Pure: no Supabase, no React.
  */
 
+import { daysOver } from "@/lib/leaving/leaver-days";
 import { answerLine } from "@/lib/parent/consent";
 import type { Database } from "@/lib/supabase/database.types";
 import { confirmLines } from "./confirmation";
@@ -50,4 +51,20 @@ export function officeConsent(rows: readonly AnswerRow[], inForce: number | null
     standing: standing.map(line),
     earlier: rows.filter((r) => !r.stands).map(line),
   };
+}
+
+/** The days a family still opens Rahat after a child's last day (family_window_open(), 20261202200000). */
+export const FAMILY_DAYS = 90;
+
+/**
+ * Whether a child's parents are still asked, so the record says "Not answered"
+ * for exactly the families Rahat asks: a child who left last week is still
+ * asked about, one whose family no longer opens Rahat is not. The database
+ * decides the same in family_consent_school(); a test on a real database
+ * compares the two. A person who may not read the last day goes by whether the
+ * child is in a Section today.
+ */
+export function familyAsked(r: { archived: boolean; leftOn: string | null; readsLastDay: boolean; placedToday: boolean; familyDays: number; today: string }): boolean {
+  if (r.archived) return false;
+  return r.readsLastDay ? !daysOver(r.leftOn, r.familyDays, r.today) : r.placedToday;
 }
