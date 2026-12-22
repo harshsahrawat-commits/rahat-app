@@ -7,7 +7,7 @@
  * promise itself, in its card's whole list.
  *
  * A promise Rahat picked up from the person's note (the memory plan, pull
- * request 9) also carries "Not a promise", which takes it off for good
+ * request 9) also carries "Not promised", which takes it off for good
  * (markNotAPromise); Rahat never picks that note up again.
  */
 

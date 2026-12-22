@@ -91,6 +91,14 @@ export const PARENT_COPY = {
    * page keeps who changed what (audit F-004, F-007, F-008, F-010).
    */
   childDetails: {
+    // A child's details confirmed each session and when the school asks (audit F-009 a, F-005 a).
+    confirmHeading: "Confirmation",
+    confirmHint: "Read every detail below. When they are all right, confirm them.",
+    confirmHintChecks: (labels: string[]) =>
+      `Check ${labels.join(", ")} and change what is wrong first. When every detail below is right, confirm them.`,
+    checksHeading: "To check",
+    confirmNow: "Confirm",
+    askedFor: "The school asked for: ",
     intro: "These are yours to keep right. A change applies when you save it, and the school sees it at once.",
     introAfterLastDay: "You can read these details. They can't be changed after the last day.",
     address: "Address",
@@ -125,6 +133,20 @@ export const PARENT_COPY = {
     cancel: "Cancel",
     switchWho: "Switch",
     showAll: "Show all",
+    // A parent's own contact email (the families plan, reading 5; audit F-011 b).
+    contactEmail: "Contact email",
+    contactEmailHint: "Rahat emails you here. The school's office keeps the email you sign in with.",
+    newEmail: "New email",
+    newEmailHint: "Rahat emails a six-digit code to it. It becomes your contact email once you type the code here, and Rahat tells the address you sign in with.",
+    sendCode: "Send code",
+    sending: "Sending",
+    codeSent: (email: string) => `Rahat emailed a six-digit code to ${email}. It works for 10 minutes.`,
+    code: "Six-digit code",
+    confirm: "Confirm",
+    confirming: "Confirming",
+    noContactEmail: "None: Rahat emails the address you sign in with.",
+    removedContactEmail: (email: string) => `the contact email ${email}`,
+    afterRemovingContactEmail: "Rahat will email the address you sign in with instead.",
   },
 
   /**

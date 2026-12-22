@@ -122,29 +122,48 @@ const Where = {
   classNames: z.array(Name(FIELD_LIMITS.classLevelName)).max(30),
   /** Whether it is for Classes (in charge of a part of the school). */
   forClasses: z.boolean(),
+  /**
+   * For a Leave approver: its departments beside its Classes (audit F-059);
+   * none of either is the whole school. A card drawn before departments has none.
+   */
+  departmentIds: z.array(Id).max(20).optional(),
+  departmentNames: z.array(Name(40)).max(20).optional(),
 };
 
-/** Where a responsibility applies, in words: "Mathematics", "4-A", "Class I and Class II", "the whole school". */
-export function whereWords(w: { section: string | null; className: string | null; subject: string | null; classNames: readonly string[]; forClasses: boolean }): string[] {
+/** Where a responsibility applies, in words: "Mathematics", "4-A", "Class I and Class II", "Class III and Finance", "the whole school". */
+export function whereWords(w: {
+  section: string | null;
+  className: string | null;
+  subject: string | null;
+  classNames: readonly string[];
+  forClasses: boolean;
+  departmentNames?: readonly string[];
+}): string[] {
+  const places = [...w.classNames, ...(w.departmentNames ?? [])];
   return [
-    ...(w.forClasses ? [w.classNames.length > 0 ? andWords(w.classNames) : "the whole school"] : []),
+    ...(w.forClasses ? [places.length > 0 ? andWords(places) : "the whole school"] : []),
     ...(w.section ? [w.section] : []),
     ...(w.className ? [w.className] : []),
     ...(w.subject ? [w.subject] : []),
   ];
 }
 
-export const ResponsibilityGive = z.object({
-  code: Code,
-  responsibility: Responsibility,
-  staffId: Id,
-  person: Person,
-  ...Where,
-  from: Day,
-});
+export const ResponsibilityGive = z
+  .object({
+    code: Code,
+    responsibility: Responsibility,
+    staffId: Id,
+    person: Person,
+    ...Where,
+    from: Day,
+  })
+  // A job given for Classes is read from classIds alone, where none means the
+  // whole school: a Class, Section or subject kept beside it would be lost, and
+  // the card would reach the whole school (#1557).
+  .refine((r) => !r.forClasses || (r.classId === null && r.sectionId === null && r.subjectId === null), { message: "a job given for Classes takes only its Classes" });
 export type ResponsibilityGive = z.infer<typeof ResponsibilityGive>;
 
-const heldWords = (r: Pick<ResponsibilityGive, "responsibility" | "section" | "className" | "subject" | "classNames" | "forClasses">) => {
+const heldWords = (r: Pick<ResponsibilityGive, "responsibility" | "section" | "className" | "subject" | "classNames" | "forClasses"> & { departmentNames?: readonly string[] }) => {
   const where = whereWords(r);
   return `${r.responsibility}${where.length > 0 ? ` (${where.join(", ")})` : ""}`;
 };
@@ -205,6 +224,7 @@ export const removeResponsibilityKindChange: ChangeSpec<ResponsibilityKindRef> =
   schema: ResponsibilityKindRef,
   lines: (k) => [`${k.label} leaves the school's list of responsibilities`, "Nobody holds it or has held it.", REMOVAL_LINE],
   fields: [],
+  deletes: (k) => ({ what: k.label }),
 };
 
 export const ResponsibilityInUse = ResponsibilityKindRef.extend({ inUse: z.boolean() });

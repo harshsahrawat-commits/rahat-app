@@ -8,11 +8,14 @@
  * checks.
  *
  * THE ONE RULE THAT MATTERS: a status is never put against the wrong child.
- * A name is matched exactly as the spoken-marks reader matches one
- * (`matchChild` in spoken-marks.ts: spellings smoothed, surname first or
- * last, a one-letter near miss only on longer names and only when one child
- * fits); a name that fits two children, or none, marks nobody and the screen
- * asks.
+ * A name is matched by the spoken-marks reader's `matchChild` under its
+ * stricter rule ("strict": spellings smoothed, surname first or last, a
+ * one-letter near miss only on longer names and only when one child fits);
+ * a name that fits two children, or none, marks nobody and the screen asks.
+ * The marks sheet takes more of the speech service's slips ("Savik" for
+ * Souvik), but the register saves each mark the moment it is heard and a
+ * family sees an absence at once, so it takes none of them (the
+ * coordinator, 22 December 2026, on #1586).
  *
  * Each child is named (docs/school-architecture.md: there is no "mark
  * everyone present", a teacher calls each child's name). So "all present",
@@ -337,7 +340,7 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
         const named = parts.map((p) => {
           const said = [...p.heard, statusWords].join(" ");
           const everyone = p.rollNo === null && p.name.every((w) => EVERYONE.has(w));
-          return { said, match: everyone ? null : matchChild({ words: p.name, rollNo: p.rollNo }, kids) };
+          return { said, match: everyone ? null : matchChild({ words: p.name, rollNo: p.rollNo }, kids, "strict") };
         });
         const first = d.statusFirst;
         // Only children Rahat has just asked about, said again with a status:

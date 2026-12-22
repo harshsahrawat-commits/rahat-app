@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-21 at d221f3f
+verified: 2026-12-22 at f62740e
 ---
 # Salaries
 
@@ -126,8 +126,12 @@ at most 40 lines, each label 1 to 60 characters.
 | The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless they have a place in Finance (the row above). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week: where the owners run the school themselves they may want her to see everything, and where they hired her they decide. Today the admin gives it to her alone with "Look after salaries" or a place in Finance |
 | Other staff, parents, another school | Nothing but their own (other staff's own payslips), unless a member of staff has a place in Finance (the row above) |
 
-A leaver can no longer sign in, so reads nothing; Accounts still sees their
-months. "On the staff that month" counts everyone whose joining and leaving
+Of the school's pay, a leaver reads only their own payslips, and those only on
+"Your time at the school" for the school's days after their last day
+(`leaver_access_days`, two unless the school sets another number; Harsh,
+5 December 2026, audit F-063; what else that page holds is in
+[leaving](leaving.md), "A member of staff's last days"); then none.
+Accounts still sees their months. "On the staff that month" counts everyone whose joining and leaving
 dates touch the month, those who never sign in (drivers, guards) included,
 since they are paid too.
 
@@ -362,7 +366,9 @@ shows that before anything is sent:
   person Rahat names for pay, as below (else the admin), with Rahat's line
   (`salary_question_contact()`).
 - **Otherwise**, while Finance is off or has nobody besides the person who
-  can see payslips, it goes to one person, as before. That is only a guard: the owner wants no school to
+  can see payslips, it goes to one person, as before, for the Payslips job
+  too, so it is a salary question there as well and, once late, climbs
+  only to those who look after salaries (migration `20261222220000`). That is only a guard: the owner wants no school to
   go live with nobody to handle finance, so onboarding makes sure Finance is
   switched on with someone in it (22 November 2026; decision 19 of
   [capability 6's plan](adapting-plan.md)). `pay_contact(school, month)` names whoever recorded the person's
@@ -395,7 +401,19 @@ their bank account changed). What the screen showed ("department:<id>" or
 would go, and if that changed in between (another person, or Finance
 switched on or off, or Finance's last other member who can see payslips
 gone), nothing is sent
-and the screen shows the new one for Send to go again. The request then
+and the screen shows the new one for Send to go again. It is needed by the first school day on or after the day it is
+sent, a day Rahat sets and the person does not choose
+(`salary_question_needed_by()`, migration `20261222220000`), and the screen
+says so before Send: "If it isn't done by 22 December 2026, Rahat reminds
+them and then moves it up the line, as far as the principal, who sees your
+name and this title." It promises nothing about the words, since a principal
+among those it goes to reads them. So a salary question nobody
+deals with turns late like any other work and climbs, as far as the
+principal, who sees one item, never its words (audit F-034, Harsh's pick (b)
+on 5 December 2026; [communication](communication.md), "Late work moves up
+the line"); it goes to Finance, and the principal is never asked to answer it
+(F-128 (a)). Late work stays open until it is done, declined or taken back,
+so it no longer closes itself after seven quiet days. The request then
 lives in Messages like any other ([communication.md](communication.md)), and
 the conversation opens on Send. The screen's key makes a second press, or a
 retry after a dropped answer, send one request. It is offered only on a

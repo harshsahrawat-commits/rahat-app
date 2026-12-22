@@ -33,6 +33,7 @@ import { NAMED_ROLES } from "@/lib/attendance/naming";
 import { addDays } from "@/lib/attendance/register";
 import { isValidISODate } from "@/lib/dates";
 import { dayWithWeekday } from "@/lib/school/dates";
+import { REQUEST_LIMITS } from "./compose";
 
 /** How far ahead a cover request may be for: the next two weeks. */
 export const COVER_DAYS_AHEAD = 14;
@@ -40,6 +41,49 @@ export const COVER_DAYS_AHEAD = 14;
 /** "today", or "on Thursday, 12 November 2026": the day as a sentence says it. */
 export function coverWhen(day: string, today: string): string {
   return day === today ? "today" : `on ${dayWithWeekday(day) ?? day}`;
+}
+
+/**
+ * A substitution request's title as it reads on `today`. Its title is fixed when it is sent, so one sent for its own
+ * day says "today" (COVER_WORDS.title); once that day has passed it reads by its day instead, "Take 4-A's attendance
+ * on Monday, 9 November 2026", so an untaken one left open is never mistaken for today's (#753). Only a request
+ * that closes by the register is one, only one sent on its own day, and only a title still ending in "today"
+ * changes: one sent for a later day already names its day, and a "today" its sender wrote into it then means the
+ * day it was sent, not the day it is for. The day's words are longer than "today", so a long title gives up the end
+ * of its start, never its day, to stay within a message title's length: Rahat's bar puts the title on a reply's card,
+ * which holds no more. It is cut between whole characters, so an emoji at the cut is dropped, never broken.
+ */
+export function coverTitleOn(
+  r: { title: string; closesBy: "register" | null; aboutOn: string | null; sentOn: string | null },
+  today: string,
+): string {
+  const said = " today";
+  if (r.closesBy !== "register" || r.aboutOn === null || r.aboutOn !== r.sentOn || r.aboutOn >= today || !r.title.endsWith(said)) return r.title;
+  const start = r.title.slice(0, -said.length);
+  const day = ` ${coverWhen(r.aboutOn, today)}`;
+  const room = REQUEST_LIMITS.title - day.length;
+  return start.length <= room ? `${start}${day}` : `${wholeCharacters(start, room - 1).trimEnd()}…${day}`;
+}
+
+/** The longest start of `text` that fits `units` (a string's length, as a title's limit counts it) without cutting a character in two. */
+function wholeCharacters(text: string, units: number): string {
+  let kept = "";
+  for (const { segment } of new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text)) {
+    if (kept.length + segment.length > units) break;
+    kept += segment;
+  }
+  return kept;
+}
+
+/**
+ * The same, for a list that holds only a request's title and its needed-by day: the admin's list of what stands on a
+ * leaver (staff_leaving_stands()), who may not open a request between two colleagues (requests_i_see()). There the
+ * title's own words are the sign: "Take 4-A's attendance today", word for word as the substitution form writes it,
+ * is written only for its own day, whose needed-by day is that day (#753).
+ */
+export function coverTitleFromWords(title: string, neededBy: string | null, today: string): string {
+  if (!OWN_DAY_TITLE.test(title)) return title;
+  return coverTitleOn({ title, closesBy: "register", aboutOn: neededBy, sentOn: neededBy }, today);
 }
 
 /** "today", or "Thursday, 12 November 2026": the day after "the register for". */
@@ -174,3 +218,10 @@ export function registerRequestActions<A extends { accept: boolean; done: boolea
 export function goesToRegisterOnAccept(o: { takesIt: boolean; teacher: boolean; day: string; today: string }): boolean {
   return o.takesIt || (o.teacher && o.day === o.today);
 }
+
+/** A title word for word as COVER_WORDS.title writes it for a request's own day, whatever its Section. */
+const OWN_DAY_TITLE = (() => {
+  const [before, after] = COVER_WORDS.title("\u0000", "2026-01-01", "2026-01-01").split("\u0000");
+  const exact = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${exact(before)}.+${exact(after)}$`);
+})();

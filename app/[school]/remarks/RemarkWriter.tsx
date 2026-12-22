@@ -24,11 +24,12 @@
 
 import { useId, useState, useTransition } from "react";
 import { deleteRemark, saveRemark } from "@/app/actions/remarks";
-import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { TextAreaField } from "@/app/[school]/admin/ui/fields";
 import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
 import { findRankPhrase } from "@/lib/remarks/place-in-class";
 import { REMARK_MAX, REMARKS_COPY } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 const COPY = REMARKS_COPY.writer;
 
@@ -45,16 +46,18 @@ type Props = {
   voice: { schoolId: string } | null;
   /** The child's name, for the speech service to spell. */
   names: readonly string[];
+  /** The child and the classmates the teacher may see: a heard name that fits only one of them is written as the school writes it. */
+  known?: readonly string[];
 };
 
-export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back, voice, names }: Props) {
+export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back, voice, names, known }: Props) {
   const id = useId();
   // The screen's own key for a new remark, so a repeated Save writes one.
   const [key] = useState(() => crypto.randomUUID());
   const [body, setBody] = useState(remark?.body ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const spoken = useSpeakIntoBox({ voice, names, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
+  const spoken = useSpeakIntoBox({ voice, names, known, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
 
   function save() {
     if (pending) return;
@@ -123,13 +126,11 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
           {pending ? COPY.saving : COPY.save}
         </PrimaryButton>
         {remark ? (
-          <ConfirmRemove
+          <ConfirmDelete
             label={COPY.remove}
             ariaLabel={COPY.removeAria}
-            question={COPY.removeQuestion}
-            confirmLabel={COPY.removeConfirm}
-            pendingLabel={COPY.removing}
-            cancelLabel={COPY.cancel}
+            what={COPY.removeWhat}
+            note={COPY.removeNote}
             pending={pending}
             onConfirm={remove}
           />

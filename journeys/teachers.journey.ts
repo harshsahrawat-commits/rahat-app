@@ -1,7 +1,9 @@
-// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15 and 16). Each
+// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15, 16, 24 and 32). Each
 // test is one scene of a school's day with the made-up people of Dev School;
 // what it expects comes from decisions already recorded, never from what the
 // code happens to do.
+import { readFile } from "node:fs/promises";
+import { colour, sportsDayCircular } from "../lib/test-utils/pdf-file";
 import { PEOPLE, SCHOOL, expect, step, test, walks } from "./kit";
 
 test("1. A child's sick day reaches the attendance register: Pooja tells the school Aarav is unwell, and Tarun saves 4-A's attendance register", async ({ cast }) => {
@@ -269,5 +271,163 @@ test("16. A child's page: every member of staff reads Aarav's In an emergency bo
     await expect(row.getByText(apaar, { exact: true })).toBeVisible();
     await expect(row.getByRole("textbox")).toHaveCount(0);
     await expect(row.getByRole("button")).toHaveCount(0);
+  });
+});
+
+test("24. A lesson plan reaches a colleague only when its owner shares it: Tarun types @Sun in his plan and picks Sunita, who can open it only once he presses Share", async ({ cast }) => {
+  walks("/[school]/workspace", "/[school]/workspace/[documentId]");
+  const words = "Fractions with 4-A on Monday. Please check the worksheets, ";
+
+  // Tarun (teacher; Class teacher of 4-A) writes a plan in his Workspace and names Sunita in it with "@" (audit F-272, Harsh, 5 December 2026).
+  const tarun = await cast.as("tarun");
+  await step("Step 1: Tarun starts a new document in his Workspace and writes his plan", async () => {
+    await tarun.goto(`${SCHOOL}/workspace`);
+    await tarun.getByRole("button", { name: "New document" }).click();
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    // The page becomes editable once Rahat hands Tarun the editing (as in journey 9).
+    await expect(page).toHaveAttribute("contenteditable", "true");
+    await page.click();
+    await page.pressSequentially(words);
+  });
+
+  await step("Step 2: Tarun types @Sun and Rahat offers Sunita from the school's staff; he picks her and her name goes on the page", async () => {
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    await page.pressSequentially("@Sun");
+    const offered = tarun.getByRole("listbox", { name: "Colleagues" });
+    await expect(offered.getByRole("option", { name: PEOPLE.sunita.name })).toBeVisible();
+    await page.press("Enter");
+    await expect(page).toContainText(`${words}@${PEOPLE.sunita.name}`);
+  });
+
+  await step("Step 3: Rahat asks Tarun first, and shares nothing by itself; he keeps typing and his words go on the page, a Space included, and the question waits", async () => {
+    const ask = tarun.getByRole("region", { name: `Share with ${PEOPLE.sunita.name}?` });
+    await expect(ask).toBeVisible();
+    // The question never takes the keyboard: what he types after the pick, a Space included, is his, never a
+    // press of Share (#1537 review). Typed into whatever has the keyboard, as his fingers do, without clicking first.
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    await tarun.keyboard.type("is checking them");
+    await expect(page).toContainText(`@${PEOPLE.sunita.name} is checking them`);
+    await expect(ask).toBeVisible();
+    await expect(tarun.getByRole("status").filter({ hasText: `Shared with ${PEOPLE.sunita.name}.` })).toHaveCount(0);
+    // Tab from the page reaches the question, starting at its choice.
+    await tarun.keyboard.press("Tab");
+    await expect(ask.getByRole("radio", { name: "Can view" })).toBeFocused();
+  });
+
+  await step("Step 3b: Tarun chooses Can edit, then names Priya before answering; Rahat asks about Priya afresh, at Can view, and he leaves her for now", async () => {
+    // Priya (principal). A question about a second colleague never carries the first one's choice.
+    await tarun.getByRole("region", { name: `Share with ${PEOPLE.sunita.name}?` }).getByRole("radio", { name: "Can edit" }).click();
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    await page.click();
+    await page.press("Control+End");
+    await page.pressSequentially(" and @Pri");
+    await expect(tarun.getByRole("listbox", { name: "Colleagues" }).getByRole("option", { name: PEOPLE.priya.name })).toBeVisible();
+    await page.press("Enter");
+    const ask = tarun.getByRole("region", { name: `Share with ${PEOPLE.priya.name}?` });
+    await expect(ask.getByRole("radio", { name: "Can view" })).toHaveAttribute("aria-checked", "true");
+    await ask.getByRole("button", { name: "Not now" }).click();
+    await expect(ask).toHaveCount(0);
+    // Back on the page, he names Sunita again, and Rahat asks about her again.
+    await page.press("Control+End");
+    await page.pressSequentially("@Sun");
+    await page.press("Enter");
+    await expect(tarun.getByRole("region", { name: `Share with ${PEOPLE.sunita.name}?` })).toBeVisible();
+  });
+
+  // Sunita (teacher; Class teacher of 8-A) cannot open the plan until Tarun confirms.
+  const sunita = await cast.as("sunita");
+  const address = new URL(tarun.url()).pathname;
+  await step("Step 4: before Tarun presses Share, Sunita cannot open his plan", async () => {
+    await sunita.goto(address);
+    await expect(sunita.getByRole("heading", { level: 1, name: "This page doesn\u2019t exist." })).toBeVisible();
+  });
+
+  await step("Step 5: Tarun presses Share, to view, and Rahat says it is shared", async () => {
+    const ask = tarun.getByRole("region", { name: `Share with ${PEOPLE.sunita.name}?` });
+    await expect(ask.getByRole("radio", { name: "Can view" })).toHaveAttribute("aria-checked", "true");
+    await ask.getByRole("button", { name: "Share", exact: true }).click();
+    await expect(tarun.getByRole("status").filter({ hasText: `Shared with ${PEOPLE.sunita.name}.` })).toBeVisible();
+    // His words are saved before Sunita reads them.
+    await expect(tarun.getByRole("status").filter({ hasText: /^(Not saved yet|Saving…)$/ })).toHaveCount(0);
+    await expect(tarun.getByRole("status").filter({ hasText: /^Saved at / })).toBeVisible();
+  });
+
+  await step("Finish: Sunita finds Tarun's plan under Shared with me, opens it and reads her name in it", async () => {
+    await sunita.goto(`${SCHOOL}/workspace`);
+    await sunita.getByRole("link", { name: /^Shared with me/ }).click();
+    await sunita.getByRole("row").filter({ hasText: PEOPLE.tarun.name }).getByRole("link", { name: "Untitled document" }).first().click();
+    await expect(sunita.getByRole("main")).toContainText(`@${PEOPLE.sunita.name}`);
+  });
+});
+
+test("32. A PDF becomes a document: Tarun makes the Sports Day circular a document he can edit, its scanned page stays a picture, and Sunita, only shared the PDF, cannot", async ({ cast }) => {
+  walks("/[school]/workspace", "/[school]/workspace/[documentId]");
+  const name = `Sports Day circular ${Date.now()}`;
+  // The circular's second page is a photo of a signed slip, as a scanner makes it: no words, only a picture.
+  const scan = { picture: colour(30, 42, [214, 208, 196]), pixels: [30, 42] as [number, number], x: 0, y: 0, w: 595, h: 842 };
+  const circular = Buffer.from(sportsDayCircular([[scan]]));
+
+  // Tarun (teacher; Class teacher of 4-A). Harsh's decision of 5 December 2026 (audit F-271): Rahat lets people edit a PDF.
+  const tarun = await cast.as("tarun");
+  let pdfPage = "";
+  await step("Step 1: Tarun uploads the circular's PDF to his Workspace and opens it", async () => {
+    await tarun.goto(`${SCHOOL}/workspace`);
+    await tarun.locator('input[type="file"]').setInputFiles({ name: `${name}.pdf`, mimeType: "application/pdf", buffer: circular });
+    await tarun.getByRole("link", { name, exact: true }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: new RegExp(name) })).toBeVisible();
+    pdfPage = tarun.url();
+  });
+  await step("Step 2: before he makes a document, Rahat says that fonts, colours and drawn shapes don't come across", async () => {
+    await expect(tarun.getByText("Fonts, colours and drawn shapes don't come across.")).toBeVisible();
+  });
+  await step("Step 3: he presses Make document, and Rahat names page 2 as a picture before the document opens", async () => {
+    await tarun.getByRole("button", { name: "Make document", exact: true }).click();
+    await expect(tarun.getByText("Page 2 is a photo or a scan, so its words can't be edited. It is in the document as a picture.")).toBeVisible();
+    expect(tarun.url()).toBe(pdfPage);
+  });
+  const paper = tarun.getByRole("textbox", { name: new RegExp(name) });
+  await step("Step 4: the document has the circular's heading, whole paragraph, bold words, numbered list, table and logo", async () => {
+    await tarun.getByRole("link", { name: "Open document", exact: true }).click();
+    await expect(tarun.getByText(`Made from the PDF file "${name}.pdf", kept beside it.`)).toBeVisible();
+    await expect(paper.getByRole("heading", { name: "Annual Sports Day" })).toBeVisible();
+    await expect(paper.getByRole("paragraph").filter({ hasText: /^The school will hold its Annual Sports Day on Saturday, .* from the parents' stand\.$/ })).toBeVisible();
+    await expect(paper.locator("p strong", { hasText: "Annual Sports Day" })).toBeVisible();
+    await expect(paper.locator("ol > li")).toHaveCount(3);
+    await expect(paper.locator("table tr")).toHaveCount(3);
+    // The logo, and page 2 as a picture.
+    await expect(paper.locator("img")).toHaveCount(2);
+  });
+  await step("Step 5: Tarun changes the document and it is saved", async () => {
+    await expect(paper).toHaveAttribute("contenteditable", "true");
+    await paper.getByText("Dear Parents,").click();
+    await tarun.keyboard.press("End");
+    await tarun.keyboard.type(" and Guardians,");
+    await expect(tarun.getByRole("status").filter({ hasText: /^(Not saved yet|Saving…)$/ })).toHaveCount(0);
+    await tarun.reload();
+    await expect(paper).toContainText("Dear Parents, and Guardians,");
+  });
+  await step("Step 6: Open original goes to the PDF, which is still the file he uploaded", async () => {
+    await tarun.getByRole("link", { name: "Open original" }).click();
+    await expect(tarun).toHaveURL(pdfPage);
+    const saved = tarun.waitForEvent("download");
+    await tarun.getByRole("button", { name: "Save copy" }).click();
+    expect((await readFile(await (await saved).path())).equals(circular)).toBe(true);
+  });
+
+  // Sunita (teacher; Class teacher of 8-A) may read the PDF, but only the person who uploaded a file makes a document from it.
+  await step("Step 7: Tarun shares the PDF with Sunita", async () => {
+    await tarun.getByRole("button", { name: "Share", exact: true }).click();
+    const share = tarun.getByRole("dialog");
+    await share.getByRole("combobox", { name: "Add colleague" }).fill("Sunita");
+    await share.getByRole("option", { name: /Sunita/ }).click();
+    await share.getByRole("button", { name: "Share", exact: true }).click();
+    await expect(share.getByRole("listitem").filter({ hasText: "Sunita" })).toBeVisible();
+  });
+  const sunita = await cast.as("sunita");
+  await step("Finish: Sunita reads the PDF and has no Make document", async () => {
+    await sunita.goto(pdfPage);
+    await expect(sunita.getByRole("button", { name: "Save copy" })).toBeVisible();
+    await expect(sunita.getByText("Page 1 of 2")).toBeAttached();
+    await expect(sunita.getByRole("button", { name: "Make document" })).toHaveCount(0);
   });
 });

@@ -78,6 +78,18 @@ describe("draft_notice", () => {
     expect((staff.output as { reaches: string }).reaches).toBe("Reaches 32 members of staff today.");
   });
 
+  it("never sends a named Class or Section to the whole school or all staff", async () => {
+    const reads = noticeReads({
+      audiences: vi.fn(async () => [...ROWS, { audience: "school", target_id: null, label: "The whole school", sort_order: 0 }, { audience: "staff", target_id: null, label: "All staff", sort_order: 0 }]),
+    });
+    for (const input of [{ audience: "school", to: ["3 a"] }, { audience: "staff", to: ["Class 6"] }]) {
+      const out = await noticeTool("draft_notice", reads).run({ ...DRAFT, ...input }, undefined);
+      expect(out.card, input.audience).toBeUndefined();
+      expect(out.output, input.audience).toMatchObject({ notProposed: expect.stringContaining(input.to[0]!) });
+    }
+    expect((await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "school", to: [] }, undefined)).card?.proposal).toMatchObject({ audience: "school", targets: [] });
+  });
+
   it("finds one child's parents by name and asks which when several fit, never asking them for a reply", async () => {
     const one = await noticeTool("draft_notice").run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined);
     expect(one.card?.proposal).toMatchObject({ audience: "child", targets: [uid(1)], to: "Aarav Mehta's parents", asksReply: false });

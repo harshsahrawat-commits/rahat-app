@@ -41,6 +41,13 @@
  * a leave of this many days or more gets a plan for her classes (2 to 90, 15
  * by default, which was "longer than two weeks"). It holds at once.
  *
+ * Early collection (migration 20261222210000; audit F-012 c and F-100 c, the
+ * owner, 5 December 2026): who may collect a child early at reception, "the
+ * parents only", "the parents and the people the family lists" or "the parents
+ * and the people the office lists". It has no default on purpose: until the
+ * school names who may collect, early collection is off and nobody is recorded
+ * as collecting a child (docs/early-collection.md).
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -70,6 +77,7 @@ export const SETTING_KEYS = [
   "family_notice_days",
   "leaver_access_days",
   "long_leave_plan_days",
+  "early_collection",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -113,6 +121,14 @@ export const LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 14 } as const;
 /** A leave of this many days or more gets a plan for her classes (audit F-278). */
 export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
 
+/**
+ * Who may collect a child early (audit F-012 c, F-100 c): the parents only, or
+ * the parents and the people on a list that the family keeps, or that the
+ * office keeps.
+ */
+export const EARLY_COLLECTION = ["parents_only", "family_list", "office_list"] as const;
+export type EarlyCollection = (typeof EARLY_COLLECTION)[number];
+
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
   termForClass: ClassWord;
@@ -141,6 +157,8 @@ export type SchoolSettings = {
   leaverAccessDays: number;
   /** A leave of this many days or more gets a plan for her classes. */
   longLeavePlanDays: number;
+  /** Null until the school names who may collect: early collection is off. */
+  earlyCollection: EarlyCollection | null;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -158,6 +176,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   familyNoticeDays: 30,
   leaverAccessDays: 2,
   longLeavePlanDays: 15,
+  earlyCollection: null,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -255,6 +274,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "leaver_access_days":
     case "long_leave_plan_days":
       return isWholeIn(NOTICE_RANGES[key], value);
+    case "early_collection":
+      return (EARLY_COLLECTION as readonly unknown[]).includes(value);
     default:
       return false;
   }
@@ -286,6 +307,7 @@ export function settingsFromRows(
     else if (key === "family_notice_days") out.familyNoticeDays = value as number;
     else if (key === "leaver_access_days") out.leaverAccessDays = value as number;
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
+    else if (key === "early_collection") out.earlyCollection = value as EarlyCollection;
   }
   return out;
 }
@@ -330,6 +352,11 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     const n = Number(text);
     if (!isCoverMaxADay(n)) return { ok: false, reason: "out_of_range" };
     return { ok: true, value: n };
+  }
+  if (key === "early_collection") {
+    // Nothing chosen is "not named yet": the row is removed and early collection is off.
+    if (text === "") return { ok: true, value: null };
+    return isValidSettingValue(key, text) ? { ok: true, value: text } : { ok: false, reason: "not_an_option" };
   }
   if (key === "pass_mark_percent") {
     if (text === "") return { ok: true, value: null };

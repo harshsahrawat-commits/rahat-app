@@ -85,6 +85,7 @@ export function admissionsSettingsCopy(t: Terms) {
       referenceDate: "Age on",
       relaxation: "Relax by (days)",
       removeAge: "Remove rule",
+      removeAgeWhat: (name: string) => `the age rule for ${name}`,
       save: "Save",
       cancel: "Cancel",
     },

@@ -15,6 +15,7 @@
 
 import { useEffect, useRef } from "react";
 import { announceCalendarChange } from "@/app/actions/setup-calendar";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 import { PrimaryButton, TextButton } from "../ui/buttons";
 import { FormMessage } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
@@ -32,7 +33,8 @@ export function TellPanel({ school, offer, copy, onClose }: { school: string; of
     // After the closing form has put its own button back in focus.
     requestAnimationFrame(() => {
       heading.current?.scrollIntoView({ block: "center" });
-      heading.current?.focus();
+      // The box that asked about removing a day may still be open, and nothing behind it can take the focus.
+      focusAfterDelete(heading.current);
     });
   }, [offer.dayId, offer.what]);
 
