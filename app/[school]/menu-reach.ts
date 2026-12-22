@@ -39,7 +39,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, teaching, paying, arranging, timetabling, boards, school] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, teaching, paying, keeping, arranging, timetabling, boards, school] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -70,6 +70,11 @@ export async function readMenuReach(
     // schools_i_pay(), which the page asks too and which payslips' read rule
     // keeps (docs/pay.md; the owner's 3a).
     supabase.rpc("schools_i_pay"),
+    // Fees, the school's fee plan, for whoever keeps fees and the admin while
+    // the school uses Rahat's fees: the database's own answer,
+    // schools_i_keep_fees(), which the fee tables' write rules keep
+    // (docs/fees.md; the owner, 21 December 2026).
+    supabase.rpc("schools_i_keep_fees"),
     // Cover, who is away and who covers, for whoever arranges cover for some
     // Section of this school today: the Substitution in Charge of some Classes,
     // the principal for any Class without one, or the admin for every Section
@@ -103,8 +108,9 @@ export async function readMenuReach(
   const usesMarks = keepsMarks || (seesResults && !seesClasses);
   const writesRemarks = Boolean(held?.includes("remarks.write")) && (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
   const looksAfterSalaries = !paying.error && (paying.data ?? []).includes(schoolId);
+  const keepsFees = !keeping.error && (keeping.data ?? []).includes(schoolId);
   // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
   const followsBoard =
     Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
 }
