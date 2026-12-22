@@ -248,6 +248,7 @@
     "20261222010000_fee_plan_and_what_each_child_owes.sql": "sha256:1d4040171cd3d70ed64acc778530fb8ab187e7d40f6a56cad8e9b5cf4bff59ef",
     "20261222030000_fees_in_the_menu.sql": "sha256:2375318c680fa5cbf853a25f6bcdfba0b06f109812685da1c3edb33520beee81",
     "20261222040000_teachers_see_health_without_recording_it.sql": "sha256:4d72054494827fc7f470a615d272d2041538f94c40e4fc7fbd350017a2046097",
-    "20261222050000_nobody_joins_the_office_by_themselves.sql": "sha256:abc7524af427c4612cb7a5780598d7de874025241d3ce9c101d5bb74ad94a956"
+    "20261222050000_nobody_joins_the_office_by_themselves.sql": "sha256:abc7524af427c4612cb7a5780598d7de874025241d3ce9c101d5bb74ad94a956",
+    "20261222060000_salary_questions_reach_only_who_sees_payslips.sql": "sha256:089cdaba1d29399835f518fc86d33bc45573b88ecb80ebb160388230ec22df98"
   }
 }
