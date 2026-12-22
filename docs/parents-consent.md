@@ -68,14 +68,17 @@ Migration `20261225030000`. Three tables nobody signed in writes directly:
   answering. It refuses a page opened before a new version started or before a
   name on it changed (the page sends back the names it showed, and exactly those
   are kept), and a yes without "I am 18 or older". Two presses at the same
-  moment write one line.
+  moment write one line, and a name the office corrects during a press waits
+  until its line is written.
 - **Which answer stands.** Each sign-in's newest. A father and a mother who
   share one sign-in give one answer, the later one. An answer stops counting,
   and stays on the record, once its sign-in is no longer the child's confirmed
   parent, or no longer speaks for the parent who gave it
   (`family_consent_speaks_for()`): a father who answered on the mother's sign-in
-  and then gets his own is asked again there, and so is she on hers. A yes is taken back, and a no changed, through the same
-  `answer_consent()`.
+  and then gets his own is asked again there, and so is she on hers. An older
+  answer never comes back: when his later no had replaced her yes, she is asked
+  again, not taken to have agreed. A yes is taken back, and a no changed,
+  through the same `answer_consent()`.
 - **The school's side.** `child_consents()` gives one child's answers to the
   admin and to staff whose `pupils.family` or `pupils.admit` reach holds the
   child, and to a parent their own. `families_consent()` gives the office, Section by
